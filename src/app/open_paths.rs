@@ -12,34 +12,50 @@ use super::workspace_ui::{FolderEntry, OpenFolderDialog};
 use super::App;
 use crate::pane_tree::PaneNode;
 use crate::pty::ShellKind;
-use crate::workspace::Workspace;
+use crate::workspace::{WindowId, Workspace};
 
-/// Name of the thread the folder picker runs on (it blocks until closed).
-const FOLDER_PICKER_THREAD: &str = "folder-picker";
+/// Name of the thread a system picker runs on (it blocks until closed).
+const PICKER_THREAD: &str = "path-picker";
+
+/// What the system picker asks for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum PathPick {
+    /// One or more folders, for the Open Folder dialog.
+    Folders,
+    /// One or more files, for the editor; the picker starts in `start_in`
+    /// (the folder the user is working in) when there is one.
+    Files { start_in: Option<PathBuf> },
+}
 
 impl App {
-    /// Opens the system folder picker (several folders may be selected) on
-    /// its own thread; the folders chosen come back through `open_queue` to
-    /// this window.
-    pub(super) fn pick_folders_async(&self, ctx: &egui::Context) {
+    /// Opens the system picker for `pick` on its own thread. What is chosen
+    /// is sorted there as a drop is (folders, editable files, the rest
+    /// skipped) and comes back through `open_queue` to this window.
+    pub(super) fn pick_paths_async(&self, pick: PathPick, ctx: &egui::Context) {
         let ctx = ctx.clone();
         let queue = self.open_queue.clone();
         let window = self.current_window_id.clone();
         let spawned = std::thread::Builder::new()
-            .name(FOLDER_PICKER_THREAD.into())
+            .name(PICKER_THREAD.into())
             .spawn(move || {
-                let Some(folders) = rfd::FileDialog::new().pick_folders() else {
+                let picked = match pick {
+                    PathPick::Folders => rfd::FileDialog::new().pick_folders(),
+                    PathPick::Files { start_in } => {
+                        let dialog = rfd::FileDialog::new();
+                        match start_in {
+                            Some(dir) => dialog.set_directory(dir),
+                            None => dialog,
+                        }
+                        .pick_files()
+                    }
+                };
+                let Some(picked) = picked else {
                     return;
                 };
-                let request = OpenRequest {
-                    window,
-                    folders,
-                    ..Default::default()
-                };
-                queue.push(request, &ctx);
+                queue.push(picked_request(window, picked), &ctx);
             });
         if let Err(e) = spawned {
-            log::error!("could not start the folder picker: {e}");
+            log::error!("could not start the system picker: {e}");
         }
     }
 
@@ -230,5 +246,56 @@ impl App {
             ctx.request_repaint();
         });
         pane_id
+    }
+}
+
+/// The open request for paths picked in `window`: folders for the Open
+/// Folder dialog, files for the editor (in the focused split), anything not
+/// editable skipped, as for a drop. Reads the files, so off the UI thread.
+fn picked_request(window: Option<WindowId>, picked: Vec<PathBuf>) -> OpenRequest {
+    let sorted = super::os_drop::sort_dropped(picked);
+    OpenRequest {
+        window,
+        folders: sorted.folders,
+        files: sorted.files,
+        target_group: None,
+        skipped: sorted.skipped,
+    }
+}
+
+#[cfg(test)]
+mod picked_tests {
+    use super::*;
+
+    #[test]
+    fn picked_paths_open_like_a_drop_in_the_focused_split() {
+        let dir = tempfile::tempdir().unwrap();
+        let text = dir.path().join("notes.md");
+        std::fs::write(&text, "# hi").unwrap();
+        let binary = dir.path().join("image.bin");
+        std::fs::write(&binary, [0u8, 1, 2, 0]).unwrap();
+        let folder = dir.path().join("sub");
+        std::fs::create_dir(&folder).unwrap();
+        let missing = dir.path().join("gone.txt");
+        let window = Some(WindowId(7));
+
+        let request = picked_request(
+            window.clone(),
+            vec![
+                text.clone(),
+                binary.clone(),
+                folder.clone(),
+                missing.clone(),
+            ],
+        );
+
+        assert_eq!(request.window, window, "opens in the window asked in");
+        assert_eq!(request.files, vec![text]);
+        assert_eq!(request.folders, vec![folder]);
+        assert_eq!(request.skipped, vec![binary, missing]);
+        assert_eq!(
+            request.target_group, None,
+            "files open in the focused split"
+        );
     }
 }

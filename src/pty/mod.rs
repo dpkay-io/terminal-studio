@@ -1,3 +1,4 @@
+pub(crate) mod bash_locator;
 pub mod foreground;
 pub mod foreground_worker;
 pub mod hangup;
@@ -37,7 +38,9 @@ pub enum ShellKind {
     Pwsh, // pwsh.exe — Windows (PowerShell Core)
     #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
     Cmd, // cmd.exe — Windows
-    Bash, // bash
+    Bash, // bash (Windows: Git Bash first, see `bash_locator`)
+    #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+    Wsl, // wsl.exe — Windows Subsystem for Linux
     #[cfg_attr(target_os = "windows", allow(dead_code))]
     Zsh, // zsh — Unix
     #[cfg_attr(target_os = "windows", allow(dead_code))]
@@ -53,6 +56,7 @@ impl ShellKind {
             ShellKind::Pwsh => "PowerShell Core (pwsh)",
             ShellKind::Cmd => "Command Prompt",
             ShellKind::Bash => "Bash",
+            ShellKind::Wsl => "WSL",
             ShellKind::Zsh => "Zsh",
             ShellKind::Fish => "Fish",
             ShellKind::Sh => "Sh",
@@ -65,6 +69,7 @@ impl ShellKind {
             ShellKind::Pwsh => "pwsh",
             ShellKind::Cmd => "cmd",
             ShellKind::Bash => "bash",
+            ShellKind::Wsl => "wsl",
             ShellKind::Zsh => "zsh",
             ShellKind::Fish => "fish",
             ShellKind::Sh => "sh",
@@ -77,6 +82,7 @@ impl ShellKind {
             "pwsh" => ShellKind::Pwsh,
             "cmd" => ShellKind::Cmd,
             "bash" => ShellKind::Bash,
+            "wsl" => ShellKind::Wsl,
             "zsh" => ShellKind::Zsh,
             "fish" => ShellKind::Fish,
             "sh" => ShellKind::Sh,
@@ -96,6 +102,7 @@ impl ShellKind {
             }
             ShellKind::Cmd => "cmd.exe",
             ShellKind::Bash => "bash",
+            ShellKind::Wsl => "wsl.exe",
             ShellKind::Zsh => "zsh",
             ShellKind::Fish => "fish",
             ShellKind::Sh => "sh",
@@ -133,8 +140,14 @@ pub fn available_shells() -> Vec<ShellKind> {
         shells.push(ShellKind::Pwsh);
     }
     shells.push(ShellKind::Cmd); // always present on Windows
-    if find_in_path("bash.exe") {
+
+    // A bash that runs on Windows (Git Bash first); the WSL launcher's
+    // bash.exe is WSL's, listed as WSL when a distro is there to open.
+    if bash_locator::windows_sys_probe::bash().is_some_and(|b| b.is_windows_bash()) {
         shells.push(ShellKind::Bash);
+    }
+    if find_in_path("wsl.exe") && bash_locator::windows_sys_probe::wsl_has_distro() {
+        shells.push(ShellKind::Wsl);
     }
     shells
 }
@@ -180,6 +193,31 @@ pub fn default_shell() -> ShellKind {
         ShellKind::Sh
     }
 }
+
+/// Unix bash / sh: PROMPT_COMMAND runs before every prompt and reports the
+/// folder (OSC 7).
+fn posix_shell_command(exe: &str) -> CommandBuilder {
+    let mut cmd = CommandBuilder::new(exe);
+    cmd.env(
+        PROMPT_COMMAND,
+        r#"printf '\e]7;file://%s%s\a' "$HOSTNAME" "$PWD""#,
+    );
+    cmd
+}
+
+/// A Windows bash (Git Bash, MSYS2, Cygwin) at `exe`: a login shell kept in
+/// its start folder, reporting Windows paths (`bash_locator`).
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+fn msys_bash_command(exe: &std::path::Path) -> CommandBuilder {
+    let mut cmd = CommandBuilder::new(exe);
+    cmd.args(bash_locator::MSYS_ARGS);
+    let (key, value) = bash_locator::CHERE_INVOKING;
+    cmd.env(key, value);
+    cmd.env(PROMPT_COMMAND, bash_locator::MSYS_OSC7_PROMPT_COMMAND);
+    cmd
+}
+
+const PROMPT_COMMAND: &str = "PROMPT_COMMAND";
 
 // ── Type alias ────────────────────────────────────────────────────────────────
 
@@ -390,15 +428,19 @@ impl SessionManager {
                 cmd
             }
             ShellKind::Cmd => CommandBuilder::new("cmd.exe"),
-            ShellKind::Bash | ShellKind::Sh => {
-                let mut cmd = CommandBuilder::new(shell.executable());
-                // PROMPT_COMMAND runs before every prompt — emit OSC 7 for CWD tracking.
-                cmd.env(
-                    "PROMPT_COMMAND",
-                    r#"printf '\e]7;file://%s%s\a' "$HOSTNAME" "$PWD""#,
-                );
-                cmd
-            }
+            #[cfg(target_os = "windows")]
+            ShellKind::Bash => match bash_locator::windows_sys_probe::bash() {
+                Some(found) if found.is_windows_bash() => msys_bash_command(&found.path),
+                // Linux through the WSL launcher: Windows' environment
+                // (the prompt hook) does not reach it.
+                Some(found) => CommandBuilder::new(&found.path),
+                None => posix_shell_command(shell.executable()),
+            },
+            #[cfg(not(target_os = "windows"))]
+            ShellKind::Bash => posix_shell_command(shell.executable()),
+            ShellKind::Sh => posix_shell_command(shell.executable()),
+            // Opens the default distro in the start folder (as /mnt/c/...).
+            ShellKind::Wsl => CommandBuilder::new(shell.executable()),
             ShellKind::Zsh => {
                 let mut cmd = CommandBuilder::new("zsh");
                 if let Some(zdotdir) = shell_integration::ensure_zsh_integration() {
@@ -424,12 +466,63 @@ impl SessionManager {
 mod tests {
     use super::*;
 
+    const ALL_SHELLS: [ShellKind; 8] = [
+        ShellKind::PowerShell,
+        ShellKind::Pwsh,
+        ShellKind::Cmd,
+        ShellKind::Bash,
+        ShellKind::Wsl,
+        ShellKind::Zsh,
+        ShellKind::Fish,
+        ShellKind::Sh,
+    ];
+
+    #[test]
+    fn every_shell_name_round_trips() {
+        for shell in &ALL_SHELLS {
+            assert_eq!(&ShellKind::from_name(shell.name()), shell);
+        }
+    }
+
+    /// Git Bash as its own shortcut starts it, kept in the start folder,
+    /// reporting Windows paths.
+    #[test]
+    fn a_windows_bash_is_a_login_shell_in_its_start_folder() {
+        let exe = std::path::Path::new("/Program Files/Git/bin/bash.exe");
+        let cmd = msys_bash_command(exe);
+        let argv: Vec<_> = cmd.get_argv().iter().map(|a| a.to_string_lossy()).collect();
+        assert_eq!(argv, [exe.to_string_lossy(), "--login".into(), "-i".into()]);
+        assert_eq!(
+            cmd.get_env("CHERE_INVOKING").and_then(|v| v.to_str()),
+            Some("1")
+        );
+        assert_eq!(
+            cmd.get_env(PROMPT_COMMAND).and_then(|v| v.to_str()),
+            Some(bash_locator::MSYS_OSC7_PROMPT_COMMAND)
+        );
+    }
+
+    #[test]
+    fn a_unix_bash_reports_its_folder_with_the_host() {
+        let cmd = posix_shell_command("bash");
+        let hook = cmd
+            .get_env(PROMPT_COMMAND)
+            .and_then(|v| v.to_str())
+            .unwrap();
+        assert!(
+            hook.contains("$HOSTNAME") && hook.contains("$PWD"),
+            "{hook}"
+        );
+        assert_eq!(cmd.get_env("CHERE_INVOKING"), None);
+    }
+
     #[test]
     fn test_display_name_all_variants() {
         assert_eq!(ShellKind::PowerShell.display_name(), "PowerShell");
         assert_eq!(ShellKind::Pwsh.display_name(), "PowerShell Core (pwsh)");
         assert_eq!(ShellKind::Cmd.display_name(), "Command Prompt");
         assert_eq!(ShellKind::Bash.display_name(), "Bash");
+        assert_eq!(ShellKind::Wsl.display_name(), "WSL");
         assert_eq!(ShellKind::Zsh.display_name(), "Zsh");
         assert_eq!(ShellKind::Fish.display_name(), "Fish");
         assert_eq!(ShellKind::Sh.display_name(), "Sh");
@@ -445,6 +538,7 @@ mod tests {
         }
         assert_eq!(ShellKind::Cmd.executable(), "cmd.exe");
         assert_eq!(ShellKind::Bash.executable(), "bash");
+        assert_eq!(ShellKind::Wsl.executable(), "wsl.exe");
         assert_eq!(ShellKind::Zsh.executable(), "zsh");
         assert_eq!(ShellKind::Fish.executable(), "fish");
         assert_eq!(ShellKind::Sh.executable(), "sh");
@@ -452,16 +546,7 @@ mod tests {
 
     #[test]
     fn test_display_name_not_empty() {
-        let variants = [
-            ShellKind::PowerShell,
-            ShellKind::Pwsh,
-            ShellKind::Cmd,
-            ShellKind::Bash,
-            ShellKind::Zsh,
-            ShellKind::Fish,
-            ShellKind::Sh,
-        ];
-        for variant in &variants {
+        for variant in &ALL_SHELLS {
             assert!(
                 !variant.display_name().is_empty(),
                 "{:?} has empty display_name",
@@ -473,17 +558,8 @@ mod tests {
     #[test]
     fn test_default_shell_returns_known_variant() {
         let shell = default_shell();
-        let known = [
-            ShellKind::PowerShell,
-            ShellKind::Pwsh,
-            ShellKind::Cmd,
-            ShellKind::Bash,
-            ShellKind::Zsh,
-            ShellKind::Fish,
-            ShellKind::Sh,
-        ];
         assert!(
-            known.contains(&shell),
+            ALL_SHELLS.contains(&shell),
             "default_shell() returned unknown variant: {:?}",
             shell
         );

@@ -66,6 +66,9 @@ pub(in crate::app) struct RenderCtx<'a> {
     pub cursor_alpha: f32,
     pub focused_pane_id: Option<u32>,
     pub active_term_geo: &'a mut Option<TerminalGeometry>,
+    /// This frame's geometry of the terminal holding the selection, if it
+    /// is drawn in this window.
+    pub selection_term_geo: &'a mut Option<TerminalGeometry>,
     pub active_term_ui_id: &'a mut Option<egui::Id>,
     pub clicked_pane_id: &'a mut Option<u32>,
     pub editor_saves: &'a mut Vec<u32>,
@@ -192,19 +195,8 @@ fn render_terminal_leaf(
 ) {
     if let Some(idx) = rctx.sessions.iter().position(|e| e.id == sid) {
         let session = Arc::clone(&rctx.sessions[idx].session);
-        let sel_range = if rctx.term_selection_sid == Some(sid) {
-            rctx.term_selection
-                .as_ref()
-                .map(|s| crate::renderer::terminal_pass::SelectionRange {
-                    start_col: s.start_col,
-                    start_row: s.start_row,
-                    end_col: s.end_col,
-                    end_row: s.end_row,
-                    display_offset: s.display_offset,
-                })
-        } else {
-            None
-        };
+        let selecting_here = rctx.term_selection_sid == Some(sid);
+        let selection = rctx.term_selection.as_ref().filter(|_| selecting_here);
         let mut geo = crate::renderer::terminal_pass::TerminalView::new(
             Arc::clone(&session),
             &rctx.sessions[idx].render_snapshot,
@@ -213,7 +205,7 @@ fn render_terminal_leaf(
             ui,
             is_focused,
             rctx.cursor_alpha,
-            sel_range.as_ref(),
+            selection,
             rctx.font_size,
             rctx.cursor_style,
         );
@@ -241,6 +233,11 @@ fn render_terminal_leaf(
                 .unwrap_or(false)
         });
         geo.session_id = Some(sid);
+        if selecting_here {
+            // The selection follows the pointer past this terminal's
+            // edges, where `active_term_geo` is another pane's or none.
+            *rctx.selection_term_geo = Some(geo.clone());
+        }
         if pointer_in_rect || (is_focused && rctx.active_term_geo.is_none()) {
             *rctx.active_term_geo = Some(geo);
         }
@@ -1364,6 +1361,7 @@ fn render_group_node(
                         cursor_alpha: app.cursor_alpha,
                         focused_pane_id,
                         active_term_geo: &mut app.active_term_geo,
+                        selection_term_geo: &mut app.selection_term_geo,
                         active_term_ui_id: &mut app.active_term_ui_id,
                         clicked_pane_id,
                         editor_saves,
@@ -1687,6 +1685,7 @@ impl App {
     ) {
         // Clear stale terminal geometry
         self.active_term_geo = None;
+        self.selection_term_geo = None;
 
         let layout = self.pane_state.group_layout.clone();
         render_group_node(

@@ -14,6 +14,7 @@ use alacritty_terminal::{
 
 use super::{feedback, input, App, TermSelection};
 use crate::shortcuts::AppAction;
+use crate::terminal::selection::GridPoint;
 
 /// Base of the menu's popup id (made per window by [`App::vp_id`]).
 const POPUP_ID: &str = "term_context_menu";
@@ -201,13 +202,14 @@ impl App {
                 session.term.grid().display_offset(),
             )
         };
-        self.term_selection = Some(TermSelection {
-            start_col: 0,
-            start_row: 0,
-            end_col: cols.saturating_sub(1),
-            end_row: visible_rows.saturating_sub(1),
-            display_offset,
-        });
+        self.term_selection = Some(TermSelection::new(
+            GridPoint::from_screen(0, 0, display_offset),
+            GridPoint::from_screen(
+                cols.saturating_sub(1),
+                visible_rows.saturating_sub(1),
+                display_offset,
+            ),
+        ));
         self.term_selection_sid = Some(sid);
     }
 }

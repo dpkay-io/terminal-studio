@@ -51,6 +51,7 @@ mod macos_quit;
 mod markdown;
 mod multi_window;
 mod nav_order_sync;
+mod new_pane_scope;
 mod notes_link;
 mod open_paths;
 mod os_drop;
@@ -70,6 +71,7 @@ pub(crate) mod settings;
 mod spawn_guard;
 mod state;
 mod term_context_menu;
+mod term_selection_drag;
 mod title;
 mod ui;
 mod unsplit;
@@ -85,6 +87,7 @@ mod workspace_ui;
 
 // ── Re-imports from submodules ───────────────────────────────────────────────
 
+use crate::terminal::selection::GridPoint;
 use file_browser::{render_dir_tree, render_flat_file_list, FileEntry, RevealState, SubdirCache};
 use git_diff::{render_git_diff, GitStageAction};
 use input::{key_to_pty_bytes, mouse_event_bytes};
@@ -203,6 +206,11 @@ pub struct App {
     term_selection: Option<TermSelection>,
     term_selecting: bool,
     term_selection_sid: Option<u32>,
+    // This frame's geometry of the terminal holding the selection (drawn in
+    // this window), which a drag past its edges is measured against.
+    selection_term_geo: Option<TerminalGeometry>,
+    // Scrolls the view while a selection is dragged above or below it.
+    selection_autoscroll: crate::terminal::selection::SelectionAutoscroll,
 
     // Key events stripped from raw_input by raw_input_hook (Tab, arrows, Escape).
     // Stored here so the terminal input routing can still send them to the PTY.
@@ -3291,25 +3299,9 @@ impl App {
                         .map(|g| g.scrollbar_drag_offset.is_none() && !g.scrollbar_hovered)
                         .unwrap_or(true);
 
-                // Cancel an accidental terminal selection that started from a
-                // click in the panel-resize overlap zone: once a decisive drag
-                // moves the pointer outside the terminal rect, the "selection"
-                // was actually a panel resize — drop it.
-                if self.term_selecting
-                    && ctx.input(|inp| inp.pointer.is_decidedly_dragging())
-                {
-                    let pointer_in_term = ctx.input(|inp| {
-                        inp.pointer.latest_pos()
-                            .zip(self.active_term_geo.as_ref())
-                            .map(|(pos, geo)| geo.rect.contains(pos))
-                            .unwrap_or(true)
-                    });
-                    if !pointer_in_term {
-                        self.term_selecting = false;
-                        self.term_selection = None;
-                        self.term_selection_sid = None;
-                    }
-                }
+                // A selection being dragged follows the pointer, also past
+                // the terminal's edges, scrolling the view there.
+                self.drag_terminal_selection(ctx);
 
                 let context_menu_open = self.context_menu_pos.is_some();
                 let mut events = ctx.input(|inp| inp.events.clone());
@@ -3622,13 +3614,10 @@ impl App {
                                                                 let mut end = col_usize;
                                                                 while start > 0 && is_word(chars[start - 1]) { start -= 1; }
                                                                 while end + 1 < chars.len() && is_word(chars[end + 1]) { end += 1; }
-                                                                self.term_selection = Some(TermSelection {
-                                                                    start_col: start as u16,
-                                                                    start_row: row,
-                                                                    end_col: end as u16,
-                                                                    end_row: row,
-                                                                    display_offset,
-                                                                });
+                                                                self.term_selection = Some(TermSelection::new(
+                                                                    GridPoint::from_screen(start as u16, row, display_offset),
+                                                                    GridPoint::from_screen(end as u16, row, display_offset),
+                                                                ));
                                                                 self.term_selecting = false;
                                                                 self.term_selection_sid = Some(sid);
                                                             }
@@ -3639,26 +3628,19 @@ impl App {
                                                                 let session = self.session_state.sessions[idx].session.read();
                                                                 (session.term.columns() as u16, session.term.grid().display_offset())
                                                             };
-                                                            self.term_selection = Some(TermSelection {
-                                                                start_col: 0,
-                                                                start_row: row,
-                                                                end_col: cols.saturating_sub(1),
-                                                                end_row: row,
-                                                                display_offset: sel_offset,
-                                                            });
+                                                            self.term_selection = Some(TermSelection::new(
+                                                                GridPoint::from_screen(0, row, sel_offset),
+                                                                GridPoint::from_screen(cols.saturating_sub(1), row, sel_offset),
+                                                            ));
                                                             self.term_selecting = false;
                                                             self.term_selection_sid = Some(sid);
                                                         }
                                                         _ => {
                                                             // Single-click: start selection
                                                             let sel_offset = self.session_state.sessions[idx].session.read().term.grid().display_offset();
-                                                            self.term_selection = Some(TermSelection {
-                                                                start_col: col,
-                                                                start_row: row,
-                                                                end_col: col,
-                                                                end_row: row,
-                                                                display_offset: sel_offset,
-                                                            });
+                                                            self.term_selection = Some(TermSelection::at(
+                                                                GridPoint::from_screen(col, row, sel_offset),
+                                                            ));
                                                             self.term_selecting = true;
                                                             self.term_selection_sid = Some(sid);
                                                         }
@@ -3667,7 +3649,7 @@ impl App {
                                                     self.term_selecting = false;
                                                     if self.click_count <= 1 {
                                                         if let Some(sel) = &self.term_selection {
-                                                            if sel.start_col == sel.end_col && sel.start_row == sel.end_row {
+                                                            if sel.is_single_cell() {
                                                                 self.term_selection = None;
                                                                 self.term_selection_sid = None;
                                                             }
@@ -3681,39 +3663,6 @@ impl App {
                                 }
                             }
                             } // !sb_active
-                        }
-                        egui::Event::PointerMoved(pos) if self.term_selecting && !context_menu_open => {
-                            if widget_dragging {
-                                self.term_selecting = false;
-                                self.term_selection = None;
-                                self.term_selection_sid = None;
-                            } else if let Some(geo) = &self.active_term_geo {
-                                // Auto-scroll when dragging past terminal edges
-                                if let Some(sid) = self.term_selection_sid {
-                                    if let Some(idx) = self.session_state.sessions.iter().position(|e| e.id == sid) {
-                                        let cell_h = geo.cell_h.max(1.0);
-                                        if pos.y < geo.rect.min.y {
-                                            let overshoot = (geo.rect.min.y - pos.y) / cell_h;
-                                            let scroll_lines = (overshoot.ceil() as i32).max(1);
-                                            self.session_state.sessions[idx].session.write().term.scroll_display(Scroll::Delta(scroll_lines));
-                                        } else if pos.y > geo.rect.max.y {
-                                            let overshoot = (pos.y - geo.rect.max.y) / cell_h;
-                                            let scroll_lines = (overshoot.ceil() as i32).max(1);
-                                            self.session_state.sessions[idx].session.write().term.scroll_display(Scroll::Delta(-scroll_lines));
-                                        }
-                                    }
-                                }
-                                let clamped = egui::pos2(
-                                    pos.x.clamp(geo.rect.min.x, geo.rect.max.x - 1.0),
-                                    pos.y.clamp(geo.rect.min.y, geo.rect.max.y - 1.0),
-                                );
-                                if let Some((col, row)) = geo.to_cell(clamped) {
-                                    if let Some(sel) = &mut self.term_selection {
-                                        sel.end_col = col;
-                                        sel.end_row = row;
-                                    }
-                                }
-                            }
                         }
                         egui::Event::PointerMoved(pos) if !self.term_selecting && !widget_dragging && !context_menu_open => {
                             let shift_held = ctx.input(|i| i.modifiers.shift);
