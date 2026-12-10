@@ -16,8 +16,6 @@ use crate::theme;
 use crate::updater::UpdateChecker;
 use crate::workspace::{WindowId, Workspace, WorkspaceStore};
 
-use alacritty_terminal::grid::Dimensions;
-
 use super::drag;
 use super::labels::LabelRegistry;
 use super::multi_window::{
@@ -251,6 +249,8 @@ impl App {
             last_egui_gc: Instant::now(),
             term_selection: None,
             term_selecting: false,
+            selection_term_geo: None,
+            selection_autoscroll: Default::default(),
             term_selection_sid: None,
             raw_intercepted_keys: Vec::new(),
             parked_focus: None,
@@ -721,6 +721,15 @@ impl App {
             .filter(|p| self.pane_passes_tab_filter(p))
             .map(|p| p.id)
             .collect()
+    }
+
+    /// Where a new tab goes so the session list's filters still show it.
+    pub(super) fn new_pane_scope(&self) -> super::new_pane_scope::NewPaneScope {
+        super::new_pane_scope::NewPaneScope::from_filters(
+            self.session_workspace_filter,
+            self.session_label_filter,
+            self.active_group,
+        )
     }
 
     pub(super) fn has_active_tab_filter(&self) -> bool {
@@ -2130,52 +2139,15 @@ impl App {
     }
 
     pub(super) fn extract_selected_text(&self, session_idx: usize) -> String {
-        let sel = match &self.term_selection {
-            Some(s) => s,
-            None => return String::new(),
-        };
-        let Some(entry) = self.session_state.sessions.get(session_idx) else {
-            return String::new();
-        };
-        let (sc, sr, ec, er) = sel.ordered();
-        let session = entry.session.read();
-        let term = &session.term;
-        let grid = term.grid();
-        let term_cols = term.columns();
-        let term_rows = term.screen_lines();
-        let display_offset = sel.display_offset;
-
-        let mut result = String::new();
-        for screen_row in sr..=er {
-            let grid_line = screen_row as i32 - display_offset as i32;
-            if grid_line < -(grid.history_size() as i32) || grid_line >= term_rows as i32 {
-                continue;
+        match (
+            &self.term_selection,
+            self.session_state.sessions.get(session_idx),
+        ) {
+            (Some(sel), Some(entry)) => {
+                crate::terminal::selection::selected_text(&entry.session.read().term, sel)
             }
-            let row_start = if screen_row == sr { sc as usize } else { 0 };
-            let row_end = if screen_row == er {
-                (ec as usize + 1).min(term_cols)
-            } else {
-                term_cols
-            };
-            let mut line = String::new();
-            for col in row_start..row_end {
-                let cell = &grid[alacritty_terminal::index::Line(grid_line)]
-                    [alacritty_terminal::index::Column(col)];
-                if cell
-                    .flags
-                    .contains(alacritty_terminal::term::cell::Flags::WIDE_CHAR_SPACER)
-                {
-                    continue;
-                }
-                line.push(cell.c);
-            }
-            let trimmed = line.trim_end();
-            result.push_str(trimmed);
-            if screen_row < er {
-                result.push('\n');
-            }
+            _ => String::new(),
         }
-        result
     }
 
     pub(super) fn paint_sys_monitor(
@@ -2183,6 +2155,7 @@ impl App {
         painter: &egui::Painter,
         rect: egui::Rect,
         fg: egui::Color32,
+        fg_secondary: egui::Color32,
     ) {
         let stats = self
             .workers
@@ -2254,7 +2227,7 @@ impl App {
             egui::Align2::CENTER_BOTTOM,
             &net_text,
             egui::FontId::monospace(theme::FONT_SYS_XS),
-            fg.linear_multiply(0.7),
+            fg_secondary,
         );
     }
 

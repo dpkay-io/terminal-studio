@@ -19,12 +19,11 @@ fn paint_titlebar_title(
     session_title: &Option<String>,
     ws_name: &Option<String>,
     git_branch: &Option<String>,
-    bright: egui::Color32,
+    text: TitlebarText,
 ) {
     let title_font = egui::FontId::proportional(theme::FONT_UI_MD);
     let branch_font = egui::FontId::proportional(theme::FONT_UI_SM);
-    let dim = bright.linear_multiply(0.55);
-    let extra_dim = bright.linear_multiply(0.35);
+    let (bright, dim, extra_dim) = (text.primary, text.secondary, text.tertiary);
 
     let branch_text = git_branch
         .as_ref()
@@ -99,6 +98,42 @@ fn paint_titlebar_title(
         let w = galley.size().x;
         clipped.galley(egui::pos2(x, y), galley, color);
         x += w;
+    }
+}
+
+/// The title bar's text colours on its background, every one readable
+/// there (`theme::CONTRAST_AA`) whatever colour the workspace has.
+#[derive(Clone, Copy, Debug)]
+struct TitlebarText {
+    /// The session title, icons and the system monitor.
+    primary: egui::Color32,
+    /// The workspace name, the button hints and the network rate.
+    secondary: egui::Color32,
+    /// The git branch.
+    tertiary: egui::Color32,
+}
+
+impl TitlebarText {
+    /// Text on `bg`, starting from `preferred` for the main text.
+    fn new(bg: [u8; 3], preferred: egui::Color32) -> Self {
+        let primary = theme::faded_text_on(preferred, bg, 0.0);
+        Self {
+            primary,
+            secondary: theme::faded_text_on(primary, bg, theme::TEXT_FADE_SECONDARY),
+            tertiary: theme::faded_text_on(primary, bg, theme::TEXT_FADE_TERTIARY),
+        }
+    }
+
+    /// The icon and hint colours of a title bar button whose own
+    /// background (`surface1`, while hovered or open) shows by `on_button`
+    /// (0 = the title bar's colour, 1 = the button's): the theme's colours
+    /// for that surface, not the workspace's.
+    fn on_button(&self, on_button: f32) -> (egui::Color32, egui::Color32) {
+        let t = theme::active();
+        (
+            theme::lerp_color(self.primary, t.fg_secondary, on_button),
+            theme::lerp_color(self.secondary, t.subtext0, on_button),
+        )
     }
 }
 
@@ -211,9 +246,13 @@ impl App {
             Some(c) => theme::from_rgb(c),
             None => theme::active().bg_panel_fill,
         };
-        let tb_fg = active_ws_color
-            .map(theme::text_on)
-            .unwrap_or(theme::active().subtext1);
+        let tb_text = TitlebarText::new(
+            [tb_bg.r(), tb_bg.g(), tb_bg.b()],
+            active_ws_color
+                .map(theme::text_on)
+                .unwrap_or(theme::active().subtext1),
+        );
+        let tb_fg = tb_text.primary;
 
         egui::Panel::top(self.vp_id("titlebar"))
             .exact_size(theme::TITLEBAR_H)
@@ -361,8 +400,13 @@ impl App {
                         painter.rect_filled(sw_tbr, theme::R_MD, sw_bg);
                         let icon_center =
                             egui::pos2(sw_tbr.min.x + mac_btn_w * 0.5, sw_tbr.center().y);
-                        let sw_icon_color =
-                            theme::lerp_color(tb_fg, theme::active().fg_secondary, sw_hover_t);
+                        // Open, the button shows its own background.
+                        let sw_on_button = if self.show_quick_switcher {
+                            1.0
+                        } else {
+                            sw_hover_t
+                        };
+                        let (sw_icon_color, sw_hint_color) = tb_text.on_button(sw_on_button);
                         painter.text(
                             icon_center,
                             egui::Align2::CENTER_CENTER,
@@ -377,7 +421,7 @@ impl App {
                                 egui::Align2::LEFT_CENTER,
                                 hint_text,
                                 hint_font,
-                                theme::active().subtext0,
+                                sw_hint_color,
                             );
                         }
                         if sw_resp.clicked() {
@@ -504,8 +548,13 @@ impl App {
                         painter.rect_filled(kb_tbr, theme::R_MD, bg);
                         let icon_center =
                             egui::pos2(kb_tbr.max.x - mac_btn_w * 0.5, kb_tbr.center().y);
-                        let kb_icon_color =
-                            theme::lerp_color(tb_fg, theme::active().fg_secondary, kb_hover_t);
+                        // Open, the button shows its own background.
+                        let kb_on_button = if self.show_shortcut_help {
+                            1.0
+                        } else {
+                            kb_hover_t
+                        };
+                        let (kb_icon_color, kb_hint_color) = tb_text.on_button(kb_on_button);
                         painter.text(
                             icon_center,
                             egui::Align2::CENTER_CENTER,
@@ -520,7 +569,7 @@ impl App {
                                 egui::Align2::LEFT_CENTER,
                                 hint_text,
                                 hint_font,
-                                theme::active().subtext0,
+                                kb_hint_color,
                             );
                         }
                         if kb_resp.clicked() {
@@ -546,7 +595,7 @@ impl App {
                             egui::pos2(sysmon_mac_x, r.min.y),
                             egui::vec2(theme::SYSMON_W, r.height()),
                         );
-                        self.paint_sys_monitor(&painter, sr, tb_fg);
+                        self.paint_sys_monitor(&painter, sr, tb_fg, tb_text.secondary);
                     }
 
                     // Update pill (macOS) — left of sys monitor when visible
@@ -572,7 +621,7 @@ impl App {
                         &active_session_title,
                         &ws_name,
                         &git_branch,
-                        tb_fg,
+                        tb_text,
                     );
                 }
 
@@ -655,8 +704,13 @@ impl App {
                         };
                         painter.rect_filled(br, theme::R_MD, bg);
                         let icon_center = egui::pos2(br.min.x + btn_w * 0.5, br.center().y);
-                        let sw_icon_color =
-                            theme::lerp_color(tb_fg, theme::active().fg_secondary, sw_hover_t);
+                        // Open, the button shows its own background.
+                        let sw_on_button = if self.show_quick_switcher {
+                            1.0
+                        } else {
+                            sw_hover_t
+                        };
+                        let (sw_icon_color, sw_hint_color) = tb_text.on_button(sw_on_button);
                         painter.text(
                             icon_center,
                             egui::Align2::CENTER_CENTER,
@@ -671,7 +725,7 @@ impl App {
                                 egui::Align2::LEFT_CENTER,
                                 hint_text,
                                 hint_font,
-                                theme::active().subtext0,
+                                sw_hint_color,
                             );
                         }
                         if resp.clicked() {
@@ -804,8 +858,13 @@ impl App {
                         };
                         painter.rect_filled(br, theme::R_MD, bg);
                         let icon_center = egui::pos2(br.max.x - btn_w * 0.5, br.center().y);
-                        let kb_icon_color =
-                            theme::lerp_color(tb_fg, theme::active().fg_secondary, kb_hover_t);
+                        // Open, the button shows its own background.
+                        let kb_on_button = if self.show_shortcut_help {
+                            1.0
+                        } else {
+                            kb_hover_t
+                        };
+                        let (kb_icon_color, kb_hint_color) = tb_text.on_button(kb_on_button);
                         painter.text(
                             icon_center,
                             egui::Align2::CENTER_CENTER,
@@ -820,7 +879,7 @@ impl App {
                                 egui::Align2::LEFT_CENTER,
                                 hint_text,
                                 hint_font,
-                                theme::active().subtext0,
+                                kb_hint_color,
                             );
                         }
                         if resp.clicked() {
@@ -846,7 +905,7 @@ impl App {
                             egui::pos2(sysmon_x, r.min.y),
                             egui::vec2(theme::SYSMON_W, r.height()),
                         );
-                        self.paint_sys_monitor(&painter, sr, tb_fg);
+                        self.paint_sys_monitor(&painter, sr, tb_fg, tb_text.secondary);
                     }
 
                     // Update pill — while an update is available, in progress, or installed
@@ -910,7 +969,7 @@ impl App {
                         &active_session_title,
                         &ws_name,
                         &git_branch,
-                        tb_fg,
+                        tb_text,
                     );
                 }
             });
@@ -971,7 +1030,63 @@ impl App {
 
 #[cfg(test)]
 mod tests {
-    use super::titlebar_tint;
+    use super::{titlebar_tint, TitlebarText};
+    use crate::theme;
+
+    /// Background colours a workspace may have: every preset and a sweep
+    /// of the colour cube (custom colours can be anything).
+    fn workspace_colours() -> Vec<[u8; 3]> {
+        const LEVELS: [u8; 9] = [0, 32, 64, 96, 128, 160, 192, 224, 255];
+        let mut colours: Vec<[u8; 3]> = crate::app::workspace_colors::PRESET_COLORS.to_vec();
+        for r in LEVELS {
+            for g in LEVELS {
+                for b in LEVELS {
+                    colours.push([r, g, b]);
+                }
+            }
+        }
+        colours
+    }
+
+    fn assert_readable(text: TitlebarText, bg: [u8; 3], what: &str) {
+        for (name, colour) in [
+            ("title", text.primary),
+            ("workspace name", text.secondary),
+            ("branch", text.tertiary),
+        ] {
+            let ratio = theme::contrast_between(colour, bg);
+            assert!(
+                ratio >= theme::CONTRAST_AA,
+                "{what}: {name} {colour:?} on {bg:?} is {ratio:.2}:1"
+            );
+        }
+    }
+
+    #[test]
+    fn title_text_reads_on_every_workspace_colour_in_every_theme() {
+        for t in theme::all_themes() {
+            for bg in workspace_colours() {
+                let text = TitlebarText::new(bg, theme::text_on_with(bg, t.text));
+                assert_readable(text, bg, &format!("{:?}", t.id));
+            }
+        }
+    }
+
+    #[test]
+    fn title_text_reads_on_every_theme_without_a_tint() {
+        for t in theme::all_themes() {
+            let bg = [
+                t.bg_panel_fill.r(),
+                t.bg_panel_fill.g(),
+                t.bg_panel_fill.b(),
+            ];
+            assert_readable(
+                TitlebarText::new(bg, t.subtext1),
+                bg,
+                &format!("{:?}", t.id),
+            );
+        }
+    }
 
     #[test]
     fn titlebar_takes_the_workspace_colour_only_when_enabled() {

@@ -11,31 +11,11 @@ use egui::{vec2, FontId, Pos2, Rect, Sense};
 use parking_lot::{Mutex, RwLock};
 
 use crate::app::settings::CursorStyle;
+use crate::terminal::selection::{ScreenSpan, TermSelection};
 use crate::terminal::Session;
 use crate::theme::{self, Theme};
 
-pub struct SelectionRange {
-    pub start_col: u16,
-    pub start_row: u16,
-    pub end_col: u16,
-    pub end_row: u16,
-    /// `display_offset` at the time the selection was created. Used to adjust
-    /// the highlight if the terminal scrolls while the selection is active.
-    pub display_offset: usize,
-}
-
-impl SelectionRange {
-    fn ordered(&self) -> (u16, u16, u16, u16) {
-        if self.start_row < self.end_row
-            || (self.start_row == self.end_row && self.start_col <= self.end_col)
-        {
-            (self.start_col, self.start_row, self.end_col, self.end_row)
-        } else {
-            (self.end_col, self.end_row, self.start_col, self.start_row)
-        }
-    }
-}
-
+#[derive(Clone, Debug)]
 pub struct TerminalGeometry {
     pub rect: Rect,
     pub cell_w: f32,
@@ -58,6 +38,21 @@ impl TerminalGeometry {
         let col = ((pos.x - self.rect.min.x) / self.cell_w) as u16;
         let row = ((pos.y - self.rect.min.y) / self.cell_h) as u16;
         Some((col, row))
+    }
+
+    /// The cell nearest `pos`: a point past the text area's edges counts as
+    /// the edge cell beside it (a selection dragged out of the terminal).
+    pub fn nearest_cell(&self, pos: Pos2) -> Option<(u16, u16)> {
+        if !(pos.x.is_finite() && pos.y.is_finite()) {
+            return None;
+        }
+        // The last pixel inside, never left of / above the first one.
+        let max_x = (self.rect.max.x - 1.0).max(self.rect.min.x);
+        let max_y = (self.rect.max.y - 1.0).max(self.rect.min.y);
+        self.to_cell(egui::pos2(
+            pos.x.clamp(self.rect.min.x, max_x),
+            pos.y.clamp(self.rect.min.y, max_y),
+        ))
     }
 }
 
@@ -150,7 +145,7 @@ impl<'a> TerminalView<'a> {
         ui: &mut egui::Ui,
         is_focused: bool,
         cursor_alpha: f32,
-        selection: Option<&SelectionRange>,
+        selection: Option<&TermSelection>,
         font_size: f32,
         cursor_style: CursorStyle,
     ) -> TerminalGeometry {
@@ -500,13 +495,16 @@ impl<'a> TerminalView<'a> {
         }
 
         // ── Selection highlight ────────────────────────────────────────────────
-        if let Some(sel) = selection.filter(|_| visible_rows > 0) {
+        let span =
+            selection.and_then(|sel| sel.on_screen(display_offset, visible_rows, cols as u16));
+        if let Some(ScreenSpan {
+            start_row: sr,
+            start_col: sc,
+            end_row: er,
+            end_col: ec,
+        }) = span
+        {
             let sel_color = t.selection_bg;
-            let (sc, sr_raw, ec, er_raw) = sel.ordered();
-            // Adjust selection rows when display_offset changed since selection start
-            let offset_delta = display_offset as i32 - sel.display_offset as i32;
-            let sr = (sr_raw as i32 + offset_delta).max(0) as u16;
-            let er = (er_raw as i32 + offset_delta).max(0) as u16;
             let (sc, ec) = {
                 let buf = &snap.cells;
                 let snap_start = |col: u16, row: u16| -> u16 {
@@ -529,7 +527,7 @@ impl<'a> TerminalView<'a> {
                 };
                 (snap_start(sc, sr), snap_end(ec, er))
             };
-            for screen_row in sr..=er.min(visible_rows.saturating_sub(1) as u16) {
+            for screen_row in sr..=er {
                 let y = rect.min.y + screen_row as f32 * cell_height;
                 let start_col = if screen_row == sr { sc } else { 0 };
                 let end_col = if screen_row == er {
@@ -818,56 +816,6 @@ mod tests {
         assert!(draw(&session, &snapshot).is_empty());
     }
 
-    // ── SelectionRange::ordered ────────────────────────────────────────────
-
-    #[test]
-    fn test_selection_ordered_already_ordered() {
-        let sel = SelectionRange {
-            start_col: 2,
-            start_row: 1,
-            end_col: 10,
-            end_row: 5,
-            display_offset: 0,
-        };
-        assert_eq!(sel.ordered(), (2, 1, 10, 5));
-    }
-
-    #[test]
-    fn test_selection_ordered_reversed() {
-        let sel = SelectionRange {
-            start_col: 10,
-            start_row: 5,
-            end_col: 2,
-            end_row: 1,
-            display_offset: 0,
-        };
-        assert_eq!(sel.ordered(), (2, 1, 10, 5));
-    }
-
-    #[test]
-    fn test_selection_ordered_same_row_reversed() {
-        let sel = SelectionRange {
-            start_col: 15,
-            start_row: 3,
-            end_col: 5,
-            end_row: 3,
-            display_offset: 0,
-        };
-        assert_eq!(sel.ordered(), (5, 3, 15, 3));
-    }
-
-    #[test]
-    fn test_selection_ordered_same_position() {
-        let sel = SelectionRange {
-            start_col: 7,
-            start_row: 4,
-            end_col: 7,
-            end_row: 4,
-            display_offset: 0,
-        };
-        assert_eq!(sel.ordered(), (7, 4, 7, 4));
-    }
-
     // ── TerminalGeometry::to_cell ──────────────────────────────────────────
 
     fn make_geo() -> TerminalGeometry {
@@ -941,6 +889,31 @@ mod tests {
         assert_eq!(geo.to_cell(pos2(100.0, 531.0)), None);
         // Point to the right of the rect
         assert_eq!(geo.to_cell(pos2(901.0, 50.0)), None);
+    }
+
+    #[test]
+    fn nearest_cell_takes_the_edge_cell_past_each_edge() {
+        let geo = make_geo();
+        // Rect 100..900 × 50..530, cells 10 × 20: 80 columns, 24 rows.
+        assert_eq!(geo.nearest_cell(pos2(150.0, 90.0)), Some((5, 2)), "inside");
+        assert_eq!(geo.nearest_cell(pos2(150.0, -400.0)), Some((5, 0)), "above");
+        assert_eq!(
+            geo.nearest_cell(pos2(150.0, 9000.0)),
+            Some((5, 23)),
+            "below"
+        );
+        assert_eq!(geo.nearest_cell(pos2(0.0, 90.0)), Some((0, 2)), "left");
+        assert_eq!(geo.nearest_cell(pos2(5000.0, 90.0)), Some((79, 2)), "right");
+        assert_eq!(geo.nearest_cell(pos2(f32::NAN, 90.0)), None);
+    }
+
+    #[test]
+    fn nearest_cell_never_panics_on_a_tiny_rect() {
+        let geo = TerminalGeometry {
+            rect: Rect::from_min_size(pos2(10.0, 10.0), vec2(0.5, 0.5)),
+            ..make_geo()
+        };
+        assert_eq!(geo.nearest_cell(pos2(500.0, 500.0)), Some((0, 0)));
     }
 
     // ── ansi_indexed ───────────────────────────────────────────────────────

@@ -1,5 +1,7 @@
 mod tests;
 
+pub mod selection;
+
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc};

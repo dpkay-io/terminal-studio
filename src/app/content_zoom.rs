@@ -39,8 +39,11 @@ pub(super) const ZOOM_CHORD: &str = "\u{2318} + scroll or pinch";
 #[cfg(not(target_os = "macos"))]
 pub(super) const ZOOM_CHORD: &str = "Ctrl + scroll or pinch";
 
-/// The zoom after multiplying `current` by `factor`: within
-/// [`ZOOM_MIN`, `ZOOM_MAX`], stopping at 100 % on the way through it.
+/// The accumulated zoom after multiplying `current` by `factor`: within
+/// [`ZOOM_MIN`, `ZOOM_MAX`], stopping at exactly 100 % on the way through
+/// it. Not snapped (see [`shown_zoom`]): egui spreads one wheel notch over
+/// several frames, each a step smaller than [`SNAP_TO_DEFAULT`] on a fast
+/// display, and those steps must add up rather than each snap back.
 /// A factor that is not a finite positive number changes nothing.
 pub(super) fn zoomed(current: f32, factor: f32) -> f32 {
     if !factor.is_finite() || factor <= 0.0 {
@@ -49,10 +52,20 @@ pub(super) fn zoomed(current: f32, factor: f32) -> f32 {
     let next = (current * factor).clamp(ZOOM_MIN, ZOOM_MAX);
     let crossed = (current < ZOOM_DEFAULT && next > ZOOM_DEFAULT)
         || (current > ZOOM_DEFAULT && next < ZOOM_DEFAULT);
-    if crossed || (next - ZOOM_DEFAULT).abs() < SNAP_TO_DEFAULT {
+    if crossed {
         ZOOM_DEFAULT
     } else {
         next
+    }
+}
+
+/// The zoom a pane shows for its accumulated zoom: one this close to
+/// 100 % shows 100 %, so the original size is easy to get back to.
+pub(super) fn shown_zoom(accumulated: f32) -> f32 {
+    if (accumulated - ZOOM_DEFAULT).abs() < SNAP_TO_DEFAULT {
+        ZOOM_DEFAULT
+    } else {
+        accumulated
     }
 }
 
@@ -82,39 +95,48 @@ pub(super) fn scale_text_styles(style: &mut egui::Style, zoom: f32) {
     }
 }
 
-/// Each pane's zoom; panes at 100 % have no entry.
+/// Each pane's zoom; panes at exactly 100 % have no entry.
 #[derive(Debug, Default)]
 pub(super) struct PaneZoom {
+    /// Each pane's accumulated zoom ([`zoomed`]); what it shows is
+    /// [`shown_zoom`] of it.
     levels: HashMap<u32, f32>,
     /// When a zoom last changed, while that change is not saved yet.
     unsaved_since: Option<Instant>,
 }
 
 impl PaneZoom {
-    /// `pane`'s zoom.
-    pub(super) fn get(&self, pane: u32) -> f32 {
+    /// `pane`'s accumulated zoom.
+    fn accumulated(&self, pane: u32) -> f32 {
         self.levels.get(&pane).copied().unwrap_or(ZOOM_DEFAULT)
+    }
+
+    /// The zoom `pane` shows.
+    pub(super) fn get(&self, pane: u32) -> f32 {
+        shown_zoom(self.accumulated(pane))
     }
 
     /// Applies `request` to `pane`.
     pub(super) fn apply(&mut self, pane: u32, request: ZoomRequest) {
+        let shown_before = self.get(pane);
         let next = match request {
-            ZoomRequest::By(factor) => zoomed(self.get(pane), factor),
+            ZoomRequest::By(factor) => zoomed(self.accumulated(pane), factor),
             ZoomRequest::Reset => ZOOM_DEFAULT,
         };
-        if next != self.get(pane) {
-            self.unsaved_since = Some(Instant::now());
-        }
         if next == ZOOM_DEFAULT {
             self.levels.remove(&pane);
         } else {
             self.levels.insert(pane, next);
         }
+        if self.get(pane) != shown_before {
+            self.unsaved_since = Some(Instant::now());
+        }
     }
 
-    /// What to save for `pane`: its zoom, or `None` at 100 %.
+    /// What to save for `pane`: the zoom it shows, or `None` at 100 %.
     pub(super) fn saved(&self, pane: u32) -> Option<f32> {
-        self.levels.get(&pane).copied()
+        let shown = self.get(pane);
+        (shown != ZOOM_DEFAULT).then_some(shown)
     }
 
     /// Gives `pane` the zoom a session file saved for it.
@@ -171,9 +193,44 @@ mod tests {
     fn zooming_through_100_percent_stops_there() {
         assert_eq!(zoomed(0.9, 1.3), ZOOM_DEFAULT, "in, across 100 %");
         assert_eq!(zoomed(1.2, 0.7), ZOOM_DEFAULT, "out, across 100 %");
-        assert_eq!(zoomed(1.0, 1.02), ZOOM_DEFAULT, "a tiny step snaps back");
         assert!(zoomed(ZOOM_DEFAULT, 1.1) > ZOOM_DEFAULT, "then moves on");
         assert!(zoomed(ZOOM_DEFAULT, 0.9) < ZOOM_DEFAULT);
+    }
+
+    #[test]
+    fn near_100_percent_shows_100_percent() {
+        assert_eq!(shown_zoom(1.02), ZOOM_DEFAULT);
+        assert_eq!(shown_zoom(0.97), ZOOM_DEFAULT);
+        assert_eq!(shown_zoom(1.5), 1.5);
+        assert_eq!(shown_zoom(0.9), 0.9);
+    }
+
+    #[test]
+    fn small_steps_add_up_past_100_percent() {
+        // One wheel notch on a fast display: many steps, each inside the snap.
+        const STEP: f32 = 1.01;
+        let mut zoom = PaneZoom::default();
+        zoom.apply(1, ZoomRequest::By(STEP));
+        assert_eq!(zoom.get(1), ZOOM_DEFAULT, "100 % holds a little");
+        assert_eq!(zoom.saved(1), None, "and saves nothing while it does");
+        for _ in 0..9 {
+            zoom.apply(1, ZoomRequest::By(STEP));
+        }
+        assert!(zoom.get(1) > 1.09, "then the steps add up: {}", zoom.get(1));
+        assert_eq!(zoom.saved(1), Some(zoom.get(1)));
+        // Ten steps back reach 100 %; two more stay inside its snap.
+        for _ in 0..12 {
+            zoom.apply(1, ZoomRequest::By(1.0 / STEP));
+        }
+        assert_eq!(zoom.get(1), ZOOM_DEFAULT, "zooming back stops at 100 %");
+        for _ in 0..10 {
+            zoom.apply(1, ZoomRequest::By(1.0 / STEP));
+        }
+        assert!(
+            zoom.get(1) < 0.91,
+            "and out the other side: {}",
+            zoom.get(1)
+        );
     }
 
     #[test]

@@ -680,6 +680,13 @@ pub const ALPHA_SCROLLBAR_IDLE: u8 = 160;
 pub const ALPHA_SCROLLBAR_HOVER: u8 = 200;
 pub const ALPHA_SCROLLBAR_DRAG: u8 = 240;
 pub const ALPHA_FLASH: u8 = 120;
+
+/// WCAG AA: the least contrast body text may have against its background.
+pub const CONTRAST_AA: f32 = 4.5;
+/// How far secondary text fades toward its background ([`faded_text_on`]).
+pub const TEXT_FADE_SECONDARY: f32 = 0.45;
+/// How far tertiary text (the least important) fades toward its background.
+pub const TEXT_FADE_TERTIARY: f32 = 0.65;
 pub const ALPHA_SCROLL_INDICATOR: u8 = 60;
 pub const ALPHA_SHADOW_SM: u8 = 100;
 pub const ALPHA_SHADOW_MD: u8 = 150;
@@ -885,18 +892,66 @@ fn adjust_toward(fg_rgb: [u8; 3], bg_rgb: [u8; 3], lighten: bool) -> Option<Colo
     None
 }
 
+/// Text readable on `bg`, a colour the user picked (a workspace's): the
+/// theme's text colour where it reads at [`CONTRAST_AA`] there, else white
+/// or black, whichever contrasts more (one of them always reaches 4.58:1).
 pub fn text_on(bg: [u8; 3]) -> Color32 {
-    if relative_luminance(bg) < 0.179 {
-        active().text
-    } else {
+    text_on_with(bg, active().text)
+}
+
+/// [`text_on`] with the theme's text colour given.
+pub(crate) fn text_on_with(bg: [u8; 3], theme_text: Color32) -> Color32 {
+    const WHITE: [u8; 3] = [u8::MAX; 3];
+    const BLACK: [u8; 3] = [0; 3];
+    if contrast_ratio(BLACK, bg) > contrast_ratio(WHITE, bg) {
         Color32::BLACK
+    } else if contrast_between(theme_text, bg) >= CONTRAST_AA {
+        // Light on a dark colour: the theme's own text where it reads (a
+        // light theme's dark text never does there).
+        theme_text
+    } else {
+        Color32::WHITE
     }
+}
+
+/// Steps [`faded_text_on`] tries between no fade and the fade asked for.
+const FADE_STEPS: u8 = 16;
+
+/// `fg` faded toward `bg` by `fade` (0 = not at all, 1 = into `bg`), as
+/// secondary text is, but only as far as it still reads at [`CONTRAST_AA`]
+/// on `bg`: on a colour with little contrast to spare it stays as it is.
+/// An `fg` that doesn't read on `bg` to begin with is made readable first.
+/// Opaque, so what it reads like doesn't depend on what is under it.
+pub fn faded_text_on(fg: Color32, bg: [u8; 3], fade: f32) -> Color32 {
+    let fg = ensure_readable([fg.r(), fg.g(), fg.b()], bg);
+    let bg_colour = from_rgb(bg);
+    let fade = if fade.is_finite() {
+        fade.clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    (0..=FADE_STEPS)
+        .rev()
+        .map(|step| {
+            blend_colors(
+                fg,
+                bg_colour,
+                fade * f32::from(step) / f32::from(FADE_STEPS),
+            )
+        })
+        .find(|c| contrast_between(*c, bg) >= CONTRAST_AA)
+        .unwrap_or(fg)
+}
+
+/// Contrast between two opaque colours (WCAG ratio, 1–21).
+pub(crate) fn contrast_between(a: Color32, b: [u8; 3]) -> f32 {
+    contrast_ratio([a.r(), a.g(), a.b()], b)
 }
 
 /// Adjusts `fg` until it has WCAG AA contrast (4.5:1) against `bg`.
 /// Picks the direction with more contrast headroom, with fallback.
 pub fn ensure_readable(fg: [u8; 3], bg: [u8; 3]) -> Color32 {
-    if contrast_ratio(fg, bg) >= 4.5 {
+    if contrast_ratio(fg, bg) >= CONTRAST_AA {
         return from_rgb(fg);
     }
     let bg_lum = relative_luminance(bg);
@@ -907,7 +962,7 @@ pub fn ensure_readable(fg: [u8; 3], bg: [u8; 3]) -> Color32 {
     let try_dir = |lighten: bool| -> Option<Color32> {
         let mut cur = fg;
         for _ in 0..20 {
-            if contrast_ratio(cur, bg) >= 4.5 {
+            if contrast_ratio(cur, bg) >= CONTRAST_AA {
                 return Some(from_rgb(cur));
             }
             if lighten {

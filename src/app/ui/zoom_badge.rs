@@ -147,6 +147,57 @@ mod tests {
         }
     }
 
+    /// The zoom one Ctrl (⌘) + wheel notch leaves a pane at, from 100 %,
+    /// with frames `frame_dt` apart. egui spreads a notch over several
+    /// frames, so each frame asks for a small step.
+    fn zoom_after_one_notch(notch: f32, frame_dt: f64) -> f32 {
+        use crate::app::content_zoom::PaneZoom;
+        const PANE_ID: u32 = 1;
+        const FRAMES: u32 = 120;
+        let ctx = egui::Context::default();
+        let mut zoom = PaneZoom::default();
+        for frame in 0..FRAMES {
+            let mut events = vec![egui::Event::PointerMoved(PANE.center())];
+            if frame == 0 {
+                events.push(egui::Event::MouseWheel {
+                    unit: egui::MouseWheelUnit::Line,
+                    delta: egui::vec2(0.0, notch),
+                    phase: egui::TouchPhase::Move,
+                    source: egui::MouseWheelSource::Wheel,
+                    modifiers: egui::Modifiers::COMMAND,
+                });
+            }
+            let raw = egui::RawInput {
+                time: Some(f64::from(frame) * frame_dt),
+                predicted_dt: frame_dt as f32,
+                ..input(events)
+            };
+            let _ = run_ui(&ctx, raw, |ui| {
+                if let Some(request) = zoom_input(ui, PANE) {
+                    zoom.apply(PANE_ID, request);
+                }
+            });
+        }
+        zoom.get(PANE_ID)
+    }
+
+    #[test]
+    fn a_wheel_notch_zooms_at_any_frame_rate() {
+        // 60 Hz and the high refresh rates common on Windows monitors:
+        // every step of the notch is then below 100 %'s snap.
+        for hz in [60.0, 144.0, 240.0] {
+            let dt = 1.0 / hz;
+            assert!(
+                zoom_after_one_notch(1.0, dt) > ZOOM_DEFAULT,
+                "in at {hz} Hz"
+            );
+            assert!(
+                zoom_after_one_notch(-1.0, dt) < ZOOM_DEFAULT,
+                "out at {hz} Hz"
+            );
+        }
+    }
+
     #[test]
     fn the_badge_says_how_to_zoom() {
         let tip = badge_tip(1.5);

@@ -1,3 +1,4 @@
+use super::super::super::open_paths::PathPick;
 use super::super::super::pane::PaneContent;
 use super::super::super::unsplit::{Unsplit, UNSPLIT_ALL_LABEL, UNSPLIT_LABEL};
 use super::super::super::{App, CloseAllTarget};
@@ -40,6 +41,12 @@ const NAV_DROP_LINE_W: f32 = 2.0;
 const NEW_MENU_LABEL: &str = "+ New \u{25be}";
 const OPEN_FOLDER_MENU_LABEL: &str = "Open Folder\u{2026}";
 const OPEN_FOLDER_MENU_TOOLTIP: &str = "Pick one or more folders; each opens in its own terminal";
+const OPEN_FILE_MENU_LABEL: &str = "Open File\u{2026}";
+const OPEN_FILE_MENU_TOOLTIP: &str = "Pick one or more files to open in the editor";
+/// No "…": it asks nothing, the empty buffer opens at once (Save asks for
+/// its name).
+const NEW_FILE_MENU_LABEL: &str = "New File";
+const NEW_FILE_MENU_TOOLTIP: &str = "An empty Untitled file; saving asks where to keep it";
 /// Holds Duplicate and Close All when the sidebar is too narrow for them.
 const HEADER_MORE_LABEL: &str = "\u{22ef}";
 const HEADER_MORE_TOOLTIP: &str = "More session actions";
@@ -361,8 +368,8 @@ impl App {
                         .shortcut_registry
                         .find_shortcut(crate::shortcuts::AppAction::NewFile)
                     {
-                        Some(s) => format!("New File\u{2026}    {}", s.label()),
-                        None => "New File\u{2026}".to_string(),
+                        Some(s) => format!("{NEW_FILE_MENU_LABEL}    {}", s.label()),
+                        None => NEW_FILE_MENU_LABEL.to_string(),
                     };
                     ui.menu_button(
                         egui::RichText::new(NEW_MENU_LABEL).size(theme::FONT_UI_MD),
@@ -388,17 +395,30 @@ impl App {
                                 }
                             }
                             ui.separator();
-                            if ui.button(new_file_label).clicked() {
+                            if ui
+                                .button(new_file_label)
+                                .on_hover_text(NEW_FILE_MENU_TOOLTIP)
+                                .clicked()
+                            {
                                 actions.new_file = true;
                                 ui.close();
                             }
                             ui.separator();
                             if ui
+                                .button(OPEN_FILE_MENU_LABEL)
+                                .on_hover_text(OPEN_FILE_MENU_TOOLTIP)
+                                .clicked()
+                            {
+                                let start_in = self.active_pane_cwd();
+                                self.pick_paths_async(PathPick::Files { start_in }, ui.ctx());
+                                ui.close();
+                            }
+                            if ui
                                 .button(OPEN_FOLDER_MENU_LABEL)
                                 .on_hover_text(OPEN_FOLDER_MENU_TOOLTIP)
                                 .clicked()
                             {
-                                self.pick_folders_async(ui.ctx());
+                                self.pick_paths_async(PathPick::Folders, ui.ctx());
                                 ui.close();
                             }
                         },

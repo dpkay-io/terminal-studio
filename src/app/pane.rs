@@ -10,26 +10,8 @@ use super::diff_parser::{DiffHunk, DiffViewMode};
 use crate::pty::ShellKind;
 use crate::terminal::Session;
 
-#[derive(Clone, Copy, Debug)]
-pub(super) struct TermSelection {
-    pub(super) start_col: u16,
-    pub(super) start_row: u16,
-    pub(super) end_col: u16,
-    pub(super) end_row: u16,
-    pub(super) display_offset: usize,
-}
-
-impl TermSelection {
-    pub(super) fn ordered(&self) -> (u16, u16, u16, u16) {
-        if self.start_row < self.end_row
-            || (self.start_row == self.end_row && self.start_col <= self.end_col)
-        {
-            (self.start_col, self.start_row, self.end_col, self.end_row)
-        } else {
-            (self.end_col, self.end_row, self.start_col, self.start_row)
-        }
-    }
-}
+/// The terminal selection type (grid lines, kept across scrolling).
+pub(super) use crate::terminal::selection::TermSelection;
 
 #[derive(PartialEq, Clone, Debug)]
 pub(super) enum RightTab {
@@ -317,55 +299,6 @@ mod tests {
         let mut ed = editor(PathBuf::from("/nonexistent-dir-ts/a.txt"), false);
         assert!(!ed.write_to_disk());
         assert!(ed.has_unsaved_changes() && ed.save_error);
-    }
-
-    #[test]
-    fn test_term_selection_ordered_normal() {
-        let sel = TermSelection {
-            start_col: 2,
-            start_row: 1,
-            end_col: 10,
-            end_row: 3,
-            display_offset: 0,
-        };
-        assert_eq!(sel.ordered(), (2, 1, 10, 3));
-    }
-
-    #[test]
-    fn test_term_selection_ordered_reversed() {
-        let sel = TermSelection {
-            start_col: 10,
-            start_row: 5,
-            end_col: 2,
-            end_row: 1,
-            display_offset: 0,
-        };
-        assert_eq!(sel.ordered(), (2, 1, 10, 5));
-    }
-
-    #[test]
-    fn test_term_selection_ordered_same_row() {
-        let sel = TermSelection {
-            start_col: 15,
-            start_row: 3,
-            end_col: 5,
-            end_row: 3,
-            display_offset: 0,
-        };
-        // Same row, start_col > end_col => should swap
-        assert_eq!(sel.ordered(), (5, 3, 15, 3));
-    }
-
-    #[test]
-    fn test_term_selection_ordered_same_position() {
-        let sel = TermSelection {
-            start_col: 4,
-            start_row: 2,
-            end_col: 4,
-            end_row: 2,
-            display_offset: 0,
-        };
-        assert_eq!(sel.ordered(), (4, 2, 4, 2));
     }
 
     #[test]
