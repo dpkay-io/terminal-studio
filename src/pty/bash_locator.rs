@@ -380,8 +380,10 @@ pub(crate) mod windows_sys_probe {
             };
             let units: Vec<u16> = out
                 .stdout
-                .chunks_exact(2)
-                .map(|b| u16::from_le_bytes([b[0], b[1]]))
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .map(|pair| u16::from_le_bytes(*pair))
                 .collect();
             let listed = out.status.success()
                 && String::from_utf16_lossy(&units)
@@ -558,12 +560,28 @@ mod tests {
     /// letter with bash 4's `${x^^}`, as PowerShell reports it (`C:`).
     const HOOK_MIN_BASH: &str = "4";
 
+    /// The bash the hook test runs: on Windows the one "Bash" starts (Git
+    /// Bash; plain `bash` there is the WSL launcher), elsewhere PATH's.
+    fn hook_test_bash() -> Option<PathBuf> {
+        #[cfg(target_os = "windows")]
+        let bash = windows_sys_probe::bash()
+            .filter(|found| found.is_windows_bash())
+            .map(|found| found.path.clone());
+        #[cfg(not(target_os = "windows"))]
+        let bash = Some(PathBuf::from("bash"));
+        bash
+    }
+
     /// The prompt hook as bash runs it, on this machine's bash (drive paths
     /// need no `cygpath`, so this runs anywhere a bash 4+ does: Linux, Git
     /// Bash on Windows; macOS's own bash 3.2 is skipped).
     #[test]
     fn the_prompt_hook_reports_windows_paths_and_leaves_no_variables() {
-        let Ok(out) = std::process::Command::new("bash")
+        let Some(bash) = hook_test_bash() else {
+            eprintln!("no Windows bash here; skipped");
+            return;
+        };
+        let Ok(out) = std::process::Command::new(bash)
             .args(["--norc", "--noprofile", "-c"])
             .arg(format!(
                 "[ \"${{BASH_VERSINFO[0]}}\" -ge {HOOK_MIN_BASH} ] || {{ echo OLD_BASH; exit; }}; \
