@@ -263,7 +263,8 @@ pub(crate) mod windows_sys_probe {
 
     fn reg_subkey_count(root: HKEY, key: &str) -> Option<u32> {
         let key = wide(key);
-        let mut handle: HKEY = std::ptr::null_mut();
+        // windows-sys 0.52: a handle is an `isize`, 0 until opened.
+        let mut handle: HKEY = 0;
         // SAFETY: valid NUL-terminated key name and out pointer.
         if unsafe { RegOpenKeyExW(root, key.as_ptr(), 0, KEY_READ, &mut handle) } != ERROR_SUCCESS {
             return None;
@@ -275,7 +276,7 @@ pub(crate) mod windows_sys_probe {
                 handle,
                 std::ptr::null_mut(),
                 std::ptr::null_mut(),
-                std::ptr::null_mut(),
+                std::ptr::null(),
                 &mut subkeys,
                 std::ptr::null_mut(),
                 std::ptr::null_mut(),
