@@ -103,6 +103,13 @@ pub(crate) fn git_roots_on_path(
         .collect()
 }
 
+/// Where Git for Windows installed at `root` keeps its bash.
+fn git_bash_in(root: &Path) -> PathBuf {
+    GIT_BASH_IN_ROOT
+        .iter()
+        .fold(root.to_path_buf(), |p, part| p.join(part))
+}
+
 /// The bash "Bash" starts. In order: Git Bash in the first of `git_roots`
 /// that has it, then the first non-WSL `bash.exe` on PATH, then the WSL
 /// launcher. `None` when there is no bash at all.
@@ -113,11 +120,7 @@ pub(crate) fn locate_bash(
 ) -> Option<FoundBash> {
     let git_bash = git_roots
         .iter()
-        .map(|root| {
-            GIT_BASH_IN_ROOT
-                .iter()
-                .fold(root.clone(), |p, part| p.join(part))
-        })
+        .map(|root| git_bash_in(root))
         .find(|path| is_file(path))
         .map(|path| FoundBash {
             path,
@@ -298,12 +301,17 @@ pub(crate) mod windows_sys_probe {
         path.is_file()
     }
 
-    fn find() -> Option<FoundBash> {
-        let registry_roots = [HKEY_LOCAL_MACHINE, HKEY_CURRENT_USER]
+    /// Git for Windows' install folders the registry names (machine, then user).
+    fn registry_roots() -> Vec<PathBuf> {
+        [HKEY_LOCAL_MACHINE, HKEY_CURRENT_USER]
             .into_iter()
             .filter_map(|root| reg_string(root, GIT_KEY, GIT_INSTALL_PATH))
             .map(PathBuf::from)
-            .collect();
+            .collect()
+    }
+
+    fn find() -> Option<FoundBash> {
+        let registry_roots = registry_roots();
         let default_roots = DEFAULT_ROOT_VARS
             .iter()
             .filter_map(|(var, dir)| {
@@ -330,6 +338,56 @@ pub(crate) mod windows_sys_probe {
         *HAS.get_or_init(|| {
             reg_subkey_count(HKEY_CURRENT_USER, WSL_DISTROS_KEY).is_some_and(|n| n > 0)
         })
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        /// On this machine, read from its registry: with Git for Windows
+        /// installed, "Bash" is its bash, whatever PATH lists first (the
+        /// WSL launcher, on a default install).
+        #[test]
+        fn this_machines_git_bash_is_chosen() {
+            let Some(expected) = registry_roots()
+                .iter()
+                .map(|root| git_bash_in(root))
+                .find(|path| path.is_file())
+            else {
+                eprintln!("Git for Windows not registered here; skipped");
+                return;
+            };
+            let found = bash().expect("Git Bash is installed, so a bash is found");
+            assert_eq!(found.flavor, BashFlavor::GitBash, "{found:?}");
+            assert!(found.is_windows_bash());
+            assert_eq!(
+                found.path.to_string_lossy().to_lowercase(),
+                expected.to_string_lossy().to_lowercase()
+            );
+        }
+
+        /// The registry read of WSL's distros agrees with WSL itself
+        /// (`wsl.exe --list --quiet` prints one distro per line, in UTF-16).
+        #[test]
+        fn the_wsl_distro_lookup_agrees_with_wsl() {
+            let Ok(out) = std::process::Command::new("wsl.exe")
+                .args(["--list", "--quiet"])
+                .output()
+            else {
+                eprintln!("no wsl.exe here; skipped");
+                return;
+            };
+            let units: Vec<u16> = out
+                .stdout
+                .chunks_exact(2)
+                .map(|b| u16::from_le_bytes([b[0], b[1]]))
+                .collect();
+            let listed = out.status.success()
+                && String::from_utf16_lossy(&units)
+                    .lines()
+                    .any(|line| !line.trim_matches(['\0', ' ', '\r']).is_empty());
+            assert_eq!(wsl_has_distro(), listed);
+        }
     }
 }
 
