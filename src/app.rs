@@ -70,6 +70,7 @@ mod session_state;
 pub(crate) mod settings;
 mod spawn_guard;
 mod state;
+mod tab_focus;
 mod term_context_menu;
 mod term_selection_drag;
 mod title;
@@ -586,8 +587,14 @@ impl eframe::App for App {
                 .filter(|e| !e.alive.load(Ordering::Relaxed))
                 .map(|e| e.id)
                 .collect();
+            let removed_orphans = !orphan_dead.is_empty();
             for sid in orphan_dead {
                 self.remove_session_and_cleanup(sid);
+            }
+            if removed_orphans {
+                // No tab showed them, so no focus moves; the active session
+                // must still be one that runs.
+                self.focus_after_tabs_closed(None);
             }
         }
 
@@ -1328,52 +1335,26 @@ impl App {
         self.scroll_accum.remove(&sid);
     }
 
-    /// Close a pane, cleaning up its session (if terminal) and updating focus.
-    /// Consolidates the repeated close logic used by Ctrl+Shift+W, tab-strip
-    /// close button, and context menu close.
+    /// Close one tab and its session (if a terminal): a split's ✖, ⇧⌘W,
+    /// a tab bar, a pane's menu, a shell that exited. What is shown and
+    /// focused after follows `tab_focus`.
     fn close_pane_full(&mut self, pid: u32) {
         log::debug!("close: one tab (pane {pid})");
         self.capture_closed_unstarted_session(pid);
-        if let Some(pane) = self.pane_state.find(pid) {
-            if let PaneContent::Terminal(sid) = pane.content {
-                self.remove_session_and_cleanup(sid);
-                if self.session_state.active_id == Some(sid) {
-                    self.session_state.active_id =
-                        self.session_state.sessions.first().map(|e| e.id);
-                    self.update_is_active_flags();
-                }
-            }
-        }
-
-        let close_result = self.pane_state.close_pane_in_group(pid);
+        let closed_sid = match self.pane_state.find(pid).map(|p| &p.content) {
+            Some(PaneContent::Terminal(sid)) => Some(*sid),
+            _ => None,
+        };
+        let next = self.remove_closing_tabs(&[pid]);
         self.pane_state.close_leaf(pid);
+        if let Some(sid) = closed_sid {
+            self.remove_session_and_cleanup(sid);
+        }
 
         if self.zoomed_pane_id == Some(pid) {
             self.zoomed_pane_id = None;
         }
-
-        if let Some(result) = close_result {
-            if let Some(new_pid) = result.focus_pane_id {
-                self.activate_pane(new_pid);
-            } else {
-                self.pane_state.active_pane_id = self.pane_state.panes.last().map(|p| p.id);
-                if let Some(new_pid) = self.pane_state.active_pane_id {
-                    self.activate_pane(new_pid);
-                }
-            }
-        } else {
-            self.pane_state.active_pane_id = self.pane_state.panes.last().map(|p| p.id);
-            if let Some(new_pid) = self.pane_state.active_pane_id {
-                self.activate_pane(new_pid);
-            }
-        }
-
-        self.active_group = self
-            .pane_state
-            .active_pane_id
-            .and_then(|pid| self.pane_state.panes.iter().find(|p| p.id == pid))
-            .and_then(|p| Self::pane_group(&self.session_state.sessions, &self.workspace_store, p));
-
+        self.focus_after_tabs_closed(next);
         self.save_session();
     }
 
@@ -2771,8 +2752,6 @@ impl App {
         let mut pane_rects_snap: Vec<(u32, egui::Rect)> = vec![];
         let mut resize_cell_w: f32 = 0.0;
         let mut resize_cell_h: f32 = 0.0;
-        let equalize_widths: bool = false;
-        let mut panel_w_snap: f32 = 0.0;
         // Phase D: split / close-split requests collected from key handler
         let mut split_request: Option<SplitDir> = self.deferred_split.take();
         let mut close_split_pane: bool = std::mem::take(&mut self.deferred_close_pane);
@@ -2801,7 +2780,6 @@ impl App {
             };
             resize_cell_w  = cw;
             resize_cell_h  = ch;
-            panel_w_snap   = panel_rect.width();
 
 
             let active_is_editor = self.active_pane_is_text_editor();
@@ -4047,43 +4025,6 @@ impl App {
                 Some((left_w + delta_x).max(theme::MIN_PANE_W));
             self.pane_state.panes[right_idx].manual_width =
                 Some((right_w - delta_x).max(theme::MIN_PANE_W));
-        }
-
-        // 3. Equalize pane widths for visible panes (split icon clicked)
-        if equalize_widths {
-            for &i in &visible_indices {
-                self.pane_state.panes[i].manual_width = None;
-            }
-            loop {
-                let nv2 = visible_indices
-                    .iter()
-                    .filter(|&&i| i < self.pane_state.panes.len())
-                    .count();
-                if nv2 <= 1 {
-                    break;
-                }
-                let avail = panel_w_snap - (nv2 - 1) as f32 * theme::DIVIDER_W;
-                if avail / nv2 as f32 >= theme::MIN_PANE_W {
-                    break;
-                }
-                // Remove the first visible pane
-                if let Some(&first_vi) = visible_indices.first() {
-                    let removed = self.pane_state.panes.remove(first_vi);
-                    if let PaneContent::Terminal(sid) = removed.content {
-                        self.remove_session_and_cleanup(sid);
-                        if self.session_state.active_id == Some(sid) {
-                            self.session_state.active_id =
-                                self.session_state.sessions.first().map(|e| e.id);
-                            self.update_is_active_flags();
-                        }
-                    }
-                    if self.pane_state.active_pane_id == Some(removed.id) {
-                        self.pane_state.active_pane_id =
-                            self.pane_state.panes.first().map(|p| p.id);
-                    }
-                    break; // recompute visible_indices next frame
-                }
-            }
         }
 
         // 5. Group + pane focus from click

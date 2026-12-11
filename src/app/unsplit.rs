@@ -1,10 +1,10 @@
 //! Leaving split mode without closing anything.
 //!
-//! Unsplitting a split moves every tab it holds into the split beside it, in
-//! order, and gives that split the space; unsplitting all puts every tab back
-//! into one split. No session, file or note is closed, so nothing is asked
-//! about unsaved changes and every terminal keeps running. The tab that was
-//! in front stays in front, so what the user was looking at stays on screen.
+//! Unsplitting a split hides it: every tab it holds joins the split beside it,
+//! in order, behind the tab that split shows, and that split takes the space
+//! and the focus. Unsplitting all puts every tab into the focused split,
+//! which keeps the tab it shows. No session, file or note is closed, so
+//! nothing is asked about unsaved changes and every terminal keeps running.
 //!
 //! The info bar's unsplit button (right-click: Unsplit All), a split section
 //! header's right-click menu in the left nav, the shortcuts and the command
@@ -62,8 +62,8 @@ impl PaneState {
     }
 
     /// Move every tab of `group_id` to the end of the split beside it (its
-    /// sibling in the layout, which takes its space), in order. The tab
-    /// `group_id` had in front is in front there, and that split is focused.
+    /// sibling in the layout, which takes its space), in order. That split
+    /// keeps the tab it shows and takes the focus: `group_id` is what hides.
     fn unsplit_group(&mut self, group_id: GroupId) -> Option<GroupId> {
         let target_id = self.group_layout.sibling_of(group_id)?;
         if target_id == group_id || !self.groups.contains_key(&target_id) {
@@ -74,10 +74,17 @@ impl PaneState {
         for &pane_id in &source.pane_ids {
             target.insert_pane(pane_id, None);
         }
-        if let Some(front) = source.active_pane_id.filter(|&pid| target.contains(pid)) {
-            target.activate(front);
+        if !target
+            .active_pane_id
+            .is_some_and(|pid| target.contains(pid))
+        {
+            let tabs = target.pane_ids.clone();
+            let front = self.most_recent_of(&tabs, &[]);
+            if let Some(target) = self.groups.get_mut(&target_id) {
+                target.active_pane_id = front;
+            }
         }
-        let front = target.active_pane_id;
+        let front = self.groups.get(&target_id)?.active_pane_id;
         self.erase_group(group_id);
         self.focus_after_unsplit(target_id, front);
         Some(target_id)
@@ -118,15 +125,15 @@ impl PaneState {
             .filter(|pid| seen.insert(*pid))
             .collect();
 
+        let front = self
+            .groups
+            .get(&target_id)?
+            .active_pane_id
+            .filter(|pid| pane_ids.contains(pid))
+            .or_else(|| self.most_recent_of(&pane_ids, &[]));
         let mut target = self.groups.remove(&target_id)?;
         target.pane_ids = pane_ids;
-        if !target
-            .active_pane_id
-            .is_some_and(|pid| target.contains(pid))
-        {
-            target.active_pane_id = target.pane_ids.first().copied();
-        }
-        let front = target.active_pane_id;
+        target.active_pane_id = front;
         self.groups.clear();
         self.groups.insert(target_id, target);
         self.group_layout = GroupNode::Leaf {
@@ -153,7 +160,7 @@ impl App {
         ctx.request_repaint();
     }
 
-    /// Run an unsplit: the tab in front of the merged split gets the focus
+    /// Run an unsplit: the tab the merged split shows gets the focus
     /// (session flags, recency, file reveal agree), a brief flash shows where
     /// everything went, and the new layout is saved.
     pub(super) fn apply_unsplit(&mut self, request: Unsplit) {
@@ -264,12 +271,24 @@ mod tests {
     }
 
     #[test]
-    fn unsplit_keeps_the_front_tab_in_front_and_focuses_its_split() {
+    fn unsplit_hides_the_split_and_its_neighbour_keeps_its_tab() {
         let mut ps = three_splits();
+        // Split 2 (focused, showing 3) is unsplit: it is what hides. Split
+        // 3 keeps showing 5 and takes the focus.
         ps.unsplit(Unsplit::Split(2));
-        assert_eq!(ps.groups[&3].active_pane_id, Some(3));
+        assert_eq!(ps.groups[&3].active_pane_id, Some(5));
         assert_eq!(ps.focused_group_id, 3);
+        assert_eq!(ps.active_pane_id, Some(5));
+    }
+
+    #[test]
+    fn unsplit_of_an_unfocused_split_hides_that_split() {
+        let mut ps = three_splits();
+        // Split 3 (showing 5) is unsplit while split 2 is focused.
+        assert_eq!(ps.unsplit(Unsplit::Split(3)), Some(2));
+        assert_eq!(ps.groups[&2].active_pane_id, Some(3));
         assert_eq!(ps.active_pane_id, Some(3));
+        assert_eq!(ps.group_layout.group_ids(), vec![1, 2]);
     }
 
     #[test]
@@ -279,7 +298,7 @@ mod tests {
         // split of that side, and the layout is just (2 / 3).
         assert_eq!(ps.unsplit(Unsplit::Split(1)), Some(2));
         assert_eq!(panes_of(&ps, 2), vec![3, 4, 1, 2]);
-        assert_eq!(ps.groups[&2].active_pane_id, Some(2));
+        assert_eq!(ps.groups[&2].active_pane_id, Some(3));
         assert!(matches!(
             ps.group_layout,
             GroupNode::Split {
@@ -384,12 +403,31 @@ mod tests {
     }
 
     #[test]
-    fn unsplit_all_with_a_stale_front_tab_shows_the_first() {
+    fn unsplit_all_with_a_stale_front_tab_shows_the_tab_used_last() {
         let mut ps = three_splits();
         ps.groups.get_mut(&2).unwrap().active_pane_id = Some(99);
+        ps.panes
+            .iter_mut()
+            .find(|p| p.id == 4)
+            .unwrap()
+            .last_active_at = 7;
         ps.unsplit(Unsplit::All);
-        assert_eq!(ps.groups[&2].active_pane_id, Some(1));
-        assert_eq!(ps.active_pane_id, Some(1));
+        assert_eq!(ps.groups[&2].active_pane_id, Some(4));
+        assert_eq!(ps.active_pane_id, Some(4));
+    }
+
+    #[test]
+    fn unsplit_into_a_split_with_a_stale_front_shows_the_tab_used_last() {
+        let mut ps = three_splits();
+        ps.groups.get_mut(&3).unwrap().active_pane_id = Some(99);
+        ps.panes
+            .iter_mut()
+            .find(|p| p.id == 4)
+            .unwrap()
+            .last_active_at = 7;
+        ps.unsplit(Unsplit::Split(2));
+        assert_eq!(ps.groups[&3].active_pane_id, Some(4));
+        assert_eq!(ps.active_pane_id, Some(4));
     }
 
     #[test]

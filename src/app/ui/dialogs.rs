@@ -1040,9 +1040,7 @@ impl App {
             })
             .collect();
 
-        self.pane_state.panes.retain(|p| !pane_ids.contains(&p.id));
-        // Sync editor groups with surviving panes (collapse empty groups).
-        self.pane_state.sync_groups_with_panes();
+        let next = self.remove_closing_tabs(pane_ids);
         // Prune closed panes from split trees, preserving surviving siblings.
         let affected_roots: Vec<u32> = self
             .pane_state
@@ -1101,34 +1099,12 @@ impl App {
                 }
             }
         }
-        if self
-            .pane_state
-            .active_pane_id
-            .is_some_and(|id| pane_ids.contains(&id))
-        {
-            self.pane_state.active_pane_id = self.pane_state.panes.last().map(|p| p.id);
-        }
-
         for sid in &session_ids {
             if self.pane_state.panes_referencing_session(*sid) == 0 {
                 self.remove_session_and_cleanup(*sid);
             }
         }
-
-        self.session_state.active_id = if let Some(apid) = self.pane_state.active_pane_id {
-            self.pane_state
-                .panes
-                .iter()
-                .find(|p| p.id == apid)
-                .and_then(|p| match &p.content {
-                    PaneContent::Terminal(sid) => Some(*sid),
-                    _ => None,
-                })
-                .or_else(|| self.session_state.sessions.first().map(|e| e.id))
-        } else {
-            self.session_state.sessions.first().map(|e| e.id)
-        };
-        self.update_is_active_flags();
+        self.focus_after_tabs_closed(next);
 
         if self.pane_state.panes.is_empty() {
             if let Some(sid) = self.session_state.active_id {
