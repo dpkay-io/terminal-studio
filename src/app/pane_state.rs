@@ -13,15 +13,6 @@ pub(super) struct CloseLeafInfo {
     pub tree_removed: bool,
 }
 
-/// Returned by [`PaneState::close_pane_in_group`] so the caller can manage focus.
-#[allow(dead_code)]
-pub(super) struct CloseGroupResult {
-    pub removed_pane_id: u32,
-    pub group_collapsed: bool,
-    pub focus_group_id: Option<GroupId>,
-    pub focus_pane_id: Option<u32>,
-}
-
 /// Holds pane-related state extracted from `App`.
 ///
 /// Contains the list of panes, the active pane ID, the next pane ID counter,
@@ -362,52 +353,6 @@ impl PaneState {
         }
     }
 
-    /// Remove a pane from its group. If the group becomes empty, collapse it
-    /// from the layout. Returns info about what happened for the caller to
-    /// manage focus.
-    pub(super) fn close_pane_in_group(&mut self, pane_id: u32) -> Option<CloseGroupResult> {
-        let group_id = self.group_of(pane_id)?;
-        let group = self.groups.get_mut(&group_id)?;
-        let became_empty = group.remove_pane(pane_id);
-
-        self.panes.retain(|p| p.id != pane_id);
-
-        if became_empty {
-            let sibling = self.group_layout.sibling_of(group_id);
-            self.erase_group(group_id);
-            let focus_gid = sibling.or_else(|| {
-                let first = self.group_layout.first_group_id();
-                if self.groups.contains_key(&first) {
-                    Some(first)
-                } else {
-                    self.groups.keys().next().copied()
-                }
-            });
-            let focus_pid = focus_gid.and_then(|gid| self.groups.get(&gid)?.active_pane_id);
-            if let Some(gid) = focus_gid {
-                self.focused_group_id = gid;
-            }
-            self.active_pane_id = focus_pid;
-            Some(CloseGroupResult {
-                removed_pane_id: pane_id,
-                group_collapsed: true,
-                focus_group_id: focus_gid,
-                focus_pane_id: focus_pid,
-            })
-        } else {
-            let focus_pid = self.groups.get(&group_id)?.active_pane_id;
-            if self.focused_group_id == group_id {
-                self.active_pane_id = focus_pid;
-            }
-            Some(CloseGroupResult {
-                removed_pane_id: pane_id,
-                group_collapsed: false,
-                focus_group_id: Some(group_id),
-                focus_pane_id: focus_pid,
-            })
-        }
-    }
-
     /// Reassign duplicate split_ids in the layout tree so every Split node
     /// has a unique ID, then update `next_split_id` to be above the max.
     pub(super) fn dedup_split_ids(&mut self) {
@@ -420,22 +365,31 @@ impl PaneState {
     ///
     /// Removes stale pane IDs (ones no longer in `self.panes`) from every group,
     /// collapses empty groups from the layout tree, and fixes `focused_group_id`.
-    /// Call this after any bulk pane removal that bypasses `close_pane_in_group`.
+    /// A safety net run every frame and after a restore; closes go through
+    /// `remove_tabs` (`tab_focus.rs`), which picks the same tabs.
     pub(super) fn sync_groups_with_panes(&mut self) {
         let live_ids: std::collections::HashSet<u32> = self.panes.iter().map(|p| p.id).collect();
 
         let mut empty_group_ids: Vec<GroupId> = Vec::new();
+        let mut lost_front: Vec<GroupId> = Vec::new();
         for group in self.groups.values_mut() {
             let before = group.pane_ids.len();
             group.pane_ids.retain(|pid| live_ids.contains(pid));
             if group.pane_ids.is_empty() {
                 empty_group_ids.push(group.id);
-            } else if before != group.pane_ids.len() {
-                if let Some(apid) = group.active_pane_id {
-                    if !group.pane_ids.contains(&apid) {
-                        group.active_pane_id = group.pane_ids.first().copied();
-                    }
-                }
+            } else if before != group.pane_ids.len()
+                && group
+                    .active_pane_id
+                    .is_some_and(|apid| !group.pane_ids.contains(&apid))
+            {
+                lost_front.push(group.id);
+            }
+        }
+        for gid in lost_front {
+            let rest = self.groups[&gid].pane_ids.clone();
+            let front = self.most_recent_of(&rest, &[]);
+            if let Some(group) = self.groups.get_mut(&gid) {
+                group.active_pane_id = front;
             }
         }
 
@@ -465,10 +419,11 @@ impl PaneState {
 
         if let Some(apid) = self.active_pane_id {
             if !live_ids.contains(&apid) {
+                let all: Vec<u32> = self.panes.iter().map(|p| p.id).collect();
                 let focused = self.groups.get(&self.focused_group_id);
                 self.active_pane_id = focused
                     .and_then(|g| g.active_pane_id)
-                    .or_else(|| self.panes.last().map(|p| p.id));
+                    .or_else(|| self.most_recent_of(&all, &[]));
             }
         }
     }
@@ -567,14 +522,7 @@ impl PaneState {
         let Some(source_group_id) = self.group_of(pane_id) else {
             return false;
         };
-        let became_empty = self
-            .groups
-            .get_mut(&source_group_id)
-            .map(|s| s.remove_pane(pane_id))
-            .unwrap_or(false);
-        if became_empty {
-            self.erase_group(source_group_id);
-        }
+        self.leave_group(source_group_id, pane_id, &[]);
         true
     }
 }
@@ -1590,43 +1538,33 @@ mod tests {
     }
 
     #[test]
-    fn close_pane_in_group_removes_pane() {
+    fn remove_tabs_keeps_a_split_that_still_has_tabs() {
         let mut state = make_grouped_state();
         // Group 1 has panes [1, 2]. Close pane 2 — group should survive.
-        let result = state.close_pane_in_group(2).unwrap();
-        assert_eq!(result.removed_pane_id, 2);
-        assert!(!result.group_collapsed);
-        assert_eq!(result.focus_group_id, Some(1));
+        assert_eq!(state.remove_tabs(&[2], &[]), None);
         assert!(state.find(2).is_none());
         assert!(state.groups.get(&1).unwrap().contains(1));
         assert!(!state.groups.get(&1).unwrap().contains(2));
     }
 
     #[test]
-    fn close_pane_in_group_collapses_empty_group() {
+    fn remove_tabs_collapses_an_empty_split() {
         let mut state = make_grouped_state();
         // Group 2 has only pane 3. Closing it should collapse the group.
-        let result = state.close_pane_in_group(3).unwrap();
-        assert_eq!(result.removed_pane_id, 3);
-        assert!(result.group_collapsed);
+        state.remove_tabs(&[3], &[]);
         assert!(!state.groups.contains_key(&2));
-        // Layout should collapse to just group 1
         assert_eq!(state.group_layout.group_ids(), vec![1]);
     }
 
     #[test]
-    fn close_pane_in_group_updates_focus_on_collapse() {
+    fn remove_tabs_moves_focus_out_of_a_collapsed_split() {
         let mut state = make_grouped_state();
-        // Focus group 2, then close its only pane
         state.focused_group_id = 2;
         state.active_pane_id = Some(3);
-        let result = state.close_pane_in_group(3).unwrap();
-        assert!(result.group_collapsed);
-        // Focus should move to the sibling (group 1)
-        assert_eq!(result.focus_group_id, Some(1));
+        // No tab was used yet: the one split 1 shows, so nothing changes there.
+        assert_eq!(state.remove_tabs(&[3], &[]), Some(1));
         assert_eq!(state.focused_group_id, 1);
-        // active_pane_id should point to group 1's active pane
-        assert_eq!(result.focus_pane_id, Some(1));
+        assert_eq!(state.groups[&1].active_pane_id, Some(1));
     }
 
     #[test]
@@ -1639,8 +1577,7 @@ mod tests {
         state.focused_group_id = gid;
         state.active_pane_id = Some(1);
 
-        let result = state.close_pane_in_group(1).unwrap();
-        assert!(result.group_collapsed);
+        assert_eq!(state.remove_tabs(&[1], &[]), None);
         assert!(state.groups.is_empty());
         assert_eq!(state.focused_group_id, 0);
         assert_eq!(state.active_pane_id, None);
@@ -1649,6 +1586,40 @@ mod tests {
         // pane outside every group.
         assert!(!state.group_layout.group_ids().contains(&gid));
         assert_eq!(state.group_layout.group_ids(), vec![0]);
+    }
+
+    #[test]
+    fn moving_the_front_tab_away_shows_the_split_tab_used_last() {
+        let mut state = make_grouped_state();
+        state.panes.push(make_pane(4));
+        state.groups.get_mut(&1).unwrap().insert_pane(4, None);
+        // Group 1: [1, 2, 4], 1 in front; 4 was used before 1, 2 long ago.
+        for (id, t) in [(1, 30), (2, 10), (4, 20)] {
+            state
+                .panes
+                .iter_mut()
+                .find(|p| p.id == id)
+                .unwrap()
+                .last_active_at = t;
+        }
+        state.move_pane_to_group(1, 2, None);
+        assert_eq!(state.groups[&1].active_pane_id, Some(4));
+    }
+
+    #[test]
+    fn sync_shows_the_split_tab_used_last_when_its_front_is_gone() {
+        let mut state = make_grouped_state();
+        state.panes.push(make_pane(4));
+        state.groups.get_mut(&1).unwrap().insert_pane(4, None);
+        state
+            .panes
+            .iter_mut()
+            .find(|p| p.id == 2)
+            .unwrap()
+            .last_active_at = 9;
+        state.panes.retain(|p| p.id != 1);
+        state.sync_groups_with_panes();
+        assert_eq!(state.groups[&1].active_pane_id, Some(2));
     }
 
     #[test]

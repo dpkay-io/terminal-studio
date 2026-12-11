@@ -307,29 +307,11 @@ impl App {
                 _ => None,
             })
             .collect();
-        self.pane_state
-            .panes
-            .retain(|p| !panes_to_close.contains(&p.id));
-
-        if self
-            .pane_state
-            .active_pane_id
-            .is_some_and(|id| panes_to_close.contains(&id))
-        {
-            self.pane_state.active_pane_id = self.pane_state.panes.last().map(|p| p.id);
-        }
-
+        let next = self.remove_closing_tabs(&panes_to_close);
         for sid in &killed_sids {
             self.remove_session_and_cleanup(*sid);
         }
-        if self
-            .session_state
-            .active_id
-            .is_some_and(|id| killed_sids.contains(&id))
-        {
-            self.session_state.active_id = self.session_state.sessions.first().map(|e| e.id);
-            self.update_is_active_flags();
-        }
+        self.focus_after_tabs_closed(next);
 
         // Ensure active session is shown in a pane
         if self.pane_state.panes.is_empty() {

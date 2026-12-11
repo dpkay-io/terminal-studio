@@ -105,11 +105,9 @@ impl App {
             }
             None => {
                 log::error!("plain shell also failed to start, removing pane {pid}");
-                self.pane_state.panes.remove(pane_idx);
+                let next = self.remove_closing_tabs(&[pid]);
                 self.pane_state.pane_trees.remove(&pid);
-                if self.pane_state.active_pane_id == Some(pid) {
-                    self.pane_state.active_pane_id = self.pane_state.panes.first().map(|p| p.id);
-                }
+                self.focus_after_tabs_closed(next);
             }
         }
     }
