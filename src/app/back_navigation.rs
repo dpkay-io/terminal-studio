@@ -3,7 +3,9 @@
 //! back / forward buttons. Nothing closes; each press focuses a tab in
 //! whichever split it is in.
 
+use super::focus_history::FocusHistory;
 use super::App;
+use crate::shortcuts::AppAction;
 
 /// Which way a press walks the history.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -13,6 +15,16 @@ pub(super) enum HistoryStep {
 }
 
 impl HistoryStep {
+    /// The step an action takes: the one mapping for shortcuts, the mouse
+    /// and the command palette.
+    pub(super) fn for_action(action: AppAction) -> Option<Self> {
+        match action {
+            AppAction::GoBack => Some(Self::Back),
+            AppAction::GoForward => Some(Self::Forward),
+            _ => None,
+        }
+    }
+
     /// The mouse button that walks this way.
     const fn mouse_button(self) -> egui::PointerButton {
         match self {
@@ -47,15 +59,14 @@ impl App {
     /// leave the history here, at a press, so every way a tab can go (and
     /// every window's history) is covered.
     pub(super) fn history_target(&mut self, step: HistoryStep) -> Option<u32> {
-        let panes = &self.pane_state.panes;
-        self.focus_history
-            .forget(|id| !panes.iter().any(|p| p.id == id));
         let shown = self.tab_cycle_candidates();
-        let usable = |id: u32| shown.contains(&id);
-        match step {
-            HistoryStep::Back => self.focus_history.back(usable),
-            HistoryStep::Forward => self.focus_history.forward(usable),
-        }
+        let panes = &self.pane_state.panes;
+        step_history(
+            &mut self.focus_history,
+            step,
+            |id| panes.iter().any(|p| p.id == id),
+            |id| shown.contains(&id),
+        )
     }
 
     /// Whether ← has somewhere to go (read every frame by the title bar, so
@@ -70,5 +81,94 @@ impl App {
             .panes
             .iter()
             .any(|p| p.id == id && self.pane_passes_tab_filter(p))
+    }
+}
+
+/// One step through `history`: tabs no longer `open` leave it for good,
+/// tabs not `shown` (the session list's filters) are skipped but kept.
+fn step_history(
+    history: &mut FocusHistory,
+    step: HistoryStep,
+    open: impl Fn(u32) -> bool,
+    shown: impl Fn(u32) -> bool,
+) -> Option<u32> {
+    history.forget(|id| !open(id));
+    match step {
+        HistoryStep::Back => history.back(shown),
+        HistoryStep::Forward => history.forward(shown),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn seen(ids: &[u32]) -> FocusHistory {
+        let mut h = FocusHistory::default();
+        for &id in ids {
+            h.observe(Some(id));
+        }
+        h
+    }
+
+    #[test]
+    fn each_history_action_has_its_step() {
+        assert_eq!(
+            HistoryStep::for_action(AppAction::GoBack),
+            Some(HistoryStep::Back)
+        );
+        assert_eq!(
+            HistoryStep::for_action(AppAction::GoForward),
+            Some(HistoryStep::Forward)
+        );
+        assert_eq!(
+            HistoryStep::for_action(AppAction::SwitchToLastSession),
+            None
+        );
+        assert_eq!(HistoryStep::for_action(AppAction::PreviousTab), None);
+    }
+
+    #[test]
+    fn a_closed_tab_is_skipped_and_forgotten() {
+        let mut h = seen(&[1, 2, 3]);
+        let open = |id| id != 2;
+        assert_eq!(
+            step_history(&mut h, HistoryStep::Back, open, |_| true),
+            Some(1)
+        );
+        // Gone for good: forward from 1 is 3, never 2.
+        assert_eq!(
+            step_history(&mut h, HistoryStep::Forward, |_| true, |_| true),
+            Some(3)
+        );
+    }
+
+    #[test]
+    fn a_hidden_tab_is_skipped_but_kept() {
+        let mut h = seen(&[1, 2, 3]);
+        let shown = |id| id != 2;
+        assert_eq!(
+            step_history(&mut h, HistoryStep::Back, |_| true, shown),
+            Some(1)
+        );
+        // Shown again later: it is still there to go forward to.
+        assert_eq!(
+            step_history(&mut h, HistoryStep::Forward, |_| true, |_| true),
+            Some(2)
+        );
+    }
+
+    #[test]
+    fn only_hidden_or_closed_tabs_leave_nowhere_to_go() {
+        let mut h = seen(&[1, 2, 3]);
+        assert!(!h.can_go_back(|id| id == 3));
+        assert_eq!(
+            step_history(&mut h, HistoryStep::Back, |id| id != 1, |id| id != 2),
+            None
+        );
+        assert_eq!(
+            step_history(&mut h, HistoryStep::Forward, |_| true, |_| true),
+            None
+        );
     }
 }

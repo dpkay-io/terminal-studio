@@ -51,11 +51,10 @@ impl App {
                     .pane_state
                     .previous_active_pane(self.pane_state.active_pane_id, &allowed);
             }
-            AppAction::GoBack => {
-                requests.activate_pane = self.history_target(HistoryStep::Back);
-            }
-            AppAction::GoForward => {
-                requests.activate_pane = self.history_target(HistoryStep::Forward);
+            AppAction::GoBack | AppAction::GoForward => {
+                if let Some(step) = HistoryStep::for_action(action) {
+                    requests.activate_pane = self.history_target(step);
+                }
             }
             AppAction::PreviousTab | AppAction::NextTab => {
                 if let Some(cur) = self.pane_state.active_pane_id {

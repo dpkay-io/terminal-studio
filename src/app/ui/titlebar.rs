@@ -201,6 +201,8 @@ struct TitlebarText {
     secondary: egui::Color32,
     /// The git branch.
     tertiary: egui::Color32,
+    /// The bar's colour they are on.
+    bg: [u8; 3],
 }
 
 impl TitlebarText {
@@ -211,6 +213,7 @@ impl TitlebarText {
             primary,
             secondary: theme::faded_text_on(primary, bg, theme::TEXT_FADE_SECONDARY),
             tertiary: theme::faded_text_on(primary, bg, theme::TEXT_FADE_TERTIARY),
+            bg,
         }
     }
 
@@ -218,6 +221,17 @@ impl TitlebarText {
     /// background (`surface1`, while hovered or open) shows by `on_button`
     /// (0 = the title bar's colour, 1 = the button's): the theme's colours
     /// for that surface, not the workspace's.
+    /// ←'s colour: the icon colour while there is an earlier tab (`hover_t`
+    /// as in `on_button`), else faded as far as an icon may (3:1): a bar
+    /// whose text only just reaches AA leaves no room to fade text.
+    fn back_icon(&self, enabled: bool, hover_t: f32) -> egui::Color32 {
+        if enabled {
+            self.on_button(hover_t).0
+        } else {
+            theme::faded_icon_on(self.primary, self.bg, theme::FADE_DISABLED)
+        }
+    }
+
     fn on_button(&self, on_button: f32) -> (egui::Color32, egui::Color32) {
         let t = theme::active();
         (
@@ -389,7 +403,7 @@ impl App {
                 });
 
                 self.paint_window_controls(ui, r, tb_fg);
-                self.titlebar_back_button(ui, layout.back, tb_text);
+                self.titlebar_back_button(ui, &painter, layout.back, tb_text);
                 for ((button, rect), hint) in
                     TITLEBAR_BUTTONS.iter().zip(layout.buttons()).zip(hints)
                 {
@@ -465,26 +479,30 @@ impl App {
 
     /// ← Back, greyed out (no pointer, no click) while there is no earlier
     /// tab to go to.
-    fn titlebar_back_button(&mut self, ui: &mut egui::Ui, rect: egui::Rect, text: TitlebarText) {
+    fn titlebar_back_button(
+        &mut self,
+        ui: &mut egui::Ui,
+        painter: &egui::Painter,
+        rect: egui::Rect,
+        text: TitlebarText,
+    ) {
         let enabled = self.can_go_back();
-        let resp = ui
-            .add_enabled_ui(enabled, |ui| {
-                ui_kit::icon_button(
-                    ui,
-                    self.vp_id(BACK_BUTTON_ID),
-                    rect,
-                    BACK_ICON,
-                    TITLEBAR_ICON_SIZE,
-                    text.primary,
-                    ui_kit::IconButtonStyle::Default,
-                )
-            })
-            .inner;
-        if resp.clicked() {
+        let (resp, hover_t) = button_face(ui, painter, self.vp_id(BACK_BUTTON_ID), rect, enabled);
+        painter.text(
+            rect.center(),
+            egui::Align2::CENTER_CENTER,
+            BACK_ICON,
+            egui::FontId::proportional(TITLEBAR_ICON_SIZE),
+            text.back_icon(enabled, hover_t),
+        );
+        if enabled && resp.clicked() {
             self.go(HistoryStep::Back);
         }
-        resp.on_hover_text(self.shortcut_tooltip(BACK_TOOLTIP, AppAction::GoBack))
-            .on_disabled_hover_text(BACK_DISABLED_TOOLTIP);
+        resp.on_hover_text(if enabled {
+            self.shortcut_tooltip(BACK_TOOLTIP, AppAction::GoBack)
+        } else {
+            BACK_DISABLED_TOOLTIP.to_owned()
+        });
     }
 
     /// A title bar button that is its icon alone.
@@ -520,18 +538,7 @@ impl App {
         hint: std::sync::Arc<egui::Galley>,
         text: TitlebarText,
     ) -> egui::Response {
-        let id = self.vp_id(button.id);
-        let resp = ui.interact(rect, id, egui::Sense::click());
-        if resp.hovered() {
-            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-        }
-        let hover_t = crate::app::ui::animation::animated_hover(ui.ctx(), id, resp.hovered());
-        let bg = theme::lerp_color(
-            egui::Color32::TRANSPARENT,
-            theme::active().surface1,
-            hover_t,
-        );
-        painter.rect_filled(rect, theme::R_MD, bg);
+        let (resp, hover_t) = button_face(ui, painter, self.vp_id(button.id), rect, true);
         let (icon_color, hint_color) = text.on_button(hover_t);
         let icon_w = rect.width() - hint.size().x - theme::SP_3;
         let (icon_x, hint_x) = match side {
@@ -704,6 +711,33 @@ impl App {
     }
 }
 
+/// A title bar button's clickable area and hover fill; returns its
+/// response and how far its hover fill shows (0–1). It always takes the
+/// pointer, enabled or not, so a click on a greyed-out button never reaches
+/// the drag area behind it (a double-click there zooms the window); only an
+/// enabled one shows the pointing hand and the fill.
+fn button_face(
+    ui: &mut egui::Ui,
+    painter: &egui::Painter,
+    id: egui::Id,
+    rect: egui::Rect,
+    enabled: bool,
+) -> (egui::Response, f32) {
+    let resp = ui.interact(rect, id, egui::Sense::click());
+    let hovered = enabled && resp.hovered();
+    if hovered {
+        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+    }
+    let hover_t = crate::app::ui::animation::animated_hover(ui.ctx(), id, hovered);
+    let bg = theme::lerp_color(
+        egui::Color32::TRANSPARENT,
+        theme::active().surface1,
+        hover_t,
+    );
+    painter.rect_filled(rect, theme::R_MD, bg);
+    (resp, hover_t)
+}
+
 #[cfg(test)]
 mod tests {
     use super::{titlebar_tint, TitlebarText, TITLEBAR_BUTTONS};
@@ -762,6 +796,91 @@ mod tests {
                 assert_readable(text, bg, &format!("{:?}", t.id));
             }
         }
+    }
+
+    /// ← reads on every bar: AA while it can be clicked, an icon's 3:1
+    /// (WCAG 1.4.11) while greyed out, never less.
+    #[test]
+    fn back_arrow_reads_on_every_workspace_colour_in_every_theme() {
+        for t in theme::all_themes() {
+            for bg in workspace_colours() {
+                let text = TitlebarText::new(bg, theme::text_on_with(bg, t.text));
+                for (enabled, floor) in [
+                    (true, theme::CONTRAST_AA),
+                    (false, theme::CONTRAST_NON_TEXT),
+                ] {
+                    let colour = text.back_icon(enabled, 0.0);
+                    let ratio = theme::contrast_between(colour, bg);
+                    assert!(
+                        ratio >= floor,
+                        "{:?} enabled={enabled}: {colour:?} on {bg:?} is {ratio:.2}:1",
+                        t.id
+                    );
+                }
+            }
+        }
+    }
+
+    /// Without a workspace tint there is room to fade: greyed out looks it.
+    #[test]
+    fn back_arrow_dims_when_there_is_nowhere_to_go() {
+        for t in theme::all_themes() {
+            let bg = [
+                t.bg_panel_fill.r(),
+                t.bg_panel_fill.g(),
+                t.bg_panel_fill.b(),
+            ];
+            let text = TitlebarText::new(bg, t.subtext1);
+            let (on, off) = (text.back_icon(true, 0.0), text.back_icon(false, 0.0));
+            assert!(
+                theme::contrast_between(on, bg) > theme::contrast_between(off, bg),
+                "{:?}",
+                t.id
+            );
+        }
+    }
+
+    /// A greyed-out ← still takes its clicks: they never reach the title
+    /// bar's drag area behind it, where a double-click zooms the window.
+    #[test]
+    fn a_disabled_button_never_lets_a_click_through() {
+        use egui::{pos2, Rect};
+        let bar = Rect::from_min_max(pos2(0.0, 0.0), pos2(400.0, 30.0));
+        let button = Rect::from_min_max(pos2(10.0, 0.0), pos2(40.0, 30.0));
+        let ctx = egui::Context::default();
+        let at = button.center();
+        let click = |pressed| egui::Event::PointerButton {
+            pos: at,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        let frames = [
+            vec![egui::Event::PointerMoved(at)],
+            vec![click(true)],
+            vec![click(false)],
+            vec![click(true)],
+            vec![click(false)],
+        ];
+        let mut bar_double_clicked = false;
+        let mut cursor = egui::CursorIcon::Default;
+        for events in frames {
+            let input = egui::RawInput {
+                events,
+                ..Default::default()
+            };
+            let out = crate::egui_test_frames::run_ui(&ctx, input, |ui| {
+                let drag = ui.interact(bar, egui::Id::unique("bar"), egui::Sense::click_and_drag());
+                let painter = ui.painter().clone();
+                let _ = super::button_face(ui, &painter, egui::Id::unique("back"), button, false);
+                bar_double_clicked |= drag.double_clicked();
+            });
+            if out.platform_output.cursor_icon != egui::CursorIcon::Default {
+                cursor = out.platform_output.cursor_icon;
+            }
+        }
+        assert!(!bar_double_clicked, "the click went through to the bar");
+        assert_eq!(cursor, egui::CursorIcon::Default, "no pointing hand");
     }
 
     #[test]

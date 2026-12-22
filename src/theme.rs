@@ -691,10 +691,14 @@ pub const ALPHA_FLASH: u8 = 120;
 
 /// WCAG AA: the least contrast body text may have against its background.
 pub const CONTRAST_AA: f32 = 4.5;
+/// WCAG 1.4.11: icons and other non-text graphics need 3:1.
+pub const CONTRAST_NON_TEXT: f32 = 3.0;
 /// How far secondary text fades toward its background ([`faded_text_on`]).
 pub const TEXT_FADE_SECONDARY: f32 = 0.45;
 /// How far tertiary text (the least important) fades toward its background.
 pub const TEXT_FADE_TERTIARY: f32 = 0.65;
+/// How far a greyed-out icon fades toward its background ([`faded_icon_on`]).
+pub const FADE_DISABLED: f32 = 0.6;
 pub const ALPHA_SCROLL_INDICATOR: u8 = 60;
 pub const ALPHA_SHADOW_SM: u8 = 100;
 pub const ALPHA_SHADOW_MD: u8 = 150;
@@ -931,6 +935,18 @@ const FADE_STEPS: u8 = 16;
 /// An `fg` that doesn't read on `bg` to begin with is made readable first.
 /// Opaque, so what it reads like doesn't depend on what is under it.
 pub fn faded_text_on(fg: Color32, bg: [u8; 3], fade: f32) -> Color32 {
+    faded_on(fg, bg, fade, CONTRAST_AA)
+}
+
+/// [`faded_text_on`] for an icon: faded as far as `fade` allows while it
+/// keeps [`CONTRAST_NON_TEXT`] (3:1) against `bg`.
+pub fn faded_icon_on(fg: Color32, bg: [u8; 3], fade: f32) -> Color32 {
+    faded_on(fg, bg, fade, CONTRAST_NON_TEXT)
+}
+
+/// `fg` (made readable first) blended toward `bg` by `fade`, or less, until
+/// it keeps `floor` contrast.
+fn faded_on(fg: Color32, bg: [u8; 3], fade: f32, floor: f32) -> Color32 {
     let fg = ensure_readable([fg.r(), fg.g(), fg.b()], bg);
     let bg_colour = from_rgb(bg);
     let fade = if fade.is_finite() {
@@ -947,7 +963,7 @@ pub fn faded_text_on(fg: Color32, bg: [u8; 3], fade: f32) -> Color32 {
                 fade * f32::from(step) / f32::from(FADE_STEPS),
             )
         })
-        .find(|c| contrast_between(*c, bg) >= CONTRAST_AA)
+        .find(|c| contrast_between(*c, bg) >= floor)
         .unwrap_or(fg)
 }
 

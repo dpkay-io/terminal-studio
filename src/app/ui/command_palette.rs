@@ -436,6 +436,10 @@ impl App {
         if self.toggle_view(action) || crate::app::window_zoom::run(ctx, action) {
             return;
         }
+        if let Some(step) = crate::app::back_navigation::HistoryStep::for_action(action) {
+            self.go(step);
+            return;
+        }
         match action {
             AppAction::FocusTerminal => {
                 ctx.memory_mut(|m| m.surrender_focus(egui::Id::NULL));
