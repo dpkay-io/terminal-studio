@@ -1764,39 +1764,38 @@ impl App {
         let mut pending_open_note: Option<Option<u64>> = None;
 
         // ── Right panel ──────────────────────────────────────────────────────
-        if self.show_right_panel {
-            egui::Panel::right(self.vp_id("right_panel"))
-                .default_size(self.right_panel_width)
+        {
+            let panel = egui::Panel::right(self.vp_id("right_panel"))
                 // Beside the left panel, so `available_width` is the space
                 // the right panel shares with the middle panes.
                 .size_range(ui::right_panel_size::right_panel_width_range(
                     ui.available_width(),
                 ))
                 .resizable(true)
-                .frame(egui::Frame::NONE.inner_margin(egui::Margin::ZERO))
-                .show(ui, |ui| {
-                    let panel_rect = ui.max_rect();
-                    let panel_w = panel_rect.width();
-                    self.right_panel_width = panel_w;
-                    let total_h = panel_rect.height();
+                .frame(egui::Frame::NONE.inner_margin(egui::Margin::ZERO));
+            let (mut open, mut width) = (self.show_right_panel, self.right_panel_width);
+            ui::side_panel::show_snap_to_hide(ui, panel, &mut open, &mut width, |ui| {
+                let panel_rect = ui.max_rect();
+                let panel_w = panel_rect.width();
+                let total_h = panel_rect.height();
 
-                    const DIV_H: f32 = 8.0;
-                    const COLLAPSED_H: f32 = theme::HEADER_H;
+                const DIV_H: f32 = 8.0;
+                const COLLAPSED_H: f32 = theme::HEADER_H;
 
-                    let (content_h, notes_h) = if self.notes_panel_collapsed {
-                        (total_h - COLLAPSED_H - DIV_H, COLLAPSED_H)
-                    } else {
-                        let nh = (total_h * self.notes_panel_ratio).max(60.0);
-                        let ch = (total_h - nh - DIV_H).max(60.0);
-                        (ch, nh)
-                    };
+                let (content_h, notes_h) = if self.notes_panel_collapsed {
+                    (total_h - COLLAPSED_H - DIV_H, COLLAPSED_H)
+                } else {
+                    let nh = (total_h * self.notes_panel_ratio).max(60.0);
+                    let ch = (total_h - nh - DIV_H).max(60.0);
+                    (ch, nh)
+                };
 
-                    ui.allocate_rect(panel_rect, egui::Sense::hover());
+                ui.allocate_rect(panel_rect, egui::Sense::hover());
 
-                    // ── Top: directory / git / markdown tabs ─────────────────────
-                    let content_rect =
-                        egui::Rect::from_min_size(panel_rect.min, egui::vec2(panel_w, content_h));
-                    ui.scope_builder(egui::UiBuilder::new().max_rect(content_rect), |ui| {
+                // ── Top: directory / git / markdown tabs ─────────────────────
+                let content_rect =
+                    egui::Rect::from_min_size(panel_rect.min, egui::vec2(panel_w, content_h));
+                ui.scope_builder(egui::UiBuilder::new().max_rect(content_rect), |ui| {
                         egui::Frame::NONE
                             .fill(theme::active().surface0)
                             .inner_margin(egui::Margin::ZERO)
@@ -2375,180 +2374,171 @@ impl App {
                             });
                     });
 
-                    // ── Draggable divider ────────────────────────────────────────
-                    let div_top = panel_rect.min.y + content_h;
-                    let div_rect = egui::Rect::from_min_size(
-                        egui::pos2(panel_rect.left(), div_top),
-                        egui::vec2(panel_w, DIV_H),
+                // ── Draggable divider ────────────────────────────────────────
+                let div_top = panel_rect.min.y + content_h;
+                let div_rect = egui::Rect::from_min_size(
+                    egui::pos2(panel_rect.left(), div_top),
+                    egui::vec2(panel_w, DIV_H),
+                );
+                let div_resp = ui.interact(
+                    div_rect,
+                    self.vp_id("notes_panel_divider"),
+                    egui::Sense::drag(),
+                );
+                if div_resp.hovered() || div_resp.dragged() {
+                    ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeVertical);
+                }
+                {
+                    let t = theme::active();
+                    let div_hovered = div_resp.hovered();
+                    let div_dragged = div_resp.dragged();
+                    let line_w = div_rect.width() * 0.6;
+                    let line_x = div_rect.center().x - line_w * 0.5;
+                    let line_y = div_rect.center().y;
+                    let anim_t = ui.ctx().animate_bool_with_time(
+                        self.vp_id("right_div_anim"),
+                        div_hovered || div_dragged,
+                        theme::ANIM_FAST,
                     );
-                    let div_resp = ui.interact(
-                        div_rect,
-                        self.vp_id("notes_panel_divider"),
-                        egui::Sense::drag(),
+                    let color = theme::lerp_color(t.border_subtle, t.border_focus, anim_t);
+                    ui.painter().line_segment(
+                        [
+                            egui::pos2(line_x, line_y),
+                            egui::pos2(line_x + line_w, line_y),
+                        ],
+                        egui::Stroke::new(theme::STROKE_THIN, color),
                     );
-                    if div_resp.hovered() || div_resp.dragged() {
-                        ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeVertical);
+                }
+                if !self.notes_panel_collapsed && div_resp.dragged() {
+                    let delta = div_resp.drag_delta().y;
+                    // drag down → notes shrinks; drag up → notes grows
+                    let new_notes_h = notes_h - delta;
+                    if new_notes_h < 40.0 {
+                        self.notes_panel_collapsed = true;
+                    } else {
+                        self.notes_panel_ratio = new_notes_h.min(total_h - 60.0 - DIV_H) / total_h;
                     }
+                } else if self.notes_panel_collapsed && div_resp.dragged() {
+                    let delta = div_resp.drag_delta().y;
+                    // drag up from collapsed → expand
+                    let new_notes_h = COLLAPSED_H - delta;
+                    if new_notes_h >= 40.0 {
+                        self.notes_panel_collapsed = false;
+                        self.notes_panel_ratio = new_notes_h.min(total_h - 60.0 - DIV_H) / total_h;
+                    }
+                }
+
+                // ── Notes section ────────────────────────────────────────────
+                let notes_top = div_top + DIV_H;
+                let notes_rect = egui::Rect::from_min_size(
+                    egui::pos2(panel_rect.left(), notes_top),
+                    egui::vec2(panel_w, notes_h),
+                );
+                ui.scope_builder(egui::UiBuilder::new().max_rect(notes_rect), |ui| {
+                    let header_rect = egui::Rect::from_min_size(
+                        notes_rect.min,
+                        egui::vec2(notes_rect.width(), theme::HEADER_H),
+                    );
+                    ui.painter()
+                        .rect_filled(header_rect, 0.0, theme::active().bg_workspace_fill);
                     {
-                        let t = theme::active();
-                        let div_hovered = div_resp.hovered();
-                        let div_dragged = div_resp.dragged();
-                        let line_w = div_rect.width() * 0.6;
-                        let line_x = div_rect.center().x - line_w * 0.5;
-                        let line_y = div_rect.center().y;
-                        let anim_t = ui.ctx().animate_bool_with_time(
-                            self.vp_id("right_div_anim"),
-                            div_hovered || div_dragged,
-                            theme::ANIM_FAST,
+                        let border_rect = egui::Rect::from_min_size(
+                            egui::pos2(notes_rect.min.x, header_rect.max.y - 1.0),
+                            egui::vec2(notes_rect.width(), 1.0),
                         );
-                        let color = theme::lerp_color(t.border_subtle, t.border_focus, anim_t);
-                        ui.painter().line_segment(
-                            [
-                                egui::pos2(line_x, line_y),
-                                egui::pos2(line_x + line_w, line_y),
-                            ],
-                            egui::Stroke::new(theme::STROKE_THIN, color),
-                        );
-                    }
-                    if !self.notes_panel_collapsed && div_resp.dragged() {
-                        let delta = div_resp.drag_delta().y;
-                        // drag down → notes shrinks; drag up → notes grows
-                        let new_notes_h = notes_h - delta;
-                        if new_notes_h < 40.0 {
-                            self.notes_panel_collapsed = true;
-                        } else {
-                            self.notes_panel_ratio =
-                                new_notes_h.min(total_h - 60.0 - DIV_H) / total_h;
-                        }
-                    } else if self.notes_panel_collapsed && div_resp.dragged() {
-                        let delta = div_resp.drag_delta().y;
-                        // drag up from collapsed → expand
-                        let new_notes_h = COLLAPSED_H - delta;
-                        if new_notes_h >= 40.0 {
-                            self.notes_panel_collapsed = false;
-                            self.notes_panel_ratio =
-                                new_notes_h.min(total_h - 60.0 - DIV_H) / total_h;
-                        }
+                        ui.painter()
+                            .rect_filled(border_rect, 0.0, theme::active().border_subtle);
                     }
 
-                    // ── Notes section ────────────────────────────────────────────
-                    let notes_top = div_top + DIV_H;
-                    let notes_rect = egui::Rect::from_min_size(
-                        egui::pos2(panel_rect.left(), notes_top),
-                        egui::vec2(panel_w, notes_h),
-                    );
-                    ui.scope_builder(egui::UiBuilder::new().max_rect(notes_rect), |ui| {
-                        let header_rect = egui::Rect::from_min_size(
-                            notes_rect.min,
-                            egui::vec2(notes_rect.width(), theme::HEADER_H),
+                    if !self.notes_panel_collapsed {
+                        let content_rect = egui::Rect::from_min_max(
+                            egui::pos2(notes_rect.left(), notes_rect.min.y + theme::HEADER_H),
+                            notes_rect.max,
                         );
-                        ui.painter().rect_filled(
-                            header_rect,
-                            0.0,
-                            theme::active().bg_workspace_fill,
-                        );
-                        {
-                            let border_rect = egui::Rect::from_min_size(
-                                egui::pos2(notes_rect.min.x, header_rect.max.y - 1.0),
-                                egui::vec2(notes_rect.width(), 1.0),
-                            );
-                            ui.painter().rect_filled(
-                                border_rect,
-                                0.0,
-                                theme::active().border_subtle,
-                            );
-                        }
+                        ui.painter()
+                            .rect_filled(content_rect, 0.0, theme::active().bg_term);
+                    }
 
-                        if !self.notes_panel_collapsed {
-                            let content_rect = egui::Rect::from_min_max(
-                                egui::pos2(notes_rect.left(), notes_rect.min.y + theme::HEADER_H),
-                                notes_rect.max,
-                            );
-                            ui.painter()
-                                .rect_filled(content_rect, 0.0, theme::active().bg_term);
-                        }
-
-                        let note_key = self.active_group;
-                        let notes_info = self.notes_header_info(note_key);
-                        let previewing = notes_info.is_markdown() && self.notes_panel_preview;
-                        let preview_tips = self.preview_tips();
-                        let toggle_tip =
-                            self.shortcut_tooltip("Toggle notes", AppAction::ToggleNotes);
-                        let collapsed = self.notes_panel_collapsed;
-                        let mut collapse_clicked = false;
-                        let header = ui::notes_header::NotesHeader {
-                            info: &notes_info,
-                            title: NOTES_PANEL_TITLE,
-                            title_size: theme::FONT_UI_MD,
-                            previewing: (!collapsed && notes_info.is_markdown())
-                                .then_some(previewing),
-                            preview_tips: &preview_tips,
-                        }
-                        .show(ui, &mut note_link_actions, |ui| {
-                            let square = egui::vec2(theme::HEADER_H, theme::HEADER_H);
-                            let arrow = if collapsed { "▶" } else { "▼" };
-                            collapse_clicked = ui
-                                .add(
-                                    egui::Button::new(
-                                        egui::RichText::new(arrow).size(theme::FONT_UI_MD),
-                                    )
-                                    .min_size(square)
-                                    .frame(false),
+                    let note_key = self.active_group;
+                    let notes_info = self.notes_header_info(note_key);
+                    let previewing = notes_info.is_markdown() && self.notes_panel_preview;
+                    let preview_tips = self.preview_tips();
+                    let toggle_tip = self.shortcut_tooltip("Toggle notes", AppAction::ToggleNotes);
+                    let collapsed = self.notes_panel_collapsed;
+                    let mut collapse_clicked = false;
+                    let header = ui::notes_header::NotesHeader {
+                        info: &notes_info,
+                        title: NOTES_PANEL_TITLE,
+                        title_size: theme::FONT_UI_MD,
+                        previewing: (!collapsed && notes_info.is_markdown()).then_some(previewing),
+                        preview_tips: &preview_tips,
+                    }
+                    .show(ui, &mut note_link_actions, |ui| {
+                        let square = egui::vec2(theme::HEADER_H, theme::HEADER_H);
+                        let arrow = if collapsed { "▶" } else { "▼" };
+                        collapse_clicked = ui
+                            .add(
+                                egui::Button::new(
+                                    egui::RichText::new(arrow).size(theme::FONT_UI_MD),
                                 )
-                                .on_hover_cursor(egui::CursorIcon::PointingHand)
-                                .on_hover_text(toggle_tip)
-                                .clicked();
-                            if ui::preview_header::open_in_pane_button(ui).clicked() {
-                                pending_open_note = Some(self.active_group);
-                            }
-                        });
-                        if collapse_clicked {
-                            self.notes_panel_collapsed = !self.notes_panel_collapsed;
-                        }
-                        if header.preview_toggled() {
-                            self.notes_panel_preview = !self.notes_panel_preview;
-                        }
-
-                        if !self.notes_panel_collapsed {
-                            if previewing {
-                                self.notes_preview_takes_keyboard(ui);
-                                egui::ScrollArea::vertical()
-                                    .id_salt(self.vp_id("notes_preview_scroll"))
-                                    .auto_shrink([false; 2])
-                                    .show(ui, |ui| {
-                                        render_note_preview(
-                                            ui,
-                                            self.note_store.get(note_key),
-                                            content_zoom::ZOOM_DEFAULT,
-                                        )
-                                    });
-                            } else {
-                                let mut note_text = self.note_store.get(note_key).to_string();
-                                let typed = egui::ScrollArea::both()
-                                    .id_salt(self.vp_id("notes_scroll"))
-                                    .auto_shrink([false; 2])
-                                    .show(ui, |ui| {
-                                        ui.add(
-                                            egui::TextEdit::multiline(&mut note_text)
-                                                .id(self.notes_text_id())
-                                                .font_with_hint(
-                                                    egui::TextStyle::Monospace,
-                                                    NOTES_PLACEHOLDER,
-                                                )
-                                                .desired_width(f32::INFINITY)
-                                                .frame(crate::theme::frameless_text_edit()),
-                                        )
-                                        .changed()
-                                    })
-                                    .inner;
-                                if typed {
-                                    edited_panel_note = Some((note_key, note_text));
-                                }
-                            }
+                                .min_size(square)
+                                .frame(false),
+                            )
+                            .on_hover_cursor(egui::CursorIcon::PointingHand)
+                            .on_hover_text(toggle_tip)
+                            .clicked();
+                        if ui::preview_header::open_in_pane_button(ui).clicked() {
+                            pending_open_note = Some(self.active_group);
                         }
                     });
+                    if collapse_clicked {
+                        self.notes_panel_collapsed = !self.notes_panel_collapsed;
+                    }
+                    if header.preview_toggled() {
+                        self.notes_panel_preview = !self.notes_panel_preview;
+                    }
+
+                    if !self.notes_panel_collapsed {
+                        if previewing {
+                            self.notes_preview_takes_keyboard(ui);
+                            egui::ScrollArea::vertical()
+                                .id_salt(self.vp_id("notes_preview_scroll"))
+                                .auto_shrink([false; 2])
+                                .show(ui, |ui| {
+                                    render_note_preview(
+                                        ui,
+                                        self.note_store.get(note_key),
+                                        content_zoom::ZOOM_DEFAULT,
+                                    )
+                                });
+                        } else {
+                            let mut note_text = self.note_store.get(note_key).to_string();
+                            let typed = egui::ScrollArea::both()
+                                .id_salt(self.vp_id("notes_scroll"))
+                                .auto_shrink([false; 2])
+                                .show(ui, |ui| {
+                                    ui.add(
+                                        egui::TextEdit::multiline(&mut note_text)
+                                            .id(self.notes_text_id())
+                                            .font_with_hint(
+                                                egui::TextStyle::Monospace,
+                                                NOTES_PLACEHOLDER,
+                                            )
+                                            .desired_width(f32::INFINITY)
+                                            .frame(crate::theme::frameless_text_edit()),
+                                    )
+                                    .changed()
+                                })
+                                .inner;
+                            if typed {
+                                edited_panel_note = Some((note_key, note_text));
+                            }
+                        }
+                    }
                 });
-        } // end if self.show_right_panel
+            });
+            (self.show_right_panel, self.right_panel_width) = (open, width);
+        } // end right panel
 
         if let Some((key, text)) = edited_panel_note {
             self.note_store.set(key, text);

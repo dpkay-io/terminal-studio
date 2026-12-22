@@ -18,27 +18,26 @@ use std::sync::atomic::Ordering;
 /// clamped to on restore).
 pub(in crate::app) const LEFT_PANEL_WIDTH_RANGE: RangeInclusive<f32> = 80.0..=400.0;
 
-/// Shows the left panel `width` wide and returns the width it was shown at.
-/// Both are its OUTER width (margins included), which is what egui's
-/// `default_width` takes: egui falls back to it whenever it has no panel
-/// state of its own — at launch, and after `App` clears egui's memory (every
-/// 30 minutes, and on a version change). Keeping the inner width instead
-/// made the panel 12 px narrower each time.
+/// Shows the left panel while `*open`, `*width` wide, and returns the width
+/// it was shown at (`None` while closed; dragged past its minimum it snaps
+/// shut, `side_panel::show_snap_to_hide`). Widths are its OUTER width
+/// (margins included), which is what egui's `default_width` takes: egui
+/// falls back to it whenever it has no panel state of its own — at launch,
+/// and after `App` clears egui's memory (every 30 minutes, and on a version
+/// change). Keeping the inner width instead made the panel 12 px narrower
+/// each time.
 fn show_sessions_panel(
     root_ui: &mut egui::Ui,
     id: egui::Id,
-    width: f32,
+    open: &mut bool,
+    width: &mut f32,
     add_contents: impl FnOnce(&mut egui::Ui),
-) -> f32 {
-    egui::Panel::left(id)
-        .default_size(width)
+) -> Option<f32> {
+    let panel = egui::Panel::left(id)
         .size_range(LEFT_PANEL_WIDTH_RANGE)
         .resizable(true)
-        .frame(egui::Frame::NONE.inner_margin(theme::margin_xy(theme::SP_3, theme::SP_0)))
-        .show(root_ui, add_contents)
-        .response
-        .rect
-        .width()
+        .frame(egui::Frame::NONE.inner_margin(theme::margin_xy(theme::SP_3, theme::SP_0)));
+    super::side_panel::show_snap_to_hide(root_ui, panel, open, width, add_contents)
 }
 
 /// Deferred actions collected while rendering the session list section.
@@ -114,9 +113,10 @@ impl App {
             close_all_workspace_id: None,
         };
 
-        if self.show_left_panel {
+        {
             let panel_id = self.vp_id("sessions");
-            let shown_width = show_sessions_panel(root_ui, panel_id, self.left_panel_width, |ui| {
+            let (mut open, mut width) = (self.show_left_panel, self.left_panel_width);
+            show_sessions_panel(root_ui, panel_id, &mut open, &mut width, |ui| {
                 let panel_rect = ui.max_rect();
                 let panel_w = panel_rect.width();
                 let total_h = panel_rect.height();
@@ -171,8 +171,8 @@ impl App {
                     self.render_workspace_section(ui, ws_rect, &mut ws_actions);
                 });
             });
-            self.left_panel_width = shown_width;
-        } // end if self.show_left_panel
+            (self.show_left_panel, self.left_panel_width) = (open, width);
+        } // end left panel
 
         // Workspace drag → NewWindow default target (overridden if pointer is
         // over the tab bar or pane area later in the render order).
@@ -212,14 +212,20 @@ mod width_tests {
             )),
             ..Default::default()
         };
-        let mut shown = f32::NAN;
+        let (mut open, mut width) = (true, width);
         let _ = crate::egui_test_frames::run_ui(ctx, input, |ui| {
-            shown = show_sessions_panel(ui, egui::Id::unique("sessions"), width, |ui| {
-                // Like the real panel: its sections fill the whole panel.
-                ui.allocate_rect(ui.max_rect(), egui::Sense::hover());
-            });
+            show_sessions_panel(
+                ui,
+                egui::Id::unique("sessions"),
+                &mut open,
+                &mut width,
+                |ui| {
+                    // Like the real panel: its sections fill the whole panel.
+                    ui.allocate_rect(ui.max_rect(), egui::Sense::hover());
+                },
+            );
         });
-        shown
+        width
     }
 
     #[test]

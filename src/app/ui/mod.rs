@@ -15,6 +15,7 @@ pub(super) use pane_labels::{file_name, OTHER_GROUP_NAME};
 mod pane_renderer;
 pub(in crate::app) mod preview_header;
 pub(in crate::app) mod right_panel_size;
+pub(in crate::app) mod side_panel;
 pub(super) use pane_renderer::{active_text_box_id, PaneContextAction};
 pub(crate) mod search_bar;
 mod settings_overlay;
