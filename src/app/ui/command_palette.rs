@@ -783,6 +783,8 @@ fn all_palette_actions(registry: &ShortcutRegistry) -> Vec<PaletteEntry> {
         NewFile,
         CloseCurrentPane,
         SwitchToLastSession,
+        GoBack,
+        GoForward,
         SplitHorizontal,
         SplitVertical,
         Unsplit,

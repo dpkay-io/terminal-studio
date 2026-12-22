@@ -54,6 +54,8 @@ pub(super) struct WindowView {
     /// Per window, like `nav_order`: the workspace list's row order.
     pub(super) workspace_order: crate::app::ui::left_panel::nav_order::NavOrder<u64>,
     pub(super) workspace_list_hovered: bool,
+    /// Per window: Back walks the tabs focused in this window.
+    pub(super) focus_history: crate::app::focus_history::FocusHistory,
 }
 
 impl WindowView {
@@ -92,6 +94,7 @@ impl WindowView {
             nav_list_hovered: false,
             workspace_order: Default::default(),
             workspace_list_hovered: false,
+            focus_history: Default::default(),
         }
     }
 }

@@ -22,6 +22,7 @@ use alacritty_terminal::{
 
 // ── Submodules ───────────────────────────────────────────────────────────────
 
+mod back_navigation;
 pub(crate) mod claude_session;
 mod close_guard;
 pub(crate) mod closed_sessions;
@@ -186,6 +187,8 @@ pub struct App {
     active_term_geo: Option<TerminalGeometry>,
     // Last focused session, for sending focus-in/focus-out events
     last_focused_sid: Option<u32>,
+    /// The tabs this window focused, for Back / Forward (swapped per window).
+    focus_history: focus_history::FocusHistory,
     active_term_ui_id: Option<egui::Id>,
     // PTY sizes waiting to settle (`pty_resize`): a terminal is resized once
     // its pane keeps a new size for `pty_resize::SETTLE`.
@@ -1591,6 +1594,7 @@ impl App {
         // the session list).
         self.refresh_nav_order();
         self.refresh_workspace_order();
+        self.track_focus_history(ctx);
         self.hold_extra_window_keys(ctx);
         self.process_open_requests(ctx);
 

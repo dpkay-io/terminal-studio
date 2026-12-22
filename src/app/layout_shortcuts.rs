@@ -6,6 +6,7 @@
 //! could not close an edited file, the one close that asks to save first.
 //! Both input paths run them through [`App::apply_layout_shortcut`].
 
+use super::back_navigation::HistoryStep;
 use super::input;
 use super::pane::PaneContent;
 use super::unsplit::Unsplit;
@@ -49,6 +50,12 @@ impl App {
                 requests.activate_pane = self
                     .pane_state
                     .previous_active_pane(self.pane_state.active_pane_id, &allowed);
+            }
+            AppAction::GoBack => {
+                requests.activate_pane = self.history_target(HistoryStep::Back);
+            }
+            AppAction::GoForward => {
+                requests.activate_pane = self.history_target(HistoryStep::Forward);
             }
             AppAction::PreviousTab | AppAction::NextTab => {
                 if let Some(cur) = self.pane_state.active_pane_id {

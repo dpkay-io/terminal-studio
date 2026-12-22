@@ -222,6 +222,7 @@ impl App {
             settings: loaded_settings,
             active_term_geo: None,
             last_focused_sid: None,
+            focus_history: Default::default(),
             active_term_ui_id: None,
             resize_debounce: Default::default(),
             scroll_accum: HashMap::new(),
@@ -911,6 +912,7 @@ impl App {
         swap(&mut self.session_state.active_id, &mut view.active_id);
         swap(&mut self.last_pane_per_group, &mut view.last_pane_per_group);
         swap(&mut self.last_focused_sid, &mut view.last_focused_sid);
+        swap(&mut self.focus_history, &mut view.focus_history);
         swap(&mut self.right_tab, &mut view.right_tab);
         swap(&mut self.shown_md_tabs, &mut view.shown_md_tabs);
         swap(
