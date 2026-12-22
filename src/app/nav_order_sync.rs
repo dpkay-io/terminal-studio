@@ -2,6 +2,7 @@
 //! window frame, whether or not the left panel is drawn: ⌘1–9 read the same
 //! order the list shows, so it has to be current while the list is hidden.
 
+use super::ui::left_panel::list_sort::SessionSort;
 use super::ui::left_panel::nav_order::{NavPane, SectionKey, NUMBERED_TAB_COUNT};
 use super::ui::left_panel::sections;
 use super::App;
@@ -53,6 +54,18 @@ impl App {
         self.session_time_order
             .refresh(&panes, TIME_STABLE_ROWS, hold);
         self.nav_panes_buf = panes;
+    }
+
+    /// Show the split view in this window's session list when this frame
+    /// made a split or gave one a tab (`PaneState::take_split_change`); the
+    /// user can pick another sort until the next such change. Called where
+    /// a window's frame ends, so the change goes to the window that made it.
+    pub(super) fn note_split_change(&mut self) {
+        let changed = self.pane_state.take_split_change();
+        if changed && self.session_sort != SessionSort::Splits {
+            self.session_sort = SessionSort::Splits;
+            self.save_session();
+        }
     }
 
     /// Pane ids ⌘1–9 open, of the rows the session list shows (its text,

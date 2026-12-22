@@ -2304,6 +2304,7 @@ impl App {
             .replace(self.extra_windows[idx].id.clone());
 
         let out = f(self);
+        self.note_split_change();
 
         self.current_window_id = prev_window;
         self.swap_view(&mut view);

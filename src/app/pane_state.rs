@@ -33,6 +33,9 @@ pub(super) struct PaneState {
     pub(super) next_group_id: u32,
     /// Each document pane's zoom (⌘ / Ctrl + scroll over it).
     pub(super) zoom: super::content_zoom::PaneZoom,
+    /// A split was made, or a tab joined one while there were splits, since
+    /// the last `take_split_change` (the session list then shows Splits).
+    pub(super) split_changed: bool,
 }
 
 impl PaneState {
@@ -48,7 +51,14 @@ impl PaneState {
             focused_group_id: 0,
             next_group_id: 1,
             zoom: super::content_zoom::PaneZoom::default(),
+            split_changed: false,
         }
+    }
+
+    /// Whether a split was made or got a tab since the last call; clears it.
+    /// Taken by the frame of the window that made the change.
+    pub(super) fn take_split_change(&mut self) -> bool {
+        std::mem::take(&mut self.split_changed)
     }
 
     pub(super) fn find(&self, id: u32) -> Option<&PaneEntry> {
@@ -292,8 +302,10 @@ impl PaneState {
 
     /// Add a pane to an existing group at a specific position.
     pub(super) fn add_pane_to_group(&mut self, group_id: GroupId, pane_id: u32, at: Option<usize>) {
+        let joins_a_split = self.has_splits();
         if let Some(group) = self.groups.get_mut(&group_id) {
             group.insert_pane(pane_id, at);
+            self.split_changed |= joins_a_split;
         }
     }
 
@@ -318,6 +330,7 @@ impl PaneState {
             dir,
             before,
         );
+        self.split_changed |= placed;
         if !placed {
             log::warn!(
                 "split_focused_group: focused group {} is absent from the layout tree; \
@@ -447,6 +460,7 @@ impl PaneState {
             }
             return;
         }
+        self.split_changed |= self.has_splits() && self.groups.contains_key(&target_group_id);
         // Remove from source
         self.detach_pane_from_group(pane_id);
         // Insert into target
@@ -1211,6 +1225,65 @@ mod tests {
         state.focused_group_id = g1;
         state.active_pane_id = Some(1);
         state
+    }
+
+    /// One split (group 1) holding panes 1 and 2.
+    fn one_split_state() -> PaneState {
+        let mut state = PaneState::new();
+        state.panes.push(make_pane(1));
+        state.panes.push(make_pane(2));
+        let g1 = state.create_group(1);
+        state.groups.get_mut(&g1).unwrap().insert_pane(2, None);
+        state.group_layout = GroupNode::Leaf { group_id: g1 };
+        state.focused_group_id = g1;
+        state
+    }
+
+    #[test]
+    fn splitting_marks_a_split_change() {
+        let mut state = one_split_state();
+        state.panes.push(make_pane(3));
+        state.split_focused_group(3, SplitDir::Horizontal, false);
+        assert!(state.take_split_change());
+    }
+
+    #[test]
+    fn a_new_tab_in_a_split_marks_a_split_change() {
+        let mut state = make_grouped_state();
+        state.panes.push(make_pane(4));
+        state.add_pane_to_group(2, 4, None);
+        assert!(state.take_split_change());
+    }
+
+    #[test]
+    fn a_new_tab_with_no_splits_marks_nothing() {
+        let mut state = one_split_state();
+        state.panes.push(make_pane(3));
+        state.add_pane_to_group(1, 3, None);
+        assert!(!state.take_split_change());
+    }
+
+    #[test]
+    fn a_tab_moved_to_another_split_marks_a_split_change() {
+        let mut state = make_grouped_state();
+        state.move_pane_to_group(2, 2, Some(0));
+        assert!(state.take_split_change());
+    }
+
+    #[test]
+    fn a_tab_reordered_in_its_split_marks_nothing() {
+        let mut state = make_grouped_state();
+        state.move_pane_to_group(2, 1, Some(0));
+        assert!(!state.take_split_change());
+    }
+
+    #[test]
+    fn a_split_change_is_taken_once() {
+        let mut state = make_grouped_state();
+        state.panes.push(make_pane(4));
+        state.add_pane_to_group(2, 4, None);
+        assert!(state.take_split_change());
+        assert!(!state.take_split_change(), "until the next change");
     }
 
     fn pane_sections(state: &PaneState) -> Vec<(u32, GroupId)> {

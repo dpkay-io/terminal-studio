@@ -1192,6 +1192,7 @@ impl eframe::App for App {
         // render call.
         self.render_window_body(ui);
         self.harvest_drag_input(None, ctx);
+        self.note_split_change();
 
         // ── Render each extra window via an immediate viewport ────────────
         // `show_viewport_immediate` runs synchronously and accepts FnOnce, so
@@ -1326,6 +1327,9 @@ impl eframe::App for App {
                 self.extra_windows.iter().map(|w| w.id.clone()).collect();
             self.open_queue.forget_windows_except(&open);
         }
+        // Drops and focus actions run above with the main window's view in
+        // place; a split change they made is the main window's.
+        self.note_split_change();
     }
 }
 impl App {
