@@ -1,0 +1,40 @@
+# Linux: start the app on every supported distribution.
+# Called by ci.yml (every pull request) and release.yml (every tag).
+name: Linux package
+
+on:
+  workflow_call:
+
+jobs:
+  smoke:
+    name: Starts on ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - ubuntu:20.04
+          - ubuntu:22.04
+          - ubuntu:24.04
+          - ubuntu:26.04
+          - debian:11
+          - debian:12
+          - fedora:latest
+          - rockylinux:9
+    steps:
+      - uses: actions/checkout@v5
+      # Baseline: the published v0.23.2, to see what fails before any change.
+      - name: Get the release files
+        shell: bash
+        run: |
+          if command -v apt-get >/dev/null; then
+            apt-get update -qq && apt-get install -y -qq --no-install-recommends curl ca-certificates
+          fi
+          mkdir -p pkg
+          for f in terminal-studio-linux terminal-studio-linux-amd64.deb; do
+            curl -fsSL -o "pkg/$f" "https://github.com/dpkay-io/terminal-studio/releases/download/v0.23.2/$f"
+          done
+      - name: Start it
+        shell: bash
+        run: bash scripts/linux-smoke.sh pkg

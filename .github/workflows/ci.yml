@@ -56,3 +56,7 @@ jobs:
         run: rustup toolchain install
       - name: Check formatting
         run: cargo fmt --check
+
+  linux:
+    name: Linux
+    uses: ./.github/workflows/linux-package.yml
