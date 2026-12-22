@@ -728,7 +728,7 @@ impl App {
                                                             );
                                                             ui.label(
                                                                 egui::RichText::new(super::titlebar::OS_RESERVED_NOTE)
-                                                                    .size(theme::FONT_UI_XS)
+                                                                    .size(theme::FONT_UI_SM)
                                                                     .color(warning_fg),
                                                             )
                                                             .on_hover_text(super::titlebar::OS_RESERVED_HELP);

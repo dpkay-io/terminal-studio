@@ -149,7 +149,7 @@ pub fn pill_button(ui: &mut egui::Ui, label: &str, rect: egui::Rect) -> egui::Re
     let p = ui.painter();
     p.rect_filled(rect, theme::R_SM, bg);
 
-    let pill_font = egui::FontId::monospace(theme::FONT_UI_XS);
+    let pill_font = egui::FontId::monospace(theme::FONT_UI_SM);
     let text_galley = p.layout_no_wrap(label.to_string(), pill_font, t.accent);
     p.galley(
         egui::pos2(

@@ -373,7 +373,7 @@ fn render_text_search_bar(
         bar_id.with("prev"),
         prev_rect,
         "\u{25B2}",
-        theme::FONT_UI_XS,
+        theme::FONT_UI_SM,
         t.subtext0,
         crate::ui_kit::IconButtonStyle::Default,
     )
@@ -383,7 +383,7 @@ fn render_text_search_bar(
         bar_id.with("next"),
         next_rect,
         "\u{25BC}",
-        theme::FONT_UI_XS,
+        theme::FONT_UI_SM,
         t.subtext0,
         crate::ui_kit::IconButtonStyle::Default,
     )

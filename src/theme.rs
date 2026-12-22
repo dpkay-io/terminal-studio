@@ -613,7 +613,7 @@ pub const BUTTON_PAD: egui::Vec2 = egui::vec2(SP_2, 1.0);
 /// Minimum size of an interactive widget (egui 0.29+ default height: 20).
 pub const WIDGET_MIN_SIZE: egui::Vec2 = egui::vec2(40.0, 18.0);
 /// egui's default body and button text, where a widget names no size.
-pub const FONT_EGUI_BODY: f32 = 12.5;
+pub const FONT_EGUI_BODY: f32 = FONT_UI_MD;
 /// egui's default monospace text, where a widget names no size.
 pub const FONT_EGUI_MONO: f32 = 12.0;
 /// Length of egui's own animations (collapsing headers, toggles).
@@ -663,12 +663,14 @@ pub const FONT_HEADING_2: f32 = 18.0;
 pub const FONT_STATUS: f32 = 16.0;
 pub const FONT_TERM: f32 = 14.0;
 pub const FONT_TERM_BOLD: f32 = 14.0;
-pub const FONT_UI_LG: f32 = 13.0;
-pub const FONT_UI_MD: f32 = 12.0;
-pub const FONT_UI_SM: f32 = 11.0;
-pub const FONT_UI_XS: f32 = 10.0;
-pub const FONT_SYS_SM: f32 = 9.0;
-pub const FONT_SYS_XS: f32 = 8.0;
+/// The smallest UI text (VS Code's small labels): nothing is drawn smaller.
+pub const FONT_MIN: f32 = 11.0;
+/// Titles and emphasised labels, a step above body text.
+pub const FONT_UI_LG: f32 = 14.0;
+/// Body text (VS Code's 13 px).
+pub const FONT_UI_MD: f32 = 13.0;
+/// Small labels, badges and hints: the minimum.
+pub const FONT_UI_SM: f32 = FONT_MIN;
 
 // ── Icon metrics ────────────────────────────────────────────────────────────
 
@@ -1685,6 +1687,34 @@ pub fn blend_colors(base: Color32, overlay: Color32, factor: f32) -> Color32 {
 
 #[cfg(test)]
 mod tests {
+
+    /// No UI text is smaller than the readable minimum (VS Code's small
+    /// labels are 11 px).
+    #[test]
+    fn no_ui_text_is_under_the_minimum() {
+        for size in [
+            FONT_UI_SM,
+            FONT_UI_MD,
+            FONT_UI_LG,
+            FONT_EGUI_BODY,
+            FONT_EGUI_MONO,
+            FONT_STATUS,
+            FONT_HEADING_2,
+            FONT_HEADING_1,
+        ] {
+            assert!(size >= FONT_MIN, "{size} px");
+        }
+        assert_eq!(FONT_MIN, 11.0);
+    }
+
+    /// Body text is 13 px, as in VS Code; titles are bigger than it.
+    #[test]
+    fn body_text_is_13_and_titles_bigger() {
+        assert_eq!(FONT_UI_MD, 13.0);
+        assert_eq!(FONT_EGUI_BODY, FONT_UI_MD);
+        const { assert!(FONT_UI_LG > FONT_UI_MD && FONT_UI_MD > FONT_UI_SM) };
+    }
+
     use super::*;
     use std::path::PathBuf;
 

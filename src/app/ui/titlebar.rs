@@ -411,7 +411,7 @@ impl App {
                     self.titlebar_button(ui, &painter, button, rect, hint, tb_text);
                 }
                 if let Some(rect) = layout.sys_monitor {
-                    self.paint_sys_monitor(&painter, rect, tb_fg, tb_text.secondary);
+                    self.paint_sys_monitor(ui, &painter, rect, tb_fg);
                 }
                 if let Some(rect) = layout.update_pill {
                     self.paint_update_pill(ui, &painter, rect);
@@ -449,7 +449,7 @@ impl App {
         let label = self.shortcut_registry.label_for(button.action)?;
         Some(painter.layout_no_wrap(
             label.to_string(),
-            egui::FontId::proportional(theme::FONT_UI_XS),
+            egui::FontId::proportional(theme::FONT_UI_SM),
             fg,
         ))
     }

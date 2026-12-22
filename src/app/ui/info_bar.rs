@@ -202,7 +202,7 @@ impl App {
 
         // Text segments: session · workspace  ⎇ branch
         let title_font = egui::FontId::proportional(theme::FONT_UI_SM);
-        let branch_font = egui::FontId::proportional(theme::FONT_UI_XS);
+        let branch_font = egui::FontId::proportional(theme::FONT_UI_SM);
 
         // One list drives both what is painted and the hover text, so the
         // tooltip always says exactly what the bar would show uncut.
@@ -262,7 +262,7 @@ impl App {
                 egui::pos2(text_rect.max.x - theme::SP_1, text_rect.center().y),
                 egui::Align2::RIGHT_CENTER,
                 "…",
-                egui::FontId::proportional(theme::FONT_UI_XS),
+                egui::FontId::proportional(theme::FONT_UI_SM),
                 dim,
             );
         }

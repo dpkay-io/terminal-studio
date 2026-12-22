@@ -350,7 +350,7 @@ fn file_menu(ui: &mut egui::Ui, entries: &[MenuEntry], actions: &mut Vec<NoteLin
             MenuEntry::Heading(text) => {
                 ui.label(
                     egui::RichText::new(*text)
-                        .size(theme::FONT_UI_XS)
+                        .size(theme::FONT_UI_SM)
                         .color(t.fg_muted),
                 );
                 continue;

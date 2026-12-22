@@ -704,7 +704,7 @@ impl App {
                 if ws_name_conflict {
                     ui.label(
                         egui::RichText::new("A workspace with this name already exists")
-                            .size(theme::FONT_UI_XS)
+                            .size(theme::FONT_UI_SM)
                             .color(theme::active().error),
                     );
                 }
@@ -817,7 +817,7 @@ impl App {
                 if edit_name_conflict {
                     ui.label(
                         egui::RichText::new("A workspace with this name already exists")
-                            .size(theme::FONT_UI_XS)
+                            .size(theme::FONT_UI_SM)
                             .color(theme::active().error),
                     );
                 }
@@ -1544,7 +1544,7 @@ impl App {
                 ui.add_space(theme::SP_1);
                 ui.label(
                     egui::RichText::new("\u{26a0} This will overwrite remote history. Commits others have pulled may be lost.")
-                        .size(theme::FONT_UI_XS)
+                        .size(theme::FONT_UI_SM)
                         .color(theme::active().error),
                 );
             }

@@ -2011,7 +2011,7 @@ impl App {
                                                     // Chevron
                                                     ui.label(
                                                         egui::RichText::new(if is_popup_open { "▴" } else { "▾" })
-                                                            .size(theme::FONT_UI_XS)
+                                                            .size(theme::FONT_UI_SM)
                                                             .color(t.overlay1),
                                                     );
 
@@ -3055,11 +3055,11 @@ impl App {
                         let bar_id = ui.scope_id().with("term_search_bar");
                         let prev_clicked = crate::ui_kit::icon_button(
                             ui, bar_id.with("prev"), prev_rect, "\u{25B2}",
-                            theme::FONT_UI_XS, t.subtext0, crate::ui_kit::IconButtonStyle::Default,
+                            theme::FONT_UI_SM, t.subtext0, crate::ui_kit::IconButtonStyle::Default,
                         ).clicked();
                         let next_clicked = crate::ui_kit::icon_button(
                             ui, bar_id.with("next"), next_rect, "\u{25BC}",
-                            theme::FONT_UI_XS, t.subtext0, crate::ui_kit::IconButtonStyle::Default,
+                            theme::FONT_UI_SM, t.subtext0, crate::ui_kit::IconButtonStyle::Default,
                         ).clicked();
 
                         let kb_prev = ui.input(|i| {

@@ -899,7 +899,7 @@ fn render_code(ui: &mut egui::Ui, lang: &str, code: &str, rc: &mut RenderCtx) {
             if !lang.is_empty() {
                 ui.label(
                     egui::RichText::new(lang)
-                        .size(rc.px(theme::FONT_UI_XS))
+                        .size(rc.px(theme::FONT_UI_SM))
                         .color(th.fg_muted),
                 );
                 ui.add_space(rc.px(theme::SP_2));

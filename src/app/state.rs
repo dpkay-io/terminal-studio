@@ -2152,85 +2152,67 @@ impl App {
         }
     }
 
+    /// The title bar's system monitor: CPU and RAM, one 11 px row each
+    /// (the bar is 28 px tall), with the network rate in its hover text.
     pub(super) fn paint_sys_monitor(
         &self,
+        ui: &egui::Ui,
         painter: &egui::Painter,
         rect: egui::Rect,
         fg: egui::Color32,
-        fg_secondary: egui::Color32,
     ) {
+        /// Space between the monitor's edge and its text and bars.
+        const INSET: f32 = theme::SP_1;
+        /// Room for a row's label ("C 100%") before its bar.
+        const LABEL_W: f32 = 44.0;
+        const BAR_H: f32 = 5.0;
         let stats = self
             .workers
             .sys_monitor
             .as_ref()
             .map(|m| m.stats())
             .unwrap_or_default();
-        let bar_h = 5.0_f32;
-        let bar_w = rect.width() - 8.0;
-        let x0 = rect.min.x + 4.0;
-
-        let font = egui::FontId::monospace(theme::FONT_SYS_SM);
+        let font = egui::FontId::monospace(theme::FONT_UI_SM);
         let t = theme::active();
-
-        struct Row<'a> {
-            label: &'a str,
-            pct: f32,
-            color: egui::Color32,
-        }
         let rows = [
-            Row {
-                label: "C",
-                pct: stats.cpu_percent,
-                color: t.blue,
-            },
-            Row {
-                label: "M",
-                pct: stats.ram_percent,
-                color: t.green,
-            },
+            ("C", stats.cpu_percent, t.blue),
+            ("M", stats.ram_percent, t.green),
         ];
-
-        let row_h = 11.0_f32;
-        let y_start = rect.min.y + (rect.height() - row_h * rows.len() as f32 - 10.0) / 2.0;
-
-        for (i, row) in rows.iter().enumerate() {
+        let row_h = theme::FONT_UI_SM;
+        let x0 = rect.min.x + INSET;
+        let y_start = rect.center().y - row_h * rows.len() as f32 / 2.0;
+        for (i, (label, pct, color)) in rows.into_iter().enumerate() {
             let y = y_start + i as f32 * row_h;
-
-            let pct_label = format!("{} {:2.0}%", row.label, row.pct);
             painter.text(
                 egui::pos2(x0, y + row_h * 0.5),
                 egui::Align2::LEFT_CENTER,
-                &pct_label,
+                format!("{label} {pct:2.0}%"),
                 font.clone(),
                 fg,
             );
-
-            let track_x = x0 + 32.0;
-            let track = egui::Rect::from_min_size(
-                egui::pos2(track_x, y + (row_h - bar_h) / 2.0),
-                egui::vec2(bar_w - 32.0, bar_h),
+            let track = egui::Rect::from_min_max(
+                egui::pos2(x0 + LABEL_W, y + (row_h - BAR_H) / 2.0),
+                egui::pos2(
+                    (rect.max.x - INSET).max(x0 + LABEL_W),
+                    y + (row_h + BAR_H) / 2.0,
+                ),
             );
             painter.rect_filled(track, theme::R_SM, t.surface2);
-
-            let fill_w = (track.width() * (row.pct / 100.0).clamp(0.0, 1.0)).max(0.0);
+            let fill_w = track.width() * (pct / 100.0).clamp(0.0, 1.0);
             if fill_w > 0.5 {
-                let fill = egui::Rect::from_min_size(track.min, egui::vec2(fill_w, bar_h));
-                painter.rect_filled(fill, theme::R_SM, row.color);
+                let fill = egui::Rect::from_min_size(track.min, egui::vec2(fill_w, BAR_H));
+                painter.rect_filled(fill, theme::R_SM, color);
             }
         }
-
-        let net_text = format!(
-            "↓{} ↑{}",
-            crate::sys_monitor::format_bytes_rate(stats.net_rx_per_sec),
-            crate::sys_monitor::format_bytes_rate(stats.net_tx_per_sec),
-        );
-        painter.text(
-            egui::pos2(rect.center().x, rect.max.y - 2.0),
-            egui::Align2::CENTER_BOTTOM,
-            &net_text,
-            egui::FontId::monospace(theme::FONT_SYS_XS),
-            fg_secondary,
-        );
+        // Hover only: the title bar's drag area under it still drags.
+        ui.interact(rect, self.vp_id("tb_sys_monitor"), egui::Sense::hover())
+            .on_hover_text(format!(
+                "CPU {:.0}%  ·  Memory {:.0}%\nNetwork ↓{} ↑{}",
+                stats.cpu_percent,
+                stats.ram_percent,
+                crate::sys_monitor::format_bytes_rate(stats.net_rx_per_sec),
+                crate::sys_monitor::format_bytes_rate(stats.net_tx_per_sec),
+            ));
     }
 
     // ── Drag-and-drop action execution ──────────────────────────────────

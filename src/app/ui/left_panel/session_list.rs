@@ -223,7 +223,7 @@ impl App {
                 if !status.is_empty() {
                     ui.label(
                         egui::RichText::new(&status)
-                            .size(theme::FONT_UI_XS)
+                            .size(theme::FONT_UI_SM)
                             .color(theme::active().subtext0),
                     );
                 }
@@ -536,7 +536,7 @@ impl App {
         let chevron_galley = ui.fonts_mut(|f| {
             f.layout_no_wrap(
                 chevron.to_string(),
-                egui::FontId::proportional(theme::FONT_UI_XS),
+                egui::FontId::proportional(theme::FONT_UI_SM),
                 t.fg_muted,
             )
         });
@@ -624,7 +624,7 @@ impl App {
         let chevron_galley = ui.fonts_mut(|f| {
             f.layout_no_wrap(
                 chevron.to_string(),
-                egui::FontId::proportional(theme::FONT_UI_XS),
+                egui::FontId::proportional(theme::FONT_UI_SM),
                 t.fg_muted,
             )
         });
@@ -959,7 +959,7 @@ impl App {
             egui::pos2(rect.min.x + theme::SP_3, rect.center().y),
             egui::Align2::LEFT_CENTER,
             label,
-            egui::FontId::proportional(theme::FONT_UI_XS),
+            egui::FontId::proportional(theme::FONT_UI_SM),
             if is_focused { t.text } else { t.subtext0 },
         );
 
@@ -1596,7 +1596,7 @@ impl App {
                         };
                         ui.label(
                             egui::RichText::new(header)
-                                .size(theme::FONT_UI_XS)
+                                .size(theme::FONT_UI_SM)
                                 .strong()
                                 .color(theme::active().subtext0),
                         );
