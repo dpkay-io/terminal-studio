@@ -3493,11 +3493,14 @@ impl App {
                         // egui-winit converts Ctrl+C to Event::Copy before emitting Event::Key,
                         // so we must handle Copy here. If there's a text selection, copy it
                         // to clipboard; otherwise send SIGINT (^C) to the PTY.
+                        // The selection may be in a terminal other than the
+                        // focused one (`copy_key_target`).
                         egui::Event::Copy => {
-                            if let Some(sid) = active_session_id {
-                                if self.copy_terminal_selection(ctx, sid) {
-                                    // Copied; the selection is cleared.
-                                } else if input::COPY_KEY_INTERRUPTS {
+                            use crate::app::term_context_menu::{copy_key_target, CopyKeyTarget};
+                            let target = copy_key_target(self.term_selection_sid, active_session_id);
+                            let copied = matches!(target, CopyKeyTarget::Selection(sid) if self.copy_terminal_selection(ctx, sid));
+                            if let (false, Some(sid)) = (copied, active_session_id) {
+                                if input::COPY_KEY_INTERRUPTS {
                                     self.scroll_accum.remove(&sid);
                                     if let Some(idx) = self.session_state.sessions.iter().position(|e| e.id == sid) {
                                         self.session_state.sessions[idx].session.write().term.scroll_display(Scroll::Bottom);
