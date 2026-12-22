@@ -663,6 +663,21 @@ pub const FONT_HEADING_2: f32 = 18.0;
 pub const FONT_STATUS: f32 = 16.0;
 pub const FONT_TERM: f32 = 14.0;
 pub const FONT_TERM_BOLD: f32 = 14.0;
+/// Code lines' spacing as a multiple of the font size (the file editor):
+/// VS Code's, 1.5 on a Mac and 1.35 elsewhere. The terminal keeps its own.
+#[cfg(target_os = "macos")]
+pub const CODE_LINE_HEIGHT: f32 = 1.5;
+/// Code lines' spacing as a multiple of the font size (the file editor):
+/// VS Code's, 1.5 on a Mac and 1.35 elsewhere. The terminal keeps its own.
+#[cfg(not(target_os = "macos"))]
+pub const CODE_LINE_HEIGHT: f32 = 1.35;
+
+/// The height of one code line at `font_size`, in whole points so lines
+/// never fall between pixels.
+pub fn code_line_height(font_size: f32) -> f32 {
+    (font_size * CODE_LINE_HEIGHT).round()
+}
+
 /// The smallest UI text (VS Code's small labels): nothing is drawn smaller.
 pub const FONT_MIN: f32 = 11.0;
 /// Titles and emphasised labels, a step above body text.

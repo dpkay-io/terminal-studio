@@ -529,7 +529,11 @@ fn render_file_editor_leaf(
                     // Measured, so the gutter grows with the zoom.
                     let char_w = ui.fonts_mut(|f| f.glyph_width(&mono_font, GUTTER_DIGIT));
                     let gutter_w = (digits as f32 + GUTTER_PAD_CHARS) * char_w;
-                    let line_h = ui.text_style_height(&egui::TextStyle::Monospace);
+                    // The editor's rows: the gutter, search highlights and
+                    // scroll target follow the text's own line spacing.
+                    let line_h = theme::code_line_height(
+                        ui.style().text_styles[&egui::TextStyle::Monospace].size,
+                    );
 
                     let gutter_total_h = theme::SP_1 + line_count as f32 * line_h;
                     ui.horizontal_top(|ui| {
@@ -621,6 +625,12 @@ fn render_file_editor_leaf(
                                     .layouter(&mut layouter),
                             )
                         } else {
+                            let mut layouter =
+                                |ui: &egui::Ui, buf: &dyn egui::TextBuffer, wrap_width: f32| {
+                                    let job =
+                                        syntax::plain_layout_job(ui, buf.as_str(), wrap_width);
+                                    ui.fonts_mut(|f| f.layout_job(job))
+                                };
                             ui.add(
                                 egui::TextEdit::multiline(text)
                                     .id_salt((FILE_EDITOR_TEXT_ID, pane_id))
@@ -628,7 +638,8 @@ fn render_file_editor_leaf(
                                     .desired_width(f32::INFINITY)
                                     .frame(crate::theme::frameless_text_edit())
                                     .lock_focus(true)
-                                    .interactive(!modal_open),
+                                    .interactive(!modal_open)
+                                    .layouter(&mut layouter),
                             )
                         };
                         route_text_focus(ui, &te_resp, is_focused, modal_open);
