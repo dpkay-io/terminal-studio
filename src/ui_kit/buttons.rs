@@ -159,6 +159,11 @@ pub fn pill_button(ui: &mut egui::Ui, label: &str, rect: egui::Rect) -> egui::Re
 
 // ── Color swatch ───────────────────────────────────────────────────────────
 
+/// Drawn on the chosen swatch of a colour row.
+pub const SWATCH_CHOSEN_GLYPH: &str = "\u{2713}";
+
+/// A colour swatch; the `selected` one has a bold ring and a ✓ in a colour
+/// readable on it, so the chosen colour shows whichever swatch it is.
 pub fn color_swatch(ui: &mut egui::Ui, color: [u8; 3], selected: bool) -> egui::Response {
     let t = theme::active();
     let swatch = egui::Button::new("")
@@ -171,6 +176,15 @@ pub fn color_swatch(ui: &mut egui::Ui, color: [u8; 3], selected: bool) -> egui::
         .min_size(egui::vec2(theme::BTN_W, theme::BTN_W))
         .corner_radius(theme::R_MD);
     let resp = ui.add(swatch);
+    if selected {
+        ui.painter().text(
+            resp.rect.center(),
+            egui::Align2::CENTER_CENTER,
+            SWATCH_CHOSEN_GLYPH,
+            egui::FontId::proportional(theme::FONT_UI_LG),
+            theme::text_on(color),
+        );
+    }
     if resp.hovered() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
     }
@@ -180,6 +194,19 @@ pub fn color_swatch(ui: &mut egui::Ui, color: [u8; 3], selected: bool) -> egui::
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The ✓ on a chosen swatch reads on any colour a workspace may have: a
+    /// sweep of the RGB cube.
+    #[test]
+    fn the_chosen_mark_reads_on_every_swatch_colour() {
+        let steps = || (0..=255u8).step_by(51);
+        let cube = steps().flat_map(|r| steps().flat_map(move |g| steps().map(move |b| [r, g, b])));
+        for colour in cube {
+            let mark = theme::text_on(colour);
+            let ratio = theme::contrast_between(mark, colour);
+            assert!(ratio >= theme::CONTRAST_AA, "{colour:?}: {ratio:.2}:1");
+        }
+    }
 
     const BUTTON: egui::Rect =
         egui::Rect::from_min_max(egui::pos2(10.0, 10.0), egui::pos2(40.0, 40.0));

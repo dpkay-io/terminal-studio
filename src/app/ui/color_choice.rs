@@ -61,18 +61,20 @@ pub(in crate::app) fn color_choices(
     edit
 }
 
-/// A swatch in the custom colour, marked "+", selected when the colour came
-/// from the picker.
+/// A swatch in the custom colour, selected (✓) when the chosen colour is
+/// not a preset, also one picked automatically; marked "+" otherwise.
 fn custom_swatch(ui: &mut egui::Ui, choice: &ColorChoice) -> egui::Response {
     let resp = ui_kit::color_swatch(ui, choice.custom(), choice.is_custom())
         .on_hover_text(CUSTOM_COLOR_TOOLTIP);
-    ui.painter().text(
-        resp.rect.center(),
-        egui::Align2::CENTER_CENTER,
-        CUSTOM_COLOR_GLYPH,
-        egui::FontId::proportional(theme::FONT_UI_LG),
-        theme::text_on(choice.custom()),
-    );
+    if !choice.is_custom() {
+        ui.painter().text(
+            resp.rect.center(),
+            egui::Align2::CENTER_CENTER,
+            CUSTOM_COLOR_GLYPH,
+            egui::FontId::proportional(theme::FONT_UI_LG),
+            theme::text_on(choice.custom()),
+        );
+    }
     resp
 }
 
@@ -127,6 +129,58 @@ mod tests {
     /// The first swatch's centre: the row starts at the area's origin.
     fn first_swatch_centre() -> egui::Pos2 {
         egui::pos2(10.0 + theme::BTN_W / 2.0, 10.0 + theme::BTN_W / 2.0)
+    }
+
+    /// Every text painted in one frame of the colour row.
+    fn painted_texts(ctx: &egui::Context, choice: &mut ColorChoice) -> Vec<String> {
+        warm_up(ctx, choice);
+        let input = egui::RawInput::default();
+        let out = crate::egui_test_frames::run_pass(ctx, input, |ctx| {
+            egui::Area::new(egui::Id::unique("dialog"))
+                .order(egui::Order::Tooltip)
+                .fixed_pos(egui::pos2(10.0, 10.0))
+                .show(ctx, |ui| {
+                    ui.set_width(400.0);
+                    color_choices(ui, choice);
+                });
+        });
+        fn texts(shape: &egui::Shape, out: &mut Vec<String>) {
+            match shape {
+                egui::Shape::Text(t) => out.push(t.galley.text().to_owned()),
+                egui::Shape::Vec(v) => v.iter().for_each(|s| texts(s, out)),
+                _ => {}
+            }
+        }
+        let mut found = Vec::new();
+        for clipped in &out.shapes {
+            texts(&clipped.shape, &mut found);
+        }
+        found
+    }
+
+    fn count(texts: &[String], glyph: &str) -> usize {
+        texts.iter().filter(|t| t.as_str() == glyph).count()
+    }
+
+    /// The reported bug: a colour picked for a new folder that isn't one of
+    /// the presets only showed in the "+" swatch, which reads as "pick your
+    /// own", so nothing looked chosen.
+    #[test]
+    fn an_automatic_colour_outside_the_presets_shows_as_chosen() {
+        let ctx = egui::Context::default();
+        let mut choice = ColorChoice::new([98, 42, 42]);
+        let texts = painted_texts(&ctx, &mut choice);
+        assert_eq!(count(&texts, ui_kit::SWATCH_CHOSEN_GLYPH), 1, "{texts:?}");
+        assert_eq!(count(&texts, CUSTOM_COLOR_GLYPH), 0, "{texts:?}");
+    }
+
+    #[test]
+    fn a_preset_shows_as_chosen() {
+        let ctx = egui::Context::default();
+        let mut choice = ColorChoice::new(PRESET_COLORS[2]);
+        let texts = painted_texts(&ctx, &mut choice);
+        assert_eq!(count(&texts, ui_kit::SWATCH_CHOSEN_GLYPH), 1, "{texts:?}");
+        assert_eq!(count(&texts, CUSTOM_COLOR_GLYPH), 1, "{texts:?}");
     }
 
     #[test]
