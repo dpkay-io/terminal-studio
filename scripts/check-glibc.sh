@@ -3,14 +3,17 @@
 #
 # Usage: scripts/check-glibc.sh <binary> <max>, e.g. ... terminal-studio 2.31
 # Weak references (objdump's "w" flag) are skipped: the binary checks for
-# those at run time and works without them.
+# those at run time and works without them. Reads both objdump -T formats:
+# binutils 2.38+ prints the version in parentheses, older ones don't.
+# OBJDUMP names another objdump (the tests use a fake one).
 set -euo pipefail
 
 BIN=${1:?usage: check-glibc.sh <binary> <max>}
 MAX=${2:?usage: check-glibc.sh <binary> <max>}
+OBJDUMP=${OBJDUMP:-objdump}
 
-# Fields: address, flags (with "w" when weak), section, size, (version), name.
-too_new=$(objdump -T "$BIN" | awk -v max="$MAX" '
+# Fields: address, flags (with "w" when weak), section, size, version, name.
+too_new=$("$OBJDUMP" -T "$BIN" | awk -v max="$MAX" '
   function newer(a, b,   x, y, n, i) {
     n = split(a, x, "."); split(b, y, ".")
     for (i = 1; i <= n || i in y; i++) {
@@ -18,10 +21,10 @@ too_new=$(objdump -T "$BIN" | awk -v max="$MAX" '
     }
     return 0
   }
-  /\*UND\*/ && /\(GLIBC_[0-9.]+\)/ {
+  /\*UND\*/ && /GLIBC_[0-9.]+/ {
     weak = ($2 == "w")
-    match($0, /\(GLIBC_[0-9.]+\)/)
-    version = substr($0, RSTART + 7, RLENGTH - 8)
+    match($0, /GLIBC_[0-9.]+/)
+    version = substr($0, RSTART + 6, RLENGTH - 6)
     if (!weak && newer(version, max)) print "GLIBC_" version " " $NF
   }' | sort -u)
 

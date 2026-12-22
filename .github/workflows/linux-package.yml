@@ -44,6 +44,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Build
         run: cargo build --release --target "$TARGET"
+      - name: Test the glibc check (this image's awk and objdump)
+        run: bash scripts/check-glibc-test.sh
       - name: Check the glibc it needs
         run: bash scripts/check-glibc.sh "target/$TARGET/release/terminal-studio" "$MAX_GLIBC"
       - name: Package

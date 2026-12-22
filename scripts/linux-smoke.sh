@@ -43,7 +43,9 @@ install_app() {
     apt-get install -y --no-install-recommends "$DEB"
     apt-get install -y --no-install-recommends xvfb libgl1-mesa-dri libegl1 procps
   elif command -v dnf >/dev/null; then
-    dnf install -y -q xorg-x11-server-Xvfb mesa-dri-drivers mesa-libEGL libX11-xcb \
+    # No weak dependencies, like apt's --no-install-recommends.
+    dnf install -y -q --setopt=install_weak_deps=False --setopt=max_parallel_downloads=10 \
+      xorg-x11-server-Xvfb mesa-dri-drivers mesa-libEGL libX11-xcb \
       libXcursor libXi libxkbcommon-x11 procps-ng
     install -m 755 "$BIN" "$APP"
   else
