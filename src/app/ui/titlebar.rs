@@ -83,7 +83,7 @@ pub(in crate::app) const TITLEBAR_BUTTONS: [TitlebarButton; BUTTON_COUNT] = [
     },
     TitlebarButton {
         id: "tb_closed_sessions",
-        icon: "\u{23EA}",
+        icon: "\u{231A}",
         tooltip: "Recently closed sessions",
         action: AppAction::ReopenClosedSession,
         hint: None,
@@ -938,7 +938,7 @@ mod tests {
         }
     }
 
-    /// ≡ ⏪ ⊞ ⚙ (and – □ off macOS) read on the bar whatever its colour,
+    /// ≡ ⌚ ⊞ ⚙ (and – □ off macOS) read on the bar whatever its colour,
     /// idle or hovered, open (on the accent fill) or not: they used the
     /// theme's muted grey, which nearly vanished on some workspace colours.
     #[test]

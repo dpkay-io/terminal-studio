@@ -653,8 +653,8 @@ mod tests {
             }
         }
 
-        /// Non-ASCII characters inside `"..."` literals, skipping `//`
-        /// comment lines.
+        /// Non-ASCII characters inside `"..."` literals, written out or as
+        /// `\u{..}` escapes, skipping `//` comment lines.
         fn non_ascii_in_string_literals(source: &str) -> Vec<char> {
             let mut found = Vec::new();
             for line in source.lines() {
@@ -662,13 +662,26 @@ mod tests {
                     continue;
                 }
                 let mut in_string = false;
-                let mut escaped = false;
-                for c in line.chars() {
-                    match (in_string, escaped, c) {
-                        (true, true, _) => escaped = false,
-                        (true, false, '\\') => escaped = true,
-                        (_, false, '"') => in_string = !in_string,
-                        (true, false, c) if !c.is_ascii() => found.push(c),
+                let mut chars = line.chars().peekable();
+                while let Some(c) = chars.next() {
+                    match (in_string, c) {
+                        (true, '\\') => {
+                            if chars.next_if_eq(&'u').is_some() && chars.next_if_eq(&'{').is_some()
+                            {
+                                let hex: String =
+                                    chars.by_ref().take_while(|&h| h != '}').collect();
+                                found.extend(
+                                    u32::from_str_radix(&hex, 16)
+                                        .ok()
+                                        .and_then(char::from_u32)
+                                        .filter(|c| !c.is_ascii()),
+                                );
+                            } else {
+                                chars.next();
+                            }
+                        }
+                        (_, '"') => in_string = !in_string,
+                        (true, c) if !c.is_ascii() => found.push(c),
                         _ => {}
                     }
                 }
@@ -680,6 +693,14 @@ mod tests {
         fn literal_scan_finds_only_characters_inside_strings() {
             let source = "let a = \"✓ ok\"; // ✗ trailing\n// ★ comment line\nlet b = \"\\\"✕\";";
             assert_eq!(non_ascii_in_string_literals(source), vec!['✓', '✕']);
+        }
+
+        /// Most icons are written as escapes ("\u{231A}"), which the scan
+        /// must read as the characters they are.
+        #[test]
+        fn literal_scan_reads_unicode_escapes() {
+            let source = "let w = \"\\u{231A} x\\u{41}\"; let n = \"\\n\";";
+            assert_eq!(non_ascii_in_string_literals(source), vec!['⌚']);
         }
     }
 }

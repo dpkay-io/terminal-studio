@@ -1,7 +1,7 @@
 //! Where every title bar item goes, on every platform (pure).
 //!
 //! Left to right: sidebar ≡, Back ←, Forward →, switcher ⇆ (+ its shortcut hint), recently
-//! closed ⏪, the title, the update pill, the system monitor, shortcuts ⌨
+//! closed ⌚, the title, the update pill, the system monitor, shortcuts ⌨
 //! (+ hint), explorer ⊞, settings ⚙. The window controls sit outside all of
 //! these: the traffic lights at the left on macOS, – □ × at the right
 //! elsewhere. When the bar is too narrow, the hints give way first, then the
