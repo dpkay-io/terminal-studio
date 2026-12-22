@@ -185,3 +185,69 @@ pub fn color_swatch(ui: &mut egui::Ui, color: [u8; 3], selected: bool) -> egui::
     }
     resp
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const BUTTON: egui::Rect =
+        egui::Rect::from_min_max(egui::pos2(10.0, 10.0), egui::pos2(40.0, 40.0));
+
+    /// Hovers, presses and releases on an `icon_button`, enabled or not:
+    /// whether it was clicked, and the pointer shown while hovering.
+    fn press(enabled: bool) -> (bool, egui::CursorIcon) {
+        let ctx = egui::Context::default();
+        let at = BUTTON.center();
+        let mut clicked = false;
+        let mut cursor = egui::CursorIcon::Default;
+        let events = [
+            vec![egui::Event::PointerMoved(at)],
+            vec![egui::Event::PointerButton {
+                pos: at,
+                button: egui::PointerButton::Primary,
+                pressed: true,
+                modifiers: egui::Modifiers::NONE,
+            }],
+            vec![egui::Event::PointerButton {
+                pos: at,
+                button: egui::PointerButton::Primary,
+                pressed: false,
+                modifiers: egui::Modifiers::NONE,
+            }],
+        ];
+        for frame_events in events {
+            let input = egui::RawInput {
+                events: frame_events,
+                ..Default::default()
+            };
+            let output = crate::egui_test_frames::run_ui(&ctx, input, |ui| {
+                ui.add_enabled_ui(enabled, |ui| {
+                    let resp = icon_button(
+                        ui,
+                        egui::Id::unique("button"),
+                        BUTTON,
+                        "x",
+                        theme::ICON_MD,
+                        theme::active().text,
+                        IconButtonStyle::Default,
+                    );
+                    clicked |= resp.clicked();
+                });
+            });
+            if cursor == egui::CursorIcon::Default {
+                cursor = output.platform_output.cursor_icon;
+            }
+        }
+        (clicked, cursor)
+    }
+
+    #[test]
+    fn enabled_icon_button_clicks_with_a_pointing_hand() {
+        assert_eq!(press(true), (true, egui::CursorIcon::PointingHand));
+    }
+
+    #[test]
+    fn disabled_icon_button_never_clicks_or_points() {
+        assert_eq!(press(false), (false, egui::CursorIcon::Default));
+    }
+}

@@ -1,3 +1,4 @@
+use super::super::back_navigation::HistoryStep;
 use super::super::pane::{PaneContent, RightTab};
 use super::super::window_state;
 use super::super::App;
@@ -32,6 +33,13 @@ pub(in crate::app) struct TitlebarButton {
 }
 
 /// The title bar's buttons, in `TitlebarLayout::buttons` order.
+/// Back ←: an action with no open/closed state, drawn apart from the view
+/// toggles in `TITLEBAR_BUTTONS`.
+const BACK_BUTTON_ID: &str = "tb_back";
+const BACK_ICON: &str = "\u{2190}";
+const BACK_TOOLTIP: &str = "Back to the tab you were in";
+const BACK_DISABLED_TOOLTIP: &str = "Back: no earlier tab to go to";
+
 pub(in crate::app) const TITLEBAR_BUTTONS: [TitlebarButton; BUTTON_COUNT] = [
     TitlebarButton {
         id: "tb_left_toggle",
@@ -381,6 +389,7 @@ impl App {
                 });
 
                 self.paint_window_controls(ui, r, tb_fg);
+                self.titlebar_back_button(ui, layout.back, tb_text);
                 for ((button, rect), hint) in
                     TITLEBAR_BUTTONS.iter().zip(layout.buttons()).zip(hints)
                 {
@@ -452,6 +461,30 @@ impl App {
             self.toggle_view(button.action);
         }
         resp.on_hover_text(self.shortcut_tooltip(button.tooltip, button.action));
+    }
+
+    /// ← Back, greyed out (no pointer, no click) while there is no earlier
+    /// tab to go to.
+    fn titlebar_back_button(&mut self, ui: &mut egui::Ui, rect: egui::Rect, text: TitlebarText) {
+        let enabled = self.can_go_back();
+        let resp = ui
+            .add_enabled_ui(enabled, |ui| {
+                ui_kit::icon_button(
+                    ui,
+                    self.vp_id(BACK_BUTTON_ID),
+                    rect,
+                    BACK_ICON,
+                    TITLEBAR_ICON_SIZE,
+                    text.primary,
+                    ui_kit::IconButtonStyle::Default,
+                )
+            })
+            .inner;
+        if resp.clicked() {
+            self.go(HistoryStep::Back);
+        }
+        resp.on_hover_text(self.shortcut_tooltip(BACK_TOOLTIP, AppAction::GoBack))
+            .on_disabled_hover_text(BACK_DISABLED_TOOLTIP);
     }
 
     /// A title bar button that is its icon alone.
