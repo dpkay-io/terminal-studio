@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1448 tests)
+cargo test               # all unit tests (1455 tests)
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
 RUST_LOG=debug cargo run # enable debug logging
 ```
@@ -62,7 +62,7 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 | File | Responsibility |
 |------|---------------|
 | `src/app/state.rs` | Core app state initialization; session/pane/workspace restoration from persisted JSON; `pane_group()` / `pane_workspace()` (`pane_group_by()`, pure): a pane's workspace — its folder first, then the workspace recorded on it, then the one it was opened in, never a deleted one; the single source for tab grouping, the workspace filter and every workspace colour (row, tab, split header, title bar). `shown_group()` / `shown_workspace()`: the focused pane's workspace, which the title bar and the highlighted workspace card show |
-| `src/app/fonts.rs` | Font definitions: egui's fonts first, then memory-mapped system fallbacks per OS (symbols, dingbats ✓✕✗, CJK, Hangul) so those don't render as boxes |
+| `src/app/fonts.rs` | Font definitions: the OS's UI font first for UI text (San Francisco `SFNS.ttf`, Segoe UI, on Linux `fc-match`'s regular sans font, capped at 1 s, else Ubuntu / Noto Sans / Cantarell / DejaVu Sans, else the bundled Inter Regular in `assets/fonts/`, OFL 1.1, Linux builds only), then egui's fonts, then memory-mapped system fallbacks per OS (symbols, dingbats ✓✕✗, CJK, Hangul) so those don't render as boxes. Monospace (terminal, code) is egui's, unchanged |
 | `src/app/pane_state.rs` | `PaneState`: pane list management, active pane tracking, next ID counters, tree management; `shown_pane_ids()` (the tab each split on screen shows); `pane_sections_into()`: each pane's left nav section, the one map the nav order and the session list's sections both read |
 | `src/app/deferred_terminals.rs` | `start_shown_restored_sessions()`: a restored session waits as `DeferredTerminal` until a split shows it — any split, not only the focused one — then starts with its saved output, name and pending command |
 | `src/app/editor_texts.rs` | `EditorTexts`: the text each file / note editor pane's text box edits this frame, copied out (`get_or_load`) only when the box is drawn — hidden tabs and previews copy nothing — and written back only when the box reported an edit (`into_edited`); `pane_text()` reads a pane's text without copying |
@@ -131,7 +131,7 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 
 | File | Responsibility |
 |------|---------------|
-| `src/app/ui/titlebar.rs` | Window title bar with workspace color tint, update pill, toolbar, focus tracking; `TITLEBAR_BUTTONS` (each button's id, icon, hover text, view toggle and hint side), drawn on every platform by one path from `TitlebarLayout`, only the window controls differ (traffic lights / – □ ×); `TitlebarText`: title, hints, the hinted buttons and ← in colours that keep WCAG AA (4.5:1) on the tint (`theme::text_on` / `faded_text_on`; a greyed-out ← fades to an icon's 3:1, `faded_icon_on`). The plain toggles (≡ ⏪ ⊞ ⚙) still use `ui_kit::icon_button`'s theme colours. `button_face()`: a button's click area and hover fill, which takes the pointer even when disabled (a click never falls through to the drag area) |
+| `src/app/ui/titlebar.rs` | Window title bar with workspace color tint, update pill, toolbar, focus tracking; `TITLEBAR_BUTTONS` (each button's id, icon, hover text, view toggle and hint side), drawn on every platform by one path from `TitlebarLayout`, only the window controls differ (traffic lights / – □ ×); `TitlebarText`: title, hints, the hinted buttons and ← in colours that keep WCAG AA (4.5:1) on the tint (`theme::text_on` / `faded_text_on`; a greyed-out ← fades to an icon's 3:1, `faded_icon_on`). The plain buttons (≡ ⏪ ⊞ ⚙, and – □ off macOS) are drawn by `titlebar_icon()` in those colours too (`TitlebarText::toggle_icon`: an open one keeps the accent, made readable on its fill); the hover colour every button shares is made AA on `surface1`. `button_face()`: a button's click area and hover fill, which takes the pointer even when disabled (a click never falls through to the drag area) |
 | `src/app/ui/titlebar_layout.rs` | `TitlebarLayout::new(&TitlebarNeeds)`: every title bar item's rectangle, all platforms (pure). Left: ≡, Back ←, switcher (+hint), recently closed, title; right: update pill, system monitor, ⌨ (+hint), ⊞, ⚙. Too narrow: hints give way, then the system monitor, then the pill, so the title keeps `TITLEBAR_MIN_TITLE_W`; narrower still (zoomed in) the buttons narrow. Nothing overlaps |
 | `src/app/ui/update_pill.rs` | Titlebar update pill: label and click action per `UpdateStatus` (available, downloading, installing, restart) |
 | `src/app/ui/notes_header.rs` | `NotesHeader`: the one notes header (side panel and notes pane): the shared title row (`preview_header::TitleRow`: title ellipsised, whole on hover, a click on it does nothing — only ▼ collapses the side panel's notes; Markdown preview toggle 👁 beside it, Markdown notes only), ⚠ only while saving/linking has a problem (shown only when the whole title still fits; the ⚙ takes the problem's colour either way), notes file button ⚙ before the caller's buttons. ⚙ menu (`menu_entries()`, pure): Notes file — Default / the linked file (radio), Choose a File…, Create a New File…, Copy Path, Show in Finder |
@@ -162,7 +162,7 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 
 | File | Responsibility |
 |------|---------------|
-| `src/ui_kit/buttons.rs` | `IconButton`, `ActionButton`, `IconButtonStyle`, `ActionButtonStyle`; themed button wrappers |
+| `src/ui_kit/buttons.rs` | `IconButton`, `ActionButton`, `IconButtonStyle` (Default, Danger), `ActionButtonStyle`; themed button wrappers |
 | `src/ui_kit/containers.rs` | `dialog()`, `DialogConfig`, `DialogResponse`, `DialogAnchor`, `DialogWidth`; flex-box layouts; `popup_below()` (a popup list under a widget, items filling its width — every dropdown and the terminal menu) |
 | `src/ui_kit/layout.rs` | Grid/flex helpers; responsive layout utilities |
 | `src/ui_kit/lists.rs` | Scrollable list rendering with selection tracking |
@@ -174,7 +174,7 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 |------|---------------|
 | `src/shortcuts.rs` | `AppAction` enum (50+ actions), `ShortcutRegistry`, `Shortcut`, `ShortcutGroup`; keybinding resolution (exact: extra Shift/Alt never match). `consume_global()`: a global chord a focused text box edits with (`TEXT_EDITING_PRIMARY_KEYS`: ⌘A/C/V/X/Y/Z with any Shift/Alt, e.g. ⇧⌘Z redo vs Zoom pane) stays the text box's. A keybindings file gets the default chords of actions it doesn't bind, unless it uses that chord |
 | `src/keybindings.rs` | `KeyBinding`, `KeybindingsConfig`; JSON-based custom keybindings; default binding set |
-| `src/syntax.rs` | Syntax highlighting via syntect; language detection; theme building from app theme |
+| `src/syntax.rs` | Syntax highlighting via syntect; language detection; theme building from app theme; `highlight_layout_job()` / `plain_layout_job()` share one text format (`code_format`: monospace, lines `theme::code_line_height()` apart), which the file editor's gutter, search highlights and scroll target also step by |
 | `src/url_detector.rs` | `DetectedUrl`; regex-based URL detection in terminal output; clickable links |
 | `src/md_detector.rs` | `DetectedMdPath`; markdown file detection and path tracking |
 | `src/updater/mod.rs` | `UpdateStatus`, `UpdateChecker`; background GitHub releases API polling; dispatches the update by install kind |
@@ -340,7 +340,7 @@ Color32::from_rgb(30, 30, 46)
 **Design language tokens (all in `theme.rs`):**
 - Spacing: `SP_0` (0) through `SP_6` (16) — use these, never hardcode pixel values
 - Radii: `R_NONE` (0), `R_SM` (3), `R_MD` (6), `R_LG` (8)
-- Typography: `FONT_HEADING_1` (22), `FONT_HEADING_2` (18), `FONT_STATUS` (16), `FONT_TERM` (14), `FONT_UI_LG` (13), `FONT_UI_MD` (12), `FONT_UI_SM` (11), `FONT_UI_XS` (10)
+- Typography: `FONT_HEADING_1` (22), `FONT_HEADING_2` (18), `FONT_STATUS` (16), `FONT_TERM` (14), `FONT_UI_LG` (14), `FONT_UI_MD` (13, body; egui's Body/Button), `FONT_UI_SM` (11) = `FONT_MIN` — nothing smaller. Code lines: `CODE_LINE_HEIGHT` (1.5 on macOS, 1.35 elsewhere; the file editor only, never the terminal)
 - Alpha: `ALPHA_CURSOR`, `ALPHA_SELECTION`, `ALPHA_OVERLAY_DIM`, `ALPHA_SCROLLBAR_*`, `ALPHA_FLASH`
 - Blend factors: `BLEND_SUBTLE` (0.15), `BLEND_LIGHT` (0.30), `BLEND_MEDIUM` (0.50), `BLEND_STRONG` (0.75)
 - Icons: `ICON_SM` (10), `ICON_MD` (14), `ICON_LG` (18), `ICON_STROKE`, `ICON_PAD`
@@ -386,7 +386,7 @@ Color32::from_rgb(30, 30, 46)
 
 | File | Tests | Coverage |
 |------|-------|---------|
-| `src/theme.rs` | 31 | color roundtrip, tinted, short_path, header_bg, text contrast, all-theme validation, sRGB LUT, ensure_term_contrast, translucent colours equal egui 0.28's (every alpha), opaque/clear pass through |
+| `src/theme.rs` | 33 | no UI text under 11 px, body 13 px, color roundtrip, tinted, short_path, header_bg, text contrast, all-theme validation, sRGB LUT, ensure_term_contrast, translucent colours equal egui 0.28's (every alpha), opaque/clear pass through |
 | `src/app/input.rs` | 33 | keyboard→PTY byte translation for all keys and modifier combinations, Ctrl+Tab detection and holding it back from text boxes, bracketed paste bytes |
 | `src/app/layout_shortcuts.rs` | 8 | layout keys from an editor apply only from its own text box, the notes box or its preview, or no focus — never a rename or filter field; parked focus is seen where it was and given back unless something took it |
 | `src/app/pane_state.rs` | 88 | each split's shown tab (a tab dragged out or gone leaves the split showing its tab used last), previous active pane (last session), pane CRUD, tree operations (split/nested-split), remove, ratio mutation, size updates, group detach/erase/collapse, orphaned-layout pruning, Ctrl+Tab cycling within a group, per-split info bar position, moving one sets the default for new splits (others keep theirs), each pane's left nav section (a split missing from the layout gives none; one split holds every pane) |
@@ -430,7 +430,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/os_cursor.rs` | 4 (+1 Linux) | pixels and points to window points (zoom), no scale no position, OS pointer finite; Linux: no X display makes no connection, so nothing calls `XCloseDisplay(NULL)` (headless SIGSEGV) |
 | `src/app/ui/open_folders_dialog.rs` | 4 | the first name field takes the keyboard (one and several folders), rows draw for saved/unsaved/nested, title, problem wording |
 | `src/app/ui/color_choice.rs` | 2 | a swatch click inside a dialog-layer area picks it, the custom picker opens inline (no popup) |
-| `src/app/ui/titlebar.rs` | 7 | workspace tint only when enabled, title text keeps AA on every workspace colour in every theme and on every untinted theme, every button is a view toggle in layout order, ← at AA on every workspace colour and theme (greyed out: 3:1, and dimmer than enabled without a tint), a click on a greyed-out ← never reaches the drag area |
+| `src/app/ui/titlebar.rs` | 8 | workspace tint only when enabled, the plain buttons (≡ ⏪ ⊞ ⚙, – □) at AA on every workspace colour and theme, idle, hovered and open, title text keeps AA on every workspace colour in every theme and on every untinted theme, every button is a view toggle in layout order, ← at AA on every workspace colour and theme (greyed out: 3:1, and dimmer than enabled without a tint), a click on a greyed-out ← never reaches the drag area |
 | `src/app/ui/titlebar_layout.rs` | 12 | no overlaps at every width 427–2560 on both platforms with every hint/monitor/pill combination, narrower than the buttons, closed sessions beside the switcher and never under ⌨ (the macOS bug), title after it, everything shown when there is room, extras give way in order (never a button), long hints give way, hidden extras take no room, edges at the window controls, buttons left to right, Back ← right after ≡ |
 | `src/app/focus_history.rs` | 12 | walks back and forward in focus order, going back isn't recorded, a new focus after Back drops forward, skips unusable tabs, nothing to go back to (alone, hidden), no repeats / no focus, bounded, closed tabs forgotten (cursor to the nearest earlier tab), neighbours merge, a failed step changes nothing, the focused tab is never a target |
 | `src/app/back_navigation.rs` | 4 | each history action has its step (nothing else does), a closed tab is skipped and forgotten, a hidden tab is skipped but kept, only hidden or closed tabs leave nowhere to go |
@@ -447,7 +447,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/pty/reader.rs` | 11 | OSC 7 CWD tracking, OSC 52 clipboard, byte streaming, a fed chunk bumps the generation and keeps a scrolled-up view in place |
 | `src/app/scrollback_capture.rs` | 17 | ANSI capture: colours, attributes, wide chars, trailing blanks, max lines, round trips; a capture in steps of any size equals one read |
 | `src/app/scrollback_saver.rs` | 18 | save timing (settle, stale under constant output, saved), sliced capture (equals one read, the time budget decides how much one lock covers, dropped when resized, completes under constant output), passes write only changed sessions and ask for a session save, empty and dropped sessions, final capture writes only changed ones, saving off, adopt (and off), prune keeps referenced + latest, names never reused, flush, tracking guard |
-| `src/syntax.rs` | 10 | syntax highlighting, language detection, theme building |
+| `src/syntax.rs` | 17 | syntax highlighting, language detection, theme building, code lines `code_line_height` apart (highlighted and plain alike) |
 | `src/app/git_worker.rs` | 20 | git info, stage/unstage, commit, push operations, merge state, revert; diffs: an edited file's hunk, an untracked file is one added hunk, the diff job sends parsed hunks, a file in a subfolder; from a terminal in a subfolder, stage/unstage/revert/.gitignore/delete act on the right file |
 | `src/app/git_paths.rs` | 3 | status paths rooted at the repository, `/`-separated relative paths, a subfolder's file located from the root |
 | `src/app/ui/debounce.rs` | 9 | time-based debounce logic |
@@ -491,7 +491,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/updater/macos/os_version.rs` | 3 | major-version parsing, unreadable versions, this Mac's version |
 | `src/updater/macos/bundle_version.rs` | 4 | Info.plist version read via plutil, semver at-least |
 | `src/app/ui/update_pill.rs` | 5 | titlebar pill label/action for every update status |
-| `src/app/fonts.rs` | 7 (2 opt-in off macOS) | egui fonts stay first, fallbacks registered once and mapped once, missing/empty files skipped, common symbols + CJK render, every non-ASCII char in source string literals renders, literal scanner |
+| `src/app/fonts.rs` | 9 (2 opt-in off macOS; +3 Linux) | the system UI font first in Proportional only, regular weight (OS/2 400; the bundled one too); Linux: `fc-match` first, then the known fonts, else the bundled one; egui fonts keep their order, fallbacks registered once and mapped once, missing/empty files skipped, common symbols + CJK render, every non-ASCII char in source string literals renders, literal scanner |
 | `src/renderer_choice.rs` | 10 | default/forced renderer order, `--renderer=` parsing, fallback only for renderer failures, a set `WGPU_POWER_PREF` wins, integrated GPU by default on Linux only, the wgpu options carry it |
 | `src/app/state.rs` | 15 | pane workspace follows the folder, falls back to the opening workspace, none when deleted; a discard request runs the frame's UI once (egui would run it twice); egui's style follows the app theme, not the OS; the style keeps the app's widget metrics and placeholder colour, a pane of a deleted workspace is under Other |
 | `src/ui_kit/containers.rs` | 1 | popup list items fill a list at least as wide as its anchor |
@@ -503,7 +503,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/view_toggles.rs` | 1 | toggle list has no duplicates |
 | `src/app/macos_fullscreen.rs` | 2 | only full-screen windows are touched, names NUL-terminated |
 | `src/macos_objc.rs` | 4 | names NUL-terminated, nil receivers ignored, NSString round trip, class definition reused |
-| **Total** | **1448 + 3 ignored (2 macOS, 1 benchmark)** | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1455 + 3 ignored (2 macOS, 1 benchmark)** | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 
