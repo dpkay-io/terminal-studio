@@ -119,8 +119,7 @@ impl App {
     /// A text box has the keyboard (a file or note editor, the notes, a
     /// rename or search field): the chords it acts on itself are its own.
     pub(super) fn text_box_has_keyboard(&self, ctx: &egui::Context) -> bool {
-        self.keyboard_focus(ctx)
-            .is_some_and(|id| egui::text_edit::TextEditState::load(ctx, id).is_some())
+        super::key_capture::text_box_focused(ctx, self.keyboard_focus(ctx))
     }
 
     /// What has the keyboard while the right panel's notes do.

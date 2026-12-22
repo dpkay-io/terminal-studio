@@ -37,6 +37,7 @@ mod feedback;
 mod file_browser;
 mod focus_history;
 mod fonts;
+mod key_capture;
 
 /// Starts finding the UI font in the background (see `fonts::prefetch`).
 pub(crate) fn prefetch_fonts() {
@@ -451,10 +452,10 @@ fn floating_layer_open(ctx: &egui::Context) -> bool {
 
 impl eframe::App for App {
     /// Strip all navigation keys from raw input before egui's begin_frame
-    /// can use them for focus traversal. egui's Focus::begin_frame reads
-    /// Tab, Shift+Tab, arrows, and Escape from RawInput to move focus
-    /// between widgets — we must remove them at the source so the terminal
-    /// gets everything.
+    /// can use them for focus traversal, while the terminal has the
+    /// keyboard (`key_capture`): egui's Focus::begin_frame reads Tab,
+    /// Shift+Tab, arrows and Escape from RawInput to move focus between
+    /// widgets. A focused text box keeps them for its cursor.
     fn raw_input_hook(&mut self, _ctx: &egui::Context, raw_input: &mut egui::RawInput) {
         self.raw_intercepted_keys.clear();
         let active_is_editor = self.active_pane_is_text_editor();
@@ -465,7 +466,8 @@ impl eframe::App for App {
             || self.session_search_active
             || self.dir_search_active;
         let notes_has_focus = self.notes_has_focus(_ctx);
-        if active_is_editor || notes_has_focus {
+        let text_box_focused = self.text_box_has_keyboard(_ctx);
+        if active_is_editor || notes_has_focus || text_box_focused {
             // Text boxes keep Tab for indenting. Ctrl+Tab must not reach
             // egui, which would type a tab or move the keyboard to the next
             // widget; it is kept for the layout shortcuts instead
@@ -473,27 +475,19 @@ impl eframe::App for App {
             // from a text box too.
             input::hold_ctrl_tab(&mut raw_input.events, &mut self.raw_intercepted_keys);
         }
-        if active_is_editor || any_overlay || notes_has_focus || floating_layer_open(_ctx) {
-            return;
+        let owners = key_capture::KeyOwners {
+            editor_active: active_is_editor,
+            overlay_open: any_overlay,
+            notes_focused: notes_has_focus,
+            floating_layer_open: floating_layer_open(_ctx),
+            text_box_focused,
+        };
+        if key_capture::terminal_takes_navigation_keys(&owners) {
+            key_capture::take_navigation_keys(
+                &mut raw_input.events,
+                &mut self.raw_intercepted_keys,
+            );
         }
-        let intercepted = &mut self.raw_intercepted_keys;
-        raw_input.events.retain(|event| {
-            if let egui::Event::Key { key, .. } = event {
-                if matches!(
-                    key,
-                    egui::Key::Tab
-                        | egui::Key::ArrowUp
-                        | egui::Key::ArrowDown
-                        | egui::Key::ArrowLeft
-                        | egui::Key::ArrowRight
-                        | egui::Key::Escape
-                ) {
-                    intercepted.push(event.clone());
-                    return false;
-                }
-            }
-            true
-        });
     }
 
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
