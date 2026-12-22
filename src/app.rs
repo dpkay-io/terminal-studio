@@ -34,6 +34,7 @@ mod drag;
 mod editor_texts;
 mod feedback;
 mod file_browser;
+mod focus_history;
 mod fonts;
 mod git_cmd;
 mod git_diff;
