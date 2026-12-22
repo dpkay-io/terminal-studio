@@ -23,6 +23,7 @@ use alacritty_terminal::{
 // ── Submodules ───────────────────────────────────────────────────────────────
 
 mod back_navigation;
+mod cursor_debug;
 pub(crate) mod claude_session;
 mod close_guard;
 pub(crate) mod closed_sessions;
@@ -4507,5 +4508,6 @@ impl App {
         self.render_stage_all_confirm(ctx);
         self.render_revert_confirm(ctx);
         self.render_delete_confirm(ctx);
+        cursor_debug::log_frame(ctx);
     }
 }
