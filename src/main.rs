@@ -198,6 +198,7 @@ fn main() -> eframe::Result<()> {
         let options = eframe::NativeOptions {
             viewport: viewport.clone(),
             renderer,
+            wgpu_options: renderer_choice::wgpu_options(),
             ..Default::default()
         };
 

@@ -1,5 +1,7 @@
-//! Which GPU renderers startup tries, and when trying the next one can help.
+//! Which GPU renderers startup tries, when trying the next one can help,
+//! and which GPU wgpu asks for.
 
+use eframe::egui_wgpu::{wgpu::PowerPreference, WgpuConfiguration, WgpuSetup};
 use eframe::Renderer;
 
 /// Tried in order when `--renderer=` does not force one: wgpu, then glow
@@ -42,9 +44,62 @@ pub(crate) fn another_renderer_may_help(err: &eframe::Error) -> bool {
     )
 }
 
+/// The GPU wgpu asks for when `WGPU_POWER_PREF` doesn't say. On Linux the
+/// integrated one: on a hybrid laptop the discrete GPU's driver (PRIME
+/// offload) is where Linux desktops most often fail or flicker, and a
+/// terminal needs no more than the integrated GPU gives. With only one GPU,
+/// either preference picks it. Elsewhere, eframe's choice.
+const DEFAULT_POWER_PREFERENCE: PowerPreference = if cfg!(target_os = "linux") {
+    PowerPreference::LowPower
+} else {
+    PowerPreference::HighPerformance
+};
+
+/// The power preference to use: the user's (`WGPU_POWER_PREF`), else ours.
+pub(crate) fn power_preference(from_env: Option<PowerPreference>) -> PowerPreference {
+    from_env.unwrap_or(DEFAULT_POWER_PREFERENCE)
+}
+
+/// eframe's wgpu options with our power preference.
+pub(crate) fn wgpu_options() -> WgpuConfiguration {
+    let mut options = WgpuConfiguration::default();
+    if let WgpuSetup::CreateNew(setup) = &mut options.wgpu_setup {
+        setup.power_preference = power_preference(PowerPreference::from_env());
+    }
+    options
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_set_power_preference_wins() {
+        for pref in [PowerPreference::HighPerformance, PowerPreference::LowPower] {
+            assert_eq!(power_preference(Some(pref)), pref);
+        }
+    }
+
+    #[test]
+    fn linux_prefers_the_integrated_gpu() {
+        let expected = if cfg!(target_os = "linux") {
+            PowerPreference::LowPower
+        } else {
+            PowerPreference::HighPerformance
+        };
+        assert_eq!(power_preference(None), expected);
+    }
+
+    #[test]
+    fn the_wgpu_options_carry_the_power_preference() {
+        let WgpuSetup::CreateNew(setup) = wgpu_options().wgpu_setup else {
+            panic!("expected a new wgpu setup");
+        };
+        assert_eq!(
+            setup.power_preference,
+            power_preference(PowerPreference::from_env())
+        );
+    }
 
     fn args(list: &[&str]) -> Vec<String> {
         list.iter().map(|s| s.to_string()).collect()
