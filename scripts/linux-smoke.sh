@@ -63,7 +63,7 @@ report_libraries() {
     fi
   done
   section "glibc"
-  ldd --version | head -1
+  ldd --version 2>&1 | sed -n 1p
   ldd "$APP" || true
 }
 
