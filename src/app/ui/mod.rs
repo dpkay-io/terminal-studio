@@ -20,5 +20,6 @@ pub(crate) mod search_bar;
 mod settings_overlay;
 mod tab_bar;
 mod titlebar;
+mod titlebar_layout;
 mod update_pill;
 mod zoom_badge;

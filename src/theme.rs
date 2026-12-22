@@ -514,6 +514,14 @@ pub const TITLEBAR_BTN_W: f32 = 44.0;
 pub const TITLEBAR_ICON_GAP: f32 = 4.0;
 pub const SYSMON_W: f32 = 100.0;
 pub const UPDATE_BTN_W: f32 = 110.0;
+/// Title bar buttons on macOS, narrower than the Windows/Linux ones (which
+/// match the window controls beside them).
+pub const MAC_TITLEBAR_BTN_W: f32 = 28.0;
+/// The macOS traffic lights' share of the title bar's left end.
+pub const MAC_TRAFFIC_LIGHTS_W: f32 = 72.0;
+/// Room the window title keeps before the hints, the system monitor and the
+/// update pill give way to it.
+pub const TITLEBAR_MIN_TITLE_W: f32 = 120.0;
 pub const HEADER_H: f32 = 26.0;
 pub const INFO_BAR_H: f32 = 22.0;
 pub const DIVIDER_W: f32 = 6.0;
