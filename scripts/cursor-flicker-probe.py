@@ -47,6 +47,10 @@ def main():
 
     points = flickering = 0
     worst = (0, None)
+    # Every shape seen anywhere: more than one proves the probe sees the
+    # cursor change (a button's hand, the arrow elsewhere), so a scan with no
+    # flicker means none, not a blind probe.
+    seen = set()
     for y in range(args.y0, args.y1 + 1, args.step):
         for x in range(args.x0, args.x1 + 1, args.step):
             subprocess.run(
@@ -65,6 +69,7 @@ def main():
                     shapes.add(serial)
                     last = serial
                 time.sleep(POLL_S)
+            seen |= shapes
             points += 1
             if changes >= FLICKER_CHANGES:
                 flickering += 1
@@ -73,7 +78,7 @@ def main():
                 worst = (changes, (x, y))
     print(
         f"summary points={points} flickering={flickering} "
-        f"worst={worst[0]} at={worst[1]} dwell={args.dwell}s",
+        f"worst={worst[0]} at={worst[1]} dwell={args.dwell}s shapes_seen={len(seen)}",
         flush=True,
     )
     return 1 if flickering else 0
