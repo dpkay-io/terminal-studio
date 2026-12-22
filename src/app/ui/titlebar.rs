@@ -6,7 +6,6 @@ use super::titlebar_layout::{TitlebarLayout, TitlebarNeeds, BUTTON_COUNT};
 use super::update_pill::{self, PillAction};
 use crate::shortcuts::AppAction;
 use crate::theme;
-use crate::ui_kit;
 use std::time::Duration;
 
 /// Shown wherever a binding is listed that the OS takes first.
@@ -191,6 +190,10 @@ fn paint_titlebar_title(
     }
 }
 
+/// How much of an open toggle's accent fill (`theme::ALPHA_BTN_FILL`) shows
+/// over what is under it.
+const OPEN_FILL_SHARE: f32 = theme::ALPHA_BTN_FILL as f32 / u8::MAX as f32;
+
 /// The title bar's text colours on its background, every one readable
 /// there (`theme::CONTRAST_AA`) whatever colour the workspace has.
 #[derive(Clone, Copy, Debug)]
@@ -232,11 +235,54 @@ impl TitlebarText {
         }
     }
 
+    /// A plain title bar button's icon colour, `hover_t` as in
+    /// `on_button`; `open` = its view is showing.
+    fn toggle_icon(&self, open: bool, hover_t: f32) -> egui::Color32 {
+        self.toggle_icon_in(theme::active(), open, hover_t)
+    }
+
+    /// [`Self::toggle_icon`] in theme `t`: the icon colour, or while open
+    /// the accent, made readable on the accent fill it sits on.
+    fn toggle_icon_in(&self, t: &theme::Theme, open: bool, hover_t: f32) -> egui::Color32 {
+        if open {
+            theme::faded_text_on(t.accent, self.toggle_bg_in(t, open, hover_t), 0.0)
+        } else {
+            self.on_button_in(t, hover_t).0
+        }
+    }
+
+    /// What a plain button's icon sits on: the bar, the hover fill over it
+    /// by `hover_t`, and the accent fill over that while `open`.
+    fn toggle_bg_in(&self, t: &theme::Theme, open: bool, hover_t: f32) -> [u8; 3] {
+        let under = theme::lerp_color(theme::from_rgb(self.bg), t.surface1, hover_t);
+        let shown = if open {
+            theme::blend_colors(under, t.accent, OPEN_FILL_SHARE)
+        } else {
+            under
+        };
+        [shown.r(), shown.g(), shown.b()]
+    }
+
     fn on_button(&self, on_button: f32) -> (egui::Color32, egui::Color32) {
-        let t = theme::active();
+        self.on_button_in(theme::active(), on_button)
+    }
+
+    /// [`Self::on_button`] in theme `t`. The hover end is the theme's
+    /// colours made readable on its `surface1` (some themes' secondary text
+    /// falls short of AA there).
+    fn on_button_in(&self, t: &theme::Theme, on_button: f32) -> (egui::Color32, egui::Color32) {
+        let surface = [t.surface1.r(), t.surface1.g(), t.surface1.b()];
         (
-            theme::lerp_color(self.primary, t.fg_secondary, on_button),
-            theme::lerp_color(self.secondary, t.subtext0, on_button),
+            theme::lerp_color(
+                self.primary,
+                theme::faded_text_on(t.fg_secondary, surface, 0.0),
+                on_button,
+            ),
+            theme::lerp_color(
+                self.secondary,
+                theme::faded_text_on(t.subtext0, surface, 0.0),
+                on_button,
+            ),
         )
     }
 }
@@ -402,7 +448,7 @@ impl App {
                     update_pill: self.update_pill_shown(),
                 });
 
-                self.paint_window_controls(ui, r, tb_fg);
+                self.paint_window_controls(ui, r, tb_text);
                 self.titlebar_back_button(ui, &painter, layout.back, tb_text);
                 for ((button, rect), hint) in
                     TITLEBAR_BUTTONS.iter().zip(layout.buttons()).zip(hints)
@@ -469,7 +515,7 @@ impl App {
             (Some(side), Some(hint)) => {
                 self.titlebar_hinted_toggle(ui, painter, button, rect, side, hint, text)
             }
-            _ => self.titlebar_toggle(ui, button, rect, text.primary),
+            _ => self.titlebar_toggle(ui, painter, button, rect, text),
         };
         if resp.clicked() {
             self.toggle_view(button.action);
@@ -506,24 +552,20 @@ impl App {
     }
 
     /// A title bar button that is its icon alone.
-    pub(in crate::app) fn titlebar_toggle(
+    fn titlebar_toggle(
         &self,
         ui: &mut egui::Ui,
+        painter: &egui::Painter,
         button: &TitlebarButton,
         rect: egui::Rect,
-        fg: egui::Color32,
+        text: TitlebarText,
     ) -> egui::Response {
-        ui_kit::icon_button(
-            ui,
-            self.vp_id(button.id),
-            rect,
-            button.icon,
-            TITLEBAR_ICON_SIZE,
-            fg,
-            ui_kit::IconButtonStyle::Toggle {
-                active: self.view_is_open(button.action).unwrap_or(false),
-            },
-        )
+        let face = IconFace {
+            icon: button.icon,
+            size: TITLEBAR_ICON_SIZE,
+            open: self.view_is_open(button.action).unwrap_or(false),
+        };
+        titlebar_icon(ui, painter, self.vp_id(button.id), rect, face, text)
     }
 
     /// A title bar button with its shortcut written beside the icon.
@@ -571,7 +613,7 @@ impl App {
 
     /// The traffic lights at the bar's left end.
     #[cfg(target_os = "macos")]
-    fn paint_window_controls(&mut self, ui: &mut egui::Ui, r: egui::Rect, _fg: egui::Color32) {
+    fn paint_window_controls(&mut self, ui: &mut egui::Ui, r: egui::Rect, _text: TitlebarText) {
         let ctx = &ui.ctx().clone();
         let painter = ui.painter().clone();
         let btn_y = r.center().y;
@@ -617,35 +659,38 @@ impl App {
         }
     }
 
-    /// Minimize, maximize and close at the bar's right end.
+    /// Minimize, maximize and close at the bar's right end: – and □ in the
+    /// bar's colours, × red, the close button's usual warning.
     #[cfg(not(target_os = "macos"))]
-    fn paint_window_controls(&mut self, ui: &mut egui::Ui, r: egui::Rect, fg: egui::Color32) {
+    fn paint_window_controls(&mut self, ui: &mut egui::Ui, r: egui::Rect, text: TitlebarText) {
         let ctx = &ui.ctx().clone();
+        let painter = ui.painter().clone();
         let btn_w = theme::TITLEBAR_BTN_W;
         // right-to-left: close(0), maximize(1), minimize(2)
-        let btns: &[(&str, usize, bool)] = &[
-            ("×", 0, true),  // close   — danger colour on hover
-            ("□", 1, false), // maximize
-            ("–", 2, false), // minimize
-        ];
-        for &(symbol, idx, is_danger) in btns {
+        let btns: [(&'static str, usize); 3] = [("×", 0), ("□", 1), ("–", 2)];
+        for (symbol, idx) in btns {
             let x = r.max.x - btn_w * (idx as f32 + 1.0);
             let br =
                 egui::Rect::from_min_size(egui::pos2(x, r.min.y), egui::vec2(btn_w, r.height()));
-            let style = if is_danger {
-                ui_kit::IconButtonStyle::Danger
+            let id = self.vp_id("tb_btn").with(idx);
+            let resp = if idx == 0 {
+                crate::ui_kit::icon_button(
+                    ui,
+                    id,
+                    br,
+                    symbol,
+                    theme::FONT_UI_MD,
+                    text.primary,
+                    crate::ui_kit::IconButtonStyle::Danger,
+                )
             } else {
-                ui_kit::IconButtonStyle::Default
+                let face = IconFace {
+                    icon: symbol,
+                    size: theme::FONT_UI_MD,
+                    open: false,
+                };
+                titlebar_icon(ui, &painter, id, br, face, text)
             };
-            let resp = ui_kit::icon_button(
-                ui,
-                self.vp_id("tb_btn").with(idx),
-                br,
-                symbol,
-                theme::FONT_UI_MD,
-                fg,
-                style,
-            );
             if resp.clicked() {
                 match idx {
                     0 => self.close_window_clicked(ctx),
@@ -716,6 +761,43 @@ impl App {
 /// pointer, enabled or not, so a click on a greyed-out button never reaches
 /// the drag area behind it (a double-click there zooms the window); only an
 /// enabled one shows the pointing hand and the fill.
+/// What a plain title bar button shows: its icon, at `size`, and whether
+/// its view is open (the accent fill).
+#[derive(Clone, Copy)]
+struct IconFace {
+    icon: &'static str,
+    size: f32,
+    open: bool,
+}
+
+/// A title bar button that is its icon alone, in the bar's own colours
+/// (`TitlebarText::toggle_icon`), so it reads on every workspace colour.
+fn titlebar_icon(
+    ui: &mut egui::Ui,
+    painter: &egui::Painter,
+    id: egui::Id,
+    rect: egui::Rect,
+    face: IconFace,
+    text: TitlebarText,
+) -> egui::Response {
+    let (resp, hover_t) = button_face(ui, painter, id, rect, true);
+    if face.open {
+        painter.rect_filled(
+            rect,
+            theme::R_MD,
+            theme::with_alpha(theme::active().accent, theme::ALPHA_BTN_FILL),
+        );
+    }
+    painter.text(
+        rect.center(),
+        egui::Align2::CENTER_CENTER,
+        face.icon,
+        egui::FontId::proportional(face.size),
+        text.toggle_icon(face.open, hover_t),
+    );
+    resp
+}
+
 fn button_face(
     ui: &mut egui::Ui,
     painter: &egui::Painter,
@@ -816,6 +898,31 @@ mod tests {
                         "{:?} enabled={enabled}: {colour:?} on {bg:?} is {ratio:.2}:1",
                         t.id
                     );
+                }
+            }
+        }
+    }
+
+    /// ≡ ⏪ ⊞ ⚙ (and – □ off macOS) read on the bar whatever its colour,
+    /// idle or hovered, open (on the accent fill) or not: they used the
+    /// theme's muted grey, which nearly vanished on some workspace colours.
+    #[test]
+    fn plain_toggles_read_on_every_workspace_colour() {
+        for t in theme::all_themes() {
+            for bg in workspace_colours() {
+                let text = TitlebarText::new(bg, theme::text_on_with(bg, t.text));
+                for open in [false, true] {
+                    for hover_t in [0.0, 1.0] {
+                        let under = text.toggle_bg_in(t, open, hover_t);
+                        let colour = text.toggle_icon_in(t, open, hover_t);
+                        let ratio = theme::contrast_between(colour, under);
+                        assert!(
+                            ratio >= theme::CONTRAST_AA,
+                            "{:?} open={open} hover={hover_t}: {colour:?} on {under:?} \
+                             (bar {bg:?}) is {ratio:.2}:1",
+                            t.id
+                        );
+                    }
                 }
             }
         }

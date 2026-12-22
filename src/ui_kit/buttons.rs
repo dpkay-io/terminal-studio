@@ -4,7 +4,6 @@ use crate::theme;
 
 pub enum IconButtonStyle {
     Default,
-    Toggle { active: bool },
     Danger,
 }
 
@@ -30,13 +29,6 @@ pub fn icon_button(
         IconButtonStyle::Default => {
             theme::lerp_color(egui::Color32::TRANSPARENT, t.surface1, hover_t)
         }
-        IconButtonStyle::Toggle { active } => {
-            if active {
-                crate::theme::with_alpha(t.accent, theme::ALPHA_BTN_FILL)
-            } else {
-                theme::lerp_color(egui::Color32::TRANSPARENT, t.surface1, hover_t)
-            }
-        }
         IconButtonStyle::Danger => {
             let idle = crate::theme::with_alpha(t.error, theme::ALPHA_BTN_IDLE);
             let hovered = crate::theme::with_alpha(t.error, theme::ALPHA_BTN_HOVER);
@@ -45,7 +37,6 @@ pub fn icon_button(
     };
 
     let text_color = match style {
-        IconButtonStyle::Toggle { active: true } => t.accent,
         IconButtonStyle::Danger => theme::lerp_color(fg, t.error, hover_t),
         _ => theme::lerp_color(t.fg_muted, t.fg_secondary, hover_t),
     };
