@@ -78,6 +78,7 @@ mod ui;
 mod unsplit;
 mod view_toggles;
 mod watcher;
+mod wheel_scroll;
 mod window_state;
 mod window_zoom;
 mod worker_manager;
@@ -3712,12 +3713,7 @@ impl App {
                                                     if let Some((col, row)) = geo.to_cell(pos) {
                                                         let cell_h = geo.cell_h.max(1.0);
                                                         let visible_rows = (geo.rect.height() / cell_h).max(1.0);
-                                                        let multiplier = self.settings.scroll_lines.max(1) as f32;
-                                                        let delta_lines = match unit {
-                                                            egui::MouseWheelUnit::Point => delta.y / cell_h * multiplier,
-                                                            egui::MouseWheelUnit::Line  => delta.y * multiplier,
-                                                            egui::MouseWheelUnit::Page  => delta.y * visible_rows,
-                                                        };
+                                                        let delta_lines = wheel_scroll::wheel_lines(delta.y, *unit, cell_h, visible_rows, self.settings.scroll_lines);
                                                         let accum = self.scroll_accum.entry(sid).or_insert(0.0);
                                                         *accum += delta_lines;
                                                         let count = (accum.abs() as usize).min(255);
@@ -3743,12 +3739,7 @@ impl App {
                                             let visible_rows = geo
                                                 .map(|g| g.rect.height() / g.cell_h)
                                                 .unwrap_or(24.0);
-                                            let multiplier = self.settings.scroll_lines.max(1) as f32;
-                                            let delta_lines = match unit {
-                                                egui::MouseWheelUnit::Point => delta.y / cell_h * multiplier,
-                                                egui::MouseWheelUnit::Line  => delta.y * multiplier,
-                                                egui::MouseWheelUnit::Page  => delta.y * visible_rows,
-                                            };
+                                            let delta_lines = wheel_scroll::wheel_lines(delta.y, *unit, cell_h, visible_rows, self.settings.scroll_lines);
                                             let accum = self.scroll_accum.entry(sid).or_insert(0.0);
                                             *accum += delta_lines;
                                             let lines = accum.abs() as usize;

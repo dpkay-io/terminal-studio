@@ -433,7 +433,9 @@ impl App {
 
                             // Scroll lines per tick
                             ui.horizontal(|ui| {
-                                ui.label("Lines per scroll tick:");
+                                ui.label("Lines per scroll tick:").on_hover_text(
+                                    "Mouse wheel notches. A trackpad scrolls with your fingers.",
+                                );
                                 let mut sl = self.settings.scroll_lines;
                                 if ui
                                     .add(egui::DragValue::new(&mut sl).range(1..=20).speed(0.1))
