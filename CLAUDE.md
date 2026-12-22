@@ -8,7 +8,8 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1409 tests)
+cargo test               # all unit tests (1421 tests)
+cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
 RUST_LOG=debug cargo run # enable debug logging
 ```
 
@@ -53,7 +54,8 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 | `src/pty/foreground.rs` | Platform-specific foreground process detection (Windows toolhelp / Linux /proc) |
 | `src/pty/foreground_worker.rs` | `ForegroundWorker`: background thread polling foreground detection every 500ms; UI reads from cache. Each terminal's Claude conversation: by the Claude process's `~/.claude/sessions/<pid>.json` (certain; takes the id from a terminal that guessed it), else the newest one in its folder no other terminal holds (a guess never takes another terminal's id) |
 | `src/renderer/mod.rs` | Re-export of `terminal_pass` |
-| `src/renderer/terminal_pass.rs` | `TerminalView`, `TerminalGeometry` (`nearest_cell()`: the cell under or nearest a point, also outside the grid), `TerminalSnapshot` — cell rendering using `alacritty_terminal` grid API. Each session keeps the snapshot it was last drawn from (`SessionEntry.render_snapshot`); a frame waits at most `LOCK_WAIT_BUDGET` (2 ms) for the lock, else paints that snapshot — never a blank terminal |
+| `src/renderer/terminal_pass.rs` | `TerminalView`, `TerminalGeometry` (`nearest_cell()`: the cell under or nearest a point, also outside the grid), `TerminalSnapshot` — cell rendering using `alacritty_terminal` grid API. Each session keeps the snapshot it was last drawn from (`SessionEntry.render_snapshot`); a frame waits at most `LOCK_WAIT_BUDGET` (2 ms) for the lock, else paints that snapshot — never a blank terminal. The cells are copied again only when `term_mesh::ContentKey` changed, and painted as the snapshot's kept mesh; cursor, selection and scrollbar are drawn over it each frame |
+| `src/renderer/term_mesh.rs` | A terminal's cells as one kept mesh: `ContentKey` (content generation, scroll position, size, theme: when to copy cells again), `PaintKey` (that copy, position, cell size, font size, pixels per point, `AtlasStamp`: when to rebuild), `cell_shapes()` (background runs, each glyph at its grid position, bold twice, wide centred, underline/strike runs), `tessellate()`. `AtlasStamp`: a probe galley laid out each frame comes back as the same `Arc` until egui clears its font atlas, which a kept mesh points into |
 
 ### App State & Logic (`src/app/`)
 
@@ -97,6 +99,7 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 | `src/app/nav_order_sync.rs` | `refresh_nav_order()`: feeds the window's `NavOrder` once per window frame (also while the left panel is hidden); `numbered_tab_targets()`: what ⌘1–9 open — the focused split's rows in left nav order (the whole list without splits), filtered like the list |
 | `src/app/workspace_order_sync.rs` | `refresh_workspace_order()`: feeds the window's workspace list order (`NavOrder<u64>`) once per window frame — the session list's rule on workspaces: the top `workspace_stable_rows` cards never move on their own, one switched to from below them (`switch_group` stamps `last_activated`) moves to row 1; held while the pointer is over the list. Saved as `AppSession.workspace_order` (extra windows: `SavedWindowNavOrder.workspace_order`); with none saved it starts from the old sort (open tabs first by recency, then by name) |
 | `src/app/pty_resize.rs` | `PendingResizes`: a terminal's grid follows its pane once the pane keeps a new size for `SETTLE` (150 ms; ConPTY clears the screen on every resize). A pane back at its grid's size cancels the wait, so a size it only passed through is never applied (that left the grid wider than the pane, cutting text off on the right). `grid_dim()`. Pure |
+| `src/app/wheel_scroll.rs` | `wheel_lines()`: lines a wheel event scrolls a terminal — a trackpad (`Point`) 1:1 with the fingers, "Lines per scroll tick" for wheel notches (`Line`) only, a screen per `Page`. Pure |
 | `src/app/view_toggles.rs` | `VIEW_TOGGLES`, `App::toggle_view()` / `view_is_open()`: the view's show/hide actions (sidebar, explorer, switcher, recently closed, settings, shortcut sheet, and the tab bar, which has no titlebar button) — the single path for titlebar buttons, shortcuts, command palette, the macOS menu bar and the Settings checkbox |
 | `src/app/macos_fullscreen.rs` | macOS only: in native full screen AppKit puts the title bar winit adds for the switch (title + traffic lights) in a child strip window (`NSToolbarFullScreenWindow`) that slides down under the menu bar on hover, over the app's title bar. On every entry (and at launch for a restored window) that strip is emptied and made click-through; window style and the menu bar are left alone |
 | `src/app/macos_menu.rs` | macOS only: adds Settings… to the app menu, a View menu (Hide/Show Sidebar, Hide/Show Explorer, Hide/Show Tab Bar, Switcher, Recently Closed Sessions) and Help → Keyboard Shortcuts, each showing its current shortcut. The menu never claims those keys (an item disables itself while AppKit matches a key press against its own chord), so the app's own key handling stays the only one. Clicks are queued and run by the focused window's frame |
@@ -431,7 +434,8 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/watcher.rs` | 16 | file system watch, git refresh debounce, directory caching |
 | `src/terminal/tests.rs` | 14 | session dims, resize (bumps the content generation only when the size changes), content preservation, OSC title, a user-given (pinned) title outlasting the shell's, cursor, bracketed paste, mouse SGR |
 | `src/search.rs` | 11 | text search, match finding, index navigation |
-| `src/renderer/terminal_pass.rs` | 15 | terminal geometry, nearest cell inside and outside the grid, cell rendering, scrollbar hit-testing, a busy lock paints the last snapshot (background only before the first draw), reverse-video text on default colours stays visible |
+| `src/renderer/terminal_pass.rs` | 23 (+1 ignored benchmark) | terminal geometry, nearest cell inside and outside the grid, cell rendering, scrollbar hit-testing, reverse-video text on default colours stays visible; kept mesh: reused while nothing changed (cells not copied again), rebuilt on new output, on scrolling (no generation bump), when moved, on a scale change and when egui's font atlas fills up and clears; a theme is part of the content key; a busy lock paints the kept mesh (background only before the first draw); every glyph shaped (bold twice, one background run). `frame_cost` (`--ignored`): frame times unchanged vs one new line per frame |
+| `src/app/wheel_scroll.rs` | 4 | trackpad 1:1 whatever lines per tick, wheel notches × lines per tick (0 counts as 1), a page per page, no division by zero |
 | `src/app/claude_session.rs` | 54 | Claude process detection, session id by pid / scan / folder (ids held elsewhere skipped), project folder names (`_` `.` spaces, non-ASCII per UTF-16 unit, Mac folders Claude wrote, too long), unsafe ids, resume found in its folder / any folder / for a long path, resumes in the folder the conversation began in, `--continue` only when allowed, resume command round trip |
 | `src/pty/foreground_worker.rs` | 8 | Claude id cache, pruning, a pid match takes a guessed id, a folder guess never takes another terminal's |
 | `src/app/term_context_menu.rs` | 6 | drawn every frame the layer stays visible (every other frame it doesn't — the see-through-menu bug), Copy click with a selection, Copy disabled without one, closed menu draws nothing |
@@ -494,7 +498,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/view_toggles.rs` | 1 | toggle list has no duplicates |
 | `src/app/macos_fullscreen.rs` | 2 | only full-screen windows are touched, names NUL-terminated |
 | `src/macos_objc.rs` | 4 | names NUL-terminated, nil receivers ignored, NSString round trip, class definition reused |
-| **Total** | **1409 + 2 ignored (macOS)** | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1421 + 3 ignored (2 macOS, 1 benchmark)** | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 
