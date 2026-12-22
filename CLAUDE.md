@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1392 tests)
+cargo test               # all unit tests (1409 tests)
 RUST_LOG=debug cargo run # enable debug logging
 ```
 
@@ -21,7 +21,7 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 | File | Responsibility |
 |------|---------------|
 | `src/main.rs` | Entry point; eframe setup, 1280×800 viewport, decorations=false; calls `SingleInstanceGuard::try_acquire()`; tries renderers in order (wgpu, then glow) |
-| `src/renderer_choice.rs` | Renderer order, `--renderer=` override, and `another_renderer_may_help()`: no glow retry when the window system or app creation failed (that would mask the real error with winit's "EventLoop can't be recreated") |
+| `src/renderer_choice.rs` | Renderer order, `--renderer=` override, `wgpu_options()` / `power_preference()` (the integrated GPU on Linux unless `WGPU_POWER_PREF` says otherwise; eframe's choice elsewhere), and `another_renderer_may_help()`: no glow retry when the window system or app creation failed (that would mask the real error with winit's "EventLoop can't be recreated") |
 | `src/app.rs` | `App` struct; implements `eframe::App`: `logic()` (quit request, close confirmation, restart into an update, the saver's session saves — eframe also runs it while every window is minimized or hidden, when `ui()` is skipped) and `ui()` (everything else; draws the main window into its root `Ui`, then each extra window's viewport via `render_window_body(ui)`); render dispatch to UI submodules |
 | `src/theme.rs` | Design language tokens: spacing (SP_0–SP_6, `f32`) with `margin_same/xy/sides()` (egui margins are `i8`), radii (R_NONE–R_LG, `u8` like egui's `CornerRadius`), `frameless_text_edit()` (no frame, padding kept), `scroll_style()` (egui's edge fade, coasting and rubber band off), `apply_widget_metrics()` (button padding, widget height, default text sizes, animation time, panel grab: egui 0.28's values, pinned), `rgba_unmultiplied()` / `with_alpha()` (every translucent colour; egui 0.28's linear-space premultiply), typography (FONT_*), alpha/blend constants, 15-theme palette, semantic colors, WCAG contrast helpers |
 | `src/workspace.rs` | `WorkspaceStore` (`find(id)`, `find_for_cwd()` — most specific folder), `Workspace`, `WindowId` — JSON persistence |
@@ -126,7 +126,8 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 
 | File | Responsibility |
 |------|---------------|
-| `src/app/ui/titlebar.rs` | Window title bar with workspace color tint, update pill, toolbar, focus tracking; `TitlebarText`: title, hints and buttons in colours that keep WCAG AA (4.5:1) on the tint (`theme::text_on` / `faded_text_on`) |
+| `src/app/ui/titlebar.rs` | Window title bar with workspace color tint, update pill, toolbar, focus tracking; `TITLEBAR_BUTTONS` (each button's id, icon, hover text, view toggle and hint side), drawn on every platform by one path from `TitlebarLayout`, only the window controls differ (traffic lights / – □ ×); `TitlebarText`: title, hints and buttons in colours that keep WCAG AA (4.5:1) on the tint (`theme::text_on` / `faded_text_on`) |
+| `src/app/ui/titlebar_layout.rs` | `TitlebarLayout::new(&TitlebarNeeds)`: every title bar item's rectangle, all platforms (pure). Left: ≡, switcher (+hint), recently closed, title; right: update pill, system monitor, ⌨ (+hint), ⊞, ⚙. Too narrow: hints give way, then the system monitor, then the pill, so the title keeps `TITLEBAR_MIN_TITLE_W`; narrower still (zoomed in) the buttons narrow. Nothing overlaps |
 | `src/app/ui/update_pill.rs` | Titlebar update pill: label and click action per `UpdateStatus` (available, downloading, installing, restart) |
 | `src/app/ui/notes_header.rs` | `NotesHeader`: the one notes header (side panel and notes pane): the shared title row (`preview_header::TitleRow`: title ellipsised, whole on hover, a click on it does nothing — only ▼ collapses the side panel's notes; Markdown preview toggle 👁 beside it, Markdown notes only), ⚠ only while saving/linking has a problem (shown only when the whole title still fits; the ⚙ takes the problem's colour either way), notes file button ⚙ before the caller's buttons. ⚙ menu (`menu_entries()`, pure): Notes file — Default / the linked file (radio), Choose a File…, Create a New File…, Copy Path, Show in Finder |
 | `src/app/ui/preview_header.rs` | The title row every Markdown view shares: `TitleRow` (title + 👁 `PreviewToggle`, an optional `TitleBadge` only while the whole title fits), `PreviewHeader` (a Markdown file pane's header: its name + 👁, as a note's), `PreviewTips`, `HeaderResponse`, `open_in_pane_button()` (the ⬜ on the side panel's notes and Markdown tab headers) |
@@ -424,7 +425,9 @@ Color32::from_rgb(30, 30, 46)
 | `src/os_cursor.rs` | 4 (+1 Linux) | pixels and points to window points (zoom), no scale no position, OS pointer finite; Linux: no X display makes no connection, so nothing calls `XCloseDisplay(NULL)` (headless SIGSEGV) |
 | `src/app/ui/open_folders_dialog.rs` | 4 | the first name field takes the keyboard (one and several folders), rows draw for saved/unsaved/nested, title, problem wording |
 | `src/app/ui/color_choice.rs` | 2 | a swatch click inside a dialog-layer area picks it, the custom picker opens inline (no popup) |
-| `src/app/ui/titlebar.rs` | 3 | workspace tint only when enabled, title text keeps AA on every workspace colour in every theme and on every untinted theme |
+| `src/app/ui/titlebar.rs` | 4 | workspace tint only when enabled, title text keeps AA on every workspace colour in every theme and on every untinted theme, every button is a view toggle in layout order |
+| `src/app/ui/titlebar_layout.rs` | 11 | no overlaps at every width 427–2560 on both platforms with every hint/monitor/pill combination, narrower than the buttons, closed sessions beside the switcher and never under ⌨ (the macOS bug), title after it, everything shown when there is room, extras give way in order (never a button), long hints give way, hidden extras take no room, edges at the window controls, buttons left to right |
+| `src/main.rs` | 8 | civil dates for log names, the launcher's StartupWMClass is the window class, the .deb declares every library opened at start-up |
 | `src/app/watcher.rs` | 16 | file system watch, git refresh debounce, directory caching |
 | `src/terminal/tests.rs` | 14 | session dims, resize (bumps the content generation only when the size changes), content preservation, OSC title, a user-given (pinned) title outlasting the shell's, cursor, bracketed paste, mouse SGR |
 | `src/search.rs` | 11 | text search, match finding, index navigation |
@@ -480,7 +483,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/updater/macos/bundle_version.rs` | 4 | Info.plist version read via plutil, semver at-least |
 | `src/app/ui/update_pill.rs` | 5 | titlebar pill label/action for every update status |
 | `src/app/fonts.rs` | 7 (2 opt-in off macOS) | egui fonts stay first, fallbacks registered once and mapped once, missing/empty files skipped, common symbols + CJK render, every non-ASCII char in source string literals renders, literal scanner |
-| `src/renderer_choice.rs` | 7 | default/forced renderer order, `--renderer=` parsing, fallback only for renderer failures |
+| `src/renderer_choice.rs` | 10 | default/forced renderer order, `--renderer=` parsing, fallback only for renderer failures, a set `WGPU_POWER_PREF` wins, integrated GPU by default on Linux only, the wgpu options carry it |
 | `src/app/state.rs` | 15 | pane workspace follows the folder, falls back to the opening workspace, none when deleted; a discard request runs the frame's UI once (egui would run it twice); egui's style follows the app theme, not the OS; the style keeps the app's widget metrics and placeholder colour, a pane of a deleted workspace is under Other |
 | `src/ui_kit/containers.rs` | 1 | popup list items fill a list at least as wide as its anchor |
 | `src/ui_kit/text.rs` | 2 | a placeholder is drawn in its text box's font (font id and text style) |
@@ -491,12 +494,13 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/view_toggles.rs` | 1 | toggle list has no duplicates |
 | `src/app/macos_fullscreen.rs` | 2 | only full-screen windows are touched, names NUL-terminated |
 | `src/macos_objc.rs` | 4 | names NUL-terminated, nil receivers ignored, NSString round trip, class definition reused |
-| **Total** | **1392 + 2 ignored (macOS)** | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1409 + 2 ignored (macOS)** | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 
 - Releases are created by `.github/workflows/release.yml`, triggered on `v*` tag push
 - Builds run on 3 platforms: Windows (x86_64-pc-windows-msvc), Linux (x86_64-unknown-linux-gnu), macOS (aarch64-apple-darwin)
+- Linux builds in `.github/workflows/linux-package.yml` (also run by CI on every pull request): compiled in an `ubuntu:20.04` container so the binary needs glibc 2.31 at most (`scripts/check-glibc.sh` fails the build otherwise), packaged by `scripts/package-linux.sh`, then started by `scripts/linux-smoke.sh` under Xvfb on Ubuntu 20.04/22.04/24.04/26.04, Debian 12/13, Fedora and Rocky 9 (default renderer order and glow must stay up 10 s). The `release` job waits for all of it. A library winit opens at run time (dlopen) belongs in `packaging/linux/control`'s Depends; `deb_declares_every_library_opened_at_start_up` lists them
 - **Never create a GitHub release before all builds succeed** — the `release` job depends on `build`, and a `cleanup-on-failure` job deletes any pre-existing release if any build fails
 - To release: push a tag (`git tag vX.Y.Z && git push origin vX.Y.Z`) — do NOT create the release manually; let the workflow handle it
 - Homebrew cask is `Casks/terminal-studio.rb` in this repo (users tap it by URL). Bump its `version` together with `Cargo.toml` in the release PR; `cask_version_matches_cargo_version` and `scripts/release.sh` fail on a mismatch
