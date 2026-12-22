@@ -1074,3 +1074,122 @@ mod tests {
         assert_eq!(ansi_indexed(243, t), (118, 118, 118));
     }
 }
+
+/// Frame cost with full screens of coloured text, unchanged and with one
+/// new line per frame. Run on demand, in release:
+/// `cargo test --release frame_cost -- --ignored --nocapture`
+#[cfg(test)]
+mod frame_cost {
+    use super::*;
+    use alacritty_terminal::vte::ansi::{Processor, StdSyncHandler};
+    use egui::{pos2, vec2};
+    use std::time::Instant;
+
+    const WARMUP: usize = 20;
+    const FRAMES: usize = 200;
+    /// (columns, rows, panes side by side, pixels per point)
+    const LAYOUTS: [(u16, u16, usize, f32); 3] =
+        [(200, 50, 1, 2.0), (240, 65, 2, 2.0), (120, 65, 4, 1.0)];
+    /// Printable ASCII starts here; this many characters follow.
+    const FIRST_PRINTABLE: u8 = 33;
+    const PRINTABLE: u32 = 94;
+    /// Every this many characters is a space.
+    const SPACE_EVERY: u32 = 6;
+
+    fn line(row: u32, cols: u16) -> String {
+        let mut line = format!("\x1b[3{}m", row % 8);
+        for c in 0..cols as u32 {
+            let n = (row * 31 + c * 7) % PRINTABLE;
+            line.push(if n.is_multiple_of(SPACE_EVERY) {
+                ' '
+            } else {
+                (FIRST_PRINTABLE + n as u8) as char
+            });
+        }
+        line + "\r\n"
+    }
+
+    fn feed(session: &Arc<RwLock<Session>>, text: &str) {
+        let mut s = session.write();
+        let mut processor: Processor<StdSyncHandler> = Processor::new();
+        processor.advance(&mut s.term, text.as_bytes());
+        s.mark_content_changed();
+    }
+
+    fn median_p95(mut v: Vec<f64>) -> (f64, f64) {
+        v.sort_by(|a, b| a.total_cmp(b));
+        (v[v.len() / 2], v[v.len() * 95 / 100])
+    }
+
+    /// Milliseconds per frame (UI pass + tessellation), `output` = one new
+    /// line in every pane before each frame.
+    fn measure(cols: u16, rows: u16, panes: usize, ppp: f32, output: bool) -> (f64, f64) {
+        let ctx = egui::Context::default();
+        ctx.set_pixels_per_point(ppp);
+        let sessions: Vec<_> = (0..panes)
+            .map(|_| {
+                let s = Arc::new(RwLock::new(Session::new_for_test(1, cols, rows)));
+                let text: String = (0..rows as u32 * 2).map(|r| line(r, cols)).collect();
+                feed(&s, &text);
+                s
+            })
+            .collect();
+        let snapshots: Vec<_> = (0..panes)
+            .map(|_| Mutex::new(TerminalSnapshot::default()))
+            .collect();
+        let (w, h) = (cols as f32 * 8.5 + 20.0, rows as f32 * 17.0 + 10.0);
+        let mut times = Vec::with_capacity(FRAMES);
+        for i in 0..WARMUP + FRAMES {
+            if output {
+                for s in &sessions {
+                    feed(s, &line(i as u32, cols));
+                }
+            }
+            let input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(
+                    pos2(0.0, 0.0),
+                    vec2(w * panes as f32, h),
+                )),
+                ..Default::default()
+            };
+            let start = Instant::now();
+            let out = crate::egui_test_frames::run_ui(&ctx, input, |ui| {
+                for (k, (s, snap)) in sessions.iter().zip(&snapshots).enumerate() {
+                    let r = Rect::from_min_size(pos2(k as f32 * w, 0.0), vec2(w, h));
+                    ui.scope_builder(egui::UiBuilder::new().max_rect(r).id_salt(k), |ui| {
+                        TerminalView::new(Arc::clone(s), snap).show(
+                            ui,
+                            true,
+                            1.0,
+                            None,
+                            theme::FONT_TERM,
+                            CursorStyle::Block,
+                        );
+                    });
+                }
+            });
+            std::hint::black_box(ctx.tessellate(out.shapes, ppp));
+            if i >= WARMUP {
+                times.push(start.elapsed().as_secs_f64() * 1e3);
+            }
+        }
+        median_p95(times)
+    }
+
+    #[test]
+    #[ignore = "benchmark: run on demand in release"]
+    fn frame_cost() {
+        println!("layout                 unchanged (median / p95)   one new line per frame");
+        for (cols, rows, panes, ppp) in LAYOUTS {
+            let (still, still_p95) = measure(cols, rows, panes, ppp, false);
+            let (busy, busy_p95) = measure(cols, rows, panes, ppp, true);
+            println!(
+                "{panes}x({cols}x{rows}) @{ppp}x      {still:6.2} / {still_p95:6.2} ms          {busy:6.2} / {busy_p95:6.2} ms"
+            );
+            assert!(
+                still < busy,
+                "an unchanged frame costs less than a changed one"
+            );
+        }
+    }
+}
