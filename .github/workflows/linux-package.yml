@@ -1,13 +1,72 @@
-# Linux: start the app on every supported distribution.
-# Called by ci.yml (every pull request) and release.yml (every tag).
+# Linux: build for glibc 2.31 (Ubuntu 20.04) and start the result on every
+# supported distribution. Called by ci.yml (every pull request) and
+# release.yml (every tag), so a release can't publish a build that didn't
+# start everywhere.
 name: Linux package
 
 on:
   workflow_call:
+    inputs:
+      version:
+        description: Package version (a leading v is dropped); empty = Cargo.toml's.
+        type: string
+        default: ''
+
+env:
+  CARGO_TERM_COLOR: always
+  TARGET: x86_64-unknown-linux-gnu
+  # The oldest glibc supported: Ubuntu 20.04's. Building on it is what keeps
+  # the binary from needing anything newer; check-glibc.sh proves it.
+  MAX_GLIBC: '2.31'
 
 jobs:
+  build:
+    name: Build (glibc 2.31)
+    runs-on: ubuntu-latest
+    container: ubuntu:20.04
+    steps:
+      - name: Install build tools
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends build-essential curl git \
+            ca-certificates binutils pkg-config libxkbcommon-dev libwayland-dev \
+            libx11-dev libxcb1-dev
+      - uses: actions/checkout@v5
+      - name: Install Rust (version from rust-toolchain.toml)
+        shell: bash
+        run: |
+          curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          "$HOME/.cargo/bin/rustup" toolchain install
+          "$HOME/.cargo/bin/rustup" target add "$TARGET"
+      - uses: Swatinem/rust-cache@v2
+      - name: Build
+        run: cargo build --release --target "$TARGET"
+      - name: Check the glibc it needs
+        run: bash scripts/check-glibc.sh "target/$TARGET/release/terminal-studio" "$MAX_GLIBC"
+      - name: Package
+        shell: bash
+        run: |
+          VERSION="${{ inputs.version }}"
+          VERSION="${VERSION#v}"
+          if [ -z "$VERSION" ]; then
+            VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+          fi
+          bash scripts/package-linux.sh "target/$TARGET/release/terminal-studio" "$VERSION" pkg
+      - uses: actions/upload-artifact@v6
+        with:
+          name: terminal-studio-linux
+          path: pkg/terminal-studio-linux
+      - uses: actions/upload-artifact@v6
+        with:
+          name: terminal-studio-linux-amd64.deb
+          path: pkg/terminal-studio-linux-amd64.deb
+
   smoke:
     name: Starts on ${{ matrix.image }}
+    needs: build
     runs-on: ubuntu-latest
     container: ${{ matrix.image }}
     strategy:
@@ -18,23 +77,17 @@ jobs:
           - ubuntu:22.04
           - ubuntu:24.04
           - ubuntu:26.04
-          - debian:13
           - debian:12
+          - debian:13
           - fedora:latest
           - rockylinux:9
     steps:
       - uses: actions/checkout@v5
-      # Baseline: the published v0.23.2, to see what fails before any change.
-      - name: Get the release files
-        shell: bash
-        run: |
-          if command -v apt-get >/dev/null; then
-            apt-get update -qq && apt-get install -y -qq --no-install-recommends curl ca-certificates
-          fi
-          mkdir -p pkg
-          for f in terminal-studio-linux terminal-studio-linux-amd64.deb; do
-            curl -fsSL -o "pkg/$f" "https://github.com/dpkay-io/terminal-studio/releases/download/v0.23.2/$f"
-          done
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: terminal-studio-linux*
+          merge-multiple: true
+          path: pkg
       - name: Start it
         shell: bash
         run: bash scripts/linux-smoke.sh pkg

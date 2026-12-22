@@ -6,5 +6,5 @@ Icon=terminal-studio
 Type=Application
 Categories=System;TerminalEmulator;Development;
 Terminal=false
-StartupWMClass=terminal-studio
+StartupWMClass=Terminal Studio
 Keywords=terminal;console;shell;multiplexer;

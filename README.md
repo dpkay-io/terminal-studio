@@ -53,7 +53,9 @@ Grab the latest package for your platform from the [**Releases page**](https://g
 |---|---|---|
 | **Windows** x86-64 | [`terminal-studio-setup.exe`](https://github.com/dpkay-io/terminal-studio/releases/latest/download/terminal-studio-setup.exe) — installer with Start Menu shortcut, optional PATH, and uninstaller | `terminal-studio-windows.exe` |
 | **macOS** Apple Silicon | [`terminal-studio-macos-arm.dmg`](https://github.com/dpkay-io/terminal-studio/releases/latest/download/terminal-studio-macos-arm.dmg) — drag-to-Applications disk image | `terminal-studio-macos-arm` |
-| **Linux** x86-64 (Debian/Ubuntu) | [`terminal-studio-linux-amd64.deb`](https://github.com/dpkay-io/terminal-studio/releases/latest/download/terminal-studio-linux-amd64.deb) — `sudo dpkg -i terminal-studio-linux-amd64.deb` | `terminal-studio-linux` |
+| **Linux** x86-64 (Debian/Ubuntu) | [`terminal-studio-linux-amd64.deb`](https://github.com/dpkay-io/terminal-studio/releases/latest/download/terminal-studio-linux-amd64.deb) — `sudo apt install ./terminal-studio-linux-amd64.deb` (apt also installs the libraries it needs) | `terminal-studio-linux` |
+
+> **Linux:** every release is started on Ubuntu 20.04, 22.04, 24.04 and 26.04, Debian 12 and 13, Fedora and Rocky Linux 9 before it is published. Other distributions with glibc 2.31 or newer should work. On Fedora and RHEL-family systems, use the bare binary with `libxkbcommon-x11`, `libXcursor`, `libXi` and `mesa-libEGL` installed.
 
 > The bare binaries are single-file executables — download, make executable (`chmod +x` on Unix), and run. No installer needed.
 
