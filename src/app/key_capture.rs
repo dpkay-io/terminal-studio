@@ -16,8 +16,9 @@ pub(super) struct KeyOwners {
     pub notes_focused: bool,
     /// A menu, dropdown or popup is open.
     pub floating_layer_open: bool,
-    /// A text box has the keyboard: a search, filter or rename field.
-    pub text_box_focused: bool,
+    /// Another widget has the keyboard (`other_widget_focused`): a search,
+    /// filter or rename field, or a button Tab moved it to.
+    pub other_widget_focused: bool,
 }
 
 /// Whether the terminal takes this frame's navigation keys.
@@ -27,15 +28,23 @@ pub(super) fn terminal_takes_navigation_keys(owners: &KeyOwners) -> bool {
         overlay_open,
         notes_focused,
         floating_layer_open,
-        text_box_focused,
+        other_widget_focused,
     } = *owners;
-    !(editor_active || overlay_open || notes_focused || floating_layer_open || text_box_focused)
+    !(editor_active || overlay_open || notes_focused || floating_layer_open || other_widget_focused)
 }
 
 /// Whether `focused` (egui's keyboard focus) is a text box: one keeps its
 /// state under its id.
 pub(super) fn text_box_focused(ctx: &egui::Context, focused: Option<egui::Id>) -> bool {
     focused.is_some_and(|id| egui::text_edit::TextEditState::load(ctx, id).is_some())
+}
+
+/// Whether a widget other than the active terminal (`terminal`) has egui's
+/// keyboard focus (`focused`): a text box, or a button or row Tab moved it
+/// to. Its keys are egui's, so Tab keeps moving on and Escape gives the
+/// keyboard back; the terminal's key loop stands down for the same test.
+pub(super) fn other_widget_focused(focused: Option<egui::Id>, terminal: Option<egui::Id>) -> bool {
+    focused.is_some_and(|id| Some(id) != terminal)
 }
 
 /// The keys egui would move the keyboard with.
@@ -119,10 +128,77 @@ mod tests {
         assert!(!text_box_focused(&ctx, None));
     }
 
+    fn press(key_pressed: egui::Key) -> egui::RawInput {
+        egui::RawInput {
+            events: vec![key(key_pressed)],
+            ..Default::default()
+        }
+    }
+
+    /// A frame of a search box and a button after it, as in the panels.
+    fn search_box_and_button(
+        ctx: &egui::Context,
+        input: egui::RawInput,
+        id: egui::Id,
+        focus: bool,
+    ) {
+        let mut query = String::new();
+        run_ui(ctx, input, |ui| {
+            crate::app::ui::search_bar::search_bar_persistent(
+                ui,
+                &mut query,
+                "\u{1f50d}",
+                "Search files\u{2026}",
+                id,
+                focus,
+            );
+            let _ = ui.button("\u{2715}");
+        });
+    }
+
+    #[test]
+    fn tab_from_a_search_box_leaves_the_keys_with_egui_until_escape() {
+        let ctx = egui::Context::default();
+        let terminal = Some(egui::Id::unique("terminal"));
+        let id = egui::Id::unique("dir_search_input");
+        search_box_and_button(&ctx, egui::RawInput::default(), id, true);
+        search_box_and_button(&ctx, egui::RawInput::default(), id, false);
+        assert_eq!(ctx.memory(|m| m.focused()), Some(id));
+        // The box keeps Tab, and egui moves the keyboard to the button.
+        search_box_and_button(&ctx, press(egui::Key::Tab), id, false);
+        let focused = ctx.memory(|m| m.focused());
+        assert!(
+            focused.is_some() && focused != Some(id),
+            "Tab moved the keyboard on"
+        );
+        assert!(!text_box_focused(&ctx, focused), "a button is no text box");
+        // The button holds the keyboard, so Escape must reach egui.
+        assert!(other_widget_focused(focused, terminal));
+        search_box_and_button(&ctx, press(egui::Key::Escape), id, false);
+        let focused = ctx.memory(|m| m.focused());
+        assert_eq!(focused, None, "Escape gave the keyboard up");
+        assert!(
+            !other_widget_focused(focused, terminal),
+            "the terminal takes keys again"
+        );
+    }
+
+    #[test]
+    fn the_terminal_holding_the_keyboard_is_no_other_widget() {
+        let terminal = Some(egui::Id::unique("terminal"));
+        assert!(!other_widget_focused(terminal, terminal));
+        assert!(!other_widget_focused(None, terminal));
+        assert!(other_widget_focused(
+            Some(egui::Id::unique("row")),
+            terminal
+        ));
+        assert!(other_widget_focused(Some(egui::Id::unique("row")), None));
+    }
+
     #[test]
     fn a_focused_text_box_keeps_the_navigation_keys() {
         let owners = KeyOwners {
-            text_box_focused: true,
+            other_widget_focused: true,
             ..KeyOwners::default()
         };
         assert!(!terminal_takes_navigation_keys(&owners));

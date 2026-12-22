@@ -475,8 +475,9 @@ impl eframe::App for App {
             || self.session_search_active
             || self.dir_search_active;
         let notes_has_focus = self.notes_has_focus(_ctx);
-        let text_box_focused = self.text_box_has_keyboard(_ctx);
-        if active_is_editor || notes_has_focus || text_box_focused {
+        let other_widget_focused =
+            key_capture::other_widget_focused(self.keyboard_focus(_ctx), self.active_term_ui_id);
+        if active_is_editor || notes_has_focus || other_widget_focused {
             // Text boxes keep Tab for indenting. Ctrl+Tab must not reach
             // egui, which would type a tab or move the keyboard to the next
             // widget; it is kept for the layout shortcuts instead
@@ -489,7 +490,7 @@ impl eframe::App for App {
             overlay_open: any_overlay,
             notes_focused: notes_has_focus,
             floating_layer_open: floating_layer_open(_ctx),
-            text_box_focused,
+            other_widget_focused,
         };
         if key_capture::terminal_takes_navigation_keys(&owners) {
             key_capture::take_navigation_keys(
@@ -3115,10 +3116,10 @@ impl App {
 
 
             // ── Terminal input routing ─────────────────────────────────────
-            let any_other_widget_focused = {
-                let term_id = self.active_term_ui_id;
-                ctx.memory(|m| m.focused().map(|id| Some(id) != term_id).unwrap_or(false))
-            };
+            let any_other_widget_focused = key_capture::other_widget_focused(
+                ctx.memory(|m| m.focused()),
+                self.active_term_ui_id,
+            );
             let modal_open = self.any_modal_open();
 
             // Before the editor's and terminal's keys: it works from both,
@@ -3322,17 +3323,12 @@ impl App {
                                     AppAction::ToggleShortcutHelp => { /* handled in global shortcuts block above */ }
                                     AppAction::OpenQuickSwitcher => { /* handled in global shortcuts block above */ }
                                     AppAction::CopySelection => {
-                                        if let Some(sid) = active_session_id {
-                                            if self.term_selection.is_some() && self.term_selection_sid == Some(sid) {
-                                                if let Some(idx) = self.session_state.sessions.iter().position(|e| e.id == sid) {
-                                                    let text = self.extract_selected_text(idx);
-                                                    if !text.is_empty() {
-                                                        ctx.copy_text(text);
-                                                    }
-                                                }
-                                                self.term_selection = None;
-                                                self.term_selection_sid = None;
-                                            }
+                                        // The same copy as ⌘C: the terminal holding the selection.
+                                        use crate::app::term_context_menu::{copy_key_target, CopyKeyTarget};
+                                        if let CopyKeyTarget::Selection(sid) =
+                                            copy_key_target(self.term_selection_sid, active_session_id)
+                                        {
+                                            self.copy_terminal_selection(ctx, sid);
                                         }
                                     }
                                     AppAction::DuplicateSession => self.deferred_duplicate = true,

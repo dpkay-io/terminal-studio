@@ -621,6 +621,44 @@ mod tests {
     }
 
     #[test]
+    fn auto_is_unchanged_after_every_other_sort() {
+        let rows = split_rows();
+        let (sp, names) = (splits(), split_names());
+        let (auto, time) = ([1, 4, 3, 2], [2, 3, 4, 1]);
+        let groups = |sort| session_groups(sort, &input(&rows, &auto, &time, &sp, &names));
+        let before = groups(SessionSort::Auto);
+        for sort in SessionSort::ALL {
+            let _ = groups(sort);
+            assert_eq!(groups(SessionSort::Auto), before, "after {sort:?}");
+        }
+        let ws_names = [(1, "b".to_owned()), (2, "a".to_owned())];
+        let ws_auto = workspace_order(WorkspaceSort::Auto, &[2, 1], &[1, 2], &ws_names);
+        for sort in WorkspaceSort::ALL {
+            let _ = workspace_order(sort, &[2, 1], &[1, 2], &ws_names);
+            assert_eq!(
+                workspace_order(WorkspaceSort::Auto, &[2, 1], &[1, 2], &ws_names),
+                ws_auto
+            );
+        }
+    }
+
+    #[test]
+    fn a_closed_row_disappears_in_every_sort() {
+        // Row 3 closed: the orders still name it until their next refresh.
+        let rows: Vec<SortRow> = split_rows().into_iter().filter(|r| r.id != 3).collect();
+        let (sp, names) = (splits(), split_names());
+        for sort in SessionSort::ALL {
+            let groups = session_groups(
+                sort,
+                &input(&rows, &[1, 4, 3, 2], &[3, 2, 1, 4], &sp, &names),
+            );
+            let listed: Vec<u32> = groups.iter().flat_map(|g| g.ids.clone()).collect();
+            assert!(!listed.contains(&3), "{sort:?} still lists the closed row");
+            assert_eq!(listed.len(), 3, "{sort:?}");
+        }
+    }
+
+    #[test]
     fn only_auto_and_splits_reorder_by_drag() {
         let dragged: Vec<SessionSort> = SessionSort::ALL
             .into_iter()
