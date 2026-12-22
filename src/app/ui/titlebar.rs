@@ -1,6 +1,7 @@
 use super::super::pane::{PaneContent, RightTab};
 use super::super::window_state;
 use super::super::App;
+use super::titlebar_layout::{TitlebarLayout, TitlebarNeeds, BUTTON_COUNT};
 use super::update_pill::{self, PillAction};
 use crate::shortcuts::AppAction;
 use crate::theme;
@@ -11,6 +12,87 @@ use std::time::Duration;
 pub(in crate::app) const OS_RESERVED_NOTE: &str = "used by the system";
 /// Hover text explaining how to resolve an OS-reserved binding.
 pub(in crate::app) const OS_RESERVED_HELP: &str = "The operating system takes this shortcut before Terminal Studio sees it. Turn it off in the system's keyboard shortcut settings, or change it in keybindings.json.";
+
+/// Where a button's shortcut hint goes beside its icon.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(in crate::app) enum HintSide {
+    After,
+    Before,
+}
+
+/// One title bar button: its widget id, icon, hover text, the view it shows
+/// and hides, and where its shortcut hint goes (None = no hint).
+#[derive(Clone, Copy, Debug)]
+pub(in crate::app) struct TitlebarButton {
+    pub(in crate::app) id: &'static str,
+    pub(in crate::app) icon: &'static str,
+    pub(in crate::app) tooltip: &'static str,
+    pub(in crate::app) action: AppAction,
+    pub(in crate::app) hint: Option<HintSide>,
+}
+
+/// The title bar's buttons, in `TitlebarLayout::buttons` order.
+pub(in crate::app) const TITLEBAR_BUTTONS: [TitlebarButton; BUTTON_COUNT] = [
+    TitlebarButton {
+        id: "tb_left_toggle",
+        icon: "≡",
+        tooltip: "Toggle sidebar",
+        action: AppAction::ToggleLeftSidebar,
+        hint: None,
+    },
+    TitlebarButton {
+        id: "tb_switcher",
+        icon: "\u{21C6}",
+        tooltip: "Switcher",
+        action: AppAction::OpenQuickSwitcher,
+        hint: Some(HintSide::After),
+    },
+    TitlebarButton {
+        id: "tb_closed_sessions",
+        icon: "\u{23EA}",
+        tooltip: "Recently closed sessions",
+        action: AppAction::ReopenClosedSession,
+        hint: None,
+    },
+    TitlebarButton {
+        id: "tb_shortcuts",
+        icon: "⌨",
+        tooltip: "Keyboard shortcuts",
+        action: AppAction::ToggleShortcutHelp,
+        hint: Some(HintSide::Before),
+    },
+    TitlebarButton {
+        id: "tb_right_toggle",
+        icon: "⊞",
+        tooltip: "Toggle explorer",
+        action: AppAction::ToggleRightSidebar,
+        hint: None,
+    },
+    TitlebarButton {
+        id: "tb_settings",
+        icon: "⚙",
+        tooltip: "Settings",
+        action: AppAction::OpenSettings,
+        hint: None,
+    },
+];
+
+const TITLEBAR_ICON_SIZE: f32 = theme::FONT_UI_LG;
+
+#[cfg(target_os = "macos")]
+const TITLEBAR_BUTTON_W: f32 = theme::MAC_TITLEBAR_BTN_W;
+#[cfg(not(target_os = "macos"))]
+const TITLEBAR_BUTTON_W: f32 = theme::TITLEBAR_BTN_W;
+/// The traffic lights at the left on macOS.
+#[cfg(target_os = "macos")]
+const WINDOW_CONTROLS_LEFT: f32 = theme::MAC_TRAFFIC_LIGHTS_W;
+#[cfg(not(target_os = "macos"))]
+const WINDOW_CONTROLS_LEFT: f32 = 0.0;
+/// Minimize, maximize and close at the right elsewhere.
+#[cfg(target_os = "macos")]
+const WINDOW_CONTROLS_RIGHT: f32 = 0.0;
+#[cfg(not(target_os = "macos"))]
+const WINDOW_CONTROLS_RIGHT: f32 = 3.0 * theme::TITLEBAR_BTN_W;
 
 fn paint_titlebar_title(
     ui: &egui::Ui,
@@ -278,721 +360,283 @@ impl App {
                     window_state::toggle_maximized(ctx);
                 }
 
-                // ── macOS: traffic lights on the left ──────────────────────
-                #[cfg(target_os = "macos")]
+                let hints = TITLEBAR_BUTTONS.map(|b| self.titlebar_hint(&painter, &b, tb_fg));
+                let hint_w = |action: AppAction| {
+                    TITLEBAR_BUTTONS
+                        .iter()
+                        .zip(&hints)
+                        .find(|(b, _)| b.action == action)
+                        .and_then(|(_, h)| h.as_ref())
+                        .map_or(0.0, |h| h.size().x + theme::SP_3)
+                };
+                let layout = TitlebarLayout::new(&TitlebarNeeds {
+                    row: r,
+                    controls_left: WINDOW_CONTROLS_LEFT,
+                    controls_right: WINDOW_CONTROLS_RIGHT,
+                    button_w: TITLEBAR_BUTTON_W,
+                    switcher_hint_w: hint_w(AppAction::OpenQuickSwitcher),
+                    shortcuts_hint_w: hint_w(AppAction::ToggleShortcutHelp),
+                    sys_monitor: self.settings.show_sys_monitor,
+                    update_pill: self.update_pill_shown(),
+                });
+
+                self.paint_window_controls(ui, r, tb_fg);
+                for ((button, rect), hint) in
+                    TITLEBAR_BUTTONS.iter().zip(layout.buttons()).zip(hints)
                 {
-                    let btn_y = r.center().y;
-                    // hover_any: show colour only when any circle is hovered
-                    let hover_pos = ctx.input(|i| i.pointer.hover_pos());
-                    let hover_any = hover_pos
-                        .map(|p| {
-                            [18.0_f32, 38.0, 58.0].iter().any(|&ox| {
-                                (p.x - (r.min.x + ox)).abs() < 8.0 && (p.y - btn_y).abs() < 8.0
-                            })
-                        })
-                        .unwrap_or(false);
-
-                    let circles: &[(f32, egui::Color32, usize)] = &[
-                        (r.min.x + 18.0, egui::Color32::from_rgb(255, 96, 89), 0), // close
-                        (r.min.x + 38.0, egui::Color32::from_rgb(255, 189, 68), 1), // minimize
-                        (r.min.x + 58.0, egui::Color32::from_rgb(39, 201, 63), 2), // maximize
-                    ];
-                    for &(cx, color, idx) in circles {
-                        let pos = egui::pos2(cx, btn_y);
-                        let brect = egui::Rect::from_center_size(pos, egui::vec2(14.0, 14.0));
-                        let resp = ui.interact(
-                            brect,
-                            self.vp_id("tb_mac").with(idx),
-                            egui::Sense::click(),
-                        );
-                        if resp.hovered() {
-                            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-                        }
-                        let fill = if hover_any {
-                            color
-                        } else {
-                            theme::active().overlay0
-                        };
-                        painter.circle_filled(pos, 6.0, fill);
-                        if resp.clicked() {
-                            match idx {
-                                0 => {
-                                    if self.current_window_id.is_some() {
-                                        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-                                    } else if self.session_state.sessions.is_empty() {
-                                        self.quit_app(ctx);
-                                    } else {
-                                        self.show_quit_confirm = true;
-                                    }
-                                }
-                                1 => window_state::minimize(ctx),
-                                _ if ctx.input(|i| i.modifiers.alt) => {
-                                    // Option+green is the macOS convention for zoom.
-                                    window_state::toggle_maximized(ctx);
-                                }
-                                _ => window_state::toggle_fullscreen(ctx),
-                            }
-                        }
-                    }
-                    // Left panel toggle (after traffic lights)
-                    let mac_btn_w = 28.0_f32;
-                    let mac_icon_sz = theme::FONT_UI_LG;
-                    let left_tbr = egui::Rect::from_min_size(
-                        egui::pos2(r.min.x + 72.0, r.min.y),
-                        egui::vec2(mac_btn_w, r.height()),
-                    );
-                    let left_resp = ui_kit::icon_button(
-                        ui,
-                        self.vp_id("tb_left_toggle"),
-                        left_tbr,
-                        "≡",
-                        mac_icon_sz,
-                        tb_fg,
-                        ui_kit::IconButtonStyle::Toggle {
-                            active: self.show_left_panel,
-                        },
-                    );
-                    if left_resp.clicked() {
-                        self.toggle_view(AppAction::ToggleLeftSidebar);
-                    }
-                    left_resp.on_hover_text(
-                        self.shortcut_tooltip("Toggle sidebar", AppAction::ToggleLeftSidebar),
-                    );
-
-                    // Switcher button (after left toggle)
-                    {
-                        let hint_text = self
-                            .shortcut_registry
-                            .label_for(AppAction::OpenQuickSwitcher)
-                            .unwrap_or("");
-                        let hint_font = egui::FontId::proportional(theme::FONT_UI_XS);
-                        let hint_galley =
-                            painter.layout_no_wrap(hint_text.to_string(), hint_font.clone(), tb_fg);
-                        let hint_w = if self.show_quick_switcher {
-                            0.0
-                        } else {
-                            hint_galley.size().x + theme::SP_3
-                        };
-                        let total_w = mac_btn_w + hint_w;
-                        let sw_tbr = egui::Rect::from_min_size(
-                            egui::pos2(r.min.x + 72.0 + mac_btn_w, r.min.y),
-                            egui::vec2(total_w, r.height()),
-                        );
-                        let sw_resp =
-                            ui.interact(sw_tbr, self.vp_id("tb_switcher"), egui::Sense::click());
-                        if sw_resp.hovered() {
-                            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-                        }
-                        let sw_hover_t = crate::app::ui::animation::animated_hover(
-                            ui.ctx(),
-                            self.vp_id("tb_switcher"),
-                            sw_resp.hovered(),
-                        );
-                        let sw_bg = if self.show_quick_switcher {
-                            theme::active().surface2
-                        } else {
-                            theme::lerp_color(
-                                egui::Color32::TRANSPARENT,
-                                theme::active().surface1,
-                                sw_hover_t,
-                            )
-                        };
-                        painter.rect_filled(sw_tbr, theme::R_MD, sw_bg);
-                        let icon_center =
-                            egui::pos2(sw_tbr.min.x + mac_btn_w * 0.5, sw_tbr.center().y);
-                        // Open, the button shows its own background.
-                        let sw_on_button = if self.show_quick_switcher {
-                            1.0
-                        } else {
-                            sw_hover_t
-                        };
-                        let (sw_icon_color, sw_hint_color) = tb_text.on_button(sw_on_button);
-                        painter.text(
-                            icon_center,
-                            egui::Align2::CENTER_CENTER,
-                            "\u{21C6}",
-                            egui::FontId::proportional(mac_icon_sz),
-                            sw_icon_color,
-                        );
-                        if !self.show_quick_switcher {
-                            let hint_x = sw_tbr.min.x + mac_btn_w + theme::SP_1;
-                            painter.text(
-                                egui::pos2(hint_x, sw_tbr.center().y),
-                                egui::Align2::LEFT_CENTER,
-                                hint_text,
-                                hint_font,
-                                sw_hint_color,
-                            );
-                        }
-                        if sw_resp.clicked() {
-                            self.toggle_view(AppAction::OpenQuickSwitcher);
-                        }
-                        sw_resp.on_hover_text(
-                            self.shortcut_tooltip("Switcher", AppAction::OpenQuickSwitcher),
-                        );
-                    }
-
-                    // Recently Closed Sessions button (macOS, after settings from right)
-                    {
-                        let rc_mac_x = r.max.x - mac_btn_w * 3.0;
-                        let rc_tbr = egui::Rect::from_min_size(
-                            egui::pos2(rc_mac_x, r.min.y),
-                            egui::vec2(mac_btn_w, r.height()),
-                        );
-                        let rc_resp = ui_kit::icon_button(
-                            ui,
-                            self.vp_id("tb_closed_sessions"),
-                            rc_tbr,
-                            "\u{23EA}",
-                            mac_icon_sz,
-                            tb_fg,
-                            ui_kit::IconButtonStyle::Toggle {
-                                active: self.show_closed_sessions,
-                            },
-                        );
-                        if rc_resp.clicked() {
-                            self.toggle_view(AppAction::ReopenClosedSession);
-                        }
-                        rc_resp.on_hover_text(self.shortcut_tooltip(
-                            "Recently closed sessions",
-                            AppAction::ReopenClosedSession,
-                        ));
-                    }
-
-                    // Gear / Settings (rightmost on macOS)
-                    let gear_mac_tbr = egui::Rect::from_min_size(
-                        egui::pos2(r.max.x - mac_btn_w, r.min.y),
-                        egui::vec2(mac_btn_w, r.height()),
-                    );
-                    let gear_mac_resp = ui_kit::icon_button(
-                        ui,
-                        self.vp_id("tb_settings"),
-                        gear_mac_tbr,
-                        "⚙",
-                        mac_icon_sz,
-                        tb_fg,
-                        ui_kit::IconButtonStyle::Toggle {
-                            active: self.show_settings,
-                        },
-                    );
-                    if gear_mac_resp.clicked() {
-                        self.toggle_view(AppAction::OpenSettings);
-                    }
-                    gear_mac_resp
-                        .on_hover_text(self.shortcut_tooltip("Settings", AppAction::OpenSettings));
-
-                    // Right panel toggle (macOS) — just before settings
-                    let mac_right_toggle_x = r.max.x - mac_btn_w * 2.0;
-                    {
-                        let right_tbr = egui::Rect::from_min_size(
-                            egui::pos2(mac_right_toggle_x, r.min.y),
-                            egui::vec2(mac_btn_w, r.height()),
-                        );
-                        let right_resp = ui_kit::icon_button(
-                            ui,
-                            self.vp_id("tb_right_toggle"),
-                            right_tbr,
-                            "⊞",
-                            mac_icon_sz,
-                            tb_fg,
-                            ui_kit::IconButtonStyle::Toggle {
-                                active: self.show_right_panel,
-                            },
-                        );
-                        if right_resp.clicked() {
-                            self.toggle_view(AppAction::ToggleRightSidebar);
-                        }
-                        right_resp.on_hover_text(
-                            self.shortcut_tooltip("Toggle explorer", AppAction::ToggleRightSidebar),
-                        );
-                    }
-
-                    // Keyboard shortcuts button (macOS) with hint label
-                    let mac_kb_btn_x;
-                    {
-                        let hint_text = self
-                            .shortcut_registry
-                            .label_for(AppAction::ToggleShortcutHelp)
-                            .unwrap_or("");
-                        let hint_font = egui::FontId::proportional(theme::FONT_UI_XS);
-                        let hint_galley =
-                            painter.layout_no_wrap(hint_text.to_string(), hint_font.clone(), tb_fg);
-                        let hint_w = if self.show_shortcut_help {
-                            0.0
-                        } else {
-                            hint_galley.size().x + theme::SP_3
-                        };
-                        let total_w = mac_btn_w + hint_w;
-                        let kb_x = mac_right_toggle_x - total_w;
-                        mac_kb_btn_x = kb_x;
-                        let kb_tbr = egui::Rect::from_min_size(
-                            egui::pos2(kb_x, r.min.y),
-                            egui::vec2(total_w, r.height()),
-                        );
-                        let kb_resp =
-                            ui.interact(kb_tbr, self.vp_id("tb_shortcuts"), egui::Sense::click());
-                        let kb_hover_t = crate::app::ui::animation::animated_hover(
-                            ui.ctx(),
-                            self.vp_id("tb_shortcuts"),
-                            kb_resp.hovered(),
-                        );
-                        let bg = if self.show_shortcut_help {
-                            theme::active().surface1
-                        } else {
-                            theme::lerp_color(
-                                egui::Color32::TRANSPARENT,
-                                theme::active().surface1,
-                                kb_hover_t,
-                            )
-                        };
-                        painter.rect_filled(kb_tbr, theme::R_MD, bg);
-                        let icon_center =
-                            egui::pos2(kb_tbr.max.x - mac_btn_w * 0.5, kb_tbr.center().y);
-                        // Open, the button shows its own background.
-                        let kb_on_button = if self.show_shortcut_help {
-                            1.0
-                        } else {
-                            kb_hover_t
-                        };
-                        let (kb_icon_color, kb_hint_color) = tb_text.on_button(kb_on_button);
-                        painter.text(
-                            icon_center,
-                            egui::Align2::CENTER_CENTER,
-                            "⌨",
-                            egui::FontId::proportional(mac_icon_sz),
-                            kb_icon_color,
-                        );
-                        if !self.show_shortcut_help {
-                            let hint_x = kb_tbr.min.x + theme::SP_2;
-                            painter.text(
-                                egui::pos2(hint_x, kb_tbr.center().y),
-                                egui::Align2::LEFT_CENTER,
-                                hint_text,
-                                hint_font,
-                                kb_hint_color,
-                            );
-                        }
-                        if kb_resp.clicked() {
-                            self.toggle_view(AppAction::ToggleShortcutHelp);
-                        }
-                        kb_resp.on_hover_text(
-                            self.shortcut_tooltip(
-                                "Keyboard shortcuts",
-                                AppAction::ToggleShortcutHelp,
-                            ),
-                        );
-                    }
-
-                    // System monitor widget — before keyboard shortcuts
-                    let sysmon_w = if self.settings.show_sys_monitor {
-                        theme::SYSMON_W
-                    } else {
-                        0.0
-                    };
-                    let sysmon_mac_x = mac_kb_btn_x - sysmon_w;
-                    if self.settings.show_sys_monitor {
-                        let sr = egui::Rect::from_min_size(
-                            egui::pos2(sysmon_mac_x, r.min.y),
-                            egui::vec2(theme::SYSMON_W, r.height()),
-                        );
-                        self.paint_sys_monitor(&painter, sr, tb_fg, tb_text.secondary);
-                    }
-
-                    // Update pill (macOS) — left of sys monitor when visible
-                    self.paint_update_pill(ui, &painter, r, sysmon_mac_x);
-
-                    // Title centered — clipped to avoid overlapping traffic lights and right buttons
-                    let mac_clip_min_x =
-                        r.min.x + 72.0 + mac_btn_w * 2.0 + theme::TITLEBAR_ICON_GAP;
-                    let mac_clip_max_x = sysmon_mac_x - theme::TITLEBAR_ICON_GAP;
-                    let mac_clip_rect = egui::Rect::from_min_max(
-                        egui::pos2(mac_clip_min_x, r.min.y),
-                        egui::pos2(mac_clip_max_x, r.max.y),
-                    );
-                    let mac_clipped = painter.with_clip_rect(mac_clip_rect);
-                    let ws_name = ws_name_for_title.clone();
-                    let ws_id = shown_ws.as_ref().map(|&(id, _, _)| id);
-                    let git_branch = ws_id
-                        .and_then(|id| self.workers.workspace_git_worker.get(id).map(|i| i.branch));
-                    paint_titlebar_title(
-                        ui,
-                        &mac_clipped,
-                        r,
-                        &active_session_title,
-                        &ws_name,
-                        &git_branch,
-                        tb_text,
-                    );
+                    let hint = hint.filter(|_| layout.hints);
+                    self.titlebar_button(ui, &painter, button, rect, hint, tb_text);
+                }
+                if let Some(rect) = layout.sys_monitor {
+                    self.paint_sys_monitor(&painter, rect, tb_fg, tb_text.secondary);
+                }
+                if let Some(rect) = layout.update_pill {
+                    self.paint_update_pill(ui, &painter, rect);
                 }
 
-                // ── Windows / Linux: controls on the right ─────────────────
-                #[cfg(not(target_os = "macos"))]
-                {
-                    let btn_w = theme::TITLEBAR_BTN_W;
-                    let icon_sz = theme::FONT_UI_LG;
-                    // right-to-left: close(0), maximize(1), minimize(2)
-                    let btns: &[(&str, usize, bool)] = &[
-                        ("×", 0, true),  // close   — danger colour on hover
-                        ("□", 1, false), // maximize
-                        ("–", 2, false), // minimize
-                    ];
-
-                    // Left panel toggle — leftmost button
-                    {
-                        let br = egui::Rect::from_min_size(
-                            egui::pos2(r.min.x, r.min.y),
-                            egui::vec2(btn_w, r.height()),
-                        );
-                        let resp = ui_kit::icon_button(
-                            ui,
-                            self.vp_id("tb_left_toggle"),
-                            br,
-                            "≡",
-                            icon_sz,
-                            tb_fg,
-                            ui_kit::IconButtonStyle::Toggle {
-                                active: self.show_left_panel,
-                            },
-                        );
-                        if resp.clicked() {
-                            self.toggle_view(AppAction::ToggleLeftSidebar);
-                        }
-                        resp.on_hover_text(
-                            self.shortcut_tooltip("Toggle sidebar", AppAction::ToggleLeftSidebar),
-                        );
-                    }
-
-                    // Switcher button (after left toggle)
-                    let switcher_end_x;
-                    {
-                        let hint_text = self
-                            .shortcut_registry
-                            .label_for(AppAction::OpenQuickSwitcher)
-                            .unwrap_or("");
-                        let hint_font = egui::FontId::proportional(theme::FONT_UI_XS);
-                        let hint_galley =
-                            painter.layout_no_wrap(hint_text.to_string(), hint_font.clone(), tb_fg);
-                        let hint_w = if self.show_quick_switcher {
-                            0.0
-                        } else {
-                            hint_galley.size().x + theme::SP_3
-                        };
-                        let total_w = btn_w + hint_w;
-                        let sw_x = r.min.x + btn_w;
-                        switcher_end_x = sw_x + total_w;
-                        let br = egui::Rect::from_min_size(
-                            egui::pos2(sw_x, r.min.y),
-                            egui::vec2(total_w, r.height()),
-                        );
-                        let resp = ui.interact(br, self.vp_id("tb_switcher"), egui::Sense::click());
-                        if resp.hovered() {
-                            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-                        }
-                        let sw_hover_t = crate::app::ui::animation::animated_hover(
-                            ui.ctx(),
-                            self.vp_id("tb_switcher"),
-                            resp.hovered(),
-                        );
-                        let bg = if self.show_quick_switcher {
-                            theme::active().surface2
-                        } else {
-                            theme::lerp_color(
-                                egui::Color32::TRANSPARENT,
-                                theme::active().surface1,
-                                sw_hover_t,
-                            )
-                        };
-                        painter.rect_filled(br, theme::R_MD, bg);
-                        let icon_center = egui::pos2(br.min.x + btn_w * 0.5, br.center().y);
-                        // Open, the button shows its own background.
-                        let sw_on_button = if self.show_quick_switcher {
-                            1.0
-                        } else {
-                            sw_hover_t
-                        };
-                        let (sw_icon_color, sw_hint_color) = tb_text.on_button(sw_on_button);
-                        painter.text(
-                            icon_center,
-                            egui::Align2::CENTER_CENTER,
-                            "\u{21C6}",
-                            egui::FontId::proportional(icon_sz),
-                            sw_icon_color,
-                        );
-                        if !self.show_quick_switcher {
-                            let hint_x = br.min.x + btn_w + theme::SP_1;
-                            painter.text(
-                                egui::pos2(hint_x, br.center().y),
-                                egui::Align2::LEFT_CENTER,
-                                hint_text,
-                                hint_font,
-                                sw_hint_color,
-                            );
-                        }
-                        if resp.clicked() {
-                            self.toggle_view(AppAction::OpenQuickSwitcher);
-                        }
-                        resp.on_hover_text(
-                            self.shortcut_tooltip("Switcher", AppAction::OpenQuickSwitcher),
-                        );
-                    }
-
-                    // Recently Closed Sessions button (after switcher)
-                    {
-                        let rc_x = switcher_end_x;
-                        let rc_br = egui::Rect::from_min_size(
-                            egui::pos2(rc_x, r.min.y),
-                            egui::vec2(btn_w, r.height()),
-                        );
-                        let rc_resp = ui_kit::icon_button(
-                            ui,
-                            self.vp_id("tb_closed_sessions"),
-                            rc_br,
-                            "\u{23EA}",
-                            icon_sz,
-                            tb_fg,
-                            ui_kit::IconButtonStyle::Toggle {
-                                active: self.show_closed_sessions,
-                            },
-                        );
-                        if rc_resp.clicked() {
-                            self.toggle_view(AppAction::ReopenClosedSession);
-                        }
-                        rc_resp.on_hover_text(self.shortcut_tooltip(
-                            "Recently closed sessions",
-                            AppAction::ReopenClosedSession,
-                        ));
-                    }
-
-                    // Gear / Settings button — just before window controls
-                    {
-                        let gear_x = r.max.x - btn_w * (btns.len() as f32 + 1.0);
-                        let br = egui::Rect::from_min_size(
-                            egui::pos2(gear_x, r.min.y),
-                            egui::vec2(btn_w, r.height()),
-                        );
-                        let resp = ui_kit::icon_button(
-                            ui,
-                            self.vp_id("tb_settings"),
-                            br,
-                            "⚙",
-                            icon_sz,
-                            tb_fg,
-                            ui_kit::IconButtonStyle::Toggle {
-                                active: self.show_settings,
-                            },
-                        );
-                        if resp.clicked() {
-                            self.toggle_view(AppAction::OpenSettings);
-                        }
-                        resp.on_hover_text(
-                            self.shortcut_tooltip("Settings", AppAction::OpenSettings),
-                        );
-                    }
-
-                    // Right panel toggle — just before settings
-                    let right_toggle_x = r.max.x - btn_w * (btns.len() as f32 + 2.0);
-                    {
-                        let br = egui::Rect::from_min_size(
-                            egui::pos2(right_toggle_x, r.min.y),
-                            egui::vec2(btn_w, r.height()),
-                        );
-                        let resp = ui_kit::icon_button(
-                            ui,
-                            self.vp_id("tb_right_toggle"),
-                            br,
-                            "⊞",
-                            icon_sz,
-                            tb_fg,
-                            ui_kit::IconButtonStyle::Toggle {
-                                active: self.show_right_panel,
-                            },
-                        );
-                        if resp.clicked() {
-                            self.toggle_view(AppAction::ToggleRightSidebar);
-                        }
-                        resp.on_hover_text(
-                            self.shortcut_tooltip("Toggle explorer", AppAction::ToggleRightSidebar),
-                        );
-                    }
-
-                    // Keyboard shortcuts button with hint label
-                    let kb_btn_x;
-                    {
-                        let hint_text = self
-                            .shortcut_registry
-                            .label_for(AppAction::ToggleShortcutHelp)
-                            .unwrap_or("");
-                        let hint_font = egui::FontId::proportional(theme::FONT_UI_XS);
-                        let hint_galley =
-                            painter.layout_no_wrap(hint_text.to_string(), hint_font.clone(), tb_fg);
-                        let hint_w = if self.show_shortcut_help {
-                            0.0
-                        } else {
-                            hint_galley.size().x + theme::SP_3
-                        };
-                        let total_w = btn_w + hint_w;
-                        let kb_x = right_toggle_x - total_w;
-                        kb_btn_x = kb_x;
-                        let br = egui::Rect::from_min_size(
-                            egui::pos2(kb_x, r.min.y),
-                            egui::vec2(total_w, r.height()),
-                        );
-                        let resp =
-                            ui.interact(br, self.vp_id("tb_shortcuts"), egui::Sense::click());
-                        if resp.hovered() {
-                            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-                        }
-                        let kb_hover_t = crate::app::ui::animation::animated_hover(
-                            ui.ctx(),
-                            self.vp_id("tb_shortcuts"),
-                            resp.hovered(),
-                        );
-                        let bg = if self.show_shortcut_help {
-                            theme::active().surface1
-                        } else {
-                            theme::lerp_color(
-                                egui::Color32::TRANSPARENT,
-                                theme::active().surface1,
-                                kb_hover_t,
-                            )
-                        };
-                        painter.rect_filled(br, theme::R_MD, bg);
-                        let icon_center = egui::pos2(br.max.x - btn_w * 0.5, br.center().y);
-                        // Open, the button shows its own background.
-                        let kb_on_button = if self.show_shortcut_help {
-                            1.0
-                        } else {
-                            kb_hover_t
-                        };
-                        let (kb_icon_color, kb_hint_color) = tb_text.on_button(kb_on_button);
-                        painter.text(
-                            icon_center,
-                            egui::Align2::CENTER_CENTER,
-                            "⌨",
-                            egui::FontId::proportional(icon_sz),
-                            kb_icon_color,
-                        );
-                        if !self.show_shortcut_help {
-                            let hint_x = br.min.x + theme::SP_2;
-                            painter.text(
-                                egui::pos2(hint_x, br.center().y),
-                                egui::Align2::LEFT_CENTER,
-                                hint_text,
-                                hint_font,
-                                kb_hint_color,
-                            );
-                        }
-                        if resp.clicked() {
-                            self.toggle_view(AppAction::ToggleShortcutHelp);
-                        }
-                        resp.on_hover_text(
-                            self.shortcut_tooltip(
-                                "Keyboard shortcuts",
-                                AppAction::ToggleShortcutHelp,
-                            ),
-                        );
-                    }
-
-                    // System monitor widget — before keyboard shortcuts
-                    let sysmon_w = if self.settings.show_sys_monitor {
-                        theme::SYSMON_W
-                    } else {
-                        0.0
-                    };
-                    let sysmon_x = kb_btn_x - sysmon_w;
-                    if self.settings.show_sys_monitor {
-                        let sr = egui::Rect::from_min_size(
-                            egui::pos2(sysmon_x, r.min.y),
-                            egui::vec2(theme::SYSMON_W, r.height()),
-                        );
-                        self.paint_sys_monitor(&painter, sr, tb_fg, tb_text.secondary);
-                    }
-
-                    // Update pill — while an update is available, in progress, or installed
-                    let update_btn_end_x = self
-                        .paint_update_pill(ui, &painter, r, sysmon_x)
-                        .unwrap_or(sysmon_x);
-
-                    for &(symbol, idx, is_danger) in btns {
-                        let x = r.max.x - btn_w * (idx as f32 + 1.0);
-                        let br = egui::Rect::from_min_size(
-                            egui::pos2(x, r.min.y),
-                            egui::vec2(btn_w, r.height()),
-                        );
-                        let style = if is_danger {
-                            ui_kit::IconButtonStyle::Danger
-                        } else {
-                            ui_kit::IconButtonStyle::Default
-                        };
-                        let resp = ui_kit::icon_button(
-                            ui,
-                            self.vp_id("tb_btn").with(idx),
-                            br,
-                            symbol,
-                            theme::FONT_UI_MD,
-                            tb_fg,
-                            style,
-                        );
-                        if resp.clicked() {
-                            match idx {
-                                0 => {
-                                    if self.current_window_id.is_some() {
-                                        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-                                    } else if self.session_state.sessions.is_empty() {
-                                        self.quit_app(ctx);
-                                    } else {
-                                        self.show_quit_confirm = true;
-                                    }
-                                }
-                                1 => window_state::toggle_maximized(ctx),
-                                2 => window_state::minimize(ctx),
-                                _ => {}
-                            }
-                        }
-                    }
-                    // Title between switcher button and update button (or sys monitor)
-                    let clip_min_x = switcher_end_x + theme::TITLEBAR_ICON_GAP;
-                    let clip_max_x = update_btn_end_x - theme::TITLEBAR_ICON_GAP;
-                    let clip_rect = egui::Rect::from_min_max(
-                        egui::pos2(clip_min_x, r.min.y),
-                        egui::pos2(clip_max_x, r.max.y),
-                    );
-                    let clipped = painter.with_clip_rect(clip_rect);
-                    let ws_name = ws_name_for_title.clone();
-                    let ws_id = shown_ws.as_ref().map(|&(id, _, _)| id);
-                    let git_branch = ws_id
-                        .and_then(|id| self.workers.workspace_git_worker.get(id).map(|i| i.branch));
-                    paint_titlebar_title(
-                        ui,
-                        &clipped,
-                        r,
-                        &active_session_title,
-                        &ws_name,
-                        &git_branch,
-                        tb_text,
-                    );
-                }
+                // Centred on the bar, clipped to the room between the buttons.
+                let ws_id = shown_ws.as_ref().map(|&(id, _, _)| id);
+                let git_branch = ws_id
+                    .and_then(|id| self.workers.workspace_git_worker.get(id).map(|i| i.branch));
+                paint_titlebar_title(
+                    ui,
+                    &painter.with_clip_rect(layout.title),
+                    r,
+                    &active_session_title,
+                    &ws_name_for_title,
+                    &git_branch,
+                    tb_text,
+                );
             });
+    }
+
+    /// The shortcut hint beside `button`, laid out; None when it has none,
+    /// the chord is unbound, or its view is open (the button then shows its
+    /// open state instead).
+    fn titlebar_hint(
+        &self,
+        painter: &egui::Painter,
+        button: &TitlebarButton,
+        fg: egui::Color32,
+    ) -> Option<std::sync::Arc<egui::Galley>> {
+        button.hint?;
+        if self.view_is_open(button.action).unwrap_or(false) {
+            return None;
+        }
+        let label = self.shortcut_registry.label_for(button.action)?;
+        Some(painter.layout_no_wrap(
+            label.to_string(),
+            egui::FontId::proportional(theme::FONT_UI_XS),
+            fg,
+        ))
+    }
+
+    /// Draw `button` in `rect`, with `hint` beside its icon when given, and
+    /// toggle its view on a click.
+    fn titlebar_button(
+        &mut self,
+        ui: &mut egui::Ui,
+        painter: &egui::Painter,
+        button: &TitlebarButton,
+        rect: egui::Rect,
+        hint: Option<std::sync::Arc<egui::Galley>>,
+        text: TitlebarText,
+    ) {
+        let resp = match (button.hint, hint) {
+            (Some(side), Some(hint)) => {
+                self.titlebar_hinted_toggle(ui, painter, button, rect, side, hint, text)
+            }
+            _ => self.titlebar_toggle(ui, button, rect, text.primary),
+        };
+        if resp.clicked() {
+            self.toggle_view(button.action);
+        }
+        resp.on_hover_text(self.shortcut_tooltip(button.tooltip, button.action));
+    }
+
+    /// A title bar button that is its icon alone.
+    pub(in crate::app) fn titlebar_toggle(
+        &self,
+        ui: &mut egui::Ui,
+        button: &TitlebarButton,
+        rect: egui::Rect,
+        fg: egui::Color32,
+    ) -> egui::Response {
+        ui_kit::icon_button(
+            ui,
+            self.vp_id(button.id),
+            rect,
+            button.icon,
+            TITLEBAR_ICON_SIZE,
+            fg,
+            ui_kit::IconButtonStyle::Toggle {
+                active: self.view_is_open(button.action).unwrap_or(false),
+            },
+        )
+    }
+
+    /// A title bar button with its shortcut written beside the icon.
+    #[allow(clippy::too_many_arguments)]
+    fn titlebar_hinted_toggle(
+        &self,
+        ui: &mut egui::Ui,
+        painter: &egui::Painter,
+        button: &TitlebarButton,
+        rect: egui::Rect,
+        side: HintSide,
+        hint: std::sync::Arc<egui::Galley>,
+        text: TitlebarText,
+    ) -> egui::Response {
+        let id = self.vp_id(button.id);
+        let resp = ui.interact(rect, id, egui::Sense::click());
+        if resp.hovered() {
+            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+        }
+        let hover_t = crate::app::ui::animation::animated_hover(ui.ctx(), id, resp.hovered());
+        let bg = theme::lerp_color(
+            egui::Color32::TRANSPARENT,
+            theme::active().surface1,
+            hover_t,
+        );
+        painter.rect_filled(rect, theme::R_MD, bg);
+        let (icon_color, hint_color) = text.on_button(hover_t);
+        let icon_w = rect.width() - hint.size().x - theme::SP_3;
+        let (icon_x, hint_x) = match side {
+            HintSide::After => (rect.min.x + icon_w * 0.5, rect.min.x + icon_w + theme::SP_1),
+            HintSide::Before => (rect.max.x - icon_w * 0.5, rect.min.x + theme::SP_2),
+        };
+        painter.text(
+            egui::pos2(icon_x, rect.center().y),
+            egui::Align2::CENTER_CENTER,
+            button.icon,
+            egui::FontId::proportional(TITLEBAR_ICON_SIZE),
+            icon_color,
+        );
+        let hint_pos = egui::pos2(hint_x, rect.center().y - hint.size().y * 0.5);
+        painter.galley_with_override_text_color(hint_pos, hint, hint_color);
+        resp
+    }
+
+    /// What a click on the window's close button does: an extra window
+    /// closes; the main window quits, asking first while sessions are open.
+    fn close_window_clicked(&mut self, ctx: &egui::Context) {
+        if self.current_window_id.is_some() {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        } else if self.session_state.sessions.is_empty() {
+            self.quit_app(ctx);
+        } else {
+            self.show_quit_confirm = true;
+        }
+    }
+
+    /// The traffic lights at the bar's left end.
+    #[cfg(target_os = "macos")]
+    fn paint_window_controls(&mut self, ui: &mut egui::Ui, r: egui::Rect, _fg: egui::Color32) {
+        let ctx = &ui.ctx().clone();
+        let painter = ui.painter().clone();
+        let btn_y = r.center().y;
+        // hover_any: show colour only when any circle is hovered
+        let hover_pos = ctx.input(|i| i.pointer.hover_pos());
+        let hover_any = hover_pos
+            .map(|p| {
+                [18.0_f32, 38.0, 58.0]
+                    .iter()
+                    .any(|&ox| (p.x - (r.min.x + ox)).abs() < 8.0 && (p.y - btn_y).abs() < 8.0)
+            })
+            .unwrap_or(false);
+
+        let circles: &[(f32, egui::Color32, usize)] = &[
+            (r.min.x + 18.0, egui::Color32::from_rgb(255, 96, 89), 0), // close
+            (r.min.x + 38.0, egui::Color32::from_rgb(255, 189, 68), 1), // minimize
+            (r.min.x + 58.0, egui::Color32::from_rgb(39, 201, 63), 2), // maximize
+        ];
+        for &(cx, color, idx) in circles {
+            let pos = egui::pos2(cx, btn_y);
+            let brect = egui::Rect::from_center_size(pos, egui::vec2(14.0, 14.0));
+            let resp = ui.interact(brect, self.vp_id("tb_mac").with(idx), egui::Sense::click());
+            if resp.hovered() {
+                ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+            }
+            let fill = if hover_any {
+                color
+            } else {
+                theme::active().overlay0
+            };
+            painter.circle_filled(pos, 6.0, fill);
+            if resp.clicked() {
+                match idx {
+                    0 => self.close_window_clicked(ctx),
+                    1 => window_state::minimize(ctx),
+                    _ if ctx.input(|i| i.modifiers.alt) => {
+                        // Option+green is the macOS convention for zoom.
+                        window_state::toggle_maximized(ctx);
+                    }
+                    _ => window_state::toggle_fullscreen(ctx),
+                }
+            }
+        }
+    }
+
+    /// Minimize, maximize and close at the bar's right end.
+    #[cfg(not(target_os = "macos"))]
+    fn paint_window_controls(&mut self, ui: &mut egui::Ui, r: egui::Rect, fg: egui::Color32) {
+        let ctx = &ui.ctx().clone();
+        let btn_w = theme::TITLEBAR_BTN_W;
+        // right-to-left: close(0), maximize(1), minimize(2)
+        let btns: &[(&str, usize, bool)] = &[
+            ("×", 0, true),  // close   — danger colour on hover
+            ("□", 1, false), // maximize
+            ("–", 2, false), // minimize
+        ];
+        for &(symbol, idx, is_danger) in btns {
+            let x = r.max.x - btn_w * (idx as f32 + 1.0);
+            let br =
+                egui::Rect::from_min_size(egui::pos2(x, r.min.y), egui::vec2(btn_w, r.height()));
+            let style = if is_danger {
+                ui_kit::IconButtonStyle::Danger
+            } else {
+                ui_kit::IconButtonStyle::Default
+            };
+            let resp = ui_kit::icon_button(
+                ui,
+                self.vp_id("tb_btn").with(idx),
+                br,
+                symbol,
+                theme::FONT_UI_MD,
+                fg,
+                style,
+            );
+            if resp.clicked() {
+                match idx {
+                    0 => self.close_window_clicked(ctx),
+                    1 => window_state::toggle_maximized(ctx),
+                    2 => window_state::minimize(ctx),
+                    _ => {}
+                }
+            }
+        }
+    }
+
+    /// Whether the update pill has something to show.
+    fn update_pill_shown(&self) -> bool {
+        self.workers
+            .update_checker
+            .as_ref()
+            .is_some_and(|c| update_pill::pill_for(&c.state().status).is_some())
     }
 }
 
 impl App {
-    /// Paint the update pill (see `update_pill`) ending just left of
-    /// `right_x` in titlebar row `row`. Returns its left edge when shown.
-    fn paint_update_pill(
-        &mut self,
-        ui: &egui::Ui,
-        painter: &egui::Painter,
-        row: egui::Rect,
-        right_x: f32,
-    ) -> Option<f32> {
-        let status = self.workers.update_checker.as_ref()?.state().status;
-        let pill = update_pill::pill_for(&status)?;
-        let x = right_x - theme::UPDATE_BTN_W - theme::TITLEBAR_ICON_GAP;
-        let rect = egui::Rect::from_min_size(
-            egui::pos2(x, row.min.y + theme::SP_2),
-            egui::vec2(theme::UPDATE_BTN_W, row.height() - theme::SP_4),
-        );
+    /// Paint the update pill (see `update_pill`) in `slot`, a full-height
+    /// title bar slot from `TitlebarLayout`.
+    fn paint_update_pill(&mut self, ui: &egui::Ui, painter: &egui::Painter, slot: egui::Rect) {
+        let Some(checker) = self.workers.update_checker.as_ref() else {
+            return;
+        };
+        let Some(pill) = update_pill::pill_for(&checker.state().status) else {
+            return;
+        };
+        let rect = slot.shrink2(egui::vec2(0.0, theme::SP_2));
         let resp = ui.interact(rect, self.vp_id("tb_update_btn"), egui::Sense::click());
         if resp.hovered() {
             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
@@ -1024,14 +668,29 @@ impl App {
                 PillAction::Restart => self.request_restart(ui.ctx()),
             }
         }
-        Some(x)
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{titlebar_tint, TitlebarText};
+    use super::{titlebar_tint, TitlebarText, TITLEBAR_BUTTONS};
+    use crate::app::view_toggles::VIEW_TOGGLES;
+    use crate::shortcuts::AppAction;
     use crate::theme;
+
+    /// Each button toggles its own view through `App::toggle_view`, in the
+    /// order `TitlebarLayout::buttons` places them.
+    #[test]
+    fn every_titlebar_button_is_a_view_toggle() {
+        let ids: std::collections::HashSet<&str> = TITLEBAR_BUTTONS.iter().map(|b| b.id).collect();
+        assert_eq!(ids.len(), TITLEBAR_BUTTONS.len());
+        let actions: Vec<AppAction> = TITLEBAR_BUTTONS.iter().map(|b| b.action).collect();
+        assert_eq!(actions, VIEW_TOGGLES[..TITLEBAR_BUTTONS.len()]);
+        assert!(actions.contains(&AppAction::ReopenClosedSession));
+        for b in &TITLEBAR_BUTTONS {
+            assert!(!b.icon.is_empty() && !b.tooltip.is_empty(), "{}", b.id);
+        }
+    }
 
     /// Background colours a workspace may have: every preset and a sweep
     /// of the colour cube (custom colours can be anything).

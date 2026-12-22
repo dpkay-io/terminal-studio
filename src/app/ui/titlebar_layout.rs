@@ -45,7 +45,7 @@ pub(super) struct TitlebarLayout {
 
 /// Buttons that are always there: sidebar, switcher, recently closed,
 /// shortcuts, explorer, settings.
-const BUTTON_COUNT: f32 = 6.0;
+pub(super) const BUTTON_COUNT: usize = 6;
 
 /// Which of the optional items are shown.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -115,14 +115,27 @@ fn starting_at(row: Rect, left: f32, width: f32) -> Rect {
 }
 
 impl TitlebarLayout {
+    /// The six buttons, left to right: sidebar, switcher, recently closed,
+    /// shortcuts, explorer, settings.
+    pub(super) fn buttons(&self) -> [Rect; BUTTON_COUNT] {
+        [
+            self.sidebar,
+            self.switcher,
+            self.closed_sessions,
+            self.shortcuts,
+            self.explorer,
+            self.settings,
+        ]
+    }
+
     pub(super) fn new(needs: &TitlebarNeeds) -> Self {
         let row = needs.row;
         let left = row.min.x + needs.controls_left;
         let right = (row.max.x - needs.controls_right).max(left);
         let room = right - left;
         let gap = theme::TITLEBAR_ICON_GAP;
-        let button_w = needs.button_w.min(room / BUTTON_COUNT);
-        let fixed = BUTTON_COUNT * button_w + 2.0 * gap + theme::TITLEBAR_MIN_TITLE_W;
+        let button_w = needs.button_w.min(room / BUTTON_COUNT as f32);
+        let fixed = BUTTON_COUNT as f32 * button_w + 2.0 * gap + theme::TITLEBAR_MIN_TITLE_W;
         let extras = Extras::in_give_way_order(needs)
             .into_iter()
             .find(|e| fixed + e.width(needs) <= room)
@@ -354,6 +367,14 @@ mod tests {
                 (false, false, false),
             ]
         );
+    }
+
+    #[test]
+    fn buttons_are_listed_left_to_right() {
+        for needs in [mac(1280.0), pc(1280.0)] {
+            let b = TitlebarLayout::new(&needs).buttons();
+            assert!(b.windows(2).all(|w| w[0].max.x <= w[1].min.x), "{b:?}");
+        }
     }
 
     #[test]

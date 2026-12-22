@@ -23,9 +23,8 @@ pub(super) const VIEW_TOGGLES: [AppAction; 7] = [
 
 impl App {
     /// Whether the panel or overlay behind `action` is showing now, or None
-    /// when `action` is not one of [`VIEW_TOGGLES`]. Read by the macOS menu
-    /// bar, which shows each one's state.
-    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+    /// when `action` is not one of [`VIEW_TOGGLES`]. Read by the title bar
+    /// and the macOS menu bar, which show each one's state.
     pub(super) fn view_is_open(&self, action: AppAction) -> Option<bool> {
         Some(match action {
             AppAction::ToggleLeftSidebar => self.show_left_panel,
