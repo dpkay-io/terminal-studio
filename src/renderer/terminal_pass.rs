@@ -1,3 +1,4 @@
+use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -14,6 +15,8 @@ use crate::app::settings::CursorStyle;
 use crate::terminal::selection::{ScreenSpan, TermSelection};
 use crate::terminal::Session;
 use crate::theme::{self, Theme};
+
+use super::term_mesh::{self, AtlasStamp, ContentKey, PaintKey};
 
 #[derive(Clone, Debug)]
 pub struct TerminalGeometry {
@@ -83,18 +86,18 @@ pub fn grid_size_for_rect(outer_rect: Rect, cell_w: f32, cell_h: f32) -> (usize,
 /// read-lock briefly, then read without the lock during paint so the PTY
 /// reader thread isn't blocked by the (much slower) text-shaping pass.
 #[derive(Clone, Copy)]
-struct CellInfo {
-    ch: char,
-    fg: egui::Color32,
-    bg: egui::Color32,
-    bold: bool,
-    underline: bool,
-    strike: bool,
-    wide: bool,
+pub(super) struct CellInfo {
+    pub(super) ch: char,
+    pub(super) fg: egui::Color32,
+    pub(super) bg: egui::Color32,
+    pub(super) bold: bool,
+    pub(super) underline: bool,
+    pub(super) strike: bool,
+    pub(super) wide: bool,
 }
 
 impl CellInfo {
-    const EMPTY: CellInfo = CellInfo {
+    pub(super) const EMPTY: CellInfo = CellInfo {
         ch: ' ',
         fg: egui::Color32::TRANSPARENT,
         bg: egui::Color32::TRANSPARENT,
@@ -115,8 +118,10 @@ const LOCK_WAIT_BUDGET: Duration = Duration::from_millis(2);
 const BUSY_REPAINT_AFTER: Duration = Duration::from_millis(8);
 
 /// What a terminal showed when it was last drawn: its cells, resolved for
-/// painting, plus scroll and cursor state. Each session keeps its own, so a
-/// frame that can't get the lock paints this instead of a blank terminal.
+/// painting, plus scroll and cursor state, and the mesh built from them
+/// (see `term_mesh`). Each session keeps its own, so a frame that can't get
+/// the lock paints this instead of a blank terminal, and a frame where
+/// nothing changed copies nothing and paints the kept mesh.
 #[derive(Default)]
 pub struct TerminalSnapshot {
     cells: Vec<CellInfo>,
@@ -126,6 +131,12 @@ pub struct TerminalSnapshot {
     cursor: Option<(usize, usize)>,
     /// False until the first successful read.
     drawn: bool,
+    /// What `cells` were copied for; None before the first copy.
+    content: Option<ContentKey>,
+    /// Bumped on every copy of `cells`, so the mesh knows it is stale.
+    copies: u64,
+    /// The cells as one mesh, and what it was built for.
+    mesh: Option<(PaintKey, Arc<egui::Mesh>)>,
 }
 
 pub struct TerminalView<'a> {
@@ -201,91 +212,106 @@ impl<'a> TerminalView<'a> {
                 let display_offset = grid.display_offset();
                 let history = grid.history_size();
                 let show_cursor = term.mode().contains(TermMode::SHOW_CURSOR);
-                snap.cells.clear();
-                snap.cells.reserve(visible_rows.saturating_mul(cols));
+                let content = ContentKey {
+                    generation: session.content_generation().load(Ordering::Acquire),
+                    display_offset,
+                    rows: visible_rows,
+                    cols,
+                    theme: t.id,
+                };
+                if snap.content == Some(content) {
+                    // Nothing it shows changed: cells, scroll and cursor
+                    // are as copied last time.
+                    drop(session);
+                } else {
+                    snap.cells.clear();
+                    snap.cells.reserve(visible_rows.saturating_mul(cols));
 
-                let min_line = -(history as i32);
-                let max_line = term_rows as i32 - 1;
-                for screen_row in 0..visible_rows {
-                    let grid_line = screen_row as i32 - display_offset as i32;
-                    if grid_line < min_line || grid_line > max_line {
-                        for _ in 0..cols {
-                            snap.cells.push(CellInfo::EMPTY);
+                    let min_line = -(history as i32);
+                    let max_line = term_rows as i32 - 1;
+                    for screen_row in 0..visible_rows {
+                        let grid_line = screen_row as i32 - display_offset as i32;
+                        if grid_line < min_line || grid_line > max_line {
+                            for _ in 0..cols {
+                                snap.cells.push(CellInfo::EMPTY);
+                            }
+                            continue;
                         }
-                        continue;
-                    }
-                    for col in 0..cols {
-                        let cell = &grid[Line(grid_line)][Column(col)];
-                        let inv = cell.flags.contains(Flags::INVERSE);
-                        let eff_fg = if inv { cell.bg } else { cell.fg };
-                        let eff_bg = if inv { cell.fg } else { cell.bg };
-                        let hidden = cell.flags.contains(Flags::HIDDEN);
-                        let spacer = cell.flags.contains(Flags::WIDE_CHAR_SPACER);
-                        let ch = if hidden || spacer { ' ' } else { cell.c };
+                        for col in 0..cols {
+                            let cell = &grid[Line(grid_line)][Column(col)];
+                            let inv = cell.flags.contains(Flags::INVERSE);
+                            let eff_fg = if inv { cell.bg } else { cell.fg };
+                            let eff_bg = if inv { cell.fg } else { cell.bg };
+                            let hidden = cell.flags.contains(Flags::HIDDEN);
+                            let spacer = cell.flags.contains(Flags::WIDE_CHAR_SPACER);
+                            let ch = if hidden || spacer { ' ' } else { cell.c };
 
-                        let resolved_bg = resolve_color(eff_bg, false, t);
-                        let visible_bg = if resolved_bg == egui::Color32::TRANSPARENT {
-                            t.bg_term
-                        } else {
-                            resolved_bg
-                        };
-
-                        let mut fg = resolve_color(eff_fg, true, t);
-                        if cell.flags.contains(Flags::BOLD) {
-                            fg = match eff_fg {
-                                Color::Named(NamedColor::Black) => t.ansi[8],
-                                Color::Named(NamedColor::Red) => t.ansi[9],
-                                Color::Named(NamedColor::Green) => t.ansi[10],
-                                Color::Named(NamedColor::Yellow) => t.ansi[11],
-                                Color::Named(NamedColor::Blue) => t.ansi[12],
-                                Color::Named(NamedColor::Magenta) => t.ansi[13],
-                                Color::Named(NamedColor::Cyan) => t.ansi[14],
-                                Color::Named(NamedColor::White) => t.ansi[15],
-                                _ => fg,
+                            let resolved_bg = resolve_color(eff_bg, false, t);
+                            let visible_bg = if resolved_bg == egui::Color32::TRANSPARENT {
+                                t.bg_term
+                            } else {
+                                resolved_bg
                             };
-                        }
-                        if cell.flags.contains(Flags::DIM) {
-                            let [fr, fgc, fb, _] = fg.to_array();
-                            let [br, bgc, bb, _] = visible_bg.to_array();
-                            fg = egui::Color32::from_rgb(
-                                ((fr as u16 + br as u16) / 2) as u8,
-                                ((fgc as u16 + bgc as u16) / 2) as u8,
-                                ((fb as u16 + bb as u16) / 2) as u8,
-                            );
-                        }
-                        fg = theme::ensure_term_contrast(fg, visible_bg);
 
-                        snap.cells.push(CellInfo {
-                            ch,
-                            fg,
-                            bg: resolved_bg,
-                            bold: cell.flags.contains(Flags::BOLD),
-                            underline: cell.flags.contains(Flags::UNDERLINE),
-                            strike: cell.flags.contains(Flags::STRIKEOUT),
-                            wide: cell.flags.contains(Flags::WIDE_CHAR),
-                        });
+                            let mut fg = resolve_color(eff_fg, true, t);
+                            if cell.flags.contains(Flags::BOLD) {
+                                fg = match eff_fg {
+                                    Color::Named(NamedColor::Black) => t.ansi[8],
+                                    Color::Named(NamedColor::Red) => t.ansi[9],
+                                    Color::Named(NamedColor::Green) => t.ansi[10],
+                                    Color::Named(NamedColor::Yellow) => t.ansi[11],
+                                    Color::Named(NamedColor::Blue) => t.ansi[12],
+                                    Color::Named(NamedColor::Magenta) => t.ansi[13],
+                                    Color::Named(NamedColor::Cyan) => t.ansi[14],
+                                    Color::Named(NamedColor::White) => t.ansi[15],
+                                    _ => fg,
+                                };
+                            }
+                            if cell.flags.contains(Flags::DIM) {
+                                let [fr, fgc, fb, _] = fg.to_array();
+                                let [br, bgc, bb, _] = visible_bg.to_array();
+                                fg = egui::Color32::from_rgb(
+                                    ((fr as u16 + br as u16) / 2) as u8,
+                                    ((fgc as u16 + bgc as u16) / 2) as u8,
+                                    ((fb as u16 + bb as u16) / 2) as u8,
+                                );
+                            }
+                            fg = theme::ensure_term_contrast(fg, visible_bg);
+
+                            snap.cells.push(CellInfo {
+                                ch,
+                                fg,
+                                bg: resolved_bg,
+                                bold: cell.flags.contains(Flags::BOLD),
+                                underline: cell.flags.contains(Flags::UNDERLINE),
+                                strike: cell.flags.contains(Flags::STRIKEOUT),
+                                wide: cell.flags.contains(Flags::WIDE_CHAR),
+                            });
+                        }
                     }
-                }
 
-                let cursor = if show_cursor && display_offset == 0 {
-                    let pt = grid.cursor.point;
-                    let cx = pt.column.0;
-                    let cy = pt.line.0;
-                    if cy >= 0 && cx < cols && (cy as usize) < term_rows {
-                        Some((cx, cy as usize))
+                    let cursor = if show_cursor && display_offset == 0 {
+                        let pt = grid.cursor.point;
+                        let cx = pt.column.0;
+                        let cy = pt.line.0;
+                        if cy >= 0 && cx < cols && (cy as usize) < term_rows {
+                            Some((cx, cy as usize))
+                        } else {
+                            None
+                        }
                     } else {
                         None
-                    }
-                } else {
-                    None
-                };
+                    };
 
-                drop(session);
-                snap.cols = cols;
-                snap.display_offset = display_offset;
-                snap.history = history;
-                snap.cursor = cursor;
-                snap.drawn = true;
+                    drop(session);
+                    snap.cols = cols;
+                    snap.display_offset = display_offset;
+                    snap.history = history;
+                    snap.cursor = cursor;
+                    snap.drawn = true;
+                    snap.content = Some(content);
+                    snap.copies += 1;
+                }
             }
             None if snap.drawn => {
                 ui.ctx().request_repaint_after(BUSY_REPAINT_AFTER);
@@ -303,150 +329,41 @@ impl<'a> TerminalView<'a> {
                 };
             }
         }
-        let snap = &*snap;
         let (cols, display_offset, history, cursor) =
             (snap.cols, snap.display_offset, snap.history, snap.cursor);
 
-        // ── Paint phase: no lock held. Reads from the session's snapshot. ─
-        //
-        // Each character is rendered at its exact grid position
-        // (col * cell_width) to prevent cumulative glyph-advance drift
-        // that occurs when rendering multi-character strings.
-        let base_font = FontId::monospace(font_size);
-
-        {
-            let buf = &snap.cells;
-            for screen_row in 0..visible_rows {
-                let y = rect.min.y + screen_row as f32 * cell_height;
-
-                let row_off = screen_row * cols;
-                if row_off >= buf.len() {
-                    break;
-                }
-
-                // ── Background runs ────────────────────────────────────────────
-                let mut bg_run_start = 0usize;
-                let mut bg_run_color = egui::Color32::TRANSPARENT;
-
-                for col in 0..=cols {
-                    let new_bg = if col < cols {
-                        buf[row_off + col].bg
-                    } else {
-                        egui::Color32::TRANSPARENT
-                    };
-                    if new_bg != bg_run_color {
-                        if bg_run_color != egui::Color32::TRANSPARENT && bg_run_start < col {
-                            painter.rect_filled(
-                                egui::Rect::from_min_max(
-                                    egui::pos2(rect.min.x + bg_run_start as f32 * cell_width, y),
-                                    egui::pos2(
-                                        rect.min.x + col as f32 * cell_width,
-                                        y + cell_height,
-                                    ),
-                                ),
-                                0.0,
-                                bg_run_color,
-                            );
-                        }
-                        bg_run_start = col;
-                        bg_run_color = new_bg;
-                    }
-                }
-
-                // ── Per-cell character rendering ───────────────────────────────
-                for col in 0..cols {
-                    let c = buf[row_off + col];
-                    if c.ch == ' ' {
-                        continue;
-                    }
-                    let x = rect.min.x + col as f32 * cell_width;
-                    let pos = egui::pos2(x, y);
-                    if c.wide {
-                        let wide_rect = egui::Rect::from_min_size(
-                            pos,
-                            egui::vec2(2.0 * cell_width, cell_height),
-                        );
-                        let galley =
-                            painter.layout_no_wrap(c.ch.to_string(), base_font.clone(), c.fg);
-                        painter.galley(
-                            egui::pos2(
-                                wide_rect.min.x + (wide_rect.width() - galley.size().x) * 0.5,
-                                wide_rect.min.y,
-                            ),
-                            galley,
-                            egui::Color32::TRANSPARENT,
-                        );
-                    } else {
-                        painter.text(pos, egui::Align2::LEFT_TOP, c.ch, base_font.clone(), c.fg);
-                        if c.bold {
-                            painter.text(
-                                egui::pos2(x + 1.0, y),
-                                egui::Align2::LEFT_TOP,
-                                c.ch,
-                                base_font.clone(),
-                                c.fg,
-                            );
-                        }
-                    }
-                }
-
-                // ── Underline runs ─────────────────────────────────────────────
-                let mut ul_start: Option<(usize, egui::Color32)> = None;
-                for col in 0..=cols {
-                    let (is_ul, fg) = if col < cols {
-                        let c = buf[row_off + col];
-                        (c.underline, c.fg)
-                    } else {
-                        (false, egui::Color32::TRANSPARENT)
-                    };
-                    match ul_start {
-                        Some((start, color)) if !is_ul || fg != color => {
-                            let uy = y + cell_height - 1.5;
-                            painter.line_segment(
-                                [
-                                    egui::pos2(rect.min.x + start as f32 * cell_width, uy),
-                                    egui::pos2(rect.min.x + col as f32 * cell_width, uy),
-                                ],
-                                egui::Stroke::new(1.0_f32, color),
-                            );
-                            ul_start = if is_ul { Some((col, fg)) } else { None };
-                        }
-                        None if is_ul => {
-                            ul_start = Some((col, fg));
-                        }
-                        _ => {}
-                    }
-                }
-
-                // ── Strikethrough runs ─────────────────────────────────────────
-                let mut st_start: Option<(usize, egui::Color32)> = None;
-                for col in 0..=cols {
-                    let (is_st, fg) = if col < cols {
-                        let c = buf[row_off + col];
-                        (c.strike, c.fg)
-                    } else {
-                        (false, egui::Color32::TRANSPARENT)
-                    };
-                    match st_start {
-                        Some((start, color)) if !is_st || fg != color => {
-                            let sy = y + cell_height * 0.5;
-                            painter.line_segment(
-                                [
-                                    egui::pos2(rect.min.x + start as f32 * cell_width, sy),
-                                    egui::pos2(rect.min.x + col as f32 * cell_width, sy),
-                                ],
-                                egui::Stroke::new(1.0_f32, color),
-                            );
-                            st_start = if is_st { Some((col, fg)) } else { None };
-                        }
-                        None if is_st => {
-                            st_start = Some((col, fg));
-                        }
-                        _ => {}
-                    }
-                }
+        // ── Paint phase: no lock held. The cells as one kept mesh, rebuilt
+        //    only when they or where and how they are drawn changed. ───────
+        let pixels_per_point = ui.ctx().pixels_per_point();
+        let paint_key = PaintKey {
+            copies: snap.copies,
+            origin: rect.min,
+            cell: vec2(cell_width, cell_height),
+            font_size,
+            pixels_per_point,
+            atlas: AtlasStamp::now(ui),
+        };
+        let mesh = match &snap.mesh {
+            Some((key, mesh)) if key.same(&paint_key) => Arc::clone(mesh),
+            _ => {
+                let shapes = term_mesh::cell_shapes(
+                    ui,
+                    &snap.cells,
+                    cols,
+                    visible_rows,
+                    rect.min,
+                    paint_key.cell,
+                    &font_id,
+                );
+                let mesh = Arc::new(term_mesh::tessellate(ui.ctx(), shapes, pixels_per_point));
+                snap.mesh = Some((paint_key, Arc::clone(&mesh)));
+                mesh
             }
+        };
+        if !mesh.is_empty() {
+            painter.add(egui::Shape::Mesh(mesh));
         }
+        let snap = &*snap;
 
         // ── Cursor ─────────────────────────────────────────────────────────────
         // Only draw cursor in live view (display_offset == 0) and when cursor
@@ -730,16 +647,25 @@ mod tests {
     use super::*;
     use egui::{pos2, vec2, Rect};
 
-    // ── Drawing while the session lock is busy ─────────────────────────────
+    // ── Drawing, kept meshes and a busy session lock ──────────────────────
 
-    fn draw(session: &Arc<RwLock<Session>>, snapshot: &Mutex<TerminalSnapshot>) -> Vec<String> {
-        let ctx = egui::Context::default();
+    const SCREEN: Rect = Rect::from_min_max(pos2(0.0, 0.0), pos2(1200.0, 800.0));
+    const PANE: Rect = Rect::from_min_max(pos2(0.0, 0.0), pos2(800.0, 600.0));
+
+    /// One frame drawing the terminal in `pane`; the meshes it painted (the
+    /// terminal's cells: one mesh, or none before anything was read).
+    fn frame(
+        ctx: &egui::Context,
+        session: &Arc<RwLock<Session>>,
+        snapshot: &Mutex<TerminalSnapshot>,
+        pane: Rect,
+    ) -> Vec<Arc<egui::Mesh>> {
         let input = egui::RawInput {
-            screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(800.0, 600.0))),
+            screen_rect: Some(SCREEN),
             ..Default::default()
         };
-        let output = crate::egui_test_frames::run_ui(&ctx, input, |ui| {
-            egui::CentralPanel::default().show(ui, |ui| {
+        let output = crate::egui_test_frames::run_ui(ctx, input, |ui| {
+            ui.scope_builder(egui::UiBuilder::new().max_rect(pane), |ui| {
                 TerminalView::new(Arc::clone(session), snapshot).show(
                     ui,
                     true,
@@ -754,10 +680,30 @@ mod tests {
             .shapes
             .into_iter()
             .filter_map(|clipped| match clipped.shape {
-                egui::Shape::Text(text) => Some(text.galley.job.text.clone()),
+                egui::Shape::Mesh(mesh) => Some(mesh),
                 _ => None,
             })
             .collect()
+    }
+
+    fn draw(
+        session: &Arc<RwLock<Session>>,
+        snapshot: &Mutex<TerminalSnapshot>,
+    ) -> Vec<Arc<egui::Mesh>> {
+        frame(&egui::Context::default(), session, snapshot, PANE)
+    }
+
+    fn only(meshes: Vec<Arc<egui::Mesh>>) -> Arc<egui::Mesh> {
+        assert_eq!(meshes.len(), 1, "one mesh per terminal");
+        meshes.into_iter().next().unwrap()
+    }
+
+    fn feed(session: &Arc<RwLock<Session>>, text: &str) {
+        use alacritty_terminal::vte::ansi::{Processor, StdSyncHandler};
+        let mut s = session.write();
+        let mut processor: Processor<StdSyncHandler> = Processor::new();
+        processor.advance(&mut s.term, text.as_bytes());
+        s.mark_content_changed();
     }
 
     fn session_showing(text: &str) -> Arc<RwLock<Session>> {
@@ -766,6 +712,10 @@ mod tests {
         let mut processor: Processor<StdSyncHandler> = Processor::new();
         processor.advance(&mut session.term, text.as_bytes());
         Arc::new(RwLock::new(session))
+    }
+
+    fn shown_text(snapshot: &Mutex<TerminalSnapshot>) -> String {
+        snapshot.lock().cells.iter().map(|c| c.ch).collect()
     }
 
     /// Reverse video swaps the default background into the text colour: the
@@ -798,14 +748,141 @@ mod tests {
     }
 
     #[test]
-    fn busy_lock_paints_last_snapshot() {
+    fn unchanged_terminal_reuses_its_mesh() {
+        let ctx = egui::Context::default();
+        let session = session_showing("hello");
+        let snapshot = Mutex::new(TerminalSnapshot::default());
+        let first = only(frame(&ctx, &session, &snapshot, PANE));
+        let copies = snapshot.lock().copies;
+        let second = only(frame(&ctx, &session, &snapshot, PANE));
+        assert!(
+            Arc::ptr_eq(&first, &second),
+            "the kept mesh is painted again"
+        );
+        assert_eq!(snapshot.lock().copies, copies, "cells not copied again");
+    }
+
+    #[test]
+    fn new_output_rebuilds_the_mesh() {
+        let ctx = egui::Context::default();
+        let session = session_showing("hello");
+        let snapshot = Mutex::new(TerminalSnapshot::default());
+        let first = only(frame(&ctx, &session, &snapshot, PANE));
+        feed(&session, " world");
+        let second = only(frame(&ctx, &session, &snapshot, PANE));
+        assert!(!Arc::ptr_eq(&first, &second));
+        assert!(shown_text(&snapshot).contains("hello world"));
+    }
+
+    #[test]
+    fn scrolling_recopies_the_cells() {
+        let ctx = egui::Context::default();
+        let lines: String = (0..100).map(|i| format!("line {i}\r\n")).collect();
+        let session = session_showing(&lines);
+        let snapshot = Mutex::new(TerminalSnapshot::default());
+        let first = only(frame(&ctx, &session, &snapshot, PANE));
+        let copies = snapshot.lock().copies;
+        // Scrolling the history bumps no generation: nothing new was output.
+        session
+            .write()
+            .term
+            .scroll_display(alacritty_terminal::grid::Scroll::Delta(5));
+        let second = only(frame(&ctx, &session, &snapshot, PANE));
+        assert!(!Arc::ptr_eq(&first, &second));
+        let snap = snapshot.lock();
+        assert_eq!(snap.copies, copies + 1);
+        assert_eq!(snap.display_offset, 5);
+    }
+
+    /// The theme is process-wide (`theme::set_theme`) and tests run in
+    /// parallel, so this checks the key rather than switching themes.
+    #[test]
+    fn a_theme_change_recopies_the_cells() {
+        let key = |theme| super::super::term_mesh::ContentKey {
+            generation: 7,
+            display_offset: 0,
+            rows: 24,
+            cols: 80,
+            theme,
+        };
+        assert_ne!(
+            key(theme::ThemeId::CatppuccinMocha),
+            key(theme::ThemeId::Dracula)
+        );
+        assert_eq!(key(theme::ThemeId::Nord), key(theme::ThemeId::Nord));
+    }
+
+    #[test]
+    fn a_moved_terminal_rebuilds_the_mesh() {
+        let ctx = egui::Context::default();
+        let session = session_showing("hello");
+        let snapshot = Mutex::new(TerminalSnapshot::default());
+        let first = only(frame(&ctx, &session, &snapshot, PANE));
+        let copies = snapshot.lock().copies;
+        let moved = PANE.translate(vec2(30.0, 0.0));
+        let second = only(frame(&ctx, &session, &snapshot, moved));
+        assert!(!Arc::ptr_eq(&first, &second));
+        assert_eq!(snapshot.lock().copies, copies, "same cells, new places");
+        assert!(second.vertices[0].pos.x > first.vertices[0].pos.x);
+    }
+
+    /// Changing pixels per point (another monitor) moves every glyph.
+    #[test]
+    fn a_scale_change_rebuilds_the_mesh() {
+        let ctx = egui::Context::default();
+        let session = session_showing("hello");
+        let snapshot = Mutex::new(TerminalSnapshot::default());
+        let first = only(frame(&ctx, &session, &snapshot, PANE));
+        ctx.set_pixels_per_point(2.0);
+        let second = only(frame(&ctx, &session, &snapshot, PANE));
+        assert!(!Arc::ptr_eq(&first, &second));
+    }
+
+    /// egui clears its font atlas once it is 80 % full: the kept mesh would
+    /// point at glyphs that are gone. Fill it with large text, drawing the
+    /// terminal each frame, until the terminal's mesh is rebuilt.
+    #[test]
+    fn an_atlas_reset_rebuilds_the_mesh() {
+        const MAX_FRAMES: usize = 200;
+        const BIG_TEXT: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+        let ctx = egui::Context::default();
+        let session = session_showing("hello");
+        let snapshot = Mutex::new(TerminalSnapshot::default());
+        let first = only(frame(&ctx, &session, &snapshot, PANE));
+        let copies = snapshot.lock().copies;
+        let ppp = ctx.pixels_per_point();
+        let rebuilt = (0..MAX_FRAMES).any(|i| {
+            let input = egui::RawInput {
+                screen_rect: Some(SCREEN),
+                ..Default::default()
+            };
+            let _ = crate::egui_test_frames::run_ui(&ctx, input, |ui| {
+                let size = 100.0 + i as f32;
+                ui.fonts_mut(|f| {
+                    f.layout_no_wrap(
+                        BIG_TEXT.into(),
+                        FontId::proportional(size),
+                        egui::Color32::WHITE,
+                    )
+                });
+            });
+            let mesh = only(frame(&ctx, &session, &snapshot, PANE));
+            !Arc::ptr_eq(&first, &mesh)
+        });
+        assert!(rebuilt, "no rebuild after the atlas filled up");
+        assert_eq!(ctx.pixels_per_point(), ppp, "only the atlas changed");
+        assert_eq!(snapshot.lock().copies, copies, "same cells");
+    }
+
+    #[test]
+    fn busy_lock_paints_the_kept_mesh() {
+        let ctx = egui::Context::default();
         let session = session_showing("Q");
         let snapshot = Mutex::new(TerminalSnapshot::default());
-        assert!(draw(&session, &snapshot).iter().any(|t| t == "Q"));
-
+        let first = only(frame(&ctx, &session, &snapshot, PANE));
         let _writer = session.write();
-        let texts = draw(&session, &snapshot);
-        assert!(texts.iter().any(|t| t == "Q"), "painted from the snapshot");
+        let second = only(frame(&ctx, &session, &snapshot, PANE));
+        assert!(Arc::ptr_eq(&first, &second), "painted from the snapshot");
     }
 
     #[test]
@@ -814,6 +891,48 @@ mod tests {
         let snapshot = Mutex::new(TerminalSnapshot::default());
         let _writer = session.write();
         assert!(draw(&session, &snapshot).is_empty());
+    }
+
+    #[test]
+    fn cell_shapes_draw_every_glyph() {
+        let red = egui::Color32::from_rgb(200, 0, 0);
+        let cell = |ch, bg, bold| CellInfo {
+            ch,
+            fg: egui::Color32::WHITE,
+            bg,
+            bold,
+            ..CellInfo::EMPTY
+        };
+        let cells = [
+            cell('Q', red, false),
+            cell('B', egui::Color32::TRANSPARENT, true),
+        ];
+        let ctx = egui::Context::default();
+        let mut shapes = Vec::new();
+        let _ = crate::egui_test_frames::run_ui(&ctx, egui::RawInput::default(), |ui| {
+            shapes = super::super::term_mesh::cell_shapes(
+                ui,
+                &cells,
+                2,
+                1,
+                pos2(0.0, 0.0),
+                vec2(8.0, 16.0),
+                &FontId::monospace(theme::FONT_TERM),
+            );
+        });
+        let texts: Vec<String> = shapes
+            .iter()
+            .filter_map(|s| match s {
+                egui::Shape::Text(t) => Some(t.galley.job.text.clone()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(texts, ["Q", "B", "B"], "bold is drawn twice");
+        let rects = shapes
+            .iter()
+            .filter(|s| matches!(s, egui::Shape::Rect(_)))
+            .count();
+        assert_eq!(rects, 1, "one background run, for the coloured cell");
     }
 
     // ── TerminalGeometry::to_cell ──────────────────────────────────────────
