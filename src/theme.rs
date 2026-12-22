@@ -762,7 +762,7 @@ pub const PANEL_DIV_H: f32 = 8.0;
 // ── Git row ────────────────────────────────────────────────────────────────
 
 pub const GIT_ROW_H: f32 = 14.0;
-pub const GIT_FONT_SZ: f32 = 10.0;
+pub const GIT_FONT_SZ: f32 = FONT_MIN;
 
 // ── Workspace card ─────────────────────────────────────────────────────────
 
@@ -1716,6 +1716,7 @@ mod tests {
             FONT_STATUS,
             FONT_HEADING_2,
             FONT_HEADING_1,
+            GIT_FONT_SZ,
         ] {
             assert!(size >= FONT_MIN, "{size} px");
         }

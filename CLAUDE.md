@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1455 tests)
+cargo test               # all unit tests (1457 tests)
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
 RUST_LOG=debug cargo run # enable debug logging
 ```
@@ -62,7 +62,7 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 | File | Responsibility |
 |------|---------------|
 | `src/app/state.rs` | Core app state initialization; session/pane/workspace restoration from persisted JSON; `pane_group()` / `pane_workspace()` (`pane_group_by()`, pure): a pane's workspace — its folder first, then the workspace recorded on it, then the one it was opened in, never a deleted one; the single source for tab grouping, the workspace filter and every workspace colour (row, tab, split header, title bar). `shown_group()` / `shown_workspace()`: the focused pane's workspace, which the title bar and the highlighted workspace card show |
-| `src/app/fonts.rs` | Font definitions: the OS's UI font first for UI text (San Francisco `SFNS.ttf`, Segoe UI, on Linux `fc-match`'s regular sans font, capped at 1 s, else Ubuntu / Noto Sans / Cantarell / DejaVu Sans, else the bundled Inter Regular in `assets/fonts/`, OFL 1.1, Linux builds only), then egui's fonts, then memory-mapped system fallbacks per OS (symbols, dingbats ✓✕✗, CJK, Hangul) so those don't render as boxes. Monospace (terminal, code) is egui's, unchanged |
+| `src/app/fonts.rs` | Font definitions: the OS's UI font first for UI text (San Francisco `SFNS.ttf` at its Text optical size, `UI_OPTICAL_SIZE`; Segoe UI; on Linux the desktop's font — GNOME's `gsettings` font-name or KDE's kdeglobals `[General] font=`, resolved by `fc-match` — then `fc-match sans-serif`, then Ubuntu / Noto Sans / Cantarell / DejaVu Sans, else the bundled Inter Regular in `assets/fonts/`, OFL 1.1, Linux builds only; each helper capped at 1 s), looked up on a `font-lookup` thread started in `main` (`prefetch`), then egui's fonts, then memory-mapped system fallbacks per OS (symbols, dingbats ✓✕✗, CJK, Hangul) so those don't render as boxes. Every font file is checked with egui's parser (skrifa) before egui gets it — egui panics on one it can't read — and the next candidate is used. Monospace (terminal, code) is egui's, unchanged |
 | `src/app/pane_state.rs` | `PaneState`: pane list management, active pane tracking, next ID counters, tree management; `shown_pane_ids()` (the tab each split on screen shows); `pane_sections_into()`: each pane's left nav section, the one map the nav order and the session list's sections both read |
 | `src/app/deferred_terminals.rs` | `start_shown_restored_sessions()`: a restored session waits as `DeferredTerminal` until a split shows it — any split, not only the focused one — then starts with its saved output, name and pending command |
 | `src/app/editor_texts.rs` | `EditorTexts`: the text each file / note editor pane's text box edits this frame, copied out (`get_or_load`) only when the box is drawn — hidden tabs and previews copy nothing — and written back only when the box reported an edit (`into_edited`); `pane_text()` reads a pane's text without copying |
@@ -340,7 +340,7 @@ Color32::from_rgb(30, 30, 46)
 **Design language tokens (all in `theme.rs`):**
 - Spacing: `SP_0` (0) through `SP_6` (16) — use these, never hardcode pixel values
 - Radii: `R_NONE` (0), `R_SM` (3), `R_MD` (6), `R_LG` (8)
-- Typography: `FONT_HEADING_1` (22), `FONT_HEADING_2` (18), `FONT_STATUS` (16), `FONT_TERM` (14), `FONT_UI_LG` (14), `FONT_UI_MD` (13, body; egui's Body/Button), `FONT_UI_SM` (11) = `FONT_MIN` — nothing smaller. Code lines: `CODE_LINE_HEIGHT` (1.5 on macOS, 1.35 elsewhere; the file editor only, never the terminal)
+- Typography: `FONT_HEADING_1` (22), `FONT_HEADING_2` (18), `FONT_STATUS` (16), `FONT_TERM` (14), `FONT_UI_LG` (14), `FONT_UI_MD` (13, body; egui's Body/Button), `FONT_UI_SM` (11) = `FONT_MIN` — no text smaller (also `GIT_FONT_SZ`; `ICON_*` are icon glyph sizes). Code lines: `CODE_LINE_HEIGHT` (1.5 on macOS, 1.35 elsewhere; the file editor only, never the terminal)
 - Alpha: `ALPHA_CURSOR`, `ALPHA_SELECTION`, `ALPHA_OVERLAY_DIM`, `ALPHA_SCROLLBAR_*`, `ALPHA_FLASH`
 - Blend factors: `BLEND_SUBTLE` (0.15), `BLEND_LIGHT` (0.30), `BLEND_MEDIUM` (0.50), `BLEND_STRONG` (0.75)
 - Icons: `ICON_SM` (10), `ICON_MD` (14), `ICON_LG` (18), `ICON_STROKE`, `ICON_PAD`
@@ -491,7 +491,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/updater/macos/os_version.rs` | 3 | major-version parsing, unreadable versions, this Mac's version |
 | `src/updater/macos/bundle_version.rs` | 4 | Info.plist version read via plutil, semver at-least |
 | `src/app/ui/update_pill.rs` | 5 | titlebar pill label/action for every update status |
-| `src/app/fonts.rs` | 9 (2 opt-in off macOS; +3 Linux) | the system UI font first in Proportional only, regular weight (OS/2 400; the bundled one too); Linux: `fc-match` first, then the known fonts, else the bundled one; egui fonts keep their order, fallbacks registered once and mapped once, missing/empty files skipped, common symbols + CJK render, every non-ASCII char in source string literals renders, literal scanner |
+| `src/app/fonts.rs` | 11 (2 opt-in off macOS; +4 Linux) | the system UI font first in Proportional only, regular weight (OS/2 400; the bundled one too), small text in the Text optical size (wider than SF's Display default), a file that isn't a font is skipped for the next, the .deb carries the bundled font's licence; Linux: the desktop's font, then sans-serif, then the known fonts (each once), GNOME / KDE font settings parsed; egui fonts keep their order, fallbacks registered once and mapped once, missing/empty files skipped, common symbols + CJK render, every non-ASCII char in source string literals renders, literal scanner |
 | `src/renderer_choice.rs` | 10 | default/forced renderer order, `--renderer=` parsing, fallback only for renderer failures, a set `WGPU_POWER_PREF` wins, integrated GPU by default on Linux only, the wgpu options carry it |
 | `src/app/state.rs` | 15 | pane workspace follows the folder, falls back to the opening workspace, none when deleted; a discard request runs the frame's UI once (egui would run it twice); egui's style follows the app theme, not the OS; the style keeps the app's widget metrics and placeholder colour, a pane of a deleted workspace is under Other |
 | `src/ui_kit/containers.rs` | 1 | popup list items fill a list at least as wide as its anchor |
@@ -503,7 +503,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/view_toggles.rs` | 1 | toggle list has no duplicates |
 | `src/app/macos_fullscreen.rs` | 2 | only full-screen windows are touched, names NUL-terminated |
 | `src/macos_objc.rs` | 4 | names NUL-terminated, nil receivers ignored, NSString round trip, class definition reused |
-| **Total** | **1455 + 3 ignored (2 macOS, 1 benchmark)** | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1457 + 3 ignored (2 macOS, 1 benchmark)** | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 

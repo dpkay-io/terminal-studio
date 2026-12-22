@@ -180,6 +180,9 @@ fn main() -> eframe::Result<()> {
         }
     };
 
+    // The UI font is looked up while the window and GPU start.
+    app::prefetch_fonts();
+
     let forced_renderer = renderer_choice::forced_renderer(std::env::args());
     if let Some(renderer) = forced_renderer {
         write_crash_log(&format!("renderer forced via CLI: {renderer:?}"));

@@ -37,6 +37,8 @@ done
 
 mkdir -p "$PKG/usr/share/doc/terminal-studio"
 cp "$ROOT/packaging/linux/copyright" "$PKG/usr/share/doc/terminal-studio/"
+# The bundled UI font's licence (SIL OFL 1.1), as its copyright stanza says.
+cp "$ROOT/assets/fonts/Inter-LICENSE.txt" "$PKG/usr/share/doc/terminal-studio/"
 
 # xz, not dpkg's newer zstd default: older dpkg (Debian 11) can't read zstd.
 dpkg-deb -Zxz --build --root-owner-group "$PKG" "$OUT/terminal-studio-linux-amd64.deb"

@@ -37,6 +37,11 @@ mod feedback;
 mod file_browser;
 mod focus_history;
 mod fonts;
+
+/// Starts finding the UI font in the background (see `fonts::prefetch`).
+pub(crate) fn prefetch_fonts() {
+    fonts::prefetch();
+}
 mod git_cmd;
 mod git_diff;
 mod git_paths;

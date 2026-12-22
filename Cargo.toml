@@ -22,6 +22,9 @@ egui = { version = "0.37", features = ["monochrome_emoji_fonts"] }
 # Maps system fallback fonts (Arial Unicode, CJK fonts: tens of MB) instead of
 # reading them into memory. Already in the tree via the font stack.
 memmap2 = "0.9"
+# The font parser egui uses (same version as epaint): a font file is checked
+# with it before egui is given it, since egui panics on one it cannot read.
+skrifa = { version = "0.44", default-features = false, features = ["std"] }
 
 # VT/ANSI byte-stream parser (same as Alacritty)
 vte = "0.13"
