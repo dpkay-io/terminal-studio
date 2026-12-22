@@ -1,6 +1,6 @@
 //! Where every title bar item goes, on every platform (pure).
 //!
-//! Left to right: sidebar ≡, Back ←, switcher ⇆ (+ its shortcut hint), recently
+//! Left to right: sidebar ≡, Back ←, Forward →, switcher ⇆ (+ its shortcut hint), recently
 //! closed ⏪, the title, the update pill, the system monitor, shortcuts ⌨
 //! (+ hint), explorer ⊞, settings ⚙. The window controls sit outside all of
 //! these: the traffic lights at the left on macOS, – □ × at the right
@@ -31,8 +31,10 @@ pub(super) struct TitlebarNeeds {
 #[derive(Clone, Copy, Debug)]
 pub(super) struct TitlebarLayout {
     pub(super) sidebar: Rect,
-    /// Back ←: an action, not a view toggle, so it is not in `buttons()`.
+    /// Back ← and Forward →: actions, not view toggles, so they are not in
+    /// `buttons()`.
     pub(super) back: Rect,
+    pub(super) forward: Rect,
     pub(super) switcher: Rect,
     pub(super) closed_sessions: Rect,
     pub(super) title: Rect,
@@ -49,8 +51,8 @@ pub(super) struct TitlebarLayout {
 /// shortcuts, explorer, settings.
 pub(super) const BUTTON_COUNT: usize = 6;
 
-/// Every button the bar holds: the view toggles and Back.
-const ALL_BUTTONS: usize = BUTTON_COUNT + 1;
+/// Every button the bar holds: the view toggles, Back and Forward.
+const ALL_BUTTONS: usize = BUTTON_COUNT + 2;
 
 /// Which of the optional items are shown.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -153,7 +155,8 @@ impl TitlebarLayout {
 
         let sidebar = starting_at(row, left, button_w);
         let back = starting_at(row, sidebar.max.x, button_w);
-        let switcher = starting_at(row, back.max.x, button_w + hint(needs.switcher_hint_w));
+        let forward = starting_at(row, back.max.x, button_w);
+        let switcher = starting_at(row, forward.max.x, button_w + hint(needs.switcher_hint_w));
         let closed_sessions = starting_at(row, switcher.max.x, button_w);
 
         let settings = ending_at(row, right, button_w);
@@ -181,6 +184,7 @@ impl TitlebarLayout {
         Self {
             sidebar,
             back,
+            forward,
             switcher,
             closed_sessions,
             title,
@@ -230,6 +234,7 @@ mod tests {
         let mut v = vec![
             ("sidebar", l.sidebar),
             ("back", l.back),
+            ("forward", l.forward),
             ("switcher", l.switcher),
             ("closed_sessions", l.closed_sessions),
             ("title", l.title),
@@ -306,7 +311,7 @@ mod tests {
         for needs in [mac(1280.0), pc(1280.0)] {
             let l = TitlebarLayout::new(&needs);
             assert_eq!(l.closed_sessions.min.x, l.switcher.max.x);
-            assert_eq!(l.switcher.min.x, l.back.max.x);
+            assert_eq!(l.switcher.min.x, l.forward.max.x);
             assert_eq!(l.closed_sessions.width(), needs.button_w);
         }
     }
@@ -317,6 +322,15 @@ mod tests {
             let l = TitlebarLayout::new(&needs);
             assert_eq!(l.back.min.x, l.sidebar.max.x);
             assert_eq!(l.back.width(), needs.button_w);
+        }
+    }
+
+    #[test]
+    fn forward_follows_back() {
+        for needs in [mac(1280.0), pc(1280.0)] {
+            let l = TitlebarLayout::new(&needs);
+            assert_eq!(l.forward.min.x, l.back.max.x);
+            assert_eq!(l.forward.width(), needs.button_w);
         }
     }
 
@@ -370,7 +384,14 @@ mod tests {
             }
             // No button ever goes: each keeps its full width while extras remain.
             if state != (false, false, false) {
-                for r in [l.sidebar, l.back, l.closed_sessions, l.explorer, l.settings] {
+                for r in [
+                    l.sidebar,
+                    l.back,
+                    l.forward,
+                    l.closed_sessions,
+                    l.explorer,
+                    l.settings,
+                ] {
                     assert_eq!(r.width(), needs.button_w, "at {width}");
                 }
             }

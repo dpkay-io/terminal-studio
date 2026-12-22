@@ -32,12 +32,39 @@ pub(in crate::app) struct TitlebarButton {
 }
 
 /// The title bar's buttons, in `TitlebarLayout::buttons` order.
-/// Back ←: an action with no open/closed state, drawn apart from the view
-/// toggles in `TITLEBAR_BUTTONS`.
-const BACK_BUTTON_ID: &str = "tb_back";
-const BACK_ICON: &str = "\u{2190}";
-const BACK_TOOLTIP: &str = "Back to the tab you were in";
-const BACK_DISABLED_TOOLTIP: &str = "Back: no earlier tab to go to";
+/// Back ← and Forward →: actions with no open/closed state, drawn apart
+/// from the view toggles in `TITLEBAR_BUTTONS`.
+#[derive(Clone, Copy, Debug)]
+struct HistoryButton {
+    id: &'static str,
+    icon: &'static str,
+    tooltip: &'static str,
+    /// While there is nowhere to go that way.
+    disabled_tooltip: &'static str,
+    /// The shortcut it shares, shown in its hover text.
+    action: AppAction,
+}
+
+impl HistoryButton {
+    const fn of(step: HistoryStep) -> Self {
+        match step {
+            HistoryStep::Back => Self {
+                id: "tb_back",
+                icon: "\u{2190}",
+                tooltip: "Back to the tab you were in",
+                disabled_tooltip: "Back: no earlier tab to go to",
+                action: AppAction::GoBack,
+            },
+            HistoryStep::Forward => Self {
+                id: "tb_forward",
+                icon: "\u{2192}",
+                tooltip: "Forward to the tab you went back from",
+                disabled_tooltip: "Forward: no later tab to go to",
+                action: AppAction::GoForward,
+            },
+        }
+    }
+}
 
 pub(in crate::app) const TITLEBAR_BUTTONS: [TitlebarButton; BUTTON_COUNT] = [
     TitlebarButton {
@@ -224,10 +251,11 @@ impl TitlebarText {
     /// background (`surface1`, while hovered or open) shows by `on_button`
     /// (0 = the title bar's colour, 1 = the button's): the theme's colours
     /// for that surface, not the workspace's.
-    /// ←'s colour: the icon colour while there is an earlier tab (`hover_t`
-    /// as in `on_button`), else faded as far as an icon may (3:1): a bar
-    /// whose text only just reaches AA leaves no room to fade text.
-    fn back_icon(&self, enabled: bool, hover_t: f32) -> egui::Color32 {
+    /// ← and →'s colour: the icon colour while there is a tab to go to
+    /// (`hover_t` as in `on_button`), else faded as far as an icon may
+    /// (3:1): a bar whose text only just reaches AA leaves no room to fade
+    /// text.
+    fn history_icon(&self, enabled: bool, hover_t: f32) -> egui::Color32 {
         if enabled {
             self.on_button(hover_t).0
         } else {
@@ -449,7 +477,12 @@ impl App {
                 });
 
                 self.paint_window_controls(ui, r, tb_text);
-                self.titlebar_back_button(ui, &painter, layout.back, tb_text);
+                for (step, rect) in [
+                    (HistoryStep::Back, layout.back),
+                    (HistoryStep::Forward, layout.forward),
+                ] {
+                    self.titlebar_history_button(ui, &painter, step, rect, tb_text);
+                }
                 for ((button, rect), hint) in
                     TITLEBAR_BUTTONS.iter().zip(layout.buttons()).zip(hints)
                 {
@@ -523,31 +556,33 @@ impl App {
         resp.on_hover_text(self.shortcut_tooltip(button.tooltip, button.action));
     }
 
-    /// ← Back, greyed out (no pointer, no click) while there is no earlier
-    /// tab to go to.
-    fn titlebar_back_button(
+    /// ← Back or → Forward, greyed out (no pointer, no click) while there
+    /// is no tab to go to that way.
+    fn titlebar_history_button(
         &mut self,
         ui: &mut egui::Ui,
         painter: &egui::Painter,
+        step: HistoryStep,
         rect: egui::Rect,
         text: TitlebarText,
     ) {
-        let enabled = self.can_go_back();
-        let (resp, hover_t) = button_face(ui, painter, self.vp_id(BACK_BUTTON_ID), rect, enabled);
+        let button = HistoryButton::of(step);
+        let enabled = self.can_go(step);
+        let (resp, hover_t) = button_face(ui, painter, self.vp_id(button.id), rect, enabled);
         painter.text(
             rect.center(),
             egui::Align2::CENTER_CENTER,
-            BACK_ICON,
+            button.icon,
             egui::FontId::proportional(TITLEBAR_ICON_SIZE),
-            text.back_icon(enabled, hover_t),
+            text.history_icon(enabled, hover_t),
         );
         if enabled && resp.clicked() {
-            self.go(HistoryStep::Back);
+            self.go(step);
         }
         resp.on_hover_text(if enabled {
-            self.shortcut_tooltip(BACK_TOOLTIP, AppAction::GoBack)
+            self.shortcut_tooltip(button.tooltip, button.action)
         } else {
-            BACK_DISABLED_TOOLTIP.to_owned()
+            button.disabled_tooltip.to_owned()
         });
     }
 
@@ -880,10 +915,10 @@ mod tests {
         }
     }
 
-    /// ← reads on every bar: AA while it can be clicked, an icon's 3:1
+    /// ← and → read on every bar: AA while it can be clicked, an icon's 3:1
     /// (WCAG 1.4.11) while greyed out, never less.
     #[test]
-    fn back_arrow_reads_on_every_workspace_colour_in_every_theme() {
+    fn history_arrows_read_on_every_workspace_colour_in_every_theme() {
         for t in theme::all_themes() {
             for bg in workspace_colours() {
                 let text = TitlebarText::new(bg, theme::text_on_with(bg, t.text));
@@ -891,7 +926,7 @@ mod tests {
                     (true, theme::CONTRAST_AA),
                     (false, theme::CONTRAST_NON_TEXT),
                 ] {
-                    let colour = text.back_icon(enabled, 0.0);
+                    let colour = text.history_icon(enabled, 0.0);
                     let ratio = theme::contrast_between(colour, bg);
                     assert!(
                         ratio >= floor,
@@ -928,9 +963,26 @@ mod tests {
         }
     }
 
+    /// ← and → are told apart: their own id, arrow and hover texts, and the
+    /// shortcut each runs.
+    #[test]
+    fn back_and_forward_are_their_own_buttons() {
+        use super::HistoryStep::{Back, Forward};
+        let b = super::HistoryButton::of(Back);
+        let f = super::HistoryButton::of(Forward);
+        assert_ne!(b.id, f.id);
+        assert_eq!((b.icon, f.icon), ("\u{2190}", "\u{2192}"));
+        assert_ne!(b.tooltip, f.tooltip);
+        assert_ne!(b.disabled_tooltip, f.disabled_tooltip);
+        assert_eq!(
+            (b.action, f.action),
+            (AppAction::GoBack, AppAction::GoForward)
+        );
+    }
+
     /// Without a workspace tint there is room to fade: greyed out looks it.
     #[test]
-    fn back_arrow_dims_when_there_is_nowhere_to_go() {
+    fn history_arrows_dim_when_there_is_nowhere_to_go() {
         for t in theme::all_themes() {
             let bg = [
                 t.bg_panel_fill.r(),
@@ -938,7 +990,7 @@ mod tests {
                 t.bg_panel_fill.b(),
             ];
             let text = TitlebarText::new(bg, t.subtext1);
-            let (on, off) = (text.back_icon(true, 0.0), text.back_icon(false, 0.0));
+            let (on, off) = (text.history_icon(true, 0.0), text.history_icon(false, 0.0));
             assert!(
                 theme::contrast_between(on, bg) > theme::contrast_between(off, bg),
                 "{:?}",

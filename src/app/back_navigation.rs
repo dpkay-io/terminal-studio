@@ -69,11 +69,14 @@ impl App {
         )
     }
 
-    /// Whether ← has somewhere to go (read every frame by the title bar, so
-    /// nothing is collected: the nearest earlier entry usually answers it).
-    pub(super) fn can_go_back(&self) -> bool {
-        self.focus_history
-            .can_go_back(|id| self.tab_shown_in_list(id))
+    /// Whether ← (or →) has somewhere to go (read every frame by the title
+    /// bar, so nothing is collected: the nearest entry usually answers it).
+    pub(super) fn can_go(&self, step: HistoryStep) -> bool {
+        let usable = |id| self.tab_shown_in_list(id);
+        match step {
+            HistoryStep::Back => self.focus_history.can_go_back(usable),
+            HistoryStep::Forward => self.focus_history.can_go_forward(usable),
+        }
     }
 
     fn tab_shown_in_list(&self, id: u32) -> bool {

@@ -44,15 +44,24 @@ impl FocusHistory {
     /// The nearest later tab (gone back from) that is `usable` and not the
     /// focused one; the cursor moves to it. `None` changes nothing.
     pub(super) fn forward(&mut self, usable: impl Fn(u32) -> bool) -> Option<u32> {
-        let current = self.current();
-        let i = (self.cursor + 1..self.entries.len())
-            .find(|&i| Self::target(self.entries[i], current, &usable))?;
+        let i = self.later(&usable)?;
         self.cursor = i;
         Some(self.entries[i])
     }
 
     pub(super) fn can_go_back(&self, usable: impl Fn(u32) -> bool) -> bool {
         self.earlier(&usable).is_some()
+    }
+
+    pub(super) fn can_go_forward(&self, usable: impl Fn(u32) -> bool) -> bool {
+        self.later(&usable).is_some()
+    }
+
+    /// The nearest later entry `forward` would go to.
+    fn later(&self, usable: &impl Fn(u32) -> bool) -> Option<usize> {
+        let current = self.current();
+        (self.cursor + 1..self.entries.len())
+            .find(|&i| Self::target(self.entries[i], current, usable))
     }
 
     /// Drops the tabs that are `gone`. The cursor stays on its tab, or on
@@ -124,6 +133,17 @@ mod tests {
         assert_eq!(h.forward(all), Some(2));
         assert_eq!(h.forward(all), Some(3));
         assert_eq!(h.forward(all), None);
+    }
+
+    #[test]
+    fn can_go_forward_only_after_going_back() {
+        let mut h = seen(&[1, 2, 3]);
+        assert!(!h.can_go_forward(all));
+        h.back(all);
+        assert!(h.can_go_forward(all));
+        assert!(!h.can_go_forward(|id| id != 3), "3 is the only later tab");
+        h.forward(all);
+        assert!(!h.can_go_forward(all));
     }
 
     #[test]
