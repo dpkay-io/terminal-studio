@@ -16,7 +16,7 @@ use super::terminal_pass::CellInfo;
 use crate::theme::ThemeId;
 use egui::epaint::{Galley, Mesh, Tessellator};
 use egui::{FontId, Pos2, Shape, Vec2};
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
 
 /// What the copied cells depend on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -57,6 +57,18 @@ impl AtlasStamp {
 
     fn same(&self, other: &Self) -> bool {
         Arc::ptr_eq(&self.probe, &other.probe) && self.image_size == other.image_size
+    }
+
+    /// The atlas size a mesh's texture coordinates were computed for.
+    pub(super) fn image_size(&self) -> [usize; 2] {
+        self.image_size
+    }
+
+    /// This stamp, for a mesh tessellated against an atlas of `image_size`
+    /// (the atlas may have grown while its glyphs were laid out).
+    pub(super) fn tessellated_at(mut self, image_size: [usize; 2]) -> Self {
+        self.image_size = image_size;
+        self
     }
 }
 
@@ -190,8 +202,13 @@ pub(super) fn cell_shapes(
     shapes
 }
 
-/// `shapes` as one mesh, tessellated as egui would at the end of the frame.
-pub(super) fn tessellate(ctx: &egui::Context, shapes: Vec<Shape>, pixels_per_point: f32) -> Mesh {
+/// `shapes` as one mesh, tessellated as egui would at the end of the frame,
+/// and the font atlas size its texture coordinates are for.
+pub(super) fn tessellate(
+    ctx: &egui::Context,
+    shapes: Vec<Shape>,
+    pixels_per_point: f32,
+) -> (Mesh, [usize; 2]) {
     let options = ctx.tessellation_options(|o| *o);
     let font_image_size = ctx.fonts(|f| f.font_image_size());
     // Prepared discs only speed up small circles; there are none here.
@@ -200,5 +217,99 @@ pub(super) fn tessellate(ctx: &egui::Context, shapes: Vec<Shape>, pixels_per_poi
     for shape in shapes {
         tessellator.tessellate_shape(shape, &mut mesh);
     }
+    // Kept for many frames: give back what doubling the buffers over-reserved.
+    mesh.vertices.shrink_to_fit();
+    mesh.indices.shrink_to_fit();
+    (mesh, font_image_size)
+}
+
+/// The most kept meshes waiting for their pass's output at once; past it
+/// the oldest are forgotten (a pass whose output never arrived).
+const MAX_TRACKED: usize = 1024;
+
+/// Keeps kept meshes right when egui's font atlas grows later in the frame
+/// they are painted in.
+///
+/// A kept mesh's texture coordinates are glyph pixels divided by the atlas
+/// size when it was tessellated. Text laid out after it in the same frame
+/// can make the atlas taller (egui doubles its height; the width and every
+/// glyph's pixels stay as they were), so that frame would sample the wrong
+/// rows. egui tessellates everything else after the frame, against the
+/// final size. This plugin sees each pass's shapes before they are
+/// tessellated and rescales the meshes built for a smaller atlas. The next
+/// frame rebuilds them anyway (`AtlasStamp` sees the new size).
+#[derive(Default)]
+pub(super) struct AtlasGrowthFix {
+    /// Meshes painted and not yet seen in an output, with the atlas size
+    /// each was built for. `Weak`, so a mesh's address is never reused while
+    /// it is listed.
+    painted: Vec<(Weak<Mesh>, [usize; 2])>,
+}
+
+impl AtlasGrowthFix {
+    /// Note that `mesh`, built for an atlas of `built_for`, was painted in
+    /// this pass. Registers the plugin the first time.
+    pub(super) fn track(ctx: &egui::Context, mesh: &Arc<Mesh>, built_for: [usize; 2]) {
+        let entry = (Arc::downgrade(mesh), built_for);
+        let tracked = ctx.with_plugin(|fix: &mut Self| fix.push(entry.clone()));
+        if tracked.is_none() {
+            ctx.add_plugin(Self::default());
+            ctx.with_plugin(|fix: &mut Self| fix.push(entry));
+        }
+    }
+
+    fn push(&mut self, entry: (Weak<Mesh>, [usize; 2])) {
+        if self.painted.len() >= MAX_TRACKED {
+            self.painted.remove(0);
+        }
+        self.painted.push(entry);
+    }
+
+    /// Rescales every listed mesh in `shapes` whose atlas has grown, and
+    /// forgets the meshes it found and those no longer alive.
+    fn fix_shapes(&mut self, shapes: &mut [egui::epaint::ClippedShape], atlas: [usize; 2]) {
+        if self.painted.is_empty() {
+            return;
+        }
+        for clipped in shapes {
+            let Shape::Mesh(mesh) = &mut clipped.shape else {
+                continue;
+            };
+            let ptr = Arc::as_ptr(mesh);
+            let Some(i) = self.painted.iter().position(|(w, _)| w.as_ptr() == ptr) else {
+                continue;
+            };
+            let (_, built_for) = self.painted.swap_remove(i);
+            self.painted.retain(|(w, _)| w.as_ptr() != ptr);
+            if built_for != atlas {
+                *mesh = Arc::new(rescaled(mesh, built_for, atlas));
+            }
+        }
+        self.painted.retain(|(w, _)| w.strong_count() > 0);
+    }
+}
+
+/// `mesh` with texture coordinates for an atlas of `to` instead of `from`:
+/// glyphs keep their pixels when the atlas grows, so pixel = uv × size.
+fn rescaled(mesh: &Mesh, from: [usize; 2], to: [usize; 2]) -> Mesh {
+    let scale = egui::vec2(
+        from[0] as f32 / to[0].max(1) as f32,
+        from[1] as f32 / to[1].max(1) as f32,
+    );
+    let mut mesh = mesh.clone();
+    for v in &mut mesh.vertices {
+        v.uv = egui::pos2(v.uv.x * scale.x, v.uv.y * scale.y);
+    }
     mesh
+}
+
+impl egui::Plugin for AtlasGrowthFix {
+    fn debug_name(&self) -> &'static str {
+        "terminal mesh atlas growth"
+    }
+
+    fn output_hook(&mut self, ctx: &egui::Context, output: &mut egui::FullOutput) {
+        let atlas = ctx.fonts(|f| f.font_image_size());
+        self.fix_shapes(&mut output.shapes, atlas);
+    }
 }

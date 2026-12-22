@@ -16,7 +16,7 @@ use crate::terminal::selection::{ScreenSpan, TermSelection};
 use crate::terminal::Session;
 use crate::theme::{self, Theme};
 
-use super::term_mesh::{self, AtlasStamp, ContentKey, PaintKey};
+use super::term_mesh::{self, AtlasGrowthFix, AtlasStamp, ContentKey, PaintKey};
 
 #[derive(Clone, Debug)]
 pub struct TerminalGeometry {
@@ -355,12 +355,20 @@ impl<'a> TerminalView<'a> {
                     paint_key.cell,
                     &font_id,
                 );
-                let mesh = Arc::new(term_mesh::tessellate(ui.ctx(), shapes, pixels_per_point));
+                let (mesh, atlas_size) = term_mesh::tessellate(ui.ctx(), shapes, pixels_per_point);
+                let mesh = Arc::new(mesh);
+                let paint_key = PaintKey {
+                    atlas: paint_key.atlas.tessellated_at(atlas_size),
+                    ..paint_key
+                };
                 snap.mesh = Some((paint_key, Arc::clone(&mesh)));
                 mesh
             }
         };
         if !mesh.is_empty() {
+            if let Some((key, _)) = &snap.mesh {
+                AtlasGrowthFix::track(ui.ctx(), &mesh, key.atlas.image_size());
+            }
             painter.add(egui::Shape::Mesh(mesh));
         }
         let snap = &*snap;
@@ -872,6 +880,65 @@ mod tests {
         assert!(rebuilt, "no rebuild after the atlas filled up");
         assert_eq!(ctx.pixels_per_point(), ppp, "only the atlas changed");
         assert_eq!(snapshot.lock().copies, copies, "same cells");
+    }
+
+    /// Text laid out after a terminal drew can make egui's font atlas
+    /// taller later in the same frame. The terminal's mesh was built for the
+    /// old height, so its glyphs would sample the wrong rows that frame: it
+    /// must come out as a mesh built for the final height would.
+    #[test]
+    fn atlas_growth_later_in_the_frame_keeps_the_glyphs_right() {
+        const MAX_SIZES: usize = 400;
+        const GROW_TEXT: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+        let ctx = egui::Context::default();
+        let session = session_showing("hello \x1b[1mbold\x1b[0m");
+        let snapshot = Mutex::new(TerminalSnapshot::default());
+        let _ = frame(&ctx, &session, &snapshot, PANE);
+        let atlas_size = || ctx.fonts(|f| f.font_image_size());
+        let mut grew = false;
+        let input = egui::RawInput {
+            screen_rect: Some(SCREEN),
+            ..Default::default()
+        };
+        let output = crate::egui_test_frames::run_ui(&ctx, input, |ui| {
+            ui.scope_builder(egui::UiBuilder::new().max_rect(PANE), |ui| {
+                TerminalView::new(Arc::clone(&session), &snapshot).show(
+                    ui,
+                    true,
+                    1.0,
+                    None,
+                    theme::FONT_TERM,
+                    CursorStyle::Block,
+                );
+            });
+            let before = atlas_size();
+            for i in 0..MAX_SIZES {
+                let font = FontId::proportional(40.0 + i as f32);
+                ui.fonts_mut(|f| f.layout_no_wrap(GROW_TEXT.into(), font, egui::Color32::WHITE));
+                if atlas_size() != before {
+                    grew = true;
+                    break;
+                }
+            }
+        });
+        assert!(grew, "the atlas grew after the terminal drew");
+        let painted: Vec<Arc<egui::Mesh>> = output
+            .shapes
+            .into_iter()
+            .filter_map(|clipped| match clipped.shape {
+                egui::Shape::Mesh(mesh) => Some(mesh),
+                _ => None,
+            })
+            .collect();
+        let painted = only(painted);
+        // Next frame nothing grows: the mesh is rebuilt for the final size.
+        let rebuilt = only(frame(&ctx, &session, &snapshot, PANE));
+        assert!(!Arc::ptr_eq(&painted, &rebuilt));
+        assert_eq!(painted.vertices.len(), rebuilt.vertices.len());
+        for (a, b) in painted.vertices.iter().zip(&rebuilt.vertices) {
+            assert_eq!(a.pos, b.pos);
+            assert!((a.uv - b.uv).length() < 1e-6, "{:?} vs {:?}", a.uv, b.uv);
+        }
     }
 
     #[test]

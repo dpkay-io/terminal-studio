@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1421 tests)
+cargo test               # all unit tests (1422 tests)
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
 RUST_LOG=debug cargo run # enable debug logging
 ```
@@ -55,7 +55,7 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 | `src/pty/foreground_worker.rs` | `ForegroundWorker`: background thread polling foreground detection every 500ms; UI reads from cache. Each terminal's Claude conversation: by the Claude process's `~/.claude/sessions/<pid>.json` (certain; takes the id from a terminal that guessed it), else the newest one in its folder no other terminal holds (a guess never takes another terminal's id) |
 | `src/renderer/mod.rs` | Re-export of `terminal_pass` |
 | `src/renderer/terminal_pass.rs` | `TerminalView`, `TerminalGeometry` (`nearest_cell()`: the cell under or nearest a point, also outside the grid), `TerminalSnapshot` — cell rendering using `alacritty_terminal` grid API. Each session keeps the snapshot it was last drawn from (`SessionEntry.render_snapshot`); a frame waits at most `LOCK_WAIT_BUDGET` (2 ms) for the lock, else paints that snapshot — never a blank terminal. The cells are copied again only when `term_mesh::ContentKey` changed, and painted as the snapshot's kept mesh; cursor, selection and scrollbar are drawn over it each frame |
-| `src/renderer/term_mesh.rs` | A terminal's cells as one kept mesh: `ContentKey` (content generation, scroll position, size, theme: when to copy cells again), `PaintKey` (that copy, position, cell size, font size, pixels per point, `AtlasStamp`: when to rebuild), `cell_shapes()` (background runs, each glyph at its grid position, bold twice, wide centred, underline/strike runs), `tessellate()`. `AtlasStamp`: a probe galley laid out each frame comes back as the same `Arc` until egui clears its font atlas, which a kept mesh points into |
+| `src/renderer/term_mesh.rs` | A terminal's cells as one kept mesh: `ContentKey` (content generation, scroll position, size, theme: when to copy cells again), `PaintKey` (that copy, position, cell size, font size, pixels per point, `AtlasStamp`: when to rebuild), `cell_shapes()` (background runs, each glyph at its grid position, bold twice, wide centred, underline/strike runs), `tessellate()`. `AtlasStamp`: a probe galley laid out each frame comes back as the same `Arc` until egui clears its font atlas, which a kept mesh points into. `AtlasGrowthFix` (an egui plugin, registered on first use): text laid out later in a frame can make the atlas taller after a kept mesh was painted, so each pass's output rescales those meshes' texture coordinates before egui tessellates |
 
 ### App State & Logic (`src/app/`)
 
@@ -434,7 +434,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/watcher.rs` | 16 | file system watch, git refresh debounce, directory caching |
 | `src/terminal/tests.rs` | 14 | session dims, resize (bumps the content generation only when the size changes), content preservation, OSC title, a user-given (pinned) title outlasting the shell's, cursor, bracketed paste, mouse SGR |
 | `src/search.rs` | 11 | text search, match finding, index navigation |
-| `src/renderer/terminal_pass.rs` | 23 (+1 ignored benchmark) | terminal geometry, nearest cell inside and outside the grid, cell rendering, scrollbar hit-testing, reverse-video text on default colours stays visible; kept mesh: reused while nothing changed (cells not copied again), rebuilt on new output, on scrolling (no generation bump), when moved, on a scale change and when egui's font atlas fills up and clears; a theme is part of the content key; a busy lock paints the kept mesh (background only before the first draw); every glyph shaped (bold twice, one background run). `frame_cost` (`--ignored`): frame times unchanged vs one new line per frame |
+| `src/renderer/terminal_pass.rs` | 24 (+1 ignored benchmark) | terminal geometry, nearest cell inside and outside the grid, cell rendering, scrollbar hit-testing, reverse-video text on default colours stays visible; kept mesh: reused while nothing changed (cells not copied again), rebuilt on new output, on scrolling (no generation bump), when moved, on a scale change and when egui's font atlas fills up and clears, and keeps its glyphs right when the atlas grows later in the same frame; a theme is part of the content key; a busy lock paints the kept mesh (background only before the first draw); every glyph shaped (bold twice, one background run). `frame_cost` (`--ignored`): frame times unchanged vs one new line per frame |
 | `src/app/wheel_scroll.rs` | 4 | trackpad 1:1 whatever lines per tick, wheel notches × lines per tick (0 counts as 1), a page per page, no division by zero |
 | `src/app/claude_session.rs` | 54 | Claude process detection, session id by pid / scan / folder (ids held elsewhere skipped), project folder names (`_` `.` spaces, non-ASCII per UTF-16 unit, Mac folders Claude wrote, too long), unsafe ids, resume found in its folder / any folder / for a long path, resumes in the folder the conversation began in, `--continue` only when allowed, resume command round trip |
 | `src/pty/foreground_worker.rs` | 8 | Claude id cache, pruning, a pid match takes a guessed id, a folder guess never takes another terminal's |
@@ -498,7 +498,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/view_toggles.rs` | 1 | toggle list has no duplicates |
 | `src/app/macos_fullscreen.rs` | 2 | only full-screen windows are touched, names NUL-terminated |
 | `src/macos_objc.rs` | 4 | names NUL-terminated, nil receivers ignored, NSString round trip, class definition reused |
-| **Total** | **1421 + 3 ignored (2 macOS, 1 benchmark)** | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1422 + 3 ignored (2 macOS, 1 benchmark)** | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 

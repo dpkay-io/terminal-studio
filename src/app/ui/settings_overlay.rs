@@ -434,7 +434,7 @@ impl App {
                             // Scroll lines per tick
                             ui.horizontal(|ui| {
                                 ui.label("Lines per scroll tick:").on_hover_text(
-                                    "Mouse wheel notches. A trackpad scrolls with your fingers.",
+                                    "How far one mouse wheel notch scrolls. A touchpad that reports exact distances (macOS, Wayland) follows your fingers instead.",
                                 );
                                 let mut sl = self.settings.scroll_lines;
                                 if ui
