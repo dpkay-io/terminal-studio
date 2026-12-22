@@ -287,6 +287,10 @@ impl App {
             nav_panes_buf: Vec::new(),
             workspace_order: Default::default(),
             workspace_list_hovered: false,
+            session_sort: Default::default(),
+            workspace_sort: Default::default(),
+            session_time_order: Default::default(),
+            workspace_time_order: Default::default(),
             workspace_items_buf: Vec::new(),
             nav_sections_buf: HashMap::new(),
             detected_urls: Vec::new(),
@@ -963,6 +967,13 @@ impl App {
         swap(&mut self.nav_order, &mut view.nav_order);
         swap(&mut self.nav_list_hovered, &mut view.nav_list_hovered);
         swap(&mut self.workspace_order, &mut view.workspace_order);
+        swap(&mut self.session_sort, &mut view.session_sort);
+        swap(&mut self.workspace_sort, &mut view.workspace_sort);
+        swap(&mut self.session_time_order, &mut view.session_time_order);
+        swap(
+            &mut self.workspace_time_order,
+            &mut view.workspace_time_order,
+        );
         swap(
             &mut self.workspace_list_hovered,
             &mut view.workspace_list_hovered,
@@ -1711,6 +1722,8 @@ impl App {
             group_layout,
             nav_order: saved_nav_indices(self.nav_order.order(), &pane_id_to_index),
             workspace_order: self.workspace_order.order().to_vec(),
+            session_sort: self.session_sort,
+            workspace_sort: self.workspace_sort,
             window_nav_orders: self
                 .extra_windows
                 .iter()
@@ -1720,6 +1733,8 @@ impl App {
                     window: w.id.clone(),
                     order: saved_nav_indices(w.view.nav_order.order(), &pane_id_to_index),
                     workspace_order: w.view.workspace_order.order().to_vec(),
+                    session_sort: w.view.session_sort,
+                    workspace_sort: w.view.workspace_sort,
                 })
                 .collect(),
         };
@@ -2072,12 +2087,15 @@ impl App {
         let mut workspace_items = Vec::with_capacity(self.workspace_store.workspaces.len());
         self.workspace_items_into(&mut workspace_items);
         self.workspace_order = restored_workspace_order(&state.workspace_order, &workspace_items);
+        (self.session_sort, self.workspace_sort) = (state.session_sort, state.workspace_sort);
         // Extra windows are loaded (`load_windows`) before the session.
         for saved in &state.window_nav_orders {
             if let Some(w) = self.extra_windows.iter_mut().find(|w| w.id == saved.window) {
                 w.view.nav_order = NavOrder::restore(&pane_ids.ids_at(&saved.order), &nav_panes);
                 w.view.workspace_order =
                     restored_workspace_order(&saved.workspace_order, &workspace_items);
+                (w.view.session_sort, w.view.workspace_sort) =
+                    (saved.session_sort, saved.workspace_sort);
             }
         }
 

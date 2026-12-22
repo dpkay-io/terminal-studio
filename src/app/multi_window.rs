@@ -54,6 +54,11 @@ pub(super) struct WindowView {
     /// Per window, like `nav_order`: the workspace list's row order.
     pub(super) workspace_order: crate::app::ui::left_panel::nav_order::NavOrder<u64>,
     pub(super) workspace_list_hovered: bool,
+    /// Per window, like `nav_order`: how the lists are sorted.
+    pub(super) session_sort: crate::app::ui::left_panel::list_sort::SessionSort,
+    pub(super) workspace_sort: crate::app::ui::left_panel::list_sort::WorkspaceSort,
+    pub(super) session_time_order: crate::app::ui::left_panel::nav_order::NavOrder,
+    pub(super) workspace_time_order: crate::app::ui::left_panel::nav_order::NavOrder<u64>,
     /// Per window: Back walks the tabs focused in this window.
     pub(super) focus_history: crate::app::focus_history::FocusHistory,
 }
@@ -94,6 +99,10 @@ impl WindowView {
             nav_list_hovered: false,
             workspace_order: Default::default(),
             workspace_list_hovered: false,
+            session_sort: Default::default(),
+            workspace_sort: Default::default(),
+            session_time_order: Default::default(),
+            workspace_time_order: Default::default(),
             focus_history: Default::default(),
         }
     }

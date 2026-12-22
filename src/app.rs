@@ -291,6 +291,15 @@ pub struct App {
     // Whether the pointer was over the workspace list when it was last
     // drawn; holds its order still on the next refresh. Per window.
     workspace_list_hovered: bool,
+    // How this window's session and workspace lists are sorted
+    // (`list_sort`), saved with the session.
+    session_sort: crate::app::ui::left_panel::list_sort::SessionSort,
+    workspace_sort: crate::app::ui::left_panel::list_sort::WorkspaceSort,
+    // Most recently used first, for the Time sorts: the same rule as the
+    // lists' own orders with no rows kept in place, held the same way.
+    // Not saved: restored panes and workspaces start in this order anyway.
+    session_time_order: crate::app::ui::left_panel::nav_order::NavOrder,
+    workspace_time_order: crate::app::ui::left_panel::nav_order::NavOrder<u64>,
     // Reused every frame by `refresh_workspace_order`.
     workspace_items_buf: Vec<crate::app::ui::left_panel::nav_order::NavItem<u64>>,
     /// Reused each frame: pane → left nav section (`pane_sections_into`).

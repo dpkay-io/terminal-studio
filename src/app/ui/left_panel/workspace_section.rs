@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
 use super::super::super::App;
-use super::WorkspaceSectionActions;
+use super::{list_sort, sort_menu, WorkspaceSectionActions};
 use crate::app::ui::search_bar::search_bar_persistent;
 use crate::shortcuts::AppAction;
 use crate::theme;
@@ -76,6 +76,15 @@ impl App {
                         .clicked()
                     {
                         self.workspace_panel_collapsed = !self.workspace_panel_collapsed;
+                    }
+                    // Before the collapse arrow (laid out right to left).
+                    if sort_menu::sort_menu_button(
+                        ui,
+                        &mut self.workspace_sort,
+                        &list_sort::WorkspaceSort::ALL,
+                        list_sort::WorkspaceSort::label,
+                    ) {
+                        self.save_session();
                     }
                 });
             },
@@ -165,9 +174,20 @@ impl App {
         // rows stay put, a workspace switched to from below them moves up.
         // Refreshed at the start of the frame, so every workspace is in it;
         // one that is not yet sorts last rather than vanishing.
-        let rank: std::collections::HashMap<u64, usize> = self
-            .workspace_order
-            .order()
+        // Sorted by the window's choice (`list_sort`); Auto is that order.
+        let names: Vec<(u64, String)> = self
+            .workspace_store
+            .workspaces
+            .iter()
+            .map(|w| (w.id, w.name.clone()))
+            .collect();
+        let order = list_sort::workspace_order(
+            self.workspace_sort,
+            self.workspace_order.order(),
+            self.workspace_time_order.order(),
+            &names,
+        );
+        let rank: std::collections::HashMap<u64, usize> = order
             .iter()
             .enumerate()
             .map(|(row, &id)| (id, row))

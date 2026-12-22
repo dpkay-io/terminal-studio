@@ -1,7 +1,9 @@
 mod context_menu;
+pub(in crate::app) mod list_sort;
 pub(in crate::app) mod nav_order;
 pub(in crate::app) mod sections;
 mod session_list;
+mod sort_menu;
 pub(in crate::app) use session_list::BADGE_R;
 mod workspace_section;
 
