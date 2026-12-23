@@ -1,16 +1,24 @@
 //! The left and right side panels' one show path: resizable, and dragged
-//! past their minimum width they snap shut.
+//! past their minimum width they snap shut; shown and hidden at once.
 
 /// Shows `panel` while `*open`, `*width` wide (its outer width, which egui
 /// falls back to whenever it has no state of its own for the panel), and
 /// returns the width it was shown at (`None` while it is closed).
 ///
 /// Dragging its edge below the panel's minimum width closes it (`*open`
-/// turns false, and it slides shut). `*width` follows the panel only while no
-/// button is held, so a drag that ends in a snap leaves it at the width from
-/// before the drag, never at the minimum the drag passed through: the panel
-/// reopens as it was, by whatever opened it before (a title bar button, a
-/// shortcut, the View menu).
+/// turns false). `*width` follows the panel only while no button is held,
+/// so a drag that ends in a snap leaves it at the width from before the
+/// drag, never at the minimum the drag passed through: the panel reopens as
+/// it was, by whatever opened it before (a title bar button, a shortcut, the
+/// View menu).
+///
+/// egui's collapsible panel also slides open and shut and closes on a
+/// double-click on its edge. Neither is wanted: a toggle shows or hides the
+/// panel at once, as before, so the panes beside it resize once rather than
+/// on every frame of a slide, and only a drag closes it. The panel is drawn
+/// only while open, so egui's slide never starts (its animation is only
+/// ever asked for "open", from the first frame), and a double-click is
+/// undone in the frame it happens.
 ///
 /// A closed panel can't be dragged back open (egui's `drag_to_open`): its
 /// grab strip would sit on the window's edge, where the frameless window's
@@ -22,11 +30,23 @@ pub(in crate::app) fn show_snap_to_hide(
     width: &mut f32,
     add_contents: impl FnOnce(&mut egui::Ui),
 ) -> Option<f32> {
+    if !*open {
+        // The ids of the widgets after the panel stay the same either way,
+        // as egui keeps them for a hidden collapsible panel.
+        ui.skip_ahead_auto_ids(1);
+        return None;
+    }
     let shown = panel
         .default_size(*width)
         .drag_to_open(false)
         .show_collapsible(ui, open, add_contents)
         .map(|shown| shown.response.rect.width());
+    if ui.input(|i| {
+        i.pointer
+            .button_double_clicked(egui::PointerButton::Primary)
+    }) {
+        *open = true;
+    }
     let settled = !ui.input(|i| i.pointer.any_down());
     if let (Some(shown), true, true) = (shown, *open, settled) {
         *width = shown;
@@ -102,9 +122,13 @@ mod tests {
             h
         }
 
+        /// A frame a second after the last: past any animation.
         fn frame(&mut self, events: Vec<egui::Event>) {
-            // Past any slide animation between frames.
-            self.time += 1.0;
+            self.frame_after(1.0, events);
+        }
+
+        fn frame_after(&mut self, seconds: f64, events: Vec<egui::Event>) {
+            self.time += seconds;
             let input = egui::RawInput {
                 screen_rect: Some(SCREEN),
                 time: Some(self.time),
@@ -151,6 +175,8 @@ mod tests {
     }
 
     const SIDES: [Side; 2] = [Side::Left, Side::Right];
+    /// One frame at 60 Hz: an animation would still be under way.
+    const ONE_FRAME: f64 = 1.0 / 60.0;
 
     #[test]
     fn dragging_a_panel_past_its_minimum_closes_it() {
@@ -197,6 +223,42 @@ mod tests {
             for _ in 0..3 {
                 h.frame(Vec::new());
             }
+            assert_eq!(h.shown, Some(START_W));
+        }
+    }
+
+    /// ≡ / ⊞ and their shortcuts show or hide a panel at once, as they
+    /// always did: a slide would resize the panes beside it over several
+    /// frames (and each terminal with them).
+    #[test]
+    fn a_toggle_shows_and_hides_the_panel_at_once() {
+        for side in SIDES {
+            let mut h = Harness::new(side);
+            h.open = false;
+            h.frame_after(ONE_FRAME, Vec::new());
+            assert_eq!(h.shown, None, "still sliding shut");
+            h.open = true;
+            h.frame_after(ONE_FRAME, Vec::new());
+            assert_eq!(h.shown, Some(START_W), "still sliding open");
+        }
+    }
+
+    /// Only a drag past the minimum closes a panel: a double-click on its
+    /// edge (egui's own toggle) does nothing.
+    #[test]
+    fn a_double_click_on_the_edge_keeps_the_panel_open() {
+        for side in SIDES {
+            let mut h = Harness::new(side);
+            let edge = h.side.at_width(START_W);
+            h.frame_after(ONE_FRAME, vec![egui::Event::PointerMoved(edge)]);
+            for _ in 0..2 {
+                h.frame_after(ONE_FRAME, vec![Harness::button(edge, true)]);
+                h.frame_after(ONE_FRAME, vec![Harness::button(edge, false)]);
+            }
+            for _ in 0..3 {
+                h.frame(Vec::new());
+            }
+            assert!(h.open, "a double-click closed it");
             assert_eq!(h.shown, Some(START_W));
         }
     }
