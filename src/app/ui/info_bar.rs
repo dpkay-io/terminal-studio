@@ -157,24 +157,10 @@ impl App {
 
         let (session_title, ws_name, ws_color, git_branch) = self.info_bar_data(active_pane_id);
 
-        let bg = match ws_color {
-            Some(c) => theme::from_rgb(c),
-            None => t.surface0,
-        };
-        let fg = match ws_color {
-            Some(c) => theme::text_on(c),
-            None => t.subtext1,
-        };
-        let dim = fg.linear_multiply(0.6);
-        let extra_dim = fg.linear_multiply(0.4);
-
         // The info bar is the only focus indicator now that the tab bar is gone.
         let has_multiple_groups = self.pane_state.groups.len() > 1;
-        let bg = if is_focused && has_multiple_groups {
-            theme::lerp_color(bg, t.surface1, theme::BLEND_SUBTLE)
-        } else {
-            bg
-        };
+        let (bg, text) = info_bar_colours(t, ws_color, is_focused && has_multiple_groups);
+        let (fg, dim, extra_dim) = (text.primary, text.secondary, text.tertiary);
 
         ui.painter().rect_filled(rect, 0.0, bg);
 
@@ -467,9 +453,92 @@ impl App {
     }
 }
 
+/// A split's info bar colour — its workspace's, else the theme's
+/// `surface0`, a little lighter while it is the focused one of several —
+/// and the text and icon colours that read on exactly that colour.
+fn info_bar_colours(
+    t: &theme::Theme,
+    ws_color: Option<[u8; 3]>,
+    focused_split: bool,
+) -> (egui::Color32, theme::TextTiers) {
+    let (base, preferred) = match ws_color {
+        Some(c) => (theme::from_rgb(c), theme::text_on_with(c, t.text)),
+        None => (t.surface0, t.subtext1),
+    };
+    let bg = if focused_split {
+        theme::lerp_color(base, t.surface1, theme::BLEND_SUBTLE)
+    } else {
+        base
+    };
+    (
+        bg,
+        theme::TextTiers::on([bg.r(), bg.g(), bg.b()], preferred),
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::app::workspace_colors::sample_workspace_colours;
+    use crate::ui_kit::{icon_color, IconButtonStyle};
+
+    /// The reported bug: on a purple (or any mid-tone) workspace the split,
+    /// move and hide icons vanished while ✖ stayed. Every icon and every
+    /// piece of text now reads (AA) on the bar's own colour, focused or
+    /// not, in every theme, and hovered on the hover fill.
+    #[test]
+    fn icons_and_text_read_on_every_workspace_colour() {
+        for t in theme::all_themes() {
+            let colours = sample_workspace_colours().into_iter().map(Some);
+            for ws in colours.chain([None]) {
+                for focused in [false, true] {
+                    let (bg, text) = info_bar_colours(t, ws, focused);
+                    let bg = [bg.r(), bg.g(), bg.b()];
+                    for (what, colour) in [
+                        ("title and icons", text.primary),
+                        ("workspace", text.secondary),
+                        ("branch", text.tertiary),
+                        (
+                            "idle icon",
+                            icon_color(t, &IconButtonStyle::Default, text.primary, 0.0),
+                        ),
+                    ] {
+                        let ratio = theme::contrast_between(colour, bg);
+                        assert!(
+                            ratio >= theme::CONTRAST_AA,
+                            "{:?} {ws:?} focused={focused}: {what} {colour:?} on {bg:?} \
+                             is {ratio:.2}:1",
+                            t.id
+                        );
+                    }
+                    let hovered = icon_color(t, &IconButtonStyle::Default, text.primary, 1.0);
+                    let fill = [t.surface1.r(), t.surface1.g(), t.surface1.b()];
+                    assert!(
+                        theme::contrast_between(hovered, fill) >= theme::CONTRAST_AA,
+                        "{:?}: hovered icon on surface1",
+                        t.id
+                    );
+                }
+            }
+        }
+    }
+
+    /// The bar is the workspace's colour, the theme's surface without one,
+    /// a little lighter on the focused split.
+    #[test]
+    fn the_bar_takes_its_workspace_colour() {
+        let t = &theme::all_themes()[0];
+        let purple = [128, 64, 192];
+        assert_eq!(
+            info_bar_colours(t, Some(purple), false).0,
+            theme::from_rgb(purple)
+        );
+        assert_eq!(info_bar_colours(t, None, false).0, t.surface0);
+        assert_ne!(
+            info_bar_colours(t, Some(purple), true).0,
+            theme::from_rgb(purple)
+        );
+    }
 
     #[test]
     fn info_bar_position_default_is_bottom() {

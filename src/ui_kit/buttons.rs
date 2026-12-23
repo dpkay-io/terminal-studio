@@ -7,6 +7,26 @@ pub enum IconButtonStyle {
     Danger,
 }
 
+/// The icon's colour `hover_t` of the way (0–1) to hovered. Default: the
+/// caller's `fg` (readable on what the button sits on, e.g. a workspace's
+/// colour) at rest, the theme's text made readable on the hover fill
+/// (`surface1`) while hovered. Danger: `fg` turning to the theme's error red.
+pub(crate) fn icon_color(
+    t: &theme::Theme,
+    style: &IconButtonStyle,
+    fg: egui::Color32,
+    hover_t: f32,
+) -> egui::Color32 {
+    match style {
+        IconButtonStyle::Default => {
+            let on = [t.surface1.r(), t.surface1.g(), t.surface1.b()];
+            theme::lerp_color(fg, theme::faded_text_on(t.fg_secondary, on, 0.0), hover_t)
+        }
+        IconButtonStyle::Danger => theme::lerp_color(fg, t.error, hover_t),
+    }
+}
+
+/// A clickable icon in `rect`, drawn in `fg` at rest (see [`icon_color`]).
 pub fn icon_button(
     ui: &mut egui::Ui,
     id: egui::Id,
@@ -36,10 +56,7 @@ pub fn icon_button(
         }
     };
 
-    let text_color = match style {
-        IconButtonStyle::Danger => theme::lerp_color(fg, t.error, hover_t),
-        _ => theme::lerp_color(t.fg_muted, t.fg_secondary, hover_t),
-    };
+    let text_color = icon_color(t, &style, fg, hover_t);
 
     ui.painter().rect_filled(rect, theme::R_MD, bg);
     ui.painter().text(
@@ -193,6 +210,34 @@ pub fn color_swatch(ui: &mut egui::Ui, color: [u8; 3], selected: bool) -> egui::
 
 #[cfg(test)]
 mod tests {
+
+    /// An icon at rest is drawn in the colour its caller picked for the
+    /// surface under it: the default style used the theme's muted grey
+    /// whatever it was given, which vanished on workspace colours.
+    #[test]
+    fn an_idle_icon_takes_the_callers_colour() {
+        let t = &theme::all_themes()[0];
+        let fg = egui::Color32::from_rgb(250, 250, 250);
+        for style in [IconButtonStyle::Default, IconButtonStyle::Danger] {
+            assert_eq!(icon_color(t, &style, fg, 0.0), fg);
+        }
+        assert_eq!(icon_color(t, &IconButtonStyle::Danger, fg, 1.0), t.error);
+    }
+
+    /// Hovered, a default icon reads (AA) on the hover fill in every theme.
+    #[test]
+    fn a_hovered_icon_reads_on_the_hover_fill() {
+        for t in theme::all_themes() {
+            let c = icon_color(t, &IconButtonStyle::Default, egui::Color32::BLACK, 1.0);
+            let fill = [t.surface1.r(), t.surface1.g(), t.surface1.b()];
+            assert!(
+                theme::contrast_between(c, fill) >= theme::CONTRAST_AA,
+                "{:?}",
+                t.id
+            );
+        }
+    }
+
     use super::*;
 
     /// The ✓ on a chosen swatch reads on any colour a workspace may have: a

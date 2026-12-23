@@ -16,8 +16,8 @@ pub(super) const VIEW_TOGGLES: [AppAction; 7] = [
     AppAction::OpenQuickSwitcher,
     AppAction::ReopenClosedSession,
     AppAction::ToggleShortcutHelp,
-    AppAction::ToggleRightSidebar,
     AppAction::OpenSettings,
+    AppAction::ToggleRightSidebar,
     AppAction::ToggleTabBar,
 ];
 

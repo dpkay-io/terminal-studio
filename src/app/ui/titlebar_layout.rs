@@ -1,12 +1,15 @@
 //! Where every title bar item goes, on every platform (pure).
 //!
-//! Left to right: sidebar ≡, Back ←, Forward →, switcher ⇆ (+ its shortcut hint), recently
-//! closed ⌚, the title, the update pill, the system monitor, shortcuts ⌨
-//! (+ hint), explorer ⊞, settings ⚙. The window controls sit outside all of
-//! these: the traffic lights at the left on macOS, – □ × at the right
-//! elsewhere. When the bar is too narrow, the hints give way first, then the
-//! system monitor, then the update pill, so the title keeps
-//! `TITLEBAR_MIN_TITLE_W`; the buttons never do. Narrower still (a zoomed-in
+//! Left to right: sidebar toggle (the left corner), switcher ⇆ (+ its
+//! shortcut hint), recently closed; in the middle Back ←, Forward → and the
+//! title, centred on the bar as one group; then the update pill, the system
+//! monitor, shortcuts ⌨ (+ hint), settings ⚙ and the explorer toggle (the
+//! right corner). The window controls sit outside all of these: the traffic
+//! lights at the left on macOS, – □ × at the right elsewhere. When the bar
+//! is too narrow, the hints give way first, then the system monitor, then
+//! the update pill, so the title keeps `TITLEBAR_MIN_TITLE_W`; the buttons
+//! never do. A title too long to centre slides right up to the left
+//! buttons and is cut at the right ones. Narrower still (a zoomed-in
 //! window), the buttons share what is left: nothing ever overlaps.
 
 use crate::theme;
@@ -25,30 +28,33 @@ pub(super) struct TitlebarNeeds {
     pub(super) shortcuts_hint_w: f32,
     pub(super) sys_monitor: bool,
     pub(super) update_pill: bool,
+    /// The title's laid-out width.
+    pub(super) title_w: f32,
 }
 
 /// Every item's place, full bar height; an absent one is `None`.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct TitlebarLayout {
     pub(super) sidebar: Rect,
-    /// Back ← and Forward →: actions, not view toggles, so they are not in
-    /// `buttons()`.
-    pub(super) back: Rect,
-    pub(super) forward: Rect,
     pub(super) switcher: Rect,
     pub(super) closed_sessions: Rect,
+    /// Back ← and Forward →, just before the title: actions, not view
+    /// toggles, so they are not in `buttons()`.
+    pub(super) back: Rect,
+    pub(super) forward: Rect,
+    /// The title, drawn from its left edge and cut at its right.
     pub(super) title: Rect,
     pub(super) update_pill: Option<Rect>,
     pub(super) sys_monitor: Option<Rect>,
     pub(super) shortcuts: Rect,
-    pub(super) explorer: Rect,
     pub(super) settings: Rect,
+    pub(super) explorer: Rect,
     /// False when the hints gave way.
     pub(super) hints: bool,
 }
 
 /// Buttons that are always there: sidebar, switcher, recently closed,
-/// shortcuts, explorer, settings.
+/// shortcuts, settings, explorer.
 pub(super) const BUTTON_COUNT: usize = 6;
 
 /// Every button the bar holds: the view toggles, Back and Forward.
@@ -123,15 +129,15 @@ fn starting_at(row: Rect, left: f32, width: f32) -> Rect {
 
 impl TitlebarLayout {
     /// The six buttons, left to right: sidebar, switcher, recently closed,
-    /// shortcuts, explorer, settings.
+    /// shortcuts, settings, explorer.
     pub(super) fn buttons(&self) -> [Rect; BUTTON_COUNT] {
         [
             self.sidebar,
             self.switcher,
             self.closed_sessions,
             self.shortcuts,
-            self.explorer,
             self.settings,
+            self.explorer,
         ]
     }
 
@@ -142,7 +148,9 @@ impl TitlebarLayout {
         let room = right - left;
         let gap = theme::TITLEBAR_ICON_GAP;
         let button_w = needs.button_w.min(room / ALL_BUTTONS as f32);
-        let fixed = ALL_BUTTONS as f32 * button_w + 2.0 * gap + theme::TITLEBAR_MIN_TITLE_W;
+        // Gaps: after the left buttons, between → and the title, before the
+        // right buttons.
+        let fixed = ALL_BUTTONS as f32 * button_w + 3.0 * gap + theme::TITLEBAR_MIN_TITLE_W;
         let extras = Extras::in_give_way_order(needs)
             .into_iter()
             .find(|e| fixed + e.width(needs) <= room)
@@ -154,14 +162,12 @@ impl TitlebarLayout {
         let hint = |w: f32| if extras.hints { w } else { 0.0 };
 
         let sidebar = starting_at(row, left, button_w);
-        let back = starting_at(row, sidebar.max.x, button_w);
-        let forward = starting_at(row, back.max.x, button_w);
-        let switcher = starting_at(row, forward.max.x, button_w + hint(needs.switcher_hint_w));
+        let switcher = starting_at(row, sidebar.max.x, button_w + hint(needs.switcher_hint_w));
         let closed_sessions = starting_at(row, switcher.max.x, button_w);
 
-        let settings = ending_at(row, right, button_w);
-        let explorer = ending_at(row, settings.min.x, button_w);
-        let shortcuts = ending_at(row, explorer.min.x, button_w + hint(needs.shortcuts_hint_w));
+        let explorer = ending_at(row, right, button_w);
+        let settings = ending_at(row, explorer.min.x, button_w);
+        let shortcuts = ending_at(row, settings.min.x, button_w + hint(needs.shortcuts_hint_w));
         let sys_monitor = extras
             .sys_monitor
             .then(|| ending_at(row, shortcuts.min.x, theme::SYSMON_W));
@@ -170,29 +176,43 @@ impl TitlebarLayout {
             .update_pill
             .then(|| ending_at(row, pill_right, theme::UPDATE_BTN_W));
 
-        let title_right_edge = update_pill
+        // The middle: ← → title, centred on the bar while it fits.
+        let middle_right_edge = update_pill
             .or(sys_monitor)
             .map_or(shortcuts.min.x, |r| r.min.x);
-        let between = (title_right_edge - closed_sessions.max.x).max(0.0);
-        let title_gap = gap.min(between / 2.0);
-        let title_left = closed_sessions.max.x + title_gap;
-        // Never negative: with the buttons squeezed to fill the bar exactly,
-        // rounding could put its right edge a hair before its left.
-        let title_right = (title_right_edge - title_gap).max(title_left);
+        let arrows_w = 2.0 * button_w;
+        // With the buttons squeezed to fill the bar, the gaps shrink first.
+        let slack = (middle_right_edge - closed_sessions.max.x - arrows_w).max(0.0);
+        let mid_gap = gap.min(slack / 3.0);
+        let middle_left = closed_sessions.max.x + mid_gap;
+        let middle_right = (middle_right_edge - mid_gap).max(middle_left);
+        let title_w = needs.title_w.max(0.0);
+        let group_w = arrows_w + mid_gap + title_w;
+        let latest_start = (middle_right - group_w).max(middle_left);
+        // Not `clamp`, which panics on a NaN bound: a title bar never may.
+        let start = (row.center().x - group_w / 2.0)
+            .max(middle_left)
+            .min(latest_start);
+        let back = starting_at(row, start, button_w);
+        let forward = starting_at(row, back.max.x, button_w);
+        let title_left = (forward.max.x + mid_gap).min(middle_right);
+        // Never negative: rounding could put its right edge a hair before
+        // its left.
+        let title_right = (title_left + title_w).min(middle_right).max(title_left);
         let title = Rect::from_min_max(pos2(title_left, row.min.y), pos2(title_right, row.max.y));
 
         Self {
             sidebar,
-            back,
-            forward,
             switcher,
             closed_sessions,
+            back,
+            forward,
             title,
             update_pill,
             sys_monitor,
             shortcuts,
-            explorer,
             settings,
+            explorer,
             hints: extras.hints,
         }
     }
@@ -203,6 +223,10 @@ mod tests {
     use super::*;
 
     const HINT_W: f32 = 60.0;
+    /// A usual title: a session name and its workspace.
+    const TITLE_W: f32 = 220.0;
+    /// Longer than any bar.
+    const LONG_TITLE_W: f32 = 5000.0;
 
     fn row(width: f32) -> Rect {
         Rect::from_min_size(pos2(0.0, 0.0), egui::vec2(width, theme::TITLEBAR_H))
@@ -218,6 +242,7 @@ mod tests {
             shortcuts_hint_w: HINT_W,
             sys_monitor: true,
             update_pill: true,
+            title_w: TITLE_W,
         }
     }
 
@@ -233,14 +258,14 @@ mod tests {
     fn items(l: &TitlebarLayout) -> Vec<(&'static str, Rect)> {
         let mut v = vec![
             ("sidebar", l.sidebar),
-            ("back", l.back),
-            ("forward", l.forward),
             ("switcher", l.switcher),
             ("closed_sessions", l.closed_sessions),
+            ("back", l.back),
+            ("forward", l.forward),
             ("title", l.title),
             ("shortcuts", l.shortcuts),
-            ("explorer", l.explorer),
             ("settings", l.settings),
+            ("explorer", l.explorer),
         ];
         v.extend(l.update_pill.map(|r| ("update_pill", r)));
         v.extend(l.sys_monitor.map(|r| ("sys_monitor", r)));
@@ -281,13 +306,16 @@ mod tests {
                 for hint in [0.0, HINT_W] {
                     for sys_monitor in [false, true] {
                         for update_pill in [false, true] {
-                            assert_no_overlap(&TitlebarNeeds {
-                                switcher_hint_w: hint,
-                                shortcuts_hint_w: hint,
-                                sys_monitor,
-                                update_pill,
-                                ..platform(width)
-                            });
+                            for title_w in [0.0, TITLE_W, LONG_TITLE_W] {
+                                assert_no_overlap(&TitlebarNeeds {
+                                    switcher_hint_w: hint,
+                                    shortcuts_hint_w: hint,
+                                    sys_monitor,
+                                    update_pill,
+                                    title_w,
+                                    ..platform(width)
+                                });
+                            }
                         }
                     }
                 }
@@ -301,8 +329,16 @@ mod tests {
     #[test]
     fn a_bar_narrower_than_its_buttons_still_has_no_overlap() {
         for width in [0.0, 60.0, 150.0, 300.0, 396.0] {
-            assert_no_overlap(&mac(width));
-            assert_no_overlap(&pc(width));
+            for title_w in [0.0, TITLE_W, LONG_TITLE_W] {
+                assert_no_overlap(&TitlebarNeeds {
+                    title_w,
+                    ..mac(width)
+                });
+                assert_no_overlap(&TitlebarNeeds {
+                    title_w,
+                    ..pc(width)
+                });
+            }
         }
     }
 
@@ -311,18 +347,78 @@ mod tests {
         for needs in [mac(1280.0), pc(1280.0)] {
             let l = TitlebarLayout::new(&needs);
             assert_eq!(l.closed_sessions.min.x, l.switcher.max.x);
-            assert_eq!(l.switcher.min.x, l.forward.max.x);
+            assert_eq!(l.switcher.min.x, l.sidebar.max.x);
             assert_eq!(l.closed_sessions.width(), needs.button_w);
         }
     }
 
+    /// ← → sit right before the title, the title one gap after →, whatever
+    /// its length.
     #[test]
-    fn back_follows_the_sidebar_button() {
+    fn the_arrows_sit_just_before_the_title() {
         for needs in [mac(1280.0), pc(1280.0)] {
-            let l = TitlebarLayout::new(&needs);
-            assert_eq!(l.back.min.x, l.sidebar.max.x);
-            assert_eq!(l.back.width(), needs.button_w);
+            for title_w in [0.0, TITLE_W, LONG_TITLE_W] {
+                let l = TitlebarLayout::new(&TitlebarNeeds { title_w, ..needs });
+                assert_eq!(l.back.width(), needs.button_w);
+                assert_eq!(
+                    l.title.min.x,
+                    l.forward.max.x + theme::TITLEBAR_ICON_GAP,
+                    "title {title_w}"
+                );
+                assert!(l.back.min.x > l.closed_sessions.max.x, "title {title_w}");
+            }
         }
+    }
+
+    /// With room, ← → and the title are centred on the bar as one group,
+    /// and the title gets its whole width.
+    #[test]
+    fn the_arrows_and_title_are_centred_on_the_bar() {
+        for platform in [mac(1280.0), pc(1280.0)] {
+            // The monitor and pill would push it left at this width.
+            let needs = TitlebarNeeds {
+                sys_monitor: false,
+                update_pill: false,
+                ..platform
+            };
+            let l = TitlebarLayout::new(&needs);
+            let mid = (l.back.min.x + l.title.max.x) / 2.0;
+            assert!((mid - needs.row.center().x).abs() < 0.01, "{mid}");
+            assert_eq!(l.title.width(), TITLE_W);
+        }
+    }
+
+    /// A title too long to centre moves left as far as the left buttons
+    /// allow and is cut at the right ones; ← never covers recently closed.
+    #[test]
+    fn a_long_title_slides_left_and_is_cut_at_the_right_buttons() {
+        let needs = TitlebarNeeds {
+            title_w: LONG_TITLE_W,
+            ..pc(1280.0)
+        };
+        let l = TitlebarLayout::new(&needs);
+        let gap = theme::TITLEBAR_ICON_GAP;
+        assert_eq!(l.back.min.x, l.closed_sessions.max.x + gap);
+        let right_buttons = l.update_pill.or(l.sys_monitor).unwrap_or(l.shortcuts);
+        assert_eq!(l.title.max.x, right_buttons.min.x - gap);
+    }
+
+    /// A title a bit wider than centring allows stops at the right buttons,
+    /// shifted left only as far as needed.
+    #[test]
+    fn a_title_that_almost_fits_is_shifted_only_as_needed() {
+        let base = TitlebarLayout::new(&pc(1280.0));
+        let right_end = base.update_pill.unwrap().min.x - theme::TITLEBAR_ICON_GAP;
+        // Centred, this title would run past the right buttons by 40.
+        let centred_room = 2.0 * (right_end - pc(1280.0).row.center().x);
+        let title_w = centred_room - 2.0 * pc(1280.0).button_w - theme::TITLEBAR_ICON_GAP + 40.0;
+        let l = TitlebarLayout::new(&TitlebarNeeds {
+            title_w,
+            ..pc(1280.0)
+        });
+        assert!((l.title.max.x - right_end).abs() < 0.01);
+        assert!((l.title.width() - title_w).abs() < 0.01);
+        assert!(l.back.min.x > l.closed_sessions.max.x + theme::TITLEBAR_ICON_GAP);
     }
 
     #[test]
@@ -346,17 +442,6 @@ mod tests {
         assert!(!l.closed_sessions.intersects(l.shortcuts.shrink(0.5)));
         assert!(l.closed_sessions.max.x < l.title.min.x);
         assert!(l.title.max.x < l.shortcuts.min.x);
-    }
-
-    #[test]
-    fn the_title_starts_after_the_closed_sessions_button() {
-        for needs in [mac(1280.0), pc(1280.0)] {
-            let l = TitlebarLayout::new(&needs);
-            assert_eq!(
-                l.title.min.x,
-                l.closed_sessions.max.x + theme::TITLEBAR_ICON_GAP
-            );
-        }
     }
 
     #[test]
@@ -389,8 +474,8 @@ mod tests {
                     l.back,
                     l.forward,
                     l.closed_sessions,
-                    l.explorer,
                     l.settings,
+                    l.explorer,
                 ] {
                     assert_eq!(r.width(), needs.button_w, "at {width}");
                 }
@@ -433,6 +518,7 @@ mod tests {
         let needs = TitlebarNeeds {
             sys_monitor: false,
             update_pill: false,
+            title_w: LONG_TITLE_W,
             ..pc(1280.0)
         };
         let l = TitlebarLayout::new(&needs);
@@ -441,16 +527,19 @@ mod tests {
         assert_eq!(l.title.max.x, l.shortcuts.min.x - theme::TITLEBAR_ICON_GAP);
     }
 
+    /// The panel toggles are in the corners: the sidebar's first at the
+    /// left, the explorer's last at the right, settings just before it.
     #[test]
-    fn the_right_buttons_end_at_the_window_controls() {
+    fn the_panel_toggles_are_in_the_corners() {
         let needs = pc(1280.0);
         let l = TitlebarLayout::new(&needs);
-        assert_eq!(l.settings.max.x, needs.row.max.x - needs.controls_right);
-        assert_eq!(l.explorer.max.x, l.settings.min.x);
-        assert_eq!(l.shortcuts.max.x, l.explorer.min.x);
+        assert_eq!(l.explorer.max.x, needs.row.max.x - needs.controls_right);
+        assert_eq!(l.settings.max.x, l.explorer.min.x);
+        assert_eq!(l.shortcuts.max.x, l.settings.min.x);
+        assert_eq!(l.sidebar.min.x, needs.row.min.x);
         let m = mac(1280.0);
         let l = TitlebarLayout::new(&m);
-        assert_eq!(l.settings.max.x, m.row.max.x);
+        assert_eq!(l.explorer.max.x, m.row.max.x);
         assert_eq!(l.sidebar.min.x, m.row.min.x + theme::MAC_TRAFFIC_LIGHTS_W);
     }
 }

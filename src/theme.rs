@@ -955,6 +955,30 @@ pub fn faded_text_on(fg: Color32, bg: [u8; 3], fade: f32) -> Color32 {
     faded_on(fg, bg, fade, CONTRAST_AA)
 }
 
+/// The three text colours of a bar painted in `bg` (a workspace's colour,
+/// or the theme's): main text and icons, secondary text, and tertiary text,
+/// each faded only as far as it still reads at [`CONTRAST_AA`] on `bg`.
+/// The title bar and each split's info bar take theirs from here.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TextTiers {
+    pub primary: Color32,
+    pub secondary: Color32,
+    pub tertiary: Color32,
+}
+
+impl TextTiers {
+    /// Text on `bg`, starting from `preferred` for the main text (made
+    /// readable there first).
+    pub fn on(bg: [u8; 3], preferred: Color32) -> Self {
+        let primary = faded_text_on(preferred, bg, 0.0);
+        Self {
+            primary,
+            secondary: faded_text_on(primary, bg, TEXT_FADE_SECONDARY),
+            tertiary: faded_text_on(primary, bg, TEXT_FADE_TERTIARY),
+        }
+    }
+}
+
 /// [`faded_text_on`] for an icon: faded as far as `fade` allows while it
 /// keeps [`CONTRAST_NON_TEXT`] (3:1) against `bg`.
 pub fn faded_icon_on(fg: Color32, bg: [u8; 3], fade: f32) -> Color32 {

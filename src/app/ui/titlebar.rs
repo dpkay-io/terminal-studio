@@ -2,6 +2,7 @@ use super::super::back_navigation::HistoryStep;
 use super::super::pane::{PaneContent, RightTab};
 use super::super::window_state;
 use super::super::App;
+use super::titlebar_icons::{ButtonIcon, PanelSide};
 use super::titlebar_layout::{TitlebarLayout, TitlebarNeeds, BUTTON_COUNT};
 use super::update_pill::{self, PillAction};
 use crate::shortcuts::AppAction;
@@ -20,13 +21,41 @@ pub(in crate::app) enum HintSide {
     Before,
 }
 
+/// A title bar button's hover text.
+#[derive(Clone, Copy, Debug)]
+pub(in crate::app) enum ButtonTip {
+    /// The same whether its view is showing or not.
+    Fixed(&'static str),
+    /// What a click does now: hide a panel that is shown, show a hidden one.
+    ShowHide {
+        shown: &'static str,
+        hidden: &'static str,
+    },
+}
+
+impl ButtonTip {
+    /// The text while its view is `open`.
+    pub(in crate::app) fn text(self, open: bool) -> &'static str {
+        match self {
+            Self::Fixed(text) => text,
+            Self::ShowHide { shown, hidden } => {
+                if open {
+                    shown
+                } else {
+                    hidden
+                }
+            }
+        }
+    }
+}
+
 /// One title bar button: its widget id, icon, hover text, the view it shows
 /// and hides, and where its shortcut hint goes (None = no hint).
 #[derive(Clone, Copy, Debug)]
 pub(in crate::app) struct TitlebarButton {
     pub(in crate::app) id: &'static str,
-    pub(in crate::app) icon: &'static str,
-    pub(in crate::app) tooltip: &'static str,
+    pub(in crate::app) icon: ButtonIcon,
+    pub(in crate::app) tooltip: ButtonTip,
     pub(in crate::app) action: AppAction,
     pub(in crate::app) hint: Option<HintSide>,
 }
@@ -66,47 +95,56 @@ impl HistoryButton {
     }
 }
 
+/// Left to right: the sidebar toggle in the left corner, then switcher and
+/// recently closed; at the right shortcuts, settings, and the explorer
+/// toggle in the right corner, so each panel's toggle is at its own edge.
 pub(in crate::app) const TITLEBAR_BUTTONS: [TitlebarButton; BUTTON_COUNT] = [
     TitlebarButton {
         id: "tb_left_toggle",
-        icon: "≡",
-        tooltip: "Toggle sidebar",
+        icon: ButtonIcon::Panel(PanelSide::Left),
+        tooltip: ButtonTip::ShowHide {
+            shown: "Hide sidebar",
+            hidden: "Show sidebar",
+        },
         action: AppAction::ToggleLeftSidebar,
         hint: None,
     },
     TitlebarButton {
         id: "tb_switcher",
-        icon: "\u{21C6}",
-        tooltip: "Switcher",
+        icon: ButtonIcon::Glyph("\u{21C6}"),
+        tooltip: ButtonTip::Fixed("Switcher"),
         action: AppAction::OpenQuickSwitcher,
         hint: Some(HintSide::After),
     },
     TitlebarButton {
         id: "tb_closed_sessions",
-        icon: "\u{231A}",
-        tooltip: "Recently closed sessions",
+        icon: ButtonIcon::WallClock,
+        tooltip: ButtonTip::Fixed("Recently closed sessions"),
         action: AppAction::ReopenClosedSession,
         hint: None,
     },
     TitlebarButton {
         id: "tb_shortcuts",
-        icon: "⌨",
-        tooltip: "Keyboard shortcuts",
+        icon: ButtonIcon::Glyph("⌨"),
+        tooltip: ButtonTip::Fixed("Keyboard shortcuts"),
         action: AppAction::ToggleShortcutHelp,
         hint: Some(HintSide::Before),
     },
     TitlebarButton {
-        id: "tb_right_toggle",
-        icon: "⊞",
-        tooltip: "Toggle explorer",
-        action: AppAction::ToggleRightSidebar,
+        id: "tb_settings",
+        icon: ButtonIcon::Glyph("⚙"),
+        tooltip: ButtonTip::Fixed("Settings"),
+        action: AppAction::OpenSettings,
         hint: None,
     },
     TitlebarButton {
-        id: "tb_settings",
-        icon: "⚙",
-        tooltip: "Settings",
-        action: AppAction::OpenSettings,
+        id: "tb_right_toggle",
+        icon: ButtonIcon::Panel(PanelSide::Right),
+        tooltip: ButtonTip::ShowHide {
+            shown: "Hide explorer",
+            hidden: "Show explorer",
+        },
+        action: AppAction::ToggleRightSidebar,
         hint: None,
     },
 ];
@@ -128,15 +166,17 @@ const WINDOW_CONTROLS_RIGHT: f32 = 0.0;
 #[cfg(not(target_os = "macos"))]
 const WINDOW_CONTROLS_RIGHT: f32 = 3.0 * theme::TITLEBAR_BTN_W;
 
-fn paint_titlebar_title(
+/// The title's pieces, laid out, in their colours: the session, its
+/// workspace and git branch.
+type TitleSegments = Vec<(std::sync::Arc<egui::Galley>, egui::Color32)>;
+
+fn titlebar_title_segments(
     ui: &egui::Ui,
-    clipped: &egui::Painter,
-    r: egui::Rect,
     session_title: &Option<String>,
     ws_name: &Option<String>,
     git_branch: &Option<String>,
     text: TitlebarText,
-) {
+) -> TitleSegments {
     let title_font = egui::FontId::proportional(theme::FONT_UI_MD);
     let branch_font = egui::FontId::proportional(theme::FONT_UI_SM);
     let (bright, dim, extra_dim) = (text.primary, text.secondary, text.tertiary);
@@ -146,7 +186,7 @@ fn paint_titlebar_title(
         .filter(|b| !b.is_empty())
         .map(|b| format!("  \u{2387} {b}"));
 
-    let mut segments: Vec<(std::sync::Arc<egui::Galley>, egui::Color32)> = Vec::new();
+    let mut segments: TitleSegments = Vec::new();
 
     match (session_title, ws_name) {
         (Some(session), Some(ws)) => {
@@ -207,10 +247,20 @@ fn paint_titlebar_title(
         }
     }
 
-    let total_w: f32 = segments.iter().map(|(g, _)| g.size().x).sum();
-    let mut x = r.center().x - total_w / 2.0;
+    segments
+}
+
+fn title_width(segments: &TitleSegments) -> f32 {
+    segments.iter().map(|(g, _)| g.size().x).sum()
+}
+
+/// Draw `segments` from `title`'s left edge, cut at its right, centred
+/// on its height.
+fn paint_titlebar_title(painter: &egui::Painter, title: egui::Rect, segments: TitleSegments) {
+    let clipped = painter.with_clip_rect(title);
+    let mut x = title.min.x;
     for (galley, color) in segments {
-        let y = r.center().y - galley.size().y / 2.0;
+        let y = title.center().y - galley.size().y / 2.0;
         let w = galley.size().x;
         clipped.galley(egui::pos2(x, y), galley, color);
         x += w;
@@ -238,11 +288,11 @@ struct TitlebarText {
 impl TitlebarText {
     /// Text on `bg`, starting from `preferred` for the main text.
     fn new(bg: [u8; 3], preferred: egui::Color32) -> Self {
-        let primary = theme::faded_text_on(preferred, bg, 0.0);
+        let tiers = theme::TextTiers::on(bg, preferred);
         Self {
-            primary,
-            secondary: theme::faded_text_on(primary, bg, theme::TEXT_FADE_SECONDARY),
-            tertiary: theme::faded_text_on(primary, bg, theme::TEXT_FADE_TERTIARY),
+            primary: tiers.primary,
+            secondary: tiers.secondary,
+            tertiary: tiers.tertiary,
             bg,
         }
     }
@@ -465,6 +515,16 @@ impl App {
                         .and_then(|(_, h)| h.as_ref())
                         .map_or(0.0, |h| h.size().x + theme::SP_3)
                 };
+                let ws_id = shown_ws.as_ref().map(|&(id, _, _)| id);
+                let git_branch = ws_id
+                    .and_then(|id| self.workers.workspace_git_worker.get(id).map(|i| i.branch));
+                let title = titlebar_title_segments(
+                    ui,
+                    &active_session_title,
+                    &ws_name_for_title,
+                    &git_branch,
+                    tb_text,
+                );
                 let layout = TitlebarLayout::new(&TitlebarNeeds {
                     row: r,
                     controls_left: WINDOW_CONTROLS_LEFT,
@@ -474,6 +534,7 @@ impl App {
                     shortcuts_hint_w: hint_w(AppAction::ToggleShortcutHelp),
                     sys_monitor: self.settings.show_sys_monitor,
                     update_pill: self.update_pill_shown(),
+                    title_w: title_width(&title),
                 });
 
                 self.paint_window_controls(ui, r, tb_text);
@@ -496,19 +557,8 @@ impl App {
                     self.paint_update_pill(ui, &painter, rect);
                 }
 
-                // Centred on the bar, clipped to the room between the buttons.
-                let ws_id = shown_ws.as_ref().map(|&(id, _, _)| id);
-                let git_branch = ws_id
-                    .and_then(|id| self.workers.workspace_git_worker.get(id).map(|i| i.branch));
-                paint_titlebar_title(
-                    ui,
-                    &painter.with_clip_rect(layout.title),
-                    r,
-                    &active_session_title,
-                    &ws_name_for_title,
-                    &git_branch,
-                    tb_text,
-                );
+                // Centred with ← → before it, cut at the buttons.
+                paint_titlebar_title(&painter, layout.title, title);
             });
     }
 
@@ -550,10 +600,13 @@ impl App {
             }
             _ => self.titlebar_toggle(ui, painter, button, rect, text),
         };
+        // Read before the click toggles it: the hover text says what the
+        // next click does.
+        let open = self.view_is_open(button.action).unwrap_or(false);
         if resp.clicked() {
             self.toggle_view(button.action);
         }
-        resp.on_hover_text(self.shortcut_tooltip(button.tooltip, button.action));
+        resp.on_hover_text(self.shortcut_tooltip(button.tooltip.text(open), button.action));
     }
 
     /// ← Back or → Forward, greyed out (no pointer, no click) while there
@@ -622,12 +675,12 @@ impl App {
             HintSide::After => (rect.min.x + icon_w * 0.5, rect.min.x + icon_w + theme::SP_1),
             HintSide::Before => (rect.max.x - icon_w * 0.5, rect.min.x + theme::SP_2),
         };
-        painter.text(
+        button.icon.paint(
+            painter,
             egui::pos2(icon_x, rect.center().y),
-            egui::Align2::CENTER_CENTER,
-            button.icon,
-            egui::FontId::proportional(TITLEBAR_ICON_SIZE),
+            TITLEBAR_ICON_SIZE,
             icon_color,
+            false,
         );
         let hint_pos = egui::pos2(hint_x, rect.center().y - hint.size().y * 0.5);
         painter.galley_with_override_text_color(hint_pos, hint, hint_color);
@@ -720,7 +773,7 @@ impl App {
                 )
             } else {
                 let face = IconFace {
-                    icon: symbol,
+                    icon: ButtonIcon::Glyph(symbol),
                     size: theme::FONT_UI_MD,
                     open: false,
                 };
@@ -800,7 +853,7 @@ impl App {
 /// its view is open (the accent fill).
 #[derive(Clone, Copy)]
 struct IconFace {
-    icon: &'static str,
+    icon: ButtonIcon,
     size: f32,
     open: bool,
 }
@@ -823,12 +876,12 @@ fn titlebar_icon(
             theme::with_alpha(theme::active().accent, theme::ALPHA_BTN_FILL),
         );
     }
-    painter.text(
+    face.icon.paint(
+        painter,
         rect.center(),
-        egui::Align2::CENTER_CENTER,
-        face.icon,
-        egui::FontId::proportional(face.size),
+        face.size,
         text.toggle_icon(face.open, hover_t),
+        face.open,
     );
     resp
 }
@@ -872,24 +925,16 @@ mod tests {
         assert_eq!(actions, VIEW_TOGGLES[..TITLEBAR_BUTTONS.len()]);
         assert!(actions.contains(&AppAction::ReopenClosedSession));
         for b in &TITLEBAR_BUTTONS {
-            assert!(!b.icon.is_empty() && !b.tooltip.is_empty(), "{}", b.id);
+            for open in [false, true] {
+                assert!(!b.tooltip.text(open).is_empty(), "{}", b.id);
+            }
+            if let super::ButtonIcon::Glyph(glyph) = b.icon {
+                assert!(!glyph.is_empty(), "{}", b.id);
+            }
         }
     }
 
-    /// Background colours a workspace may have: every preset and a sweep
-    /// of the colour cube (custom colours can be anything).
-    fn workspace_colours() -> Vec<[u8; 3]> {
-        const LEVELS: [u8; 9] = [0, 32, 64, 96, 128, 160, 192, 224, 255];
-        let mut colours: Vec<[u8; 3]> = crate::app::workspace_colors::PRESET_COLORS.to_vec();
-        for r in LEVELS {
-            for g in LEVELS {
-                for b in LEVELS {
-                    colours.push([r, g, b]);
-                }
-            }
-        }
-        colours
-    }
+    use crate::app::workspace_colors::sample_workspace_colours as workspace_colours;
 
     fn assert_readable(text: TitlebarText, bg: [u8; 3], what: &str) {
         for (name, colour) in [
@@ -938,7 +983,7 @@ mod tests {
         }
     }
 
-    /// ≡ ⌚ ⊞ ⚙ (and – □ off macOS) read on the bar whatever its colour,
+    /// The panel toggles, clock, ⚙ (and – □ off macOS) read on the bar whatever its colour,
     /// idle or hovered, open (on the accent fill) or not: they used the
     /// theme's muted grey, which nearly vanished on some workspace colours.
     #[test]
