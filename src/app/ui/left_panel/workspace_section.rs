@@ -6,8 +6,9 @@ use crate::theme;
 use crate::ui_kit;
 
 /// What the workspace list reuses from frame to frame
-/// (`App.workspace_list_bufs`), so drawing it builds nothing new once these
-/// have grown: names and branches are copied into the cards' own strings.
+/// (`App.workspace_list_bufs`), so ordering and filtering it builds no lists
+/// once these have grown: names and branches are copied into the cards' own
+/// strings. The text each card draws is still built per frame.
 #[derive(Default)]
 pub(in crate::app) struct WorkspaceListBufs {
     cards: Vec<WorkspaceCardData>,
@@ -543,7 +544,7 @@ impl App {
             }
 
             let other_name = if other_active {
-                "\u{25b6} Other".to_string()
+                format!("\u{25b6} {}", list_sort::OTHER)
             } else {
                 list_sort::OTHER.to_string()
             };

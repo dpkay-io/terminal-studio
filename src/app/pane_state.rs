@@ -219,6 +219,17 @@ impl PaneState {
     }
 
     /// Find which group contains a pane.
+    /// Focus the split a click landed in; whether it took the focus. A split
+    /// the click itself closed (✖ on its only tab) is gone by the time the
+    /// click is seen, and takes none.
+    pub(super) fn focus_clicked_split(&mut self, group_id: GroupId) -> bool {
+        let alive = self.groups.contains_key(&group_id);
+        if alive {
+            self.focused_group_id = group_id;
+        }
+        alive
+    }
+
     pub(super) fn group_of(&self, pane_id: u32) -> Option<GroupId> {
         self.groups
             .values()
@@ -1259,6 +1270,27 @@ mod tests {
         state.focused_group_id = g1;
         state.active_pane_id = Some(1);
         state
+    }
+
+    #[test]
+    fn a_click_focuses_its_split() {
+        let mut state = make_grouped_state();
+        let g2 = state.group_of(3).unwrap();
+        assert!(state.focus_clicked_split(g2));
+        assert_eq!(state.focused_group_id, g2);
+    }
+
+    /// ✖ on a split's only tab removes the split before the release of
+    /// that click is seen; the click must not focus a split that is gone.
+    #[test]
+    fn a_click_on_a_split_closed_by_it_moves_no_focus() {
+        let mut state = make_grouped_state();
+        let g1 = state.focused_group_id;
+        let g2 = state.group_of(3).unwrap();
+        state.detach_pane_from_group(3);
+        assert!(!state.groups.contains_key(&g2));
+        assert!(!state.focus_clicked_split(g2));
+        assert_eq!(state.focused_group_id, g1);
     }
 
     /// One split (group 1) holding panes 1 and 2.

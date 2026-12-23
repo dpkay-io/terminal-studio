@@ -423,7 +423,12 @@ impl App {
                             .filter_map(|p| {
                                 let (label, cwd) = self.switcher_collect_entries(p)?;
                                 if !query.is_empty() {
-                                    let haystack = format!("Other {} {}", label, cwd);
+                                    let haystack = format!(
+                                        "{} {} {}",
+                                        crate::app::ui::pane_labels::OTHER_GROUP_NAME,
+                                        label,
+                                        cwd
+                                    );
                                     matcher.fuzzy_match(&haystack, &query)?;
                                 }
                                 Some(SwitcherEntry {

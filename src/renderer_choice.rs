@@ -113,8 +113,14 @@ pub(crate) fn winit_uses_x11(
     !set(wayland_display) && !set(wayland_socket) && set(display)
 }
 
-/// The X server this process's window would open on, asked once.
+/// The X server this process's window would open on, asked once however
+/// many renderers startup tries.
 fn x_server() -> XServer {
+    static SERVER: std::sync::OnceLock<XServer> = std::sync::OnceLock::new();
+    *SERVER.get_or_init(ask_x_server)
+}
+
+fn ask_x_server() -> XServer {
     let var = |name| std::env::var(name).ok();
     let x11 = winit_uses_x11(
         var("WAYLAND_DISPLAY").as_deref(),

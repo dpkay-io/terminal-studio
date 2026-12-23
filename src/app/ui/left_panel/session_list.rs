@@ -40,7 +40,8 @@ struct RowLabel {
 }
 
 /// What the session list reuses from frame to frame (`App.session_list_bufs`),
-/// so drawing it builds nothing new once these have grown.
+/// so sorting and grouping its rows builds no lists or maps once these have
+/// grown. The text each row shows is still built per frame.
 #[derive(Default)]
 pub(in crate::app) struct SessionListBufs {
     /// The rows the filters let through, in the list's own order: (pane

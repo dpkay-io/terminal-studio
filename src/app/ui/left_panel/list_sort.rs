@@ -235,7 +235,8 @@ struct RowGroup {
 /// The groups and rows a sort draws, top first; no group is empty. Every
 /// shown row is in exactly one group, except under Labels, where a row is
 /// in each of its labels' groups. Kept from frame to frame: sorting again
-/// reuses its buffers, so a frame allocates nothing once they have grown.
+/// reuses its buffers, so a sort builds no lists or maps once they have
+/// grown.
 #[derive(Debug, Default)]
 pub(in crate::app) struct SortedRows {
     listed: Vec<Listed>,

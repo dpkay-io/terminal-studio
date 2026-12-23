@@ -304,10 +304,11 @@ pub struct App {
     workspace_items_buf: Vec<crate::app::ui::left_panel::nav_order::NavItem<u64>>,
     /// Reused each frame: pane → left nav section (`pane_sections_into`).
     nav_sections_buf: HashMap<u32, crate::editor_group::GroupId>,
-    /// Reused each frame by the session list, so drawing it builds nothing
-    /// new once these have grown: the rows the filters let through, pane
-    /// index by id, the split sections' names, the sorted rows, and a
-    /// heading's text.
+    /// Reused each frame by the session list, so sorting and grouping its
+    /// rows builds no lists or maps once these have grown: the rows the
+    /// filters let through, pane index by id, the split sections' names,
+    /// the sorted rows, and a heading's text. Each row's label is still
+    /// built per frame (`tab_display_text`).
     session_list_bufs: ui::left_panel::SessionListBufs,
     /// The same for the workspace list.
     workspace_list_bufs: ui::left_panel::WorkspaceListBufs,
@@ -4041,8 +4042,11 @@ impl App {
         }
 
         // 5. Group + pane focus from click
-        if let Some(gid) = clicked_group_id {
-            self.pane_state.focused_group_id = gid;
+        // A split the click closed (✖ on its only tab) is gone: it takes no
+        // focus, and the close already moved it.
+        let clicked_split =
+            clicked_group_id.filter(|&gid| self.pane_state.focus_clicked_split(gid));
+        if let Some(gid) = clicked_split {
             // If a specific pane was clicked within the group, activate it
             if let Some(pid) = clicked_pane_id {
                 if let Some(g) = self.pane_state.groups.get_mut(&gid) {

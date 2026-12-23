@@ -3,9 +3,9 @@ use crate::editor_group::{GroupId, GroupNode};
 use crate::pane_tree::SplitDir;
 
 /// Ordered `(group_id, label)` pairs, one per split, for the left nav section
-/// headers, written into `out` (kept from frame to frame, so redrawing the
-/// list builds nothing new: the fixed names are borrowed). Empty when there
-/// is only one group — the list renders flat then.
+/// headers, written into `out` (kept from frame to frame; Left / Right /
+/// Top / Bottom are borrowed, "Split N" is built for three or more splits).
+/// Empty when there is only one group — the list renders flat then.
 ///
 /// A two-leaf root gets spatial labels, which map onto what the user sees. Any
 /// deeper tree falls back to indices, because "Left" stops being meaningful
