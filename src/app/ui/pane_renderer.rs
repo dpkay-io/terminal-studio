@@ -266,19 +266,37 @@ fn render_terminal_leaf(
     }
 }
 
-/// Whether this frame's pointer press moves the keyboard to the split drawn
-/// in `rect`: a press on the split itself, at once rather than on release,
-/// so a selection dragged out in another split's terminal is in the focused
-/// one, which ⌘C / Ctrl+C copy from. One on a dialog, menu or popup drawn
-/// over it (Settings, a right-click menu) must not move focus to the split
-/// underneath. The dividers between splits are outside every split's rect.
-fn press_focuses_split(ui: &egui::Ui, rect: egui::Rect) -> bool {
+/// Whether this frame's pointer moves the keyboard to the split drawn in
+/// `rect`, whose content (terminal, editor) is `content`.
+///
+/// A press in the content focuses it at once rather than on release, so a
+/// selection dragged out in another split's terminal is in the focused one,
+/// which ⌘C / Ctrl+C copy from. Anywhere else in the split (its tab bar or
+/// info bar, where tab drags start, and the strip along the content's edges
+/// that a divider's or side panel's resize grab reaches into) only a click
+/// focuses it, so a drag started there never moves the keyboard. Nothing on
+/// a dialog, menu or popup drawn over the split (Settings, a right-click
+/// menu) focuses the split underneath.
+fn split_takes_the_keyboard(ui: &egui::Ui, rect: egui::Rect, content: egui::Rect) -> bool {
     let ctx = ui.ctx();
-    if !ctx.input(|inp| inp.pointer.button_pressed(egui::PointerButton::Primary)) {
+    let Some(pos) = ctx.input(|inp| inp.pointer.interact_pos()) else {
+        return false;
+    };
+    if !rect.contains(pos) || ctx.layer_id_at(pos) != Some(ui.layer_id()) {
         return false;
     }
-    ctx.input(|inp| inp.pointer.interact_pos())
-        .is_some_and(|pos| rect.contains(pos) && ctx.layer_id_at(pos) == Some(ui.layer_id()))
+    let grab = {
+        let interaction = &ui.style().interaction;
+        interaction
+            .interact_radius
+            .max(interaction.resize_grab_radius_side)
+    };
+    ctx.input(|inp| {
+        let primary = egui::PointerButton::Primary;
+        let pressed_in_content =
+            inp.pointer.button_pressed(primary) && content.shrink(grab).contains(pos);
+        pressed_in_content || inp.pointer.button_clicked(primary)
+    })
 }
 
 fn paint_search_highlights(
@@ -1488,7 +1506,7 @@ fn render_group_node(
             // splits the group, anywhere else in the leaf it joins the group.
             hit_test_drop(app, &leaf_ui, body, content_rect, group_id);
 
-            if press_focuses_split(&leaf_ui, rect) {
+            if split_takes_the_keyboard(&leaf_ui, rect, content_rect) {
                 *clicked_group_id = Some(group_id);
             }
         }
@@ -1745,17 +1763,36 @@ mod tests {
 
     const SPLIT: egui::Rect =
         egui::Rect::from_min_max(egui::pos2(100.0, 100.0), egui::pos2(400.0, 300.0));
+    /// The split's content: below a 24 px bar at its top (an info bar or a
+    /// tab bar, where drags start).
+    const CONTENT: egui::Rect =
+        egui::Rect::from_min_max(egui::pos2(100.0, 124.0), egui::pos2(400.0, 300.0));
+    const ON_THE_BAR: egui::Pos2 = egui::pos2(250.0, 112.0);
 
-    /// One frame with the primary button pressed (not released) at `at`,
-    /// optionally under a foreground area covering the split; whether that
-    /// press focuses the split.
-    fn press_focuses_split_at(at: egui::Pos2, popup_over: bool) -> bool {
+    fn button(at: egui::Pos2, pressed: bool) -> egui::Event {
+        egui::Event::PointerButton {
+            pos: at,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        }
+    }
+
+    /// Runs one frame per entry of `frames` (after one that moves the
+    /// pointer to `at`), optionally under a foreground area covering the
+    /// split; whether any of them focused the split.
+    fn split_takes_focus(at: egui::Pos2, frames: Vec<Vec<egui::Event>>, popup_over: bool) -> bool {
         let ctx = egui::Context::default();
         let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 600.0));
-        let input = |events| egui::RawInput {
-            screen_rect: Some(screen),
-            events,
-            ..Default::default()
+        let mut time = 0.0;
+        let mut input = |events| {
+            time += 1.0 / 60.0;
+            egui::RawInput {
+                screen_rect: Some(screen),
+                time: Some(time),
+                events,
+                ..Default::default()
+            }
         };
         let draw = |ui: &mut egui::Ui, focuses: &mut bool| {
             if popup_over {
@@ -1766,26 +1803,36 @@ mod tests {
                         ui.allocate_exact_size(SPLIT.size(), egui::Sense::click());
                     });
             }
-            *focuses = press_focuses_split(ui, SPLIT);
+            *focuses |= split_takes_the_keyboard(ui, SPLIT, CONTENT);
         };
         let mut focuses = false;
         // The area must exist for a frame before it covers the split.
-        crate::egui_test_frames::run_ui(&ctx, input(vec![egui::Event::PointerMoved(at)]), |ui| {
-            draw(ui, &mut focuses)
-        });
-        let press = egui::Event::PointerButton {
-            pos: at,
-            button: egui::PointerButton::Primary,
-            pressed: true,
-            modifiers: egui::Modifiers::NONE,
-        };
-        crate::egui_test_frames::run_ui(&ctx, input(vec![press]), |ui| draw(ui, &mut focuses));
+        let first = input(vec![egui::Event::PointerMoved(at)]);
+        crate::egui_test_frames::run_ui(&ctx, first, |ui| draw(ui, &mut focuses));
+        for events in frames {
+            let frame = input(events);
+            crate::egui_test_frames::run_ui(&ctx, frame, |ui| draw(ui, &mut focuses));
+        }
         focuses
+    }
+
+    /// One frame with the primary button pressed (not released) at `at`.
+    fn press_focuses_split_at(at: egui::Pos2, popup_over: bool) -> bool {
+        split_takes_focus(at, vec![vec![button(at, true)]], popup_over)
+    }
+
+    /// A press, then its release, at `at`.
+    fn click_focuses_split_at(at: egui::Pos2) -> bool {
+        split_takes_focus(
+            at,
+            vec![vec![button(at, true)], vec![button(at, false)]],
+            false,
+        )
     }
 
     #[test]
     fn a_press_in_another_split_focuses_it() {
-        assert!(press_focuses_split_at(SPLIT.center(), false));
+        assert!(press_focuses_split_at(CONTENT.center(), false));
     }
 
     #[test]
@@ -1795,7 +1842,38 @@ mod tests {
 
     #[test]
     fn a_press_on_a_popup_over_a_split_keeps_the_focus() {
-        assert!(!press_focuses_split_at(SPLIT.center(), true));
+        assert!(!press_focuses_split_at(CONTENT.center(), true));
+    }
+
+    /// A tab dragged from a split's tab bar or info bar must not move the
+    /// keyboard there when the press starts: only a click on the bar does.
+    #[test]
+    fn a_press_on_a_splits_bar_waits_for_the_click() {
+        assert!(!press_focuses_split_at(ON_THE_BAR, false));
+        assert!(click_focuses_split_at(ON_THE_BAR));
+    }
+
+    #[test]
+    fn a_drag_from_a_splits_bar_never_focuses_it() {
+        let away = ON_THE_BAR + egui::vec2(200.0, 150.0);
+        let frames = vec![
+            vec![button(ON_THE_BAR, true)],
+            vec![egui::Event::PointerMoved(
+                ON_THE_BAR + egui::vec2(40.0, 0.0),
+            )],
+            vec![egui::Event::PointerMoved(away)],
+            vec![button(away, false)],
+        ];
+        assert!(!split_takes_focus(ON_THE_BAR, frames, false));
+    }
+
+    /// The grab strip of a divider or a side panel's edge reaches a few
+    /// points into the split: a press there starts a resize, not a focus.
+    #[test]
+    fn a_press_on_the_edge_grab_strip_waits_for_the_click() {
+        let near_edge = egui::pos2(CONTENT.min.x + 1.0, CONTENT.center().y);
+        assert!(!press_focuses_split_at(near_edge, false));
+        assert!(click_focuses_split_at(near_edge));
     }
 
     #[test]
