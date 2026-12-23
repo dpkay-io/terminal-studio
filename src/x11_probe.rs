@@ -33,8 +33,13 @@ mod imp {
             // XOpenDisplay gives null when there is no server to talk to.
             let display =
                 unsafe { (lib.XOpenDisplay)(display.map_or(std::ptr::null(), CStr::as_ptr)) };
-            // Null is never kept, so Drop never hands XCloseDisplay one.
-            (!display.is_null()).then_some(Probe { lib, display })
+            // Null is never kept, so Drop never hands XCloseDisplay one. The
+            // Probe is built only after the check: `then_some` would build
+            // (and drop, closing null) it either way.
+            if display.is_null() {
+                return None;
+            }
+            Some(Probe { lib, display })
         }
 
         /// Whether the server lists the extension `name`.
