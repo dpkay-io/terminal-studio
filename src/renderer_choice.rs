@@ -145,10 +145,18 @@ pub(crate) fn wgpu_options() -> WgpuConfiguration {
     if let WgpuSetup::CreateNew(setup) = &mut options.wgpu_setup {
         setup.power_preference = power_preference(PowerPreference::from_env());
         let server = x_server();
+        let from_env = Backends::from_env();
         let backends = &mut setup.instance_descriptor.backends;
-        *backends = wgpu_backends(*backends, Backends::from_env(), server);
+        *backends = wgpu_backends(*backends, from_env, server);
         if server == XServer::WithoutPresent {
-            log::info!("wgpu: the X server has no Present extension; backends {backends:?}");
+            if from_env.is_some_and(|set| set.contains(Backends::VULKAN)) {
+                log::warn!(
+                    "wgpu: WGPU_BACKEND asks for Vulkan, but the X server has no Present \
+                     extension, where Mesa's Vulkan driver can drop the X connection"
+                );
+            } else {
+                log::info!("wgpu: the X server has no Present extension; not using Vulkan");
+            }
         }
     }
     options

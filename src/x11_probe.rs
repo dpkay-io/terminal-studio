@@ -18,32 +18,57 @@ mod imp {
     use std::ffi::CStr;
     use x11_dl::xlib;
 
+    /// One connection to an X server, closed when dropped.
+    struct Probe {
+        lib: xlib::Xlib,
+        display: *mut xlib::Display,
+    }
+
+    impl Probe {
+        /// A connection to the server `display` names (`None`: `$DISPLAY`);
+        /// none without libX11 or a server there.
+        fn open(display: Option<&CStr>) -> Option<Probe> {
+            let lib = xlib::Xlib::open().ok()?;
+            // SAFETY: a NUL-terminated display name, or null for $DISPLAY;
+            // XOpenDisplay gives null when there is no server to talk to.
+            let display =
+                unsafe { (lib.XOpenDisplay)(display.map_or(std::ptr::null(), CStr::as_ptr)) };
+            // Null is never kept, so Drop never hands XCloseDisplay one.
+            (!display.is_null()).then_some(Probe { lib, display })
+        }
+
+        /// Whether the server lists the extension `name`.
+        fn has(&self, name: &CStr) -> bool {
+            let (mut opcode, mut first_event, mut first_error) = (0, 0, 0);
+            // SAFETY: a live connection, a NUL-terminated name and valid
+            // out-pointers.
+            let found = unsafe {
+                (self.lib.XQueryExtension)(
+                    self.display,
+                    name.as_ptr(),
+                    &mut opcode,
+                    &mut first_event,
+                    &mut first_error,
+                )
+            };
+            found != 0
+        }
+    }
+
+    impl Drop for Probe {
+        fn drop(&mut self) {
+            // SAFETY: `display` came from XOpenDisplay, is not null, and is
+            // closed once, here.
+            unsafe {
+                (self.lib.XCloseDisplay)(self.display);
+            }
+        }
+    }
+
     /// Whether the X server `display` names (`None`: `$DISPLAY`) lists the
     /// extension `name`.
     pub(super) fn has_extension(display: Option<&CStr>, name: &CStr) -> Option<bool> {
-        let lib = xlib::Xlib::open().ok()?;
-        // SAFETY: a NUL-terminated display name, or null for $DISPLAY;
-        // XOpenDisplay gives null when there is no server to talk to.
-        let connection =
-            unsafe { (lib.XOpenDisplay)(display.map_or(std::ptr::null(), CStr::as_ptr)) };
-        if connection.is_null() {
-            return None;
-        }
-        let (mut opcode, mut first_event, mut first_error) = (0, 0, 0);
-        // SAFETY: a live connection, a NUL-terminated name and valid
-        // out-pointers; the connection is closed once, here.
-        let found = unsafe {
-            let found = (lib.XQueryExtension)(
-                connection,
-                name.as_ptr(),
-                &mut opcode,
-                &mut first_event,
-                &mut first_error,
-            );
-            (lib.XCloseDisplay)(connection);
-            found
-        };
-        Some(found != 0)
+        Some(Probe::open(display)?.has(name))
     }
 
     #[cfg(test)]
@@ -58,14 +83,16 @@ mod imp {
         }
 
         /// With a server (CI's Xvfb, a desktop), an extension every server
-        /// has is found and a made-up one is not.
+        /// has is found and a made-up one is not. Both are asked on one
+        /// connection: a server whose last client leaves resets, and a
+        /// second connection made then can fail.
         #[test]
         fn a_server_lists_its_extensions() {
-            let Some(big_requests) = has_extension(None, c"BIG-REQUESTS") else {
+            let Some(probe) = Probe::open(None) else {
                 return; // no X server here
             };
-            assert!(big_requests);
-            assert_eq!(has_extension(None, c"NO-SUCH-EXTENSION"), Some(false));
+            assert!(probe.has(c"BIG-REQUESTS"));
+            assert!(!probe.has(c"NO-SUCH-EXTENSION"));
         }
     }
 }
