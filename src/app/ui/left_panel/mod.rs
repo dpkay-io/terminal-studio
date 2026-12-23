@@ -10,6 +10,7 @@ mod workspace_section;
 pub(in crate::app) use workspace_section::WorkspaceListBufs;
 
 use super::super::App;
+use crate::editor_group::GroupId;
 use crate::pty::foreground::ForegroundProcess;
 use crate::pty::ShellKind;
 use crate::theme;
@@ -50,6 +51,9 @@ pub(in crate::app) struct SessionListActions {
     pub spawn_new_session: Option<ShellKind>,
     pub spawn_new_session_cwd: Option<(ShellKind, PathBuf)>,
     pub new_file: bool,
+    /// The split `spawn_new_session` or `new_file` opens in (a split
+    /// header's + or menu); None = the focused split.
+    pub new_in_split: Option<GroupId>,
     pub duplicate_session: bool,
     pub quit_pane_id: Option<u32>,
     pub clicked_sidebar_pane_id: Option<u32>,

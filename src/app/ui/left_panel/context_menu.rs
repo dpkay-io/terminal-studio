@@ -22,10 +22,28 @@ impl App {
             &mut sess_actions,
             crate::app::close_guard::TabClose::Sidebar,
         );
+        let opens_a_tab = sess_actions.spawn_new_session.is_some() || sess_actions.new_file;
+        if let Some(group_id) = sess_actions.new_in_split.filter(|_| opens_a_tab) {
+            self.aim_new_tab_at(group_id);
+        }
         self.process_spawn_session(&sess_actions, &active_fg);
         self.process_duplicate_session(sess_actions.duplicate_session, &active_fg);
         if sess_actions.new_file | std::mem::replace(&mut self.deferred_new_file, false) {
             self.create_new_file_pane();
+        }
+    }
+
+    /// Make `group_id` the split the next new tab opens in (see
+    /// `PaneState::aim_new_tab_at`); a split that is gone leaves the focus
+    /// where it is.
+    fn aim_new_tab_at(&mut self, group_id: crate::editor_group::GroupId) {
+        use crate::app::pane_state::NewTabAim;
+        match self.pane_state.aim_new_tab_at(group_id) {
+            Some(NewTabAim::ShowingTab(pane_id)) => self.activate_pane(pane_id),
+            Some(NewTabAim::EmptySplit(group_id)) => {
+                self.pane_state.focus_clicked_split(group_id);
+            }
+            None => log::debug!("new tab: split {group_id} is gone, using the focused one"),
         }
     }
 

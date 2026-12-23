@@ -13,6 +13,15 @@ pub(super) struct CloseLeafInfo {
     pub tree_removed: bool,
 }
 
+/// What makes a split the one a new tab opens in ([`PaneState::aim_new_tab_at`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum NewTabAim {
+    /// Activate the tab the split shows.
+    ShowingTab(u32),
+    /// Focus the split, which shows no tab.
+    EmptySplit(GroupId),
+}
+
 /// Holds pane-related state extracted from `App`.
 ///
 /// Contains the list of panes, the active pane ID, the next pane ID counter,
@@ -228,6 +237,18 @@ impl PaneState {
             self.focused_group_id = group_id;
         }
         alive
+    }
+
+    /// How to make `group_id` the split a new tab opens in (a split
+    /// header's +): activate the tab it shows, so the new one starts in
+    /// that tab's folder and at its size, or focus it when it shows none.
+    /// None when the split is gone (closed while its menu was open).
+    pub(super) fn aim_new_tab_at(&self, group_id: GroupId) -> Option<NewTabAim> {
+        let group = self.groups.get(&group_id)?;
+        Some(match group.active_pane_id {
+            Some(pane_id) if group.contains(pane_id) => NewTabAim::ShowingTab(pane_id),
+            _ => NewTabAim::EmptySplit(group_id),
+        })
     }
 
     pub(super) fn group_of(&self, pane_id: u32) -> Option<GroupId> {
@@ -1421,6 +1442,30 @@ mod tests {
         assert_eq!(fg.id, 1);
         assert!(fg.contains(1));
         assert!(fg.contains(2));
+    }
+
+    /// A split header's + aims the new tab at that split: through the tab
+    /// it shows (its folder and size), or the split itself when it shows
+    /// none; a split that is gone aims nowhere.
+    #[test]
+    fn a_new_tab_is_aimed_at_the_split_asked_for() {
+        let mut state = PaneState::new();
+        for id in [10, 20] {
+            state.panes.push(make_pane(id));
+        }
+        let g1 = state.create_group(10);
+        let g2 = state.create_group(20);
+        state.focused_group_id = g1;
+        assert_eq!(state.aim_new_tab_at(g2), Some(NewTabAim::ShowingTab(20)));
+        assert_eq!(state.aim_new_tab_at(g1), Some(NewTabAim::ShowingTab(10)));
+        state.groups.get_mut(&g2).unwrap().active_pane_id = None;
+        assert_eq!(state.aim_new_tab_at(g2), Some(NewTabAim::EmptySplit(g2)));
+        // A stale front tab (no longer in the split) is never activated.
+        state.groups.get_mut(&g2).unwrap().active_pane_id = Some(10);
+        assert_eq!(state.aim_new_tab_at(g2), Some(NewTabAim::EmptySplit(g2)));
+        assert_eq!(state.aim_new_tab_at(999), None);
+        // Asking changes nothing by itself.
+        assert_eq!(state.focused_group_id, g1);
     }
 
     #[test]

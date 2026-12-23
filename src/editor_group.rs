@@ -267,6 +267,27 @@ impl GroupNode {
         }
     }
 
+    /// Turn split `split_id` side by side ↔ top and bottom, keeping its
+    /// sides, their order and its ratio. Whether it was found.
+    pub fn flip_split(&mut self, split_id: u32) -> bool {
+        match self {
+            GroupNode::Split {
+                split_id: sid,
+                dir,
+                a,
+                b,
+                ..
+            } => {
+                if *sid == split_id {
+                    *dir = dir.flipped();
+                    return true;
+                }
+                a.flip_split(split_id) || b.flip_split(split_id)
+            }
+            GroupNode::Leaf { .. } => false,
+        }
+    }
+
     /// Returns the first group ID from the sibling branch of the split
     /// containing `group_id`.
     pub fn sibling_of(&self, group_id: GroupId) -> Option<GroupId> {
@@ -621,6 +642,42 @@ mod tests {
         if let GroupNode::Split { ratio, .. } = &root {
             assert!((*ratio - 0.3).abs() < f32::EPSILON);
         }
+    }
+
+    /// A nested split flips alone: its parent keeps its direction.
+    #[test]
+    fn flip_split_turns_only_that_split() {
+        let mut root = GroupNode::Split {
+            split_id: 1,
+            dir: SplitDir::Horizontal,
+            ratio: 0.5,
+            a: Box::new(leaf(1)),
+            b: Box::new(GroupNode::Split {
+                split_id: 2,
+                dir: SplitDir::Vertical,
+                ratio: 0.25,
+                a: Box::new(leaf(2)),
+                b: Box::new(leaf(3)),
+            }),
+        };
+        assert!(root.flip_split(2));
+        let GroupNode::Split { dir, b, .. } = &root else {
+            panic!()
+        };
+        assert_eq!(*dir, SplitDir::Horizontal);
+        assert!(matches!(
+            b.as_ref(),
+            GroupNode::Split { dir: SplitDir::Horizontal, ratio, .. } if *ratio == 0.25
+        ));
+        assert_eq!(root.group_ids(), vec![1, 2, 3]);
+        assert!(!root.flip_split(9));
+        assert!(!leaf(1).flip_split(1));
+    }
+
+    #[test]
+    fn split_dir_flips_both_ways() {
+        assert_eq!(SplitDir::Horizontal.flipped(), SplitDir::Vertical);
+        assert_eq!(SplitDir::Vertical.flipped(), SplitDir::Horizontal);
     }
 
     #[test]

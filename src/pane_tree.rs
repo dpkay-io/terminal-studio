@@ -10,6 +10,16 @@ pub enum SplitDir {
     Vertical,
 }
 
+impl SplitDir {
+    /// The other layout: side by side ↔ stacked.
+    pub fn flipped(self) -> Self {
+        match self {
+            SplitDir::Horizontal => SplitDir::Vertical,
+            SplitDir::Vertical => SplitDir::Horizontal,
+        }
+    }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum PaneNode {
     Leaf {

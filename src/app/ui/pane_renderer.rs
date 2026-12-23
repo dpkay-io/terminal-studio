@@ -10,6 +10,7 @@ use super::super::pane::{PaneContent, PaneEntry, SessionEntry, TermSelection};
 use super::super::settings::{CursorStyle, InfoBarPosition};
 use super::super::{App, CloseAllTarget};
 use super::info_bar::InfoBarAction;
+use super::split_divider::SplitEdit;
 use crate::editor_group::{GroupId, GroupNode};
 use crate::notes::NoteStore;
 use crate::pane_tree::{split_rect, SplitDir};
@@ -74,7 +75,7 @@ pub(in crate::app) struct RenderCtx<'a> {
     pub editor_saves: &'a mut Vec<u32>,
     pub editor_preview_toggles: &'a mut Vec<u32>,
     pub pane_rects_snap: &'a mut Vec<(u32, egui::Rect)>,
-    pub split_ratio_changes: &'a mut Vec<(u32, f32)>,
+    pub split_edits: &'a mut Vec<SplitEdit>,
     pub pane_context_actions: &'a mut Vec<PaneContextAction>,
     pub term_selection: &'a Option<TermSelection>,
     pub term_selection_sid: Option<u32>,
@@ -1232,7 +1233,7 @@ fn render_group_node(
     editor_saves: &mut Vec<u32>,
     editor_preview_toggles: &mut Vec<u32>,
     pane_rects_snap: &mut Vec<(u32, egui::Rect)>,
-    split_ratio_changes: &mut Vec<(u32, f32)>,
+    split_edits: &mut Vec<SplitEdit>,
     pane_context_actions: &mut Vec<PaneContextAction>,
 ) {
     match node {
@@ -1411,7 +1412,7 @@ fn render_group_node(
                         editor_saves,
                         editor_preview_toggles,
                         pane_rects_snap,
-                        split_ratio_changes,
+                        split_edits,
                         pane_context_actions,
                         term_selection: &app.term_selection,
                         term_selection_sid: app.term_selection_sid,
@@ -1538,7 +1539,7 @@ fn render_group_node(
                     editor_saves,
                     editor_preview_toggles,
                     pane_rects_snap,
-                    split_ratio_changes,
+                    split_edits,
                     pane_context_actions,
                 );
                 return;
@@ -1556,7 +1557,7 @@ fn render_group_node(
                     editor_saves,
                     editor_preview_toggles,
                     pane_rects_snap,
-                    split_ratio_changes,
+                    split_edits,
                     pane_context_actions,
                 );
                 return;
@@ -1575,7 +1576,7 @@ fn render_group_node(
                 editor_saves,
                 editor_preview_toggles,
                 pane_rects_snap,
-                split_ratio_changes,
+                split_edits,
                 pane_context_actions,
             );
             render_group_node(
@@ -1589,106 +1590,19 @@ fn render_group_node(
                 editor_saves,
                 editor_preview_toggles,
                 pane_rects_snap,
-                split_ratio_changes,
+                split_edits,
                 pane_context_actions,
             );
 
-            // Draw divider — reuse existing divider rendering
-            let div_id = egui::Id::unique(("group_split_div", *split_id));
-            let div_resp = ui.interact(div_rect, div_id, egui::Sense::drag());
-            let is_active = div_resp.dragged() || div_resp.hovered();
-            let anim_t =
-                ui.ctx()
-                    .animate_bool_with_time(div_id.with("anim"), is_active, theme::ANIM_FAST);
-            let t = theme::active();
-            let drag_t = ui.ctx().animate_bool_with_time(
-                div_id.with("drag"),
-                div_resp.dragged(),
-                theme::ANIM_FAST,
+            super::split_divider::split_divider(
+                ui,
+                *split_id,
+                *dir,
+                *ratio,
+                rect,
+                div_rect,
+                split_edits,
             );
-            let line_width =
-                theme::STROKE_THIN + (theme::STROKE_MEDIUM - theme::STROKE_THIN) * drag_t;
-            let line_color = theme::lerp_color(t.border_subtle, t.border_focus, anim_t);
-            match dir {
-                SplitDir::Horizontal => {
-                    let cx = div_rect.center().x;
-                    ui.painter().line_segment(
-                        [
-                            egui::pos2(cx, div_rect.min.y),
-                            egui::pos2(cx, div_rect.max.y),
-                        ],
-                        egui::Stroke::new(line_width, line_color),
-                    );
-                }
-                SplitDir::Vertical => {
-                    let cy = div_rect.center().y;
-                    ui.painter().line_segment(
-                        [
-                            egui::pos2(div_rect.min.x, cy),
-                            egui::pos2(div_rect.max.x, cy),
-                        ],
-                        egui::Stroke::new(line_width, line_color),
-                    );
-                }
-            }
-            // Grab handle dots
-            if anim_t > 0.01 {
-                let dot_color = theme::lerp_color(
-                    egui::Color32::TRANSPARENT,
-                    theme::lerp_color(t.overlay0, t.fg_secondary, anim_t),
-                    anim_t,
-                );
-                let center = div_rect.center();
-                match dir {
-                    SplitDir::Horizontal => {
-                        for i in [-1.0_f32, 0.0, 1.0] {
-                            ui.painter().circle_filled(
-                                egui::pos2(center.x, center.y + i * theme::DOT_GAP),
-                                theme::DOT_R,
-                                dot_color,
-                            );
-                        }
-                    }
-                    SplitDir::Vertical => {
-                        for i in [-1.0_f32, 0.0, 1.0] {
-                            ui.painter().circle_filled(
-                                egui::pos2(center.x + i * theme::DOT_GAP, center.y),
-                                theme::DOT_R,
-                                dot_color,
-                            );
-                        }
-                    }
-                }
-            }
-
-            // Handle drag to resize
-            if div_resp.dragged() {
-                let delta = div_resp.drag_delta();
-                let (extent, movement, min_pane) = match dir {
-                    SplitDir::Horizontal => {
-                        (rect.width(), delta.x / rect.width(), theme::MIN_PANE_W)
-                    }
-                    SplitDir::Vertical => {
-                        (rect.height(), delta.y / rect.height(), theme::MIN_PANE_H)
-                    }
-                };
-                let min_ratio = if extent > 0.0 {
-                    (min_pane / extent).clamp(0.1, 0.4)
-                } else {
-                    0.1
-                };
-                let new_ratio = (*ratio + movement).clamp(min_ratio, 1.0 - min_ratio);
-                split_ratio_changes.push((*split_id, new_ratio));
-            }
-
-            // Cursor feedback
-            let cursor = match dir {
-                SplitDir::Horizontal => egui::CursorIcon::ResizeHorizontal,
-                SplitDir::Vertical => egui::CursorIcon::ResizeVertical,
-            };
-            if div_resp.hovered() || div_resp.dragged() {
-                ui.ctx().set_cursor_icon(cursor);
-            }
         }
     }
 }
@@ -1708,7 +1622,7 @@ impl App {
         editor_saves: &mut Vec<u32>,
         editor_preview_toggles: &mut Vec<u32>,
         pane_rects_snap: &mut Vec<(u32, egui::Rect)>,
-        split_ratio_changes: &mut Vec<(u32, f32)>,
+        split_edits: &mut Vec<SplitEdit>,
         pane_context_actions: &mut Vec<PaneContextAction>,
     ) {
         // Clear stale terminal geometry
@@ -1727,7 +1641,7 @@ impl App {
             editor_saves,
             editor_preview_toggles,
             pane_rects_snap,
-            split_ratio_changes,
+            split_edits,
             pane_context_actions,
         );
 
