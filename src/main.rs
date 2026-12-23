@@ -32,6 +32,7 @@ mod updater;
 mod url_detector;
 pub(crate) mod util;
 mod workspace;
+mod x11_probe;
 
 // Generates a 32×32 "TS" icon using Catppuccin Mocha base + blue.
 /// The app's name: its window title until a session is open, and on Linux

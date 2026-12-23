@@ -1,7 +1,10 @@
 //! Which GPU renderers startup tries, when trying the next one can help,
-//! and which GPU wgpu asks for.
+//! and which GPU and backends wgpu asks for.
 
-use eframe::egui_wgpu::{wgpu::PowerPreference, WgpuConfiguration, WgpuSetup};
+use eframe::egui_wgpu::{
+    wgpu::{Backends, PowerPreference},
+    WgpuConfiguration, WgpuSetup,
+};
 use eframe::Renderer;
 
 /// Tried in order when `--renderer=` does not force one: wgpu, then glow
@@ -60,11 +63,87 @@ pub(crate) fn power_preference(from_env: Option<PowerPreference>) -> PowerPrefer
     from_env.unwrap_or(DEFAULT_POWER_PREFERENCE)
 }
 
+/// What the X server the window opens on means for wgpu.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum XServer {
+    /// The window opens on Wayland (or not on Linux).
+    NotInUse,
+    WithPresent,
+    /// No Present extension (seen with Xinerama over two screens).
+    WithoutPresent,
+}
+
+/// The wgpu backends to allow: `WGPU_BACKEND`'s when the user set it, else
+/// eframe's (`default`) without Vulkan on an X server that has no Present
+/// extension. There Mesa's Vulkan X11 swapchain (lavapipe, `wsi_common_x11`)
+/// sends a Present request without checking the server has it; libxcb then
+/// shuts the X connection the app shares, winit panics on its next request,
+/// and not even glow can start on the dead connection. wgpu's GL backend
+/// draws there.
+pub(crate) fn wgpu_backends(
+    default: Backends,
+    from_env: Option<Backends>,
+    server: XServer,
+) -> Backends {
+    if let Some(chosen) = from_env {
+        return chosen;
+    }
+    match server {
+        XServer::WithoutPresent => {
+            let rest = default.difference(Backends::VULKAN);
+            if rest.is_empty() {
+                Backends::GL
+            } else {
+                rest
+            }
+        }
+        XServer::WithPresent | XServer::NotInUse => default,
+    }
+}
+
+/// Whether winit opens its window on X11: as winit decides, Wayland first
+/// (`WAYLAND_DISPLAY`, then `WAYLAND_SOCKET`), else X11 by `DISPLAY`; an
+/// empty variable counts as unset.
+pub(crate) fn winit_uses_x11(
+    wayland_display: Option<&str>,
+    wayland_socket: Option<&str>,
+    display: Option<&str>,
+) -> bool {
+    let set = |var: Option<&str>| var.is_some_and(|v| !v.is_empty());
+    !set(wayland_display) && !set(wayland_socket) && set(display)
+}
+
+/// The X server this process's window would open on, asked once.
+fn x_server() -> XServer {
+    let var = |name| std::env::var(name).ok();
+    let x11 = winit_uses_x11(
+        var("WAYLAND_DISPLAY").as_deref(),
+        var("WAYLAND_SOCKET").as_deref(),
+        var("DISPLAY").as_deref(),
+    );
+    if !x11 {
+        return XServer::NotInUse;
+    }
+    match crate::x11_probe::default_display_has_present() {
+        Some(true) => XServer::WithPresent,
+        Some(false) => XServer::WithoutPresent,
+        // No answer (no libX11, the server refused): winit will fail or
+        // succeed on its own, and nothing points at Vulkan.
+        None => XServer::NotInUse,
+    }
+}
+
 /// eframe's wgpu options with our power preference.
 pub(crate) fn wgpu_options() -> WgpuConfiguration {
     let mut options = WgpuConfiguration::default();
     if let WgpuSetup::CreateNew(setup) = &mut options.wgpu_setup {
         setup.power_preference = power_preference(PowerPreference::from_env());
+        let server = x_server();
+        let backends = &mut setup.instance_descriptor.backends;
+        *backends = wgpu_backends(*backends, Backends::from_env(), server);
+        if server == XServer::WithoutPresent {
+            log::info!("wgpu: the X server has no Present extension; backends {backends:?}");
+        }
     }
     options
 }
@@ -72,6 +151,54 @@ pub(crate) fn wgpu_options() -> WgpuConfiguration {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// eframe's own default when `WGPU_BACKEND` is unset.
+    const EFRAME_BACKENDS: Backends = Backends::PRIMARY.union(Backends::GL);
+
+    /// Mesa's Vulkan X11 swapchain asks for Present without checking the
+    /// server has it; libxcb then shuts the app's X connection, and winit
+    /// panics on its next request (seen with Xinerama over two screens).
+    #[test]
+    fn an_x_server_without_present_keeps_wgpu_off_vulkan() {
+        let backends = wgpu_backends(EFRAME_BACKENDS, None, XServer::WithoutPresent);
+        assert!(!backends.contains(Backends::VULKAN), "{backends:?}");
+        assert!(backends.contains(Backends::GL), "{backends:?}");
+    }
+
+    #[test]
+    fn a_set_wgpu_backend_wins() {
+        let backends = wgpu_backends(
+            EFRAME_BACKENDS,
+            Some(Backends::VULKAN),
+            XServer::WithoutPresent,
+        );
+        assert_eq!(backends, Backends::VULKAN);
+    }
+
+    #[test]
+    fn other_displays_keep_every_backend() {
+        for server in [XServer::WithPresent, XServer::NotInUse] {
+            assert_eq!(
+                wgpu_backends(EFRAME_BACKENDS, None, server),
+                EFRAME_BACKENDS
+            );
+        }
+    }
+
+    /// The same rule winit follows: Wayland first, then X11 via `DISPLAY`;
+    /// empty variables count as unset.
+    #[test]
+    fn x11_is_used_only_without_wayland() {
+        let on = |wayland: Option<&str>, socket: Option<&str>, display: Option<&str>| {
+            winit_uses_x11(wayland, socket, display)
+        };
+        assert!(on(None, None, Some(":0")));
+        assert!(on(Some(""), Some(""), Some(":0")));
+        assert!(!on(Some("wayland-0"), None, Some(":0")));
+        assert!(!on(None, Some("3"), Some(":0")));
+        assert!(!on(None, None, None));
+        assert!(!on(None, None, Some("")));
+    }
 
     #[test]
     fn a_set_power_preference_wins() {
