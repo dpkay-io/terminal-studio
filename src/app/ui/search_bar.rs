@@ -69,7 +69,7 @@ fn search_bar_inner(
             ui.spacing_mut().item_spacing.x = theme::SP_2;
             ui.label(
                 egui::RichText::new(icon)
-                    .size(theme::FONT_UI_XS)
+                    .size(theme::FONT_UI_SM)
                     .color(t.fg_muted),
             );
             let te = egui::TextEdit::singleline(query)

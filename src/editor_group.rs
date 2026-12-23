@@ -115,12 +115,19 @@ pub enum GroupRemoveResult {
 
 impl GroupNode {
     pub fn group_ids(&self) -> Vec<GroupId> {
+        let mut ids = Vec::new();
+        self.for_each_group_id(&mut |gid| ids.push(gid));
+        ids
+    }
+
+    /// Visits every group id in layout order (left/top first), building
+    /// nothing: for code that runs every frame.
+    pub fn for_each_group_id(&self, visit: &mut impl FnMut(GroupId)) {
         match self {
-            GroupNode::Leaf { group_id } => vec![*group_id],
+            GroupNode::Leaf { group_id } => visit(*group_id),
             GroupNode::Split { a, b, .. } => {
-                let mut ids = a.group_ids();
-                ids.extend(b.group_ids());
-                ids
+                a.for_each_group_id(visit);
+                b.for_each_group_id(visit);
             }
         }
     }
@@ -496,6 +503,17 @@ mod tests {
         let mut root = leaf(1);
         root.split_group(1, 2, 10, SplitDir::Horizontal, false);
         assert_eq!(root.group_ids(), vec![1, 2]);
+    }
+
+    #[test]
+    fn visiting_group_ids_follows_layout_order() {
+        let mut root = leaf(1);
+        root.split_group(1, 2, 10, SplitDir::Horizontal, false);
+        root.split_group(1, 3, 11, SplitDir::Vertical, false);
+        let mut seen = Vec::new();
+        root.for_each_group_id(&mut |gid| seen.push(gid));
+        assert_eq!(seen, vec![1, 3, 2]);
+        assert_eq!(root.group_ids(), seen);
     }
 
     #[test]

@@ -514,6 +514,14 @@ pub const TITLEBAR_BTN_W: f32 = 44.0;
 pub const TITLEBAR_ICON_GAP: f32 = 4.0;
 pub const SYSMON_W: f32 = 100.0;
 pub const UPDATE_BTN_W: f32 = 110.0;
+/// Title bar buttons on macOS, narrower than the Windows/Linux ones (which
+/// match the window controls beside them).
+pub const MAC_TITLEBAR_BTN_W: f32 = 28.0;
+/// The macOS traffic lights' share of the title bar's left end.
+pub const MAC_TRAFFIC_LIGHTS_W: f32 = 72.0;
+/// Room the window title keeps before the hints, the system monitor and the
+/// update pill give way to it.
+pub const TITLEBAR_MIN_TITLE_W: f32 = 120.0;
 pub const HEADER_H: f32 = 26.0;
 pub const INFO_BAR_H: f32 = 22.0;
 pub const DIVIDER_W: f32 = 6.0;
@@ -605,7 +613,7 @@ pub const BUTTON_PAD: egui::Vec2 = egui::vec2(SP_2, 1.0);
 /// Minimum size of an interactive widget (egui 0.29+ default height: 20).
 pub const WIDGET_MIN_SIZE: egui::Vec2 = egui::vec2(40.0, 18.0);
 /// egui's default body and button text, where a widget names no size.
-pub const FONT_EGUI_BODY: f32 = 12.5;
+pub const FONT_EGUI_BODY: f32 = FONT_UI_MD;
 /// egui's default monospace text, where a widget names no size.
 pub const FONT_EGUI_MONO: f32 = 12.0;
 /// Length of egui's own animations (collapsing headers, toggles).
@@ -655,12 +663,29 @@ pub const FONT_HEADING_2: f32 = 18.0;
 pub const FONT_STATUS: f32 = 16.0;
 pub const FONT_TERM: f32 = 14.0;
 pub const FONT_TERM_BOLD: f32 = 14.0;
-pub const FONT_UI_LG: f32 = 13.0;
-pub const FONT_UI_MD: f32 = 12.0;
-pub const FONT_UI_SM: f32 = 11.0;
-pub const FONT_UI_XS: f32 = 10.0;
-pub const FONT_SYS_SM: f32 = 9.0;
-pub const FONT_SYS_XS: f32 = 8.0;
+/// Code lines' spacing as a multiple of the font size (the file editor):
+/// VS Code's, 1.5 on a Mac and 1.35 elsewhere. The terminal keeps its own.
+#[cfg(target_os = "macos")]
+pub const CODE_LINE_HEIGHT: f32 = 1.5;
+/// Code lines' spacing as a multiple of the font size (the file editor):
+/// VS Code's, 1.5 on a Mac and 1.35 elsewhere. The terminal keeps its own.
+#[cfg(not(target_os = "macos"))]
+pub const CODE_LINE_HEIGHT: f32 = 1.35;
+
+/// The height of one code line at `font_size`, in whole points so lines
+/// never fall between pixels.
+pub fn code_line_height(font_size: f32) -> f32 {
+    (font_size * CODE_LINE_HEIGHT).round()
+}
+
+/// The smallest UI text (VS Code's small labels): nothing is drawn smaller.
+pub const FONT_MIN: f32 = 11.0;
+/// Titles and emphasised labels, a step above body text.
+pub const FONT_UI_LG: f32 = 14.0;
+/// Body text (VS Code's 13 px).
+pub const FONT_UI_MD: f32 = 13.0;
+/// Small labels, badges and hints: the minimum.
+pub const FONT_UI_SM: f32 = FONT_MIN;
 
 // ── Icon metrics ────────────────────────────────────────────────────────────
 
@@ -683,10 +708,14 @@ pub const ALPHA_FLASH: u8 = 120;
 
 /// WCAG AA: the least contrast body text may have against its background.
 pub const CONTRAST_AA: f32 = 4.5;
+/// WCAG 1.4.11: icons and other non-text graphics need 3:1.
+pub const CONTRAST_NON_TEXT: f32 = 3.0;
 /// How far secondary text fades toward its background ([`faded_text_on`]).
 pub const TEXT_FADE_SECONDARY: f32 = 0.45;
 /// How far tertiary text (the least important) fades toward its background.
 pub const TEXT_FADE_TERTIARY: f32 = 0.65;
+/// How far a greyed-out icon fades toward its background ([`faded_icon_on`]).
+pub const FADE_DISABLED: f32 = 0.6;
 pub const ALPHA_SCROLL_INDICATOR: u8 = 60;
 pub const ALPHA_SHADOW_SM: u8 = 100;
 pub const ALPHA_SHADOW_MD: u8 = 150;
@@ -733,7 +762,7 @@ pub const PANEL_DIV_H: f32 = 8.0;
 // ── Git row ────────────────────────────────────────────────────────────────
 
 pub const GIT_ROW_H: f32 = 14.0;
-pub const GIT_FONT_SZ: f32 = 10.0;
+pub const GIT_FONT_SZ: f32 = FONT_MIN;
 
 // ── Workspace card ─────────────────────────────────────────────────────────
 
@@ -923,6 +952,18 @@ const FADE_STEPS: u8 = 16;
 /// An `fg` that doesn't read on `bg` to begin with is made readable first.
 /// Opaque, so what it reads like doesn't depend on what is under it.
 pub fn faded_text_on(fg: Color32, bg: [u8; 3], fade: f32) -> Color32 {
+    faded_on(fg, bg, fade, CONTRAST_AA)
+}
+
+/// [`faded_text_on`] for an icon: faded as far as `fade` allows while it
+/// keeps [`CONTRAST_NON_TEXT`] (3:1) against `bg`.
+pub fn faded_icon_on(fg: Color32, bg: [u8; 3], fade: f32) -> Color32 {
+    faded_on(fg, bg, fade, CONTRAST_NON_TEXT)
+}
+
+/// `fg` (made readable first) blended toward `bg` by `fade`, or less, until
+/// it keeps `floor` contrast.
+fn faded_on(fg: Color32, bg: [u8; 3], fade: f32, floor: f32) -> Color32 {
     let fg = ensure_readable([fg.r(), fg.g(), fg.b()], bg);
     let bg_colour = from_rgb(bg);
     let fade = if fade.is_finite() {
@@ -939,7 +980,7 @@ pub fn faded_text_on(fg: Color32, bg: [u8; 3], fade: f32) -> Color32 {
                 fade * f32::from(step) / f32::from(FADE_STEPS),
             )
         })
-        .find(|c| contrast_between(*c, bg) >= CONTRAST_AA)
+        .find(|c| contrast_between(*c, bg) >= floor)
         .unwrap_or(fg)
 }
 
@@ -1661,6 +1702,35 @@ pub fn blend_colors(base: Color32, overlay: Color32, factor: f32) -> Color32 {
 
 #[cfg(test)]
 mod tests {
+
+    /// No UI text is smaller than the readable minimum (VS Code's small
+    /// labels are 11 px).
+    #[test]
+    fn no_ui_text_is_under_the_minimum() {
+        for size in [
+            FONT_UI_SM,
+            FONT_UI_MD,
+            FONT_UI_LG,
+            FONT_EGUI_BODY,
+            FONT_EGUI_MONO,
+            FONT_STATUS,
+            FONT_HEADING_2,
+            FONT_HEADING_1,
+            GIT_FONT_SZ,
+        ] {
+            assert!(size >= FONT_MIN, "{size} px");
+        }
+        assert_eq!(FONT_MIN, 11.0);
+    }
+
+    /// Body text is 13 px, as in VS Code; titles are bigger than it.
+    #[test]
+    fn body_text_is_13_and_titles_bigger() {
+        assert_eq!(FONT_UI_MD, 13.0);
+        assert_eq!(FONT_EGUI_BODY, FONT_UI_MD);
+        const { assert!(FONT_UI_LG > FONT_UI_MD && FONT_UI_MD > FONT_UI_SM) };
+    }
+
     use super::*;
     use std::path::PathBuf;
 

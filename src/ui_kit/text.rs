@@ -73,7 +73,7 @@ pub fn label_muted(text: impl Into<String>) -> egui::RichText {
 
 pub fn hint(text: impl Into<String>) -> egui::RichText {
     egui::RichText::new(text)
-        .size(theme::FONT_UI_XS)
+        .size(theme::FONT_UI_SM)
         .color(theme::active().overlay0)
 }
 

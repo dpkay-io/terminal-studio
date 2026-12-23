@@ -4,7 +4,6 @@ use crate::theme;
 
 pub enum IconButtonStyle {
     Default,
-    Toggle { active: bool },
     Danger,
 }
 
@@ -30,13 +29,6 @@ pub fn icon_button(
         IconButtonStyle::Default => {
             theme::lerp_color(egui::Color32::TRANSPARENT, t.surface1, hover_t)
         }
-        IconButtonStyle::Toggle { active } => {
-            if active {
-                crate::theme::with_alpha(t.accent, theme::ALPHA_BTN_FILL)
-            } else {
-                theme::lerp_color(egui::Color32::TRANSPARENT, t.surface1, hover_t)
-            }
-        }
         IconButtonStyle::Danger => {
             let idle = crate::theme::with_alpha(t.error, theme::ALPHA_BTN_IDLE);
             let hovered = crate::theme::with_alpha(t.error, theme::ALPHA_BTN_HOVER);
@@ -45,7 +37,6 @@ pub fn icon_button(
     };
 
     let text_color = match style {
-        IconButtonStyle::Toggle { active: true } => t.accent,
         IconButtonStyle::Danger => theme::lerp_color(fg, t.error, hover_t),
         _ => theme::lerp_color(t.fg_muted, t.fg_secondary, hover_t),
     };
@@ -149,7 +140,7 @@ pub fn pill_button(ui: &mut egui::Ui, label: &str, rect: egui::Rect) -> egui::Re
     let p = ui.painter();
     p.rect_filled(rect, theme::R_SM, bg);
 
-    let pill_font = egui::FontId::monospace(theme::FONT_UI_XS);
+    let pill_font = egui::FontId::monospace(theme::FONT_UI_SM);
     let text_galley = p.layout_no_wrap(label.to_string(), pill_font, t.accent);
     p.galley(
         egui::pos2(
@@ -168,6 +159,11 @@ pub fn pill_button(ui: &mut egui::Ui, label: &str, rect: egui::Rect) -> egui::Re
 
 // ── Color swatch ───────────────────────────────────────────────────────────
 
+/// Drawn on the chosen swatch of a colour row.
+pub const SWATCH_CHOSEN_GLYPH: &str = "\u{2713}";
+
+/// A colour swatch; the `selected` one has a bold ring and a ✓ in a colour
+/// readable on it, so the chosen colour shows whichever swatch it is.
 pub fn color_swatch(ui: &mut egui::Ui, color: [u8; 3], selected: bool) -> egui::Response {
     let t = theme::active();
     let swatch = egui::Button::new("")
@@ -180,8 +176,96 @@ pub fn color_swatch(ui: &mut egui::Ui, color: [u8; 3], selected: bool) -> egui::
         .min_size(egui::vec2(theme::BTN_W, theme::BTN_W))
         .corner_radius(theme::R_MD);
     let resp = ui.add(swatch);
+    if selected {
+        ui.painter().text(
+            resp.rect.center(),
+            egui::Align2::CENTER_CENTER,
+            SWATCH_CHOSEN_GLYPH,
+            egui::FontId::proportional(theme::FONT_UI_LG),
+            theme::text_on(color),
+        );
+    }
     if resp.hovered() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
     }
     resp
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The ✓ on a chosen swatch reads on any colour a workspace may have: a
+    /// sweep of the RGB cube.
+    #[test]
+    fn the_chosen_mark_reads_on_every_swatch_colour() {
+        let steps = || (0..=255u8).step_by(51);
+        let cube = steps().flat_map(|r| steps().flat_map(move |g| steps().map(move |b| [r, g, b])));
+        for colour in cube {
+            let mark = theme::text_on(colour);
+            let ratio = theme::contrast_between(mark, colour);
+            assert!(ratio >= theme::CONTRAST_AA, "{colour:?}: {ratio:.2}:1");
+        }
+    }
+
+    const BUTTON: egui::Rect =
+        egui::Rect::from_min_max(egui::pos2(10.0, 10.0), egui::pos2(40.0, 40.0));
+
+    /// Hovers, presses and releases on an `icon_button`, enabled or not:
+    /// whether it was clicked, and the pointer shown while hovering.
+    fn press(enabled: bool) -> (bool, egui::CursorIcon) {
+        let ctx = egui::Context::default();
+        let at = BUTTON.center();
+        let mut clicked = false;
+        let mut cursor = egui::CursorIcon::Default;
+        let events = [
+            vec![egui::Event::PointerMoved(at)],
+            vec![egui::Event::PointerButton {
+                pos: at,
+                button: egui::PointerButton::Primary,
+                pressed: true,
+                modifiers: egui::Modifiers::NONE,
+            }],
+            vec![egui::Event::PointerButton {
+                pos: at,
+                button: egui::PointerButton::Primary,
+                pressed: false,
+                modifiers: egui::Modifiers::NONE,
+            }],
+        ];
+        for frame_events in events {
+            let input = egui::RawInput {
+                events: frame_events,
+                ..Default::default()
+            };
+            let output = crate::egui_test_frames::run_ui(&ctx, input, |ui| {
+                ui.add_enabled_ui(enabled, |ui| {
+                    let resp = icon_button(
+                        ui,
+                        egui::Id::unique("button"),
+                        BUTTON,
+                        "x",
+                        theme::ICON_MD,
+                        theme::active().text,
+                        IconButtonStyle::Default,
+                    );
+                    clicked |= resp.clicked();
+                });
+            });
+            if cursor == egui::CursorIcon::Default {
+                cursor = output.platform_output.cursor_icon;
+            }
+        }
+        (clicked, cursor)
+    }
+
+    #[test]
+    fn enabled_icon_button_clicks_with_a_pointing_hand() {
+        assert_eq!(press(true), (true, egui::CursorIcon::PointingHand));
+    }
+
+    #[test]
+    fn disabled_icon_button_never_clicks_or_points() {
+        assert_eq!(press(false), (false, egui::CursorIcon::Default));
+    }
 }

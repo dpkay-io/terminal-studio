@@ -375,7 +375,7 @@ pub(super) fn render_git_diff(
                     ui.label(
                         egui::RichText::new(display)
                             .monospace()
-                            .size(theme::FONT_UI_XS)
+                            .size(theme::FONT_UI_SM)
                             .color(t.text),
                     );
                 });
@@ -1040,7 +1040,7 @@ pub(super) fn render_inline_diff_full(
     let gutter_w = DIFF_GUTTER_W * zoom;
     let indicator_w = DIFF_INDICATOR_W * zoom;
     let font_mono = egui::FontId::monospace(theme::FONT_UI_SM * zoom);
-    let gutter_font = egui::FontId::monospace(theme::FONT_UI_XS * zoom);
+    let gutter_font = egui::FontId::monospace(theme::FONT_UI_SM * zoom);
     let line_h = ui.text_style_height(&egui::TextStyle::Monospace);
     // As wide as the longest line, so a zoomed-in diff scrolls sideways
     // instead of cutting lines off.
@@ -1217,7 +1217,7 @@ pub(super) fn render_side_by_side_diff(
     let gutter_w = DIFF_GUTTER_W * zoom;
     let indicator_w = DIFF_INDICATOR_W * zoom;
     let font_mono = egui::FontId::monospace(theme::FONT_UI_SM * zoom);
-    let gutter_font = egui::FontId::monospace(theme::FONT_UI_XS * zoom);
+    let gutter_font = egui::FontId::monospace(theme::FONT_UI_SM * zoom);
     let line_h = ui.text_style_height(&egui::TextStyle::Monospace);
 
     ui.horizontal(|ui| {

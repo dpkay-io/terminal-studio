@@ -222,6 +222,7 @@ impl App {
             settings: loaded_settings,
             active_term_geo: None,
             last_focused_sid: None,
+            focus_history: Default::default(),
             active_term_ui_id: None,
             resize_debounce: Default::default(),
             scroll_accum: HashMap::new(),
@@ -286,8 +287,16 @@ impl App {
             nav_panes_buf: Vec::new(),
             workspace_order: Default::default(),
             workspace_list_hovered: false,
+            session_sort: Default::default(),
+            workspace_sort: Default::default(),
+            session_time_order: Default::default(),
+            workspace_time_order: Default::default(),
             workspace_items_buf: Vec::new(),
             nav_sections_buf: HashMap::new(),
+            session_list_bufs: Default::default(),
+            workspace_list_bufs: Default::default(),
+            shown_panes_buf: Vec::new(),
+            list_matcher: Default::default(),
             detected_urls: Vec::new(),
             detected_md_paths: Vec::new(),
             detection_lines_hash: HashMap::new(),
@@ -302,7 +311,7 @@ impl App {
             deferred_unsplit: None,
             rename_pane_id: None,
             rename_text: String::new(),
-            rename_in_tab_bar: false,
+            rename_site: Default::default(),
             tab_bar_actions: Default::default(),
             scroll_to_pane: None,
             reveal_file_path: None,
@@ -911,6 +920,7 @@ impl App {
         swap(&mut self.session_state.active_id, &mut view.active_id);
         swap(&mut self.last_pane_per_group, &mut view.last_pane_per_group);
         swap(&mut self.last_focused_sid, &mut view.last_focused_sid);
+        swap(&mut self.focus_history, &mut view.focus_history);
         swap(&mut self.right_tab, &mut view.right_tab);
         swap(&mut self.shown_md_tabs, &mut view.shown_md_tabs);
         swap(
@@ -961,6 +971,13 @@ impl App {
         swap(&mut self.nav_order, &mut view.nav_order);
         swap(&mut self.nav_list_hovered, &mut view.nav_list_hovered);
         swap(&mut self.workspace_order, &mut view.workspace_order);
+        swap(&mut self.session_sort, &mut view.session_sort);
+        swap(&mut self.workspace_sort, &mut view.workspace_sort);
+        swap(&mut self.session_time_order, &mut view.session_time_order);
+        swap(
+            &mut self.workspace_time_order,
+            &mut view.workspace_time_order,
+        );
         swap(
             &mut self.workspace_list_hovered,
             &mut view.workspace_list_hovered,
@@ -1709,6 +1726,8 @@ impl App {
             group_layout,
             nav_order: saved_nav_indices(self.nav_order.order(), &pane_id_to_index),
             workspace_order: self.workspace_order.order().to_vec(),
+            session_sort: self.session_sort,
+            workspace_sort: self.workspace_sort,
             window_nav_orders: self
                 .extra_windows
                 .iter()
@@ -1718,6 +1737,8 @@ impl App {
                     window: w.id.clone(),
                     order: saved_nav_indices(w.view.nav_order.order(), &pane_id_to_index),
                     workspace_order: w.view.workspace_order.order().to_vec(),
+                    session_sort: w.view.session_sort,
+                    workspace_sort: w.view.workspace_sort,
                 })
                 .collect(),
         };
@@ -2070,12 +2091,15 @@ impl App {
         let mut workspace_items = Vec::with_capacity(self.workspace_store.workspaces.len());
         self.workspace_items_into(&mut workspace_items);
         self.workspace_order = restored_workspace_order(&state.workspace_order, &workspace_items);
+        (self.session_sort, self.workspace_sort) = (state.session_sort, state.workspace_sort);
         // Extra windows are loaded (`load_windows`) before the session.
         for saved in &state.window_nav_orders {
             if let Some(w) = self.extra_windows.iter_mut().find(|w| w.id == saved.window) {
                 w.view.nav_order = NavOrder::restore(&pane_ids.ids_at(&saved.order), &nav_panes);
                 w.view.workspace_order =
                     restored_workspace_order(&saved.workspace_order, &workspace_items);
+                (w.view.session_sort, w.view.workspace_sort) =
+                    (saved.session_sort, saved.workspace_sort);
             }
         }
 
@@ -2150,85 +2174,67 @@ impl App {
         }
     }
 
+    /// The title bar's system monitor: CPU and RAM, one 11 px row each
+    /// (the bar is 28 px tall), with the network rate in its hover text.
     pub(super) fn paint_sys_monitor(
         &self,
+        ui: &egui::Ui,
         painter: &egui::Painter,
         rect: egui::Rect,
         fg: egui::Color32,
-        fg_secondary: egui::Color32,
     ) {
+        /// Space between the monitor's edge and its text and bars.
+        const INSET: f32 = theme::SP_1;
+        /// Room for a row's label ("C 100%") before its bar.
+        const LABEL_W: f32 = 44.0;
+        const BAR_H: f32 = 5.0;
         let stats = self
             .workers
             .sys_monitor
             .as_ref()
             .map(|m| m.stats())
             .unwrap_or_default();
-        let bar_h = 5.0_f32;
-        let bar_w = rect.width() - 8.0;
-        let x0 = rect.min.x + 4.0;
-
-        let font = egui::FontId::monospace(theme::FONT_SYS_SM);
+        let font = egui::FontId::monospace(theme::FONT_UI_SM);
         let t = theme::active();
-
-        struct Row<'a> {
-            label: &'a str,
-            pct: f32,
-            color: egui::Color32,
-        }
         let rows = [
-            Row {
-                label: "C",
-                pct: stats.cpu_percent,
-                color: t.blue,
-            },
-            Row {
-                label: "M",
-                pct: stats.ram_percent,
-                color: t.green,
-            },
+            ("C", stats.cpu_percent, t.blue),
+            ("M", stats.ram_percent, t.green),
         ];
-
-        let row_h = 11.0_f32;
-        let y_start = rect.min.y + (rect.height() - row_h * rows.len() as f32 - 10.0) / 2.0;
-
-        for (i, row) in rows.iter().enumerate() {
+        let row_h = theme::FONT_UI_SM;
+        let x0 = rect.min.x + INSET;
+        let y_start = rect.center().y - row_h * rows.len() as f32 / 2.0;
+        for (i, (label, pct, color)) in rows.into_iter().enumerate() {
             let y = y_start + i as f32 * row_h;
-
-            let pct_label = format!("{} {:2.0}%", row.label, row.pct);
             painter.text(
                 egui::pos2(x0, y + row_h * 0.5),
                 egui::Align2::LEFT_CENTER,
-                &pct_label,
+                format!("{label} {pct:2.0}%"),
                 font.clone(),
                 fg,
             );
-
-            let track_x = x0 + 32.0;
-            let track = egui::Rect::from_min_size(
-                egui::pos2(track_x, y + (row_h - bar_h) / 2.0),
-                egui::vec2(bar_w - 32.0, bar_h),
+            let track = egui::Rect::from_min_max(
+                egui::pos2(x0 + LABEL_W, y + (row_h - BAR_H) / 2.0),
+                egui::pos2(
+                    (rect.max.x - INSET).max(x0 + LABEL_W),
+                    y + (row_h + BAR_H) / 2.0,
+                ),
             );
             painter.rect_filled(track, theme::R_SM, t.surface2);
-
-            let fill_w = (track.width() * (row.pct / 100.0).clamp(0.0, 1.0)).max(0.0);
+            let fill_w = track.width() * (pct / 100.0).clamp(0.0, 1.0);
             if fill_w > 0.5 {
-                let fill = egui::Rect::from_min_size(track.min, egui::vec2(fill_w, bar_h));
-                painter.rect_filled(fill, theme::R_SM, row.color);
+                let fill = egui::Rect::from_min_size(track.min, egui::vec2(fill_w, BAR_H));
+                painter.rect_filled(fill, theme::R_SM, color);
             }
         }
-
-        let net_text = format!(
-            "↓{} ↑{}",
-            crate::sys_monitor::format_bytes_rate(stats.net_rx_per_sec),
-            crate::sys_monitor::format_bytes_rate(stats.net_tx_per_sec),
-        );
-        painter.text(
-            egui::pos2(rect.center().x, rect.max.y - 2.0),
-            egui::Align2::CENTER_BOTTOM,
-            &net_text,
-            egui::FontId::monospace(theme::FONT_SYS_XS),
-            fg_secondary,
-        );
+        // Hover only: the title bar's drag area under it still drags.
+        ui.interact(rect, self.vp_id("tb_sys_monitor"), egui::Sense::hover())
+            .on_hover_text(format!(
+                "CPU {:.0}%  ·  Memory {:.0}%\nNetwork ↓{} ↑{}",
+                stats.cpu_percent,
+                stats.ram_percent,
+                crate::sys_monitor::format_bytes_rate(stats.net_rx_per_sec),
+                crate::sys_monitor::format_bytes_rate(stats.net_tx_per_sec),
+            ));
     }
 
     // ── Drag-and-drop action execution ──────────────────────────────────
@@ -2302,6 +2308,7 @@ impl App {
             .replace(self.extra_windows[idx].id.clone());
 
         let out = f(self);
+        self.note_split_change();
 
         self.current_window_id = prev_window;
         self.swap_view(&mut view);

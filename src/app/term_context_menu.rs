@@ -139,7 +139,13 @@ impl App {
 
     /// Whether `sid` has a terminal selection.
     pub(super) fn has_selection_in(&self, sid: u32) -> bool {
-        self.term_selection.is_some() && self.term_selection_sid == Some(sid)
+        self.selection_session() == Some(sid)
+    }
+
+    /// The terminal holding the selection, if there is one.
+    pub(super) fn selection_session(&self) -> Option<u32> {
+        self.term_selection_sid
+            .filter(|_| self.term_selection.is_some())
     }
 
     /// Copies `sid`'s selection to the clipboard, flashes the pane and
@@ -153,7 +159,7 @@ impl App {
             let text = self.extract_selected_text(idx);
             if !text.is_empty() {
                 ctx.copy_text(text);
-                self.flash_active_pane();
+                self.flash_terminal_pane(sid);
             }
         }
         self.term_selection = None;
@@ -174,11 +180,13 @@ impl App {
             session.term.mode().contains(TermMode::BRACKETED_PASTE)
         };
         let _ = entry.pty_tx.try_send(input::paste_bytes(text, bracketed));
-        self.flash_active_pane();
+        self.flash_terminal_pane(sid);
     }
 
-    fn flash_active_pane(&mut self) {
-        if let Some(pid) = self.pane_state.active_pane_id {
+    /// Flashes the pane showing terminal `sid`: the one copied from or
+    /// pasted into, which need not be the focused one.
+    fn flash_terminal_pane(&mut self, sid: u32) {
+        if let Some(pid) = self.pane_state.terminal_pane_of(sid) {
             self.flash.trigger(
                 feedback::FlashTarget::Pane(pid),
                 feedback::FlashKind::Neutral,
@@ -222,9 +230,49 @@ fn read_clipboard_text() -> Option<String> {
         .ok()
 }
 
+/// Where ⌘C / Ctrl+C goes in the terminals.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum CopyKeyTarget {
+    /// Copy the selection, which is in this terminal.
+    Selection(u32),
+    /// No selection: the focused terminal gets the key.
+    Focused(u32),
+    Nothing,
+}
+
+/// The selection's own terminal first (it may not be the focused one),
+/// else the focused terminal.
+pub(super) fn copy_key_target(selection: Option<u32>, focused: Option<u32>) -> CopyKeyTarget {
+    match (selection, focused) {
+        (Some(sid), _) => CopyKeyTarget::Selection(sid),
+        (None, Some(sid)) => CopyKeyTarget::Focused(sid),
+        (None, None) => CopyKeyTarget::Nothing,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn copy_takes_the_selection_from_its_own_terminal() {
+        // A selection in terminal 2 while terminal 1 has the keyboard.
+        assert_eq!(
+            copy_key_target(Some(2), Some(1)),
+            CopyKeyTarget::Selection(2)
+        );
+        assert_eq!(copy_key_target(Some(2), None), CopyKeyTarget::Selection(2));
+        assert_eq!(
+            copy_key_target(Some(1), Some(1)),
+            CopyKeyTarget::Selection(1)
+        );
+    }
+
+    #[test]
+    fn copy_without_a_selection_goes_to_the_focused_terminal() {
+        assert_eq!(copy_key_target(None, Some(1)), CopyKeyTarget::Focused(1));
+        assert_eq!(copy_key_target(None, None), CopyKeyTarget::Nothing);
+    }
 
     const POS: egui::Pos2 = egui::pos2(40.0, 40.0);
 

@@ -31,13 +31,7 @@ jobs:
             target: x86_64-pc-windows-msvc
             binary: terminal-studio.exe
             asset: terminal-studio-windows.exe
-          # Pinned, not ubuntu-latest: the binary needs the glibc of the
-          # image it is built on (2.39 on 24.04), so a newer image would
-          # silently drop older distributions. Raise deliberately.
-          - os: ubuntu-24.04
-            target: x86_64-unknown-linux-gnu
-            binary: terminal-studio
-            asset: terminal-studio-linux
+          # Linux builds in linux-package.yml (job `linux`), for glibc 2.31.
           - os: macos-latest
             target: aarch64-apple-darwin
             binary: terminal-studio
@@ -51,11 +45,6 @@ jobs:
           rustup toolchain install
           rustup target add ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
-      - name: Install Linux system deps
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y pkg-config libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev
       - name: Build
         run: cargo build --release --target ${{ matrix.target }}
 
@@ -77,37 +66,6 @@ jobs:
           hdiutil create -volname "Terminal Studio" \
             -srcfolder "$APP" -ov -format UDZO \
             "terminal-studio-macos-arm.dmg"
-
-      # ── Linux: .deb package ──
-      - name: Package Linux .deb
-        if: runner.os == 'Linux'
-        shell: bash
-        run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          BINARY="target/${{ matrix.target }}/release/${{ matrix.binary }}"
-          PKG="terminal-studio_${VERSION}_amd64"
-
-          mkdir -p "$PKG/DEBIAN"
-          sed "s/VERSION_PLACEHOLDER/$VERSION/" packaging/linux/control > "$PKG/DEBIAN/control"
-
-          mkdir -p "$PKG/usr/bin"
-          cp "$BINARY" "$PKG/usr/bin/terminal-studio"
-          chmod 755 "$PKG/usr/bin/terminal-studio"
-
-          mkdir -p "$PKG/usr/share/applications"
-          cp packaging/linux/terminal-studio.desktop "$PKG/usr/share/applications/"
-
-          for size in 48 128 256 512; do
-            dir="$PKG/usr/share/icons/hicolor/${size}x${size}/apps"
-            mkdir -p "$dir"
-            cp "assets/icon-${size}.png" "$dir/terminal-studio.png"
-          done
-
-          mkdir -p "$PKG/usr/share/doc/terminal-studio"
-          cp packaging/linux/copyright "$PKG/usr/share/doc/terminal-studio/"
-
-          dpkg-deb --build --root-owner-group "$PKG"
-          mv "${PKG}.deb" "terminal-studio-linux-amd64.deb"
 
       # ── Upload bare binary (all platforms) ──
       - name: Prepare bare binary
@@ -131,11 +89,14 @@ jobs:
         with:
           name: terminal-studio-macos-arm.dmg
           path: terminal-studio-macos-arm.dmg
-      - uses: actions/upload-artifact@v6
-        if: runner.os == 'Linux'
-        with:
-          name: terminal-studio-linux-amd64.deb
-          path: terminal-studio-linux-amd64.deb
+
+  # ── Linux: built for glibc 2.31, then started on every supported
+  # distribution; the release waits for both ──
+  linux:
+    name: Linux
+    uses: ./.github/workflows/linux-package.yml
+    with:
+      version: ${{ github.ref_name }}
 
   # ── Windows installer (Inno Setup) ──
   installer:
@@ -215,10 +176,11 @@ jobs:
           overwrite: true
 
   release:
-    needs: [build, installer, sign]
+    needs: [build, linux, installer, sign]
     if: >-
       always() &&
       needs.build.result == 'success' &&
+      needs.linux.result == 'success' &&
       needs.installer.result == 'success' &&
       (needs.sign.result == 'success' || needs.sign.result == 'skipped')
     runs-on: ubuntu-latest
@@ -245,10 +207,10 @@ jobs:
             terminal-studio-macos-arm.dmg
 
   cleanup-on-failure:
-    needs: [build, installer, sign, release]
+    needs: [build, linux, installer, sign, release]
     if: >-
       always() &&
-      (needs.build.result == 'failure' || needs.installer.result == 'failure' || needs.release.result == 'failure')
+      (needs.build.result == 'failure' || needs.linux.result == 'failure' || needs.installer.result == 'failure' || needs.release.result == 'failure')
     runs-on: ubuntu-latest
     steps:
       - name: Delete incomplete release

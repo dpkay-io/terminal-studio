@@ -32,8 +32,15 @@ mod updater;
 mod url_detector;
 pub(crate) mod util;
 mod workspace;
+mod x11_probe;
 
 // Generates a 32×32 "TS" icon using Catppuccin Mocha base + blue.
+/// The app's name: its window title until a session is open, and on Linux
+/// its window class, which the launcher's StartupWMClass must match. eframe
+/// also names its storage folder after it, so changing it moves the saved
+/// window state.
+pub(crate) const APP_NAME: &str = "Terminal Studio";
+
 fn make_icon() -> egui::IconData {
     const S: usize = 32;
     let bg = [30u8, 30, 46, 255];
@@ -174,6 +181,9 @@ fn main() -> eframe::Result<()> {
         }
     };
 
+    // The UI font is looked up while the window and GPU start.
+    app::prefetch_fonts();
+
     let forced_renderer = renderer_choice::forced_renderer(std::env::args());
     if let Some(renderer) = forced_renderer {
         write_crash_log(&format!("renderer forced via CLI: {renderer:?}"));
@@ -198,12 +208,13 @@ fn main() -> eframe::Result<()> {
         let options = eframe::NativeOptions {
             viewport: viewport.clone(),
             renderer,
+            wgpu_options: renderer_choice::wgpu_options(),
             ..Default::default()
         };
 
         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             eframe::run_native(
-                "Terminal Studio",
+                APP_NAME,
                 options,
                 Box::new(|cc| Ok(Box::new(app::App::new(cc)))),
             )
@@ -251,6 +262,45 @@ fn main() -> eframe::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// GNOME finds a window's launcher by comparing the window class, which
+    /// eframe sets to the app name, with StartupWMClass.
+    #[test]
+    fn linux_launcher_names_the_window_class() {
+        let desktop = include_str!("../packaging/linux/terminal-studio.desktop");
+        let class = desktop
+            .lines()
+            .find_map(|l| l.strip_prefix("StartupWMClass="));
+        assert_eq!(class, Some(APP_NAME));
+    }
+
+    /// The window system code opens these at start-up (dlopen), so the
+    /// linker doesn't list them as needed and nothing else pulls them in.
+    #[test]
+    fn deb_declares_every_library_opened_at_start_up() {
+        let control = include_str!("../packaging/linux/control");
+        let depends = control
+            .lines()
+            .find_map(|l| l.strip_prefix("Depends: "))
+            .expect("a Depends line");
+        for package in [
+            "libc6 (>= 2.31)",
+            "libgcc-s1",
+            "libx11-6",
+            "libx11-xcb1",
+            "libxcb1",
+            "libxcursor1",
+            "libxi6",
+            "libxkbcommon0",
+            "libxkbcommon-x11-0",
+            "libwayland-client0",
+            "libwayland-cursor0",
+            "libwayland-egl1",
+            "libegl1",
+        ] {
+            assert!(depends.split(", ").any(|d| d == package), "{package}");
+        }
+    }
 
     #[test]
     fn civil_from_days_epoch() {

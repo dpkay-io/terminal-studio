@@ -22,6 +22,7 @@ use alacritty_terminal::{
 
 // ── Submodules ───────────────────────────────────────────────────────────────
 
+mod back_navigation;
 pub(crate) mod claude_session;
 mod close_guard;
 pub(crate) mod closed_sessions;
@@ -34,7 +35,14 @@ mod drag;
 mod editor_texts;
 mod feedback;
 mod file_browser;
+mod focus_history;
 mod fonts;
+mod key_capture;
+
+/// Starts finding the UI font in the background (see `fonts::prefetch`).
+pub(crate) fn prefetch_fonts() {
+    fonts::prefetch();
+}
 mod git_cmd;
 mod git_diff;
 mod git_paths;
@@ -78,6 +86,7 @@ mod ui;
 mod unsplit;
 mod view_toggles;
 mod watcher;
+mod wheel_scroll;
 mod window_state;
 mod window_zoom;
 mod worker_manager;
@@ -184,6 +193,8 @@ pub struct App {
     active_term_geo: Option<TerminalGeometry>,
     // Last focused session, for sending focus-in/focus-out events
     last_focused_sid: Option<u32>,
+    /// The tabs this window focused, for Back / Forward (swapped per window).
+    focus_history: focus_history::FocusHistory,
     active_term_ui_id: Option<egui::Id>,
     // PTY sizes waiting to settle (`pty_resize`): a terminal is resized once
     // its pane keeps a new size for `pty_resize::SETTLE`.
@@ -280,10 +291,33 @@ pub struct App {
     // Whether the pointer was over the workspace list when it was last
     // drawn; holds its order still on the next refresh. Per window.
     workspace_list_hovered: bool,
+    // How this window's session and workspace lists are sorted
+    // (`list_sort`), saved with the session.
+    session_sort: crate::app::ui::left_panel::list_sort::SessionSort,
+    workspace_sort: crate::app::ui::left_panel::list_sort::WorkspaceSort,
+    // Most recently used first, for the Time sorts: the same rule as the
+    // lists' own orders with no rows kept in place, held the same way.
+    // Not saved: restored panes and workspaces start in this order anyway.
+    session_time_order: crate::app::ui::left_panel::nav_order::NavOrder,
+    workspace_time_order: crate::app::ui::left_panel::nav_order::NavOrder<u64>,
     // Reused every frame by `refresh_workspace_order`.
     workspace_items_buf: Vec<crate::app::ui::left_panel::nav_order::NavItem<u64>>,
     /// Reused each frame: pane → left nav section (`pane_sections_into`).
     nav_sections_buf: HashMap<u32, crate::editor_group::GroupId>,
+    /// Reused each frame by the session list, so sorting and grouping its
+    /// rows builds no lists or maps once these have grown: the rows the
+    /// filters let through, pane index by id, the split sections' names,
+    /// the sorted rows, and a heading's text. Each row's label is still
+    /// built per frame (`tab_display_text`).
+    session_list_bufs: ui::left_panel::SessionListBufs,
+    /// The same for the workspace list.
+    workspace_list_bufs: ui::left_panel::WorkspaceListBufs,
+    /// Reused each frame: the tab each split shows (`shown_pane_ids_into`),
+    /// for starting restored sessions as splits show them.
+    shown_panes_buf: Vec<u32>,
+    /// The session list's filter matcher, kept so its match caches are
+    /// reused while a filter is typed rather than built every frame.
+    list_matcher: fuzzy_matcher::skim::SkimMatcherV2,
 
     // Detected URLs in the currently visible terminal content
     detected_urls: Vec<crate::url_detector::DetectedUrl>,
@@ -312,8 +346,9 @@ pub struct App {
     /// Tab currently being renamed inline, and its edit buffer.
     rename_pane_id: Option<u32>,
     rename_text: String,
-    /// The rename box is in the tab's tab bar, not its session-list row.
-    rename_in_tab_bar: bool,
+    /// Where the rename box is: the tab's tab bar, or its session-list row
+    /// (which copy of it, under Labels).
+    rename_site: ui::left_panel::RenameSite,
     /// What was done in the tab bars this frame, run once they are drawn.
     tab_bar_actions: ui::left_panel::SessionListActions,
     /// Pane ID to scroll into view in the session navigator. Consumed by the
@@ -441,10 +476,10 @@ fn floating_layer_open(ctx: &egui::Context) -> bool {
 
 impl eframe::App for App {
     /// Strip all navigation keys from raw input before egui's begin_frame
-    /// can use them for focus traversal. egui's Focus::begin_frame reads
-    /// Tab, Shift+Tab, arrows, and Escape from RawInput to move focus
-    /// between widgets — we must remove them at the source so the terminal
-    /// gets everything.
+    /// can use them for focus traversal, while the terminal has the
+    /// keyboard (`key_capture`): egui's Focus::begin_frame reads Tab,
+    /// Shift+Tab, arrows and Escape from RawInput to move focus between
+    /// widgets. A focused text box keeps them for its cursor.
     fn raw_input_hook(&mut self, _ctx: &egui::Context, raw_input: &mut egui::RawInput) {
         self.raw_intercepted_keys.clear();
         let active_is_editor = self.active_pane_is_text_editor();
@@ -455,7 +490,9 @@ impl eframe::App for App {
             || self.session_search_active
             || self.dir_search_active;
         let notes_has_focus = self.notes_has_focus(_ctx);
-        if active_is_editor || notes_has_focus {
+        let other_widget_focused =
+            key_capture::other_widget_focused(self.keyboard_focus(_ctx), self.active_term_ui_id);
+        if active_is_editor || notes_has_focus || other_widget_focused {
             // Text boxes keep Tab for indenting. Ctrl+Tab must not reach
             // egui, which would type a tab or move the keyboard to the next
             // widget; it is kept for the layout shortcuts instead
@@ -463,27 +500,19 @@ impl eframe::App for App {
             // from a text box too.
             input::hold_ctrl_tab(&mut raw_input.events, &mut self.raw_intercepted_keys);
         }
-        if active_is_editor || any_overlay || notes_has_focus || floating_layer_open(_ctx) {
-            return;
+        let owners = key_capture::KeyOwners {
+            editor_active: active_is_editor,
+            overlay_open: any_overlay,
+            notes_focused: notes_has_focus,
+            floating_layer_open: floating_layer_open(_ctx),
+            other_widget_focused,
+        };
+        if key_capture::terminal_takes_navigation_keys(&owners) {
+            key_capture::take_navigation_keys(
+                &mut raw_input.events,
+                &mut self.raw_intercepted_keys,
+            );
         }
-        let intercepted = &mut self.raw_intercepted_keys;
-        raw_input.events.retain(|event| {
-            if let egui::Event::Key { key, .. } = event {
-                if matches!(
-                    key,
-                    egui::Key::Tab
-                        | egui::Key::ArrowUp
-                        | egui::Key::ArrowDown
-                        | egui::Key::ArrowLeft
-                        | egui::Key::ArrowRight
-                        | egui::Key::Escape
-                ) {
-                    intercepted.push(event.clone());
-                    return false;
-                }
-            }
-            true
-        });
     }
 
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
@@ -1179,6 +1208,7 @@ impl eframe::App for App {
         // render call.
         self.render_window_body(ui);
         self.harvest_drag_input(None, ctx);
+        self.note_split_change();
 
         // ── Render each extra window via an immediate viewport ────────────
         // `show_viewport_immediate` runs synchronously and accepts FnOnce, so
@@ -1313,6 +1343,9 @@ impl eframe::App for App {
                 self.extra_windows.iter().map(|w| w.id.clone()).collect();
             self.open_queue.forget_windows_except(&open);
         }
+        // Drops and focus actions run above with the main window's view in
+        // place; a split change they made is the main window's.
+        self.note_split_change();
     }
 }
 impl App {
@@ -1589,6 +1622,7 @@ impl App {
         // the session list).
         self.refresh_nav_order();
         self.refresh_workspace_order();
+        self.track_focus_history(ctx);
         self.hold_extra_window_keys(ctx);
         self.process_open_requests(ctx);
 
@@ -1759,39 +1793,38 @@ impl App {
         let mut pending_open_note: Option<Option<u64>> = None;
 
         // ── Right panel ──────────────────────────────────────────────────────
-        if self.show_right_panel {
-            egui::Panel::right(self.vp_id("right_panel"))
-                .default_size(self.right_panel_width)
+        {
+            let panel = egui::Panel::right(self.vp_id("right_panel"))
                 // Beside the left panel, so `available_width` is the space
                 // the right panel shares with the middle panes.
                 .size_range(ui::right_panel_size::right_panel_width_range(
                     ui.available_width(),
                 ))
                 .resizable(true)
-                .frame(egui::Frame::NONE.inner_margin(egui::Margin::ZERO))
-                .show(ui, |ui| {
-                    let panel_rect = ui.max_rect();
-                    let panel_w = panel_rect.width();
-                    self.right_panel_width = panel_w;
-                    let total_h = panel_rect.height();
+                .frame(egui::Frame::NONE.inner_margin(egui::Margin::ZERO));
+            let (mut open, mut width) = (self.show_right_panel, self.right_panel_width);
+            ui::side_panel::show_snap_to_hide(ui, panel, &mut open, &mut width, |ui| {
+                let panel_rect = ui.max_rect();
+                let panel_w = panel_rect.width();
+                let total_h = panel_rect.height();
 
-                    const DIV_H: f32 = 8.0;
-                    const COLLAPSED_H: f32 = theme::HEADER_H;
+                const DIV_H: f32 = 8.0;
+                const COLLAPSED_H: f32 = theme::HEADER_H;
 
-                    let (content_h, notes_h) = if self.notes_panel_collapsed {
-                        (total_h - COLLAPSED_H - DIV_H, COLLAPSED_H)
-                    } else {
-                        let nh = (total_h * self.notes_panel_ratio).max(60.0);
-                        let ch = (total_h - nh - DIV_H).max(60.0);
-                        (ch, nh)
-                    };
+                let (content_h, notes_h) = if self.notes_panel_collapsed {
+                    (total_h - COLLAPSED_H - DIV_H, COLLAPSED_H)
+                } else {
+                    let nh = (total_h * self.notes_panel_ratio).max(60.0);
+                    let ch = (total_h - nh - DIV_H).max(60.0);
+                    (ch, nh)
+                };
 
-                    ui.allocate_rect(panel_rect, egui::Sense::hover());
+                ui.allocate_rect(panel_rect, egui::Sense::hover());
 
-                    // ── Top: directory / git / markdown tabs ─────────────────────
-                    let content_rect =
-                        egui::Rect::from_min_size(panel_rect.min, egui::vec2(panel_w, content_h));
-                    ui.scope_builder(egui::UiBuilder::new().max_rect(content_rect), |ui| {
+                // ── Top: directory / git / markdown tabs ─────────────────────
+                let content_rect =
+                    egui::Rect::from_min_size(panel_rect.min, egui::vec2(panel_w, content_h));
+                ui.scope_builder(egui::UiBuilder::new().max_rect(content_rect), |ui| {
                         egui::Frame::NONE
                             .fill(theme::active().surface0)
                             .inner_margin(egui::Margin::ZERO)
@@ -2005,7 +2038,7 @@ impl App {
                                                     // Chevron
                                                     ui.label(
                                                         egui::RichText::new(if is_popup_open { "▴" } else { "▾" })
-                                                            .size(theme::FONT_UI_XS)
+                                                            .size(theme::FONT_UI_SM)
                                                             .color(t.overlay1),
                                                     );
 
@@ -2370,180 +2403,171 @@ impl App {
                             });
                     });
 
-                    // ── Draggable divider ────────────────────────────────────────
-                    let div_top = panel_rect.min.y + content_h;
-                    let div_rect = egui::Rect::from_min_size(
-                        egui::pos2(panel_rect.left(), div_top),
-                        egui::vec2(panel_w, DIV_H),
+                // ── Draggable divider ────────────────────────────────────────
+                let div_top = panel_rect.min.y + content_h;
+                let div_rect = egui::Rect::from_min_size(
+                    egui::pos2(panel_rect.left(), div_top),
+                    egui::vec2(panel_w, DIV_H),
+                );
+                let div_resp = ui.interact(
+                    div_rect,
+                    self.vp_id("notes_panel_divider"),
+                    egui::Sense::drag(),
+                );
+                if div_resp.hovered() || div_resp.dragged() {
+                    ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeVertical);
+                }
+                {
+                    let t = theme::active();
+                    let div_hovered = div_resp.hovered();
+                    let div_dragged = div_resp.dragged();
+                    let line_w = div_rect.width() * 0.6;
+                    let line_x = div_rect.center().x - line_w * 0.5;
+                    let line_y = div_rect.center().y;
+                    let anim_t = ui.ctx().animate_bool_with_time(
+                        self.vp_id("right_div_anim"),
+                        div_hovered || div_dragged,
+                        theme::ANIM_FAST,
                     );
-                    let div_resp = ui.interact(
-                        div_rect,
-                        self.vp_id("notes_panel_divider"),
-                        egui::Sense::drag(),
+                    let color = theme::lerp_color(t.border_subtle, t.border_focus, anim_t);
+                    ui.painter().line_segment(
+                        [
+                            egui::pos2(line_x, line_y),
+                            egui::pos2(line_x + line_w, line_y),
+                        ],
+                        egui::Stroke::new(theme::STROKE_THIN, color),
                     );
-                    if div_resp.hovered() || div_resp.dragged() {
-                        ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeVertical);
+                }
+                if !self.notes_panel_collapsed && div_resp.dragged() {
+                    let delta = div_resp.drag_delta().y;
+                    // drag down → notes shrinks; drag up → notes grows
+                    let new_notes_h = notes_h - delta;
+                    if new_notes_h < 40.0 {
+                        self.notes_panel_collapsed = true;
+                    } else {
+                        self.notes_panel_ratio = new_notes_h.min(total_h - 60.0 - DIV_H) / total_h;
                     }
+                } else if self.notes_panel_collapsed && div_resp.dragged() {
+                    let delta = div_resp.drag_delta().y;
+                    // drag up from collapsed → expand
+                    let new_notes_h = COLLAPSED_H - delta;
+                    if new_notes_h >= 40.0 {
+                        self.notes_panel_collapsed = false;
+                        self.notes_panel_ratio = new_notes_h.min(total_h - 60.0 - DIV_H) / total_h;
+                    }
+                }
+
+                // ── Notes section ────────────────────────────────────────────
+                let notes_top = div_top + DIV_H;
+                let notes_rect = egui::Rect::from_min_size(
+                    egui::pos2(panel_rect.left(), notes_top),
+                    egui::vec2(panel_w, notes_h),
+                );
+                ui.scope_builder(egui::UiBuilder::new().max_rect(notes_rect), |ui| {
+                    let header_rect = egui::Rect::from_min_size(
+                        notes_rect.min,
+                        egui::vec2(notes_rect.width(), theme::HEADER_H),
+                    );
+                    ui.painter()
+                        .rect_filled(header_rect, 0.0, theme::active().bg_workspace_fill);
                     {
-                        let t = theme::active();
-                        let div_hovered = div_resp.hovered();
-                        let div_dragged = div_resp.dragged();
-                        let line_w = div_rect.width() * 0.6;
-                        let line_x = div_rect.center().x - line_w * 0.5;
-                        let line_y = div_rect.center().y;
-                        let anim_t = ui.ctx().animate_bool_with_time(
-                            self.vp_id("right_div_anim"),
-                            div_hovered || div_dragged,
-                            theme::ANIM_FAST,
+                        let border_rect = egui::Rect::from_min_size(
+                            egui::pos2(notes_rect.min.x, header_rect.max.y - 1.0),
+                            egui::vec2(notes_rect.width(), 1.0),
                         );
-                        let color = theme::lerp_color(t.border_subtle, t.border_focus, anim_t);
-                        ui.painter().line_segment(
-                            [
-                                egui::pos2(line_x, line_y),
-                                egui::pos2(line_x + line_w, line_y),
-                            ],
-                            egui::Stroke::new(theme::STROKE_THIN, color),
-                        );
-                    }
-                    if !self.notes_panel_collapsed && div_resp.dragged() {
-                        let delta = div_resp.drag_delta().y;
-                        // drag down → notes shrinks; drag up → notes grows
-                        let new_notes_h = notes_h - delta;
-                        if new_notes_h < 40.0 {
-                            self.notes_panel_collapsed = true;
-                        } else {
-                            self.notes_panel_ratio =
-                                new_notes_h.min(total_h - 60.0 - DIV_H) / total_h;
-                        }
-                    } else if self.notes_panel_collapsed && div_resp.dragged() {
-                        let delta = div_resp.drag_delta().y;
-                        // drag up from collapsed → expand
-                        let new_notes_h = COLLAPSED_H - delta;
-                        if new_notes_h >= 40.0 {
-                            self.notes_panel_collapsed = false;
-                            self.notes_panel_ratio =
-                                new_notes_h.min(total_h - 60.0 - DIV_H) / total_h;
-                        }
+                        ui.painter()
+                            .rect_filled(border_rect, 0.0, theme::active().border_subtle);
                     }
 
-                    // ── Notes section ────────────────────────────────────────────
-                    let notes_top = div_top + DIV_H;
-                    let notes_rect = egui::Rect::from_min_size(
-                        egui::pos2(panel_rect.left(), notes_top),
-                        egui::vec2(panel_w, notes_h),
-                    );
-                    ui.scope_builder(egui::UiBuilder::new().max_rect(notes_rect), |ui| {
-                        let header_rect = egui::Rect::from_min_size(
-                            notes_rect.min,
-                            egui::vec2(notes_rect.width(), theme::HEADER_H),
+                    if !self.notes_panel_collapsed {
+                        let content_rect = egui::Rect::from_min_max(
+                            egui::pos2(notes_rect.left(), notes_rect.min.y + theme::HEADER_H),
+                            notes_rect.max,
                         );
-                        ui.painter().rect_filled(
-                            header_rect,
-                            0.0,
-                            theme::active().bg_workspace_fill,
-                        );
-                        {
-                            let border_rect = egui::Rect::from_min_size(
-                                egui::pos2(notes_rect.min.x, header_rect.max.y - 1.0),
-                                egui::vec2(notes_rect.width(), 1.0),
-                            );
-                            ui.painter().rect_filled(
-                                border_rect,
-                                0.0,
-                                theme::active().border_subtle,
-                            );
-                        }
+                        ui.painter()
+                            .rect_filled(content_rect, 0.0, theme::active().bg_term);
+                    }
 
-                        if !self.notes_panel_collapsed {
-                            let content_rect = egui::Rect::from_min_max(
-                                egui::pos2(notes_rect.left(), notes_rect.min.y + theme::HEADER_H),
-                                notes_rect.max,
-                            );
-                            ui.painter()
-                                .rect_filled(content_rect, 0.0, theme::active().bg_term);
-                        }
-
-                        let note_key = self.active_group;
-                        let notes_info = self.notes_header_info(note_key);
-                        let previewing = notes_info.is_markdown() && self.notes_panel_preview;
-                        let preview_tips = self.preview_tips();
-                        let toggle_tip =
-                            self.shortcut_tooltip("Toggle notes", AppAction::ToggleNotes);
-                        let collapsed = self.notes_panel_collapsed;
-                        let mut collapse_clicked = false;
-                        let header = ui::notes_header::NotesHeader {
-                            info: &notes_info,
-                            title: NOTES_PANEL_TITLE,
-                            title_size: theme::FONT_UI_MD,
-                            previewing: (!collapsed && notes_info.is_markdown())
-                                .then_some(previewing),
-                            preview_tips: &preview_tips,
-                        }
-                        .show(ui, &mut note_link_actions, |ui| {
-                            let square = egui::vec2(theme::HEADER_H, theme::HEADER_H);
-                            let arrow = if collapsed { "▶" } else { "▼" };
-                            collapse_clicked = ui
-                                .add(
-                                    egui::Button::new(
-                                        egui::RichText::new(arrow).size(theme::FONT_UI_MD),
-                                    )
-                                    .min_size(square)
-                                    .frame(false),
+                    let note_key = self.active_group;
+                    let notes_info = self.notes_header_info(note_key);
+                    let previewing = notes_info.is_markdown() && self.notes_panel_preview;
+                    let preview_tips = self.preview_tips();
+                    let toggle_tip = self.shortcut_tooltip("Toggle notes", AppAction::ToggleNotes);
+                    let collapsed = self.notes_panel_collapsed;
+                    let mut collapse_clicked = false;
+                    let header = ui::notes_header::NotesHeader {
+                        info: &notes_info,
+                        title: NOTES_PANEL_TITLE,
+                        title_size: theme::FONT_UI_MD,
+                        previewing: (!collapsed && notes_info.is_markdown()).then_some(previewing),
+                        preview_tips: &preview_tips,
+                    }
+                    .show(ui, &mut note_link_actions, |ui| {
+                        let square = egui::vec2(theme::HEADER_H, theme::HEADER_H);
+                        let arrow = if collapsed { "▶" } else { "▼" };
+                        collapse_clicked = ui
+                            .add(
+                                egui::Button::new(
+                                    egui::RichText::new(arrow).size(theme::FONT_UI_MD),
                                 )
-                                .on_hover_cursor(egui::CursorIcon::PointingHand)
-                                .on_hover_text(toggle_tip)
-                                .clicked();
-                            if ui::preview_header::open_in_pane_button(ui).clicked() {
-                                pending_open_note = Some(self.active_group);
-                            }
-                        });
-                        if collapse_clicked {
-                            self.notes_panel_collapsed = !self.notes_panel_collapsed;
-                        }
-                        if header.preview_toggled() {
-                            self.notes_panel_preview = !self.notes_panel_preview;
-                        }
-
-                        if !self.notes_panel_collapsed {
-                            if previewing {
-                                self.notes_preview_takes_keyboard(ui);
-                                egui::ScrollArea::vertical()
-                                    .id_salt(self.vp_id("notes_preview_scroll"))
-                                    .auto_shrink([false; 2])
-                                    .show(ui, |ui| {
-                                        render_note_preview(
-                                            ui,
-                                            self.note_store.get(note_key),
-                                            content_zoom::ZOOM_DEFAULT,
-                                        )
-                                    });
-                            } else {
-                                let mut note_text = self.note_store.get(note_key).to_string();
-                                let typed = egui::ScrollArea::both()
-                                    .id_salt(self.vp_id("notes_scroll"))
-                                    .auto_shrink([false; 2])
-                                    .show(ui, |ui| {
-                                        ui.add(
-                                            egui::TextEdit::multiline(&mut note_text)
-                                                .id(self.notes_text_id())
-                                                .font_with_hint(
-                                                    egui::TextStyle::Monospace,
-                                                    NOTES_PLACEHOLDER,
-                                                )
-                                                .desired_width(f32::INFINITY)
-                                                .frame(crate::theme::frameless_text_edit()),
-                                        )
-                                        .changed()
-                                    })
-                                    .inner;
-                                if typed {
-                                    edited_panel_note = Some((note_key, note_text));
-                                }
-                            }
+                                .min_size(square)
+                                .frame(false),
+                            )
+                            .on_hover_cursor(egui::CursorIcon::PointingHand)
+                            .on_hover_text(toggle_tip)
+                            .clicked();
+                        if ui::preview_header::open_in_pane_button(ui).clicked() {
+                            pending_open_note = Some(self.active_group);
                         }
                     });
+                    if collapse_clicked {
+                        self.notes_panel_collapsed = !self.notes_panel_collapsed;
+                    }
+                    if header.preview_toggled() {
+                        self.notes_panel_preview = !self.notes_panel_preview;
+                    }
+
+                    if !self.notes_panel_collapsed {
+                        if previewing {
+                            self.notes_preview_takes_keyboard(ui);
+                            egui::ScrollArea::vertical()
+                                .id_salt(self.vp_id("notes_preview_scroll"))
+                                .auto_shrink([false; 2])
+                                .show(ui, |ui| {
+                                    render_note_preview(
+                                        ui,
+                                        self.note_store.get(note_key),
+                                        content_zoom::ZOOM_DEFAULT,
+                                    )
+                                });
+                        } else {
+                            let mut note_text = self.note_store.get(note_key).to_string();
+                            let typed = egui::ScrollArea::both()
+                                .id_salt(self.vp_id("notes_scroll"))
+                                .auto_shrink([false; 2])
+                                .show(ui, |ui| {
+                                    ui.add(
+                                        egui::TextEdit::multiline(&mut note_text)
+                                            .id(self.notes_text_id())
+                                            .font_with_hint(
+                                                egui::TextStyle::Monospace,
+                                                NOTES_PLACEHOLDER,
+                                            )
+                                            .desired_width(f32::INFINITY)
+                                            .frame(crate::theme::frameless_text_edit()),
+                                    )
+                                    .changed()
+                                })
+                                .inner;
+                            if typed {
+                                edited_panel_note = Some((note_key, note_text));
+                            }
+                        }
+                    }
                 });
-        } // end if self.show_right_panel
+            });
+            (self.show_right_panel, self.right_panel_width) = (open, width);
+        } // end right panel
 
         if let Some((key, text)) = edited_panel_note {
             self.note_store.set(key, text);
@@ -3049,11 +3073,11 @@ impl App {
                         let bar_id = ui.scope_id().with("term_search_bar");
                         let prev_clicked = crate::ui_kit::icon_button(
                             ui, bar_id.with("prev"), prev_rect, "\u{25B2}",
-                            theme::FONT_UI_XS, t.subtext0, crate::ui_kit::IconButtonStyle::Default,
+                            theme::FONT_UI_SM, t.subtext0, crate::ui_kit::IconButtonStyle::Default,
                         ).clicked();
                         let next_clicked = crate::ui_kit::icon_button(
                             ui, bar_id.with("next"), next_rect, "\u{25BC}",
-                            theme::FONT_UI_XS, t.subtext0, crate::ui_kit::IconButtonStyle::Default,
+                            theme::FONT_UI_SM, t.subtext0, crate::ui_kit::IconButtonStyle::Default,
                         ).clicked();
 
                         let kb_prev = ui.input(|i| {
@@ -3107,10 +3131,10 @@ impl App {
 
 
             // ── Terminal input routing ─────────────────────────────────────
-            let any_other_widget_focused = {
-                let term_id = self.active_term_ui_id;
-                ctx.memory(|m| m.focused().map(|id| Some(id) != term_id).unwrap_or(false))
-            };
+            let any_other_widget_focused = key_capture::other_widget_focused(
+                ctx.memory(|m| m.focused()),
+                self.active_term_ui_id,
+            );
             let modal_open = self.any_modal_open();
 
             // Before the editor's and terminal's keys: it works from both,
@@ -3314,17 +3338,12 @@ impl App {
                                     AppAction::ToggleShortcutHelp => { /* handled in global shortcuts block above */ }
                                     AppAction::OpenQuickSwitcher => { /* handled in global shortcuts block above */ }
                                     AppAction::CopySelection => {
-                                        if let Some(sid) = active_session_id {
-                                            if self.term_selection.is_some() && self.term_selection_sid == Some(sid) {
-                                                if let Some(idx) = self.session_state.sessions.iter().position(|e| e.id == sid) {
-                                                    let text = self.extract_selected_text(idx);
-                                                    if !text.is_empty() {
-                                                        ctx.copy_text(text);
-                                                    }
-                                                }
-                                                self.term_selection = None;
-                                                self.term_selection_sid = None;
-                                            }
+                                        // The same copy as ⌘C: the terminal holding the selection.
+                                        use crate::app::term_context_menu::{copy_key_target, CopyKeyTarget};
+                                        if let CopyKeyTarget::Selection(sid) =
+                                            copy_key_target(self.selection_session(), active_session_id)
+                                        {
+                                            self.copy_terminal_selection(ctx, sid);
                                         }
                                     }
                                     AppAction::DuplicateSession => self.deferred_duplicate = true,
@@ -3488,17 +3507,22 @@ impl App {
                         // egui-winit converts Ctrl+C to Event::Copy before emitting Event::Key,
                         // so we must handle Copy here. If there's a text selection, copy it
                         // to clipboard; otherwise send SIGINT (^C) to the PTY.
+                        // The selection may be in a terminal other than the
+                        // focused one (`copy_key_target`).
                         egui::Event::Copy => {
-                            if let Some(sid) = active_session_id {
-                                if self.copy_terminal_selection(ctx, sid) {
-                                    // Copied; the selection is cleared.
-                                } else if input::COPY_KEY_INTERRUPTS {
+                            use crate::app::term_context_menu::{copy_key_target, CopyKeyTarget};
+                            match copy_key_target(self.selection_session(), active_session_id) {
+                                CopyKeyTarget::Selection(sid) => {
+                                    self.copy_terminal_selection(ctx, sid);
+                                }
+                                CopyKeyTarget::Focused(sid) if input::COPY_KEY_INTERRUPTS => {
                                     self.scroll_accum.remove(&sid);
-                                    if let Some(idx) = self.session_state.sessions.iter().position(|e| e.id == sid) {
-                                        self.session_state.sessions[idx].session.write().term.scroll_display(Scroll::Bottom);
-                                        let _ = self.session_state.sessions[idx].pty_tx.try_send(vec![3u8]);
+                                    if let Some(entry) = self.session_state.find(sid) {
+                                        entry.session.write().term.scroll_display(Scroll::Bottom);
+                                        let _ = entry.pty_tx.try_send(vec![input::INTERRUPT_BYTE]);
                                     }
                                 }
+                                CopyKeyTarget::Focused(_) | CopyKeyTarget::Nothing => {}
                             }
                         }
                         // egui-winit converts Ctrl+V to Event::Paste before emitting Event::Key.
@@ -3712,12 +3736,7 @@ impl App {
                                                     if let Some((col, row)) = geo.to_cell(pos) {
                                                         let cell_h = geo.cell_h.max(1.0);
                                                         let visible_rows = (geo.rect.height() / cell_h).max(1.0);
-                                                        let multiplier = self.settings.scroll_lines.max(1) as f32;
-                                                        let delta_lines = match unit {
-                                                            egui::MouseWheelUnit::Point => delta.y / cell_h * multiplier,
-                                                            egui::MouseWheelUnit::Line  => delta.y * multiplier,
-                                                            egui::MouseWheelUnit::Page  => delta.y * visible_rows,
-                                                        };
+                                                        let delta_lines = wheel_scroll::wheel_lines(delta.y, *unit, cell_h, visible_rows, self.settings.scroll_lines);
                                                         let accum = self.scroll_accum.entry(sid).or_insert(0.0);
                                                         *accum += delta_lines;
                                                         let count = (accum.abs() as usize).min(255);
@@ -3743,12 +3762,7 @@ impl App {
                                             let visible_rows = geo
                                                 .map(|g| g.rect.height() / g.cell_h)
                                                 .unwrap_or(24.0);
-                                            let multiplier = self.settings.scroll_lines.max(1) as f32;
-                                            let delta_lines = match unit {
-                                                egui::MouseWheelUnit::Point => delta.y / cell_h * multiplier,
-                                                egui::MouseWheelUnit::Line  => delta.y * multiplier,
-                                                egui::MouseWheelUnit::Page  => delta.y * visible_rows,
-                                            };
+                                            let delta_lines = wheel_scroll::wheel_lines(delta.y, *unit, cell_h, visible_rows, self.settings.scroll_lines);
                                             let accum = self.scroll_accum.entry(sid).or_insert(0.0);
                                             *accum += delta_lines;
                                             let lines = accum.abs() as usize;
@@ -4028,8 +4042,11 @@ impl App {
         }
 
         // 5. Group + pane focus from click
-        if let Some(gid) = clicked_group_id {
-            self.pane_state.focused_group_id = gid;
+        // A split the click closed (✖ on its only tab) is gone: it takes no
+        // focus, and the close already moved it.
+        let clicked_split =
+            clicked_group_id.filter(|&gid| self.pane_state.focus_clicked_split(gid));
+        if let Some(gid) = clicked_split {
             // If a specific pane was clicked within the group, activate it
             if let Some(pid) = clicked_pane_id {
                 if let Some(g) = self.pane_state.groups.get_mut(&gid) {

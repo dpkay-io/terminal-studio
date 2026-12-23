@@ -265,7 +265,7 @@ fn render_resolved_block(
                 ui.add_space(t.px(theme::SP_2));
                 ui.label(
                     egui::RichText::new(label)
-                        .size(t.px(theme::FONT_UI_XS))
+                        .size(t.px(theme::FONT_UI_SM))
                         .color(t.overlay0)
                         .italics(),
                 );
@@ -311,7 +311,7 @@ fn render_resolved_block_sbs(
                 ui.add_space(t.px(theme::SP_2));
                 ui.label(
                     egui::RichText::new(label)
-                        .size(t.px(theme::FONT_UI_XS))
+                        .size(t.px(theme::FONT_UI_SM))
                         .color(t.overlay0)
                         .italics(),
                 );
@@ -428,7 +428,7 @@ fn render_conflict_block_sbs(
                         total_conflicts
                     ))
                     .strong()
-                    .size(t.px(theme::FONT_UI_XS))
+                    .size(t.px(theme::FONT_UI_SM))
                     .color(t.text),
                 );
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -436,7 +436,7 @@ fn render_conflict_block_sbs(
                         .add(
                             egui::Button::new(
                                 egui::RichText::new("Both")
-                                    .size(t.px(theme::FONT_UI_XS))
+                                    .size(t.px(theme::FONT_UI_SM))
                                     .color(t.base),
                             )
                             .fill(t.accent)
@@ -454,7 +454,7 @@ fn render_conflict_block_sbs(
                         .add(
                             egui::Button::new(
                                 egui::RichText::new("Theirs")
-                                    .size(t.px(theme::FONT_UI_XS))
+                                    .size(t.px(theme::FONT_UI_SM))
                                     .color(t.base),
                             )
                             .fill(t.error)
@@ -472,7 +472,7 @@ fn render_conflict_block_sbs(
                         .add(
                             egui::Button::new(
                                 egui::RichText::new("Ours")
-                                    .size(t.px(theme::FONT_UI_XS))
+                                    .size(t.px(theme::FONT_UI_SM))
                                     .color(t.base),
                             )
                             .fill(t.success)
@@ -509,7 +509,7 @@ fn render_conflict_block_sbs(
                     ui.add_space(t.px(theme::SP_1));
                     ui.label(
                         egui::RichText::new(format!("\u{25C0} OURS ({})", ours_label))
-                            .size(t.px(theme::FONT_UI_XS))
+                            .size(t.px(theme::FONT_UI_SM))
                             .strong()
                             .color(t.success),
                     );
@@ -561,7 +561,7 @@ fn render_conflict_block_sbs(
                     ui.add_space(t.px(theme::SP_1));
                     ui.label(
                         egui::RichText::new(format!("\u{25B6} THEIRS ({})", theirs_label))
-                            .size(t.px(theme::FONT_UI_XS))
+                            .size(t.px(theme::FONT_UI_SM))
                             .strong()
                             .color(t.error),
                     );
@@ -630,7 +630,7 @@ fn render_conflict_block(
                         total_conflicts
                     ))
                     .strong()
-                    .size(t.px(theme::FONT_UI_XS))
+                    .size(t.px(theme::FONT_UI_SM))
                     .color(t.text),
                 );
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -638,7 +638,7 @@ fn render_conflict_block(
                         .add(
                             egui::Button::new(
                                 egui::RichText::new("Both")
-                                    .size(t.px(theme::FONT_UI_XS))
+                                    .size(t.px(theme::FONT_UI_SM))
                                     .color(t.base),
                             )
                             .fill(t.accent)
@@ -656,7 +656,7 @@ fn render_conflict_block(
                         .add(
                             egui::Button::new(
                                 egui::RichText::new("Theirs")
-                                    .size(t.px(theme::FONT_UI_XS))
+                                    .size(t.px(theme::FONT_UI_SM))
                                     .color(t.base),
                             )
                             .fill(t.error)
@@ -674,7 +674,7 @@ fn render_conflict_block(
                         .add(
                             egui::Button::new(
                                 egui::RichText::new("Ours")
-                                    .size(t.px(theme::FONT_UI_XS))
+                                    .size(t.px(theme::FONT_UI_SM))
                                     .color(t.base),
                             )
                             .fill(t.success)
@@ -700,7 +700,7 @@ fn render_conflict_block(
                 ui.add_space(t.px(theme::SP_2));
                 ui.label(
                     egui::RichText::new(format!("\u{25C0} OURS ({})", ours_label))
-                        .size(t.px(theme::FONT_UI_XS))
+                        .size(t.px(theme::FONT_UI_SM))
                         .strong()
                         .color(t.success),
                 );
@@ -729,7 +729,7 @@ fn render_conflict_block(
         ui.label(
             egui::RichText::new("\u{2550}".repeat(30))
                 .monospace()
-                .size(t.px(theme::FONT_UI_XS))
+                .size(t.px(theme::FONT_UI_SM))
                 .color(t.overlay0),
         );
     });
@@ -743,7 +743,7 @@ fn render_conflict_block(
                 ui.add_space(t.px(theme::SP_2));
                 ui.label(
                     egui::RichText::new(format!("\u{25B6} THEIRS ({})", theirs_label))
-                        .size(t.px(theme::FONT_UI_XS))
+                        .size(t.px(theme::FONT_UI_SM))
                         .strong()
                         .color(t.error),
                 );

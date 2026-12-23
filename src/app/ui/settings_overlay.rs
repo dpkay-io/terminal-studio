@@ -433,7 +433,9 @@ impl App {
 
                             // Scroll lines per tick
                             ui.horizontal(|ui| {
-                                ui.label("Lines per scroll tick:");
+                                ui.label("Lines per scroll tick:").on_hover_text(
+                                    "How far one mouse wheel notch scrolls. A touchpad that reports exact distances (macOS, Wayland) follows your fingers instead.",
+                                );
                                 let mut sl = self.settings.scroll_lines;
                                 if ui
                                     .add(egui::DragValue::new(&mut sl).range(1..=20).speed(0.1))
@@ -726,7 +728,7 @@ impl App {
                                                             );
                                                             ui.label(
                                                                 egui::RichText::new(super::titlebar::OS_RESERVED_NOTE)
-                                                                    .size(theme::FONT_UI_XS)
+                                                                    .size(theme::FONT_UI_SM)
                                                                     .color(warning_fg),
                                                             )
                                                             .on_hover_text(super::titlebar::OS_RESERVED_HELP);

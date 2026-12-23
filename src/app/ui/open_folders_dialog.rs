@@ -52,7 +52,7 @@ fn problem_text(check: &EntryCheck) -> Option<&'static str> {
 fn problem_label(ui: &mut egui::Ui, text: &str) {
     ui.label(
         egui::RichText::new(text)
-            .size(theme::FONT_UI_XS)
+            .size(theme::FONT_UI_SM)
             .color(theme::active().error),
     );
 }
@@ -190,7 +190,7 @@ fn folder_row(ui: &mut egui::Ui, entry: &mut FolderEntry, check: &EntryCheck, fo
         if let Some((_, parent_name)) = &entry.parent_workspace {
             ui.label(
                 egui::RichText::new(inside_note(parent_name))
-                    .size(theme::FONT_UI_XS)
+                    .size(theme::FONT_UI_SM)
                     .color(t.warning),
             );
         }

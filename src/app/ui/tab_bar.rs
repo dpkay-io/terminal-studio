@@ -306,7 +306,7 @@ impl App {
                 actions.quit_pane_id = Some(pane_id);
             } else if resp.double_clicked() && self.can_rename_pane(tab.pane_idx) {
                 actions.start_rename_pane_id = Some(pane_id);
-                actions.rename_in_tab_bar = true;
+                actions.rename_site = crate::app::ui::left_panel::RenameSite::TabBar;
             } else if resp.clicked() {
                 actions.clicked_sidebar_pane_id = Some(pane_id);
             }
@@ -316,7 +316,14 @@ impl App {
                     .set_payload(DragPayload::Tab(pane_id), origin, &tab.label);
             }
         }
-        resp.context_menu(|ui| self.pane_menu(ui, tab.pane_idx, true, actions));
+        resp.context_menu(|ui| {
+            self.pane_menu(
+                ui,
+                tab.pane_idx,
+                crate::app::ui::left_panel::RenameSite::TabBar,
+                actions,
+            )
+        });
         tab_rect
     }
 

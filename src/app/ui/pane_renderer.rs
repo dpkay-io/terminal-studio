@@ -266,6 +266,39 @@ fn render_terminal_leaf(
     }
 }
 
+/// Whether this frame's pointer moves the keyboard to the split drawn in
+/// `rect`, whose content (terminal, editor) is `content`.
+///
+/// A press in the content focuses it at once rather than on release, so a
+/// selection dragged out in another split's terminal is in the focused one,
+/// which ⌘C / Ctrl+C copy from. Anywhere else in the split (its tab bar or
+/// info bar, where tab drags start, and the strip along the content's edges
+/// that a divider's or side panel's resize grab reaches into) only a click
+/// focuses it, so a drag started there never moves the keyboard. Nothing on
+/// a dialog, menu or popup drawn over the split (Settings, a right-click
+/// menu) focuses the split underneath.
+fn split_takes_the_keyboard(ui: &egui::Ui, rect: egui::Rect, content: egui::Rect) -> bool {
+    let ctx = ui.ctx();
+    let Some(pos) = ctx.input(|inp| inp.pointer.interact_pos()) else {
+        return false;
+    };
+    if !rect.contains(pos) || ctx.layer_id_at(pos) != Some(ui.layer_id()) {
+        return false;
+    }
+    let grab = {
+        let interaction = &ui.style().interaction;
+        interaction
+            .interact_radius
+            .max(interaction.resize_grab_radius_side)
+    };
+    ctx.input(|inp| {
+        let primary = egui::PointerButton::Primary;
+        let pressed_in_content =
+            inp.pointer.button_pressed(primary) && content.shrink(grab).contains(pos);
+        pressed_in_content || inp.pointer.button_clicked(primary)
+    })
+}
+
 fn paint_search_highlights(
     painter: &egui::Painter,
     text_origin: egui::Pos2,
@@ -373,7 +406,7 @@ fn render_text_search_bar(
         bar_id.with("prev"),
         prev_rect,
         "\u{25B2}",
-        theme::FONT_UI_XS,
+        theme::FONT_UI_SM,
         t.subtext0,
         crate::ui_kit::IconButtonStyle::Default,
     )
@@ -383,7 +416,7 @@ fn render_text_search_bar(
         bar_id.with("next"),
         next_rect,
         "\u{25BC}",
-        theme::FONT_UI_XS,
+        theme::FONT_UI_SM,
         t.subtext0,
         crate::ui_kit::IconButtonStyle::Default,
     )
@@ -529,7 +562,11 @@ fn render_file_editor_leaf(
                     // Measured, so the gutter grows with the zoom.
                     let char_w = ui.fonts_mut(|f| f.glyph_width(&mono_font, GUTTER_DIGIT));
                     let gutter_w = (digits as f32 + GUTTER_PAD_CHARS) * char_w;
-                    let line_h = ui.text_style_height(&egui::TextStyle::Monospace);
+                    // The editor's rows: the gutter, search highlights and
+                    // scroll target follow the text's own line spacing.
+                    let line_h = theme::code_line_height(
+                        ui.style().text_styles[&egui::TextStyle::Monospace].size,
+                    );
 
                     let gutter_total_h = theme::SP_1 + line_count as f32 * line_h;
                     ui.horizontal_top(|ui| {
@@ -621,6 +658,12 @@ fn render_file_editor_leaf(
                                     .layouter(&mut layouter),
                             )
                         } else {
+                            let mut layouter =
+                                |ui: &egui::Ui, buf: &dyn egui::TextBuffer, wrap_width: f32| {
+                                    let job =
+                                        syntax::plain_layout_job(ui, buf.as_str(), wrap_width);
+                                    ui.fonts_mut(|f| f.layout_job(job))
+                                };
                             ui.add(
                                 egui::TextEdit::multiline(text)
                                     .id_salt((FILE_EDITOR_TEXT_ID, pane_id))
@@ -628,7 +671,8 @@ fn render_file_editor_leaf(
                                     .desired_width(f32::INFINITY)
                                     .frame(crate::theme::frameless_text_edit())
                                     .lock_focus(true)
-                                    .interactive(!modal_open),
+                                    .interactive(!modal_open)
+                                    .layouter(&mut layouter),
                             )
                         };
                         route_text_focus(ui, &te_resp, is_focused, modal_open);
@@ -1462,24 +1506,8 @@ fn render_group_node(
             // splits the group, anywhere else in the leaf it joins the group.
             hit_test_drop(app, &leaf_ui, body, content_rect, group_id);
 
-            // Click-to-focus: if clicked in this group's area, set focus
-            let any_drag = leaf_ui
-                .ctx()
-                .input(|inp| inp.pointer.any_down() && inp.pointer.is_decidedly_dragging());
-            if !any_drag
-                && leaf_ui
-                    .ctx()
-                    .input(|inp| inp.pointer.button_clicked(egui::PointerButton::Primary))
-            {
-                if let Some(pos) = leaf_ui.ctx().input(|inp| inp.pointer.interact_pos()) {
-                    // Only a click on the split itself: one on a dialog, menu
-                    // or popup drawn over it (Settings, a right-click menu)
-                    // must not move focus to the split underneath.
-                    let on_this_layer = leaf_ui.ctx().layer_id_at(pos) == Some(leaf_ui.layer_id());
-                    if rect.contains(pos) && on_this_layer {
-                        *clicked_group_id = Some(group_id);
-                    }
-                }
+            if split_takes_the_keyboard(&leaf_ui, rect, content_rect) {
+                *clicked_group_id = Some(group_id);
             }
         }
         GroupNode::Split {
@@ -1731,6 +1759,121 @@ mod tests {
             let _ = done_tx.send(());
         });
         done_rx.recv_timeout(DEADLOCK_LIMIT).is_ok()
+    }
+
+    const SPLIT: egui::Rect =
+        egui::Rect::from_min_max(egui::pos2(100.0, 100.0), egui::pos2(400.0, 300.0));
+    /// The split's content: below a 24 px bar at its top (an info bar or a
+    /// tab bar, where drags start).
+    const CONTENT: egui::Rect =
+        egui::Rect::from_min_max(egui::pos2(100.0, 124.0), egui::pos2(400.0, 300.0));
+    const ON_THE_BAR: egui::Pos2 = egui::pos2(250.0, 112.0);
+
+    fn button(at: egui::Pos2, pressed: bool) -> egui::Event {
+        egui::Event::PointerButton {
+            pos: at,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        }
+    }
+
+    /// Runs one frame per entry of `frames` (after one that moves the
+    /// pointer to `at`), optionally under a foreground area covering the
+    /// split; whether any of them focused the split.
+    fn split_takes_focus(at: egui::Pos2, frames: Vec<Vec<egui::Event>>, popup_over: bool) -> bool {
+        let ctx = egui::Context::default();
+        let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 600.0));
+        let mut time = 0.0;
+        let mut input = |events| {
+            time += 1.0 / 60.0;
+            egui::RawInput {
+                screen_rect: Some(screen),
+                time: Some(time),
+                events,
+                ..Default::default()
+            }
+        };
+        let draw = |ui: &mut egui::Ui, focuses: &mut bool| {
+            if popup_over {
+                egui::Area::new(egui::Id::unique("popup"))
+                    .order(egui::Order::Foreground)
+                    .fixed_pos(SPLIT.min)
+                    .show(ui.ctx(), |ui| {
+                        ui.allocate_exact_size(SPLIT.size(), egui::Sense::click());
+                    });
+            }
+            *focuses |= split_takes_the_keyboard(ui, SPLIT, CONTENT);
+        };
+        let mut focuses = false;
+        // The area must exist for a frame before it covers the split.
+        let first = input(vec![egui::Event::PointerMoved(at)]);
+        crate::egui_test_frames::run_ui(&ctx, first, |ui| draw(ui, &mut focuses));
+        for events in frames {
+            let frame = input(events);
+            crate::egui_test_frames::run_ui(&ctx, frame, |ui| draw(ui, &mut focuses));
+        }
+        focuses
+    }
+
+    /// One frame with the primary button pressed (not released) at `at`.
+    fn press_focuses_split_at(at: egui::Pos2, popup_over: bool) -> bool {
+        split_takes_focus(at, vec![vec![button(at, true)]], popup_over)
+    }
+
+    /// A press, then its release, at `at`.
+    fn click_focuses_split_at(at: egui::Pos2) -> bool {
+        split_takes_focus(
+            at,
+            vec![vec![button(at, true)], vec![button(at, false)]],
+            false,
+        )
+    }
+
+    #[test]
+    fn a_press_in_another_split_focuses_it() {
+        assert!(press_focuses_split_at(CONTENT.center(), false));
+    }
+
+    #[test]
+    fn a_press_outside_the_split_leaves_it() {
+        assert!(!press_focuses_split_at(egui::pos2(50.0, 50.0), false));
+    }
+
+    #[test]
+    fn a_press_on_a_popup_over_a_split_keeps_the_focus() {
+        assert!(!press_focuses_split_at(CONTENT.center(), true));
+    }
+
+    /// A tab dragged from a split's tab bar or info bar must not move the
+    /// keyboard there when the press starts: only a click on the bar does.
+    #[test]
+    fn a_press_on_a_splits_bar_waits_for_the_click() {
+        assert!(!press_focuses_split_at(ON_THE_BAR, false));
+        assert!(click_focuses_split_at(ON_THE_BAR));
+    }
+
+    #[test]
+    fn a_drag_from_a_splits_bar_never_focuses_it() {
+        let away = ON_THE_BAR + egui::vec2(200.0, 150.0);
+        let frames = vec![
+            vec![button(ON_THE_BAR, true)],
+            vec![egui::Event::PointerMoved(
+                ON_THE_BAR + egui::vec2(40.0, 0.0),
+            )],
+            vec![egui::Event::PointerMoved(away)],
+            vec![button(away, false)],
+        ];
+        assert!(!split_takes_focus(ON_THE_BAR, frames, false));
+    }
+
+    /// The grab strip of a divider or a side panel's edge reaches a few
+    /// points into the split: a press there starts a resize, not a focus.
+    #[test]
+    fn a_press_on_the_edge_grab_strip_waits_for_the_click() {
+        let near_edge = egui::pos2(CONTENT.min.x + 1.0, CONTENT.center().y);
+        assert!(!press_focuses_split_at(near_edge, false));
+        assert!(click_focuses_split_at(near_edge));
     }
 
     #[test]

@@ -33,6 +33,9 @@ pub(super) struct PaneState {
     pub(super) next_group_id: u32,
     /// Each document pane's zoom (⌘ / Ctrl + scroll over it).
     pub(super) zoom: super::content_zoom::PaneZoom,
+    /// A split was made, or a tab joined one while there were splits, since
+    /// the last `take_split_change` (the session list then shows Splits).
+    pub(super) split_changed: bool,
 }
 
 impl PaneState {
@@ -48,7 +51,14 @@ impl PaneState {
             focused_group_id: 0,
             next_group_id: 1,
             zoom: super::content_zoom::PaneZoom::default(),
+            split_changed: false,
         }
+    }
+
+    /// Whether a split was made or got a tab since the last call; clears it.
+    /// Taken by the frame of the window that made the change.
+    pub(super) fn take_split_change(&mut self) -> bool {
+        std::mem::take(&mut self.split_changed)
     }
 
     pub(super) fn find(&self, id: u32) -> Option<&PaneEntry> {
@@ -150,6 +160,19 @@ impl PaneState {
             .count()
     }
 
+    /// The pane showing terminal `session_id`: the focused pane when it
+    /// does, else the first that does.
+    pub(super) fn terminal_pane_of(&self, session_id: u32) -> Option<u32> {
+        use super::pane::PaneContent;
+        let shows = |p: &&super::pane::PaneEntry| matches!(p.content, PaneContent::Terminal(sid) if sid == session_id);
+        let mut panes = self.panes.iter().filter(shows);
+        let first = panes.next()?.id;
+        let focused = self
+            .active_pane_id
+            .filter(|&active| active == first || panes.any(|p| p.id == active));
+        Some(focused.unwrap_or(first))
+    }
+
     pub(super) fn find_file_editor(
         &self,
         path: &std::path::Path,
@@ -184,15 +207,29 @@ impl PaneState {
 
     /// The tab each split on screen shows, in layout order. A group that is
     /// in no split (left over while the layout catches up) shows nothing.
-    pub(super) fn shown_pane_ids(&self) -> Vec<u32> {
-        self.group_layout
-            .group_ids()
-            .into_iter()
-            .filter_map(|gid| self.groups.get(&gid)?.active_pane_id)
-            .collect()
+    /// Written into `out`, which is cleared first and reused (this runs
+    /// every frame).
+    pub(super) fn shown_pane_ids_into(&self, out: &mut Vec<u32>) {
+        out.clear();
+        self.group_layout.for_each_group_id(&mut |gid| {
+            if let Some(pid) = self.groups.get(&gid).and_then(|g| g.active_pane_id) {
+                out.push(pid);
+            }
+        });
     }
 
     /// Find which group contains a pane.
+    /// Focus the split a click landed in; whether it took the focus. A split
+    /// the click itself closed (✖ on its only tab) is gone by the time the
+    /// click is seen, and takes none.
+    pub(super) fn focus_clicked_split(&mut self, group_id: GroupId) -> bool {
+        let alive = self.groups.contains_key(&group_id);
+        if alive {
+            self.focused_group_id = group_id;
+        }
+        alive
+    }
+
     pub(super) fn group_of(&self, pane_id: u32) -> Option<GroupId> {
         self.groups
             .values()
@@ -292,8 +329,10 @@ impl PaneState {
 
     /// Add a pane to an existing group at a specific position.
     pub(super) fn add_pane_to_group(&mut self, group_id: GroupId, pane_id: u32, at: Option<usize>) {
+        let joins_a_split = self.has_splits();
         if let Some(group) = self.groups.get_mut(&group_id) {
             group.insert_pane(pane_id, at);
+            self.split_changed |= joins_a_split;
         }
     }
 
@@ -318,6 +357,7 @@ impl PaneState {
             dir,
             before,
         );
+        self.split_changed |= placed;
         if !placed {
             log::warn!(
                 "split_focused_group: focused group {} is absent from the layout tree; \
@@ -447,6 +487,7 @@ impl PaneState {
             }
             return;
         }
+        self.split_changed |= self.has_splits() && self.groups.contains_key(&target_group_id);
         // Remove from source
         self.detach_pane_from_group(pane_id);
         // Insert into target
@@ -885,6 +926,24 @@ mod tests {
         assert_eq!(remaining_leaves, vec![2, 3]);
     }
 
+    /// The Copy flash marks the pane copied from: the focused one when it
+    /// shows that terminal, else the first that does.
+    #[test]
+    fn a_terminals_pane_prefers_the_focused_one() {
+        let mut state = PaneState::new();
+        for (id, sid) in [(1, 5), (2, 7), (3, 5)] {
+            let mut pane = make_pane(id);
+            pane.content = PaneContent::Terminal(sid);
+            state.panes.push(pane);
+        }
+        state.active_pane_id = Some(2);
+        assert_eq!(state.terminal_pane_of(7), Some(2));
+        assert_eq!(state.terminal_pane_of(5), Some(1));
+        state.active_pane_id = Some(3);
+        assert_eq!(state.terminal_pane_of(5), Some(3));
+        assert_eq!(state.terminal_pane_of(99), None);
+    }
+
     #[test]
     fn panes_referencing_session_none() {
         let state = PaneState::new();
@@ -1213,6 +1272,86 @@ mod tests {
         state
     }
 
+    #[test]
+    fn a_click_focuses_its_split() {
+        let mut state = make_grouped_state();
+        let g2 = state.group_of(3).unwrap();
+        assert!(state.focus_clicked_split(g2));
+        assert_eq!(state.focused_group_id, g2);
+    }
+
+    /// ✖ on a split's only tab removes the split before the release of
+    /// that click is seen; the click must not focus a split that is gone.
+    #[test]
+    fn a_click_on_a_split_closed_by_it_moves_no_focus() {
+        let mut state = make_grouped_state();
+        let g1 = state.focused_group_id;
+        let g2 = state.group_of(3).unwrap();
+        state.detach_pane_from_group(3);
+        assert!(!state.groups.contains_key(&g2));
+        assert!(!state.focus_clicked_split(g2));
+        assert_eq!(state.focused_group_id, g1);
+    }
+
+    /// One split (group 1) holding panes 1 and 2.
+    fn one_split_state() -> PaneState {
+        let mut state = PaneState::new();
+        state.panes.push(make_pane(1));
+        state.panes.push(make_pane(2));
+        let g1 = state.create_group(1);
+        state.groups.get_mut(&g1).unwrap().insert_pane(2, None);
+        state.group_layout = GroupNode::Leaf { group_id: g1 };
+        state.focused_group_id = g1;
+        state
+    }
+
+    #[test]
+    fn splitting_marks_a_split_change() {
+        let mut state = one_split_state();
+        state.panes.push(make_pane(3));
+        state.split_focused_group(3, SplitDir::Horizontal, false);
+        assert!(state.take_split_change());
+    }
+
+    #[test]
+    fn a_new_tab_in_a_split_marks_a_split_change() {
+        let mut state = make_grouped_state();
+        state.panes.push(make_pane(4));
+        state.add_pane_to_group(2, 4, None);
+        assert!(state.take_split_change());
+    }
+
+    #[test]
+    fn a_new_tab_with_no_splits_marks_nothing() {
+        let mut state = one_split_state();
+        state.panes.push(make_pane(3));
+        state.add_pane_to_group(1, 3, None);
+        assert!(!state.take_split_change());
+    }
+
+    #[test]
+    fn a_tab_moved_to_another_split_marks_a_split_change() {
+        let mut state = make_grouped_state();
+        state.move_pane_to_group(2, 2, Some(0));
+        assert!(state.take_split_change());
+    }
+
+    #[test]
+    fn a_tab_reordered_in_its_split_marks_nothing() {
+        let mut state = make_grouped_state();
+        state.move_pane_to_group(2, 1, Some(0));
+        assert!(!state.take_split_change());
+    }
+
+    #[test]
+    fn a_split_change_is_taken_once() {
+        let mut state = make_grouped_state();
+        state.panes.push(make_pane(4));
+        state.add_pane_to_group(2, 4, None);
+        assert!(state.take_split_change());
+        assert!(!state.take_split_change(), "until the next change");
+    }
+
     fn pane_sections(state: &PaneState) -> Vec<(u32, GroupId)> {
         let mut out = HashMap::new();
         state.pane_sections_into(&mut out);
@@ -1259,11 +1398,14 @@ mod tests {
     #[test]
     fn each_split_shows_its_active_tab() {
         let mut state = make_grouped_state();
-        assert_eq!(state.shown_pane_ids(), vec![1, 3]);
+        let mut shown = vec![9, 9, 9];
+        state.shown_pane_ids_into(&mut shown);
+        assert_eq!(shown, vec![1, 3], "the buffer is cleared first");
         // A group outside the layout is not on screen.
         state.panes.push(make_pane(4));
         state.create_group(4);
-        assert_eq!(state.shown_pane_ids(), vec![1, 3]);
+        state.shown_pane_ids_into(&mut shown);
+        assert_eq!(shown, vec![1, 3]);
     }
 
     #[test]

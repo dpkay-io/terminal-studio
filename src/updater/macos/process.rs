@@ -24,6 +24,9 @@ const KILL_GROUP_ARGS: [&str; 2] = ["-KILL", "--"];
 /// Process group id 0 = put the child in a new group led by itself.
 const NEW_PROCESS_GROUP: i32 = 0;
 
+/// In the error of a helper killed at its timeout.
+pub(super) const TIMED_OUT: &str = "timed out";
+
 /// What to do with a helper that outlives its timeout.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum OnTimeout {
@@ -125,7 +128,7 @@ fn on_timeout(spec: &CommandSpec, name: &str, mut child: Child) -> String {
     match spec.on_timeout {
         OnTimeout::Kill => {
             kill_group(&mut child);
-            format!("{name} timed out after {secs}s")
+            format!("{name} {TIMED_OUT} after {secs}s")
         }
         OnTimeout::Detach => {
             log::warn!(

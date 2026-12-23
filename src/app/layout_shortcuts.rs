@@ -6,6 +6,7 @@
 //! could not close an edited file, the one close that asks to save first.
 //! Both input paths run them through [`App::apply_layout_shortcut`].
 
+use super::back_navigation::HistoryStep;
 use super::input;
 use super::pane::PaneContent;
 use super::unsplit::Unsplit;
@@ -49,6 +50,11 @@ impl App {
                 requests.activate_pane = self
                     .pane_state
                     .previous_active_pane(self.pane_state.active_pane_id, &allowed);
+            }
+            AppAction::GoBack | AppAction::GoForward => {
+                if let Some(step) = HistoryStep::for_action(action) {
+                    requests.activate_pane = self.history_target(step);
+                }
             }
             AppAction::PreviousTab | AppAction::NextTab => {
                 if let Some(cur) = self.pane_state.active_pane_id {
@@ -113,8 +119,7 @@ impl App {
     /// A text box has the keyboard (a file or note editor, the notes, a
     /// rename or search field): the chords it acts on itself are its own.
     pub(super) fn text_box_has_keyboard(&self, ctx: &egui::Context) -> bool {
-        self.keyboard_focus(ctx)
-            .is_some_and(|id| egui::text_edit::TextEditState::load(ctx, id).is_some())
+        super::key_capture::text_box_focused(ctx, self.keyboard_focus(ctx))
     }
 
     /// What has the keyboard while the right panel's notes do.

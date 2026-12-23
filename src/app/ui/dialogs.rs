@@ -423,7 +423,12 @@ impl App {
                             .filter_map(|p| {
                                 let (label, cwd) = self.switcher_collect_entries(p)?;
                                 if !query.is_empty() {
-                                    let haystack = format!("Other {} {}", label, cwd);
+                                    let haystack = format!(
+                                        "{} {} {}",
+                                        crate::app::ui::pane_labels::OTHER_GROUP_NAME,
+                                        label,
+                                        cwd
+                                    );
                                     matcher.fuzzy_match(&haystack, &query)?;
                                 }
                                 Some(SwitcherEntry {
@@ -438,7 +443,7 @@ impl App {
                         if !other_panes.is_empty() {
                             groups.push(SwitcherGroup {
                                 ws_id: None,
-                                name: "Other".to_string(),
+                                name: crate::app::ui::pane_labels::OTHER_GROUP_NAME.to_string(),
                                 color: [127, 127, 127],
                                 entries: other_panes,
                                 last_activated: 0,
@@ -704,7 +709,7 @@ impl App {
                 if ws_name_conflict {
                     ui.label(
                         egui::RichText::new("A workspace with this name already exists")
-                            .size(theme::FONT_UI_XS)
+                            .size(theme::FONT_UI_SM)
                             .color(theme::active().error),
                     );
                 }
@@ -817,7 +822,7 @@ impl App {
                 if edit_name_conflict {
                     ui.label(
                         egui::RichText::new("A workspace with this name already exists")
-                            .size(theme::FONT_UI_XS)
+                            .size(theme::FONT_UI_SM)
                             .color(theme::active().error),
                     );
                 }
@@ -1010,7 +1015,7 @@ impl App {
 
     fn close_all_group_title(&self, group: Option<u64>) -> String {
         let group_name = match group {
-            None => "Other".to_string(),
+            None => crate::app::ui::pane_labels::OTHER_GROUP_NAME.to_string(),
             Some(id) => self
                 .workspace_store
                 .workspaces
@@ -1544,7 +1549,7 @@ impl App {
                 ui.add_space(theme::SP_1);
                 ui.label(
                     egui::RichText::new("\u{26a0} This will overwrite remote history. Commits others have pulled may be lost.")
-                        .size(theme::FONT_UI_XS)
+                        .size(theme::FONT_UI_SM)
                         .color(theme::active().error),
                 );
             }

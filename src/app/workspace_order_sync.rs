@@ -78,6 +78,8 @@ impl App {
             self.workspace_order
                 .refresh(&items, self.settings.workspace_stable_rows, hold);
         }
+        self.workspace_time_order
+            .refresh(&items, super::nav_order_sync::TIME_STABLE_ROWS, hold);
         self.workspace_items_buf = items;
     }
 

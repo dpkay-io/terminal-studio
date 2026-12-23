@@ -1,34 +1,38 @@
+use super::list_sort::SectionName;
 use crate::editor_group::{GroupId, GroupNode};
 use crate::pane_tree::SplitDir;
 
 /// Ordered `(group_id, label)` pairs, one per split, for the left nav section
-/// headers. Empty when there is only one group — the list renders flat then.
+/// headers, written into `out` (kept from frame to frame; Left / Right /
+/// Top / Bottom are borrowed, "Split N" is built for three or more splits).
+/// Empty when there is only one group — the list renders flat then.
 ///
 /// A two-leaf root gets spatial labels, which map onto what the user sees. Any
 /// deeper tree falls back to indices, because "Left" stops being meaningful
 /// once a side is itself subdivided.
-pub(in crate::app) fn section_labels(layout: &GroupNode) -> Vec<(GroupId, String)> {
-    let ids = layout.group_ids();
-    if ids.len() < 2 {
-        return Vec::new();
+pub(in crate::app) fn section_labels_into(
+    layout: &GroupNode,
+    out: &mut Vec<(GroupId, SectionName)>,
+) {
+    out.clear();
+    let GroupNode::Split { dir, a, b, .. } = layout else {
+        return;
+    };
+    if let (GroupNode::Leaf { group_id: ga }, GroupNode::Leaf { group_id: gb }) =
+        (a.as_ref(), b.as_ref())
+    {
+        let (first, second) = match dir {
+            SplitDir::Horizontal => ("Left", "Right"),
+            SplitDir::Vertical => ("Top", "Bottom"),
+        };
+        out.push((*ga, SectionName::Borrowed(first)));
+        out.push((*gb, SectionName::Borrowed(second)));
+        return;
     }
-
-    if let GroupNode::Split { dir, a, b, .. } = layout {
-        if let (GroupNode::Leaf { group_id: ga }, GroupNode::Leaf { group_id: gb }) =
-            (a.as_ref(), b.as_ref())
-        {
-            let (first, second) = match dir {
-                SplitDir::Horizontal => ("Left", "Right"),
-                SplitDir::Vertical => ("Top", "Bottom"),
-            };
-            return vec![(*ga, first.to_string()), (*gb, second.to_string())];
-        }
-    }
-
-    ids.into_iter()
-        .enumerate()
-        .map(|(i, gid)| (gid, format!("Split {}", i + 1)))
-        .collect()
+    layout.for_each_group_id(&mut |gid| {
+        let name = format!("Split {}", out.len() + 1);
+        out.push((gid, SectionName::Owned(name)));
+    });
 }
 
 /// How prominently a session row should be drawn.
@@ -77,6 +81,19 @@ mod tests {
         }
     }
 
+    fn section_labels(layout: &GroupNode) -> Vec<(GroupId, SectionName)> {
+        let mut out = vec![(99, SectionName::Borrowed("stale"))];
+        section_labels_into(layout, &mut out);
+        out
+    }
+
+    fn labels(names: &[(GroupId, &'static str)]) -> Vec<(GroupId, SectionName)> {
+        names
+            .iter()
+            .map(|&(gid, name)| (gid, name.into()))
+            .collect()
+    }
+
     #[test]
     fn single_group_has_no_sections() {
         assert!(section_labels(&leaf(1)).is_empty());
@@ -85,19 +102,13 @@ mod tests {
     #[test]
     fn horizontal_two_way_is_left_right() {
         let root = split(SplitDir::Horizontal, leaf(1), leaf(2));
-        assert_eq!(
-            section_labels(&root),
-            vec![(1, "Left".to_string()), (2, "Right".to_string())]
-        );
+        assert_eq!(section_labels(&root), labels(&[(1, "Left"), (2, "Right")]));
     }
 
     #[test]
     fn vertical_two_way_is_top_bottom() {
         let root = split(SplitDir::Vertical, leaf(1), leaf(2));
-        assert_eq!(
-            section_labels(&root),
-            vec![(1, "Top".to_string()), (2, "Bottom".to_string())]
-        );
+        assert_eq!(section_labels(&root), labels(&[(1, "Top"), (2, "Bottom")]));
     }
 
     #[test]
@@ -109,21 +120,14 @@ mod tests {
         );
         assert_eq!(
             section_labels(&root),
-            vec![
-                (1, "Split 1".to_string()),
-                (2, "Split 2".to_string()),
-                (3, "Split 3".to_string()),
-            ]
+            labels(&[(1, "Split 1"), (2, "Split 2"), (3, "Split 3")])
         );
     }
 
     #[test]
     fn labels_follow_layout_order_not_id_order() {
         let root = split(SplitDir::Horizontal, leaf(9), leaf(4));
-        assert_eq!(
-            section_labels(&root),
-            vec![(9, "Left".to_string()), (4, "Right".to_string())]
-        );
+        assert_eq!(section_labels(&root), labels(&[(9, "Left"), (4, "Right")]));
     }
 
     #[test]

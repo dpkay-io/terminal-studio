@@ -120,6 +120,16 @@ pub fn find_syntax_for_language(lang: &str) -> Option<&'static SyntaxReference> 
         .or_else(|| ss.find_syntax_by_extension(&lang_lower))
 }
 
+/// The editor's text format in `color`: its monospace font, lines
+/// `theme::code_line_height` apart.
+fn code_format(ui: &egui::Ui, color: Color32) -> TextFormat {
+    let size = ui.style().text_styles[&TextStyle::Monospace].size;
+    TextFormat {
+        line_height: Some(theme::code_line_height(size)),
+        ..TextFormat::simple(FontId::monospace(size), color)
+    }
+}
+
 pub fn highlight_layout_job(
     ui: &egui::Ui,
     text: &str,
@@ -134,7 +144,6 @@ pub fn highlight_layout_job(
         syntect::highlighting::HighlightState::new(&h, syntect::parsing::ScopeStack::new());
     let mut parse_state = syntect::parsing::ParseState::new(syntax);
 
-    let font_id = FontId::monospace(ui.style().text_styles[&TextStyle::Monospace].size);
     let mut job = LayoutJob::default();
     job.wrap.max_width = wrap_width;
 
@@ -149,7 +158,7 @@ pub fn highlight_layout_job(
             let bg_rgb = [t.md_code_bg.r(), t.md_code_bg.g(), t.md_code_bg.b()];
             let color =
                 theme::ensure_readable([raw_color.r(), raw_color.g(), raw_color.b()], bg_rgb);
-            let mut format = TextFormat::simple(font_id.clone(), color);
+            let mut format = code_format(ui, color);
             if style.font_style.contains(FontStyle::ITALIC) {
                 format.italics = true;
             }
@@ -160,6 +169,15 @@ pub fn highlight_layout_job(
         }
     }
 
+    job
+}
+
+/// A file without a syntax, laid out like highlighted code: the editor's
+/// monospace font in the text colour.
+pub fn plain_layout_job(ui: &egui::Ui, text: &str, wrap_width: f32) -> LayoutJob {
+    let mut job =
+        LayoutJob::single_section(text.to_owned(), code_format(ui, ui.visuals().text_color()));
+    job.wrap.max_width = wrap_width;
     job
 }
 
@@ -224,6 +242,47 @@ impl<'a> Iterator for LinesWithEndings<'a> {
 mod tests {
     use super::*;
     use std::path::PathBuf;
+
+    /// The tops of a code galley's rows, laid out in a real egui frame.
+    fn row_tops(job: impl Fn(&egui::Ui) -> LayoutJob) -> (Vec<f32>, f32) {
+        let ctx = egui::Context::default();
+        let mut tops = Vec::new();
+        let mut size = 0.0;
+        let _ = crate::egui_test_frames::run_ui(&ctx, Default::default(), |ui| {
+            size = ui.style().text_styles[&TextStyle::Monospace].size;
+            let galley = ui.fonts_mut(|f| f.layout_job(job(ui)));
+            tops = galley.rows.iter().map(|row| row.min_y()).collect();
+        });
+        (tops, size)
+    }
+
+    const THREE_LINES: &str = "fn a() {}\nlet b = 1;\n// c\n";
+
+    /// Code lines sit `theme::code_line_height` apart (1.5 × the font on a
+    /// Mac, 1.35 elsewhere), not packed at the font's own height.
+    #[test]
+    fn highlighted_lines_are_line_height_apart() {
+        let rust = find_syntax_for_file(std::path::Path::new("a.rs")).unwrap();
+        let (tops, size) =
+            row_tops(|ui| highlight_layout_job(ui, THREE_LINES, rust, f32::INFINITY));
+        assert!(tops.len() >= 3, "{tops:?}");
+        let step = theme::code_line_height(size);
+        assert_eq!(step, (size * theme::CODE_LINE_HEIGHT).round());
+        for pair in tops.windows(2).take(2) {
+            assert_eq!(pair[1] - pair[0], step, "{tops:?}");
+        }
+    }
+
+    /// A file with no syntax lays out with the same spacing, so the gutter
+    /// and search highlights line up either way.
+    #[test]
+    fn plain_text_lines_match_highlighted_ones() {
+        let rust = find_syntax_for_file(std::path::Path::new("a.rs")).unwrap();
+        let (plain, _) = row_tops(|ui| plain_layout_job(ui, THREE_LINES, f32::INFINITY));
+        let (highlighted, _) =
+            row_tops(|ui| highlight_layout_job(ui, THREE_LINES, rust, f32::INFINITY));
+        assert_eq!(plain, highlighted);
+    }
 
     #[test]
     fn find_syntax_by_rs_extension() {

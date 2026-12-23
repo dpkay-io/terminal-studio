@@ -213,7 +213,7 @@ impl App {
                                                                         .color(t.subtext0)
                                                                         .font(
                                                                             egui::FontId::proportional(
-                                                                                theme::FONT_UI_XS,
+                                                                                theme::FONT_UI_SM,
                                                                             ),
                                                                         ),
                                                                     );
@@ -227,7 +227,7 @@ impl App {
                                                                             .color(t.accent)
                                                                             .font(
                                                                                 egui::FontId::proportional(
-                                                                                    theme::FONT_UI_XS,
+                                                                                    theme::FONT_UI_SM,
                                                                                 ),
                                                                             ),
                                                                         );
@@ -253,7 +253,7 @@ impl App {
                                                                     .color(t.subtext0)
                                                                     .font(
                                                                         egui::FontId::proportional(
-                                                                            theme::FONT_UI_XS,
+                                                                            theme::FONT_UI_SM,
                                                                         ),
                                                                     ),
                                                             );
@@ -268,7 +268,7 @@ impl App {
                                                                 .color(t.subtext0)
                                                                 .font(
                                                                     egui::FontId::proportional(
-                                                                        theme::FONT_UI_XS,
+                                                                        theme::FONT_UI_SM,
                                                                     ),
                                                                 ),
                                                             );

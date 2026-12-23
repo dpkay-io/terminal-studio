@@ -3,8 +3,8 @@ Version: VERSION_PLACEHOLDER
 Section: utils
 Priority: optional
 Architecture: amd64
-Depends: libxkbcommon0, libwayland-client0, libx11-6, libxcb1, libvulkan1 | libegl1
-Recommends: fonts-noto-core, fonts-dejavu-core, fonts-noto-cjk
+Depends: libc6 (>= 2.31), libgcc-s1, libx11-6, libx11-xcb1, libxcb1, libxcursor1, libxi6, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libwayland-cursor0, libwayland-egl1, libegl1
+Recommends: libvulkan1, mesa-vulkan-drivers, libgl1-mesa-dri, xdg-desktop-portal, fonts-noto-core, fonts-dejavu-core, fonts-noto-cjk
 Maintainer: Deepak Jha <deepakjha.dpk@gmail.com>
 Homepage: https://github.com/dpkay-io/terminal-studio
 Description: GPU-accelerated terminal multiplexer

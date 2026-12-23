@@ -51,6 +51,10 @@ pub enum AppAction {
     PreviousTab,
     NextTab,
     SwitchToLastSession,
+    /// Back to the tab focused before, in its split (each window's own history).
+    GoBack,
+    /// Forward again after Back.
+    GoForward,
 
     // Pane splits
     SplitHorizontal,
@@ -151,6 +155,8 @@ impl AppAction {
             Self::PreviousTab => "previous_tab",
             Self::NextTab => "next_tab",
             Self::SwitchToLastSession => "switch_to_last_session",
+            Self::GoBack => "go_back",
+            Self::GoForward => "go_forward",
             Self::SplitHorizontal => "split_horizontal",
             Self::SplitVertical => "split_vertical",
             Self::Unsplit => "unsplit",
@@ -211,6 +217,8 @@ impl AppAction {
             "previous_tab" => Some(Self::PreviousTab),
             "next_tab" => Some(Self::NextTab),
             "switch_to_last_session" => Some(Self::SwitchToLastSession),
+            "go_back" => Some(Self::GoBack),
+            "go_forward" => Some(Self::GoForward),
             "split_horizontal" => Some(Self::SplitHorizontal),
             "split_vertical" => Some(Self::SplitVertical),
             "unsplit" => Some(Self::Unsplit),
@@ -272,6 +280,8 @@ impl AppAction {
             Self::PreviousTab => "Previous tab",
             Self::NextTab => "Next tab",
             Self::SwitchToLastSession => "Switch to last session",
+            Self::GoBack => "Go back",
+            Self::GoForward => "Go forward",
             Self::SplitHorizontal => "Split horizontal",
             Self::SplitVertical => "Split vertical",
             Self::Unsplit => "Unsplit (tabs join the split beside it)",
@@ -332,6 +342,8 @@ impl AppAction {
                 | Self::PreviousTab
                 | Self::NextTab
                 | Self::SwitchToLastSession
+                | Self::GoBack
+                | Self::GoForward
         ) || self.tab_index().is_some()
     }
 
@@ -586,6 +598,9 @@ fn standard_default_bindings() -> Vec<(Shortcut, AppAction)> {
             Shortcut::key(Tab).with_control(),
             AppAction::SwitchToLastSession,
         ),
+        // A browser's Back / Forward. Ctrl+[ alone is Escape in a terminal.
+        (cas(OpenBracket), AppAction::GoBack),
+        (cas(CloseBracket), AppAction::GoForward),
         (cs(Backslash), AppAction::SplitHorizontal),
         (cs(Minus), AppAction::SplitVertical),
         // The split chord with Alt added: undo the split, keeping its tabs.
@@ -690,6 +705,12 @@ fn mac_system_override(action: AppAction, standard: &Shortcut) -> Option<Shortcu
         AppAction::RevealInExplorer => Some(Shortcut {
             ctrl: true,
             ..without_shift
+        }),
+        // Command-[ / Command-] are Back / Forward in every Mac browser and
+        // in Finder.
+        AppAction::GoBack | AppAction::GoForward => Some(Shortcut {
+            alt: false,
+            ..standard.clone()
         }),
         // F11 shows the desktop on a Mac; Control-Command-F is the Mac standard.
         AppAction::ToggleFullscreen => Some(Shortcut::primary(egui::Key::F).with_control()),
@@ -1050,6 +1071,8 @@ impl ShortcutRegistry {
                     AppAction::PreviousTab,
                     AppAction::NextTab,
                     AppAction::SwitchToLastSession,
+                    AppAction::GoBack,
+                    AppAction::GoForward,
                     AppAction::SwitchToTab1,
                     AppAction::SwitchToTab9,
                 ],
@@ -1163,6 +1186,8 @@ mod tests {
         AppAction::PreviousTab,
         AppAction::NextTab,
         AppAction::SwitchToLastSession,
+        AppAction::GoBack,
+        AppAction::GoForward,
         AppAction::SplitHorizontal,
         AppAction::SplitVertical,
         AppAction::Unsplit,
@@ -1690,6 +1715,59 @@ mod tests {
         assert_eq!(action.name(), "switch_to_last_session");
         assert_eq!(AppAction::from_name("switch_to_last_session"), Some(action));
         assert_eq!(action.description(), "Switch to last session");
+    }
+
+    #[test]
+    fn go_back_and_forward_chords() {
+        use egui::Key::{CloseBracket, OpenBracket};
+        let standard = standard_default_bindings();
+        assert!(standard.contains(&(Shortcut::primary(OpenBracket).with_alt(), AppAction::GoBack)));
+        assert!(standard.contains(&(
+            Shortcut::primary(CloseBracket).with_alt(),
+            AppAction::GoForward
+        )));
+        let mac = mac_default_bindings();
+        assert!(mac.contains(&(Shortcut::primary(OpenBracket), AppAction::GoBack)));
+        assert!(mac.contains(&(Shortcut::primary(CloseBracket), AppAction::GoForward)));
+        for bindings in [&standard, &mac] {
+            assert!(bindings.contains(&(
+                Shortcut::primary(OpenBracket).with_shift(),
+                AppAction::PreviousTab
+            )));
+        }
+    }
+
+    /// Ctrl+[ is Escape in a terminal (vi, readline): never a shortcut.
+    #[test]
+    fn control_bracket_stays_the_terminals() {
+        let control_bracket = Shortcut::key(egui::Key::OpenBracket).with_control();
+        let standard_ctrl = Shortcut::primary(egui::Key::OpenBracket);
+        assert!(!standard_default_bindings()
+            .iter()
+            .any(|(s, _)| *s == standard_ctrl));
+        assert!(!mac_default_bindings()
+            .iter()
+            .any(|(s, _)| *s == control_bracket));
+    }
+
+    #[test]
+    fn go_back_ids_roundtrip() {
+        for (action, name, description) in [
+            (AppAction::GoBack, "go_back", "Go back"),
+            (AppAction::GoForward, "go_forward", "Go forward"),
+        ] {
+            assert_eq!(action.name(), name);
+            assert_eq!(AppAction::from_name(name), Some(action));
+            assert_eq!(action.description(), description);
+            assert!(action.arranges_layout(), "works from a file editor too");
+        }
+    }
+
+    #[test]
+    fn command_bracket_is_not_os_reserved_on_mac() {
+        for key in [egui::Key::OpenBracket, egui::Key::CloseBracket] {
+            assert!(!macos_system_chords().contains(&Shortcut::primary(key)));
+        }
     }
 
     #[test]

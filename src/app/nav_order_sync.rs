@@ -2,11 +2,13 @@
 //! window frame, whether or not the left panel is drawn: ⌘1–9 read the same
 //! order the list shows, so it has to be current while the list is hidden.
 
-use super::ui::left_panel::nav_order::{NavPane, SectionKey};
-use super::ui::left_panel::sections;
+use super::ui::left_panel::list_sort::SessionSort;
+use super::ui::left_panel::nav_order::{NavPane, SectionKey, NUMBERED_TAB_COUNT};
 use super::App;
 use crate::editor_group::GroupId;
-use fuzzy_matcher::skim::SkimMatcherV2;
+
+/// The Time sorts keep no row in place: most recently used first.
+pub(super) const TIME_STABLE_ROWS: usize = 0;
 
 /// The section ⌘1–9 count through: the whole list while there is one split
 /// (the list is drawn flat then), else the focused split's section.
@@ -43,22 +45,56 @@ impl App {
         self.nav_panes_into(&mut panes);
         self.nav_order
             .refresh(&panes, self.settings.nav_stable_rows, hold);
+        // The Time sort: one section, no rows kept in place.
+        for pane in &mut panes {
+            pane.section = SectionKey::Other;
+        }
+        self.session_time_order
+            .refresh(&panes, TIME_STABLE_ROWS, hold);
         self.nav_panes_buf = panes;
     }
 
-    /// Pane ids ⌘1–9 open, in left nav order: the focused split's rows the
-    /// session list shows (its text, workspace and label filters).
+    /// Show the split view in this window's session list when this frame
+    /// made a split or gave one a tab (`PaneState::take_split_change`); the
+    /// user can pick another sort until the next such change. Called where
+    /// a window's frame ends, so the change goes to the window that made it.
+    pub(super) fn note_split_change(&mut self) {
+        let changed = self.pane_state.take_split_change();
+        if changed && self.session_sort != SessionSort::Splits {
+            self.session_sort = SessionSort::Splits;
+            self.save_session();
+        }
+    }
+
+    /// Pane ids ⌘1–9 open, of the rows the session list shows (its text,
+    /// workspace and label filters): under the Auto sort the focused
+    /// split's rows in left nav order, under any other the focused split's
+    /// tabs in their order (`SessionSort::numbers_follow_the_list`).
     pub(super) fn numbered_tab_targets(&self) -> Vec<u32> {
-        let has_splits = !sections::section_labels(&self.pane_state.group_layout).is_empty();
-        let section = numbered_section(has_splits, self.pane_state.focused_group_id);
-        let matcher = SkimMatcherV2::default();
-        self.nav_order.numbered(section, |id| {
+        let shown = |id: u32| {
             self.pane_state
                 .panes
                 .iter()
                 .position(|p| p.id == id)
-                .is_some_and(|idx| self.pane_shown_in_list(idx, &matcher))
-        })
+                .is_some_and(|idx| self.pane_shown_in_list(idx))
+        };
+        if !self.session_sort.numbers_follow_the_list() {
+            let tabs = self
+                .pane_state
+                .groups
+                .get(&self.pane_state.focused_group_id)
+                .map(|g| g.pane_ids.as_slice())
+                .unwrap_or_default();
+            return tabs
+                .iter()
+                .copied()
+                .filter(|&id| shown(id))
+                .take(NUMBERED_TAB_COUNT)
+                .collect();
+        }
+        let has_splits = self.pane_state.has_splits();
+        let section = numbered_section(has_splits, self.pane_state.focused_group_id);
+        self.nav_order.numbered(section, shown)
     }
 }
 

@@ -8,3 +8,10 @@ Copyright: 2024-2026 Deepak Jha
 License: Apache-2.0
  Licensed under the Apache License, Version 2.0.
  See /usr/share/common-licenses/Apache-2.0 for the full text.
+
+Files: assets/fonts/Inter-Regular.ttf
+Copyright: 2016 The Inter Project Authors (https://github.com/rsms/inter)
+License: OFL-1.1
+ Built into the binary as the UI font for desktops without one of their own.
+ Licensed under the SIL Open Font License, Version 1.1; the full text is in
+ /usr/share/doc/terminal-studio/Inter-LICENSE.txt.

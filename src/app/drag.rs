@@ -784,6 +784,7 @@ mod tests {
             focused_group_id: 0,
             next_group_id: 1,
             zoom: Default::default(),
+            split_changed: false,
         };
         for id in &ids {
             ps.pane_trees.insert(
@@ -1135,6 +1136,7 @@ mod tests {
             focused_group_id: 0,
             next_group_id: 1,
             zoom: Default::default(),
+            split_changed: false,
         };
 
         // Create a single group with all panes

@@ -217,7 +217,7 @@ impl App {
                                     ui.add_space(theme::SP_1);
                                     ui.label(
                                         egui::RichText::new("RECENT FILES")
-                                            .size(theme::FONT_UI_XS)
+                                            .size(theme::FONT_UI_SM)
                                             .color(t.fg_muted),
                                     );
                                     ui.add_space(theme::SP_1);
@@ -374,7 +374,7 @@ impl App {
 
                         ui.horizontal(|ui| {
                             let hint_color = t.fg_muted;
-                            let hint_font = egui::FontId::proportional(theme::FONT_UI_XS);
+                            let hint_font = egui::FontId::proportional(theme::FONT_UI_SM);
 
                             let hints = if command_mode {
                                 "\u{2191}\u{2193} navigate  \u{23CE} run  Esc close"
@@ -434,6 +434,10 @@ impl App {
 
     fn execute_palette_action(&mut self, action: AppAction, ctx: &egui::Context) {
         if self.toggle_view(action) || crate::app::window_zoom::run(ctx, action) {
+            return;
+        }
+        if let Some(step) = crate::app::back_navigation::HistoryStep::for_action(action) {
+            self.go(step);
             return;
         }
         match action {
@@ -663,7 +667,7 @@ fn render_file_row(
             } else {
                 ext.clone()
             };
-            let badge_font = egui::FontId::monospace(theme::FONT_UI_XS);
+            let badge_font = egui::FontId::monospace(theme::FONT_UI_SM);
             let badge_galley = painter.layout_no_wrap(badge_text, badge_font, t.accent_muted);
             let badge_w = badge_galley.size().x + theme::SP_2 * 2.0;
             let badge_h = badge_galley.size().y + theme::SP_1;
@@ -698,7 +702,7 @@ fn render_file_row(
 
             // Parent path (right-aligned)
             if !parent.is_empty() {
-                let parent_font = egui::FontId::proportional(theme::FONT_UI_XS);
+                let parent_font = egui::FontId::proportional(theme::FONT_UI_SM);
                 let parent_galley = painter.layout_no_wrap(parent.clone(), parent_font, t.fg_muted);
                 // Truncate if it would overlap the file name
                 let max_parent_w = (row_rect.max.x - name_x - theme::SP_6)
@@ -740,7 +744,7 @@ fn render_command_row(
     );
 
     if let Some(ref hint) = entry.shortcut_hint {
-        let badge_font = egui::FontId::monospace(theme::FONT_SYS_SM);
+        let badge_font = egui::FontId::monospace(theme::FONT_UI_SM);
         let badge_text_color = if is_selected { t.subtext1 } else { t.fg_muted };
         let badge_galley = painter.layout_no_wrap(hint.clone(), badge_font, badge_text_color);
         let badge_w = badge_galley.size().x + theme::SP_3 * 2.0;
@@ -783,6 +787,8 @@ fn all_palette_actions(registry: &ShortcutRegistry) -> Vec<PaletteEntry> {
         NewFile,
         CloseCurrentPane,
         SwitchToLastSession,
+        GoBack,
+        GoForward,
         SplitHorizontal,
         SplitVertical,
         Unsplit,

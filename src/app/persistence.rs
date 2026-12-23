@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use super::settings::InfoBarPosition;
+use super::ui::left_panel::list_sort::{SessionSort, WorkspaceSort};
 use crate::editor_group::GroupNode;
 use crate::util;
 use crate::workspace::WindowId;
@@ -168,6 +169,12 @@ pub(super) struct AppSession {
     /// files: the list then starts in its old order (`workspace_order_sync`).
     #[serde(default)]
     pub(super) workspace_order: Vec<u64>,
+    /// How the session list is sorted. Older files: Auto.
+    #[serde(default)]
+    pub(super) session_sort: SessionSort,
+    /// How the workspace list is sorted. Older files: Auto.
+    #[serde(default)]
+    pub(super) workspace_sort: WorkspaceSort,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -177,6 +184,11 @@ pub(super) struct SavedWindowNavOrder {
     /// This window's workspace list order, like `AppSession.workspace_order`.
     #[serde(default)]
     pub(super) workspace_order: Vec<u64>,
+    /// This window's sorts, like `AppSession.session_sort` / `workspace_sort`.
+    #[serde(default)]
+    pub(super) session_sort: SessionSort,
+    #[serde(default)]
+    pub(super) workspace_sort: WorkspaceSort,
 }
 
 /// A left nav order as indices into the saved panes; panes not saved
@@ -579,6 +591,8 @@ mod tests {
             nav_order: Vec::new(),
             window_nav_orders: Vec::new(),
             workspace_order: Vec::new(),
+            session_sort: SessionSort::default(),
+            workspace_sort: WorkspaceSort::default(),
         };
         let json = serde_json::to_string(&original).unwrap();
         let restored: AppSession = serde_json::from_str(&json).unwrap();
@@ -794,6 +808,34 @@ mod tests {
     }
 
     #[test]
+    fn list_sorts_roundtrip_and_old_files_load_auto() {
+        use crate::app::ui::left_panel::list_sort::{SessionSort, WorkspaceSort};
+        let json = r#"{"session_sort":"labels","workspace_sort":"name",
+            "window_nav_orders":[{"window":3,"order":[],"session_sort":"splits","workspace_sort":"time"}]}"#;
+        let original: AppSession = serde_json::from_str(json).unwrap();
+        let text = serde_json::to_string(&original).unwrap();
+        let restored: AppSession = serde_json::from_str(&text).unwrap();
+        assert_eq!(restored.session_sort, SessionSort::Labels);
+        assert_eq!(restored.workspace_sort, WorkspaceSort::Name);
+        assert_eq!(
+            restored.window_nav_orders[0].session_sort,
+            SessionSort::Splits
+        );
+        assert_eq!(
+            restored.window_nav_orders[0].workspace_sort,
+            WorkspaceSort::Time
+        );
+
+        let old: AppSession = serde_json::from_str(
+            r#"{"sessions":[],"window_nav_orders":[{"window":3,"order":[]}]}"#,
+        )
+        .unwrap();
+        assert_eq!(old.session_sort, SessionSort::Auto);
+        assert_eq!(old.workspace_sort, WorkspaceSort::Auto);
+        assert_eq!(old.window_nav_orders[0].session_sort, SessionSort::Auto);
+    }
+
+    #[test]
     fn old_session_file_has_empty_workspace_order() {
         let restored: AppSession = serde_json::from_str(r#"{"sessions":[]}"#).unwrap();
         assert!(restored.workspace_order.is_empty());
@@ -877,6 +919,8 @@ mod tests {
             nav_order: Vec::new(),
             window_nav_orders: Vec::new(),
             workspace_order: Vec::new(),
+            session_sort: SessionSort::default(),
+            workspace_sort: WorkspaceSort::default(),
         };
         let json = serde_json::to_string(&original).unwrap();
         let restored: AppSession = serde_json::from_str(&json).unwrap();

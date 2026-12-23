@@ -194,9 +194,46 @@ impl AttachedImage {
                     std::thread::sleep(policy.retry_delay);
                     attempt += 1;
                 }
-                Err(e) => return Err(format!("{ATTACH_FAILED}: {e}")),
+                Err(e) => {
+                    if e.contains(process::TIMED_OUT) {
+                        detach_late_attach(&image, policy.tool);
+                    }
+                    return Err(format!("{ATTACH_FAILED}: {e}"));
+                }
             }
         }
+    }
+}
+
+/// How long a timed-out attach is watched for: the disk-image helper can
+/// finish an attach after the tool that asked for it was killed, on a
+/// loaded Mac 7 s or more later. The wait is on the updater's thread, after
+/// an attach that already failed. One that finishes later still is
+/// detached by the startup sweep.
+const LATE_ATTACH_WAIT: Duration = Duration::from_secs(30);
+const LATE_ATTACH_POLL: Duration = Duration::from_millis(500);
+
+/// Detaches `image` if it turns up attached within `LATE_ATTACH_WAIT`.
+fn detach_late_attach(image: &Path, tool: ImageTool) {
+    let deadline = std::time::Instant::now() + LATE_ATTACH_WAIT;
+    loop {
+        let attached = attached_images()
+            .map(|images| images.iter().any(|i| i.image_path == image))
+            .unwrap_or(false);
+        if attached {
+            match detach_matching_with(tool, |path| path == image) {
+                Ok(_) => log::info!(
+                    "updater: detached {} after a timed-out attach",
+                    image.display()
+                ),
+                Err(e) => log::warn!("updater: failed to detach {}: {e}", image.display()),
+            }
+            return;
+        }
+        if std::time::Instant::now() >= deadline {
+            return;
+        }
+        std::thread::sleep(LATE_ATTACH_POLL);
     }
 }
 
@@ -256,8 +293,16 @@ mod tests {
     /// Short enough that hdiutil is killed mid-attach (it took >0.9s here);
     /// a faster diskutil may finish first, and then the guard detaches it.
     const MID_ATTACH_TIMEOUT: Duration = Duration::from_millis(300);
+    /// The late-attach stand-in's timeout: room for its attacher to leave
+    /// the tool's process group first, even on a loaded machine.
+    const LATE_ATTACH_TOOL_TIMEOUT: Duration = Duration::from_secs(2);
     const HELPER_SETTLE: Duration = Duration::from_secs(2);
     const NO_DELAY: Duration = Duration::ZERO;
+    /// How long a test waits for a stand-in's late attach to finish.
+    /// Longer than `LATE_ATTACH_WAIT`, so a late attach the fix misses is
+    /// still seen finishing (and then reported as left attached).
+    const LATE_ATTACH_TEST_LIMIT: Duration = Duration::from_secs(45);
+    const POLL: Duration = Duration::from_millis(100);
 
     fn is_attached(dmg: &Path) -> bool {
         let image = std::fs::canonicalize(dmg).unwrap();
@@ -450,7 +495,10 @@ mod tests {
         // attached and mounted (4/4): hdiutil's helper finishes on its own.
         // Through the runner nothing leaked at 50-900ms, whether it killed
         // the process group or only hdiutil, so this checks the outcome, not
-        // a mechanism. Images that do leak are detached by the startup sweep.
+        // a mechanism. Under load diskutil's helper sometimes finished the
+        // attach after the kill (1 run in 6): a timed-out attach now waits
+        // for that and detaches it (`detach_late_attach`), and one later
+        // still is detached by the startup sweep.
         let _hdiutil = hdiutil_lock();
         for tool in tools_on_this_mac() {
             let dir = tempfile::tempdir().unwrap();
@@ -476,6 +524,63 @@ mod tests {
                 "{tool:?}: a timed-out attach left the image attached"
             );
         }
+    }
+
+    /// The flake behind `timed_out_attach_leaves_nothing_attached`, every
+    /// time: the disk-image helper finishes an attach after the tool asking
+    /// for it was killed at its timeout. Here a stand-in tool hands the
+    /// attach to a process outside its process group (which the timeout
+    /// kill misses) and hangs; that process attaches only once the tool has
+    /// been killed, so the attach is late however slow the machine is.
+    #[test]
+    fn an_attach_finished_after_its_timeout_is_detached() {
+        use std::os::unix::fs::PermissionsExt;
+        let _hdiutil = hdiutil_lock();
+        let dir = tempfile::tempdir().unwrap();
+        let dmg = fake_dmg(dir.path(), "0.16.0");
+        let program = dir.path().join("slow-hdiutil");
+        let detached = dir.path().join("late-attach-detached");
+        let finished = dir.path().join("late-attach-finished");
+        // Out of the tool's process group, then wait for the tool (its
+        // parent) to be killed, then attach.
+        let script = format!(
+            "#!/bin/sh\n\
+             /usr/bin/perl -e 'setpgrp(0, 0); open my $d, \">\", \"{detached}\"; close $d; \
+             my $tool = getppid(); select(undef, undef, undef, 0.05) while getppid() == $tool; \
+             system @ARGV; open my $f, \">\", \"{done}\"' \
+             {HDIUTIL} \"$@\" >/dev/null 2>&1 &\n\
+             sleep 30\n",
+            detached = detached.display(),
+            done = finished.display()
+        );
+        std::fs::write(&program, script).unwrap();
+        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let policy = AttachPolicy {
+            tool: ImageTool::Hdiutil,
+            program: program.to_str().unwrap(),
+            timeout: LATE_ATTACH_TOOL_TIMEOUT,
+            attempts: 1,
+            retry_delay: NO_DELAY,
+        };
+
+        let result = AttachedImage::attach_with(&dmg, &dir.path().join("mnt"), &policy);
+        assert!(
+            detached.exists(),
+            "setup: the stand-in's attacher never left the tool's process group"
+        );
+        let deadline = std::time::Instant::now() + LATE_ATTACH_TEST_LIMIT;
+        while !finished.exists() && std::time::Instant::now() < deadline {
+            std::thread::sleep(POLL);
+        }
+        assert!(finished.exists(), "the stand-in's attach never finished");
+        let leaked = is_attached(&dmg);
+        if leaked {
+            let image = std::fs::canonicalize(&dmg).unwrap();
+            let _ = detach_matching(|p| p == image);
+        }
+
+        assert!(result.is_err(), "the attach timed out");
+        assert!(!leaked, "the late attach was left attached");
     }
 
     #[test]
