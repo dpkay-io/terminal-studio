@@ -4,10 +4,8 @@
 
 use super::ui::left_panel::list_sort::SessionSort;
 use super::ui::left_panel::nav_order::{NavPane, SectionKey, NUMBERED_TAB_COUNT};
-use super::ui::left_panel::sections;
 use super::App;
 use crate::editor_group::GroupId;
-use fuzzy_matcher::skim::SkimMatcherV2;
 
 /// The Time sorts keep no row in place: most recently used first.
 pub(super) const TIME_STABLE_ROWS: usize = 0;
@@ -73,13 +71,12 @@ impl App {
     /// split's rows in left nav order, under any other the focused split's
     /// tabs in their order (`SessionSort::numbers_follow_the_list`).
     pub(super) fn numbered_tab_targets(&self) -> Vec<u32> {
-        let matcher = SkimMatcherV2::default();
         let shown = |id: u32| {
             self.pane_state
                 .panes
                 .iter()
                 .position(|p| p.id == id)
-                .is_some_and(|idx| self.pane_shown_in_list(idx, &matcher))
+                .is_some_and(|idx| self.pane_shown_in_list(idx))
         };
         if !self.session_sort.numbers_follow_the_list() {
             let tabs = self
@@ -95,7 +92,7 @@ impl App {
                 .take(NUMBERED_TAB_COUNT)
                 .collect();
         }
-        let has_splits = !sections::section_labels(&self.pane_state.group_layout).is_empty();
+        let has_splits = self.pane_state.has_splits();
         let section = numbered_section(has_splits, self.pane_state.focused_group_id);
         self.nav_order.numbered(section, shown)
     }

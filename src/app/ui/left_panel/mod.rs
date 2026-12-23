@@ -3,9 +3,11 @@ pub(in crate::app) mod list_sort;
 pub(in crate::app) mod nav_order;
 pub(in crate::app) mod sections;
 mod session_list;
+pub(in crate::app) use session_list::SessionListBufs;
 mod sort_menu;
 pub(in crate::app) use session_list::BADGE_R;
 mod workspace_section;
+pub(in crate::app) use workspace_section::WorkspaceListBufs;
 
 use super::super::App;
 use crate::pty::foreground::ForegroundProcess;
@@ -57,8 +59,26 @@ pub(in crate::app) struct SessionListActions {
     pub copy_path_pane_id: Option<u32>,
     pub open_in_explorer_pane_id: Option<u32>,
     pub commit_rename: Option<(u32, String)>,
-    /// `start_rename_pane_id` came from a tab bar, so its box opens there.
-    pub rename_in_tab_bar: bool,
+    /// Where `start_rename_pane_id`'s box opens.
+    pub rename_site: RenameSite,
+}
+
+/// Where a rename's box opens: on the row (or copy of it) whose menu asked,
+/// or on the tab in its tab bar.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(in crate::app) enum RenameSite {
+    /// A session list row: `copy` of it (a row under two labels is drawn
+    /// twice, `list_sort::Listed`).
+    List {
+        copy: usize,
+    },
+    TabBar,
+}
+
+impl Default for RenameSite {
+    fn default() -> Self {
+        Self::List { copy: 0 }
+    }
 }
 
 /// Deferred actions collected while rendering the workspace section.

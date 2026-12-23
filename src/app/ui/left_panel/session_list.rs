@@ -2,9 +2,11 @@ use super::super::super::open_paths::PathPick;
 use super::super::super::pane::PaneContent;
 use super::super::super::unsplit::{Unsplit, UNSPLIT_ALL_LABEL, UNSPLIT_LABEL};
 use super::super::super::{App, CloseAllTarget};
-use super::list_sort::{self, GroupHeader, RowDrop, SortRow};
+use super::list_sort::{
+    self, GroupHeader, RowDrop, SectionName, SortInput, SortSource, SortedRows,
+};
 use super::sort_menu;
-use super::{sections, SessionListActions};
+use super::{sections, RenameSite, SessionListActions};
 use crate::app::ui::search_bar::{search_bar, search_bar_persistent};
 use crate::editor_group::GroupId;
 use crate::pty::foreground::ForegroundProcess;
@@ -12,7 +14,6 @@ use crate::shortcuts::AppAction;
 use crate::theme;
 use crate::ui_kit;
 use crate::ui_kit::TextEditFontHint as _;
-use fuzzy_matcher::skim::SkimMatcherV2;
 use fuzzy_matcher::FuzzyMatcher;
 use std::collections::HashMap;
 
@@ -38,8 +39,88 @@ struct RowLabel {
     pane_ws: Option<u64>,
 }
 
-/// The section of rows in no split on screen.
-const OTHER_SECTION: &str = "Other";
+/// What the session list reuses from frame to frame (`App.session_list_bufs`),
+/// so drawing it builds nothing new once these have grown.
+#[derive(Default)]
+pub(in crate::app) struct SessionListBufs {
+    /// The rows the filters let through, in the list's own order: (pane
+    /// index, what the row shows).
+    visible: Vec<(usize, RowLabel)>,
+    /// Pane index by pane id.
+    pane_index: HashMap<u32, usize>,
+    /// The tab each split shows (`PaneState::shown_pane_ids_into`).
+    shown: Vec<u32>,
+    /// The split sections' names (`sections::section_labels_into`).
+    section_names: Vec<(GroupId, SectionName)>,
+    sorted: SortedRows,
+    /// A heading's text, copied out of what the sort reads so the heading can
+    /// be drawn while the app is borrowed mutably.
+    heading: String,
+}
+
+/// The rows the filters let through, as the sorts read them: in place, so
+/// sorting copies no names or labels.
+struct ListRows<'a> {
+    visible: &'a [(usize, RowLabel)],
+    panes: &'a [crate::app::pane::PaneEntry],
+    /// Pane id → its split section (`PaneState::pane_sections_into`).
+    sections: &'a HashMap<u32, GroupId>,
+    layout: &'a crate::editor_group::GroupNode,
+    groups: &'a HashMap<GroupId, crate::editor_group::EditorGroup>,
+    workspaces: &'a crate::workspace::WorkspaceStore,
+    labels: &'a crate::app::labels::LabelRegistry,
+}
+
+impl SortSource for ListRows<'_> {
+    fn len(&self) -> usize {
+        self.visible.len()
+    }
+    fn id(&self, row: usize) -> u32 {
+        self.panes[self.visible[row].0].id
+    }
+    fn name(&self, row: usize) -> &str {
+        &self.visible[row].1.label
+    }
+    fn workspace(&self, row: usize) -> Option<u64> {
+        self.visible[row]
+            .1
+            .pane_ws
+            .filter(|&ws| self.workspaces.find(ws).is_some())
+    }
+    fn workspace_name(&self, workspace: u64) -> &str {
+        self.workspaces
+            .find(workspace)
+            .map_or(list_sort::OTHER, |w| w.name.as_str())
+    }
+    fn labels(&self, row: usize) -> &[u32] {
+        &self.panes[self.visible[row].0].labels
+    }
+    fn label_name(&self, label: u32) -> &str {
+        self.labels.get(label).map_or("", |l| l.name.as_str())
+    }
+    fn split(&self, row: usize) -> Option<GroupId> {
+        self.sections.get(&self.id(row)).copied()
+    }
+    fn for_each_split(&self, visit: &mut dyn FnMut(&[u32])) {
+        self.layout.for_each_group_id(&mut |gid| {
+            if let Some(group) = self.groups.get(&gid) {
+                visit(&group.pane_ids);
+            }
+        });
+    }
+    fn for_each_label(&self, visit: &mut dyn FnMut(u32)) {
+        for label in self.labels.all() {
+            visit(label.id);
+        }
+    }
+}
+
+/// Which copy of a row this is, and whether its rename box is up there.
+#[derive(Clone, Copy)]
+struct RowCopy {
+    copy: usize,
+    renaming: bool,
+}
 /// Thickness of the line showing where a dragged row will land.
 const NAV_DROP_LINE_W: f32 = 2.0;
 const NEW_MENU_LABEL: &str = "+ New \u{25be}";
@@ -502,12 +583,12 @@ impl App {
             for w in &self.workspace_store.workspaces {
                 items.push((Some(Some(w.id)), w.name.clone()));
             }
-            items.push((Some(None), "Other".to_string()));
+            items.push((Some(None), list_sort::OTHER.to_string()));
             items
         };
         let selected_label = match self.session_workspace_filter {
             None => "All Workspaces".to_string(),
-            Some(None) => "Other".to_string(),
+            Some(None) => list_sort::OTHER.to_string(),
             Some(Some(id)) => self
                 .workspace_store
                 .workspaces
@@ -721,12 +802,7 @@ impl App {
             if enter {
                 let sel = self.global_search_selected.min(matches.len() - 1);
                 let m = &matches[sel];
-                actions.clicked_sidebar_pane_id = self
-                    .pane_state
-                    .panes
-                    .iter()
-                    .find(|p| matches!(&p.content, PaneContent::Terminal(sid) if *sid == m.session_id))
-                    .map(|p| p.id);
+                actions.clicked_sidebar_pane_id = self.pane_state.terminal_pane_of(m.session_id);
                 self.show_global_search = false;
                 self.global_search_query.clear();
                 self.global_search_debouncer.reset();
@@ -788,26 +864,17 @@ impl App {
                     } else {
                         text.clone()
                     };
-                    painter
-                        .with_clip_rect(row_rect)
-                        .text(
-                            egui::pos2(
-                                row_rect.min.x + 4.0,
-                                row_rect.center().y,
-                            ),
-                            egui::Align2::LEFT_CENTER,
-                            &display,
-                            egui::FontId::monospace(theme::FONT_UI_SM),
-                            if selected { t.text } else { t.subtext0 },
-                        );
+                    painter.with_clip_rect(row_rect).text(
+                        egui::pos2(row_rect.min.x + 4.0, row_rect.center().y),
+                        egui::Align2::LEFT_CENTER,
+                        &display,
+                        egui::FontId::monospace(theme::FONT_UI_SM),
+                        if selected { t.text } else { t.subtext0 },
+                    );
 
                     if resp.clicked() {
-                        actions.clicked_sidebar_pane_id = self
-                            .pane_state
-                            .panes
-                            .iter()
-                            .find(|p| matches!(&p.content, PaneContent::Terminal(sid) if *sid == m.session_id))
-                            .map(|p| p.id);
+                        actions.clicked_sidebar_pane_id =
+                            self.pane_state.terminal_pane_of(m.session_id);
                         self.show_global_search = false;
                         self.global_search_query.clear();
                         self.global_search_debouncer.reset();
@@ -842,121 +909,128 @@ impl App {
                 let outer_w = outer_w.max(0.0);
                 ui.set_min_width(outer_w);
                 ui.set_max_width(outer_w);
-                let matcher = SkimMatcherV2::default();
                 // Refreshed at the start of the frame; held on the next one
                 // while the pointer is over the list.
                 self.nav_list_hovered = pointer_inside;
                 if !pointer_inside && self.nav_order.held() {
                     ui.ctx().request_repaint();
                 }
-                let ordered_ids = self.nav_order.order();
                 // Panes currently on screen — one per split. Computed once per
                 // frame, not once per row: this list redraws every frame.
-                let visible_pane_ids = self.pane_state.shown_pane_ids();
-                // ponytail: linear id lookup per row — O(n²) over the pane
-                // count, which is tens at most. Build an id→index map if a
-                // session list ever gets large enough to show up in a profile.
-                let sorted_indices: Vec<usize> = ordered_ids
-                    .iter()
-                    .filter_map(|id| self.pane_state.panes.iter().position(|p| p.id == *id))
-                    .collect();
-                // Pass 1: compute each row's label and apply the filters, so a
-                // section with no surviving rows never draws its header.
-                let visible: Vec<(usize, RowLabel)> = sorted_indices
-                    .iter()
-                    .filter_map(|&i| self.row_label(i, session_filter, &matcher).map(|r| (i, r)))
-                    .collect();
+                let mut bufs = std::mem::take(&mut self.session_list_bufs);
+                self.pane_state.shown_pane_ids_into(&mut bufs.shown);
+
+                // Pass 1: compute each row's label and apply the filters, in
+                // the list's own order, so a section with no surviving rows
+                // never draws its header.
+                bufs.pane_index.clear();
+                bufs.pane_index.extend(
+                    self.pane_state
+                        .panes
+                        .iter()
+                        .enumerate()
+                        .map(|(i, p)| (p.id, i)),
+                );
+                bufs.visible.clear();
+                for id in self.nav_order.order() {
+                    let Some(&i) = bufs.pane_index.get(id) else {
+                        continue;
+                    };
+                    if let Some(row) = self.row_label(i, session_filter) {
+                        bufs.visible.push((i, row));
+                    }
+                }
 
                 // Pass 2: group and order the visible rows by the window's
                 // sort (`list_sort`; Auto is the nav order in split
                 // sections). A pane in no on-screen split (see
                 // `PaneState::pane_sections_into`) would be unreachable —
                 // the left nav is the only navigator — so it lands in "Other".
-                let split_names = sections::section_labels(&self.pane_state.group_layout);
-                let mut section_of = std::mem::take(&mut self.nav_sections_buf);
-                self.pane_state.pane_sections_into(&mut section_of);
-                let rows: Vec<SortRow> = visible
-                    .iter()
-                    .map(|(pane_idx, row)| {
-                        let pane = &self.pane_state.panes[*pane_idx];
-                        SortRow {
-                            id: pane.id,
-                            name: row.label.clone(),
-                            workspace: row
-                                .pane_ws
-                                .and_then(|ws| self.workspace_store.find(ws))
-                                .map(|ws| (ws.id, ws.name.clone())),
-                            labels: pane.labels.clone(),
-                            split: section_of.get(&pane.id).copied(),
-                        }
-                    })
-                    .collect();
-                self.nav_sections_buf = section_of;
-                let splits: Vec<(GroupId, Vec<u32>)> = self
-                    .pane_state
-                    .group_layout
-                    .group_ids()
-                    .into_iter()
-                    .filter_map(|gid| {
-                        let group = self.pane_state.groups.get(&gid)?;
-                        Some((gid, group.pane_ids.clone()))
-                    })
-                    .collect();
-                let label_names: Vec<(u32, String)> = self
-                    .label_registry
-                    .all()
-                    .iter()
-                    .map(|l| (l.id, l.name.clone()))
-                    .collect();
-                let groups = list_sort::session_groups(
-                    self.session_sort,
-                    &list_sort::SortInput {
+                let sort = self.session_sort;
+                if sort.shows_splits() {
+                    sections::section_labels_into(
+                        &self.pane_state.group_layout,
+                        &mut bufs.section_names,
+                    );
+                } else {
+                    bufs.section_names.clear();
+                }
+                self.pane_state
+                    .pane_sections_into(&mut self.nav_sections_buf);
+                let rows = self.list_rows(&bufs.visible);
+                bufs.sorted.sort(
+                    sort,
+                    &SortInput {
                         rows: &rows,
-                        auto_order: ordered_ids,
+                        auto_order: self.nav_order.order(),
                         time_order: self.session_time_order.order(),
-                        splits: &splits,
-                        split_names: &split_names,
-                        label_names: &label_names,
+                        split_names: &bufs.section_names,
                     },
                 );
 
                 // Pass 3: draw. A row listed again (under a second label)
-                // gets its own widget ids (`copy`).
-                let row_of: HashMap<u32, &(usize, RowLabel)> = visible
-                    .iter()
-                    .map(|entry| (self.pane_state.panes[entry.0].id, entry))
-                    .collect();
-                let mut copies: HashMap<u32, usize> = HashMap::new();
-                for group in &groups {
-                    match &group.header {
-                        None => {}
-                        Some(GroupHeader::Split(gid, label)) => {
-                            self.render_section_header(ui, Some(*gid), label)
-                        }
-                        Some(GroupHeader::Other) => {
-                            self.render_section_header(ui, None, OTHER_SECTION)
-                        }
-                        Some(GroupHeader::Workspace(_, name) | GroupHeader::Label(_, name)) => {
-                            self.render_section_header(ui, None, name)
-                        }
-                    }
-                    for id in &group.ids {
-                        let Some(&&(pane_idx, ref row)) = row_of.get(id) else {
-                            continue;
+                // gets its own widget ids (`copy`); its rename box opens in
+                // the copy whose menu asked for it.
+                let rename_copy = match self.rename_site {
+                    RenameSite::List { copy } => copy,
+                    RenameSite::TabBar => 0,
+                };
+                let renaming_in_list = !self.renaming_in_tab_bar();
+                for (header, listed) in bufs.sorted.groups() {
+                    if let Some(header) = header {
+                        bufs.heading.clear();
+                        bufs.heading.push_str(
+                            SortInput {
+                                rows: &self.list_rows(&bufs.visible),
+                                auto_order: &[],
+                                time_order: &[],
+                                split_names: &bufs.section_names,
+                            }
+                            .header_name(header),
+                        );
+                        let split = match header {
+                            GroupHeader::Split(gid) => Some(gid),
+                            _ => None,
                         };
-                        let copy = copies.entry(*id).or_default();
+                        self.render_section_header(ui, split, &bufs.heading);
+                    }
+                    for entry in listed {
+                        let (pane_idx, ref row) = bufs.visible[entry.row];
+                        let renaming = renaming_in_list
+                            && self.rename_pane_id == Some(self.pane_state.panes[pane_idx].id)
+                            && entry.copy
+                                == list_sort::rename_copy(
+                                    rename_copy,
+                                    bufs.sorted.copies_of(entry.row),
+                                );
                         self.render_session_row(
                             ui,
                             pane_idx,
                             row,
-                            &visible_pane_ids,
-                            *copy,
+                            &bufs.shown,
+                            RowCopy {
+                                copy: entry.copy,
+                                renaming,
+                            },
                             actions,
                         );
-                        *copy += 1;
                     }
                 }
+                self.session_list_bufs = bufs;
             });
+    }
+
+    /// The rows `visible` names, as the sorts read them.
+    fn list_rows<'a>(&'a self, visible: &'a [(usize, RowLabel)]) -> ListRows<'a> {
+        ListRows {
+            visible,
+            panes: &self.pane_state.panes,
+            sections: &self.nav_sections_buf,
+            layout: &self.pane_state.group_layout,
+            groups: &self.pane_state.groups,
+            workspaces: &self.workspace_store,
+            labels: &self.label_registry,
+        }
     }
 
     /// Section header naming one split. `group_id` is `None` for the trailing
@@ -1061,23 +1135,14 @@ impl App {
 
     /// Whether the session list shows this pane's row right now (its text,
     /// workspace and label filters) — the one test ⌘1–9 share with the list.
-    pub(in crate::app) fn pane_shown_in_list(
-        &self,
-        pane_idx: usize,
-        matcher: &SkimMatcherV2,
-    ) -> bool {
-        self.row_label(pane_idx, &self.session_search_query, matcher)
+    pub(in crate::app) fn pane_shown_in_list(&self, pane_idx: usize) -> bool {
+        self.row_label(pane_idx, &self.session_search_query)
             .is_some()
     }
 
     /// Compute a row's display data and apply the three list filters.
     /// `None` means the row is filtered out and must not be drawn.
-    fn row_label(
-        &self,
-        pane_idx: usize,
-        session_filter: &str,
-        matcher: &SkimMatcherV2,
-    ) -> Option<RowLabel> {
+    fn row_label(&self, pane_idx: usize, session_filter: &str) -> Option<RowLabel> {
         let pane = &self.pane_state.panes[pane_idx];
         // The same text every other place shows for this tab, including the
         // unsaved (`*`) and failed-save (`!`) marks on files.
@@ -1089,19 +1154,25 @@ impl App {
         let dimmed = self.pane_is_dormant(pane_idx);
 
         if !session_filter.is_empty() {
-            let label_names: String = pane
+            // The row's text, then its labels' names: built only for a row
+            // with labels, while a filter is typed.
+            let mut label_names = pane
                 .labels
                 .iter()
                 .filter_map(|&lid| self.label_registry.get(lid))
                 .map(|l| l.name.as_str())
-                .collect::<Vec<_>>()
-                .join(" ");
-            let searchable = if label_names.is_empty() {
-                label.clone()
+                .peekable();
+            let searchable = if label_names.peek().is_none() {
+                std::borrow::Cow::Borrowed(label.as_str())
             } else {
-                format!("{} {}", label, label_names)
+                let mut text = label.clone();
+                for name in label_names {
+                    text.push(' ');
+                    text.push_str(name);
+                }
+                std::borrow::Cow::Owned(text)
             };
-            matcher.fuzzy_match(&searchable, session_filter)?;
+            self.list_matcher.fuzzy_match(&searchable, session_filter)?;
         }
 
         let pane_ws = Self::pane_group(&self.session_state.sessions, &self.workspace_store, pane);
@@ -1133,9 +1204,10 @@ impl App {
         pane_idx: usize,
         row: &RowLabel,
         visible_pane_ids: &[u32],
-        copy: usize,
+        row_copy: RowCopy,
         actions: &mut SessionListActions,
     ) {
+        let RowCopy { copy, renaming } = row_copy;
         let pane = &self.pane_state.panes[pane_idx];
         let pane_id = pane.id;
         let label = &row.label;
@@ -1163,9 +1235,8 @@ impl App {
         // While the inline rename field is up it owns the row: clicking or
         // dragging inside it must not also activate the pane or start a
         // session drag, and a tooltip would sit on top of what is being typed.
-        // A row listed twice (under two labels) is renamed in its first copy.
-        let renaming =
-            copy == 0 && self.rename_pane_id == Some(pane.id) && !self.renaming_in_tab_bar();
+        // A row listed twice (under two labels) is renamed in the copy whose
+        // menu asked (`renaming`, worked out by the caller).
 
         let (resp, painter) = ui.allocate_painter(
             egui::vec2(ui.available_width(), theme::SESSION_ROW_H),
@@ -1469,7 +1540,7 @@ impl App {
         }
 
         // ── Right-click context menu ────────────────────────
-        resp.context_menu(|ui| self.pane_menu(ui, pane_idx, false, actions));
+        resp.context_menu(|ui| self.pane_menu(ui, pane_idx, RenameSite::List { copy }, actions));
 
         self.hit_test_nav_row_drop(ui, &painter, &resp, pane_id);
 
@@ -1570,7 +1641,9 @@ impl App {
 
     /// Whether the rename box is up in a tab bar rather than in the list.
     pub(in crate::app) fn renaming_in_tab_bar(&self) -> bool {
-        self.rename_pane_id.is_some() && self.rename_in_tab_bar && self.settings.show_tab_bar
+        self.rename_pane_id.is_some()
+            && self.rename_site == RenameSite::TabBar
+            && self.settings.show_tab_bar
     }
 
     /// The inline box that renames a tab, drawn over its label in the
@@ -1653,19 +1726,19 @@ impl App {
     }
 
     /// A tab's right-click menu, the same in the session list and the tab
-    /// bar. `in_tab_bar` says where a Rename opens its box.
+    /// bar. `site` says where a Rename opens its box.
     pub(in crate::app) fn pane_menu(
         &self,
         ui: &mut egui::Ui,
         pane_idx: usize,
-        in_tab_bar: bool,
+        site: RenameSite,
         actions: &mut SessionListActions,
     ) {
         let pane = &self.pane_state.panes[pane_idx];
         let pane_id = pane.id;
         if self.can_rename_pane(pane_idx) && ui.button("Rename").clicked() {
             actions.start_rename_pane_id = Some(pane_id);
-            actions.rename_in_tab_bar = in_tab_bar;
+            actions.rename_site = site;
             ui.close();
         }
         if ui.button("Duplicate").clicked() {

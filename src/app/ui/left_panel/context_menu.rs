@@ -94,7 +94,7 @@ impl App {
         if let Some(pid) = sess_actions.start_rename_pane_id {
             let idx = self.pane_state.panes.iter().position(|p| p.id == pid);
             self.rename_pane_id = Some(pid);
-            self.rename_in_tab_bar = sess_actions.rename_in_tab_bar;
+            self.rename_site = sess_actions.rename_site;
             self.rename_text = idx.map(|i| self.tab_display_text(i)).unwrap_or_default();
         }
         if let Some((pid, name)) = sess_actions.commit_rename.take() {
@@ -475,12 +475,7 @@ impl App {
             });
         let new_id = self.spawn_session(shell, cols, rows, cwd)?;
         self.session_state.active_id = Some(new_id);
-        let existing = self
-            .pane_state
-            .panes
-            .iter()
-            .find(|p| matches!(&p.content, PaneContent::Terminal(s) if *s == new_id))
-            .map(|p| p.id);
+        let existing = self.pane_state.terminal_pane_of(new_id);
         if existing.is_some() {
             return existing;
         }

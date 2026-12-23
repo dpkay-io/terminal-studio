@@ -139,7 +139,13 @@ impl App {
 
     /// Whether `sid` has a terminal selection.
     pub(super) fn has_selection_in(&self, sid: u32) -> bool {
-        self.term_selection.is_some() && self.term_selection_sid == Some(sid)
+        self.selection_session() == Some(sid)
+    }
+
+    /// The terminal holding the selection, if there is one.
+    pub(super) fn selection_session(&self) -> Option<u32> {
+        self.term_selection_sid
+            .filter(|_| self.term_selection.is_some())
     }
 
     /// Copies `sid`'s selection to the clipboard, flashes the pane and
@@ -153,7 +159,7 @@ impl App {
             let text = self.extract_selected_text(idx);
             if !text.is_empty() {
                 ctx.copy_text(text);
-                self.flash_active_pane();
+                self.flash_terminal_pane(sid);
             }
         }
         self.term_selection = None;
@@ -174,11 +180,13 @@ impl App {
             session.term.mode().contains(TermMode::BRACKETED_PASTE)
         };
         let _ = entry.pty_tx.try_send(input::paste_bytes(text, bracketed));
-        self.flash_active_pane();
+        self.flash_terminal_pane(sid);
     }
 
-    fn flash_active_pane(&mut self) {
-        if let Some(pid) = self.pane_state.active_pane_id {
+    /// Flashes the pane showing terminal `sid`: the one copied from or
+    /// pasted into, which need not be the focused one.
+    fn flash_terminal_pane(&mut self, sid: u32) {
+        if let Some(pid) = self.pane_state.terminal_pane_of(sid) {
             self.flash.trigger(
                 feedback::FlashTarget::Pane(pid),
                 feedback::FlashKind::Neutral,

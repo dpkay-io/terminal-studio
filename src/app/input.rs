@@ -1,6 +1,8 @@
 /// Whether the OS copy key doubles as SIGINT when nothing is selected.
 /// Elsewhere it is Ctrl+C; on macOS it is Cmd+C, which must never interrupt.
 pub(super) const COPY_KEY_INTERRUPTS: bool = !cfg!(target_os = "macos");
+/// ETX, what Ctrl+C sends a terminal (the shell turns it into SIGINT).
+pub(super) const INTERRUPT_BYTE: u8 = 0x03;
 
 /// Held while clicking to open a URL or path: Cmd on macOS (where Ctrl+click
 /// means right-click), Ctrl elsewhere. Shift is reserved for selection.

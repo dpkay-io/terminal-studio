@@ -304,6 +304,19 @@ pub struct App {
     workspace_items_buf: Vec<crate::app::ui::left_panel::nav_order::NavItem<u64>>,
     /// Reused each frame: pane → left nav section (`pane_sections_into`).
     nav_sections_buf: HashMap<u32, crate::editor_group::GroupId>,
+    /// Reused each frame by the session list, so drawing it builds nothing
+    /// new once these have grown: the rows the filters let through, pane
+    /// index by id, the split sections' names, the sorted rows, and a
+    /// heading's text.
+    session_list_bufs: ui::left_panel::SessionListBufs,
+    /// The same for the workspace list.
+    workspace_list_bufs: ui::left_panel::WorkspaceListBufs,
+    /// Reused each frame: the tab each split shows (`shown_pane_ids_into`),
+    /// for starting restored sessions as splits show them.
+    shown_panes_buf: Vec<u32>,
+    /// The session list's filter matcher, kept so its match caches are
+    /// reused while a filter is typed rather than built every frame.
+    list_matcher: fuzzy_matcher::skim::SkimMatcherV2,
 
     // Detected URLs in the currently visible terminal content
     detected_urls: Vec<crate::url_detector::DetectedUrl>,
@@ -332,8 +345,9 @@ pub struct App {
     /// Tab currently being renamed inline, and its edit buffer.
     rename_pane_id: Option<u32>,
     rename_text: String,
-    /// The rename box is in the tab's tab bar, not its session-list row.
-    rename_in_tab_bar: bool,
+    /// Where the rename box is: the tab's tab bar, or its session-list row
+    /// (which copy of it, under Labels).
+    rename_site: ui::left_panel::RenameSite,
     /// What was done in the tab bars this frame, run once they are drawn.
     tab_bar_actions: ui::left_panel::SessionListActions,
     /// Pane ID to scroll into view in the session navigator. Consumed by the
@@ -3326,7 +3340,7 @@ impl App {
                                         // The same copy as ⌘C: the terminal holding the selection.
                                         use crate::app::term_context_menu::{copy_key_target, CopyKeyTarget};
                                         if let CopyKeyTarget::Selection(sid) =
-                                            copy_key_target(self.term_selection_sid, active_session_id)
+                                            copy_key_target(self.selection_session(), active_session_id)
                                         {
                                             self.copy_terminal_selection(ctx, sid);
                                         }
@@ -3496,16 +3510,18 @@ impl App {
                         // focused one (`copy_key_target`).
                         egui::Event::Copy => {
                             use crate::app::term_context_menu::{copy_key_target, CopyKeyTarget};
-                            let target = copy_key_target(self.term_selection_sid, active_session_id);
-                            let copied = matches!(target, CopyKeyTarget::Selection(sid) if self.copy_terminal_selection(ctx, sid));
-                            if let (false, Some(sid)) = (copied, active_session_id) {
-                                if input::COPY_KEY_INTERRUPTS {
+                            match copy_key_target(self.selection_session(), active_session_id) {
+                                CopyKeyTarget::Selection(sid) => {
+                                    self.copy_terminal_selection(ctx, sid);
+                                }
+                                CopyKeyTarget::Focused(sid) if input::COPY_KEY_INTERRUPTS => {
                                     self.scroll_accum.remove(&sid);
-                                    if let Some(idx) = self.session_state.sessions.iter().position(|e| e.id == sid) {
-                                        self.session_state.sessions[idx].session.write().term.scroll_display(Scroll::Bottom);
-                                        let _ = self.session_state.sessions[idx].pty_tx.try_send(vec![3u8]);
+                                    if let Some(entry) = self.session_state.find(sid) {
+                                        entry.session.write().term.scroll_display(Scroll::Bottom);
+                                        let _ = entry.pty_tx.try_send(vec![input::INTERRUPT_BYTE]);
                                     }
                                 }
+                                CopyKeyTarget::Focused(_) | CopyKeyTarget::Nothing => {}
                             }
                         }
                         // egui-winit converts Ctrl+V to Event::Paste before emitting Event::Key.

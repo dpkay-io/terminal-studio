@@ -1,5 +1,3 @@
-use std::collections::HashSet;
-
 use super::super::super::App;
 use super::{list_sort, sort_menu, WorkspaceSectionActions};
 use crate::app::ui::search_bar::search_bar_persistent;
@@ -7,6 +5,22 @@ use crate::shortcuts::AppAction;
 use crate::theme;
 use crate::ui_kit;
 
+/// What the workspace list reuses from frame to frame
+/// (`App.workspace_list_bufs`), so drawing it builds nothing new once these
+/// have grown: names and branches are copied into the cards' own strings.
+#[derive(Default)]
+pub(in crate::app) struct WorkspaceListBufs {
+    cards: Vec<WorkspaceCardData>,
+    /// Workspaces with a tab open in any window.
+    open: Vec<u64>,
+    /// The order under the Name sort (`list_sort::workspace_order`).
+    order: Vec<u64>,
+    /// The filter and a card's name, in lower case.
+    filter: String,
+    name: String,
+}
+
+#[derive(Default)]
 struct WorkspaceCardData {
     id: u64,
     name: String,
@@ -111,20 +125,19 @@ impl App {
         }
         ui.add_space(theme::SP_1);
 
-        let search_filter = self.workspace_search_query.to_lowercase();
+        let mut bufs = std::mem::take(&mut self.workspace_list_bufs);
+        lower_case_into(&self.workspace_search_query, &mut bufs.filter);
 
         // Which workspaces have panes open across any window
-        let active_ws_ids: HashSet<u64> = self
-            .pane_state
-            .panes
-            .iter()
-            .filter_map(|p| {
-                Self::pane_group(&self.session_state.sessions, &self.workspace_store, p)
-            })
-            .collect();
-        let has_active_other = self.pane_state.panes.iter().any(|p| {
-            Self::pane_group(&self.session_state.sessions, &self.workspace_store, p).is_none()
-        });
+        bufs.open.clear();
+        let mut has_active_other = false;
+        for p in &self.pane_state.panes {
+            match Self::pane_group(&self.session_state.sessions, &self.workspace_store, p) {
+                Some(ws) if !bufs.open.contains(&ws) => bufs.open.push(ws),
+                Some(_) => {}
+                None => has_active_other = true,
+            }
+        }
 
         // Trigger lazy git info fetches for all workspaces
         for w in &self.workspace_store.workspaces {
@@ -133,17 +146,38 @@ impl App {
                 .request_if_stale(w.id, &w.path);
         }
 
-        // Build snapshot with git info and active status — show all workspaces in every window
+        // The window's workspace order (`workspace_order_sync`): the top
+        // rows stay put, a workspace switched to from below them moves up.
+        // Refreshed at the start of the frame, so every workspace is in it;
+        // one that is not yet sorts last rather than vanishing.
+        // Sorted by the window's choice (`list_sort`); Auto is that order.
+        let store = &self.workspace_store;
+        let order = list_sort::workspace_order(
+            self.workspace_sort,
+            self.workspace_order.order(),
+            self.workspace_time_order.order(),
+            |id| store.find(id).map_or("", |w| w.name.as_str()),
+            &mut bufs.order,
+        );
+
+        // One card per workspace in that order (every workspace in every
+        // window), with its git info and open status; the filter keeps the
+        // ones whose name holds it.
         let cur_win = &self.current_window_id;
-        let mut workspaces: Vec<WorkspaceCardData> = self
-            .workspace_store
-            .workspaces
+        let in_order = order
             .iter()
-            .map(|w| {
-                let git_info = self.workers.workspace_git_worker.get(w.id);
-                let other_vp = if let Some(ew) =
-                    self.extra_windows.iter().find(|ew| ew.workspace_id == w.id)
-                {
+            .filter_map(|&id| store.find(id))
+            .chain(store.workspaces.iter().filter(|w| !order.contains(&w.id)));
+        let mut shown = 0;
+        for w in in_order {
+            if !bufs.filter.is_empty() {
+                lower_case_into(&w.name, &mut bufs.name);
+                if !bufs.name.contains(bufs.filter.as_str()) {
+                    continue;
+                }
+            }
+            let other_vp =
+                if let Some(ew) = self.extra_windows.iter().find(|ew| ew.workspace_id == w.id) {
                     if cur_win.as_ref() == Some(&ew.id) {
                         None
                     } else {
@@ -154,50 +188,26 @@ impl App {
                 } else {
                     None
                 };
-                WorkspaceCardData {
-                    id: w.id,
-                    name: w.name.clone(),
-                    color: w.color,
-                    has_note: !self.note_store.get(Some(w.id)).is_empty(),
-                    other_window_viewport: other_vp,
-                    has_active_session: active_ws_ids.contains(&w.id),
-                    git_branch: git_info
-                        .as_ref()
-                        .map(|i| i.branch.clone())
-                        .unwrap_or_default(),
-                    git_diff_count: git_info.map(|i| i.diff_count).unwrap_or(0),
-                }
-            })
-            .collect();
-
-        // The window's workspace order (`workspace_order_sync`): the top
-        // rows stay put, a workspace switched to from below them moves up.
-        // Refreshed at the start of the frame, so every workspace is in it;
-        // one that is not yet sorts last rather than vanishing.
-        // Sorted by the window's choice (`list_sort`); Auto is that order.
-        let names: Vec<(u64, String)> = self
-            .workspace_store
-            .workspaces
-            .iter()
-            .map(|w| (w.id, w.name.clone()))
-            .collect();
-        let order = list_sort::workspace_order(
-            self.workspace_sort,
-            self.workspace_order.order(),
-            self.workspace_time_order.order(),
-            &names,
-        );
-        let rank: std::collections::HashMap<u64, usize> = order
-            .iter()
-            .enumerate()
-            .map(|(row, &id)| (id, row))
-            .collect();
-        workspaces.sort_by_key(|card| rank.get(&card.id).copied().unwrap_or(usize::MAX));
-
-        // Apply search filter
-        if !search_filter.is_empty() {
-            workspaces.retain(|w| w.name.to_lowercase().contains(&search_filter));
+            if shown == bufs.cards.len() {
+                bufs.cards.push(WorkspaceCardData::default());
+            }
+            let card = &mut bufs.cards[shown];
+            shown += 1;
+            card.id = w.id;
+            card.name.clone_from(&w.name);
+            card.color = w.color;
+            card.has_note = !self.note_store.get(Some(w.id)).is_empty();
+            card.other_window_viewport = other_vp;
+            card.has_active_session = bufs.open.contains(&w.id);
+            card.git_branch.clear();
+            card.git_diff_count = 0;
+            self.workers.workspace_git_worker.read(w.id, |info| {
+                card.git_branch.push_str(&info.branch);
+                card.git_diff_count = info.diff_count;
+            });
         }
+        bufs.cards.truncate(shown);
+        let filtering = !bufs.filter.is_empty();
 
         let outer_w = ui.available_width();
         // Measured on the outer ui, as in the session list: the visible part
@@ -220,14 +230,15 @@ impl App {
                 ui.set_max_width(outer_w);
                 ui.spacing_mut().item_spacing.y = theme::SP_2;
 
-                if has_active_other && search_filter.is_empty() {
+                if has_active_other && !filtering {
                     self.render_other_group(ui, actions, active_group_snap, has_active_other);
                 }
 
-                for card in &workspaces {
+                for card in &bufs.cards {
                     self.render_workspace_card(ui, actions, card, active_group_snap);
                 }
             });
+        self.workspace_list_bufs = bufs;
     }
 
     /// Render a single workspace card with name, git info row, and indicators.
@@ -534,7 +545,7 @@ impl App {
             let other_name = if other_active {
                 "\u{25b6} Other".to_string()
             } else {
-                "Other".to_string()
+                list_sort::OTHER.to_string()
             };
             let other_galley = ui.fonts_mut(|f| {
                 f.layout_no_wrap(
@@ -580,4 +591,11 @@ impl App {
             });
         }
     }
+}
+
+/// `text` in lower case, written into `out` (reused, so a frame that
+/// filters builds no new strings).
+fn lower_case_into(text: &str, out: &mut String) {
+    out.clear();
+    out.extend(text.chars().flat_map(char::to_lowercase));
 }

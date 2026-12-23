@@ -438,7 +438,7 @@ impl App {
                         if !other_panes.is_empty() {
                             groups.push(SwitcherGroup {
                                 ws_id: None,
-                                name: "Other".to_string(),
+                                name: crate::app::ui::pane_labels::OTHER_GROUP_NAME.to_string(),
                                 color: [127, 127, 127],
                                 entries: other_panes,
                                 last_activated: 0,
@@ -1010,7 +1010,7 @@ impl App {
 
     fn close_all_group_title(&self, group: Option<u64>) -> String {
         let group_name = match group {
-            None => "Other".to_string(),
+            None => crate::app::ui::pane_labels::OTHER_GROUP_NAME.to_string(),
             Some(id) => self
                 .workspace_store
                 .workspaces

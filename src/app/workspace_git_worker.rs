@@ -101,7 +101,17 @@ impl WorkspaceGitWorker {
     }
 
     pub(super) fn get(&self, ws_id: u64) -> Option<WorkspaceGitInfo> {
-        self.cache.lock().get(&ws_id).map(|e| e.info.clone())
+        self.read(ws_id, WorkspaceGitInfo::clone)
+    }
+
+    /// Reads `ws_id`'s cached info without copying it (for code that runs
+    /// every frame); `None` when none is cached yet.
+    pub(super) fn read<R>(
+        &self,
+        ws_id: u64,
+        read: impl FnOnce(&WorkspaceGitInfo) -> R,
+    ) -> Option<R> {
+        self.cache.lock().get(&ws_id).map(|e| read(&e.info))
     }
 
     #[cfg(test)]

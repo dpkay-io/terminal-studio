@@ -11,10 +11,11 @@
 
 use crate::editor_group::GroupId;
 use serde::{Deserialize, Serialize};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
-/// The heading of rows in no workspace, sorted by workspace.
-pub(in crate::app) const OTHER_WORKSPACE: &str = "Other";
+/// The heading of rows in no split on screen, or in no workspace when
+/// sorted by workspace: the name the app gives "no workspace" everywhere.
+pub(in crate::app) use crate::app::ui::pane_labels::OTHER_GROUP_NAME as OTHER;
 /// The heading of rows with no label, sorted by labels.
 pub(in crate::app) const NO_LABEL: &str = "No label";
 
@@ -151,189 +152,326 @@ impl<'de> Deserialize<'de> for WorkspaceSort {
     }
 }
 
-/// One row the list shows this frame (the filters already applied).
-#[derive(Debug, Clone)]
-pub(in crate::app) struct SortRow {
-    pub id: u32,
+/// The rows the list shows this frame (the filters already applied), as the
+/// sorts read them: row `0..len()`, in the order the caller lists them. Read
+/// in place, so sorting copies no names or labels.
+pub(in crate::app) trait SortSource {
+    fn len(&self) -> usize;
+    fn id(&self, row: usize) -> u32;
     /// What the row reads.
-    pub name: String,
-    /// Its workspace: id and name.
-    pub workspace: Option<(u64, String)>,
-    pub labels: Vec<u32>,
+    fn name(&self, row: usize) -> &str;
+    /// Its workspace; `None` = in none.
+    fn workspace(&self, row: usize) -> Option<u64>;
+    fn workspace_name(&self, workspace: u64) -> &str;
+    fn labels(&self, row: usize) -> &[u32];
+    fn label_name(&self, label: u32) -> &str;
     /// Its split section; `None` = in no split on screen ("Other").
-    pub split: Option<GroupId>,
+    fn split(&self, row: usize) -> Option<GroupId>;
+    /// Every split's tabs in their order, splits in layout order.
+    fn for_each_split(&self, visit: &mut dyn FnMut(&[u32]));
+    /// Every label, in the label list's order.
+    fn for_each_label(&self, visit: &mut dyn FnMut(u32));
 }
 
 /// What a sort reads besides the rows.
-pub(in crate::app) struct SortInput<'a> {
-    pub rows: &'a [SortRow],
+pub(in crate::app) struct SortInput<'a, S: ?Sized> {
+    pub rows: &'a S,
     /// The list's own order (`NavOrder`), every row; may name hidden ones.
     pub auto_order: &'a [u32],
     /// Most recently used first, like `auto_order`.
     pub time_order: &'a [u32],
-    /// Every split's tabs in their order, in layout order.
-    pub splits: &'a [(GroupId, Vec<u32>)],
-    /// The split sections' names (`sections::section_labels`); empty
-    /// without splits.
-    pub split_names: &'a [(GroupId, String)],
-    /// Every label, in the label list's order.
-    pub label_names: &'a [(u32, String)],
+    /// The split sections and their names (`sections::section_labels`);
+    /// empty without splits. Read only by the sorts in split sections.
+    pub split_names: &'a [(GroupId, SectionName)],
 }
 
+/// A split section's name: fixed ("Left", "Top") or numbered ("Split 3").
+pub(in crate::app) type SectionName = std::borrow::Cow<'static, str>;
+
 /// A group's heading.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(in crate::app) enum GroupHeader {
-    Split(GroupId, String),
+    Split(GroupId),
     /// Rows in no split on screen.
     Other,
     /// `None` = in no workspace.
-    Workspace(Option<u64>, String),
+    Workspace(Option<u64>),
     /// `None` = no label.
-    Label(Option<u32>, String),
+    Label(Option<u32>),
 }
 
-/// Rows drawn together, under a heading or (`None`) none.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(in crate::app) struct RowGroup {
-    pub header: Option<GroupHeader>,
-    pub ids: Vec<u32>,
+impl<S: SortSource + ?Sized> SortInput<'_, S> {
+    /// The text a group's heading reads.
+    pub(in crate::app) fn header_name(&self, header: GroupHeader) -> &str {
+        match header {
+            GroupHeader::Split(gid) => self
+                .split_names
+                .iter()
+                .find(|(id, _)| *id == gid)
+                .map_or(OTHER, |(_, name)| name),
+            GroupHeader::Other | GroupHeader::Workspace(None) => OTHER,
+            GroupHeader::Workspace(Some(ws)) => self.rows.workspace_name(ws),
+            GroupHeader::Label(Some(label)) => self.rows.label_name(label),
+            GroupHeader::Label(None) => NO_LABEL,
+        }
+    }
 }
 
-/// The groups `sort` draws, top first; no group is empty. Every shown row is
-/// in exactly one group, except under Labels, where a row is in each of its
-/// labels' groups.
-pub(in crate::app) fn session_groups(sort: SessionSort, input: &SortInput) -> Vec<RowGroup> {
-    let shown: HashSet<u32> = input.rows.iter().map(|r| r.id).collect();
-    let in_order = |order: &[u32]| -> Vec<u32> {
-        let mut seen = HashSet::with_capacity(shown.len());
-        let mut ids: Vec<u32> = order
+/// A row as drawn: a row under two labels is drawn twice, `copy` 0 and 1,
+/// each copy with its own widget ids.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(in crate::app) struct Listed {
+    pub row: usize,
+    pub copy: usize,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct RowGroup {
+    header: Option<GroupHeader>,
+    start: usize,
+    end: usize,
+}
+
+/// The groups and rows a sort draws, top first; no group is empty. Every
+/// shown row is in exactly one group, except under Labels, where a row is
+/// in each of its labels' groups. Kept from frame to frame: sorting again
+/// reuses its buffers, so a frame allocates nothing once they have grown.
+#[derive(Debug, Default)]
+pub(in crate::app) struct SortedRows {
+    listed: Vec<Listed>,
+    groups: Vec<RowGroup>,
+    /// Scratch: row number by id, rows placed so far, rows waiting to be
+    /// grouped, and workspace / label keys.
+    by_id: HashMap<u32, usize>,
+    placed: Vec<bool>,
+    waiting: Vec<usize>,
+    workspaces: Vec<u64>,
+    labels: Vec<u32>,
+}
+
+impl SortedRows {
+    /// Sorts `input`'s rows by `sort`, replacing what was here.
+    pub(in crate::app) fn sort<S: SortSource + ?Sized>(
+        &mut self,
+        sort: SessionSort,
+        input: &SortInput<S>,
+    ) {
+        let rows = input.rows;
+        self.listed.clear();
+        self.groups.clear();
+        self.by_id.clear();
+        self.by_id.extend((0..rows.len()).map(|r| (rows.id(r), r)));
+        self.placed.clear();
+        self.placed.resize(rows.len(), false);
+        self.waiting.clear();
+        match sort {
+            SessionSort::Auto => {
+                self.place_in(input.auto_order, rows.len());
+                self.by_section(input);
+            }
+            SessionSort::Splits => {
+                let (waiting, by_id, placed) = (&mut self.waiting, &self.by_id, &mut self.placed);
+                rows.for_each_split(&mut |tabs| {
+                    for id in tabs {
+                        place(waiting, by_id, placed, *id);
+                    }
+                });
+                self.place_the_rest(rows.len());
+                self.by_section(input);
+            }
+            SessionSort::Time => {
+                self.place_in(input.time_order, rows.len());
+                self.group_all_waiting(None);
+            }
+            SessionSort::Name => {
+                self.place_in(input.auto_order, rows.len());
+                self.waiting.sort_unstable_by(|&a, &b| {
+                    cmp_ignoring_case(rows.name(a), rows.name(b)).then(rows.id(a).cmp(&rows.id(b)))
+                });
+                self.group_all_waiting(None);
+            }
+            SessionSort::Workspace => {
+                self.place_in(input.auto_order, rows.len());
+                self.by_workspace(rows);
+            }
+            SessionSort::Labels => {
+                self.place_in(input.auto_order, rows.len());
+                self.by_label(rows);
+            }
+        }
+        self.number_copies(rows.len());
+    }
+
+    /// Each group's heading and rows, top first.
+    pub(in crate::app) fn groups(&self) -> impl Iterator<Item = (Option<GroupHeader>, &[Listed])> {
+        self.groups
             .iter()
-            .copied()
-            .filter(|id| shown.contains(id) && seen.insert(*id))
-            .collect();
-        // A row the order doesn't name yet still shows, last.
-        ids.extend(
-            input
-                .rows
-                .iter()
-                .map(|r| r.id)
-                .filter(|id| seen.insert(*id)),
-        );
-        ids
-    };
-    let row_of: HashMap<u32, &SortRow> = input.rows.iter().map(|r| (r.id, r)).collect();
-    let groups = match sort {
-        SessionSort::Auto => split_sections(input, &row_of, in_order(input.auto_order)),
-        SessionSort::Splits => {
-            let tabs: Vec<u32> = input
-                .splits
-                .iter()
-                .flat_map(|(_, tabs)| tabs.clone())
-                .collect();
-            split_sections(input, &row_of, in_order(&tabs))
-        }
-        SessionSort::Time => vec![RowGroup {
-            header: None,
-            ids: in_order(input.time_order),
-        }],
-        SessionSort::Name => {
-            let mut ids = in_order(input.auto_order);
-            ids.sort_by_cached_key(|id| (row_of[id].name.to_lowercase(), *id));
-            vec![RowGroup { header: None, ids }]
-        }
-        SessionSort::Workspace => by_workspace(&row_of, in_order(input.auto_order)),
-        SessionSort::Labels => by_label(input, &row_of, in_order(input.auto_order)),
-    };
-    groups.into_iter().filter(|g| !g.ids.is_empty()).collect()
-}
-
-/// `ids` (in the order they are drawn) in split sections, in the sections'
-/// order, then "Other"; one list without a heading when there are no splits.
-fn split_sections(
-    input: &SortInput,
-    row_of: &HashMap<u32, &SortRow>,
-    ids: Vec<u32>,
-) -> Vec<RowGroup> {
-    if input.split_names.is_empty() {
-        return vec![RowGroup { header: None, ids }];
+            .map(|g| (g.header, &self.listed[g.start..g.end]))
     }
-    let slot: HashMap<GroupId, usize> = input
-        .split_names
-        .iter()
-        .enumerate()
-        .map(|(i, (gid, _))| (*gid, i))
-        .collect();
-    let mut groups: Vec<RowGroup> = input
-        .split_names
-        .iter()
-        .map(|(gid, name)| RowGroup {
-            header: Some(GroupHeader::Split(*gid, name.clone())),
-            ids: Vec::new(),
-        })
-        .collect();
-    let mut other = Vec::new();
-    for id in ids {
-        match row_of[&id].split.and_then(|gid| slot.get(&gid)) {
-            Some(&i) => groups[i].ids.push(id),
-            None => other.push(id),
+
+    /// How many times `row` is drawn (more than once only under Labels).
+    pub(in crate::app) fn copies_of(&self, row: usize) -> usize {
+        self.listed.iter().filter(|l| l.row == row).count()
+    }
+
+    /// `order`'s rows that are shown, each once, into `waiting`; then every
+    /// row it doesn't name yet, last.
+    fn place_in(&mut self, order: &[u32], len: usize) {
+        for id in order {
+            place(&mut self.waiting, &self.by_id, &mut self.placed, *id);
+        }
+        self.place_the_rest(len);
+    }
+
+    fn place_the_rest(&mut self, len: usize) {
+        for row in 0..len {
+            if !self.placed[row] {
+                self.placed[row] = true;
+                self.waiting.push(row);
+            }
         }
     }
-    groups.push(RowGroup {
-        header: Some(GroupHeader::Other),
-        ids: other,
-    });
-    groups
-}
 
-/// One group per workspace, by name (ignoring case), then rows in none.
-fn by_workspace(row_of: &HashMap<u32, &SortRow>, ids: Vec<u32>) -> Vec<RowGroup> {
-    let mut groups: Vec<RowGroup> = Vec::new();
-    let mut slot: HashMap<Option<u64>, usize> = HashMap::new();
-    for id in ids {
-        let (key, name) = match &row_of[&id].workspace {
-            Some((ws, name)) => (Some(*ws), name.as_str()),
-            None => (None, OTHER_WORKSPACE),
+    fn group_all_waiting(&mut self, header: Option<GroupHeader>) {
+        let start = self.listed.len();
+        self.listed
+            .extend(self.waiting.iter().map(|&row| Listed { row, copy: 0 }));
+        self.close_group(header, start);
+    }
+
+    /// Ends the group begun at `start`, unless it is empty.
+    fn close_group(&mut self, header: Option<GroupHeader>, start: usize) {
+        let end = self.listed.len();
+        if end > start {
+            self.groups.push(RowGroup { header, start, end });
+        }
+    }
+
+    /// The waiting rows (in the order they are drawn) in split sections, in
+    /// the sections' order, then "Other"; one list without a heading when
+    /// there are no splits.
+    fn by_section<S: SortSource + ?Sized>(&mut self, input: &SortInput<S>) {
+        if input.split_names.is_empty() {
+            self.group_all_waiting(None);
+            return;
+        }
+        let rows = input.rows;
+        for (gid, _) in input.split_names {
+            let start = self.listed.len();
+            self.listed.extend(
+                self.waiting
+                    .iter()
+                    .filter(|&&row| rows.split(row) == Some(*gid))
+                    .map(|&row| Listed { row, copy: 0 }),
+            );
+            self.close_group(Some(GroupHeader::Split(*gid)), start);
+        }
+        let in_a_section = |row: usize| {
+            rows.split(row)
+                .is_some_and(|gid| input.split_names.iter().any(|(id, _)| *id == gid))
         };
-        let i = *slot.entry(key).or_insert_with(|| {
-            groups.push(RowGroup {
-                header: Some(GroupHeader::Workspace(key, name.to_owned())),
-                ids: Vec::new(),
-            });
-            groups.len() - 1
-        });
-        groups[i].ids.push(id);
+        let start = self.listed.len();
+        self.listed.extend(
+            self.waiting
+                .iter()
+                .filter(|&&row| !in_a_section(row))
+                .map(|&row| Listed { row, copy: 0 }),
+        );
+        self.close_group(Some(GroupHeader::Other), start);
     }
-    groups.sort_by_cached_key(|g| match &g.header {
-        Some(GroupHeader::Workspace(Some(ws), name)) => (false, name.to_lowercase(), *ws),
-        _ => (true, String::new(), 0),
-    });
-    groups
+
+    /// One group per workspace, by name (ignoring case), then rows in none.
+    fn by_workspace<S: SortSource + ?Sized>(&mut self, rows: &S) {
+        self.workspaces.clear();
+        for &row in &self.waiting {
+            if let Some(ws) = rows.workspace(row) {
+                if !self.workspaces.contains(&ws) {
+                    self.workspaces.push(ws);
+                }
+            }
+        }
+        self.workspaces.sort_unstable_by(|&a, &b| {
+            cmp_ignoring_case(rows.workspace_name(a), rows.workspace_name(b)).then(a.cmp(&b))
+        });
+        for i in 0..self.workspaces.len() {
+            let ws = self.workspaces[i];
+            self.group_waiting_where(Some(GroupHeader::Workspace(Some(ws))), |row| {
+                rows.workspace(row) == Some(ws)
+            });
+        }
+        self.group_waiting_where(Some(GroupHeader::Workspace(None)), |row| {
+            rows.workspace(row).is_none()
+        });
+    }
+
+    /// One group per label, in the label list's order, then rows with none.
+    /// A row with several labels is in each of their groups.
+    fn by_label<S: SortSource + ?Sized>(&mut self, rows: &S) {
+        self.labels.clear();
+        let labels = &mut self.labels;
+        rows.for_each_label(&mut |label| labels.push(label));
+        for i in 0..self.labels.len() {
+            let label = self.labels[i];
+            self.group_waiting_where(Some(GroupHeader::Label(Some(label))), |row| {
+                rows.labels(row).contains(&label)
+            });
+        }
+        let known = std::mem::take(&mut self.labels);
+        self.group_waiting_where(Some(GroupHeader::Label(None)), |row| {
+            !rows.labels(row).iter().any(|l| known.contains(l))
+        });
+        self.labels = known;
+    }
+
+    /// The waiting rows `keep` takes, in their order, as one group.
+    fn group_waiting_where(&mut self, header: Option<GroupHeader>, keep: impl Fn(usize) -> bool) {
+        let start = self.listed.len();
+        self.listed.extend(
+            self.waiting
+                .iter()
+                .filter(|&&row| keep(row))
+                .map(|&row| Listed { row, copy: 0 }),
+        );
+        self.close_group(header, start);
+    }
+
+    /// Numbers each row's copies in the order they are drawn.
+    fn number_copies(&mut self, len: usize) {
+        // `waiting` is done with: it holds each row's count of copies so far.
+        self.waiting.clear();
+        self.waiting.resize(len, 0);
+        for listed in &mut self.listed {
+            listed.copy = self.waiting[listed.row];
+            self.waiting[listed.row] += 1;
+        }
+    }
 }
 
-/// One group per label, in the label list's order, then rows with none. A
-/// row with several labels is in each of their groups.
-fn by_label(input: &SortInput, row_of: &HashMap<u32, &SortRow>, ids: Vec<u32>) -> Vec<RowGroup> {
-    let mut groups: Vec<RowGroup> = input
-        .label_names
-        .iter()
-        .map(|(label, name)| RowGroup {
-            header: Some(GroupHeader::Label(Some(*label), name.clone())),
-            ids: ids
-                .iter()
-                .copied()
-                .filter(|id| row_of[id].labels.contains(label))
-                .collect(),
-        })
-        .collect();
-    let known: HashSet<u32> = input.label_names.iter().map(|(l, _)| *l).collect();
-    groups.push(RowGroup {
-        header: Some(GroupHeader::Label(None, NO_LABEL.to_owned())),
-        ids: ids
-            .into_iter()
-            .filter(|id| !row_of[id].labels.iter().any(|l| known.contains(l)))
-            .collect(),
-    });
-    groups
+/// Puts the row with `id` in `waiting` unless it is hidden or there already.
+fn place(waiting: &mut Vec<usize>, by_id: &HashMap<u32, usize>, placed: &mut [bool], id: u32) {
+    if let Some(&row) = by_id.get(&id) {
+        if !placed[row] {
+            placed[row] = true;
+            waiting.push(row);
+        }
+    }
+}
+
+/// `a` against `b` ignoring case, without building lower-case copies.
+fn cmp_ignoring_case(a: &str, b: &str) -> std::cmp::Ordering {
+    a.chars()
+        .flat_map(char::to_lowercase)
+        .cmp(b.chars().flat_map(char::to_lowercase))
+}
+
+/// Which copy of a row drawn more than once is renamed: the one whose menu
+/// asked (`copy`), or the first when that copy is no longer drawn.
+pub(in crate::app) fn rename_copy(copy: usize, copies: usize) -> usize {
+    if copy < copies {
+        copy
+    } else {
+        0
+    }
 }
 
 /// What dropping a dragged row on another row of the session list does.
@@ -363,21 +501,26 @@ pub(in crate::app) fn row_drop(
     }
 }
 
-/// The workspace list's order under `sort`: `auto_order` (the list's own),
-/// `time_order` (most recent first), or by name ignoring case.
-pub(in crate::app) fn workspace_order(
+/// The workspace list's order under `sort`: `auto_order` (the list's own,
+/// every workspace), `time_order` (most recent first), or by name ignoring
+/// case. Only Name builds an order, in `buf`; the others are borrowed.
+pub(in crate::app) fn workspace_order<'a, 'n>(
     sort: WorkspaceSort,
-    auto_order: &[u64],
-    time_order: &[u64],
-    names: &[(u64, String)],
-) -> Vec<u64> {
+    auto_order: &'a [u64],
+    time_order: &'a [u64],
+    name_of: impl Fn(u64) -> &'n str,
+    buf: &'a mut Vec<u64>,
+) -> &'a [u64] {
     match sort {
-        WorkspaceSort::Auto => auto_order.to_vec(),
-        WorkspaceSort::Time => time_order.to_vec(),
+        WorkspaceSort::Auto => auto_order,
+        WorkspaceSort::Time => time_order,
         WorkspaceSort::Name => {
-            let mut sorted: Vec<&(u64, String)> = names.iter().collect();
-            sorted.sort_by_cached_key(|(id, name)| (name.to_lowercase(), *id));
-            sorted.into_iter().map(|(id, _)| *id).collect()
+            buf.clear();
+            buf.extend_from_slice(auto_order);
+            buf.sort_unstable_by(|&a, &b| {
+                cmp_ignoring_case(name_of(a), name_of(b)).then(a.cmp(&b))
+            });
+            buf
         }
     }
 }
@@ -385,6 +528,67 @@ pub(in crate::app) fn workspace_order(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A row as a test lists it.
+    #[derive(Debug, Clone)]
+    struct SortRow {
+        id: u32,
+        name: String,
+        workspace: Option<(u64, String)>,
+        labels: Vec<u32>,
+        split: Option<GroupId>,
+    }
+
+    /// What the session list reads for the sorts, as plain data.
+    #[derive(Default)]
+    struct Rows {
+        rows: Vec<SortRow>,
+        splits: Vec<(GroupId, Vec<u32>)>,
+        label_names: Vec<(u32, String)>,
+    }
+
+    impl SortSource for Rows {
+        fn len(&self) -> usize {
+            self.rows.len()
+        }
+        fn id(&self, row: usize) -> u32 {
+            self.rows[row].id
+        }
+        fn name(&self, row: usize) -> &str {
+            &self.rows[row].name
+        }
+        fn workspace(&self, row: usize) -> Option<u64> {
+            self.rows[row].workspace.as_ref().map(|(ws, _)| *ws)
+        }
+        fn workspace_name(&self, workspace: u64) -> &str {
+            self.rows
+                .iter()
+                .find_map(|r| r.workspace.as_ref().filter(|(ws, _)| *ws == workspace))
+                .map_or("", |(_, name)| name)
+        }
+        fn labels(&self, row: usize) -> &[u32] {
+            &self.rows[row].labels
+        }
+        fn label_name(&self, label: u32) -> &str {
+            self.label_names
+                .iter()
+                .find(|(id, _)| *id == label)
+                .map_or("", |(_, name)| name)
+        }
+        fn split(&self, row: usize) -> Option<GroupId> {
+            self.rows[row].split
+        }
+        fn for_each_split(&self, visit: &mut dyn FnMut(&[u32])) {
+            for (_, tabs) in &self.splits {
+                visit(tabs);
+            }
+        }
+        fn for_each_label(&self, visit: &mut dyn FnMut(u32)) {
+            for (label, _) in &self.label_names {
+                visit(*label);
+            }
+        }
+    }
 
     fn row(id: u32, name: &str) -> SortRow {
         SortRow {
@@ -411,125 +615,168 @@ mod tests {
         r
     }
 
-    /// Two splits: 1 holds tabs [3, 1], 2 holds [2]; 4 is in no split.
-    fn split_rows() -> Vec<SortRow> {
-        vec![
-            in_split(row(1, "b"), 1),
-            in_split(row(2, "a"), 2),
-            in_split(row(3, "c"), 1),
-            row(4, "d"),
-        ]
-    }
-
-    fn splits() -> Vec<(GroupId, Vec<u32>)> {
-        vec![(1, vec![3, 1]), (2, vec![2])]
-    }
-
-    fn split_names() -> Vec<(GroupId, String)> {
-        vec![(1, "Left".to_owned()), (2, "Right".to_owned())]
-    }
-
-    fn input<'a>(
-        rows: &'a [SortRow],
-        auto: &'a [u32],
-        time: &'a [u32],
-        splits: &'a [(GroupId, Vec<u32>)],
-        names: &'a [(GroupId, String)],
-    ) -> SortInput<'a> {
-        SortInput {
+    fn rows(rows: Vec<SortRow>) -> Rows {
+        Rows {
             rows,
-            auto_order: auto,
-            time_order: time,
-            splits,
-            split_names: names,
-            label_names: &[],
+            ..Rows::default()
         }
     }
 
-    fn ids(groups: &[RowGroup]) -> Vec<Vec<u32>> {
-        groups.iter().map(|g| g.ids.clone()).collect()
+    /// Two splits: 1 holds tabs [3, 1], 2 holds [2]; 4 is in no split.
+    fn split_rows() -> Rows {
+        Rows {
+            rows: vec![
+                in_split(row(1, "b"), 1),
+                in_split(row(2, "a"), 2),
+                in_split(row(3, "c"), 1),
+                row(4, "d"),
+            ],
+            splits: vec![(1, vec![3, 1]), (2, vec![2])],
+            label_names: Vec::new(),
+        }
     }
 
-    fn headers(groups: &[RowGroup]) -> Vec<Option<GroupHeader>> {
-        groups.iter().map(|g| g.header.clone()).collect()
+    fn split_names() -> Vec<(GroupId, SectionName)> {
+        vec![(1, "Left".into()), (2, "Right".into())]
+    }
+
+    /// A group as drawn: its heading (and the text it reads), and its rows'
+    /// ids.
+    type Drawn = (Option<(GroupHeader, String)>, Vec<u32>);
+
+    /// What `sort` draws, through a `SortedRows` that already sorted other
+    /// rows (as the list's does from one frame to the next).
+    fn drawn(
+        sort: SessionSort,
+        rows: &Rows,
+        auto: &[u32],
+        time: &[u32],
+        names: &[(GroupId, SectionName)],
+    ) -> Vec<Drawn> {
+        let mut sorted = SortedRows::default();
+        let stale = split_rows();
+        let stale_input = SortInput {
+            rows: &stale,
+            auto_order: &[4, 3, 2, 1],
+            time_order: &[1, 2, 3, 4],
+            split_names: &[],
+        };
+        sorted.sort(SessionSort::Labels, &stale_input);
+        let input = SortInput {
+            rows,
+            auto_order: auto,
+            time_order: time,
+            split_names: names,
+        };
+        sorted.sort(sort, &input);
+        sorted
+            .groups()
+            .map(|(header, listed)| {
+                (
+                    header.map(|h| (h, input.header_name(h).to_owned())),
+                    listed.iter().map(|l| rows.id(l.row)).collect(),
+                )
+            })
+            .collect()
+    }
+
+    fn ids(groups: &[Drawn]) -> Vec<Vec<u32>> {
+        groups.iter().map(|(_, ids)| ids.clone()).collect()
+    }
+
+    fn headers(groups: &[Drawn]) -> Vec<Option<(GroupHeader, String)>> {
+        groups.iter().map(|(header, _)| header.clone()).collect()
+    }
+
+    fn named(header: GroupHeader, name: &str) -> Option<(GroupHeader, String)> {
+        Some((header, name.to_owned()))
     }
 
     #[test]
     fn auto_is_the_nav_order_in_split_sections() {
-        let rows = split_rows();
-        let (sp, names) = (splits(), split_names());
-        let groups = session_groups(
+        let groups = drawn(
             SessionSort::Auto,
-            &input(&rows, &[1, 4, 3, 2], &[], &sp, &names),
+            &split_rows(),
+            &[1, 4, 3, 2],
+            &[],
+            &split_names(),
         );
         assert_eq!(ids(&groups), vec![vec![1, 3], vec![2], vec![4]]);
         assert_eq!(
             headers(&groups),
             vec![
-                Some(GroupHeader::Split(1, "Left".to_owned())),
-                Some(GroupHeader::Split(2, "Right".to_owned())),
-                Some(GroupHeader::Other),
+                named(GroupHeader::Split(1), "Left"),
+                named(GroupHeader::Split(2), "Right"),
+                named(GroupHeader::Other, OTHER),
             ]
         );
     }
 
     #[test]
     fn auto_without_splits_is_one_list_without_a_header() {
-        let rows = vec![row(1, "b"), row(2, "a")];
-        let sp = vec![(1, vec![1, 2])];
-        let groups = session_groups(SessionSort::Auto, &input(&rows, &[2, 1], &[], &sp, &[]));
+        let rows = Rows {
+            splits: vec![(1, vec![1, 2])],
+            ..rows(vec![row(1, "b"), row(2, "a")])
+        };
+        let groups = drawn(SessionSort::Auto, &rows, &[2, 1], &[], &[]);
         assert_eq!(ids(&groups), vec![vec![2, 1]]);
         assert_eq!(headers(&groups), vec![None]);
     }
 
     #[test]
     fn splits_follow_each_splits_tab_order() {
-        let rows = split_rows();
-        let (sp, names) = (splits(), split_names());
-        let groups = session_groups(
+        let groups = drawn(
             SessionSort::Splits,
-            &input(&rows, &[1, 4, 2, 3], &[], &sp, &names),
+            &split_rows(),
+            &[1, 4, 2, 3],
+            &[],
+            &split_names(),
         );
         assert_eq!(ids(&groups), vec![vec![3, 1], vec![2], vec![4]]);
-        assert_eq!(headers(&groups)[2], Some(GroupHeader::Other));
+        assert_eq!(headers(&groups)[2], named(GroupHeader::Other, OTHER));
     }
 
     #[test]
     fn splits_without_splits_is_the_tab_order() {
-        let rows = vec![row(1, "b"), row(2, "a"), row(3, "c")];
-        let sp = vec![(1, vec![3, 1, 2])];
-        let groups = session_groups(
-            SessionSort::Splits,
-            &input(&rows, &[1, 2, 3], &[], &sp, &[]),
-        );
+        let rows = Rows {
+            splits: vec![(1, vec![3, 1, 2])],
+            ..rows(vec![row(1, "b"), row(2, "a"), row(3, "c")])
+        };
+        let groups = drawn(SessionSort::Splits, &rows, &[1, 2, 3], &[], &[]);
         assert_eq!(ids(&groups), vec![vec![3, 1, 2]]);
         assert_eq!(headers(&groups), vec![None]);
     }
 
     #[test]
     fn name_is_a_to_z_ignoring_case_ties_by_id() {
-        let rows = vec![
+        let rows = rows(vec![
             row(1, "beta"),
             row(2, "Alpha"),
             row(3, "alpha"),
             row(4, "Gamma"),
-        ];
-        let (sp, names) = (splits(), split_names());
-        let groups = session_groups(
-            SessionSort::Name,
-            &input(&rows, &[1, 2, 3, 4], &[], &sp, &names),
-        );
+        ]);
+        let groups = drawn(SessionSort::Name, &rows, &[1, 2, 3, 4], &[], &split_names());
         assert_eq!(ids(&groups), vec![vec![2, 3, 1, 4]]);
         assert_eq!(headers(&groups), vec![None], "the split sections give way");
     }
 
     #[test]
+    fn names_compare_ignoring_case_beyond_ascii() {
+        use std::cmp::Ordering;
+        assert_eq!(cmp_ignoring_case("Éclair", "éclair"), Ordering::Equal);
+        assert_eq!(cmp_ignoring_case("alpha", "Beta"), Ordering::Less);
+        assert_eq!(cmp_ignoring_case("ab", "a"), Ordering::Greater);
+        assert_eq!(cmp_ignoring_case("", ""), Ordering::Equal);
+    }
+
+    #[test]
     fn time_is_most_recent_first() {
-        let rows = split_rows();
-        let (sp, names) = (splits(), split_names());
-        let groups = session_groups(
+        let groups = drawn(
             SessionSort::Time,
-            &input(&rows, &[1, 2, 3, 4], &[3, 4, 1, 2], &sp, &names),
+            &split_rows(),
+            &[1, 2, 3, 4],
+            &[3, 4, 1, 2],
+            &split_names(),
         );
         assert_eq!(ids(&groups), vec![vec![3, 4, 1, 2]]);
         assert_eq!(headers(&groups), vec![None]);
@@ -537,84 +784,113 @@ mod tests {
 
     #[test]
     fn workspace_groups_by_name_other_last_rows_in_auto_order() {
-        let rows = vec![
+        let rows = rows(vec![
             in_workspace(row(1, "a"), 10, "zeta"),
             row(2, "b"),
             in_workspace(row(3, "c"), 20, "Alpha"),
             in_workspace(row(4, "d"), 10, "zeta"),
-        ];
-        let groups = session_groups(
-            SessionSort::Workspace,
-            &input(&rows, &[4, 3, 2, 1], &[], &[], &[]),
-        );
+        ]);
+        let groups = drawn(SessionSort::Workspace, &rows, &[4, 3, 2, 1], &[], &[]);
         assert_eq!(ids(&groups), vec![vec![3], vec![4, 1], vec![2]]);
         assert_eq!(
             headers(&groups),
             vec![
-                Some(GroupHeader::Workspace(Some(20), "Alpha".to_owned())),
-                Some(GroupHeader::Workspace(Some(10), "zeta".to_owned())),
-                Some(GroupHeader::Workspace(None, OTHER_WORKSPACE.to_owned())),
+                named(GroupHeader::Workspace(Some(20)), "Alpha"),
+                named(GroupHeader::Workspace(Some(10)), "zeta"),
+                named(GroupHeader::Workspace(None), OTHER),
             ]
         );
     }
 
     #[test]
     fn labels_list_a_two_label_row_under_both_no_label_last() {
-        let rows = vec![
-            labelled(row(1, "a"), &[7, 5]),
-            row(2, "b"),
-            labelled(row(3, "c"), &[5]),
-        ];
-        let label_names = vec![
-            (5, "Bug".to_owned()),
-            (6, "Unused".to_owned()),
-            (7, "Review".to_owned()),
-        ];
-        let groups = session_groups(
-            SessionSort::Labels,
-            &SortInput {
-                label_names: &label_names,
-                ..input(&rows, &[3, 2, 1], &[], &[], &[])
-            },
-        );
+        let rows = Rows {
+            label_names: vec![
+                (5, "Bug".to_owned()),
+                (6, "Unused".to_owned()),
+                (7, "Review".to_owned()),
+            ],
+            ..rows(vec![
+                labelled(row(1, "a"), &[7, 5]),
+                row(2, "b"),
+                labelled(row(3, "c"), &[5]),
+            ])
+        };
+        let groups = drawn(SessionSort::Labels, &rows, &[3, 2, 1], &[], &[]);
         assert_eq!(ids(&groups), vec![vec![3, 1], vec![1], vec![2]]);
         assert_eq!(
             headers(&groups),
             vec![
-                Some(GroupHeader::Label(Some(5), "Bug".to_owned())),
-                Some(GroupHeader::Label(Some(7), "Review".to_owned())),
-                Some(GroupHeader::Label(None, NO_LABEL.to_owned())),
+                named(GroupHeader::Label(Some(5)), "Bug"),
+                named(GroupHeader::Label(Some(7)), "Review"),
+                named(GroupHeader::Label(None), NO_LABEL),
             ],
             "a label no row has draws no group"
         );
     }
 
+    /// Each copy of a row drawn twice gets its own number (its widget ids),
+    /// in the order they are drawn.
+    #[test]
+    fn a_row_drawn_twice_numbers_its_copies() {
+        let rows = Rows {
+            label_names: vec![(5, "Bug".to_owned()), (7, "Review".to_owned())],
+            ..rows(vec![
+                labelled(row(1, "a"), &[7, 5]),
+                labelled(row(2, "b"), &[5]),
+            ])
+        };
+        let mut sorted = SortedRows::default();
+        sorted.sort(
+            SessionSort::Labels,
+            &SortInput {
+                rows: &rows,
+                auto_order: &[1, 2],
+                time_order: &[],
+                split_names: &[],
+            },
+        );
+        let copies: Vec<(u32, usize)> = sorted
+            .groups()
+            .flat_map(|(_, listed)| listed.iter().map(|l| (rows.id(l.row), l.copy)))
+            .collect();
+        assert_eq!(copies, vec![(1, 0), (2, 0), (1, 1)]);
+        assert_eq!(sorted.copies_of(0), 2);
+        assert_eq!(sorted.copies_of(1), 1);
+    }
+
+    /// A rename asked from a row's second copy opens there; one asked from
+    /// a copy no longer drawn (its label was removed) opens in the first.
+    #[test]
+    fn a_rename_opens_in_the_copy_that_asked() {
+        assert_eq!(rename_copy(1, 2), 1);
+        assert_eq!(rename_copy(0, 2), 0);
+        assert_eq!(rename_copy(1, 1), 0);
+        assert_eq!(rename_copy(3, 0), 0);
+    }
+
     #[test]
     fn every_sort_lists_every_shown_row_once() {
-        let rows = vec![
-            in_workspace(labelled(in_split(row(1, "b"), 1), &[5]), 10, "w"),
-            in_split(row(2, "a"), 2),
-            in_split(row(3, "c"), 1),
-            row(4, "d"),
-        ];
-        let (sp, names) = (splits(), split_names());
-        let label_names = vec![(5, "Bug".to_owned())];
+        let rows = Rows {
+            splits: vec![(1, vec![3, 1]), (2, vec![2])],
+            label_names: vec![(5, "Bug".to_owned())],
+            rows: vec![
+                in_workspace(labelled(in_split(row(1, "b"), 1), &[5]), 10, "w"),
+                in_split(row(2, "a"), 2),
+                in_split(row(3, "c"), 1),
+                row(4, "d"),
+            ],
+        };
         // Orders also name a row the filters hide (9) and miss none shown.
         let auto = [9, 1, 4, 3, 2];
         let time = [2, 9, 3, 1, 4];
         for sort in SessionSort::ALL {
-            let groups = session_groups(
-                sort,
-                &SortInput {
-                    label_names: &label_names,
-                    ..input(&rows, &auto, &time, &sp, &names)
-                },
-            );
-            let mut listed: Vec<u32> = groups.iter().flat_map(|g| g.ids.clone()).collect();
+            let groups = drawn(sort, &rows, &auto, &time, &split_names());
+            let mut listed: Vec<u32> = groups.iter().flat_map(|(_, ids)| ids.clone()).collect();
             listed.sort_unstable();
             assert_eq!(listed, vec![1, 2, 3, 4], "{sort:?}");
             assert!(
-                groups.iter().all(|g| !g.ids.is_empty()),
+                groups.iter().all(|(_, ids)| !ids.is_empty()),
                 "{sort:?}: an empty group"
             );
         }
@@ -623,20 +899,33 @@ mod tests {
     #[test]
     fn auto_is_unchanged_after_every_other_sort() {
         let rows = split_rows();
-        let (sp, names) = (splits(), split_names());
         let (auto, time) = ([1, 4, 3, 2], [2, 3, 4, 1]);
-        let groups = |sort| session_groups(sort, &input(&rows, &auto, &time, &sp, &names));
-        let before = groups(SessionSort::Auto);
+        let names = split_names();
+        let input = SortInput {
+            rows: &rows,
+            auto_order: &auto,
+            time_order: &time,
+            split_names: &names,
+        };
+        let groups = |sorted: &SortedRows| -> Vec<(Option<GroupHeader>, Vec<Listed>)> {
+            sorted.groups().map(|(h, l)| (h, l.to_vec())).collect()
+        };
+        let mut sorted = SortedRows::default();
+        sorted.sort(SessionSort::Auto, &input);
+        let before = groups(&sorted);
         for sort in SessionSort::ALL {
-            let _ = groups(sort);
-            assert_eq!(groups(SessionSort::Auto), before, "after {sort:?}");
+            sorted.sort(sort, &input);
+            sorted.sort(SessionSort::Auto, &input);
+            assert_eq!(groups(&sorted), before, "after {sort:?}");
         }
-        let ws_names = [(1, "b".to_owned()), (2, "a".to_owned())];
-        let ws_auto = workspace_order(WorkspaceSort::Auto, &[2, 1], &[1, 2], &ws_names);
+        let ws_names = |id: u64| if id == 1 { "b" } else { "a" };
+        let mut buf = Vec::new();
+        let ws_auto =
+            workspace_order(WorkspaceSort::Auto, &[2, 1], &[1, 2], ws_names, &mut buf).to_vec();
         for sort in WorkspaceSort::ALL {
-            let _ = workspace_order(sort, &[2, 1], &[1, 2], &ws_names);
+            let _ = workspace_order(sort, &[2, 1], &[1, 2], ws_names, &mut buf);
             assert_eq!(
-                workspace_order(WorkspaceSort::Auto, &[2, 1], &[1, 2], &ws_names),
+                workspace_order(WorkspaceSort::Auto, &[2, 1], &[1, 2], ws_names, &mut buf),
                 ws_auto
             );
         }
@@ -645,14 +934,11 @@ mod tests {
     #[test]
     fn a_closed_row_disappears_in_every_sort() {
         // Row 3 closed: the orders still name it until their next refresh.
-        let rows: Vec<SortRow> = split_rows().into_iter().filter(|r| r.id != 3).collect();
-        let (sp, names) = (splits(), split_names());
+        let mut rows = split_rows();
+        rows.rows.retain(|r| r.id != 3);
         for sort in SessionSort::ALL {
-            let groups = session_groups(
-                sort,
-                &input(&rows, &[1, 4, 3, 2], &[3, 2, 1, 4], &sp, &names),
-            );
-            let listed: Vec<u32> = groups.iter().flat_map(|g| g.ids.clone()).collect();
+            let groups = drawn(sort, &rows, &[1, 4, 3, 2], &[3, 2, 1, 4], &split_names());
+            let listed: Vec<u32> = groups.iter().flat_map(|(_, ids)| ids.clone()).collect();
             assert!(!listed.contains(&3), "{sort:?} still lists the closed row");
             assert_eq!(listed.len(), 3, "{sort:?}");
         }
@@ -726,14 +1012,15 @@ mod tests {
 
     #[test]
     fn workspace_sorts() {
-        let names = [
-            (1, "beta".to_owned()),
-            (2, "Alpha".to_owned()),
-            (3, "gamma".to_owned()),
-        ];
+        let names = |id: u64| match id {
+            1 => "beta",
+            2 => "Alpha",
+            _ => "gamma",
+        };
         let auto = [3, 1, 2];
         let time = [2, 3, 1];
-        let order = |sort| workspace_order(sort, &auto, &time, &names);
+        let mut buf = Vec::new();
+        let mut order = |sort| workspace_order(sort, &auto, &time, names, &mut buf).to_vec();
         assert_eq!(order(WorkspaceSort::Auto), vec![3, 1, 2]);
         assert_eq!(order(WorkspaceSort::Time), vec![2, 3, 1]);
         assert_eq!(order(WorkspaceSort::Name), vec![2, 1, 3]);

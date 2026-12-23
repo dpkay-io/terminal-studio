@@ -15,21 +15,20 @@ impl App {
     /// focused one becomes the active session; the rest start beside it.
     pub(super) fn start_shown_restored_sessions(&mut self, ctx: &egui::Context) {
         let focused = self.pane_state.active_pane_id;
-        let shown: Vec<u32> = self
-            .pane_state
-            .shown_pane_ids()
-            .into_iter()
-            .filter(|&pid| {
-                self.pane_state.find(pid).is_some_and(|pane| {
-                    matches!(pane.content, PaneContent::DeferredTerminal { .. })
-                        && self.pane_passes_tab_filter(pane)
-                })
+        // Reused: this runs every frame, and nearly always starts nothing.
+        let mut shown = std::mem::take(&mut self.shown_panes_buf);
+        self.pane_state.shown_pane_ids_into(&mut shown);
+        shown.retain(|&pid| {
+            self.pane_state.find(pid).is_some_and(|pane| {
+                matches!(pane.content, PaneContent::DeferredTerminal { .. })
+                    && self.pane_passes_tab_filter(pane)
             })
-            .collect();
-        for pid in shown {
+        });
+        for &pid in &shown {
             self.start_restored_session(pid, focused == Some(pid));
             ctx.request_repaint();
         }
+        self.shown_panes_buf = shown;
     }
 
     /// Start the shell of one restored session with its saved output, name

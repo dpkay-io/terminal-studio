@@ -160,6 +160,19 @@ impl PaneState {
             .count()
     }
 
+    /// The pane showing terminal `session_id`: the focused pane when it
+    /// does, else the first that does.
+    pub(super) fn terminal_pane_of(&self, session_id: u32) -> Option<u32> {
+        use super::pane::PaneContent;
+        let shows = |p: &&super::pane::PaneEntry| matches!(p.content, PaneContent::Terminal(sid) if sid == session_id);
+        let mut panes = self.panes.iter().filter(shows);
+        let first = panes.next()?.id;
+        let focused = self
+            .active_pane_id
+            .filter(|&active| active == first || panes.any(|p| p.id == active));
+        Some(focused.unwrap_or(first))
+    }
+
     pub(super) fn find_file_editor(
         &self,
         path: &std::path::Path,
@@ -194,12 +207,15 @@ impl PaneState {
 
     /// The tab each split on screen shows, in layout order. A group that is
     /// in no split (left over while the layout catches up) shows nothing.
-    pub(super) fn shown_pane_ids(&self) -> Vec<u32> {
-        self.group_layout
-            .group_ids()
-            .into_iter()
-            .filter_map(|gid| self.groups.get(&gid)?.active_pane_id)
-            .collect()
+    /// Written into `out`, which is cleared first and reused (this runs
+    /// every frame).
+    pub(super) fn shown_pane_ids_into(&self, out: &mut Vec<u32>) {
+        out.clear();
+        self.group_layout.for_each_group_id(&mut |gid| {
+            if let Some(pid) = self.groups.get(&gid).and_then(|g| g.active_pane_id) {
+                out.push(pid);
+            }
+        });
     }
 
     /// Find which group contains a pane.
@@ -899,6 +915,24 @@ mod tests {
         assert_eq!(remaining_leaves, vec![2, 3]);
     }
 
+    /// The Copy flash marks the pane copied from: the focused one when it
+    /// shows that terminal, else the first that does.
+    #[test]
+    fn a_terminals_pane_prefers_the_focused_one() {
+        let mut state = PaneState::new();
+        for (id, sid) in [(1, 5), (2, 7), (3, 5)] {
+            let mut pane = make_pane(id);
+            pane.content = PaneContent::Terminal(sid);
+            state.panes.push(pane);
+        }
+        state.active_pane_id = Some(2);
+        assert_eq!(state.terminal_pane_of(7), Some(2));
+        assert_eq!(state.terminal_pane_of(5), Some(1));
+        state.active_pane_id = Some(3);
+        assert_eq!(state.terminal_pane_of(5), Some(3));
+        assert_eq!(state.terminal_pane_of(99), None);
+    }
+
     #[test]
     fn panes_referencing_session_none() {
         let state = PaneState::new();
@@ -1332,11 +1366,14 @@ mod tests {
     #[test]
     fn each_split_shows_its_active_tab() {
         let mut state = make_grouped_state();
-        assert_eq!(state.shown_pane_ids(), vec![1, 3]);
+        let mut shown = vec![9, 9, 9];
+        state.shown_pane_ids_into(&mut shown);
+        assert_eq!(shown, vec![1, 3], "the buffer is cleared first");
         // A group outside the layout is not on screen.
         state.panes.push(make_pane(4));
         state.create_group(4);
-        assert_eq!(state.shown_pane_ids(), vec![1, 3]);
+        state.shown_pane_ids_into(&mut shown);
+        assert_eq!(shown, vec![1, 3]);
     }
 
     #[test]
