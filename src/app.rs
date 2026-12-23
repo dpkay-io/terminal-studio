@@ -2783,7 +2783,7 @@ impl App {
         // Tab and split shortcuts pressed this frame (`layout_shortcuts`).
         let mut layout_requests = layout_shortcuts::LayoutRequests::default();
         // Phase D: split divider ratio changes (split_id, new_ratio)
-        let mut split_ratio_changes: Vec<(u32, f32)> = vec![];
+        let mut split_edits: Vec<ui::SplitEdit> = vec![];
         // Phase D: pane context menu actions (3-dot menu on split panes)
         let mut pane_context_actions: Vec<ui::PaneContextAction> = vec![];
 
@@ -2831,7 +2831,7 @@ impl App {
                     &mut editor_saves,
                     &mut editor_preview_toggles,
                     &mut pane_rects_snap,
-                    &mut split_ratio_changes,
+                    &mut split_edits,
                     &mut pane_context_actions,
                 );
 
@@ -3795,25 +3795,8 @@ impl App {
 
         // ── Post-closure mutations ─────────────────────────────────────────
 
-        // Phase D-0: Apply split divider ratio changes from drag
-        for (split_id_changed, new_ratio) in split_ratio_changes {
-            // Check group_layout first (new system)
-            if let Some(ratio) = self
-                .pane_state
-                .group_layout
-                .find_split_ratio_mut(split_id_changed)
-            {
-                *ratio = new_ratio;
-            } else {
-                // Fall back to pane_trees (legacy)
-                for tree in self.pane_state.pane_trees.values_mut() {
-                    if let Some(ratio) = tree.find_split_ratio_mut(split_id_changed) {
-                        *ratio = new_ratio;
-                        break;
-                    }
-                }
-            }
-        }
+        // Phase D-0: Apply divider drags and layout flips
+        self.apply_split_edits(split_edits);
 
         // Phase D-1: Handle split request (Ctrl+Shift+\ or Ctrl+Shift+-)
         split_request = layout_requests.split.or(split_request);

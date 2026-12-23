@@ -174,6 +174,22 @@ fn srgb_to_linear(channel: u8) -> f32 {
     }
 }
 
+/// Colours a workspace may have, for tests of text drawn on them: every
+/// preset and a sweep of the colour cube (custom colours can be anything).
+#[cfg(test)]
+pub(crate) fn sample_workspace_colours() -> Vec<[u8; 3]> {
+    const LEVELS: [u8; 9] = [0, 32, 64, 96, 128, 160, 192, 224, 255];
+    let mut colours: Vec<[u8; 3]> = PRESET_COLORS.to_vec();
+    for r in LEVELS {
+        for g in LEVELS {
+            for b in LEVELS {
+                colours.push([r, g, b]);
+            }
+        }
+    }
+    colours
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

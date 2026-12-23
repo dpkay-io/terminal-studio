@@ -133,6 +133,13 @@ const OPEN_FILE_MENU_TOOLTIP: &str = "Pick one or more files to open in the edit
 /// its name).
 const NEW_FILE_MENU_LABEL: &str = "New File";
 const NEW_FILE_MENU_TOOLTIP: &str = "An empty Untitled file; saving asks where to keep it";
+/// The + at the end of a split's header: a new terminal in that split.
+const NEW_IN_SPLIT_ICON: &str = "+";
+
+/// The split header +'s hover text, naming the split.
+fn new_in_split_tooltip(split: &str) -> String {
+    format!("New terminal in {split}\nRight-click the header for other shells or a new file")
+}
 /// Holds Duplicate and Close All when the sidebar is too narrow for them.
 const HEADER_MORE_LABEL: &str = "\u{22ef}";
 const HEADER_MORE_TOOLTIP: &str = "More session actions";
@@ -241,10 +248,8 @@ impl App {
         active_fg: &Option<ForegroundProcess>,
         actions: &mut SessionListActions,
     ) {
-        let shells = self.available_shells.clone();
-
         // ── Header row ───────────────────────────────────────────────
-        self.render_session_header(ui, active_fg, actions, &shells);
+        self.render_session_header(ui, active_fg, actions);
         ui.separator();
 
         // ── Session search bar (always visible) ─────────────────────
@@ -433,7 +438,6 @@ impl App {
         ui: &mut egui::Ui,
         active_fg: &Option<ForegroundProcess>,
         actions: &mut SessionListActions,
-        shells: &[crate::pty::ShellKind],
     ) {
         // Buttons are laid out first (right to left) so the title only gets the
         // width that is left and truncates with an ellipsis instead of being
@@ -443,52 +447,10 @@ impl App {
             egui::Layout::right_to_left(egui::Align::Center),
             |ui| {
                 {
-                    let default_shell = self.configured_shell();
-                    let shortcut_label = self
-                        .shortcut_registry
-                        .find_shortcut(crate::shortcuts::AppAction::NewTerminalTab)
-                        .map(|s| s.label());
-                    // The registry is the single source of the chord; an
-                    // unbound action shows no key, like the shell entries.
-                    let new_file_label = match self
-                        .shortcut_registry
-                        .find_shortcut(crate::shortcuts::AppAction::NewFile)
-                    {
-                        Some(s) => format!("{NEW_FILE_MENU_LABEL}    {}", s.label()),
-                        None => NEW_FILE_MENU_LABEL.to_string(),
-                    };
                     ui.menu_button(
                         egui::RichText::new(NEW_MENU_LABEL).size(theme::FONT_UI_MD),
                         |ui| {
-                            let label = if let Some(ref key) = shortcut_label {
-                                format!("{}    {}", default_shell.display_name(), key)
-                            } else {
-                                default_shell.display_name().to_string()
-                            };
-                            if ui.button(label).clicked() {
-                                actions.spawn_new_session = Some(default_shell.clone());
-                                ui.close();
-                            }
-                            let others: Vec<_> =
-                                shells.iter().filter(|s| *s != &default_shell).collect();
-                            if !others.is_empty() {
-                                ui.separator();
-                                for shell in others {
-                                    if ui.button(shell.display_name()).clicked() {
-                                        actions.spawn_new_session = Some(shell.clone());
-                                        ui.close();
-                                    }
-                                }
-                            }
-                            ui.separator();
-                            if ui
-                                .button(new_file_label)
-                                .on_hover_text(NEW_FILE_MENU_TOOLTIP)
-                                .clicked()
-                            {
-                                actions.new_file = true;
-                                ui.close();
-                            }
+                            self.new_tab_menu_items(ui, actions);
                             ui.separator();
                             if ui
                                 .button(OPEN_FILE_MENU_LABEL)
@@ -574,6 +536,60 @@ impl App {
                 });
             },
         );
+    }
+
+    /// The menu entries that open a new tab: every shell (the configured
+    /// one first, with its shortcut), then New File. Shared by the "+ New"
+    /// menu and each split header's menu, which also sets the split they
+    /// open in. Closes the menu and returns true once one is picked.
+    fn new_tab_menu_items(&self, ui: &mut egui::Ui, actions: &mut SessionListActions) -> bool {
+        let default_shell = self.configured_shell();
+        // The registry is the single source of a chord; an unbound action
+        // shows no key, like the other shells.
+        let with_chord = |label: &str, action: crate::shortcuts::AppAction| match self
+            .shortcut_registry
+            .find_shortcut(action)
+        {
+            Some(s) => format!("{label}    {}", s.label()),
+            None => label.to_string(),
+        };
+        let mut picked = false;
+        let default_label = with_chord(
+            default_shell.display_name(),
+            crate::shortcuts::AppAction::NewTerminalTab,
+        );
+        if ui.button(default_label).clicked() {
+            actions.spawn_new_session = Some(default_shell.clone());
+            picked = true;
+        }
+        let mut others = self
+            .available_shells
+            .iter()
+            .filter(|s| **s != default_shell)
+            .peekable();
+        if others.peek().is_some() {
+            ui.separator();
+            for shell in others {
+                if ui.button(shell.display_name()).clicked() {
+                    actions.spawn_new_session = Some(shell.clone());
+                    picked = true;
+                }
+            }
+        }
+        ui.separator();
+        let new_file_label = with_chord(NEW_FILE_MENU_LABEL, crate::shortcuts::AppAction::NewFile);
+        if ui
+            .button(new_file_label)
+            .on_hover_text(NEW_FILE_MENU_TOOLTIP)
+            .clicked()
+        {
+            actions.new_file = true;
+            picked = true;
+        }
+        if picked {
+            ui.close();
+        }
+        picked
     }
 
     /// Render the workspace filter dropdown at the top of the session list.
@@ -993,7 +1009,7 @@ impl App {
                             GroupHeader::Split(gid) => Some(gid),
                             _ => None,
                         };
-                        self.render_section_header(ui, split, &bufs.heading);
+                        self.render_section_header(ui, split, &bufs.heading, actions);
                     }
                     for entry in listed {
                         let (pane_idx, ref row) = bufs.visible[entry.row];
@@ -1036,7 +1052,13 @@ impl App {
 
     /// Section header naming one split. `group_id` is `None` for the trailing
     /// "Other" section, which has no group to compare against the focus.
-    fn render_section_header(&mut self, ui: &mut egui::Ui, group_id: Option<GroupId>, label: &str) {
+    fn render_section_header(
+        &mut self,
+        ui: &mut egui::Ui,
+        group_id: Option<GroupId>,
+        label: &str,
+        actions: &mut SessionListActions,
+    ) {
         let t = theme::active();
         let is_focused = group_id == Some(self.pane_state.focused_group_id);
         // Clicks only for a split's own header, whose right-click menu
@@ -1087,16 +1109,21 @@ impl App {
                 t.accent,
             );
         }
+        // A split's own header ends in + (a new terminal in that split).
+        let new_button = group_id.map(|_| {
+            egui::Rect::from_min_max(egui::pos2(rect.max.x - theme::BTN_W, rect.min.y), rect.max)
+        });
         // Workspace and label names can be long: one line, ending in …, the
         // whole name on hover when it was cut.
         let text_x = rect.min.x + theme::SP_3;
+        let text_end = new_button.map_or(rect.max.x, |b| b.min.x);
         let color = if is_focused { t.text } else { t.subtext0 };
         let galley = ui_kit::one_line_elided(
             ui,
             label,
             egui::FontId::proportional(theme::FONT_UI_SM),
             color,
-            rect.max.x - theme::SP_3 - text_x,
+            text_end - theme::SP_3 - text_x,
         );
         let elided = galley.elided;
         painter.galley(
@@ -1110,16 +1137,40 @@ impl App {
             resp
         };
 
-        if let Some(gid) = group_id {
-            self.section_header_menu(&resp, gid);
+        if let (Some(gid), Some(button)) = (group_id, new_button) {
+            let new_resp = ui_kit::icon_button(
+                ui,
+                ui.scope_id().with(("split_header_new", gid)),
+                button,
+                NEW_IN_SPLIT_ICON,
+                theme::FONT_UI_LG,
+                color,
+                ui_kit::IconButtonStyle::Default,
+            )
+            .on_hover_text(new_in_split_tooltip(label));
+            if new_resp.clicked() {
+                actions.spawn_new_session = Some(self.configured_shell());
+                actions.new_in_split = Some(gid);
+            }
+            self.section_header_menu(&resp, gid, actions);
         }
     }
 
-    /// A split section header's right-click menu: leave split mode for that
-    /// split or for all of them, keeping every tab open.
-    fn section_header_menu(&mut self, resp: &egui::Response, group_id: GroupId) {
+    /// A split section header's right-click menu: a new terminal (any
+    /// shell) or file in that split, then leave split mode for that split
+    /// or for all of them, keeping every tab open.
+    fn section_header_menu(
+        &mut self,
+        resp: &egui::Response,
+        group_id: GroupId,
+        actions: &mut SessionListActions,
+    ) {
         let mut picked = None;
         resp.context_menu(|ui| {
+            if self.new_tab_menu_items(ui, actions) {
+                actions.new_in_split = Some(group_id);
+            }
+            ui.separator();
             if ui.button(UNSPLIT_LABEL).clicked() {
                 picked = Some(Unsplit::Split(group_id));
                 ui.close();
