@@ -5,7 +5,8 @@ use std::path::PathBuf;
 use std::sync::mpsc;
 
 use crate::app::pane::{PaneContent, SessionEntry};
-use crate::app::testkit::shell_link::{InputMark, ShellLink};
+use crate::app::testkit::console_screen;
+use crate::app::testkit::shell_link::{InputMark, ShellLink, HAS_CONSOLE};
 use crate::app::testkit::terminal_screen::TerminalScreen;
 use crate::app::testkit::under_way;
 use crate::app::App;
@@ -22,7 +23,12 @@ pub(in crate::app::testkit) fn pending(app: &App, shells: &ShellLink) -> Vec<Str
         let shown = TerminalScreen::of(&entry.session.read());
         if let Some(why) = shells.busy(entry.shell_pid, id, &shown) {
             waiting.push(format!("session {id}: {why}"));
-        } else if app.session_state.uninit_sessions.contains(&id) {
+            continue;
+        }
+        if HAS_CONSOLE {
+            console_screen::is_at_rest(id, &entry.session.read());
+        }
+        if app.session_state.uninit_sessions.contains(&id) {
             waiting.push(format!("session {id}: its folder is not known yet"));
         } else if !app.workers.foreground_worker.has_polled(id) {
             waiting.push(format!("session {id}: its program was not looked up"));

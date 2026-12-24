@@ -44,7 +44,7 @@ pub(super) struct InputMark {
 }
 
 /// Whether the system's console sits between a shell and the app.
-const HAS_CONSOLE: bool = cfg!(windows);
+pub(super) const HAS_CONSOLE: bool = cfg!(windows);
 
 /// By process id: the one thing the app knows about a shell it started.
 type Shells = BTreeMap<u32, Shell>;
@@ -266,6 +266,10 @@ pub fn output_fed(bytes: &[u8]) {
     if !super::is_running() {
         return;
     }
+    // For the log: on Windows the console has its own say in what arrives.
+    let reader = std::thread::current();
+    let reader = reader.name().unwrap_or_default();
+    eprintln!("{reader} fed \"{}\"", bytes.escape_ascii());
     TAIL.with_borrow_mut(|tail| {
         tail.extend_from_slice(bytes);
         for id in take_marks(tail) {

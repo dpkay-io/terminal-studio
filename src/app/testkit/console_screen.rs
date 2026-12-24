@@ -11,12 +11,15 @@
 //!   that had scrolled out. A console keeps none, and gets empty rows at the
 //!   bottom. From then on its rows stand higher than the terminal's, by one
 //!   less with every line the terminal scrolls and the console does not.
+//!   (Or it moves the terminal's rows up again, to where its own are.)
 //!
 //! Both are worked out, not guessed: the restored text by resizing a copy of
-//! it as the terminal was resized, the shift by where the cursors are right
-//! after a resize, when nothing else is under way.
+//! it as the terminal was resized, the lines from before by doing the same
+//! with a copy made whenever the app is at rest, the shift by where the
+//! cursors are right after a resize, when nothing else is under way.
 
 use std::collections::BTreeMap;
+use std::sync::atomic::Ordering;
 
 use alacritty_terminal::grid::{Dimensions, Grid};
 use alacritty_terminal::term::cell::Cell;
@@ -60,6 +63,13 @@ pub(super) fn has_size(id: u32, columns: usize, rows: usize) -> bool {
         .is_some_and(|pair| pair.has_size(columns, rows))
 }
 
+/// Called with a terminal at rest: it holds what it should.
+pub(super) fn is_at_rest(id: u32, session: &Session) {
+    if let Some(pair) = PAIRS.lock().get_mut(&id) {
+        pair.is_at_rest(session);
+    }
+}
+
 /// Whether both show the same, but for what the console can't know.
 pub(super) fn agree(id: u32, terminal: &TerminalScreen, console: &ConsoleScreen) -> bool {
     let mut pairs = PAIRS.lock();
@@ -73,6 +83,10 @@ struct Pair {
     /// The terminal as it was before its shell started, resized since as it
     /// was.
     restored: Grid<Cell>,
+    /// The terminal when it was last at rest, resized since as it was, and
+    /// its `content_generation` then.
+    before: Grid<Cell>,
+    generation: u64,
     /// It was resized, and has not been compared since.
     resized: bool,
     /// How much higher the console's rows stood then, and how many lines the
@@ -85,6 +99,8 @@ impl Pair {
     fn new(session: &Session) -> Pair {
         Pair {
             restored: session.term.grid().clone(),
+            before: session.term.grid().clone(),
+            generation: session.content_generation().load(Ordering::Acquire),
             resized: false,
             shift: 0,
             history: 0,
@@ -95,10 +111,20 @@ impl Pair {
         let size = (self.restored.columns(), self.restored.screen_lines());
         let resized = size != (columns, rows);
         if resized {
+            eprintln!("a terminal is {columns}×{rows} now, it was {size:?}");
             self.restored.resize(true, rows, columns);
+            self.before.resize(true, rows, columns);
             self.resized = true;
         }
         resized
+    }
+
+    fn is_at_rest(&mut self, session: &Session) {
+        let generation = session.content_generation().load(Ordering::Acquire);
+        if self.generation != generation {
+            self.before = session.term.grid().clone();
+            self.generation = generation;
+        }
     }
 
     fn agree(&mut self, terminal: &TerminalScreen, console: &ConsoleScreen) -> bool {
@@ -144,14 +170,27 @@ impl Pair {
         let untouched = both_know
             .clone()
             .all(|row| is_restored(row) && of_console(row).is_empty());
-        // What only the terminal has room for.
+        // What only the terminal has room for: restored text, and below it
+        // what the shell had printed.
         let above = 0..shift.min(restored.len());
+        let came_back = above.end..shift.min(rows);
         let below = console.rows.iter().skip(rows.saturating_sub(shift));
 
         above.into_iter().all(is_restored)
+            && came_back
+                .into_iter()
+                .all(|row| self.was_there_before(terminal, row))
             && (untouched || both_know.clone().all(same))
             && (both_know.end..rows).all(same)
             && below.into_iter().all(|row| plain(row).is_empty())
+    }
+
+    /// Whether the terminal held what is in its row `row` when it was last at
+    /// rest, in the same place among all its lines.
+    fn was_there_before(&self, terminal: &TerminalScreen, row: usize) -> bool {
+        let line = (terminal.history + row) as i32 - self.before.history_size() as i32;
+        line < self.before.screen_lines() as i32
+            && lines(&self.before, line, 1)[0] == terminal.rows[row]
     }
 
     /// What the terminal's top rows show of the restored text, once
@@ -235,6 +274,7 @@ mod tests {
         fn arrives(&mut self, text: &str) {
             self.to_session
                 .advance(&mut self.session.term, text.as_bytes());
+            self.session.mark_content_changed();
         }
 
         fn print(&mut self, text: &str) {
@@ -266,7 +306,11 @@ mod tests {
 
         fn agree(&mut self) -> bool {
             let (terminal, console) = self.screens();
-            self.pair.agree(&terminal, &console)
+            let agree = self.pair.agree(&terminal, &console);
+            if agree {
+                self.pair.is_at_rest(&self.session);
+            }
+            agree
         }
 
         /// Whether they would with this row of the terminal changed.
@@ -343,6 +387,14 @@ mod tests {
         let mut two = Two::start("");
         two.print(&numbered(80));
         two.resize(LARGE);
+        let (terminal, console) = two.screens();
+        assert_eq!(terminal.rows[0], "line 37");
+        // The console has none of the rows above its first one.
+        for row in 0..terminal.cursor - console.cursor {
+            for changed in ["", "line", "line 1"] {
+                assert!(!two.agree_with(row, changed), "row {row}: {changed:?}");
+            }
+        }
         two.print("ts$ ");
         two.resize(SMALL);
         two.print("echo a\r\na\r\nts$ ");
@@ -377,6 +429,29 @@ mod tests {
         two.arrives(&format!("{anew}\x1b[{};4H", console.cursor + 1));
         assert!(two.agree(), "{:#?}", two.screens());
         two.print("\recho a\r\na\r\nts$ ");
+    }
+
+    /// As Windows' console does it: from its own last row it moves everything
+    /// up by as many rows as the terminal showed again. They are back in the
+    /// history then, not lost.
+    #[test]
+    fn a_console_may_move_the_rows_back_out_of_the_terminal() {
+        let mut two = Two::start(&numbered(80));
+        two.print("ts$ ");
+        let (before, _) = two.screens();
+        two.resize(LARGE);
+        let (grown, console) = two.screens();
+        let back = grown.cursor - console.cursor;
+        assert_eq!(grown.history + back, before.history);
+        two.arrives(&format!("\x1b[{};1H{}", LARGE.1, "\n".repeat(back)));
+        two.arrives(&format!("\x1b[{};5H", console.cursor + 1));
+        assert!(two.agree(), "{:#?}", two.screens());
+        let (terminal, _) = two.screens();
+        assert_eq!(terminal.history, before.history);
+        let filled = before.rows.len();
+        assert_eq!(terminal.rows[..filled], before.rows);
+        assert!(terminal.rows[filled..].iter().all(String::is_empty));
+        two.print("echo a\r\na\r\nts$ ");
     }
 
     #[test]

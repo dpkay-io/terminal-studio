@@ -9,7 +9,7 @@ cargo test --features testkit --test scenarios -- smoke/ --record    # keep what
 cargo test --features testkit --test scenarios -- --repeat 20        # each 20 times; every run must be the same
 ```
 
-What a run recorded is in `target/tmp/scenarios/<os>/`, with a `.log` beside it of what the scenario printed. A run also fails when a filter matches nothing, a scenario records nothing or ends before its end, or any thread of the app panics.
+What a run recorded is in `target/tmp/scenarios/<os>/`, with a `.log` beside it: what the scenario printed, every byte each terminal was fed, and when it was resized. What Windows' console makes of a shell's output is only there. A run also fails when a filter matches nothing, a scenario records nothing or ends before its end, or any thread of the app panics.
 
 CI plays every scenario twice, and those whose recording is new or changed in the pull request 20 times. It uploads that folder when anything fails (`scenarios-<system>`). Look at every line that changed before you copy one here.
 
@@ -52,7 +52,7 @@ These are all the rules that change what is written. Add one only for something 
 | Any other mesh is given point by point, one of more than 16 points as a checksum of the same | Nobody would read more | `mesh_pieces.rs` |
 | When a window is drawn again is rounded to a millisecond, and `drawn without pause` means it still wants another at once after ten more with the clock standing still | egui computes some of these times in `f32`, and asks for a frame or two by itself after any input | `repaints.rs`, `rest.rs` |
 
-On Windows the harness waits until a terminal shows what its console does (`console_screen.rs`). Two things a console can't know, and they may differ in exactly those: the text the app restored into the terminal, as the terminal wraps it now, only where the console has nothing; and the lines a terminal shows again when it gets taller, which makes it stand that many rows lower than the console. Nothing of this changes what is written down.
+On Windows the harness waits until a terminal shows what its console does (`console_screen.rs`). Two things a console can't know, and they may differ in exactly those: the text the app restored into the terminal, as the terminal wraps it now, only where the console has nothing; and the lines a terminal shows again when it gets taller, which makes it stand that many rows lower than the console. Those must be the lines it held in that place when it was last at rest. Nothing of this changes what is written down.
 
 Left out because nobody can see it: what is fully transparent, and what is cut off entirely. A window that shows what it did in the last step says so in one line.
 
