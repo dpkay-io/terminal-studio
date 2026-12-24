@@ -19,7 +19,7 @@ use std::time::{Duration, Instant};
 const EXE: &str = if cfg!(windows) { ".exe" } else { "" };
 const ORPHANS: usize = if cfg!(windows) { 400 } else { 40 };
 #[cfg(windows)]
-const TRIES: usize = 12;
+const TRIES: usize = 40;
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
@@ -242,7 +242,7 @@ fn c(t: &mut T, _: &str) -> Result<(), String> {
     let ended = orphans(t);
     let orphans: Vec<_> = processes().into_iter().filter(|p| p.2.contains(&format!("e2e-orphan-{}", std::process::id()))).collect();
     t.check(orphans.len() == ORPHANS, &format!("C: {} of {ORPHANS} programs run on after their parent ended", orphans.len()));
-    t.check(orphans.iter().all(|p| !ended.contains(&p.1)), "C: none of them names the ended process as its parent");
+    t.check(!orphans.is_empty() && orphans.iter().all(|p| !ended.contains(&p.1)), "C: none of them names the ended process as its parent");
     Ok(())
 }
 
@@ -289,10 +289,11 @@ fn c(t: &mut T, expect: &str) -> Result<(), String> {
     Err(format!("the shell never got an ended process's id in {TRIES} tries: not tested"))
 }
 
-/// `(id, parent, name)` of every process.
+/// `(id, parent, name)` of every process; elsewhere than on Windows its command
+/// line, as Linux cuts names to 15 characters.
 #[cfg(not(windows))]
 fn processes() -> Vec<(u32, u32, String)> {
-    let out = Command::new("ps").args(["-axo", "pid=,ppid=,comm="]).output().unwrap();
+    let out = Command::new("ps").args(["-axo", "pid=,ppid=,args="]).output().unwrap();
     String::from_utf8_lossy(&out.stdout).lines().filter_map(|l| {
         let mut w = l.split_whitespace();
         Some((w.next()?.parse().ok()?, w.next()?.parse().ok()?, w.collect::<Vec<_>>().join(" ")))
