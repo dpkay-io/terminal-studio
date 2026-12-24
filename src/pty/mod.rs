@@ -2,6 +2,8 @@ pub(crate) mod bash_locator;
 pub mod foreground;
 pub mod foreground_worker;
 pub mod hangup;
+#[cfg(any(target_os = "windows", test))]
+mod process_tree;
 pub mod reader;
 pub mod shell_integration;
 

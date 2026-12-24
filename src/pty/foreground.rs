@@ -29,28 +29,12 @@ pub fn find_descendant_pids(pid: u32) -> Vec<u32> {
 #[cfg(target_os = "windows")]
 mod platform {
     use super::ForegroundProcess;
-    use std::collections::HashMap;
+    use crate::pty::process_tree::{ProcessSnap, ProcessTree};
     use windows_sys::Win32::Foundation::{CloseHandle, INVALID_HANDLE_VALUE};
     use windows_sys::Win32::System::Diagnostics::ToolHelp::{
         CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W,
         TH32CS_SNAPPROCESS,
     };
-
-    const SKIP: &[&str] = &[
-        "conhost.exe",
-        "powershell.exe",
-        "pwsh.exe",
-        "cmd.exe",
-        "wsl.exe",
-    ];
-
-    const MAX_TREE_DEPTH: u32 = 5;
-
-    struct ProcessSnap {
-        pid: u32,
-        parent_pid: u32,
-        name: String,
-    }
 
     fn snapshot_processes() -> Vec<ProcessSnap> {
         let mut result = Vec::new();
@@ -78,42 +62,35 @@ mod platform {
         result
     }
 
-    fn build_children_map(procs: &[ProcessSnap]) -> HashMap<u32, Vec<usize>> {
-        let mut map: HashMap<u32, Vec<usize>> = HashMap::new();
-        for (i, p) in procs.iter().enumerate() {
-            map.entry(p.parent_pid).or_default().push(i);
-        }
-        map
-    }
+    /// When a process started (100 ns steps), if this user may know.
+    fn start_time(pid: u32) -> Option<u64> {
+        use windows_sys::Win32::Foundation::FILETIME;
+        use windows_sys::Win32::System::Threading::{
+            GetProcessTimes, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION,
+        };
 
-    fn find_non_skipped_child(
-        procs: &[ProcessSnap],
-        children_map: &HashMap<u32, Vec<usize>>,
-        parent_pid: u32,
-        depth: u32,
-    ) -> Option<(u32, String)> {
-        if depth > MAX_TREE_DEPTH {
-            return None;
-        }
-        let indices = children_map.get(&parent_pid)?;
-        let mut best: Option<(u32, String)> = None;
-        for &idx in indices {
-            let p = &procs[idx];
-            if SKIP.iter().any(|&s| p.name.eq_ignore_ascii_case(s)) {
-                if let Some(desc) = find_non_skipped_child(procs, children_map, p.pid, depth + 1) {
-                    best = Some(desc);
-                }
-            } else {
-                best = Some((p.pid, p.name.clone()));
+        const NEVER: FILETIME = FILETIME {
+            dwLowDateTime: 0,
+            dwHighDateTime: 0,
+        };
+        let (mut started, mut ended, mut kernel, mut user) = (NEVER, NEVER, NEVER, NEVER);
+        // SAFETY: the handle is checked and closed, the four times outlive the call.
+        let known = unsafe {
+            let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+            if handle == 0 {
+                return None;
             }
-        }
-        best
+            let known =
+                GetProcessTimes(handle, &mut started, &mut ended, &mut kernel, &mut user) != 0;
+            CloseHandle(handle);
+            known
+        };
+        known.then(|| (u64::from(started.dwHighDateTime) << 32) | u64::from(started.dwLowDateTime))
     }
 
     pub fn detect_child(shell_pid: u32) -> Option<ForegroundProcess> {
-        let procs = snapshot_processes();
-        let children_map = build_children_map(&procs);
-        let (child_pid, name) = find_non_skipped_child(&procs, &children_map, shell_pid, 0)?;
+        let tree = ProcessTree::new(snapshot_processes(), start_time);
+        let (child_pid, name) = tree.foreground_of(shell_pid)?;
         let cmdline = get_process_cmdline(child_pid).unwrap_or_else(|| vec![name.clone()]);
         Some(ForegroundProcess {
             name,
@@ -123,20 +100,7 @@ mod platform {
     }
 
     pub fn find_descendant_pids(pid: u32) -> Vec<u32> {
-        let procs = snapshot_processes();
-        let children_map = build_children_map(&procs);
-        let mut result = Vec::new();
-        let mut stack = vec![pid];
-        while let Some(current) = stack.pop() {
-            if let Some(indices) = children_map.get(&current) {
-                for &idx in indices {
-                    let child_pid = procs[idx].pid;
-                    result.push(child_pid);
-                    stack.push(child_pid);
-                }
-            }
-        }
-        result
+        ProcessTree::new(snapshot_processes(), start_time).descendants(pid)
     }
 
     fn get_process_cmdline(pid: u32) -> Option<Vec<String>> {
@@ -573,6 +537,41 @@ mod tests {
         assert_eq!(cloned.name, original.name);
         assert_eq!(cloned.cmdline, original.cmdline);
         assert_eq!(cloned.pid, original.pid);
+    }
+
+    /// Real processes: a program started by a shell is found, with its
+    /// command line.
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn a_program_started_by_a_shell_is_detected() {
+        use std::process::{Command, Stdio};
+        use std::time::{Duration, Instant};
+
+        let mut shell = Command::new("cmd.exe")
+            .args(["/d", "/c", "ping -n 60 127.0.0.1"])
+            .stdout(Stdio::null())
+            .spawn()
+            .expect("cmd.exe starts");
+        let deadline = Instant::now() + Duration::from_secs(20);
+        let mut found = None;
+        while found.is_none() && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(50));
+            // Its command line can be read only once it has fully started.
+            found = detect_child(shell.id()).filter(|f| f.cmdline.len() > 1);
+        }
+        let below = find_descendant_pids(shell.id());
+        if let Some(pid) = found.as_ref().and_then(|f| f.pid) {
+            let _ = Command::new("taskkill")
+                .args(["/f", "/pid", &pid.to_string()])
+                .output();
+        }
+        let _ = shell.kill();
+        let _ = shell.wait();
+
+        let found = found.expect("ping is found below cmd");
+        assert_eq!(found.name.to_ascii_lowercase(), "ping.exe");
+        assert!(found.cmdline.iter().any(|a| a == "127.0.0.1"), "{found:?}");
+        assert!(below.contains(&found.pid.unwrap()));
     }
 
     #[cfg(target_os = "windows")]
