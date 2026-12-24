@@ -8,7 +8,9 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1562 on macOS)
+cargo test               # all unit tests (1563 on macOS)
+cargo test --features testkit --test scenarios   # the whole app in recorded scenarios
+cargo test --features testkit --lib testkit      # the scenario harness's own tests
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
 RUST_LOG=debug cargo run # enable debug logging
 ```
@@ -22,7 +24,7 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 | File | Responsibility |
 |------|---------------|
 | `src/main.rs` | The `terminal-studio` program: calls `terminal_studio_app::run()`; release builds on Windows have no console window |
-| `src/lib.rs` | The `terminal_studio_app` library (the whole app; only `app`, `clock` and `desktop` are public); `run()`: eframe setup, 1280×800 viewport, decorations=false; calls `SingleInstanceGuard::try_acquire()`; tries renderers in order (wgpu, then glow) |
+| `src/lib.rs` | The `terminal_studio_app` library (the whole app; only `run()` is public, and `testkit` with that feature); `run()`: eframe setup, 1280×800 viewport, decorations=false; calls `SingleInstanceGuard::try_acquire()`; tries renderers in order (wgpu, then glow) |
 | `src/renderer_choice.rs` | Renderer order, `--renderer=` override, `wgpu_options()` / `power_preference()` (the integrated GPU on Linux unless `WGPU_POWER_PREF` says otherwise; eframe's choice elsewhere), `wgpu_backends()` (no Vulkan on an X server without the Present extension, e.g. Xinerama over two screens: Mesa's Vulkan X11 swapchain sends Present requests unchecked, libxcb then shuts the shared X connection and winit panics, so not even glow could start after it; a set `WGPU_BACKEND` wins), `winit_uses_x11()` (winit's own Wayland-first rule), and `another_renderer_may_help()`: no glow retry when the window system or app creation failed (that would mask the real error with winit's "EventLoop can't be recreated") |
 | `src/app.rs` | `App` struct; implements `eframe::App`: `logic()` (quit request, close confirmation, restart into an update, the saver's session saves — eframe also runs it while every window is minimized or hidden, when `ui()` is skipped) and `ui()` (everything else; draws the main window into its root `Ui`, then each extra window's viewport via `render_window_body(ui)`); render dispatch to UI submodules |
 | `src/theme.rs` | Design language tokens: spacing (SP_0–SP_6, `f32`) with `margin_same/xy/sides()` (egui margins are `i8`), radii (R_NONE–R_LG, `u8` like egui's `CornerRadius`), `frameless_text_edit()` (no frame, padding kept), `scroll_style()` (egui's edge fade, coasting and rubber band off), `apply_widget_metrics()` (button padding, widget height, default text sizes, animation time, panel grab: egui 0.28's values, pinned), `TextTiers::on()` (a bar's primary / secondary / tertiary text, each AA on its colour: title bar, info bar), `rgba_unmultiplied()` / `with_alpha()` (every translucent colour; egui 0.28's linear-space premultiply), typography (FONT_*), alpha/blend constants, 15-theme palette, semantic colors, WCAG contrast helpers |
@@ -37,12 +39,12 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 | `src/pane_tree.rs` | `PaneNode` tree (Leaf/Split), `SplitDir`, `split_rect()` — recursive pane splitting within tabs |
 | `src/logging.rs` | `LogLevel` enum, `LogGuard`; non-blocking daily-rotated file logging via tracing-appender; 7-day retention cleanup; `load_configured_level()` partial settings parse |
 | `src/single_instance.rs` | `SingleInstanceGuard`: Windows `CreateMutexW` / Unix `flock`; bypass with `--no-singleton` |
-| `src/util.rs` | `safe_json_load()`, `atomic_write()`, directory expansion, panic handler, `is_markdown_path()` / `MARKDOWN_EXTENSIONS` / `PLAIN_TEXT_EXTENSIONS`, `reveal_in_file_manager()` (a file not written yet is shown by its folder) |
+| `src/util.rs` | `safe_json_load()`, `atomic_write()`, directory expansion, panic handler, `is_markdown_path()` / `MARKDOWN_EXTENSIONS` / `PLAIN_TEXT_EXTENSIONS`, `reveal_in_file_manager()` (a file not written yet is shown by its folder), `tracked()` (wraps the work of a thread nothing else keeps track of, so the scenario tests can wait for it; does nothing in a normal build) |
 | `src/egui_test_frames.rs` | Tests only: `run_ui()` / `run_pass()` run one headless egui frame and clear its texture uploads (epaint asserts they are never dropped unapplied) |
 | `src/x11_probe.rs` | `default_display_has_present()`: asks `$DISPLAY`'s X server (`XQueryExtension`, libX11 loaded at runtime, its own connection closed at once) whether it has Present, before wgpu picks a backend; `None` without libX11 or a server, and off Linux |
 | `src/os_cursor.rs` | The pointer's screen position asked of the OS (CoreGraphics / `GetCursorPos` / X11 `XQueryPointer` via runtime-loaded libX11), and `to_window_points()`. Needed while files are dragged in from another app: winit 0.30 gives hovered/dropped files no position and the window gets no mouse moves then |
-| `src/desktop.rs` | `desktop()`: what the app asks of the desktop — clipboard, opening links and folders, showing a file in the file manager, the system's file pickers (`Desktop` trait, `SystemDesktop`; `PickRequest`, `SaveRequest`, `FileFilter`). Never call `arboard`, `rfd`, `open::that` or `reveal_in_file_manager` anywhere else: tests put a stand-in here with `install()` (test builds and the `testkit` feature only). Calls run on the caller's thread |
-| `src/clock.rs`, `src/clock/held.rs` | `now()`, `system_now()`, `elapsed()`: the time for UI-thread code, and for what a worker stamps to be compared with it (`closed_at`). The real clock, unless a test holds it (`hold()`, `advance()`; test builds and the `testkit` feature only). Worker threads use the real clock; both sides of a comparison must use the same one |
+| `src/desktop.rs` | `desktop()`: what the app asks of the desktop — clipboard, opening links and folders, showing a file in the file manager, the system's file pickers (`Desktop` trait, `SystemDesktop`; `PickRequest`, `SaveRequest`, `FileFilter`). Never call `arboard`, `rfd`, `open::that` or `reveal_in_file_manager` anywhere else: tests put a stand-in here with `install()` (the `testkit` feature only). Calls run on the caller's thread |
+| `src/clock.rs`, `src/clock/held.rs` | `now()`, `system_now()`, `elapsed()`: the time for UI-thread code, and for what a worker stamps to be compared with it (`closed_at`). The real clock, unless a test holds it (`hold()`, `advance()`; the `testkit` feature only). Worker threads use the real clock; both sides of a comparison must use the same one |
 
 ### Terminal & PTY
 
@@ -167,6 +169,25 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 | `src/app/ui/side_panel.rs` | `show_snap_to_hide()`: the left and right panels — dragged past their minimum width they shut (egui's `show_collapsible`) and reopen at the width they had before the drag; the width is stored only once the pointer is up. A toggle shows or hides them at once (egui's slide is skipped), and a double-click on the edge leaves them open (egui would toggle) |
 | `src/app/ui/right_panel_size.rs` | `right_panel_width_range()`: the right panel may take up to `RIGHT_PANEL_MAX_SHARE` (80 %) of the space beside the left panel, at least `RIGHT_PANEL_MIN_W`; `restored_right_panel_width()`. Pure |
 | `src/app/ui/left_panel/context_menu.rs` | Right-click context menu: rename, edit color, delete, duplicate, open in new window |
+
+### Scenario Tests (`src/app/testkit/`, feature `testkit`)
+
+Runs the whole app without a window, one process per scenario, and compares everything it draws, saves, sends to its shells and keeps as state with `tests/recordings/<os>/`. How to run, record and read them, and every rule that changes what is written down: `tests/recordings/README.md`. Never in a normal build: what the app itself has to ask is behind `#[cfg(feature = "testkit")]`.
+
+| File | Responsibility |
+|------|---------------|
+| `tests/scenarios.rs` | The test program: runner, scenario or test shell, by how it was started |
+| `src/app/testkit/mod.rs` | `Area`, `Scenario`, `main()`; what the app asks while a scenario runs (`is_running()`, `pointer_on_screen()`, `output_fed()`, `is_mark()`, `under_way()`) |
+| `src/app/testkit/runner.rs`, `child.rs` | The parent: options (`[filter] [--record] [--repeat N]`), half the CPUs at once, comparing, recordings without a scenario. The scenario's process: holds the clock and installs the desktop stand-in, and proves both before the app starts |
+| `src/app/testkit/scratch.rs` | A scenario's folder (`/tmp/ts-scenarios/<name>`, `C:\ts-scenarios\<name>`), locked while it runs, and its environment; `verify()` refuses to start when any folder the app would use is outside it. Only deletes folders with its marker file |
+| `src/app/testkit/harness.rs` | `Harness`: eframe's frame order, and coming to rest: the clock stands still until nothing is pending and two frames show the same, then moves by fixed steps. `settle()`, `record()`, `restart()`, `shell_prints()`, `run_command()` |
+| `src/app/testkit/set_up.rs`, `input.rs` | What there is before the start (workspaces, files, settings), `git()`; mouse, keys, clipboard, dropped files, windows |
+| `src/app/testkit/probe.rs`, `probe/idle.rs` | The only files that read the app's private state: `Probe` (tabs, splits, sessions, dialogs…), `pending()` and `wait_for_workers()`. New background work must be known here (or wrapped in `util::tracked`), or recordings differ now and then |
+| `src/app/testkit/windows.rs`, `fake_desktop.rs` | Windows without a screen (viewport commands, extra windows drawn inside the main one's frame); clipboard, pickers and links |
+| `src/app/testkit/fake_shell.rs`, `shell_link.rs` | The test program as every shell: prints only what the scenario sends, reports every byte it receives; marks tell when input was read and output reached the grid |
+| `src/app/testkit/file_reports.rs`, `under_way.rs` | When the app's watcher has heard of every file change; work on threads nothing keeps track of |
+| `src/app/testkit/recorder.rs`, `drawing.rs`, `terminal_drawing.rs`, `files.rs`, `diff.rs` | Writing a step down: shapes as text, a terminal's mesh read back into its text, changed files; explaining a difference |
+| `src/app/testkit/scenarios/` | The scenarios, a file per area |
 
 ### UI Kit (`src/ui_kit/`)
 
@@ -389,6 +410,11 @@ Color32::from_rgb(30, 30, 46)
 **Add a reusable UI component:**
 - Add to `src/ui_kit/` — buttons, containers, lists, layout, text are the existing categories
 
+**Add a scenario test:**
+1. Add a function and its `Scenario` to the area's file in `src/app/testkit/scenarios/` (a new area: also `Area` and `scenarios/mod.rs`)
+2. Check the state with `settle("what", |p| …)` before each `record("step")`; never sleep
+3. `cargo test --features testkit --test scenarios -- <name> --record`, read the recording, then run it with `--repeat 20`; the other systems' recordings come from CI (`scenarios-<system>`)
+
 **Add platform-specific behavior:**
 - Gate with `#[cfg(target_os = "windows")]` / `#[cfg(not(target_os = "windows"))]`
 
@@ -483,7 +509,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/feedback.rs` | 7 | trigger/tick, flash expiry, alpha decay, duplicate replacement, color generation |
 | `src/app/markdown.rs` | 15 | markdown rendering (headers, code, lists, blockquotes) |
 | `src/md_detector.rs` | 7 | markdown path detection |
-| `src/util.rs` | 13 (+2 Windows) | milliseconds since 1970, atomic write, JSON loading, directory expansion, git root, parent dir of a bare name, Markdown by extension, reveal falls back to the folder |
+| `src/util.rs` | 14 (+2 Windows) | milliseconds since 1970, atomic write, JSON loading, directory expansion, git root, parent dir of a bare name, Markdown by extension, reveal falls back to the folder, tracked work gives back its result |
 | `src/shortcuts.rs` | 36 | keybinding parsing, action resolution, layout chords never use a text-editing key, Ctrl+Tab = last session on every platform and not OS-reserved on macOS, each numbered tab action's index, a text box keeps the chords it edits with (every global chord checked), the first chord is the one shown, a keybindings file gets the defaults it doesn't bind, Go back / forward chords (⌘[ / ⌘] on Mac, Ctrl+Alt+[ / ] elsewhere, ⇧⌘[ still previous tab, Ctrl+[ never bound: Escape in a terminal), not OS-reserved, layout actions |
 | `src/app/multi_window.rs` | 3 | saves outside a window's frame run at once; inside one they wait, per kind, and are taken once |
 | `src/app/window_state.rs` | 10 | minimized read per platform (macOS: no window rect, never egui's cached flag), edge-resize handles only on floating windows, minimize goes through AppKit on macOS (never `ViewportCommand::Minimized`), not in full screen |
@@ -532,7 +558,9 @@ Color32::from_rgb(30, 30, 46)
 | `src/pty/hangup.rs` | 5 | a closing tab's shell is hung up once, a disarmed handle never kills, clones share state, a failing kill is logged, a real PTY shell ends |
 | `src/macos_hotkeys.rs` | 5 | macOS's own shortcuts read (⇧⌘3, ⌃⌘Space), unknown key codes skipped, unique key codes, the live system list |
 | `src/app/macos_quit.rs` | 2 | a macOS quit request is cancelled and reported once, names NUL-terminated |
-| **Total** | **1562 + 3 ignored (2 macOS, 1 benchmark)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| `src/app/testkit/` | 33 (feature `testkit`) | refuses to start outside its scratch folder (also through a link), deletes only its own; the same shapes give the same text, one point / colour / letter more gives another; a terminal's mesh reads back as text; input and output marks wherever the bytes are cut; file changes per step, only unordered lists sorted; differences explained; the command line; recordings without a scenario |
+| `tests/scenarios.rs` | 2 scenarios (feature `testkit`) | `smoke/start_type_split_save` (start, type, split, second window, quit), `smoke/mouse_files_and_restart` (scroll, select, copy, paste, dropped files, edit and save, divider, restart, a shell that ends) |
+| **Total** | **1563 + 3 ignored (2 macOS, 1 benchmark)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 
