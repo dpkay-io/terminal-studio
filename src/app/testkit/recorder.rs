@@ -121,12 +121,16 @@ fn window_lines(window: &mut Window) -> Vec<String> {
         at.y,
         window.drawn.cursor
     )];
-    let mut commands = std::mem::take(&mut window.commands);
-    // How many frames it took to get here differs, so a command given every
-    // frame counts once.
-    commands.dedup();
+    let commands = once_in_a_row(std::mem::take(&mut window.commands));
     lines.extend(commands.into_iter().map(|command| format!("  {command}")));
     lines
+}
+
+/// How many frames it took to get here differs from run to run, so a command
+/// given every frame counts once.
+fn once_in_a_row(mut commands: Vec<String>) -> Vec<String> {
+    commands.dedup();
+    commands
 }
 
 /// What a shell received, as a quoted string; bytes that are no text by
@@ -179,6 +183,13 @@ mod tests {
              -- state\n\
              the app has quit\n"
         );
+    }
+
+    #[test]
+    fn only_the_same_command_again_is_left_out() {
+        let commands = ["Title(a)", "Title(a)", "Close", "Title(a)", "Title(b)"];
+        let written = once_in_a_row(commands.map(String::from).to_vec());
+        assert_eq!(written, ["Title(a)", "Close", "Title(a)", "Title(b)"]);
     }
 
     #[test]
