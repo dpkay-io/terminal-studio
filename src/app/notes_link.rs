@@ -111,7 +111,7 @@ impl App {
         let ctx = ctx.clone();
         let spawned = std::thread::Builder::new()
             .name(PICKER_THREAD.into())
-            .spawn(move || {
+            .spawn(crate::util::tracked(move || {
                 let filter = FileFilter {
                     name: NOTE_FILE_FILTER,
                     extensions: crate::util::MARKDOWN_EXTENSIONS
@@ -139,7 +139,7 @@ impl App {
                 // file, which would turn a symlink into a plain copy.
                 let path = std::fs::canonicalize(&path).unwrap_or(path);
                 picks.push(key, path, &ctx);
-            });
+            }));
         if let Err(e) = spawned {
             log::error!("could not start the note file picker: {e}");
         }

@@ -9,11 +9,13 @@ use parking_lot::RwLock;
 pub(super) static CLOCK: HeldClock = HeldClock::new();
 
 /// Stops the app's clock: it reads `system` until [`advance`] moves it.
+#[cfg(feature = "testkit")]
 pub fn hold(system: SystemTime) {
     CLOCK.hold(system);
 }
 
 /// Moves the held clock on by `by`. Panics unless it is held.
+#[cfg(feature = "testkit")]
 pub fn advance(by: Duration) {
     CLOCK.advance(by);
 }

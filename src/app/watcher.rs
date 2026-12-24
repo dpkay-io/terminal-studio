@@ -51,7 +51,24 @@ enum WatchCommand {
         commits: Vec<(String, String)>,
     },
     SyncEditorFiles(HashSet<PathBuf>),
+    /// Answer once all before it, and the file events so far, are done.
+    #[cfg(feature = "testkit")]
+    Answer(mpsc::Sender<()>),
     Shutdown,
+}
+
+/// How long the worker sleeps between two looks at its commands and events.
+const WORKER_PAUSE: Duration = Duration::from_millis(50);
+/// The same in a scenario test, which waits for a look after every frame.
+#[cfg(feature = "testkit")]
+const WORKER_PAUSE_IN_SCENARIOS: Duration = Duration::from_millis(1);
+
+fn worker_pause() -> Duration {
+    #[cfg(feature = "testkit")]
+    if super::testkit::is_running() {
+        return WORKER_PAUSE_IN_SCENARIOS;
+    }
+    WORKER_PAUSE
 }
 
 pub(super) struct WatchState {
@@ -106,6 +123,13 @@ impl WatchState {
         let _ = self.cmd_tx.send(WatchCommand::SyncEditorFiles(paths));
     }
 
+    /// Waits until the worker has done all it was sent and heard of so far.
+    #[cfg(feature = "testkit")]
+    pub(super) fn wait_for_worker(&self, timeout: Duration) -> bool {
+        let (done, wait) = mpsc::channel();
+        self.cmd_tx.send(WatchCommand::Answer(done)).is_ok() && wait.recv_timeout(timeout).is_ok()
+    }
+
     /// Drain all pending results from the worker thread.
     /// Returns (created_md_paths, removed_md_paths, modified_editor_paths).
     pub(super) fn drain_results(&mut self) -> (Vec<PathBuf>, Vec<PathBuf>, Vec<PathBuf>) {
@@ -156,7 +180,7 @@ impl WatchState {
 
         // Mark git_refresh_at on the UI-side DirData so the existing
         // git worker integration picks them up via take_pending_git_refreshes().
-        let now = Instant::now();
+        let now = crate::clock::now();
         for dir in git_refreshes {
             if let Some(data) = self.dir_data.get_mut(&dir) {
                 data.git_refresh_at.get_or_insert(now);
@@ -167,7 +191,9 @@ impl WatchState {
     }
 
     pub(super) fn take_pending_git_refreshes(&mut self) -> Vec<PathBuf> {
-        let now = Instant::now();
+        // `git_refresh_at` is also stamped on the watcher thread
+        // (`DirData::new`): every side must read `crate::clock`.
+        let now = crate::clock::now();
         let mut dirs = Vec::new();
         for (dir, data) in &mut self.dir_data {
             if data.git_refresh_at.map(|t| now >= t).unwrap_or(false) {
@@ -257,6 +283,10 @@ fn watcher_thread(
     const MAX_PENDING_EVENTS: usize = 500;
     let watcher = match notify::recommended_watcher(move |res: notify::Result<Event>| {
         if let Ok(event) = res {
+            #[cfg(feature = "testkit")]
+            if super::testkit::is_mark(&event) {
+                return;
+            }
             let mut events = ev.lock();
             if events.len() < MAX_PENDING_EVENTS {
                 events.push(event);
@@ -287,6 +317,8 @@ fn watcher_thread(
     let mut editor_files: HashSet<PathBuf> = HashSet::new();
 
     while alive.load(std::sync::atomic::Ordering::Relaxed) {
+        #[cfg(feature = "testkit")]
+        let mut to_answer = Vec::new();
         // Process commands (non-blocking drain).
         loop {
             match cmd_rx.try_recv() {
@@ -309,6 +341,8 @@ fn watcher_thread(
                 Ok(WatchCommand::SyncEditorFiles(paths)) => {
                     editor_files = paths;
                 }
+                #[cfg(feature = "testkit")]
+                Ok(WatchCommand::Answer(done)) => to_answer.push(done),
                 Ok(WatchCommand::Shutdown) => return,
                 Err(mpsc::TryRecvError::Empty) => break,
                 Err(mpsc::TryRecvError::Disconnected) => return,
@@ -354,8 +388,9 @@ fn watcher_thread(
             }
         }
 
-        // Flush matured git refresh timers.
-        let now = Instant::now();
+        // Flush matured git refresh timers. `process_fs_events` sets them:
+        // both must read `crate::clock`.
+        let now = crate::clock::now();
         let matured: Vec<PathBuf> = git_refresh_pending
             .iter()
             .filter(|(_, t)| now >= **t)
@@ -367,8 +402,13 @@ fn watcher_thread(
             ctx.request_repaint();
         }
 
+        #[cfg(feature = "testkit")]
+        for done in to_answer {
+            done.send(()).ok();
+        }
+
         // Sleep briefly to avoid busy-spinning; wake on events or commands.
-        thread::sleep(Duration::from_millis(50));
+        thread::sleep(worker_pause());
     }
 }
 
@@ -475,7 +515,7 @@ fn process_fs_events(
     git_root_cache: &mut HashMap<PathBuf, Option<PathBuf>>,
     editor_files: &HashSet<PathBuf>,
 ) -> HashSet<PathBuf> {
-    let now = Instant::now();
+    let now = crate::clock::now();
     let mut dirs_needing_refresh: HashSet<PathBuf> = HashSet::new();
     let mut editor_files_sent: HashSet<PathBuf> = HashSet::new();
     let mut newly_git: HashSet<PathBuf> = HashSet::new();

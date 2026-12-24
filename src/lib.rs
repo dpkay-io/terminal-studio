@@ -1,6 +1,6 @@
-pub mod app;
-pub mod clock;
-pub mod desktop;
+mod app;
+mod clock;
+mod desktop;
 mod editor_group;
 #[cfg(test)]
 mod egui_test_frames;
@@ -33,6 +33,10 @@ mod url_detector;
 pub(crate) mod util;
 mod workspace;
 mod x11_probe;
+
+/// Runs the whole app without a window (`tests/scenarios.rs`).
+#[cfg(feature = "testkit")]
+pub use app::testkit;
 
 // Generates a 32×32 "TS" icon using Catppuccin Mocha base + blue.
 /// The app's name: its window title until a session is open, and on Linux

@@ -169,6 +169,19 @@ pub fn is_markdown_path(path: &Path) -> bool {
     })
 }
 
+/// `work` as it is, for a thread that nothing else keeps track of. The
+/// scenario tests wait until all such work is done before they go on.
+pub fn tracked<T>(work: impl FnOnce() -> T) -> impl FnOnce() -> T {
+    #[cfg(feature = "testkit")]
+    let under_way = crate::app::testkit::under_way();
+    move || {
+        let done = work();
+        #[cfg(feature = "testkit")]
+        drop(under_way);
+        done
+    }
+}
+
 pub fn reveal_in_file_manager(path: &Path) {
     let path = path.to_path_buf();
     // Off the UI thread: the path may be on a slow or network disk.
@@ -265,6 +278,17 @@ pub fn paths_equal(a: &std::path::Path, b: &std::path::Path) -> bool {
 mod tests {
     use super::*;
     use std::path::Path;
+
+    #[test]
+    fn tracked_work_gives_back_its_result() {
+        let work = tracked(|| 7);
+        #[cfg(feature = "testkit")]
+        assert!(
+            crate::app::testkit::work_under_way() > 0,
+            "before it starts"
+        );
+        assert_eq!(work(), 7);
+    }
 
     #[test]
     fn unix_millis_counts_from_1970() {

@@ -95,9 +95,9 @@ impl DirData {
             git_diff: String::new(),
             git_status: String::new(),
             git_unpushed: Vec::new(),
-            // The real clock: made on the watcher thread, and only compared
-            // with the real clock (`WatchState::take_pending_git_refreshes`).
-            git_refresh_at: if is_git { Some(Instant::now()) } else { None },
+            // Made on the watcher thread, and compared with `crate::clock`
+            // (`WatchState::take_pending_git_refreshes`).
+            git_refresh_at: is_git.then(crate::clock::now),
             merge_operation: super::git_worker::MergeOperation::None,
             md_files: HashMap::new(),
             dir_entries: Arc::new(list_dir_entries(path)),
@@ -440,9 +440,9 @@ pub(super) fn is_supported_text_file(_path: &Path, content: &str) -> bool {
 fn dir_entry_context_menu(ui: &mut egui::Ui, path: &Path) {
     if ui.button("Copy path").clicked() {
         let text = path.display().to_string();
-        std::thread::spawn(move || {
+        std::thread::spawn(crate::util::tracked(move || {
             let _ = crate::desktop::desktop().set_clipboard(text);
-        });
+        }));
         ui.close();
     }
     if ui

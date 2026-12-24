@@ -218,6 +218,9 @@ pub fn reader_thread(
             pos = end;
         }
 
+        #[cfg(feature = "testkit")]
+        crate::app::testkit::output_fed(&buf[..n]);
+
         // ── Repaint — single request per read(), not per chunk ─────────────
         let repaint_ms = if is_active.load(Ordering::Relaxed) {
             8

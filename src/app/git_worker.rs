@@ -398,7 +398,7 @@ impl GitWorker {
                                 let res = Arc::clone(&results_bg);
                                 let ctx_c = ctx_bg.clone();
                                 let _ = thread::Builder::new().name("git-commit".into()).spawn(
-                                    move || {
+                                    crate::util::tracked(move || {
                                         let mut args = vec!["commit"];
                                         if amend {
                                             args.push("--amend");
@@ -420,7 +420,7 @@ impl GitWorker {
                                             };
                                         res.lock().commit_results.push(result);
                                         ctx_c.request_repaint();
-                                    },
+                                    }),
                                 );
                             }
                             Job::Push { cwd, force } => {
@@ -430,7 +430,7 @@ impl GitWorker {
                                 let res = Arc::clone(&results_bg);
                                 let ctx_p = ctx_bg.clone();
                                 let _ = thread::Builder::new().name("git-push".into()).spawn(
-                                    move || {
+                                    crate::util::tracked(move || {
                                         let mut args = vec!["push", "origin", "HEAD"];
                                         if force {
                                             args.push("--force");
@@ -442,7 +442,7 @@ impl GitWorker {
                                             };
                                         res.lock().push_results.push(result);
                                         ctx_p.request_repaint();
-                                    },
+                                    }),
                                 );
                             }
                             Job::LastCommitMessage(cwd) => {

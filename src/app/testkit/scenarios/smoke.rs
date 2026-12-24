@@ -1,0 +1,120 @@
+//! The app from start to quit, touching each part of the harness once.
+
+use egui::{vec2, Key, Modifiers, MouseWheelUnit, PointerButton};
+
+use crate::app::testkit::{Area, Harness, Scenario};
+
+pub(super) fn all() -> Vec<Scenario> {
+    vec![
+        Scenario {
+            name: "start_type_split_save",
+            area: Area::Smoke,
+            run: start_type_split_save,
+        },
+        Scenario {
+            name: "mouse_files_and_restart",
+            area: Area::Smoke,
+            run: mouse_files_and_restart,
+        },
+    ]
+}
+
+/// Start, type into the shell, split, open a second window, quit.
+fn start_type_split_save(h: &mut Harness) {
+    h.workspace("alpha");
+    h.workspace("beta");
+    h.setting("default_workspace_id", 1);
+    h.start();
+    h.settle("the first terminal and its prompt", |p| {
+        p.panes.len() == 1 && p.sessions[0].screen[0] == "ts$"
+    });
+    h.record("started");
+
+    h.run_command(1, "echo hi", "hi\r\n");
+    h.settle("the command's output", |p| {
+        p.sessions[0].screen[..3] == ["ts$ echo hi", "hi", "ts$"]
+    });
+    h.record("ran a command");
+
+    h.key(Modifiers::COMMAND | Modifiers::SHIFT, Key::Backslash);
+    h.settle("two splits side by side", |p| {
+        p.layout == "(1 | 2 at 0.50)" && p.sessions.len() == 2
+    });
+    h.record("split side by side");
+
+    let beta = h.find_text("beta").center();
+    h.click(beta, PointerButton::Secondary);
+    h.click_text("Open in new window");
+    h.settle("a second window", |p| p.windows.len() == 2);
+    h.record("opened beta in a window of its own");
+
+    h.focus_window(1);
+    h.close_window();
+    h.settle("the question whether to quit", |p| p.dialog("quit"));
+    h.record("asked to quit");
+
+    h.click_text("Quit");
+    h.settle("the end", |p| !p.running);
+    h.record("quit");
+}
+
+/// Every other way in: dragging, the wheel, copy and paste, files dropped and
+/// picked, a shell that ends, and a restart on what was saved.
+fn mouse_files_and_restart(h: &mut Harness) {
+    let alpha = h.workspace("alpha");
+    let readme = h.write_file("alpha/read me.txt", "first line\nsecond line\n");
+    h.setting("default_workspace_id", 1);
+    h.start();
+    let lines: String = (1..=80).map(|n| format!("line {n}\r\n")).collect();
+    h.run_command(1, "seq 80", &lines);
+    let terminal = |h: &mut Harness| h.probe().panes[0].rect.expect("it is on screen");
+    let middle = terminal(h).center();
+    h.scroll(middle, vec2(0.0, 5.0), MouseWheelUnit::Line);
+    h.settle("a view scrolled back", |p| p.sessions[0].scrolled_back > 0);
+    h.record("scrolled back");
+
+    let word = h.find_text("line 40");
+    // From its third letter: the first ones are where the panel's edge is
+    // grabbed.
+    h.drag(word.left_center() + vec2(20.0, 0.0), word.right_center());
+    h.key(Modifiers::COMMAND, Key::C);
+    assert_eq!(h.clipboard(), "ne 40");
+    h.copy("pasted");
+    h.key(Modifiers::COMMAND, Key::V);
+    h.record("copied from a line, then pasted from elsewhere");
+
+    h.hold_files(middle, std::slice::from_ref(&readme));
+    h.record("held a file over the terminal");
+    h.drop_files(middle, std::slice::from_ref(&readme));
+    h.record("dropped it: its path is typed");
+
+    let outside = h.find_text("Directory").center();
+    h.drop_files(outside, &[readme]);
+    h.settle("the file in an editor", |p| p.panes.len() == 2);
+    h.type_text("new ");
+    h.settle("an edit", |p| p.panes[1].unsaved);
+    h.record("dropped it beside the terminal and typed");
+    h.key(Modifiers::COMMAND, Key::S);
+    h.settle("the saved file", |p| !p.panes[1].unsaved);
+
+    h.key(Modifiers::COMMAND | Modifiers::SHIFT, Key::Backslash);
+    h.settle("a terminal beside it", |p| {
+        p.splits.len() == 2 && p.sessions.len() == 2
+    });
+    let left = h.probe().panes[1].rect.expect("it is on screen");
+    let divider = left.right_center() + vec2(2.0, 0.0);
+    h.drag(divider, divider - vec2(150.0, 0.0));
+    h.record("saved, split, and moved the divider");
+
+    h.restart();
+    h.settle("the same tabs", |p| {
+        p.panes.len() == 3 && p.splits.len() == 2
+    });
+    h.record("started again");
+
+    let last = h.probe().sessions.last().expect("one is running").id;
+    h.shell_exits(last);
+    h.settle("its tab closed", |p| p.panes.len() == 2);
+    h.record("the shell ended");
+    assert!(alpha.join("read me.txt").is_file());
+}

@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Weak};
 use std::thread::JoinHandle;
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, Instant};
 
 use alacritty_terminal::Term;
 use parking_lot::{Mutex, RwLock};
@@ -241,8 +241,13 @@ impl Worker {
             }
             let now = Instant::now();
             if now >= next_pass {
-                self.pass(now);
                 next_pass = now + SAVER_TICK;
+                // The scenario tests ask for each pass themselves (`Flush`).
+                #[cfg(feature = "testkit")]
+                if super::testkit::is_running() {
+                    continue;
+                }
+                self.pass(crate::clock::now());
             }
         }
     }
@@ -254,7 +259,7 @@ impl Worker {
                 session,
                 generation,
                 gate,
-            } => self.track(id, session, generation, gate, Instant::now()),
+            } => self.track(id, session, generation, gate, crate::clock::now()),
             Msg::Untrack(id) => self.forget(id),
             Msg::Adopt(id) => self.adopt(id),
             Msg::SetEnabled(on) => self.set_enabled(on),
@@ -268,6 +273,10 @@ impl Worker {
                 reply.send(()).ok();
             }
             Msg::Flush(reply) => {
+                #[cfg(feature = "testkit")]
+                if super::testkit::is_running() {
+                    self.pass(crate::clock::now());
+                }
                 reply.send(()).ok();
             }
             Msg::Shutdown => {}
@@ -354,7 +363,7 @@ impl Worker {
             .filter(|(_, t)| t.clock.due(now))
             .map(|(&id, _)| id)
             .collect();
-        let stamp = crate::util::unix_millis(SystemTime::now());
+        let stamp = crate::util::unix_millis(crate::clock::system_now());
         let mut wrote = false;
         for id in due {
             let Some(tracked) = self.tracked.get(&id) else {
@@ -381,7 +390,7 @@ impl Worker {
     /// Capture every session changed since its last save, now and in
     /// parallel: the app is quitting, so holding read locks is fine.
     fn capture_all_now(&mut self) {
-        self.observe_all(Instant::now());
+        self.observe_all(crate::clock::now());
         if !self.enabled() || self.dir.is_none() {
             return;
         }
@@ -392,7 +401,7 @@ impl Worker {
             .filter_map(|(&id, t)| Some((id, t.session.upgrade()?)))
             .collect();
         let workers = std::thread::available_parallelism().map_or(1, |n| n.get());
-        let stamp = crate::util::unix_millis(SystemTime::now());
+        let stamp = crate::util::unix_millis(crate::clock::system_now());
         let mut wrote = false;
         for batch in pending.chunks(workers) {
             let captured: Vec<(u32, u64, Vec<u8>)> = std::thread::scope(|scope| {

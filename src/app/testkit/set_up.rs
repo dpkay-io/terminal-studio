@@ -1,0 +1,134 @@
+//! What there is before the app starts: folders, files, workspaces and
+//! settings.
+
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::sync::mpsc;
+use std::time::Duration;
+
+use notify::Watcher;
+use serde_json::{json, Map, Value};
+
+use super::harness::Harness;
+
+/// The workspaces' colours, in turn.
+const COLORS: [[u8; 3]; 4] = [
+    [137, 180, 250],
+    [166, 227, 161],
+    [249, 226, 175],
+    [243, 139, 168],
+];
+
+/// How long the system may take to report a new file.
+const REPORT_LIMIT: Duration = Duration::from_secs(20);
+
+#[derive(Default)]
+pub(super) struct SetUp {
+    settings: Map<String, Value>,
+    workspaces: Vec<(String, PathBuf)>,
+}
+
+impl Harness {
+    /// Where a scenario keeps its folders and files.
+    pub fn work(&self) -> PathBuf {
+        self.places.work()
+    }
+
+    /// Writes a file under [`Harness::work`], with the folders it needs.
+    pub fn write_file(&mut self, name: &str, text: &str) -> PathBuf {
+        let path = self.work().join(name);
+        let folder = path.parent().expect("it is in the work folder");
+        std::fs::create_dir_all(folder).expect("the folder can't be made");
+        std::fs::write(&path, text).expect("the file can't be written");
+        self.touch();
+        path
+    }
+
+    /// Runs git in a folder under [`Harness::work`]. Its author, dates and
+    /// settings are the same every time.
+    pub fn git(&mut self, folder: &str, args: &[&str]) {
+        let git = Command::new("git")
+            .args(args)
+            .current_dir(self.work().join(folder))
+            .output()
+            .expect("git can't be started");
+        let said = String::from_utf8_lossy(&git.stderr);
+        assert!(git.status.success(), "git {args:?}: {said}");
+        self.touch();
+    }
+
+    /// Before the start: a workspace on a new folder of that name. The first
+    /// has id 1.
+    pub fn workspace(&mut self, name: &str) -> PathBuf {
+        let path = self.work().join(name);
+        std::fs::create_dir_all(&path).expect("the folder can't be made");
+        self.set_up.workspaces.push((name.into(), path.clone()));
+        path
+    }
+
+    /// Before the start: one of `settings.json`'s fields.
+    pub fn setting(&mut self, name: &str, value: impl Into<Value>) {
+        self.set_up.settings.insert(name.into(), value.into());
+    }
+
+    /// Before the start: any other file in the app's data folder, such as a
+    /// `session.json` from an older version.
+    pub fn data_file(&mut self, name: &str, text: &str) {
+        let path = self.places.data().join(name);
+        let folder = path.parent().expect("it is in the data folder");
+        std::fs::create_dir_all(folder).expect("the folder can't be made");
+        std::fs::write(path, text).expect("the file can't be written");
+    }
+
+    pub(super) fn write_set_up(&mut self) -> std::io::Result<()> {
+        let data = self.places.data();
+        std::fs::create_dir_all(&data)?;
+        let SetUp {
+            mut settings,
+            workspaces,
+        } = std::mem::take(&mut self.set_up);
+        // The updater goes by the real clock, for which this is still to
+        // come: it never looks for a new version.
+        let today = crate::util::unix_millis(crate::clock::system_now()) / 1000;
+        settings.insert("last_update_check".into(), today.into());
+        std::fs::write(
+            data.join("settings.json"),
+            Value::Object(settings).to_string(),
+        )?;
+
+        if !workspaces.is_empty() {
+            let workspaces: Vec<Value> = workspaces
+                .iter()
+                .zip(COLORS.iter().cycle())
+                .enumerate()
+                .map(|(at, ((name, path), color))| {
+                    json!({ "id": at + 1, "name": name, "path": path, "color": color })
+                })
+                .collect();
+            let file = json!({ "workspaces": workspaces }).to_string();
+            std::fs::write(data.join("workspaces.json"), file)?;
+        }
+        wait_for_file_reports(&self.places.scratch).map_err(std::io::Error::other)
+    }
+}
+
+/// Waits until the system has reported every file written so far. Otherwise
+/// the app would hear of some of them after it started, now and then, and
+/// take them for new ones.
+fn wait_for_file_reports(folder: &Path) -> notify::Result<()> {
+    let last = folder.join("reported");
+    let (reports, reported) = mpsc::channel();
+    let mut watcher = notify::recommended_watcher(move |event| {
+        reports.send(event).ok();
+    })?;
+    watcher.watch(folder, notify::RecursiveMode::NonRecursive)?;
+    std::fs::write(&last, "")?;
+    loop {
+        let event: notify::Event = reported
+            .recv_timeout(REPORT_LIMIT)
+            .map_err(|_| notify::Error::generic("new files are not reported"))??;
+        if event.paths.contains(&last) {
+            return Ok(());
+        }
+    }
+}

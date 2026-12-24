@@ -64,7 +64,7 @@ pub fn desktop() -> &'static dyn Desktop {
 
 /// Uses `desktop` in place of the real one, for the whole process. Panics
 /// when one is already in use, which would have reached the real desktop.
-#[cfg(any(test, feature = "testkit"))]
+#[cfg(feature = "testkit")]
 pub fn install(desktop: Box<dyn Desktop>) {
     install_in(&DESKTOP, desktop);
 }

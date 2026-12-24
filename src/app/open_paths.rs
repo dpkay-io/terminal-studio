@@ -38,7 +38,7 @@ impl App {
         let window = self.current_window_id.clone();
         let spawned = std::thread::Builder::new()
             .name(PICKER_THREAD.into())
-            .spawn(move || {
+            .spawn(crate::util::tracked(move || {
                 let picked = match pick {
                     PathPick::Folders => desktop().pick_folders(),
                     PathPick::Files { start_in } => desktop().pick_files(start_in),
@@ -47,7 +47,7 @@ impl App {
                     return;
                 };
                 queue.push(picked_request(window, picked), &ctx);
-            });
+            }));
         if let Err(e) = spawned {
             log::error!("could not start the system picker: {e}");
         }

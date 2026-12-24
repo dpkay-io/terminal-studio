@@ -1,5 +1,5 @@
 //! The time as the UI thread sees it: the real clock, which tests can stop
-//! and move by hand (`hold`, `advance`; test builds only). Worker threads
+//! and move by hand (`hold`, `advance`; only with the `testkit` feature). Worker threads
 //! read the real clock themselves, except where what they stamp is compared
 //! with a time the UI reads here.
 
@@ -8,7 +8,7 @@ mod held;
 
 use std::time::{Duration, Instant, SystemTime};
 
-#[cfg(any(test, feature = "testkit"))]
+#[cfg(feature = "testkit")]
 pub use held::{advance, hold};
 
 /// `Instant::now()`, or the held time.

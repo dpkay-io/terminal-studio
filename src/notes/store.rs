@@ -226,6 +226,12 @@ impl NoteStore {
         self.worker.flush(timeout)
     }
 
+    /// Waits for what was sent to the worker so far, sending nothing itself.
+    #[cfg(feature = "testkit")]
+    pub fn wait_for_worker(&self, timeout: Duration) -> bool {
+        self.worker.flush(timeout)
+    }
+
     fn apply(&mut self, event: Event) {
         match event {
             Event::Disk { key, version, text } => {

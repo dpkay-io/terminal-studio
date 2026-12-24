@@ -14,10 +14,16 @@ rust-version = "1.95"
 [lib]
 name = "terminal_studio_app"
 
+# Starts the whole app once per scenario, as its own test program.
+[[test]]
+name = "scenarios"
+harness = false
+required-features = ["testkit"]
+
 [features]
 # Lets tests replace the clock and the desktop (clipboard, file pickers,
 # opening links) and run the whole app. Never on in a build people use.
-testkit = []
+testkit = ["dep:libc", "windows-sys/Win32_System_Console"]
 
 [dependencies]
 # UI framework (wgpu primary, glow fallback for machines with limited GPU drivers)
@@ -117,6 +123,10 @@ plist = "1"
 # tree via winit.
 [target.'cfg(target_os = "linux")'.dependencies]
 x11-dl = "2.21"
+
+# The scenario tests' shell sets its terminal's mode.
+[target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
+libc = { version = "0.2", optional = true }
 
 [dev-dependencies]
 tempfile = "3"
