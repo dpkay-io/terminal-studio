@@ -126,6 +126,8 @@ impl SearchWorker {
                         all_matches.sort_by_key(|b| std::cmp::Reverse(b.score));
                         all_matches.truncate(200);
 
+                        #[cfg(feature = "testkit")]
+                        let _turn = crate::app::testkit::turn("a search");
                         let mut res = results_bg.lock();
                         res.matches = all_matches;
                         res.query = job.query;

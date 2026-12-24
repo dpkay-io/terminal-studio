@@ -200,6 +200,8 @@ pub(super) struct SessionEntry {
 /// ends the shell. A shell that already exited is left alone.
 impl Drop for SessionEntry {
     fn drop(&mut self) {
+        #[cfg(feature = "testkit")]
+        super::testkit::terminal_closes(self.id);
         self.hangup.hang_up();
     }
 }

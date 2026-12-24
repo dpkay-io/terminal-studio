@@ -64,13 +64,14 @@ impl Harness {
         shell.unwrap_or_else(|| panic!("no session {session}")).1
     }
 
-    /// A shell can only be told to print once it has started.
+    /// A shell can only be told to print once it has started, and its prompt
+    /// comes first.
     fn rest_if_starting(&mut self, session: u32) {
         let app = self.app.as_ref().expect("the app has quit");
         let shell = probe::shells(app)
             .into_iter()
             .find(|(id, _)| *id == session);
-        if shell.is_none_or(|(_, pid)| self.shells.name(pid).is_none()) {
+        if shell.is_none_or(|(_, pid)| !self.shells.is_ready(pid)) {
             self.rest();
         }
     }

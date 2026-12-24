@@ -170,11 +170,18 @@ pub fn is_markdown_path(path: &Path) -> bool {
 }
 
 /// `work` as it is, for a thread that nothing else keeps track of. The
-/// scenario tests wait until all such work is done before they go on.
+/// scenario tests wait until all such work is done before they go on, and
+/// check that it asks for a frame if it changes what is shown.
+#[cfg_attr(feature = "testkit", track_caller)]
 pub fn tracked<T>(work: impl FnOnce() -> T) -> impl FnOnce() -> T {
     #[cfg(feature = "testkit")]
-    let under_way = crate::app::testkit::under_way();
+    let (under_way, from) = (
+        crate::app::testkit::under_way(),
+        std::panic::Location::caller(),
+    );
     move || {
+        #[cfg(feature = "testkit")]
+        let _turn = crate::app::testkit::turn(format!("the work begun at {from}"));
         let done = work();
         #[cfg(feature = "testkit")]
         drop(under_way);

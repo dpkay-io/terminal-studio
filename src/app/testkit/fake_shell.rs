@@ -28,9 +28,12 @@ pub(super) enum FromShell {
     Received(Vec<u8>),
     /// Everything typed before this mark has been sent.
     Mark(u64),
-    /// What the console shows after a print. Windows only: there the
+    /// What the console shows after print `after`. Windows only: there the
     /// console draws in its own time, and lets marks overtake text.
-    Screen(ConsoleScreen),
+    Screen {
+        after: u64,
+        screen: ConsoleScreen,
+    },
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -187,7 +190,7 @@ fn print_what_is_sent(link: TcpStream, screens: &mpsc::Sender<FromShell>) -> std
             ToShell::Print { id, bytes } => {
                 console::write(&[bytes, output_mark(id)].concat())?;
                 if let Some(screen) = console::screen() {
-                    screens.send(FromShell::Screen(screen)).ok();
+                    screens.send(FromShell::Screen { after: id, screen }).ok();
                 }
             }
             ToShell::Exit(code) => return Ok(code),
@@ -353,7 +356,12 @@ mod console {
             let text = String::from_utf16_lossy(&row[..read as usize]);
             rows.push(text.trim_end().to_owned());
         }
-        Some(ConsoleScreen { columns, rows })
+        let cursor = info.dwCursorPosition.Y - shown.Top;
+        Some(ConsoleScreen {
+            columns,
+            rows,
+            cursor: usize::try_from(cursor).ok()?,
+        })
     }
 }
 

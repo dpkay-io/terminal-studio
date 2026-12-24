@@ -90,6 +90,8 @@ impl ForegroundWorker {
                         if shell_pid == u32::MAX {
                             continue;
                         }
+                        #[cfg(feature = "testkit")]
+                        let _turn = crate::app::testkit::turn("the program in a terminal");
                         let result = detect_child(shell_pid);
                         if let Some(ref proc) = result {
                             if is_claude_process(&proc.name, &proc.cmdline) {

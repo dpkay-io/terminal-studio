@@ -230,7 +230,7 @@ impl App {
         self.activate_and_scroll_to_pane(pane_id);
         let results = Arc::clone(&self.file_load_results);
         let ctx = ctx.clone();
-        std::thread::spawn(move || {
+        std::thread::spawn(crate::util::tracked(move || {
             let content = match std::fs::read(&path) {
                 Ok(bytes) => String::from_utf8(bytes)
                     .unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned()),
@@ -238,7 +238,7 @@ impl App {
             };
             results.lock().push((pane_id, content));
             ctx.request_repaint();
-        });
+        }));
         pane_id
     }
 }

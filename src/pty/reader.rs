@@ -169,6 +169,8 @@ pub fn reader_thread(
     let mut cwd_parser = vte::Parser::new();
     let mut buf = [0u8; 65536];
     let output_gate = session.read().output_gate();
+    #[cfg(feature = "testkit")]
+    let session_id = session.read().id;
 
     loop {
         if !alive.load(Ordering::Relaxed) {
@@ -187,6 +189,9 @@ pub fn reader_thread(
         if !alive.load(Ordering::Relaxed) {
             break;
         }
+
+        #[cfg(feature = "testkit")]
+        let _turn = crate::app::testkit::terminal_turn(session_id, "a terminal's output");
 
         // ── Tee: scan for OSC 7 / OSC 52 without holding session lock ────────
         let mut cwd_perf = CwdPerformer::new();
@@ -230,6 +235,8 @@ pub fn reader_thread(
         crate::app::testkit::output_fed(&buf[..n]);
     }
 
+    #[cfg(feature = "testkit")]
+    let _turn = crate::app::testkit::terminal_turn(session_id, "a terminal's end");
     alive.store(false, Ordering::SeqCst);
     ctx.request_repaint();
     log::info!("Session {} reader thread exiting", session.read().id);

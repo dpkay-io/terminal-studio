@@ -270,6 +270,8 @@ impl GitWorker {
                         done.send(()).ok();
                         continue; // nothing to draw
                     }
+                    #[cfg(feature = "testkit")]
+                    let _turn = super::testkit::turn("the git worker");
                     let git_info_path = if let Job::GitInfo(ref p) = job {
                         Some(p.clone())
                     } else {
@@ -827,11 +829,12 @@ impl GitWorker {
         let _ = self.tx.send(Job::CherryPickContinue(cwd.to_path_buf()));
     }
 
-    /// Waits until every job so far is done.
+    /// The worker answers once every job so far is done.
     #[cfg(feature = "testkit")]
-    pub(super) fn wait_for_worker(&self, timeout: Duration) -> bool {
-        let (done, wait) = mpsc::channel();
-        self.tx.send(Job::Answer(done)).is_ok() && wait.recv_timeout(timeout).is_ok()
+    pub(super) fn ask_worker(&self) -> mpsc::Receiver<()> {
+        let (done, answer) = mpsc::channel();
+        self.tx.send(Job::Answer(done)).ok();
+        answer
     }
 
     pub(super) fn take_merge_op_results(&self) -> Vec<Result<PathBuf, String>> {

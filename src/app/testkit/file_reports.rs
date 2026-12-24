@@ -9,15 +9,17 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::LazyLock;
-use std::time::{Instant, SystemTime};
+use std::time::SystemTime;
 
 use parking_lot::Mutex;
-
-use super::rest::POLL;
 
 const MARK_PREFIX: &str = ".ts-scenario-mark-";
 /// In a repository the mark is made here, where `git status` can't see it.
 const GIT_FOLDER: &str = ".git";
+
+/// What the app's watcher makes of the events it is handed: one of the
+/// [turns](super::turns).
+pub(crate) const FILE_EVENTS: &str = "the changes to watched files";
 
 /// The marks the app's watcher has heard of.
 static HEARD_OF: LazyLock<Mutex<HashSet<PathBuf>>> = LazyLock::new(Default::default);
@@ -43,49 +45,65 @@ type Stamp = (PathBuf, Option<(SystemTime, u64)>);
 pub(super) struct FileReports {
     /// What there was when the app had last heard of everything.
     heard: Vec<Stamp>,
+    /// The marks it has not heard of yet, and what there was before them.
+    marks: Vec<PathBuf>,
+    before_marks: Vec<Stamp>,
 }
 
 impl FileReports {
-    /// Whether anything under `watched` changed since the last wait.
+    /// Whether anything under `watched` changed since the app last heard of
+    /// everything.
     pub(super) fn is_due(&self, watched: &[PathBuf]) -> bool {
         stamps(watched) != self.heard
     }
 
-    /// Waits until every change under `watched` has been reported to the
-    /// app. False if there was none since the last call.
-    pub(super) fn wait(&mut self, watched: &[PathBuf], deadline: Instant) -> Result<bool, String> {
+    /// Makes a mark in every folder of `watched`. False if nothing changed
+    /// there since the app last heard of everything, or nobody watches.
+    pub(super) fn ask(&mut self, watched: &[PathBuf]) -> Result<bool, String> {
         let now = stamps(watched);
         if now == self.heard {
             return Ok(false);
         }
-        for dir in watched {
-            wait_for_mark(dir, deadline)?;
+        if watched.is_empty() {
+            self.heard = now;
+            return Ok(false);
         }
-        self.heard = now;
+        self.before_marks = now;
+        for dir in watched {
+            self.marks.push(make_mark(dir)?);
+        }
         Ok(true)
+    }
+
+    /// Where changes have not been reported to the app yet, if anywhere.
+    pub(super) fn open(&mut self) -> Option<String> {
+        if self.marks.is_empty() {
+            return None;
+        }
+        let heard_of = HEARD_OF.lock();
+        self.marks.retain(|mark| {
+            let heard = mark_name(mark).is_some_and(|name| heard_of.contains(&name));
+            if heard {
+                std::fs::remove_file(mark).ok();
+            }
+            !heard
+        });
+        if let Some(mark) = self.marks.first() {
+            let dir = mark.parent().unwrap_or(mark);
+            return Some(format!("changes in {} are not reported", dir.display()));
+        }
+        self.heard = std::mem::take(&mut self.before_marks);
+        None
     }
 }
 
-fn wait_for_mark(dir: &Path, deadline: Instant) -> Result<(), String> {
+fn make_mark(dir: &Path) -> Result<PathBuf, String> {
     static NEXT: AtomicU64 = AtomicU64::new(1);
-    let name = PathBuf::from(format!(
-        "{MARK_PREFIX}{}",
-        NEXT.fetch_add(1, Ordering::Relaxed)
-    ));
+    let name = format!("{MARK_PREFIX}{}", NEXT.fetch_add(1, Ordering::Relaxed));
     let git = dir.join(GIT_FOLDER);
-    let mark = if git.is_dir() { git } else { dir.into() }.join(&name);
+    let mark = if git.is_dir() { git } else { dir.into() }.join(name);
     std::fs::write(&mark, "").map_err(|e| format!("{}: {e}", mark.display()))?;
-    let heard_of = loop {
-        if HEARD_OF.lock().contains(&name) {
-            break Ok(());
-        }
-        if Instant::now() >= deadline {
-            break Err(format!("changes in {} are not reported", dir.display()));
-        }
-        std::thread::sleep(POLL);
-    };
-    std::fs::remove_file(&mark).ok();
-    heard_of
+    Ok(mark)
 }
 
 /// Everything in `folders`, whichever of them it is in.

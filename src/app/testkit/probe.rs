@@ -6,17 +6,19 @@ mod idle;
 
 use std::fmt::Write as _;
 
+use alacritty_terminal::grid::Dimensions;
 use egui::{Color32, Rect};
 
+use super::console_screen;
+use super::terminal_screen::TerminalScreen;
 use super::windows::Windows;
 use crate::app::cursor_blink::CURSOR_SHOWN;
 use crate::app::pane::{PaneContent, PaneEntry, SessionEntry};
 use crate::app::App;
 use crate::editor_group::GroupNode;
 use crate::pane_tree::SplitDir;
-use crate::terminal::Session;
 
-pub(super) use idle::{hidden_state, pending, wait_for_workers, watched_folders};
+pub(super) use idle::{hidden_state, pending, watched_folders, Questions};
 
 /// The app at one moment.
 #[derive(Clone, Debug, Default)]
@@ -266,40 +268,27 @@ fn pane_info(app: &App, at: usize, pane: &PaneEntry) -> PaneInfo {
 
 fn session_info(entry: &SessionEntry) -> SessionInfo {
     let session = entry.session.read();
-    let grid = session.term.grid();
+    let screen = TerminalScreen::of(&session);
     SessionInfo {
         id: entry.id,
         shell: entry.shell.name().to_owned(),
         title: session.title(),
         cwd: session.cwd.display().to_string(),
-        size: (session.term.columns(), session.term.screen_lines()),
-        scrolled_back: grid.display_offset(),
-        screen: screen_rows(entry),
+        size: screen.size(),
+        scrolled_back: session.term.grid().display_offset(),
+        screen: screen.rows,
     }
 }
 
-use alacritty_terminal::grid::Dimensions;
-
-fn screen_rows(entry: &SessionEntry) -> Vec<String> {
-    rows(&entry.session.read())
-}
-
-/// The rows of the live screen (not what is scrolled into view).
-pub(super) fn rows(session: &Session) -> Vec<String> {
-    use alacritty_terminal::index::{Column, Line};
-    use alacritty_terminal::term::cell::Flags;
-    let term = &session.term;
-    let rows = i32::try_from(term.screen_lines()).unwrap_or_default();
-    let row_text = |line: i32| {
-        let row = &term.grid()[Line(line)];
-        let cells = (0..term.columns()).map(|col| &row[Column(col)]);
-        let text: String = cells
-            .filter(|cell| !cell.flags.contains(Flags::WIDE_CHAR_SPACER))
-            .map(|cell| cell.c)
-            .collect();
-        text.trim_end().to_owned()
-    };
-    (0..rows).map(row_text).collect()
+/// Tells the consoles behind the terminals how large those are now, and
+/// whether the last frame has resized one.
+pub(super) fn follow_sizes(app: &App) -> bool {
+    let mut resized = false;
+    for entry in &app.session_state.sessions {
+        let term = &entry.session.read().term;
+        resized |= console_screen::has_size(entry.id, term.columns(), term.screen_lines());
+    }
+    resized
 }
 
 /// Whether the terminal's cursor is blinked off just now.

@@ -2441,11 +2441,11 @@ impl App {
                 self.activate_pane(pane_id);
                 let results = std::sync::Arc::clone(&self.file_load_results);
                 let ctx_clone = ctx.clone();
-                std::thread::spawn(move || {
+                std::thread::spawn(crate::util::tracked(move || {
                     let content = std::fs::read_to_string(&path).unwrap_or_default();
                     results.lock().push((pane_id, content));
                     ctx_clone.request_repaint();
-                });
+                }));
             }
             DragAction::InsertDiffPane { rel_path, at_index } => {
                 if let Some(base) = self.active_git_base() {
@@ -2719,11 +2719,11 @@ impl App {
         });
         let results = std::sync::Arc::clone(&self.file_load_results);
         let ctx_clone = ctx.clone();
-        std::thread::spawn(move || {
+        std::thread::spawn(crate::util::tracked(move || {
             let content = std::fs::read_to_string(&path).unwrap_or_default();
             results.lock().push((pane_id, content));
             ctx_clone.request_repaint();
-        });
+        }));
         Some(pane_id)
     }
 

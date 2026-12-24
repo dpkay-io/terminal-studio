@@ -464,6 +464,8 @@ impl Worker {
     }
 
     fn request_session_save(&self) {
+        #[cfg(feature = "testkit")]
+        let _turn = super::testkit::turn("the scrollback saver");
         self.shared
             .session_save_wanted
             .store(true, Ordering::Release);
@@ -588,6 +590,15 @@ impl ScrollbackSaver {
     /// Wait up to `timeout` for every queued write.
     pub(super) fn flush(&self, timeout: Duration) {
         self.round_trip(Msg::Flush, timeout);
+    }
+
+    /// The thread answers once it has done all it was told so far, and has
+    /// saved what is due.
+    #[cfg(feature = "testkit")]
+    pub(super) fn ask_worker(&self) -> mpsc::Receiver<()> {
+        let (done, answer) = mpsc::channel();
+        self.send(Msg::Flush(done));
+        answer
     }
 
     fn round_trip(&self, msg: impl FnOnce(mpsc::Sender<()>) -> Msg, timeout: Duration) {

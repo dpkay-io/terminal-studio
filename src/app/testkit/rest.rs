@@ -1,8 +1,9 @@
 //! Coming to rest: when a scenario may go on, and what it may record.
 //!
 //! The clock stands still while anything is under way: frames are drawn
-//! until nothing is pending and two in a row show the same. Only then does
-//! time go on, always by the same steps. So what is recorded depends on what
+//! until two in a row show the same, then one piece of background work is
+//! done ([`turns`]), and so on until nothing is pending. Only then does time
+//! go on, always by the same steps. So what is recorded depends on what
 //! happened, never on how fast this machine was.
 
 use std::path::PathBuf;
@@ -10,17 +11,19 @@ use std::time::{Duration, Instant};
 
 use super::harness::{Harness, Seen};
 use super::panics;
-use super::probe::{self, Probe};
+use super::probe::{self, Probe, Questions};
+use super::turns::{self, Done};
 use crate::app::cursor_blink::BLINK_PHASE;
 use crate::clock;
 
 /// How long anything may take, in real time, before the scenario fails.
 const PATIENCE: Duration = Duration::from_secs(20);
 /// How often to look again for what wakes nobody when it is done.
-pub(super) const POLL: Duration = Duration::from_millis(1);
-/// A thread shows what it has and asks for a frame right after. This long
-/// it may take to get there, in real time, before it is said not to.
-const LATE_REQUEST: Duration = Duration::from_secs(2);
+const POLL: Duration = Duration::from_millis(1);
+/// Work whose thread never asks for a frame although it changes what is
+/// shown: known bugs of the app (`docs/restructure/bugs.md`), by the name of
+/// its [`turns::turn`]. Anything else of the kind fails.
+const NEVER_ASKS: [&str; 1] = ["the folders to watch"];
 
 /// Once at rest, this much time goes by for what the app does after a while:
 /// first animations, tooltips, a terminal following its pane's size, the
@@ -107,12 +110,6 @@ impl Harness {
         self.until_calm(what, deadline, seen)
     }
 
-    /// Lets time go by without drawing.
-    pub(super) fn let_pass(&mut self, by: Duration) {
-        clock::advance(by);
-        self.last_frame.excuse();
-    }
-
     /// Draws a few more frames if the app wants one at once: only one that
     /// goes on wanting that is recorded as drawing without pause.
     fn until_calm(&mut self, what: &str, deadline: Instant, mut seen: Seen) -> Seen {
@@ -125,13 +122,13 @@ impl Harness {
         seen
     }
 
-    /// Draws frames until nothing is pending and the app knows of every
-    /// change to the files it watches.
+    /// Until everything is done and drawn, and the app knows of every change
+    /// to the files it watches.
     fn until_heard_of_files(&mut self, what: &str, deadline: Instant) -> Seen {
         loop {
             let seen = self.until_still(what, deadline, &|_| true);
             let watched = self.watched_folders();
-            match self.file_reports.wait(&watched, deadline) {
+            match self.file_reports.ask(&watched) {
                 Ok(true) => {}
                 Ok(false) => return seen,
                 Err(why) => self.give_up(what, &why),
@@ -139,65 +136,101 @@ impl Harness {
         }
     }
 
-    /// Draws frames, all at the same moment, until nothing is pending and
-    /// two in a row show the same: whatever was done by the first of them
-    /// has been drawn by the second.
+    /// Lets time go by without drawing.
+    pub(super) fn let_pass(&mut self, by: Duration) {
+        clock::advance(by);
+        self.last_frame.excuse();
+    }
+
+    /// Draws, and has background work done, all at the same moment, until
+    /// nothing is under way any more and `done` holds.
     fn until_still(
         &mut self,
         what: &str,
         deadline: Instant,
         done: &dyn Fn(&Probe) -> bool,
     ) -> Seen {
-        let mut last: Option<Seen> = None;
-        // At rest, and `done` did not hold: what to say when time is up,
-        // whatever the last round was doing just then.
-        let mut still_not_so = false;
+        self.until_unchanging(what, deadline);
+        let mut was_at_rest = false;
         loop {
-            self.draw();
-            let pending = self.pending();
-            let why = if !pending.is_empty() {
-                last = None;
-                pending.join("\n")
-            } else if let Err(busy) = self.wait_for_workers(deadline) {
-                busy
-            } else {
-                let seen = self.look();
-                if last.as_ref().is_some_and(|last| last.same(&seen)) {
-                    self.check_it_was_asked_for(what);
-                    if done(&seen.probe) {
-                        return seen;
-                    }
-                    still_not_so = true;
+            let work = match self.next_work(deadline) {
+                Ok(work) => work,
+                Err(_) if was_at_rest => {
+                    self.give_up(what, "the app was at rest, and it was not so")
                 }
-                last = Some(seen);
-                if !still_not_so && Instant::now() < deadline {
-                    continue;
-                }
-                "what is drawn keeps changing".into()
+                Err(why) => self.give_up(what, &why),
             };
-            if Instant::now() >= deadline {
-                if still_not_so {
-                    self.give_up(what, "the app is at rest, and it is not so");
+            let at_rest = work.is_none();
+            match work {
+                Some(work) if work.asked || NEVER_ASKS.contains(&work.name.as_str()) => {
+                    self.last_frame.excuse();
                 }
-                self.give_up(what, &why);
+                Some(work) => self.last_frame.nobody_asked(format!(
+                    "{} was done, and its thread did not ask for a frame",
+                    work.name
+                )),
+                None => self
+                    .last_frame
+                    .nobody_asked("nothing was under way that is known (`testkit::turn`)".into()),
             }
-            self.wake.wait_until(deadline.min(Instant::now() + POLL));
+            let seen = self.until_unchanging(what, deadline);
+            if at_rest && done(&seen.probe) {
+                return seen;
+            }
+            was_at_rest = at_rest;
         }
     }
 
-    /// Fails if the app showed something new without having asked for the
-    /// frame: outside a scenario it would show only with the next input.
-    fn check_it_was_asked_for(&mut self, what: &str) {
-        let late = Instant::now() + LATE_REQUEST;
-        while let Some(unasked) = self.last_frame.unasked(self.repaints.count()) {
-            if Instant::now() >= late {
+    /// Draws frames until two in a row show the same: whatever was done by
+    /// the first of them has been drawn by the second.
+    fn until_unchanging(&mut self, what: &str, deadline: Instant) -> Seen {
+        let mut last: Option<Seen> = None;
+        loop {
+            self.draw();
+            if let Some(unasked) = self.last_frame.unasked() {
                 panic!(
-                    "while waiting for {what}, this changed on screen, and nothing had \
-                     asked for a frame to be drawn:\n{}",
-                    unasked.what
+                    "while waiting for {what}, this changed on screen, and nothing had asked \
+                     for a frame to be drawn: {unasked}"
                 );
             }
-            self.wake.wait_until(late);
+            let seen = self.look();
+            if last.as_ref().is_some_and(|last| last.same(&seen)) {
+                return seen;
+            }
+            if last.is_some() && Instant::now() >= deadline {
+                self.give_up(what, "what is drawn keeps changing");
+            }
+            last = Some(seen);
+        }
+    }
+
+    /// Has the next piece of background work done, whenever it comes. `None`
+    /// once there is none: nothing is pending, and every thread has answered
+    /// that it is done. An error, saying why, if it is not so by `deadline`.
+    fn next_work(&mut self, deadline: Instant) -> Result<Option<Done>, String> {
+        let mut questions: Option<Questions> = None;
+        loop {
+            if let Some(work) = turns::let_one_work(POLL, deadline)? {
+                return Ok(Some(work));
+            }
+            let pending = self.pending();
+            let why = if !pending.is_empty() {
+                pending.join("\n")
+            } else if let Some(unheard) = self.file_reports.open() {
+                unheard
+            } else {
+                let Some(app) = &self.app else {
+                    return Ok(None);
+                };
+                let questions = questions.get_or_insert_with(|| Questions::ask(app, &self.shells));
+                match questions.open(&self.shells) {
+                    Some(busy) => busy,
+                    None => return Ok(None),
+                }
+            };
+            if Instant::now() >= deadline {
+                return Err(why);
+            }
         }
     }
 
@@ -214,13 +247,6 @@ impl Harness {
         let app = self.app.as_ref();
         app.map(|app| probe::pending(app, &self.shells))
             .unwrap_or_default()
-    }
-
-    fn wait_for_workers(&self, deadline: Instant) -> Result<(), String> {
-        match &self.app {
-            Some(app) => probe::wait_for_workers(app, &self.shells, deadline),
-            None => Ok(()),
-        }
     }
 
     fn give_up(&mut self, what: &str, why: &str) -> ! {

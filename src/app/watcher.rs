@@ -123,11 +123,12 @@ impl WatchState {
         let _ = self.cmd_tx.send(WatchCommand::SyncEditorFiles(paths));
     }
 
-    /// Waits until the worker has done all it was sent and heard of so far.
+    /// The worker answers once it has done all it was sent and heard of so far.
     #[cfg(feature = "testkit")]
-    pub(super) fn wait_for_worker(&self, timeout: Duration) -> bool {
-        let (done, wait) = mpsc::channel();
-        self.cmd_tx.send(WatchCommand::Answer(done)).is_ok() && wait.recv_timeout(timeout).is_ok()
+    pub(super) fn ask_worker(&self) -> mpsc::Receiver<()> {
+        let (done, answer) = mpsc::channel();
+        self.cmd_tx.send(WatchCommand::Answer(done)).ok();
+        answer
     }
 
     /// Drain all pending results from the worker thread.
@@ -287,6 +288,8 @@ fn watcher_thread(
             if super::testkit::is_mark(&event) {
                 return;
             }
+            #[cfg(feature = "testkit")]
+            let _asks = super::testkit::asks_for(super::testkit::FILE_EVENTS);
             let mut events = ev.lock();
             if events.len() < MAX_PENDING_EVENTS {
                 events.push(event);
@@ -323,6 +326,8 @@ fn watcher_thread(
         loop {
             match cmd_rx.try_recv() {
                 Ok(WatchCommand::SyncCwds(cwds)) => {
+                    #[cfg(feature = "testkit")]
+                    let _turn = super::testkit::turn("the folders to watch");
                     sync_cwds(
                         &mut state,
                         &result_tx,
@@ -356,6 +361,8 @@ fn watcher_thread(
         };
 
         if !pending_events.is_empty() {
+            #[cfg(feature = "testkit")]
+            let _turn = super::testkit::turn_asked_for(super::testkit::FILE_EVENTS);
             let newly_git = process_fs_events(
                 &state,
                 &result_tx,
@@ -397,6 +404,8 @@ fn watcher_thread(
             .map(|(d, _)| d.clone())
             .collect();
         for dir in matured {
+            #[cfg(feature = "testkit")]
+            let _turn = super::testkit::turn("the wait before git");
             git_refresh_pending.remove(&dir);
             let _ = result_tx.send(WatchResult::GitRefreshNeeded(dir));
             ctx.request_repaint();

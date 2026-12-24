@@ -2,7 +2,6 @@
 //! knows when it has come to rest, [`super::input`] is the person using it.
 
 use std::collections::HashMap;
-use std::sync::Arc;
 use std::time::Duration;
 
 use eframe::App as _;
@@ -15,11 +14,12 @@ use super::file_reports::FileReports;
 use super::files::FileWatch;
 use super::probe::{self, Probe};
 use super::recorder::{Recorder, Step};
-use super::repaints::{LastFrame, Repaints};
+use super::repaints::{self, LastFrame};
 use super::scratch::Places;
 use super::set_up::SetUp;
-use super::shell_link::{ShellLink, Wake};
+use super::shell_link::ShellLink;
 use super::terminal_drawing::Characters;
+use super::turns;
 use super::windows::{SharedWindows, Windows};
 use crate::app::App;
 
@@ -42,8 +42,6 @@ pub struct Harness {
     pub(super) file_reports: FileReports,
     pub(super) desktop: FakeDesktop,
     pub(super) shells: ShellLink,
-    pub(super) wake: Arc<Wake>,
-    pub(super) repaints: Repaints,
     pub(super) last_frame: LastFrame,
     recorder: Option<Recorder>,
     /// Every shell seen: process id and name, in the order of their sessions.
@@ -80,9 +78,15 @@ impl Seen {
     }
 }
 
+/// Also when the scenario fails: the app still waits for its threads then.
+impl Drop for Harness {
+    fn drop(&mut self) {
+        turns::end();
+    }
+}
+
 impl Harness {
     pub(super) fn new(places: Places, desktop: FakeDesktop) -> std::io::Result<Harness> {
-        let wake = Arc::new(Wake::default());
         Ok(Harness {
             ctx: egui::Context::default(),
             frame: eframe::Frame::_new_kittest(),
@@ -94,10 +98,8 @@ impl Harness {
             windows: None,
             file_reports: FileReports::default(),
             desktop,
-            shells: ShellLink::listen(Arc::clone(&wake))?,
-            wake,
-            repaints: Repaints::default(),
-            last_frame: LastFrame::none(),
+            shells: ShellLink::listen()?,
+            last_frame: LastFrame::default(),
             recorder: None,
             known_shells: Vec::new(),
             starts: 0,
@@ -133,8 +135,9 @@ impl Harness {
         if let Some(memory) = eframe::get_value(&self.storage, EGUI_MEMORY) {
             ctx.memory_mut(|m| *m = memory);
         }
-        self.repaints.listen(&ctx, Arc::clone(&self.wake));
-        self.last_frame = LastFrame::none();
+        repaints::listen(&ctx);
+        turns::begin();
+        self.last_frame = LastFrame::default();
         let windows = Windows::open_main(&ctx, self.desktop.clone(), self.screen_scale);
         self.windows = Some(windows);
         let mut start = eframe::CreationContext::_new_kittest(ctx.clone());
@@ -148,6 +151,7 @@ impl Harness {
     /// What eframe does once the main window is closed.
     fn close_app(&mut self) {
         let mut app = self.app.take().expect("the app has quit");
+        turns::end(); // it waits for its threads
         if app.persist_egui_memory() {
             self.ctx
                 .memory(|memory| eframe::set_value(&mut self.storage, EGUI_MEMORY, memory));
@@ -174,7 +178,6 @@ impl Harness {
     }
 
     pub(super) fn draw(&mut self) {
-        let asked_before = self.repaints.count();
         let (Some(app), Some(windows)) = (&mut self.app, &self.windows) else {
             return;
         };
@@ -200,9 +203,10 @@ impl Harness {
             self.close_app();
             return;
         }
+        let resized = self.app.as_ref().is_some_and(probe::follow_sizes);
         let pictures = self.pictures().into_iter().map(|p| p.lines).collect();
         let next = self.next_frames().into_iter().min().unwrap_or_default();
-        self.last_frame.follow(&pictures, asked_before, next);
+        self.last_frame.follow(&pictures, next, resized);
     }
 
     // ── Looking and recording ────────────────────────────────────────────

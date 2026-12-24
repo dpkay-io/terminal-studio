@@ -9,39 +9,15 @@ use std::io::{BufRead, BufReader};
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, LazyLock};
-use std::time::Instant;
 
-use parking_lot::{Condvar, Mutex};
+use parking_lot::Mutex;
 
 use super::console_screen::{self, ConsoleScreen};
 use super::fake_shell::{self, input_mark, position, FromShell, ToShell, OUTPUT_MARK_START};
+use super::terminal_screen::TerminalScreen;
 
 /// The prompt every test shell prints.
 pub(super) const PROMPT: &str = "ts$ ";
-
-/// Woken by anything a waiting scenario may be waiting for.
-#[derive(Default)]
-pub(super) struct Wake {
-    woken: Mutex<bool>,
-    changed: Condvar,
-}
-
-impl Wake {
-    pub(super) fn wake(&self) {
-        *self.woken.lock() = true;
-        self.changed.notify_all();
-    }
-
-    /// Until the next `wake` (or one not waited for yet), at most until
-    /// `deadline`.
-    pub(super) fn wait_until(&self, deadline: Instant) {
-        let mut woken = self.woken.lock();
-        if !*woken {
-            self.changed.wait_until(&mut woken, deadline);
-        }
-        *woken = false;
-    }
-}
 
 struct Shell {
     name: String,
@@ -56,16 +32,25 @@ struct Shell {
     last_mark: u64,
     /// Prints that have not reached the terminal yet.
     unfed: Vec<u64>,
-    /// What its console showed after its last print (Windows).
-    screen: Option<ConsoleScreen>,
+    last_print: u64,
+    /// What its console showed after a print, and which (Windows).
+    screen: Option<(u64, ConsoleScreen)>,
 }
+
+/// A mark on its way to a shell.
+pub(super) struct InputMark {
+    pid: u32,
+    id: u64,
+}
+
+/// Whether the system's console sits between a shell and the app.
+const HAS_CONSOLE: bool = cfg!(windows);
 
 /// By process id: the one thing the app knows about a shell it started.
 type Shells = BTreeMap<u32, Shell>;
 
 pub(super) struct ShellLink {
     shells: Arc<Mutex<Shells>>,
-    wake: Arc<Wake>,
 }
 
 static NEXT_ID: AtomicU64 = AtomicU64::new(1);
@@ -76,20 +61,19 @@ fn next_id() -> u64 {
 
 impl ShellLink {
     /// Listens for the shells the app is about to start.
-    pub(super) fn listen(wake: Arc<Wake>) -> std::io::Result<ShellLink> {
+    pub(super) fn listen() -> std::io::Result<ShellLink> {
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?;
         let port = listener.local_addr()?.port();
         std::env::set_var(fake_shell::PORT_VAR, port.to_string());
         let shells = Arc::new(Mutex::new(Shells::new()));
         let link = ShellLink {
             shells: Arc::clone(&shells),
-            wake: Arc::clone(&wake),
         };
         std::thread::spawn(move || {
             for shell in listener.incoming().flatten() {
-                let (shells, wake) = (Arc::clone(&shells), Arc::clone(&wake));
+                let shells = Arc::clone(&shells);
                 std::thread::spawn(move || {
-                    if let Err(e) = listen_to(shell, &shells, &wake) {
+                    if let Err(e) = listen_to(shell, &shells) {
                         eprintln!("test shell: {e}");
                     }
                 });
@@ -117,20 +101,14 @@ impl ShellLink {
         prompt_in(&shells.get(&pid).expect("no such shell").cwd)
     }
 
-    /// Why the shell with process id `pid`, which shows `screen` in the app
-    /// as `session`, `columns` wide, is not done starting, printing or
-    /// exiting; `None` once it is.
+    /// Why the shell with process id `pid`, which the app shows as
+    /// `session`, is not done starting, printing or exiting; `None` once it
+    /// is.
     ///
     /// A shell gets its first prompt here, so only while the scenario waits
     /// for the app: in a single frame ([`super::Harness::record_frame`]) no
     /// shell is ever quick enough to show one.
-    pub(super) fn busy(
-        &self,
-        pid: u32,
-        session: u32,
-        columns: usize,
-        screen: &[String],
-    ) -> Option<String> {
+    pub(super) fn busy(&self, pid: u32, session: u32, shown: &TerminalScreen) -> Option<String> {
         let mut shells = self.shells.lock();
         let Some(shell) = shells.get_mut(&pid) else {
             return Some("its shell has not started".into());
@@ -149,44 +127,48 @@ impl ShellLink {
         if !shell.unfed.is_empty() {
             return Some("what its shell printed has not arrived".into());
         }
-        let console = shell.screen.as_ref()?;
-        if console.size() != (columns, screen.len()) {
-            // Resized since the last print: what the console showed then
-            // says nothing about now. A print of nothing looks again.
+        if !HAS_CONSOLE && shell.screen.is_none() {
+            return None;
+        }
+        // Marks overtake text and this message too: what the console showed
+        // before the last print says nothing.
+        let last = shell.last_print;
+        let console = match &shell.screen {
+            Some((after, console)) if *after == last => console,
+            _ => return Some("what its console shows now is not known".into()),
+        };
+        if console.size() != shown.size() {
+            // Resized since then. A print of nothing looks again.
             let size = console.size();
             return Some(match shell.print(Vec::new()) {
                 Ok(()) => format!("its console is still {size:?} large"),
                 Err(e) => format!("its shell can't look at its console: {e}"),
             });
         }
-        let (console, restored) = (&console.rows, console_screen::restored(session));
-        (!console_screen::agree(screen, console, &restored)).then(|| {
-            format!("it does not show what its console does yet:\n{console:#?}\nbut\n{screen:#?}")
+        (!console_screen::agree(session, shown, console)).then(|| {
+            format!("it does not show what its console does yet:\n{console:#?}\nbut\n{shown:#?}")
         })
     }
 
-    /// Sends a mark through `input`, the way the app types into the shell,
-    /// and waits until the shell has read up to it. An error past `deadline`.
-    pub(super) fn wait_for_input(
-        &self,
-        pid: u32,
-        input: &mpsc::SyncSender<Vec<u8>>,
-        deadline: Instant,
-    ) -> Result<(), String> {
+    /// Whether the shell with process id `pid` has started and been given
+    /// its prompt: only then can it be told to print something else.
+    pub(super) fn is_ready(&self, pid: u32) -> bool {
+        let shells = self.shells.lock();
+        shells.get(&pid).is_some_and(|shell| !shell.needs_prompt)
+    }
+
+    /// Sends a mark through `input`, the way the app types into the shell.
+    /// Once the shell [has read](Self::has_read) it, it has read all before.
+    pub(super) fn mark_input(&self, pid: u32, input: &mpsc::SyncSender<Vec<u8>>) -> InputMark {
         let id = next_id();
-        if input.send(input_mark(id)).is_err() {
-            return Ok(()); // closing: nothing more is typed
-        }
-        loop {
-            match self.shells.lock().get(&pid) {
-                Some(shell) if shell.connected && shell.last_mark < id => {}
-                _ => return Ok(()),
-            }
-            if Instant::now() >= deadline {
-                return Err("its shell has not read what was typed".into());
-            }
-            self.wake.wait_until(deadline);
-        }
+        input.send(input_mark(id)).ok(); // closing: nothing more is typed
+        InputMark { pid, id }
+    }
+
+    pub(super) fn has_read(&self, mark: &InputMark) -> bool {
+        let shells = self.shells.lock();
+        let shell = shells.get(&mark.pid);
+        shell.is_none_or(|shell| !shell.connected || shell.last_mark >= mark.id)
     }
 
     pub(super) fn name(&self, pid: u32) -> Option<String> {
@@ -208,6 +190,7 @@ impl Shell {
     fn print(&mut self, bytes: Vec<u8>) -> std::io::Result<()> {
         let id = next_id();
         self.unfed.push(id);
+        self.last_print = id;
         fake_shell::send_line(&mut self.link, &ToShell::Print { id, bytes })
     }
 }
@@ -220,7 +203,7 @@ fn prompt_in(cwd: &str) -> Vec<u8> {
 }
 
 /// Reads one shell's messages until it is gone.
-fn listen_to(link: TcpStream, shells: &Mutex<Shells>, wake: &Wake) -> std::io::Result<()> {
+fn listen_to(link: TcpStream, shells: &Mutex<Shells>) -> std::io::Result<()> {
     link.set_nodelay(true)?;
     let mut lines = BufReader::new(link.try_clone()?).lines();
     let Some(first) = lines.next() else {
@@ -239,12 +222,12 @@ fn listen_to(link: TcpStream, shells: &Mutex<Shells>, wake: &Wake) -> std::io::R
             unmarked: Vec::new(),
             last_mark: 0,
             unfed: Vec::new(),
+            last_print: 0,
             screen: None,
             cwd,
         };
         shells.lock().insert(pid, shell);
     }
-    wake.wake();
     // An error is the connection closing with the shell.
     for line in lines.map_while(Result::ok) {
         let message = serde_json::from_str(&line)?;
@@ -257,15 +240,13 @@ fn listen_to(link: TcpStream, shells: &Mutex<Shells>, wake: &Wake) -> std::io::R
                     shell.received.extend(typed);
                     shell.last_mark = id;
                 }
-                FromShell::Screen(screen) => shell.screen = Some(screen),
+                FromShell::Screen { after, screen } => shell.screen = Some((after, screen)),
             }
         }
-        wake.wake();
     }
     if let Some(shell) = shells.lock().get_mut(&pid) {
         shell.connected = false;
     }
-    wake.wake();
     Ok(())
 }
 
@@ -315,6 +296,7 @@ fn take_marks(bytes: &mut Vec<u8>) -> Vec<u64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::terminal::Session;
 
     #[test]
     fn output_marks_are_found_wherever_the_output_is_cut() {
@@ -328,50 +310,88 @@ mod tests {
         }
     }
 
-    #[test]
-    fn after_a_resize_the_console_is_looked_at_again() {
-        const PID: u32 = 7;
-        const SESSION: u32 = 4242; // no other test restores text into it
+    const PID: u32 = 7;
+
+    /// One shell that has printed nothing yet, and what it is told.
+    fn one_shell() -> (ShellLink, impl Iterator<Item = ToShell>) {
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
         let link = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
-        let mut asked = BufReader::new(listener.accept().unwrap().0).lines();
-        let mut shell = Shell {
+        let told = BufReader::new(listener.accept().unwrap().0).lines();
+        let shell = Shell {
             name: "sh".into(),
             cwd: "/".into(),
             link,
             connected: true,
-            needs_prompt: false,
+            needs_prompt: true,
             received: Vec::new(),
             unmarked: Vec::new(),
             last_mark: 0,
             unfed: Vec::new(),
+            last_print: 0,
             screen: None,
         };
-        let screen = |columns| ConsoleScreen {
-            columns,
-            rows: vec!["ts$".into(), String::new()],
-        };
-        shell.screen = Some(screen(80));
         let shells = ShellLink {
             shells: Arc::new(Mutex::new(Shells::from([(PID, shell)]))),
-            wake: Arc::default(),
         };
-        let shown = screen(80).rows;
-        assert_eq!(shells.busy(PID, SESSION, 80, &shown), None);
+        let told = told.map(|line| serde_json::from_str(&line.unwrap()).unwrap());
+        (shells, told)
+    }
+
+    /// The number of the next print, which has reached the terminal.
+    fn arrived(told: &mut impl Iterator<Item = ToShell>) -> (u64, Vec<u8>) {
+        let Some(ToShell::Print { id, bytes }) = told.next() else {
+            panic!("no print");
+        };
+        FED.lock().insert(id);
+        (id, bytes)
+    }
+
+    #[test]
+    fn a_shell_is_ready_once_it_was_given_its_prompt() {
+        let (shells, mut told) = one_shell();
+        assert!(!shells.is_ready(PID + 1), "it has not started");
+        assert!(!shells.is_ready(PID));
+        let nothing = TerminalScreen::of(&Session::new_for_test(1, 80, 24));
+        assert!(shells.busy(PID, 1, &nothing).is_some());
+        assert!(shells.is_ready(PID));
+        assert_eq!(arrived(&mut told).1, prompt_in("/"));
+    }
+
+    #[test]
+    fn only_the_console_as_it_is_now_counts() {
+        const SESSION: u32 = 4242; // no other test uses it
+        let session = Session::new_for_test(SESSION, 80, 24);
+        console_screen::starts(SESSION, &session);
+        let mut shown = TerminalScreen::of(&session);
+        shown.rows[0] = "ts$".into();
+        let (shells, mut told) = one_shell();
+        let busy = |shown: &TerminalScreen| shells.busy(PID, SESSION, shown);
+        let screen = |after, shown: &TerminalScreen| {
+            let console = ConsoleScreen {
+                columns: shown.columns,
+                rows: shown.rows.clone(),
+                cursor: shown.cursor,
+            };
+            shells.shells.lock().get_mut(&PID).unwrap().screen = Some((after, console));
+        };
+
+        assert!(busy(&shown).is_some(), "the prompt is on its way");
+        let (prompt, _) = arrived(&mut told);
+        // The mark was faster than the screen it belongs to.
+        screen(prompt - 1, &shown);
+        assert!(busy(&shown).is_some());
+        screen(prompt, &shown);
+        assert_eq!(busy(&shown), None);
 
         // The same text, but the terminal is narrower now.
-        assert!(shells.busy(PID, SESSION, 70, &shown).is_some());
-        let look: ToShell = serde_json::from_str(&asked.next().unwrap().unwrap()).unwrap();
-        let ToShell::Print { id, bytes } = look else {
-            panic!("{look:?}");
-        };
-        assert!(bytes.is_empty());
-
-        // Not before that has arrived, and the console has the new size.
-        shells.shells.lock().get_mut(&PID).unwrap().screen = Some(screen(70));
-        assert!(shells.busy(PID, SESSION, 70, &shown).is_some());
-        FED.lock().insert(id);
-        assert_eq!(shells.busy(PID, SESSION, 70, &shown), None);
+        shown.columns = 70;
+        console_screen::has_size(SESSION, 70, 24);
+        assert!(busy(&shown).is_some());
+        let (look, nothing) = arrived(&mut told);
+        assert!(nothing.is_empty());
+        assert!(busy(&shown).is_some());
+        screen(look, &shown);
+        assert_eq!(busy(&shown), None);
     }
 
     #[test]

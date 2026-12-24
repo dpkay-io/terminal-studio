@@ -424,6 +424,8 @@ impl Worker {
     }
 
     fn emit(&self, event: Event) {
+        #[cfg(feature = "testkit")]
+        let _turn = crate::app::testkit::turn("the notes worker");
         if self.events.send(event).is_ok() {
             if let Some(ctx) = &self.repaint {
                 ctx.request_repaint();
@@ -521,6 +523,14 @@ impl NoteWorker {
             log::warn!("note worker did not finish within {timeout:?}");
         }
         finished
+    }
+
+    /// The thread answers once every command sent so far is done.
+    #[cfg(feature = "testkit")]
+    pub fn ask(&self) -> mpsc::Receiver<()> {
+        let (done, answer) = mpsc::channel();
+        self.send(Command::Flush(done));
+        answer
     }
 
     /// Stops the thread after the commands sent so far. Waits for it only

@@ -102,6 +102,8 @@ impl FileSearchWorker {
                         continue;
                     }
 
+                    #[cfg(feature = "testkit")]
+                    let _turn = crate::app::testkit::turn("a search");
                     let mut res = results_bg.lock();
                     res.matches = scored;
                     res.query = job.query;

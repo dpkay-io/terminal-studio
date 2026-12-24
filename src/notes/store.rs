@@ -226,10 +226,10 @@ impl NoteStore {
         self.worker.flush(timeout)
     }
 
-    /// Waits for what was sent to the worker so far, sending nothing itself.
+    /// The worker answers once it has done all it was sent so far.
     #[cfg(feature = "testkit")]
-    pub fn wait_for_worker(&self, timeout: Duration) -> bool {
-        self.worker.flush(timeout)
+    pub fn ask_worker(&self) -> std::sync::mpsc::Receiver<()> {
+        self.worker.ask()
     }
 
     fn apply(&mut self, event: Event) {

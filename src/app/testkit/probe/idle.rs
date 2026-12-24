@@ -2,13 +2,11 @@
 //! records, once nothing is: never after a time that is usually enough.
 
 use std::path::PathBuf;
-use std::time::Instant;
+use std::sync::mpsc;
 
-use alacritty_terminal::grid::Dimensions;
-
-use super::screen_rows;
-use crate::app::pane::PaneContent;
-use crate::app::testkit::shell_link::ShellLink;
+use crate::app::pane::{PaneContent, SessionEntry};
+use crate::app::testkit::shell_link::{InputMark, ShellLink};
+use crate::app::testkit::terminal_screen::TerminalScreen;
 use crate::app::testkit::under_way;
 use crate::app::App;
 
@@ -21,8 +19,8 @@ pub(in crate::app::testkit) fn pending(app: &App, shells: &ShellLink) -> Vec<Str
     }
     for entry in &app.session_state.sessions {
         let id = entry.id;
-        let columns = entry.session.read().term.columns();
-        if let Some(why) = shells.busy(entry.shell_pid, id, columns, &screen_rows(entry)) {
+        let shown = TerminalScreen::of(&entry.session.read());
+        if let Some(why) = shells.busy(entry.shell_pid, id, &shown) {
             waiting.push(format!("session {id}: {why}"));
         } else if app.session_state.uninit_sessions.contains(&id) {
             waiting.push(format!("session {id}: its folder is not known yet"));
@@ -81,38 +79,47 @@ pub(in crate::app::testkit) fn pending(app: &App, shells: &ShellLink) -> Vec<Str
     waiting
 }
 
-/// Waits until every shell and background thread has done what it was asked
-/// before this call. Their results show in the next frame.
-pub(in crate::app::testkit) fn wait_for_workers(
-    app: &App,
-    shells: &ShellLink,
-    deadline: Instant,
-) -> Result<(), String> {
-    for entry in &app.session_state.sessions {
-        shells
-            .wait_for_input(entry.shell_pid, &entry.pty_tx, deadline)
-            .map_err(|why| format!("session {}: {why}", entry.id))?;
+/// Asked of every shell and background thread that does one thing after
+/// another: whoever answers has done all it was told to before.
+pub(in crate::app::testkit) struct Questions {
+    shells: Vec<(u32, InputMark)>,
+    threads: Vec<(&'static str, mpsc::Receiver<()>)>,
+}
+
+impl Questions {
+    pub(in crate::app::testkit) fn ask(app: &App, shells: &ShellLink) -> Questions {
+        let mark = |entry: &SessionEntry| shells.mark_input(entry.shell_pid, &entry.pty_tx);
+        let sessions = app.session_state.sessions.iter();
+        let mut threads = vec![
+            ("the git thread", app.workers.git_worker.ask_worker()),
+            ("the notes thread", app.note_store.ask_worker()),
+            (
+                "the scrollback thread",
+                app.workers.scrollback_saver.ask_worker(),
+            ),
+        ];
+        if let Some(watch) = &app.watch_state {
+            threads.push(("the file watcher", watch.ask_worker()));
+        }
+        Questions {
+            shells: sessions.map(|entry| (entry.id, mark(entry))).collect(),
+            threads,
+        }
     }
 
-    let left = || deadline.saturating_duration_since(Instant::now());
-    if !app.workers.git_worker.wait_for_worker(left()) {
-        return Err("the git thread is still busy".into());
+    /// Who has not answered yet, if anybody.
+    pub(in crate::app::testkit) fn open(&mut self, shells: &ShellLink) -> Option<String> {
+        self.threads
+            .retain(|(_, answer)| matches!(answer.try_recv(), Err(mpsc::TryRecvError::Empty)));
+        self.shells.retain(|(_, mark)| !shells.has_read(mark));
+        if let Some((thread, _)) = self.threads.first() {
+            return Some(format!("{thread} is still busy"));
+        }
+        let (session, _) = self.shells.first()?;
+        Some(format!(
+            "session {session}: its shell has not read what was typed"
+        ))
     }
-    if app
-        .watch_state
-        .as_ref()
-        .is_some_and(|w| !w.wait_for_worker(left()))
-    {
-        return Err("the file watcher is still busy".into());
-    }
-    if !app.note_store.wait_for_worker(left()) {
-        return Err("the notes thread is still busy".into());
-    }
-    app.workers.scrollback_saver.flush(left());
-    if left().is_zero() {
-        return Err("the scrollback thread is still busy".into());
-    }
-    Ok(())
 }
 
 /// The folders the app hears of changes in.

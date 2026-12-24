@@ -37,6 +37,8 @@ mod set_up;
 mod shell_link;
 mod shells;
 mod terminal_drawing;
+mod terminal_screen;
+mod turns;
 mod under_way;
 mod windows;
 
@@ -47,9 +49,13 @@ use std::sync::atomic::{AtomicBool, Ordering};
 pub use harness::Harness;
 pub use probe::{PaneInfo, Probe, SessionInfo, SplitInfo};
 pub use shell_link::output_fed;
+pub(crate) use turns::{asks_for, terminal_closes, terminal_turn, turn, turn_asked_for};
 #[cfg(test)]
 pub(crate) use under_way::count as work_under_way;
-pub(crate) use {file_reports::is_mark, under_way::under_way};
+pub(crate) use {
+    file_reports::{is_mark, FILE_EVENTS},
+    under_way::under_way,
+};
 
 /// The part of the app a scenario is about: its recording's folder.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -115,7 +121,8 @@ pub(crate) fn is_running() -> bool {
 /// A new terminal, with what was put into it before its shell can print.
 pub(crate) fn session_starts(id: u32, session: &crate::terminal::Session) {
     if is_running() {
-        console_screen::starts_with(id, probe::rows(session));
+        console_screen::starts(id, session);
+        turns::terminal_starts(id);
     }
 }
 

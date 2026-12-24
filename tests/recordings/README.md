@@ -52,9 +52,25 @@ These are all the rules that change what is written. Add one only for something 
 | Any other mesh is given point by point, one of more than 16 points as a checksum of the same | Nobody would read more | `mesh_pieces.rs` |
 | When a window is drawn again is rounded to a millisecond, and `drawn without pause` means it still wants another at once after ten more with the clock standing still | egui computes some of these times in `f32`, and asks for a frame or two by itself after any input | `repaints.rs`, `rest.rs` |
 
-On Windows a restored session's rows may differ from its console's while the harness waits for them to agree (`console_screen.rs`): the app puts that text into its own terminal, and the console never hears of it. Only exactly that text, only where the console has nothing, and nothing of it is changed in what is written down.
+On Windows the harness waits until a terminal shows what its console does (`console_screen.rs`). Two things a console can't know, and they may differ in exactly those: the text the app restored into the terminal, as the terminal wraps it now, only where the console has nothing; and the lines a terminal shows again when it gets taller, which makes it stand that many rows lower than the console. Nothing of this changes what is written down.
 
 Left out because nobody can see it: what is fully transparent, and what is cut off entirely. A window that shows what it did in the last step says so in one line.
+
+## Who has to ask for a frame
+
+Outside a scenario the app is drawn only for input, or when it asked. A thread that changes something and does not ask is a bug nobody sees until the mouse moves, so here it is an error. Drawing and background work take turns (`turns.rs`): no thread hands anything to the app while frames are drawn, and after each piece of work frames are drawn until nothing moves. If the thread did not ask during its turn, none of them may show anything new. Nothing else excuses it: not another thread's request, not an animation, not a frame the app wanted anyway. How fast the threads are does not matter.
+
+A frame that follows another without input, work, or time going by may show something new only if the last one asked for it at once.
+
+New work on a thread needs a turn, from its first change to its request: `util::tracked` gives it one, a worker with a loop of its own calls `testkit::turn`. Work without one is noticed too, but only once everything is quiet.
+
+| Let through | Why |
+|-------------|-----|
+| The watcher's changes to files (`FILE_EVENTS`) count as asked for if the thread that hears of a change asks | It asks for a frame 100 ms later, on the watcher's behalf (`asks_for`) |
+| `the folders to watch` never asks | A bug of the app, in `docs/restructure/bugs.md`. Take it out of `NEVER_ASKS` (`rest.rs`) with the fix |
+| The one frame after a terminal was resized | A bug of the app, in `docs/restructure/bugs.md`. Take `resized` out of `LastFrame::follow` (`repaints.rs`) with the fix |
+
+None of the app's regular looks at something (its polls) is an excuse.
 
 An image, or anything the graphics card paints by itself, can't be put into words: the scenario fails.
 
@@ -63,7 +79,9 @@ An image, or anything the graphics card paints by itself, can't be put into word
 - Anything between two recorded steps: flicker, a wait that got longer or shorter, an animation on its way. Use `record_frame` and `record_around` where that matters.
 - What a frame costs, how many were drawn, and how fast anything is.
 - The same request to a window repeated.
-- Work in the background that changes nothing on screen, and a change on screen nobody asked to have drawn, if it came with input, as time went by, or within 160 ms of the next frame the app wanted anyway. (Any other such change fails the scenario.)
+- Work in the background that changes nothing on screen, also when it should have asked for a frame.
+- A change on screen nobody asked to have drawn, if it came with input or as time went by, or if its thread asked too early: before the change, or for a later frame than it should. (Any other fails the scenario, see [above](#who-has-to-ask-for-a-frame).)
+- What happens when a thread changes something in the middle of a frame: here they take turns.
 - What `run()` in `lib.rs` does before the app starts: the main window's settings, the one-instance lock, logging, the choice of renderer.
 - Which font a letter comes from, and its shape. Scenarios use egui's own fonts, not the system's.
 - The colour the window is cleared with, and everything the graphics card does.

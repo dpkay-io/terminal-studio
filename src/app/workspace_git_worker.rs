@@ -60,6 +60,8 @@ impl WorkspaceGitWorker {
                             }
                         }
                     };
+                    #[cfg(feature = "testkit")]
+                    let _turn = super::testkit::turn("a workspace's git");
                     cache_bg.lock().insert(
                         ws_id,
                         CachedEntry {

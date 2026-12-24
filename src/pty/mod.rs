@@ -398,6 +398,8 @@ impl SessionManager {
             .spawn(move || {
                 let _ = child.wait();
                 hangup_for_reaper.disarm();
+                #[cfg(feature = "testkit")]
+                let _turn = crate::app::testkit::turn("a shell's end");
                 alive_for_reaper.store(false, std::sync::atomic::Ordering::SeqCst);
                 ctx_for_reaper.request_repaint();
                 log::info!("Session {id} shell process exited");
