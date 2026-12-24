@@ -10,6 +10,10 @@ categories = ["command-line-utilities", "development-tools"]
 readme = "README.md"
 rust-version = "1.95"
 
+# The app is this library; `src/main.rs` only starts it.
+[lib]
+name = "terminal_studio_app"
+
 [dependencies]
 # UI framework (wgpu primary, glow fallback for machines with limited GPU drivers)
 # default-features=false drops accesskit (crashes on corporate Windows with accessibility tools)

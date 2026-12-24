@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [master]
+    branches: [master, restructure]
   pull_request:
-    branches: [master]
+    branches: [master, restructure]
 
 env:
   CARGO_TERM_COLOR: always
@@ -29,6 +29,17 @@ jobs:
           sudo apt-get install -y pkg-config libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev
       - name: Build
         run: cargo build
+      # The icon and version resource is linked by build.rs through the
+      # package; this fails if the program itself came out without it.
+      - name: Check the program has its Windows resources
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $name = (Get-Item target\debug\terminal-studio.exe).VersionInfo.ProductName
+          if ($name -ne 'Terminal Studio') {
+            Write-Error "terminal-studio.exe has ProductName '$name', expected 'Terminal Studio'"
+            exit 1
+          }
       - name: Test
         run: cargo test
 
