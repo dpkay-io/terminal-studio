@@ -5,9 +5,14 @@ use std::time::{SystemTime, UNIX_EPOCH};
 /// the whole file in memory and lays out every line.
 pub const MAX_TEXT_FILE_BYTES: u64 = 16 * 1024 * 1024;
 
+/// The time the UI stamps things with (a tab's last use, say).
 pub fn now_millis() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
+    unix_millis(crate::clock::system_now())
+}
+
+/// `time` in milliseconds since 1970; 0 for anything earlier.
+pub fn unix_millis(time: SystemTime) -> u64 {
+    time.duration_since(UNIX_EPOCH)
         .map(|d| d.as_millis() as u64)
         .unwrap_or(0)
 }
@@ -260,6 +265,14 @@ pub fn paths_equal(a: &std::path::Path, b: &std::path::Path) -> bool {
 mod tests {
     use super::*;
     use std::path::Path;
+
+    #[test]
+    fn unix_millis_counts_from_1970() {
+        let later = UNIX_EPOCH + std::time::Duration::from_millis(1_234);
+        assert_eq!(unix_millis(later), 1_234);
+        let earlier = UNIX_EPOCH - std::time::Duration::from_secs(1);
+        assert_eq!(unix_millis(earlier), 0);
+    }
 
     #[test]
     fn markdown_files_are_known_by_extension() {

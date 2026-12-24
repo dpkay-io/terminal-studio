@@ -224,8 +224,8 @@ impl App {
 
 /// The clipboard's text, if it holds any.
 fn read_clipboard_text() -> Option<String> {
-    arboard::Clipboard::new()
-        .and_then(|mut cb| cb.get_text())
+    crate::desktop::desktop()
+        .clipboard()
         .map_err(|e| log::debug!("clipboard read failed: {e}"))
         .ok()
 }

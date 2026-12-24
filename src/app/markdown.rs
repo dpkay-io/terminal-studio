@@ -839,7 +839,7 @@ fn inline_label(ui: &mut egui::Ui, spans: &Inline, style: &InlineStyle) {
     ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
     let resp = resp.on_hover_text(url.as_str());
     if resp.clicked() && is_external_url(url) {
-        let _ = open::that(url);
+        let _ = crate::desktop::desktop().open(url.as_ref());
     }
 }
 

@@ -14,6 +14,11 @@ rust-version = "1.95"
 [lib]
 name = "terminal_studio_app"
 
+[features]
+# Lets tests replace the clock and the desktop (clipboard, file pickers,
+# opening links) and run the whole app. Never on in a build people use.
+testkit = []
+
 [dependencies]
 # UI framework (wgpu primary, glow fallback for machines with limited GPU drivers)
 # default-features=false drops accesskit (crashes on corporate Windows with accessibility tools)

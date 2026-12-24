@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 const MAX_SESSIONS: usize = 30;
 
@@ -135,8 +135,10 @@ impl App {
     pub fn new(cc: &eframe::CreationContext) -> Self {
         let ctx = cc.egui_ctx.clone();
 
+        // The app's menu bar, quit and full-screen hooks belong to a real
+        // window; there is none when tests run the app.
         #[cfg(target_os = "macos")]
-        {
+        if eframe::wgpu::rwh::HasWindowHandle::window_handle(cc).is_ok() {
             super::macos_quit::install(&ctx);
             super::macos_menu::install(&ctx);
             super::macos_fullscreen::install();
@@ -246,8 +248,8 @@ impl App {
             first_frame: true,
             available_shells: available_shells(),
             cursor_alpha: super::cursor_blink::CURSOR_SHOWN,
-            cursor_blink: super::cursor_blink::CursorBlink::new(Instant::now()),
-            last_egui_gc: Instant::now(),
+            cursor_blink: super::cursor_blink::CursorBlink::new(crate::clock::now()),
+            last_egui_gc: crate::clock::now(),
             term_selection: None,
             term_selecting: false,
             selection_term_geo: None,
@@ -272,7 +274,7 @@ impl App {
             dir_search_debouncer: crate::app::ui::debounce::Debouncer::new(Duration::from_millis(
                 150,
             )),
-            dir_search_changed_at: Instant::now(),
+            dir_search_changed_at: crate::clock::now(),
             md_prefer_preview: false,
             term_search: crate::search::SearchState::new(),
             text_search: crate::search::TextSearchState::new(),
@@ -335,7 +337,7 @@ impl App {
             md_load_results: std::sync::Arc::new(parking_lot::Mutex::new(Vec::new())),
             flash: super::feedback::FlashManager::new(),
             last_synced_editor_paths: std::collections::HashSet::new(),
-            last_click_time: Instant::now(),
+            last_click_time: crate::clock::now(),
             last_click_cell: (0, 0),
             click_count: 0,
             command_start_times: HashMap::new(),
@@ -429,7 +431,7 @@ impl App {
         use super::spawn_guard::{
             SpawnDecision, MAX_SPAWNS_IN_WINDOW, SPAWN_RATE_WINDOW, STRIKES_TO_TRIP,
         };
-        let refused = match self.spawn_guard.check(Instant::now()) {
+        let refused = match self.spawn_guard.check(crate::clock::now()) {
             SpawnDecision::Allow => false,
             SpawnDecision::RateLimited {
                 strikes,
@@ -1142,7 +1144,7 @@ impl App {
         self.auto_opened_md.clear();
 
         if let Some(ws_id) = group {
-            let now = std::time::SystemTime::now()
+            let now = crate::clock::system_now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map(|d| d.as_millis() as u64)
                 .unwrap_or(0);

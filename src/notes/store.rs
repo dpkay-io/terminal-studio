@@ -136,7 +136,7 @@ impl NoteStore {
             return;
         }
         entry.text = text;
-        entry.schedule_save(Instant::now());
+        entry.schedule_save(crate::clock::now());
         let save_at = entry.save_at;
         self.link_errors.remove(&key);
         self.wake_at(save_at);
@@ -212,7 +212,7 @@ impl NoteStore {
             self.apply(event);
         }
         self.refresh_targets(workspaces);
-        self.send_due_saves(Instant::now());
+        self.send_due_saves(crate::clock::now());
     }
 
     /// Sends every edit not confirmed written and waits up to `timeout` for
@@ -240,7 +240,7 @@ impl NoteStore {
                     // Edits here the file does not have yet: keep both.
                     entry.text = merge_note_texts(&disk, &entry.text);
                     if entry.text != disk {
-                        entry.schedule_save(Instant::now());
+                        entry.schedule_save(crate::clock::now());
                     }
                 } else {
                     entry.text = disk;
@@ -261,7 +261,7 @@ impl NoteStore {
                 let entry = self.notes.entry(key).or_default();
                 // The relink carried the text: save it where it stays.
                 entry.unsaved = false;
-                entry.schedule_save(Instant::now());
+                entry.schedule_save(crate::clock::now());
             }
         }
     }
@@ -392,7 +392,7 @@ impl NoteStore {
         let (Some(ctx), Some(at)) = (&self.repaint, at) else {
             return;
         };
-        ctx.request_repaint_after(at.saturating_duration_since(Instant::now()));
+        ctx.request_repaint_after(at.saturating_duration_since(crate::clock::now()));
     }
 }
 

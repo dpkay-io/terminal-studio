@@ -39,13 +39,14 @@ impl FlashManager {
         self.flashes.push(FlashEntry {
             target,
             kind,
-            start: Instant::now(),
+            start: crate::clock::now(),
         });
     }
 
     pub fn tick(&mut self) {
         let duration = std::time::Duration::from_millis(theme::FLASH_DURATION_MS);
-        self.flashes.retain(|f| f.start.elapsed() < duration);
+        self.flashes
+            .retain(|f| crate::clock::elapsed(f.start) < duration);
     }
 
     fn alpha_for_progress(t: f32) -> u8 {
@@ -57,7 +58,7 @@ impl FlashManager {
     pub fn flash_alpha(&self, target: FlashTarget) -> Option<(FlashKind, u8)> {
         let duration_ms = theme::FLASH_DURATION_MS as f32;
         self.flashes.iter().find(|f| f.target == target).map(|f| {
-            let elapsed = f.start.elapsed().as_millis() as f32;
+            let elapsed = crate::clock::elapsed(f.start).as_millis() as f32;
             let t = (elapsed / duration_ms).min(1.0);
             (f.kind, Self::alpha_for_progress(t))
         })

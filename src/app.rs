@@ -548,7 +548,7 @@ impl eframe::App for App {
 
         self.restart_if_due();
         self.save_session_if_saver_asked();
-        let now = Instant::now();
+        let now = crate::clock::now();
         if self.pane_state.zoom.take_settled_change(now) {
             self.save_session();
         } else if let Some(wait) = self.pane_state.zoom.save_wait(now) {
@@ -632,8 +632,8 @@ impl eframe::App for App {
         // resets panel sizes and scroll positions, so use a long interval.
         {
             const EGUI_GC_INTERVAL: Duration = Duration::from_secs(1800);
-            if self.last_egui_gc.elapsed() >= EGUI_GC_INTERVAL {
-                self.last_egui_gc = Instant::now();
+            if crate::clock::elapsed(self.last_egui_gc) >= EGUI_GC_INTERVAL {
+                self.last_egui_gc = crate::clock::now();
                 ctx.memory_mut(|mem| mem.data.clear());
                 let version_key = egui::Id::unique("__ts_version");
                 ctx.data_mut(|d| {
@@ -682,7 +682,7 @@ impl eframe::App for App {
                 self.settings.cursor_blink && window_focused && active_terminal.is_some();
             let frame =
                 self.cursor_blink
-                    .frame(Instant::now(), blinking, had_input, active_terminal);
+                    .frame(crate::clock::now(), blinking, had_input, active_terminal);
             self.cursor_alpha = frame.alpha;
             if let Some(next_change) = frame.next_change {
                 ctx.request_repaint_after(next_change);
@@ -739,7 +739,7 @@ impl eframe::App for App {
         // Drain async directory listing results from background threads.
         while let Ok((path, entries)) = self.subdir_load_rx.try_recv() {
             self.subdir_cache
-                .insert(path.clone(), (Arc::new(entries), Instant::now()));
+                .insert(path.clone(), (Arc::new(entries), crate::clock::now()));
             self.subdir_loading.remove(&path);
         }
 
@@ -749,7 +749,7 @@ impl eframe::App for App {
         // reader threads and prevents main-thread stalls on Linux.
         {
             let session_count = self.session_state.sessions.len();
-            let now = Instant::now();
+            let now = crate::clock::now();
             let needs_cwd_sync = self
                 .watch_state
                 .as_ref()
@@ -805,7 +805,7 @@ impl eframe::App for App {
             for poll in &polls {
                 if poll.prompt_ready {
                     if let Some(start) = self.command_start_times.remove(&poll.id) {
-                        if start.elapsed() > Duration::from_secs(5) {
+                        if crate::clock::elapsed(start) > Duration::from_secs(5) {
                             let is_active = self.session_state.active_id == Some(poll.id);
                             if !is_active {
                                 self.completed_badges.insert(poll.id);
@@ -815,7 +815,7 @@ impl eframe::App for App {
                 } else {
                     self.command_start_times
                         .entry(poll.id)
-                        .or_insert_with(Instant::now);
+                        .or_insert_with(crate::clock::now);
                 }
             }
 
@@ -834,11 +834,7 @@ impl eframe::App for App {
 
             if !clipboard_texts.is_empty() {
                 std::thread::spawn(move || {
-                    if let Ok(mut clip) = arboard::Clipboard::new() {
-                        for text in clipboard_texts {
-                            let _ = clip.set_text(text);
-                        }
-                    }
+                    crate::desktop::desktop().set_clipboard_in_turn(clipboard_texts);
                 });
             }
 
@@ -2238,7 +2234,7 @@ impl App {
                                                         );
                                                     }
                                                 } else {
-                                                    self.dir_search_changed_at = Instant::now();
+                                                    self.dir_search_changed_at = crate::clock::now();
                                                     ctx.request_repaint_after(
                                                         std::time::Duration::from_millis(160),
                                                     );
@@ -2251,7 +2247,7 @@ impl App {
                                             if show_search_results {
                                                 let results = self.workers.file_search_worker.results();
                                                 if !results.completed
-                                                    && self.dir_search_changed_at.elapsed()
+                                                    && crate::clock::elapsed(self.dir_search_changed_at)
                                                         > std::time::Duration::from_millis(200)
                                                 {
                                                     ui.label(
@@ -2888,6 +2884,7 @@ impl App {
                                 {
                                     continue;
                                 }
+                                // By the real clock, as file times are.
                                 let is_recent = std::fs::metadata(&md.path)
                                     .and_then(|m| m.modified())
                                     .ok()
@@ -2948,7 +2945,7 @@ impl App {
                                     drop(session);
                                     let grid_line = row as i32 - d_off as i32;
                                     if let Some(url) = crate::url_detector::url_at_position(&self.detected_urls, grid_line, col as usize) {
-                                        let _ = open::that(url);
+                                        let _ = crate::desktop::desktop().open(url.as_ref());
                                     }
                                 }
                             }
@@ -3581,7 +3578,7 @@ impl App {
                                             );
                                             if let Some((col, row)) = geo.to_cell(clamped) {
                                                 if *pressed {
-                                                    let now = Instant::now();
+                                                    let now = crate::clock::now();
                                                     let same_cell = self.last_click_cell == (col, row);
                                                     let quick = now.duration_since(self.last_click_time) < Duration::from_millis(400);
                                                     if same_cell && quick {
@@ -4140,11 +4137,13 @@ impl App {
                 std::thread::Builder::new()
                     .name("save-as-picker".into())
                     .spawn(move || {
-                        let mut dlg = rfd::FileDialog::new().set_file_name(default_name);
-                        if let Some(dir) = start_dir {
-                            dlg = dlg.set_directory(dir);
-                        }
-                        if let Some(path) = dlg.save_file() {
+                        let request = crate::desktop::SaveRequest {
+                            title: None,
+                            filter: None,
+                            start_in: start_dir,
+                            file_name: default_name,
+                        };
+                        if let Some(path) = crate::desktop::desktop().save_file(request) {
                             ctx_clone.data_mut(|d| {
                                 d.insert_temp(egui::Id::unique("pending_save_as"), (pane_id, path));
                             });
@@ -4197,7 +4196,7 @@ impl App {
         // the pane keeps a new size (`pty_resize`).
         self.drop_pane_rects.clear();
         self.drop_pane_rects.extend_from_slice(&pane_rects_snap);
-        let now = Instant::now();
+        let now = crate::clock::now();
         for (pane_id, content_rect) in pane_rects_snap {
             let Some(pane) = self.pane_state.panes.iter().find(|p| p.id == pane_id) else {
                 continue;
@@ -4298,14 +4297,14 @@ impl App {
         // 9b. Git diff file single-clicked → defer open to distinguish from double-click.
         // Store as pending; it will be consumed after 350ms if no double-click cancels it.
         if let Some(rel_path) = git_open_diff_file {
-            self.pending_diff_click = Some((rel_path, Instant::now()));
+            self.pending_diff_click = Some((rel_path, crate::clock::now()));
             ctx.request_repaint_after(std::time::Duration::from_millis(350));
         }
 
         // 9b-mature. Pending single-click matured → open FileDiff pane.
         const DOUBLE_CLICK_WINDOW: std::time::Duration = std::time::Duration::from_millis(350);
         if let Some((ref path, clicked_at)) = self.pending_diff_click {
-            if clicked_at.elapsed() >= DOUBLE_CLICK_WINDOW {
+            if crate::clock::elapsed(clicked_at) >= DOUBLE_CLICK_WINDOW {
                 let rel_path = path.clone();
                 self.pending_diff_click = None;
                 if let Some(base) = self.active_git_base() {

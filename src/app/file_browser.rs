@@ -28,12 +28,12 @@ const MAX_CONCURRENT_LOADS: usize = 8;
 impl<'a> SubdirCache<'a> {
     pub(super) fn get_or_read(&mut self, path: &Path) -> Arc<Vec<FileEntry>> {
         if let Some((entries, t)) = self.map.get_mut(path) {
-            if t.elapsed() < self.ttl {
+            if crate::clock::elapsed(*t) < self.ttl {
                 return Arc::clone(entries);
             }
             // Stale: return old data, dispatch background refresh
             let stale = Arc::clone(entries);
-            *t = Instant::now();
+            *t = crate::clock::now();
             self.dispatch_load(path);
             return stale;
         }
@@ -95,6 +95,8 @@ impl DirData {
             git_diff: String::new(),
             git_status: String::new(),
             git_unpushed: Vec::new(),
+            // The real clock: made on the watcher thread, and only compared
+            // with the real clock (`WatchState::take_pending_git_refreshes`).
             git_refresh_at: if is_git { Some(Instant::now()) } else { None },
             merge_operation: super::git_worker::MergeOperation::None,
             md_files: HashMap::new(),
@@ -194,7 +196,7 @@ pub(super) fn render_dir_tree(
 
     // Expire stale highlight
     if let Some((_, t)) = reveal.highlight.as_ref() {
-        if t.elapsed() >= REVEAL_HIGHLIGHT_DURATION {
+        if crate::clock::elapsed(*t) >= REVEAL_HIGHLIGHT_DURATION {
             reveal.highlight = None;
         }
     }
@@ -217,7 +219,7 @@ pub(super) fn render_dir_tree(
             .as_ref()
             .filter(|(p, _)| *p == entry.path)
             .map(|(_, t)| {
-                let elapsed = t.elapsed().as_secs_f32();
+                let elapsed = crate::clock::elapsed(*t).as_secs_f32();
                 let total = REVEAL_HIGHLIGHT_DURATION.as_secs_f32();
                 (1.0 - (elapsed / total)).clamp(0.0, 1.0)
             });
@@ -315,7 +317,7 @@ pub(super) fn render_dir_tree(
 
             if is_reveal_target {
                 resp.scroll_to_me(Some(egui::Align::Center));
-                reveal.highlight = Some((entry.path.clone(), std::time::Instant::now()));
+                reveal.highlight = Some((entry.path.clone(), crate::clock::now()));
                 reveal.path = None;
                 ui.ctx().request_repaint();
             }
@@ -439,9 +441,7 @@ fn dir_entry_context_menu(ui: &mut egui::Ui, path: &Path) {
     if ui.button("Copy path").clicked() {
         let text = path.display().to_string();
         std::thread::spawn(move || {
-            if let Ok(mut clip) = arboard::Clipboard::new() {
-                let _ = clip.set_text(text);
-            }
+            let _ = crate::desktop::desktop().set_clipboard(text);
         });
         ui.close();
     }
@@ -449,7 +449,7 @@ fn dir_entry_context_menu(ui: &mut egui::Ui, path: &Path) {
         .button(crate::util::REVEAL_IN_FILE_MANAGER_LABEL)
         .clicked()
     {
-        crate::util::reveal_in_file_manager(path);
+        crate::desktop::desktop().reveal(path);
         ui.close();
     }
 }
