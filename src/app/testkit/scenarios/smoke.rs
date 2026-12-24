@@ -77,13 +77,19 @@ fn start_type_split_save(h: &mut Harness) {
     h.record("quit");
 }
 
+/// Notches of the mouse wheel: more than there are lines.
+const FAR: f32 = 1000.0;
+
 fn more_than_fits() -> String {
     (1..=80).map(|n| format!("line {n}\r\n")).collect()
 }
 
-/// More output than fits, from before a restart. The terminal starts small
-/// and shows lines again that had scrolled out once it has its size; the
-/// console behind it (Windows) knows of none of them.
+/// More output than fits, from before a restart: all of it can be scrolled to.
+///
+/// The terminal starts small, and once it has its size it shows lines again
+/// that had scrolled out. On Windows only for a moment: the console behind it
+/// knows of none of them and moves them out again, so there the last lines
+/// stand at the top and the rows below the prompt are empty.
 fn restored_output(h: &mut Harness) {
     h.workspace("alpha");
     h.setting("default_workspace_id", 1);
@@ -96,6 +102,18 @@ fn restored_output(h: &mut Harness) {
     });
     h.record("started again");
 
+    let terminal = h.probe().panes[0].rect.expect("it is on screen");
+    // Not in the middle, where the split's divider will be.
+    let at = terminal.left_center() + vec2(100.0, 0.0);
+    h.scroll(at, vec2(0.0, FAR), MouseWheelUnit::Line);
+    h.settle("the first line there is", |p| {
+        let session = &p.sessions[0];
+        session.history > 0 && session.scrolled_back == session.history
+    });
+    h.record("scrolled up as far as it goes");
+
+    h.scroll(at, vec2(0.0, -FAR), MouseWheelUnit::Line);
+    h.settle("the prompt again", |p| p.sessions[0].scrolled_back == 0);
     h.run_command(1, "seq 80", &more_than_fits());
     h.settle("as much again", |p| !line(p, "line 1") && line(p, "ts$"));
     h.record("the new output has pushed the old one out");

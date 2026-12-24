@@ -85,6 +85,8 @@ pub struct SessionInfo {
     pub cwd: String,
     /// Columns and rows.
     pub size: (usize, usize),
+    /// Lines that have scrolled out at the top and are kept.
+    pub history: usize,
     /// Lines the view is scrolled back.
     pub scrolled_back: usize,
     /// The rows on screen, without trailing blanks.
@@ -223,6 +225,9 @@ impl SessionInfo {
             "session {}: {} {:?} {cols}×{rows} in {}",
             self.id, self.shell, self.title, self.cwd
         );
+        if self.history > 0 {
+            write!(line, ", {} lines of history", self.history).ok();
+        }
         if self.scrolled_back > 0 {
             write!(line, ", scrolled back {}", self.scrolled_back).ok();
         }
@@ -275,6 +280,7 @@ fn session_info(entry: &SessionEntry) -> SessionInfo {
         title: session.title(),
         cwd: session.cwd.display().to_string(),
         size: screen.size(),
+        history: screen.history,
         scrolled_back: session.term.grid().display_offset(),
         screen: screen.rows,
     }
