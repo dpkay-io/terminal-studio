@@ -75,6 +75,8 @@ mod platform {
             }
             CloseHandle(snap);
         }
+        #[cfg(feature = "testkit")]
+        result.retain(|p| crate::app::testkit::may_be_in_a_terminal(p.pid));
         result
     }
 

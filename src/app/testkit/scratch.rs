@@ -321,6 +321,12 @@ impl Places {
     }
 }
 
+/// This scenario's folder of programs.
+#[cfg(windows)]
+pub(super) fn programs_from_env() -> Option<PathBuf> {
+    dir_from_env().map(|scratch| scratch.join(BIN))
+}
+
 /// `HOME` is `<scratch>/home`.
 fn dir_from_env() -> Option<PathBuf> {
     let home = PathBuf::from(std::env::var_os("HOME")?);
