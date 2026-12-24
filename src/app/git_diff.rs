@@ -729,9 +729,7 @@ fn file_context_menu(
             None => path.to_string(),
         };
         std::thread::spawn(move || {
-            if let Ok(mut clip) = arboard::Clipboard::new() {
-                let _ = clip.set_text(copy_text);
-            }
+            let _ = crate::desktop::desktop().set_clipboard(copy_text);
         });
         ui.close();
     }
@@ -743,7 +741,7 @@ fn file_context_menu(
             Some(root) => root.join(path),
             None => std::path::PathBuf::from(path),
         };
-        crate::util::reveal_in_file_manager(&full);
+        crate::desktop::desktop().reveal(&full);
         ui.close();
     }
     ui.separator();

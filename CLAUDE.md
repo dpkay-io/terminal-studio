@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1551 on macOS)
+cargo test               # all unit tests (1562 on macOS)
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
 RUST_LOG=debug cargo run # enable debug logging
 ```
@@ -22,7 +22,7 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 | File | Responsibility |
 |------|---------------|
 | `src/main.rs` | The `terminal-studio` program: calls `terminal_studio_app::run()`; release builds on Windows have no console window |
-| `src/lib.rs` | The `terminal_studio_app` library (the whole app; only `app` is public); `run()`: eframe setup, 1280×800 viewport, decorations=false; calls `SingleInstanceGuard::try_acquire()`; tries renderers in order (wgpu, then glow) |
+| `src/lib.rs` | The `terminal_studio_app` library (the whole app; only `app`, `clock` and `desktop` are public); `run()`: eframe setup, 1280×800 viewport, decorations=false; calls `SingleInstanceGuard::try_acquire()`; tries renderers in order (wgpu, then glow) |
 | `src/renderer_choice.rs` | Renderer order, `--renderer=` override, `wgpu_options()` / `power_preference()` (the integrated GPU on Linux unless `WGPU_POWER_PREF` says otherwise; eframe's choice elsewhere), `wgpu_backends()` (no Vulkan on an X server without the Present extension, e.g. Xinerama over two screens: Mesa's Vulkan X11 swapchain sends Present requests unchecked, libxcb then shuts the shared X connection and winit panics, so not even glow could start after it; a set `WGPU_BACKEND` wins), `winit_uses_x11()` (winit's own Wayland-first rule), and `another_renderer_may_help()`: no glow retry when the window system or app creation failed (that would mask the real error with winit's "EventLoop can't be recreated") |
 | `src/app.rs` | `App` struct; implements `eframe::App`: `logic()` (quit request, close confirmation, restart into an update, the saver's session saves — eframe also runs it while every window is minimized or hidden, when `ui()` is skipped) and `ui()` (everything else; draws the main window into its root `Ui`, then each extra window's viewport via `render_window_body(ui)`); render dispatch to UI submodules |
 | `src/theme.rs` | Design language tokens: spacing (SP_0–SP_6, `f32`) with `margin_same/xy/sides()` (egui margins are `i8`), radii (R_NONE–R_LG, `u8` like egui's `CornerRadius`), `frameless_text_edit()` (no frame, padding kept), `scroll_style()` (egui's edge fade, coasting and rubber band off), `apply_widget_metrics()` (button padding, widget height, default text sizes, animation time, panel grab: egui 0.28's values, pinned), `TextTiers::on()` (a bar's primary / secondary / tertiary text, each AA on its colour: title bar, info bar), `rgba_unmultiplied()` / `with_alpha()` (every translucent colour; egui 0.28's linear-space premultiply), typography (FONT_*), alpha/blend constants, 15-theme palette, semantic colors, WCAG contrast helpers |
@@ -41,6 +41,8 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 | `src/egui_test_frames.rs` | Tests only: `run_ui()` / `run_pass()` run one headless egui frame and clear its texture uploads (epaint asserts they are never dropped unapplied) |
 | `src/x11_probe.rs` | `default_display_has_present()`: asks `$DISPLAY`'s X server (`XQueryExtension`, libX11 loaded at runtime, its own connection closed at once) whether it has Present, before wgpu picks a backend; `None` without libX11 or a server, and off Linux |
 | `src/os_cursor.rs` | The pointer's screen position asked of the OS (CoreGraphics / `GetCursorPos` / X11 `XQueryPointer` via runtime-loaded libX11), and `to_window_points()`. Needed while files are dragged in from another app: winit 0.30 gives hovered/dropped files no position and the window gets no mouse moves then |
+| `src/desktop.rs` | `desktop()`: what the app asks of the desktop — clipboard, opening links and folders, showing a file in the file manager, the system's file pickers (`Desktop` trait, `SystemDesktop`; `PickRequest`, `SaveRequest`, `FileFilter`). Never call `arboard`, `rfd`, `open::that` or `reveal_in_file_manager` anywhere else: tests put a stand-in here with `install()` (test builds and the `testkit` feature only). Calls run on the caller's thread |
+| `src/clock.rs`, `src/clock/held.rs` | `now()`, `system_now()`, `elapsed()`: the time for UI-thread code, and for what a worker stamps to be compared with it (`closed_at`). The real clock, unless a test holds it (`hold()`, `advance()`; test builds and the `testkit` feature only). Worker threads use the real clock; both sides of a comparison must use the same one |
 
 ### Terminal & PTY
 
@@ -63,7 +65,7 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 
 | File | Responsibility |
 |------|---------------|
-| `src/app/state.rs` | Core app state initialization; session/pane/workspace restoration from persisted JSON; `pane_group()` / `pane_workspace()` (`pane_group_by()`, pure): a pane's workspace — its folder first, then the workspace recorded on it, then the one it was opened in, never a deleted one; the single source for tab grouping, the workspace filter and every workspace colour (row, tab, split header, title bar). `shown_group()` / `shown_workspace()`: the focused pane's workspace, which the title bar and the highlighted workspace card show |
+| `src/app/state.rs` | Core app state initialization (the macOS menu bar, quit and full-screen hooks only when there is a real window); session/pane/workspace restoration from persisted JSON; `pane_group()` / `pane_workspace()` (`pane_group_by()`, pure): a pane's workspace — its folder first, then the workspace recorded on it, then the one it was opened in, never a deleted one; the single source for tab grouping, the workspace filter and every workspace colour (row, tab, split header, title bar). `shown_group()` / `shown_workspace()`: the focused pane's workspace, which the title bar and the highlighted workspace card show |
 | `src/app/fonts.rs` | Font definitions: the OS's UI font first for UI text (San Francisco `SFNS.ttf` at its Text optical size, `UI_OPTICAL_SIZE`; Segoe UI; on Linux the desktop's font — GNOME's `gsettings` font-name or KDE's kdeglobals `[General] font=`, resolved by `fc-match` — then `fc-match sans-serif`, then Ubuntu / Noto Sans / Cantarell / DejaVu Sans, else the bundled Inter Regular in `assets/fonts/`, OFL 1.1, Linux builds only; each helper capped at 1 s), looked up on a `font-lookup` thread started in `run` (`prefetch`), then egui's fonts, then memory-mapped system fallbacks per OS (symbols, dingbats ✓✕✗, CJK, Hangul) so those don't render as boxes. Every font file is checked with egui's parser (skrifa) before egui gets it — egui panics on one it can't read — and the next candidate is used. Monospace (terminal, code) is egui's, unchanged |
 | `src/app/pane_state.rs` | `PaneState`: pane list management, active pane tracking, next ID counters, tree management; `shown_pane_ids_into()` (the tab each split on screen shows, into a reused buffer); `terminal_pane_of()` (the pane showing a terminal: the focused one when it does — Copy / Paste flash it); `pane_sections_into()`: each pane's left nav section, the one map the nav order and the session list's sections both read; `focus_clicked_split()`: a click focuses its split unless the click closed it; `take_split_change()`: whether a split was made, or a tab joined one while there were splits (`split_focused_group` / `add_pane_to_group` / `move_pane_to_group` mark it) |
 | `src/app/deferred_terminals.rs` | `start_shown_restored_sessions()`: a restored session waits as `DeferredTerminal` until a split shows it — any split, not only the focused one — then starts with its saved output, name and pending command |
@@ -440,6 +442,8 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/pending_open.rs` | 3 | each window takes its own requests in order, closed windows dropped, shared across threads |
 | `src/app/os_drop.rs` | 8 | zones (terminal pastes, other pane opens in its split, outside panes, unknown pointer), sorting folders/text/binary/missing/empty, size limit without reading, every zone paints, wording |
 | `src/os_cursor.rs` | 4 (+1 Linux) | pixels and points to window points (zoom), no scale no position, OS pointer finite; Linux: no X display makes no connection, so nothing calls `XCloseDisplay(NULL)` (headless SIGSEGV) |
+| `src/desktop.rs` | 6 | the real desktop is the default, an installed one is used, installing after the first use is refused, every picker's options (title, filter, folder, file name); dialogs are built, never shown |
+| `src/clock.rs` | 4 | follows the real clock until held, a held clock stands still and moves only when advanced, advancing the real one is refused, a time still to come has no elapsed time |
 | `src/app/ui/open_folders_dialog.rs` | 4 | the first name field takes the keyboard (one and several folders), rows draw for saved/unsaved/nested, title, problem wording |
 | `src/app/ui/color_choice.rs` | 4 | a swatch click inside a dialog-layer area picks it, the custom picker opens inline (no popup); an automatic colour outside the presets and a preset both show as chosen |
 | `src/app/ui/titlebar.rs` | 9 | workspace tint only when enabled, the plain buttons (panel toggles, clock, ⚙, – □) at AA on every workspace colour and theme, idle, hovered and open, title text keeps AA on every workspace colour in every theme and on every untinted theme, every button is a view toggle in layout order (hover text in both states), ← at AA on every workspace colour and theme (greyed out: 3:1, and dimmer than enabled without a tint), a click on a greyed-out ← never reaches the drag area; Back and Forward are their own buttons |
@@ -479,7 +483,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/feedback.rs` | 7 | trigger/tick, flash expiry, alpha decay, duplicate replacement, color generation |
 | `src/app/markdown.rs` | 15 | markdown rendering (headers, code, lists, blockquotes) |
 | `src/md_detector.rs` | 7 | markdown path detection |
-| `src/util.rs` | 12 (+2 Windows) | atomic write, JSON loading, directory expansion, git root, parent dir of a bare name, Markdown by extension, reveal falls back to the folder |
+| `src/util.rs` | 13 (+2 Windows) | milliseconds since 1970, atomic write, JSON loading, directory expansion, git root, parent dir of a bare name, Markdown by extension, reveal falls back to the folder |
 | `src/shortcuts.rs` | 36 | keybinding parsing, action resolution, layout chords never use a text-editing key, Ctrl+Tab = last session on every platform and not OS-reserved on macOS, each numbered tab action's index, a text box keeps the chords it edits with (every global chord checked), the first chord is the one shown, a keybindings file gets the defaults it doesn't bind, Go back / forward chords (⌘[ / ⌘] on Mac, Ctrl+Alt+[ / ] elsewhere, ⇧⌘[ still previous tab, Ctrl+[ never bound: Escape in a terminal), not OS-reserved, layout actions |
 | `src/app/multi_window.rs` | 3 | saves outside a window's frame run at once; inside one they wait, per kind, and are taken once |
 | `src/app/window_state.rs` | 10 | minimized read per platform (macOS: no window rect, never egui's cached flag), edge-resize handles only on floating windows, minimize goes through AppKit on macOS (never `ViewportCommand::Minimized`), not in full screen |
@@ -528,7 +532,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/pty/hangup.rs` | 5 | a closing tab's shell is hung up once, a disarmed handle never kills, clones share state, a failing kill is logged, a real PTY shell ends |
 | `src/macos_hotkeys.rs` | 5 | macOS's own shortcuts read (⇧⌘3, ⌃⌘Space), unknown key codes skipped, unique key codes, the live system list |
 | `src/app/macos_quit.rs` | 2 | a macOS quit request is cancelled and reported once, names NUL-terminated |
-| **Total** | **1551 + 3 ignored (2 macOS, 1 benchmark)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1562 + 3 ignored (2 macOS, 1 benchmark)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 

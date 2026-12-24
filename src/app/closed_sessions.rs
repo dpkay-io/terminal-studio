@@ -1,5 +1,5 @@
 use std::path::{Path, PathBuf};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::UNIX_EPOCH;
 
 use serde::{Deserialize, Serialize};
 
@@ -234,7 +234,7 @@ fn dir_size(dir: &Path) -> u64 {
 }
 
 fn epoch_secs() -> u64 {
-    SystemTime::now()
+    crate::clock::system_now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
         .as_secs()

@@ -91,7 +91,7 @@ impl WatchState {
             result_rx,
             _alive: alive,
             dir_data: HashMap::new(),
-            last_sync: Instant::now(),
+            last_sync: crate::clock::now(),
             last_session_count: 0,
         })
     }
@@ -219,7 +219,7 @@ impl WatchState {
             result_rx,
             _alive: alive,
             dir_data: HashMap::new(),
-            last_sync: Instant::now(),
+            last_sync: crate::clock::now(),
             last_session_count: 0,
         };
         (ws, result_tx)

@@ -58,7 +58,7 @@ impl App {
                         close_settings = true;
                     }
                     if let Some(saved_at) = self.settings_saved_at {
-                        if saved_at.elapsed() < std::time::Duration::from_secs(2) {
+                        if crate::clock::elapsed(saved_at) < std::time::Duration::from_secs(2) {
                             ui.label(
                                 egui::RichText::new("\u{2713} Saved")
                                     .size(theme::FONT_UI_SM)
@@ -528,7 +528,7 @@ impl App {
                             if ui.small_button("Open log folder").clicked() {
                                 if let Some(dir) = crate::logging::log_dir() {
                                     let _ = std::fs::create_dir_all(&dir);
-                                    let _ = open::that(&dir);
+                                    let _ = crate::desktop::desktop().open(dir.as_os_str());
                                 }
                             }
 
@@ -645,7 +645,7 @@ impl App {
 
             if settings_changed {
                 self.settings.save();
-                self.settings_saved_at = Some(std::time::Instant::now());
+                self.settings_saved_at = Some(crate::clock::now());
                 crate::app::state::apply_theme_visuals(ctx);
                 self.cached_cell_size = None;
             }

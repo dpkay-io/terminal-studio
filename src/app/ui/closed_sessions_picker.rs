@@ -327,7 +327,7 @@ impl App {
 }
 
 fn format_relative_time(epoch_secs: u64) -> String {
-    let now = std::time::SystemTime::now()
+    let now = crate::clock::system_now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap_or_default()
         .as_secs();

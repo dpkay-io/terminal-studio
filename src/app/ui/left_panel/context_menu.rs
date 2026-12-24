@@ -75,9 +75,8 @@ impl App {
         if let Some(pid) = sess_actions.copy_path_pane_id {
             if let Some(idx) = self.pane_state.panes.iter().position(|p| p.id == pid) {
                 if let Some(cwd) = self.pane_cwd(idx) {
-                    if let Ok(mut clip) = arboard::Clipboard::new() {
-                        let _ = clip.set_text(cwd.to_string_lossy().into_owned());
-                    }
+                    let _ =
+                        crate::desktop::desktop().set_clipboard(cwd.to_string_lossy().into_owned());
                     self.flash.trigger(
                         crate::app::feedback::FlashTarget::Tab(pid),
                         crate::app::feedback::FlashKind::Success,
@@ -88,7 +87,7 @@ impl App {
         if let Some(pid) = sess_actions.open_in_explorer_pane_id {
             if let Some(idx) = self.pane_state.panes.iter().position(|p| p.id == pid) {
                 if let Some(cwd) = self.pane_cwd(idx) {
-                    crate::util::reveal_in_file_manager(&cwd);
+                    crate::desktop::desktop().reveal(&cwd);
                 }
             }
         }

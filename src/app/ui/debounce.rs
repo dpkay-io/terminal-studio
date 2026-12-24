@@ -31,7 +31,7 @@ impl Debouncer {
     /// since the last call, the debounce timer resets.
     pub fn update(&mut self, current_query: &str) {
         if current_query != self.last_query {
-            self.trigger_at = Some(Instant::now());
+            self.trigger_at = Some(crate::clock::now());
             self.last_query = current_query.to_owned();
         }
     }
@@ -41,7 +41,7 @@ impl Debouncer {
     /// change has been registered.
     pub fn ready(&mut self) -> bool {
         if let Some(t) = self.trigger_at {
-            if t.elapsed() >= self.delay {
+            if crate::clock::elapsed(t) >= self.delay {
                 self.trigger_at = None;
                 return true;
             }

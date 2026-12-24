@@ -1,4 +1,6 @@
 pub mod app;
+pub mod clock;
+pub mod desktop;
 mod editor_group;
 #[cfg(test)]
 mod egui_test_frames;

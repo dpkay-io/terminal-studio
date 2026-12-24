@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Weak};
 use std::thread::JoinHandle;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use alacritty_terminal::Term;
 use parking_lot::{Mutex, RwLock};
@@ -354,7 +354,7 @@ impl Worker {
             .filter(|(_, t)| t.clock.due(now))
             .map(|(&id, _)| id)
             .collect();
-        let stamp = crate::util::now_millis();
+        let stamp = crate::util::unix_millis(SystemTime::now());
         let mut wrote = false;
         for id in due {
             let Some(tracked) = self.tracked.get(&id) else {
@@ -392,7 +392,7 @@ impl Worker {
             .filter_map(|(&id, t)| Some((id, t.session.upgrade()?)))
             .collect();
         let workers = std::thread::available_parallelism().map_or(1, |n| n.get());
-        let stamp = crate::util::now_millis();
+        let stamp = crate::util::unix_millis(SystemTime::now());
         let mut wrote = false;
         for batch in pending.chunks(workers) {
             let captured: Vec<(u32, u64, Vec<u8>)> = std::thread::scope(|scope| {

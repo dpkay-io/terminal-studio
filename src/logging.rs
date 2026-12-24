@@ -84,7 +84,7 @@ pub fn load_configured_level() -> LogLevel {
         .unwrap_or_default()
 }
 
-/// Initialize the logging backend. Must be called once, early in `main()`.
+/// Initialize the logging backend. Must be called once, early in `run()`.
 ///
 /// Returns a guard that must be held alive for the app's lifetime.
 /// Returns `None` if the data directory is unavailable or the subscriber

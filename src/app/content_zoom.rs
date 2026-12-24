@@ -129,7 +129,7 @@ impl PaneZoom {
             self.levels.insert(pane, next);
         }
         if self.get(pane) != shown_before {
-            self.unsaved_since = Some(Instant::now());
+            self.unsaved_since = Some(crate::clock::now());
         }
     }
 

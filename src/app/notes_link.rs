@@ -10,6 +10,7 @@ use parking_lot::Mutex;
 use super::feedback::{FlashKind, FlashTarget};
 use super::ui::notes_header::{NoteLinkAction, NotesHeaderInfo};
 use super::App;
+use crate::desktop::{desktop, FileFilter, PickRequest, SaveRequest};
 use crate::notes::NoteKey;
 
 /// Name of the thread a note's file picker runs on (it blocks until closed).
@@ -82,7 +83,7 @@ impl App {
                     ctx.copy_text(path.display().to_string());
                     self.flash.trigger(FlashTarget::Global, FlashKind::Success);
                 }
-                NoteLinkAction::Reveal(path) => crate::util::reveal_in_file_manager(&path),
+                NoteLinkAction::Reveal(path) => desktop().reveal(&path),
             }
         }
     }
@@ -111,20 +112,25 @@ impl App {
         let spawned = std::thread::Builder::new()
             .name(PICKER_THREAD.into())
             .spawn(move || {
-                let extensions: Vec<&str> = crate::util::MARKDOWN_EXTENSIONS
-                    .into_iter()
-                    .chain(crate::util::PLAIN_TEXT_EXTENSIONS)
-                    .collect();
-                let mut dialog = rfd::FileDialog::new().add_filter(NOTE_FILE_FILTER, &extensions);
-                if let Some(dir) = start_dir {
-                    dialog = dialog.set_directory(dir);
-                }
+                let filter = FileFilter {
+                    name: NOTE_FILE_FILTER,
+                    extensions: crate::util::MARKDOWN_EXTENSIONS
+                        .into_iter()
+                        .chain(crate::util::PLAIN_TEXT_EXTENSIONS)
+                        .collect(),
+                };
                 let picked = match kind {
-                    PickKind::Existing => dialog.set_title(PICK_EXISTING_TITLE).pick_file(),
-                    PickKind::New => dialog
-                        .set_title(PICK_NEW_TITLE)
-                        .set_file_name(file_name)
-                        .save_file(),
+                    PickKind::Existing => desktop().pick_file(PickRequest {
+                        title: PICK_EXISTING_TITLE,
+                        filter,
+                        start_in: start_dir,
+                    }),
+                    PickKind::New => desktop().save_file(SaveRequest {
+                        title: Some(PICK_NEW_TITLE),
+                        filter: Some(filter),
+                        start_in: start_dir,
+                        file_name,
+                    }),
                 };
                 let Some(path) = picked else {
                     return;

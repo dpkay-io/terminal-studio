@@ -10,6 +10,7 @@ use super::pane::{FileEditorState, PaneContent, PaneEntry};
 use super::pending_open::OpenRequest;
 use super::workspace_ui::{FolderEntry, OpenFolderDialog};
 use super::App;
+use crate::desktop::desktop;
 use crate::pane_tree::PaneNode;
 use crate::pty::ShellKind;
 use crate::workspace::{WindowId, Workspace};
@@ -39,15 +40,8 @@ impl App {
             .name(PICKER_THREAD.into())
             .spawn(move || {
                 let picked = match pick {
-                    PathPick::Folders => rfd::FileDialog::new().pick_folders(),
-                    PathPick::Files { start_in } => {
-                        let dialog = rfd::FileDialog::new();
-                        match start_in {
-                            Some(dir) => dialog.set_directory(dir),
-                            None => dialog,
-                        }
-                        .pick_files()
-                    }
+                    PathPick::Folders => desktop().pick_folders(),
+                    PathPick::Files { start_in } => desktop().pick_files(start_in),
                 };
                 let Some(picked) = picked else {
                     return;

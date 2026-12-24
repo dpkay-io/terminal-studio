@@ -403,7 +403,7 @@ impl App {
             crate::app::persistence::push_recent_file(&mut self.recent_files, &path);
             crate::app::persistence::save_recent_files(&self.recent_files);
             self.close_palette();
-            let _ = open::that(&path);
+            let _ = crate::desktop::desktop().open(path.as_os_str());
         }
 
         if let Some(action) = action_to_run {
