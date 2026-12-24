@@ -54,6 +54,8 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2 # a pull request's merge commit, and what it merges into
       - name: Install Rust (version from rust-toolchain.toml)
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
@@ -64,12 +66,35 @@ jobs:
           sudo apt-get install -y pkg-config libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev
       - name: Test the harness itself
         run: cargo test --features testkit --lib testkit
-      # Often enough that one that is only usually the same is found out.
-      - name: Play the scenarios
-        run: cargo test --features testkit --test scenarios -- --repeat 20
+      - name: Play every scenario twice
+        run: cargo test --features testkit --test scenarios -- --repeat 2
+      # Often enough that one that is only usually the same is found out,
+      # before others rely on it.
+      - name: Play those with a new or changed recording 20 times
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            macOS) system=macos ;;
+            Windows) system=windows ;;
+            *) system=linux ;;
+          esac
+          recordings="tests/recordings/$system/"
+          changed=$(git diff --name-only --no-renames --diff-filter=AM HEAD^1 HEAD -- "$recordings")
+          scenarios=()
+          while IFS= read -r file; do
+            case "$file" in
+              *.txt) file=${file#"$recordings"}; scenarios+=("${file%.txt}") ;;
+            esac
+          done <<< "$changed"
+          if [ ${#scenarios[@]} -eq 0 ]; then
+            echo "This pull request changes no recording for $system."
+          else
+            cargo test --features testkit --test scenarios -- "${scenarios[@]}" --repeat 20
+          fi
       # Also what a new scenario recorded: its recording for this system.
       - name: Keep what they recorded
-        if: failure()
+        if: ${{ !success() }}
         uses: actions/upload-artifact@v6
         with:
           name: scenarios-${{ runner.os }}
