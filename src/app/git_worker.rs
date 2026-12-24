@@ -1,3 +1,4 @@
+use crate::util::StartThread;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -258,7 +259,7 @@ impl GitWorker {
 
         if let Err(e) = thread::Builder::new()
             .name("git-worker".into())
-            .spawn(move || {
+            .spawn_worker(move || {
                 while alive_bg.load(Ordering::Acquire) {
                     let job = match rx.recv_timeout(Duration::from_secs(1)) {
                         Ok(j) => j,
@@ -407,8 +408,9 @@ impl GitWorker {
                                 // block status/diff queries on the worker thread.
                                 let res = Arc::clone(&results_bg);
                                 let ctx_c = ctx_bg.clone();
-                                let _ = thread::Builder::new().name("git-commit".into()).spawn(
-                                    crate::util::tracked(move || {
+                                let _ = thread::Builder::new()
+                                    .name("git-commit".into())
+                                    .spawn_tracked(move || {
                                         let mut args = vec!["commit"];
                                         if amend {
                                             args.push("--amend");
@@ -430,8 +432,7 @@ impl GitWorker {
                                             };
                                         res.lock().commit_results.push(result);
                                         ctx_c.request_repaint();
-                                    }),
-                                );
+                                    });
                             }
                             Job::Push { cwd, force } => {
                                 // Spawn on a separate thread so push (which can be
@@ -439,8 +440,9 @@ impl GitWorker {
                                 // fast query loop on the worker thread.
                                 let res = Arc::clone(&results_bg);
                                 let ctx_p = ctx_bg.clone();
-                                let _ = thread::Builder::new().name("git-push".into()).spawn(
-                                    crate::util::tracked(move || {
+                                let _ = thread::Builder::new()
+                                    .name("git-push".into())
+                                    .spawn_tracked(move || {
                                         let mut args = vec!["push", "origin", "HEAD"];
                                         if force {
                                             args.push("--force");
@@ -452,8 +454,7 @@ impl GitWorker {
                                             };
                                         res.lock().push_results.push(result);
                                         ctx_p.request_repaint();
-                                    }),
-                                );
+                                    });
                             }
                             Job::LastCommitMessage(cwd) => {
                                 let msg =

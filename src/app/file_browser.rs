@@ -64,12 +64,12 @@ impl<'a> SubdirCache<'a> {
         let p = path.to_path_buf();
         let tx = self.load_tx.clone();
         let ctx = self.ctx.clone();
-        std::thread::spawn(crate::util::tracked(move || {
+        crate::util::spawn_tracked(move || {
             let entries = list_dir_entries(&p);
             let _ = tx.send((p, entries));
             SUBDIR_IN_FLIGHT.fetch_sub(1, Ordering::Relaxed);
             ctx.request_repaint();
-        }));
+        });
     }
 }
 
@@ -440,9 +440,9 @@ pub(super) fn is_supported_text_file(_path: &Path, content: &str) -> bool {
 fn dir_entry_context_menu(ui: &mut egui::Ui, path: &Path) {
     if ui.button("Copy path").clicked() {
         let text = path.display().to_string();
-        std::thread::spawn(crate::util::tracked(move || {
+        crate::util::spawn_tracked(move || {
             let _ = crate::desktop::desktop().set_clipboard(text);
-        }));
+        });
         ui.close();
     }
     if ui

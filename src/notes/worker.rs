@@ -8,6 +8,7 @@
 //! Every `POLL_INTERVAL` it looks for files changed by other apps and sends
 //! their text.
 
+use crate::util::StartThread;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
@@ -490,7 +491,7 @@ impl NoteWorker {
         let worker = Worker::new(event_tx, repaint);
         let thread = std::thread::Builder::new()
             .name(THREAD_NAME.into())
-            .spawn(move || worker.run(command_rx))
+            .spawn_worker(move || worker.run(command_rx))
             .map_err(|e| log::error!("could not start the note worker: {e}"))
             .ok();
         Self {

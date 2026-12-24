@@ -8,6 +8,7 @@
 //! would make the PTY reader wait, and every UI read wait behind it. At quit
 //! [`ScrollbackSaver::capture_all_now`] captures what is left, in parallel.
 
+use crate::util::StartThread;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -409,6 +410,7 @@ impl Worker {
                 let handles: Vec<_> = batch
                     .iter()
                     .filter_map(|(id, session)| {
+                        #[expect(clippy::disallowed_methods, reason = "the caller waits for it")]
                         let spawned = std::thread::Builder::new()
                             .name("scrollback-final".into())
                             .spawn_scoped(scope, move || capture_whole(*id, session));
@@ -519,7 +521,7 @@ impl ScrollbackSaver {
         let worker = Worker::new(dir, Arc::clone(&shared), ctx);
         let handle = std::thread::Builder::new()
             .name("scrollback-saver".into())
-            .spawn(move || worker.run(rx))
+            .spawn_worker(move || worker.run(rx))
             .map_err(|e| log::error!("failed to start the scrollback saver: {e}"))
             .ok();
         ScrollbackSaver { tx, shared, handle }
@@ -788,6 +790,7 @@ mod tests {
         let output = {
             let (session, gate, stop) =
                 (Arc::clone(&session), Arc::clone(&gate), Arc::clone(&stop));
+            #[expect(clippy::disallowed_methods, reason = "a test's own thread")]
             std::thread::spawn(move || {
                 let mut processor: Processor<StdSyncHandler> = Processor::new();
                 while !stop.load(Ordering::Relaxed) {

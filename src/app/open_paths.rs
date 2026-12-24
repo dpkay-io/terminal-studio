@@ -2,6 +2,7 @@
 //! dialog (one terminal per folder, each saved as a workspace unless
 //! unticked), files in the editor.
 
+use crate::util::StartThread;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -38,7 +39,7 @@ impl App {
         let window = self.current_window_id.clone();
         let spawned = std::thread::Builder::new()
             .name(PICKER_THREAD.into())
-            .spawn(crate::util::tracked(move || {
+            .spawn_tracked(move || {
                 let picked = match pick {
                     PathPick::Folders => desktop().pick_folders(),
                     PathPick::Files { start_in } => desktop().pick_files(start_in),
@@ -47,7 +48,7 @@ impl App {
                     return;
                 };
                 queue.push(picked_request(window, picked), &ctx);
-            }));
+            });
         if let Err(e) = spawned {
             log::error!("could not start the system picker: {e}");
         }
@@ -230,7 +231,7 @@ impl App {
         self.activate_and_scroll_to_pane(pane_id);
         let results = Arc::clone(&self.file_load_results);
         let ctx = ctx.clone();
-        std::thread::spawn(crate::util::tracked(move || {
+        crate::util::spawn_tracked(move || {
             let content = match std::fs::read(&path) {
                 Ok(bytes) => String::from_utf8(bytes)
                     .unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned()),
@@ -238,7 +239,7 @@ impl App {
             };
             results.lock().push((pane_id, content));
             ctx.request_repaint();
-        }));
+        });
         pane_id
     }
 }

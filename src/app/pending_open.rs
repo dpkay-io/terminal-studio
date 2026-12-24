@@ -111,6 +111,7 @@ mod tests {
         let ctx = egui::Context::default();
         let queue = OpenQueue::default();
         let thread_side = queue.clone();
+        #[expect(clippy::disallowed_methods, reason = "a test's own thread")]
         std::thread::spawn(move || thread_side.push(request(None, "/t"), &ctx))
             .join()
             .unwrap();

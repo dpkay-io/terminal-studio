@@ -5,6 +5,7 @@ pub mod hangup;
 pub mod reader;
 pub mod shell_integration;
 
+use crate::util::StartThread;
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 use std::sync::mpsc;
@@ -313,7 +314,7 @@ impl SessionManager {
         let alive_for_writer = Arc::clone(&alive);
         thread::Builder::new()
             .name(format!("pty-writer-{}", id))
-            .spawn(move || {
+            .spawn_worker(move || {
                 use std::io::Write;
                 while let Ok(data) = pty_rx.recv() {
                     if pty_writer.write_all(&data).is_err() {
@@ -363,7 +364,7 @@ impl SessionManager {
         let alive_for_panic = Arc::clone(&alive);
         thread::Builder::new()
             .name(format!("pty-reader-{}", id))
-            .spawn(move || {
+            .spawn_worker(move || {
                 let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                     reader::reader_thread(
                         reader,
@@ -395,7 +396,7 @@ impl SessionManager {
         let hangup_for_reaper = hangup.clone();
         thread::Builder::new()
             .name(format!("pty-reaper-{}", id))
-            .spawn(move || {
+            .spawn_worker(move || {
                 let _ = child.wait();
                 hangup_for_reaper.disarm();
                 #[cfg(feature = "testkit")]

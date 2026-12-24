@@ -1,4 +1,5 @@
 use std::path::{Path, PathBuf};
+use std::thread::JoinHandle;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Largest text file the app edits (the editor, a note): its text box holds
@@ -169,11 +170,59 @@ pub fn is_markdown_path(path: &Path) -> bool {
     })
 }
 
-/// `work` as it is, for a thread that nothing else keeps track of. The
-/// scenario tests wait until all such work is done before they go on, and
-/// check that it asks for a frame if it changes what is shown.
+/// How the app starts a thread. Not by `std::thread` itself (`clippy.toml`):
+/// the scenario tests would not know of its work, and what it changes would
+/// be drawn in one run and not in the next.
+pub trait StartThread {
+    /// For work that ends by itself. The scenario tests wait until all of it
+    /// is done before they go on, and check that it asks for a frame if it
+    /// changes what is shown.
+    fn spawn_tracked<T: Send + 'static>(
+        self,
+        work: impl FnOnce() -> T + Send + 'static,
+    ) -> std::io::Result<JoinHandle<T>>;
+
+    /// For a worker that goes on while the app runs. It takes a turn
+    /// (`testkit::turn`) for each piece of work, from its first change to
+    /// its request for a frame, and `testkit::probe::idle` asks it whether
+    /// it is done.
+    fn spawn_worker<T: Send + 'static>(
+        self,
+        work: impl FnOnce() -> T + Send + 'static,
+    ) -> std::io::Result<JoinHandle<T>>;
+}
+
+impl StartThread for std::thread::Builder {
+    #[cfg_attr(feature = "testkit", track_caller)]
+    #[expect(clippy::disallowed_methods, reason = "this is what to use instead")]
+    fn spawn_tracked<T: Send + 'static>(
+        self,
+        work: impl FnOnce() -> T + Send + 'static,
+    ) -> std::io::Result<JoinHandle<T>> {
+        self.spawn(tracked(work))
+    }
+
+    #[expect(clippy::disallowed_methods, reason = "this is what to use instead")]
+    fn spawn_worker<T: Send + 'static>(
+        self,
+        work: impl FnOnce() -> T + Send + 'static,
+    ) -> std::io::Result<JoinHandle<T>> {
+        self.spawn(work)
+    }
+}
+
+/// [`StartThread::spawn_tracked`] on a thread without a name.
 #[cfg_attr(feature = "testkit", track_caller)]
-pub fn tracked<T>(work: impl FnOnce() -> T) -> impl FnOnce() -> T {
+#[expect(clippy::disallowed_methods, reason = "this is what to use instead")]
+pub fn spawn_tracked<T: Send + 'static>(
+    work: impl FnOnce() -> T + Send + 'static,
+) -> JoinHandle<T> {
+    std::thread::spawn(tracked(work))
+}
+
+/// `work` as it is, with a turn of its own, and counted until it is done.
+#[cfg_attr(feature = "testkit", track_caller)]
+fn tracked<T>(work: impl FnOnce() -> T) -> impl FnOnce() -> T {
     #[cfg(feature = "testkit")]
     let (under_way, from) = (
         crate::app::testkit::under_way(),
@@ -192,6 +241,7 @@ pub fn tracked<T>(work: impl FnOnce() -> T) -> impl FnOnce() -> T {
 pub fn reveal_in_file_manager(path: &Path) {
     let path = path.to_path_buf();
     // Off the UI thread: the path may be on a slow or network disk.
+    #[expect(clippy::disallowed_methods, reason = "it hands nothing to the app")]
     std::thread::spawn(move || {
         let _result = reveal_platform(&nearest_existing(&path));
     });

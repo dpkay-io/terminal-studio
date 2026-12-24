@@ -29,6 +29,10 @@ impl SysMonitor {
         let alive = Arc::new(AtomicBool::new(true));
         let alive_bg = alive.clone();
 
+        #[expect(
+            clippy::disallowed_methods,
+            reason = "scenarios leave the system monitor off"
+        )]
         let handle = match std::thread::Builder::new()
             .name("sys-monitor".into())
             .spawn(move || poll_loop(shared, ctx, interval, alive_bg))

@@ -76,6 +76,10 @@ impl UpdateChecker {
         let shared = state.clone();
         let (cmd_tx, cmd_rx) = mpsc::channel();
 
+        #[expect(
+            clippy::disallowed_methods,
+            reason = "the updater never has anything to do in a scenario"
+        )]
         if let Err(e) = std::thread::Builder::new()
             .name("update-checker".into())
             .spawn(move || worker(shared, ctx, cmd_rx, last_check))

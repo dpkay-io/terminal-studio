@@ -1,6 +1,6 @@
 //! Work the app hands to a thread it does not keep track of: a file picker,
 //! the sorting of dropped files, saving a closed session. The app says so
-//! itself (`crate::util::tracked`), so a scenario can wait for it.
+//! itself (`util::spawn_tracked`), so a scenario can wait for it.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 

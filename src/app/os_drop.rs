@@ -14,6 +14,7 @@
 //! what it did before: paste into the focused terminal, or open when the
 //! focused tab isn't one.
 
+use crate::util::StartThread;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -278,20 +279,19 @@ impl App {
         let ctx = ctx.clone();
         let queue = self.open_queue.clone();
         let window = self.current_window_id.clone();
-        let spawned =
-            std::thread::Builder::new()
-                .name(SORT_THREAD.into())
-                .spawn(crate::util::tracked(move || {
-                    let sorted = sort_dropped(paths);
-                    let request = OpenRequest {
-                        window,
-                        folders: sorted.folders,
-                        files: sorted.files,
-                        target_group: group,
-                        skipped: sorted.skipped,
-                    };
-                    queue.push(request, &ctx);
-                }));
+        let spawned = std::thread::Builder::new()
+            .name(SORT_THREAD.into())
+            .spawn_tracked(move || {
+                let sorted = sort_dropped(paths);
+                let request = OpenRequest {
+                    window,
+                    folders: sorted.folders,
+                    files: sorted.files,
+                    target_group: group,
+                    skipped: sorted.skipped,
+                };
+                queue.push(request, &ctx);
+            });
         if let Err(e) = spawned {
             log::error!("could not sort dropped files: {e}");
         }

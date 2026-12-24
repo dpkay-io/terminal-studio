@@ -1,3 +1,4 @@
+use crate::util::StartThread;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -40,7 +41,7 @@ impl WorkspaceGitWorker {
 
         if let Err(e) = thread::Builder::new()
             .name("workspace-git".into())
-            .spawn(move || {
+            .spawn_worker(move || {
                 while alive_bg.load(Ordering::Acquire) {
                     let (ws_id, path) = match rx.recv_timeout(Duration::from_secs(1)) {
                         Ok(job) => job,

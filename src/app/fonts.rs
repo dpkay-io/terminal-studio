@@ -265,6 +265,10 @@ fn system_ui_font() -> Option<&'static [u8]> {
 /// `gsettings` and `fc-match`) runs while the window and GPU start up;
 /// `definitions()` waits for it only if it is still running then.
 pub(super) fn prefetch() {
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "it runs before the app is there, which waits for it"
+    )]
     let spawned = std::thread::Builder::new()
         .name("font-lookup".into())
         .spawn(|| {

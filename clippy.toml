@@ -1,3 +1,7 @@
 disallowed-methods = [
     { path = "egui::Color32::from_rgba_unmultiplied", reason = "use theme::rgba_unmultiplied / theme::with_alpha: egui 0.32+ premultiplies in gamma space, which makes translucent colours far fainter than the app's design" },
+    { path = "std::thread::spawn", reason = "use util::StartThread: spawn_tracked for work that ends by itself, spawn_worker for a worker that takes a testkit::turn for each piece of work. The scenario tests don't notice the work of any other thread" },
+    { path = "std::thread::Builder::spawn", reason = "use util::StartThread: spawn_tracked for work that ends by itself, spawn_worker for a worker that takes a testkit::turn for each piece of work. The scenario tests don't notice the work of any other thread" },
+    { path = "std::thread::Builder::spawn_scoped", reason = "use util::StartThread: spawn_tracked for work that ends by itself, spawn_worker for a worker that takes a testkit::turn for each piece of work. The scenario tests don't notice the work of any other thread" },
+    { path = "std::thread::Scope::spawn", reason = "use util::StartThread: spawn_tracked for work that ends by itself, spawn_worker for a worker that takes a testkit::turn for each piece of work. The scenario tests don't notice the work of any other thread" },
 ]

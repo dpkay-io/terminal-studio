@@ -62,7 +62,7 @@ Outside a scenario the app is drawn only for input, or when it asked. A thread t
 
 A frame that follows another without input, work, or time going by may show something new only if the last one asked for it at once.
 
-New work on a thread needs a turn, from its first change to its request: `util::tracked` gives it one, a worker with a loop of its own calls `testkit::turn`. Work without one is noticed too, but only once everything is quiet.
+New work on a thread needs a turn, from its first change to its request: `spawn_tracked` gives it one, a worker started with `spawn_worker` calls `testkit::turn` itself (both in `util.rs`). **Work without a turn is usually not noticed**: what it changes is drawn along with something else, and the scenario passes. So Clippy refuses every other way to start a thread (`clippy.toml`). It can't see whether a worker takes its turns: check that when you write or move one.
 
 | Let through | Why |
 |-------------|-----|

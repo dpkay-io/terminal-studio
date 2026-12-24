@@ -1,3 +1,4 @@
+use crate::util::StartThread;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
@@ -98,7 +99,7 @@ impl WatchState {
         let ctx_clone = ctx.clone();
         thread::Builder::new()
             .name("watcher-sync".into())
-            .spawn(move || {
+            .spawn_worker(move || {
                 watcher_thread(cmd_rx, result_tx, ctx_clone, alive_clone);
             })
             .ok()?;
