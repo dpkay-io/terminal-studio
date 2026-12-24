@@ -431,8 +431,10 @@ mod tests {
         two.print("\recho a\r\na\r\nts$ ");
     }
 
-    /// As Windows' console does it: from its own last row it moves everything
-    /// up by as many rows as the terminal showed again. They are back in the
+    /// Word for word what Windows' console sends (seen on CI): it draws the
+    /// prompt's row and the empty ones below it again. The terminal's cursor
+    /// stands on its last row, so each of those lines moves everything up by
+    /// one, by as many as the terminal showed again. They are back in the
     /// history then, not lost.
     #[test]
     fn a_console_may_move_the_rows_back_out_of_the_terminal() {
@@ -443,8 +445,12 @@ mod tests {
         let (grown, console) = two.screens();
         let back = grown.cursor - console.cursor;
         assert_eq!(grown.history + back, before.history);
-        two.arrives(&format!("\x1b[{};1H{}", LARGE.1, "\n".repeat(back)));
-        two.arrives(&format!("\x1b[{};5H", console.cursor + 1));
+        let empty = "\r\n\x1b[K".repeat(back);
+        two.arrives(&format!(
+            "\x1b[?25l\x1b[8;{};{}t\rts$\x1b[K{empty}",
+            LARGE.1, LARGE.0
+        ));
+        two.arrives(&format!("\x1b[{};5H\x1b[?25h", console.cursor + 1));
         assert!(two.agree(), "{:#?}", two.screens());
         let (terminal, _) = two.screens();
         assert_eq!(terminal.history, before.history);

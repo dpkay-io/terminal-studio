@@ -184,7 +184,7 @@ focus: pane 0 in split 1
 splits: 1
 split 1: panes [0], shows 0
 pane 0: terminal "powershell.exe", session 1, in alpha
-session 1: powershell "C:\\ts-scenarios\\mouse_files_and_restart\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\mouse_files_and_restart\work\alpha, scrolled back 15
+session 1: powershell "C:\\ts-scenarios\\mouse_files_and_restart\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\mouse_files_and_restart\work\alpha, 37 lines of history, scrolled back 15
 panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha
 
@@ -372,7 +372,7 @@ focus: pane 0 in split 1
 splits: 1
 split 1: panes [0], shows 0
 pane 0: terminal "powershell.exe", session 1, in alpha
-session 1: powershell "C:\\ts-scenarios\\mouse_files_and_restart\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\mouse_files_and_restart\work\alpha
+session 1: powershell "C:\\ts-scenarios\\mouse_files_and_restart\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\mouse_files_and_restart\work\alpha, 37 lines of history
 panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha
 
@@ -561,7 +561,7 @@ focus: pane 0 in split 1
 splits: 1
 split 1: panes [0], shows 0
 pane 0: terminal "powershell.exe", session 1, in alpha
-session 1: powershell "C:\\ts-scenarios\\mouse_files_and_restart\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\mouse_files_and_restart\work\alpha
+session 1: powershell "C:\\ts-scenarios\\mouse_files_and_restart\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\mouse_files_and_restart\work\alpha, 37 lines of history
 panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha
 
@@ -747,7 +747,7 @@ focus: pane 0 in split 1
 splits: 1
 split 1: panes [0], shows 0
 pane 0: terminal "powershell.exe", session 1, in alpha
-session 1: powershell "C:\\ts-scenarios\\mouse_files_and_restart\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\mouse_files_and_restart\work\alpha
+session 1: powershell "C:\\ts-scenarios\\mouse_files_and_restart\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\mouse_files_and_restart\work\alpha, 37 lines of history
 panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha
 
@@ -1081,7 +1081,7 @@ splits: 1
 split 1: panes [0, 1], shows 1
 pane 0: terminal "powershell.exe", session 1, in alpha
 pane 1: editor "* read me.txt", in alpha, unsaved
-session 1: powershell "C:\\ts-scenarios\\mouse_files_and_restart\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\mouse_files_and_restart\work\alpha
+session 1: powershell "C:\\ts-scenarios\\mouse_files_and_restart\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\mouse_files_and_restart\work\alpha, 37 lines of history
 panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha
 
@@ -1414,7 +1414,7 @@ split 2: panes [2], shows 2
 pane 0: terminal "powershell.exe", session 1, in alpha
 pane 1: editor "read me.txt", in alpha
 pane 2: terminal "powershell.exe", session 2, in alpha
-session 1: powershell "C:\\ts-scenarios\\mouse_files_and_restart\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\mouse_files_and_restart\work\alpha
+session 1: powershell "C:\\ts-scenarios\\mouse_files_and_restart\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\mouse_files_and_restart\work\alpha, 37 lines of history
 session 2: powershell "C:\\ts-scenarios\\mouse_files_and_restart\\bin\\powershell.exe" 70×45 in C:\ts-scenarios\mouse_files_and_restart\home
 panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha
