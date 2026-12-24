@@ -1,15 +1,17 @@
 # Recordings
 
-What the app draws, saves and sends to its shells in a set of scenarios, one text file per scenario and system: `<os>/<area>/<name>.txt`. A change that should not change anything must leave them as they are. A change that should shows here exactly what it does.
+What the app draws, saves and sends to its shells in a set of scenarios, one text file per scenario and system: `<os>/<area>/<name>.txt`. A change that should not change anything must leave them as they are; one that should shows here what it changes. They show what the app does at the steps a scenario records, not everything it does: see [what they do not show](#what-they-do-not-show).
 
 ```
 cargo test --features testkit --test scenarios                       # run all, compare
-cargo test --features testkit --test scenarios -- smoke/             # only those with this in their name
+cargo test --features testkit --test scenarios -- smoke/ tabs/       # only those with one of these in their name
 cargo test --features testkit --test scenarios -- smoke/ --record    # keep what they record now
 cargo test --features testkit --test scenarios -- --repeat 20        # each 20 times; every run must be the same
 ```
 
-What a run recorded is in `target/tmp/scenarios/<os>/`, with a `.log` beside it of what the scenario printed. CI uploads that folder when a recording is missing or different (`scenarios-<system>`). Look at every line that changed before you copy one here.
+What a run recorded is in `target/tmp/scenarios/<os>/`, with a `.log` beside it of what the scenario printed. A run also fails when a filter matches nothing, a scenario records nothing or ends before its end, or any thread of the app panics.
+
+CI plays every scenario twice, and those whose recording is new or changed in the pull request 20 times. It uploads that folder when anything fails (`scenarios-<system>`). Look at every line that changed before you copy one here.
 
 The harness is in `src/app/testkit`, the scenarios in `src/app/testkit/scenarios`.
 
@@ -21,11 +23,16 @@ Each step has these sections; one with nothing to say is left out.
 |---------|---------------|
 | `drawn` | Each window, thing by thing in the order it is painted. Places are `left,top width×height` in points, to a hundredth; colours `#rrggbb`, with `aa` when see-through. `within` is the part of the window that is drawn into: the rest is cut off |
 | `shell` | Every byte typed into each shell since the last step |
-| `files` | Files made, changed or deleted since the last step in the app's data folder (`data/`) and in the scenario's own (`work/`) |
-| `window` | Size, place and pointer of each window, and what the app asked of it |
+| `files` | Files and folders made, changed or deleted since the last step, anywhere in the scenario's scratch folder: the app's data folder (`data/`), the scenario's own (`work/`), the home folder (`home/`), the rest. A folder's name ends in `/` |
+| `window` | Size, place and pointer of each window; when it is drawn again if nothing happens (the clock stands still, so this is exact); what the app asked of it, and what a new one was opened with |
 | `desktop` | File pickers, links and folders the app asked the system for |
 | `clipboard` | The clipboard, when it changed |
 | `state` | Tabs, splits, sessions, panels and open dialogs, as the app keeps them |
+
+A step is recorded once the app is at rest: nothing under way, all of it drawn, and 1.2 s gone by, or a little more until every blinking cursor is shown. Two kinds of step are not:
+
+- `… (one frame)` (`record_frame`): the very next frame, before anything has come to rest. Only what is drawn.
+- `…: just before 150 ms` and `…: just after 150 ms` (`record_around`): both sides of the moment a wait of the app is over.
 
 ## What is written down differently from what it is
 
@@ -37,11 +44,32 @@ These are all the rules that change what is written. Add one only for something 
 |------|-----|-------|
 | In `session.json`, the lists `group_layout.groups`, `last_pane_per_group` and `shown_md_tabs` are sorted, and fields are in alphabetical order | The app keeps these three in hash maps, so they are saved in any order. All other lists keep theirs | `files.rs` |
 | `.zst` files are shown unpacked | The text matters, not how it was compressed | `files.rs` |
+| Links are named, not followed, and the test's own programs (`bin/`) are left out | A link may lead anywhere | `files.rs` |
 | `.git` folders are left out | Git's own times, and hashes made from them. What the app makes of them is drawn | `files.rs` |
 | The same request to a window several times in a row is written once | The app repeats some every frame, and how many frames a wait takes depends on the machine | `recorder.rs` |
 | A terminal's mesh is read back into text and boxes. A glyph that belongs to no character on a terminal's screen is `U+FFFD` | A mesh holds places in the font texture, which depend on what was drawn before | `terminal_drawing.rs` |
-| A box in a mesh is given without its soft edge, half a point all round | That is the part in the full colour | `terminal_drawing.rs` |
+| A box in a mesh is given without its soft edge, half a pixel all round | That is the part in the full colour | `terminal_drawing.rs` |
+| Any other mesh is given point by point, one of more than 16 points as a checksum of the same | Nobody would read more | `mesh_pieces.rs` |
+| When a window is drawn again is rounded to a millisecond, and `drawn without pause` means it still wants another at once after ten more with the clock standing still | egui computes some of these times in `f32`, and asks for a frame or two by itself after any input | `repaints.rs`, `rest.rs` |
+
+On Windows a restored session's rows may differ from its console's while the harness waits for them to agree (`console_screen.rs`): the app puts that text into its own terminal, and the console never hears of it. Only exactly that text, only where the console has nothing, and nothing of it is changed in what is written down.
 
 Left out because nobody can see it: what is fully transparent, and what is cut off entirely. A window that shows what it did in the last step says so in one line.
 
-Not recorded at all: when the app asks to be drawn again, and egui's ids.
+An image, or anything the graphics card paints by itself, can't be put into words: the scenario fails.
+
+## What they do not show
+
+- Anything between two recorded steps: flicker, a wait that got longer or shorter, an animation on its way. Use `record_frame` and `record_around` where that matters.
+- What a frame costs, how many were drawn, and how fast anything is.
+- The same request to a window repeated.
+- Work in the background that changes nothing on screen, and a change on screen nobody asked to have drawn, if it came with input, as time went by, or within 160 ms of the next frame the app wanted anyway. (Any other such change fails the scenario.)
+- What `run()` in `lib.rs` does before the app starts: the main window's settings, the one-instance lock, logging, the choice of renderer.
+- Which font a letter comes from, and its shape. Scenarios use egui's own fonts, not the system's.
+- The colour the window is cleared with, and everything the graphics card does.
+- macOS: the menu bar, full screen, and what goes through AppKit.
+- Frames in which only `logic` runs, as for a minimized window.
+- What the app tells an input method, and what screen readers get.
+- The real clipboard, pickers, updater, network and system monitor.
+- File permissions and times, and what is inside `.git`.
+- Errors that are only logged.

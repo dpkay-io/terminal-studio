@@ -178,15 +178,17 @@ Runs the whole app without a window, one process per scenario, and compares ever
 |------|---------------|
 | `tests/scenarios.rs` | The test program: runner, scenario or test shell, by how it was started |
 | `src/app/testkit/mod.rs` | `Area`, `Scenario`, `main()`; what the app asks while a scenario runs (`is_running()`, `pointer_on_screen()`, `output_fed()`, `is_mark()`, `under_way()`) |
-| `src/app/testkit/runner.rs`, `child.rs` | The parent: options (`[filter] [--record] [--repeat N]`), half the CPUs at once, comparing, recordings without a scenario. The scenario's process: holds the clock and installs the desktop stand-in, and proves both before the app starts |
+| `src/app/testkit/runner.rs`, `child.rs`, `panics.rs` | The parent: options (`[filter...] [--record] [--repeat N]`), half the CPUs at once, comparing; fails when nothing was chosen or recorded, when a scenario ended before its end, and for recordings without a scenario. The scenario's process: holds the clock and installs the desktop stand-in, and proves both before the app starts; fails when any thread panicked, also one that was caught |
 | `src/app/testkit/scratch.rs` | A scenario's folder (`/tmp/ts-scenarios/<name>`, `C:\ts-scenarios\<name>`), locked while it runs, and its environment; `verify()` refuses to start when any folder the app would use is outside it. Only deletes folders with its marker file |
-| `src/app/testkit/harness.rs` | `Harness`: eframe's frame order, and coming to rest: the clock stands still until nothing is pending and two frames show the same, then moves by fixed steps. `settle()`, `record()`, `restart()`, `shell_prints()`, `run_command()` |
+| `src/app/testkit/harness.rs` | `Harness`: eframe's frame order, `restart()`; `record()` (at rest), `record_frame()` (the very next frame), `record_around()` (just before and just after a wait is over) |
+| `src/app/testkit/rest.rs`, `repaints.rs` | Coming to rest: the clock stands still until nothing is pending and two frames show the same, then moves by fixed steps that add up to two cursor blinks, so a rest ends with the cursor shown; `settle()`, `wait_for()`. When the app asked to be drawn again: recorded, and a change on screen nobody asked to have drawn fails |
 | `src/app/testkit/set_up.rs`, `input.rs` | What there is before the start (workspaces, files, settings), `git()`; mouse, keys, clipboard, dropped files, windows |
 | `src/app/testkit/probe.rs`, `probe/idle.rs` | The only files that read the app's private state: `Probe` (tabs, splits, sessions, dialogs…), `pending()` and `wait_for_workers()`. New background work must be known here (or wrapped in `util::tracked`), or recordings differ now and then |
-| `src/app/testkit/windows.rs`, `fake_desktop.rs` | Windows without a screen (viewport commands, extra windows drawn inside the main one's frame); clipboard, pickers and links |
-| `src/app/testkit/fake_shell.rs`, `shell_link.rs` | The test program as every shell: prints only what the scenario sends, reports every byte it receives; marks tell when input was read and output reached the grid |
+| `src/app/testkit/windows.rs`, `new_window.rs`, `fake_desktop.rs` | Windows without a screen (viewport commands, extra windows drawn inside the main one's frame, what a new one is opened with); clipboard, pickers and links |
+| `src/app/testkit/fake_shell.rs`, `shell_link.rs`, `shells.rs` | The test program as every shell: prints only what the scenario sends, reports every byte it receives; marks tell when input was read and output reached the grid; `shell_prints()`, `run_command()` |
+| `src/app/testkit/console_screen.rs` | Windows: whether a terminal shows what its console does, but for the text the app itself restored into it |
 | `src/app/testkit/file_reports.rs`, `under_way.rs` | When the app's watcher has heard of every file change; work on threads nothing keeps track of |
-| `src/app/testkit/recorder.rs`, `drawing.rs`, `terminal_drawing.rs`, `files.rs`, `diff.rs` | Writing a step down: shapes as text, a terminal's mesh read back into its text, changed files; explaining a difference |
+| `src/app/testkit/recorder.rs`, `drawing.rs`, `terminal_drawing.rs`, `mesh_pieces.rs`, `carets.rs`, `files.rs`, `diff.rs` | Writing a step down: shapes as text, a terminal's mesh read back into its text, where the cursor is, changed files (the whole scratch folder); explaining a difference. What can't be put into words (images, GPU callbacks) fails |
 | `src/app/testkit/scenarios/` | The scenarios, a file per area |
 
 ### UI Kit (`src/ui_kit/`)
@@ -412,7 +414,7 @@ Color32::from_rgb(30, 30, 46)
 
 **Add a scenario test:**
 1. Add a function and its `Scenario` to the area's file in `src/app/testkit/scenarios/` (a new area: also `Area` and `scenarios/mod.rs`)
-2. Check the state with `settle("what", |p| …)` before each `record("step")`; never sleep
+2. Check the state with `settle("what", |p| …)` before each `record("step")`; never sleep. What shows only on the way there: `record_frame`, `record_around`. What recordings can't show is listed in their README
 3. `cargo test --features testkit --test scenarios -- <name> --record`, read the recording, then run it with `--repeat 20`; the other systems' recordings come from CI (`scenarios-<system>`)
 
 **Add platform-specific behavior:**
@@ -558,7 +560,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/pty/hangup.rs` | 5 | a closing tab's shell is hung up once, a disarmed handle never kills, clones share state, a failing kill is logged, a real PTY shell ends |
 | `src/macos_hotkeys.rs` | 5 | macOS's own shortcuts read (⇧⌘3, ⌃⌘Space), unknown key codes skipped, unique key codes, the live system list |
 | `src/app/macos_quit.rs` | 2 | a macOS quit request is cancelled and reported once, names NUL-terminated |
-| `src/app/testkit/` | 34 (feature `testkit`) | refuses to start outside its scratch folder (also through a link), deletes only its own; the same shapes give the same text, one point / colour / letter more gives another; a terminal's mesh reads back as text; input and output marks wherever the bytes are cut; file changes per step, only unordered lists sorted; differences explained; the command line; recordings without a scenario |
+| `src/app/testkit/` | 57 (feature `testkit`) | refuses to start outside its scratch folder (also through a link), deletes only its own; the same shapes give the same text, one point / colour / letter / slant / vertical place more gives another; what has no words is refused (images, callbacks); a terminal's mesh reads back as text, any other point by point; a rest ends with the cursor shown, a text box's caret found; unasked changes on screen; what a window is opened with, only the main one refuses to close; restored text the Windows console doesn't have, a new look at it after a resize; input and output marks wherever the bytes are cut; file and folder changes per step, only unordered lists sorted; differences explained; the command line, nothing chosen / recorded / finished fails; recordings without a scenario |
 | `tests/scenarios.rs` | 2 scenarios (feature `testkit`) | `smoke/start_type_split_save` (start, type, split, second window, quit), `smoke/mouse_files_and_restart` (scroll, select, copy, paste, dropped files, edit and save, divider, restart, a shell that ends) |
 | **Total** | **1563 + 3 ignored (2 macOS, 1 benchmark)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
