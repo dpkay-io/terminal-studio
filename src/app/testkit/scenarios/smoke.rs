@@ -3,7 +3,7 @@
 use egui::{vec2, Key, Modifiers, MouseWheelUnit, PointerButton};
 
 use crate::app::pty_resize;
-use crate::app::testkit::{Area, Harness, Scenario};
+use crate::app::testkit::{Area, Harness, Probe, Scenario};
 
 pub(super) fn all() -> Vec<Scenario> {
     vec![
@@ -16,6 +16,11 @@ pub(super) fn all() -> Vec<Scenario> {
             name: "mouse_files_and_restart",
             area: Area::Smoke,
             run: mouse_files_and_restart,
+        },
+        Scenario {
+            name: "restored_output",
+            area: Area::Smoke,
+            run: restored_output,
         },
     ]
 }
@@ -72,6 +77,38 @@ fn start_type_split_save(h: &mut Harness) {
     h.record("quit");
 }
 
+fn more_than_fits() -> String {
+    (1..=80).map(|n| format!("line {n}\r\n")).collect()
+}
+
+/// More output than fits, from before a restart. The terminal starts small
+/// and shows lines again that had scrolled out once it has its size; the
+/// console behind it (Windows) knows of none of them.
+fn restored_output(h: &mut Harness) {
+    h.workspace("alpha");
+    h.setting("default_workspace_id", 1);
+    h.start();
+    h.run_command(1, "seq 80", &more_than_fits());
+    h.restart();
+    let line = |p: &Probe, text: &str| p.sessions[0].screen.iter().any(|row| row == text);
+    h.settle("the output and a new prompt", |p| {
+        p.sessions.len() == 1 && line(p, "line 80") && line(p, "ts$")
+    });
+    h.record("started again");
+
+    h.run_command(1, "seq 80", &more_than_fits());
+    h.settle("as much again", |p| !line(p, "line 1") && line(p, "ts$"));
+    h.record("the new output has pushed the old one out");
+
+    h.key(Modifiers::COMMAND | Modifiers::SHIFT, Key::Backslash);
+    // The new shell may not even have started yet.
+    h.shell_prints(2, b"early");
+    h.settle("a terminal beside it", |p| {
+        p.sessions.len() == 2 && p.sessions[1].screen[0] == "ts$ early"
+    });
+    h.record("split, and the new shell printed at once");
+}
+
 /// Every other way in: dragging, the wheel, copy and paste, files dropped and
 /// picked, a shell that ends, and a restart on what was saved.
 fn mouse_files_and_restart(h: &mut Harness) {
@@ -79,8 +116,7 @@ fn mouse_files_and_restart(h: &mut Harness) {
     let readme = h.write_file("alpha/read me.txt", "first line\nsecond line\n");
     h.setting("default_workspace_id", 1);
     h.start();
-    let lines: String = (1..=80).map(|n| format!("line {n}\r\n")).collect();
-    h.run_command(1, "seq 80", &lines);
+    h.run_command(1, "seq 80", &more_than_fits());
     let terminal = |h: &mut Harness| h.probe().panes[0].rect.expect("it is on screen");
     let middle = terminal(h).center();
     h.scroll(middle, vec2(0.0, 5.0), MouseWheelUnit::Line);
