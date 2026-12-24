@@ -10,13 +10,16 @@ use std::time::{Duration, SystemTime};
 
 use super::fake_desktop::FakeDesktop;
 use super::harness::Harness;
-use super::{scenarios, scratch, Scenario, RUNNING};
+use super::{panics, scenarios, scratch, Scenario, RUNNING};
 use crate::clock;
 
 /// Which scenario to run, and where to write its recording. Only the parent
 /// process ([`super::runner`]) sets them.
 pub(super) const SCENARIO_VAR: &str = "TS_SCENARIO";
 pub(super) const RECORDING_VAR: &str = "TS_SCENARIO_RECORDING";
+/// Written after a recording once its scenario has come to its end. Without
+/// it the process ended somewhere on the way, whatever its exit code.
+pub(super) const THE_END: &str = "== the end\n";
 
 /// 1 January 2100, midnight UTC: when every scenario starts. In the future,
 /// so the updater, which goes by the real clock, has nothing to do.
@@ -55,18 +58,27 @@ fn play(scenario: &Scenario) -> Result<(), String> {
     let places = scratch::verify().map_err(|why| format!("refusing to start: {why}"))?;
     let recording = std::env::var_os(RECORDING_VAR).ok_or("no place for the recording")?;
 
+    panics::note_them();
     hold_the_clock()?;
     let desktop = FakeDesktop::install();
     RUNNING.store(true, Ordering::Release);
 
     let mut harness = Harness::new(places, desktop).map_err(|e| e.to_string())?;
     let played = std::panic::catch_unwind(AssertUnwindSafe(|| (scenario.run)(&mut harness)));
-    let text = harness.recording().to_owned();
+    let mut text = harness.recording().to_owned();
     drop(harness);
+    let result = played
+        .map_err(|_| "the scenario failed".to_owned()) // the panic has said why
+        .and_then(|()| match panics::so_far().as_slice() {
+            [] => Ok(()),
+            panics => Err(panics.join("\n")),
+        });
+    if result.is_ok() {
+        text.push_str(THE_END);
+    }
     // Also what a failed one got to: it shows how far that was.
     std::fs::write(PathBuf::from(recording), text).map_err(|e| e.to_string())?;
-    // The panic has already said what is wrong.
-    played.map_err(|_| "the scenario failed".into())
+    result
 }
 
 /// Stops the app's clock, and proves that the app reads this one: a clock

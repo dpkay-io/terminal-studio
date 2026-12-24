@@ -1,18 +1,16 @@
 //! Whether the app has anything under way. A scenario only goes on, and only
 //! records, once nothing is: never after a time that is usually enough.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::time::Instant;
+
+use alacritty_terminal::grid::Dimensions;
 
 use super::screen_rows;
 use crate::app::pane::PaneContent;
 use crate::app::testkit::shell_link::ShellLink;
 use crate::app::testkit::under_way;
 use crate::app::App;
-
-/// Asked about in turn with real work, to know that it is done. Nobody has
-/// such a folder.
-const NO_FOLDER: &str = "ts-scenario-no-such-folder";
 
 /// What the app is still waiting for, one line each.
 pub(in crate::app::testkit) fn pending(app: &App, shells: &ShellLink) -> Vec<String> {
@@ -23,7 +21,8 @@ pub(in crate::app::testkit) fn pending(app: &App, shells: &ShellLink) -> Vec<Str
     }
     for entry in &app.session_state.sessions {
         let id = entry.id;
-        if let Some(why) = shells.busy(entry.shell_pid, &screen_rows(entry)) {
+        let columns = entry.session.read().term.columns();
+        if let Some(why) = shells.busy(entry.shell_pid, id, columns, &screen_rows(entry)) {
             waiting.push(format!("session {id}: {why}"));
         } else if app.session_state.uninit_sessions.contains(&id) {
             waiting.push(format!("session {id}: its folder is not known yet"));
@@ -95,18 +94,10 @@ pub(in crate::app::testkit) fn wait_for_workers(
             .map_err(|why| format!("session {}: {why}", entry.id))?;
     }
 
-    // Its jobs run one after another: this answer comes after all others.
-    let git = &app.workers.git_worker;
-    let nowhere = Path::new(NO_FOLDER);
-    git.enqueue_last_commit_msg(nowhere);
-    while git.take_last_commit_msg(nowhere).is_none() {
-        if Instant::now() >= deadline {
-            return Err("the git thread is still busy".into());
-        }
-        std::thread::sleep(super::super::harness::POLL);
-    }
-
     let left = || deadline.saturating_duration_since(Instant::now());
+    if !app.workers.git_worker.wait_for_worker(left()) {
+        return Err("the git thread is still busy".into());
+    }
     if app
         .watch_state
         .as_ref()

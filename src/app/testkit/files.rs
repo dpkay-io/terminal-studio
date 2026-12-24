@@ -1,5 +1,5 @@
-//! What changed on disk between two recorded steps: in the app's data folder
-//! and in the folders a scenario works with.
+//! What changed on disk between two recorded steps: anywhere in a scenario's
+//! scratch folder, so also where the app should not write.
 //!
 //! The rules here that change what is written down are listed, with their
 //! reasons, in `tests/recordings/README.md`. Add one only for something that
@@ -8,25 +8,41 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+use super::scratch::Places;
+
 /// Never looked into: git's own files (their times and hashes of times).
-const SKIPPED_FOLDER: &str = ".git";
+const GIT_FOLDER: &str = ".git";
 const SESSION_FILE: &str = "session.json";
 const COMPRESSED: &str = "zst";
 
-/// Every file's bytes, by the name it is written down with.
-type Contents = BTreeMap<String, Vec<u8>>;
+/// By the name it is written down with: a file's bytes, or something else.
+type Contents = BTreeMap<String, Entry>;
+
+#[derive(PartialEq)]
+enum Entry {
+    File(Vec<u8>),
+    /// Its name ends in `/`.
+    Folder,
+    /// Neither, such as a link, or a file that can't be read: what it is.
+    Other(String),
+}
 
 pub(super) struct FileWatch {
-    /// A folder, and what its files' names start with.
-    roots: Vec<(PathBuf, &'static str)>,
+    scratch: PathBuf,
+    /// The app's data folder, written down as `data`.
+    data: PathBuf,
+    /// The test's own programs.
+    skipped: PathBuf,
     before: Contents,
 }
 
 impl FileWatch {
     /// Starts from the files there are now.
-    pub(super) fn start(data: PathBuf, work: PathBuf) -> FileWatch {
+    pub(super) fn start(places: &Places) -> FileWatch {
         let mut watch = FileWatch {
-            roots: vec![(data, "data"), (work, "work")],
+            scratch: places.scratch.clone(),
+            data: places.data(),
+            skipped: places.programs(),
             before: Contents::new(),
         };
         watch.before = watch.read_all();
@@ -37,14 +53,18 @@ impl FileWatch {
     pub(super) fn changes(&mut self) -> Vec<String> {
         let now = self.read_all();
         let mut lines = Vec::new();
-        for (name, bytes) in &now {
+        for (name, entry) in &now {
             let what = match self.before.get(name) {
-                Some(old) if old == bytes => continue,
+                Some(old) if old == entry => continue,
                 Some(_) => "changed",
                 None => "new",
             };
             lines.push(format!("{what} {name}"));
-            lines.extend(contents(name, bytes));
+            match entry {
+                Entry::File(bytes) => lines.extend(contents(name, bytes)),
+                Entry::Folder => {}
+                Entry::Other(what) => lines.push(format!("  ({what})")),
+            }
         }
         let gone = self.before.keys().filter(|name| !now.contains_key(*name));
         lines.extend(gone.map(|name| format!("deleted {name}")));
@@ -53,25 +73,41 @@ impl FileWatch {
     }
 
     fn read_all(&self) -> Contents {
-        let mut files = Contents::new();
-        for (root, name) in &self.roots {
-            read_folder(root, name, &mut files);
-        }
-        files
+        let mut found = Contents::new();
+        self.read_folder(&self.scratch, "", &mut found);
+        found
     }
-}
 
-fn read_folder(dir: &Path, name: &str, files: &mut Contents) {
-    for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
-        let file_name = entry.file_name().to_string_lossy().into_owned();
-        let name = format!("{name}/{file_name}");
-        let path = entry.path();
-        if path.is_dir() {
-            if file_name != SKIPPED_FOLDER {
-                read_folder(&path, &name, files);
+    /// Everything in `dir`, whose own name is `name`, with a `/` at the end.
+    fn read_folder(&self, dir: &Path, name: &str, found: &mut Contents) {
+        for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+            let path = entry.path();
+            let file_name = entry.file_name().to_string_lossy().into_owned();
+            if path == self.skipped || file_name == GIT_FOLDER {
+                continue;
             }
-        } else if let Ok(bytes) = std::fs::read(&path) {
-            files.insert(name, bytes);
+            let name = if path == self.data {
+                "data".into()
+            } else {
+                format!("{name}{file_name}")
+            };
+            // What a link leads to is not looked at: it may be anywhere.
+            let kind = entry.file_type();
+            if kind.as_ref().is_ok_and(|kind| kind.is_dir()) {
+                let name = format!("{name}/");
+                self.read_folder(&path, &name, found);
+                found.insert(name, Entry::Folder);
+                continue;
+            }
+            let entry = match kind {
+                Ok(kind) if kind.is_file() => std::fs::read(&path).map_or_else(
+                    |e| Entry::Other(format!("can't be read: {}", e.kind())),
+                    Entry::File,
+                ),
+                Ok(kind) if kind.is_symlink() => Entry::Other("a link".into()),
+                _ => Entry::Other("no file".into()),
+            };
+            found.insert(name, entry);
         }
     }
 }
@@ -171,27 +207,52 @@ mod tests {
     #[test]
     fn only_changes_since_the_last_step_are_told() {
         let temp = tempfile::tempdir().unwrap();
-        let (data, work) = (temp.path().join("d"), temp.path().join("w"));
-        std::fs::create_dir_all(work.join(SKIPPED_FOLDER)).unwrap();
-        std::fs::create_dir(&data).unwrap();
+        let places = Places {
+            scratch: temp.path().to_path_buf(),
+        };
+        let (data, work) = (places.data(), places.work());
+        for folder in [&work.join(GIT_FOLDER), &data, &places.programs()] {
+            std::fs::create_dir_all(folder).unwrap();
+        }
         std::fs::write(work.join("seen.txt"), "old\n").unwrap();
-        let mut watch = FileWatch::start(data.clone(), work.clone());
+        let mut watch = FileWatch::start(&places);
         assert!(watch.changes().is_empty());
 
         std::fs::write(work.join("seen.txt"), "new").unwrap();
-        std::fs::write(work.join(".git/index"), "x").unwrap();
+        std::fs::write(work.join(GIT_FOLDER).join("index"), "x").unwrap();
+        std::fs::write(places.programs().join("zsh"), "x").unwrap();
         std::fs::write(data.join("a.json"), "{}\n").unwrap();
+        // Outside both, and with nothing in it.
+        std::fs::create_dir_all(temp.path().join("home/.cache")).unwrap();
         assert_eq!(
             watch.changes(),
             [
                 "new data/a.json",
                 "  {}",
+                "new home/",
+                "new home/.cache/",
                 "changed work/seen.txt",
                 "  new",
                 "  (no line break at the end)",
             ]
         );
         std::fs::remove_file(data.join("a.json")).unwrap();
-        assert_eq!(watch.changes(), ["deleted data/a.json"]);
+        std::fs::remove_dir(temp.path().join("home/.cache")).unwrap();
+        assert_eq!(
+            watch.changes(),
+            ["deleted data/a.json", "deleted home/.cache/"]
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn links_are_told_but_not_followed() {
+        let temp = tempfile::tempdir().unwrap();
+        let scratch = temp.path().to_path_buf();
+        let mut watch = FileWatch::start(&Places {
+            scratch: scratch.clone(),
+        });
+        std::os::unix::fs::symlink(&scratch, scratch.join("round")).unwrap();
+        assert_eq!(watch.changes(), ["new round", "  (a link)"]);
     }
 }

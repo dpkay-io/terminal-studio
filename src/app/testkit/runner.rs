@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 
 use parking_lot::Mutex;
 
-use super::child::{RECORDING_VAR, SCENARIO_VAR};
+use super::child::{RECORDING_VAR, SCENARIO_VAR, THE_END};
 use super::scratch::Scratch;
 use super::{diff, scenarios, Scenario};
 
@@ -22,8 +22,9 @@ const LOOK_AGAIN: Duration = Duration::from_millis(5);
 
 #[derive(Debug, PartialEq)]
 struct Options {
-    /// Only scenarios whose `<area>/<name>` contains this.
-    filter: Option<String>,
+    /// Only scenarios whose `<area>/<name>` contains one of these; all of
+    /// them if there is none.
+    filters: Vec<String>,
     /// Keep what is recorded as the new recordings.
     record: bool,
     /// Run each scenario this often; every run must record the same.
@@ -33,7 +34,7 @@ struct Options {
 impl Options {
     fn parse(args: impl IntoIterator<Item = String>) -> Result<Options, String> {
         let mut options = Options {
-            filter: None,
+            filters: Vec::new(),
             record: false,
             repeat: 1,
         };
@@ -49,40 +50,57 @@ impl Options {
                 }
                 flag if flag.starts_with('-') => {
                     return Err(format!(
-                        "unknown option {flag}; there are [filter] [--record] [--repeat N]"
+                        "unknown option {flag}; there are [filter...] [--record] [--repeat N]"
                     ));
                 }
-                _ if options.filter.is_some() => return Err("only one filter".into()),
-                filter => options.filter = Some(filter.into()),
+                filter => options.filters.push(filter.into()),
             }
         }
         Ok(options)
+    }
+
+    /// The scenarios asked for. An error if there is none, or none for one
+    /// of the filters: nothing tested is no success.
+    fn choose<'a>(&self, all: &'a [Scenario]) -> Result<Vec<&'a Scenario>, String> {
+        let finds = |filter: &String| all.iter().any(|s| s.id().contains(filter));
+        if let Some(wrong) = self.filters.iter().find(|filter| !finds(filter)) {
+            return Err(format!("no scenario has {wrong:?} in its name"));
+        }
+        let chosen = |s: &&Scenario| {
+            self.filters.is_empty() || self.filters.iter().any(|f| s.id().contains(f))
+        };
+        let chosen: Vec<&Scenario> = all.iter().filter(chosen).collect();
+        if chosen.is_empty() {
+            return Err("there are no scenarios".into());
+        }
+        Ok(chosen)
     }
 }
 
 /// Runs what the command line asks for. `recordings` is this system's folder
 /// of recordings, `work` where to put what this run records.
 pub(super) fn run(recordings: &Path, work: &Path) -> ExitCode {
-    let options = match Options::parse(std::env::args().skip(1)) {
-        Ok(options) => options,
+    let started = Instant::now();
+    let all = scenarios::all();
+    let options = Options::parse(std::env::args().skip(1));
+    let asked_for = options.and_then(|options| {
+        let chosen = options.choose(&all)?;
+        Ok((options, chosen))
+    });
+    let (options, chosen) = match asked_for {
+        Ok(asked_for) => asked_for,
         Err(why) => {
             eprintln!("{why}");
             return ExitCode::FAILURE;
         }
     };
-    let started = Instant::now();
-    let all = scenarios::all();
-    let chosen: Vec<&Scenario> = all
-        .iter()
-        .filter(|s| options.filter.as_ref().is_none_or(|f| s.id().contains(f)))
-        .collect();
     let runner = Runner {
         recordings,
         actual: &work.join(super::OS_FOLDER),
         options: &options,
     };
     let mut failed = runner.play_all(&chosen);
-    if options.filter.is_none() {
+    if options.filters.is_empty() {
         for orphan in orphans(recordings, &all) {
             println!("FAILED {orphan}: this recording has no scenario; delete it");
             failed += 1;
@@ -217,7 +235,20 @@ impl Runner<'_> {
         }
         // A failed one's folder stays, to look into.
         scratch.remove().map_err(|e| format!("its folder: {e}"))?;
-        std::fs::read_to_string(&actual).map_err(|e| e.to_string())
+        let text = std::fs::read_to_string(&actual).map_err(|e| e.to_string())?;
+        let recording = finished(&text).map_err(|why| format!("{why}; see {}", said.display()))?;
+        // As it is to be checked in.
+        write(&actual, recording)?;
+        Ok(recording.to_owned())
+    }
+}
+
+/// What a scenario recorded, if it came to its end and recorded anything.
+fn finished(text: &str) -> Result<&str, &'static str> {
+    match text.strip_suffix(THE_END) {
+        None => Err("it ended without coming to its end"),
+        Some("") => Err("it recorded nothing"),
+        Some(recording) => Ok(recording),
     }
 }
 
@@ -261,35 +292,63 @@ mod tests {
 
     #[test]
     fn the_command_line_is_understood() {
-        let options = |filter: Option<&str>, record, repeat| Options {
-            filter: filter.map(Into::into),
+        let options = |filters: &[&str], record, repeat| Options {
+            filters: filters.iter().map(ToString::to_string).collect(),
             record,
             repeat,
         };
-        assert_eq!(parse(&[]), Ok(options(None, false, 1)));
+        assert_eq!(parse(&[]), Ok(options(&[], false, 1)));
         assert_eq!(
-            parse(&["smoke/", "--repeat", "20", "--record"]),
-            Ok(options(Some("smoke/"), true, 20))
+            parse(&["smoke/", "--repeat", "20", "--record", "tabs/"]),
+            Ok(options(&["smoke/", "tabs/"], true, 20))
         );
         for wrong in [
             &["--repeat"][..],
             &["--repeat", "0"],
             &["--repeat", "x"],
             &["--recrod"],
-            &["a", "b"],
         ] {
             assert!(parse(wrong).is_err(), "{wrong:?}");
         }
     }
 
+    fn scenario(name: &'static str) -> Scenario {
+        Scenario {
+            name,
+            area: Area::Smoke,
+            run: |_| {},
+        }
+    }
+
+    #[test]
+    fn choosing_nothing_is_an_error() {
+        let all = ["one", "two", "three"].map(scenario);
+        let chosen = |args: &[&str]| -> Result<Vec<&str>, String> {
+            let chosen = parse(args).unwrap().choose(&all)?;
+            Ok(chosen.iter().map(|s| s.name).collect())
+        };
+        assert_eq!(chosen(&[]), Ok(vec!["one", "two", "three"]));
+        assert_eq!(chosen(&["three", "e/one"]), Ok(vec!["one", "three"]));
+        assert!(chosen(&["four"]).unwrap_err().contains("four"));
+        assert!(chosen(&["one", "four"]).is_err());
+        assert!(parse(&[]).unwrap().choose(&[]).is_err());
+    }
+
+    #[test]
+    fn only_a_scenario_that_came_to_its_end_has_a_recording() {
+        assert_eq!(
+            finished("== 1. started\n== the end\n"),
+            Ok("== 1. started\n")
+        );
+        assert!(finished("== 1. started\n").is_err());
+        assert!(finished("").is_err());
+        assert!(finished(THE_END).unwrap_err().contains("nothing"));
+    }
+
     #[test]
     fn a_recording_without_its_scenario_is_found() {
         let temp = tempfile::tempdir().unwrap();
-        let kept = Scenario {
-            name: "kept",
-            area: Area::Smoke,
-            run: |_| {},
-        };
+        let kept = scenario("kept");
         write(&temp.path().join("smoke/kept.txt"), "").unwrap();
         assert!(orphans(temp.path(), std::slice::from_ref(&kept)).is_empty());
         write(&temp.path().join("smoke/gone.txt"), "").unwrap();

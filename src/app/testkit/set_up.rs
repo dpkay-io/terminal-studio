@@ -40,7 +40,7 @@ impl Harness {
         let folder = path.parent().expect("it is in the work folder");
         std::fs::create_dir_all(folder).expect("the folder can't be made");
         std::fs::write(&path, text).expect("the file can't be written");
-        self.touch();
+        self.look_again();
         path
     }
 
@@ -54,7 +54,7 @@ impl Harness {
             .expect("git can't be started");
         let said = String::from_utf8_lossy(&git.stderr);
         assert!(git.status.success(), "git {args:?}: {said}");
-        self.touch();
+        self.look_again();
     }
 
     /// Before the start: a workspace on a new folder of that name. The first
@@ -78,6 +78,12 @@ impl Harness {
         let folder = path.parent().expect("it is in the data folder");
         std::fs::create_dir_all(folder).expect("the folder can't be made");
         std::fs::write(path, text).expect("the file can't be written");
+    }
+
+    /// Before the start: how many pixels the screen has to a point. 1 unless
+    /// said otherwise.
+    pub fn screen_scale(&mut self, scale: f32) {
+        self.screen_scale = scale;
     }
 
     pub(super) fn write_set_up(&mut self) -> std::io::Result<()> {

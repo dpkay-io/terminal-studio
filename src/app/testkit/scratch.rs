@@ -314,6 +314,11 @@ impl Places {
     pub(super) fn work(&self) -> PathBuf {
         self.scratch.join(WORK)
     }
+
+    /// The test program under its shells' names.
+    pub(super) fn programs(&self) -> PathBuf {
+        self.scratch.join(BIN)
+    }
 }
 
 /// `HOME` is `<scratch>/home`.

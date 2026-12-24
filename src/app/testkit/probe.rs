@@ -6,13 +6,15 @@ mod idle;
 
 use std::fmt::Write as _;
 
-use egui::Rect;
+use egui::{Color32, Rect};
 
 use super::windows::Windows;
+use crate::app::cursor_blink::CURSOR_SHOWN;
 use crate::app::pane::{PaneContent, PaneEntry, SessionEntry};
 use crate::app::App;
 use crate::editor_group::GroupNode;
 use crate::pane_tree::SplitDir;
+use crate::terminal::Session;
 
 pub(super) use idle::{hidden_state, pending, wait_for_workers, watched_folders};
 
@@ -43,6 +45,9 @@ pub struct Probe {
     pub windows: Vec<String>,
     /// The workspace shown by each further window, and its focused pane.
     pub extra_windows: Vec<(String, Option<u32>)>,
+    /// The cursor drawn in the focused window: its text box's, else its
+    /// terminal's.
+    pub cursor: Option<Rect>,
     /// Every piece of text on screen, window by window.
     pub texts: Vec<String>,
 }
@@ -129,7 +134,9 @@ impl Probe {
                     (name, w.view.active_pane_id)
                 })
                 .collect(),
-            texts: Vec::new(), // drawn, so the harness knows them
+            // Drawn, so the harness knows them.
+            cursor: None,
+            texts: Vec::new(),
         }
     }
 
@@ -273,11 +280,14 @@ fn session_info(entry: &SessionEntry) -> SessionInfo {
 
 use alacritty_terminal::grid::Dimensions;
 
-/// The rows of the live screen (not what is scrolled into view).
 fn screen_rows(entry: &SessionEntry) -> Vec<String> {
+    rows(&entry.session.read())
+}
+
+/// The rows of the live screen (not what is scrolled into view).
+pub(super) fn rows(session: &Session) -> Vec<String> {
     use alacritty_terminal::index::{Column, Line};
     use alacritty_terminal::term::cell::Flags;
-    let session = entry.session.read();
     let term = &session.term;
     let rows = i32::try_from(term.screen_lines()).unwrap_or_default();
     let row_text = |line: i32| {
@@ -290,6 +300,17 @@ fn screen_rows(entry: &SessionEntry) -> Vec<String> {
         text.trim_end().to_owned()
     };
     (0..rows).map(row_text).collect()
+}
+
+/// Whether the terminal's cursor is blinked off just now.
+pub(super) fn terminal_cursor_is_hidden(app: &App) -> bool {
+    app.cursor_alpha < CURSOR_SHOWN
+}
+
+/// As the terminal paints it (`renderer::terminal_pass`).
+pub(super) fn terminal_cursor_color() -> Color32 {
+    let color = crate::theme::active().cursor_color;
+    crate::theme::with_alpha(color, color.a())
 }
 
 /// Each session and its shell's process id.

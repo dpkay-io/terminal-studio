@@ -8,11 +8,13 @@
 //!
 //! Inside a scenario, [`Harness`] plays eframe's and the desktop's part:
 //! windows and input ([`windows`], [`input`]), clipboard and file pickers
-//! ([`fake_desktop`]), and a clock that only moves when told to. [`Probe`] is
-//! the one place that reads the app's private state. [`recorder`] writes down
-//! each step.
+//! ([`fake_desktop`]), and a clock that only moves when told to ([`rest`]
+//! says when). [`Probe`] is the one place that reads the app's private state.
+//! [`recorder`] writes down each step.
 
+mod carets;
 mod child;
+mod console_screen;
 mod diff;
 mod drawing;
 mod fake_desktop;
@@ -21,13 +23,19 @@ mod file_reports;
 mod files;
 mod harness;
 mod input;
+mod mesh_pieces;
+mod new_window;
+mod panics;
 mod probe;
 mod recorder;
+mod repaints;
+mod rest;
 mod runner;
 mod scenarios;
 mod scratch;
 mod set_up;
 mod shell_link;
+mod shells;
 mod terminal_drawing;
 mod under_way;
 mod windows;
@@ -102,6 +110,13 @@ static RUNNING: AtomicBool = AtomicBool::new(false);
 /// with the feature too.
 pub(crate) fn is_running() -> bool {
     RUNNING.load(Ordering::Acquire)
+}
+
+/// A new terminal, with what was put into it before its shell can print.
+pub(crate) fn session_starts(id: u32, session: &crate::terminal::Session) {
+    if is_running() {
+        console_screen::starts_with(id, probe::rows(session));
+    }
 }
 
 /// The pointer as the OS would report it during a file drag.

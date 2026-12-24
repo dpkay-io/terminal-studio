@@ -218,9 +218,6 @@ pub fn reader_thread(
             pos = end;
         }
 
-        #[cfg(feature = "testkit")]
-        crate::app::testkit::output_fed(&buf[..n]);
-
         // ── Repaint — single request per read(), not per chunk ─────────────
         let repaint_ms = if is_active.load(Ordering::Relaxed) {
             8
@@ -228,6 +225,9 @@ pub fn reader_thread(
             100
         };
         ctx.request_repaint_after(std::time::Duration::from_millis(repaint_ms));
+
+        #[cfg(feature = "testkit")]
+        crate::app::testkit::output_fed(&buf[..n]);
     }
 
     alive.store(false, Ordering::SeqCst);

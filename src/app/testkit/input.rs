@@ -47,13 +47,19 @@ impl Harness {
 
     /// Presses or releases a button where the pointer is.
     pub fn button(&mut self, button: PointerButton, pressed: bool) {
+        self.send_button(button, pressed);
+        self.frame();
+    }
+
+    /// The same without drawing: the frame that follows is the first to know
+    /// of it, for [`Harness::record_frame`].
+    pub fn send_button(&mut self, button: PointerButton, pressed: bool) {
         self.send(Event::PointerButton {
             pos: self.pointer.expect("the pointer is in no window"),
             button,
             pressed,
             modifiers: self.modifiers,
         });
-        self.frame();
     }
 
     pub fn click(&mut self, at: Pos2, button: PointerButton) {
@@ -150,11 +156,24 @@ impl Harness {
     /// Presses and releases `key` with `modifiers`. Use
     /// `Modifiers::COMMAND` for what is ⌘ on a Mac and Ctrl elsewhere.
     pub fn key(&mut self, modifiers: Modifiers, key: Key) {
+        let held = self.press_key(modifiers, key);
+        self.frame();
+        self.release_key(held, key);
+    }
+
+    /// The first half of [`Harness::key`], without drawing: the frame that
+    /// follows is the first to know of it, for [`Harness::record_frame`].
+    /// Gives what was held before, for [`Harness::release_key`].
+    pub fn press_key(&mut self, modifiers: Modifiers, key: Key) -> Modifiers {
         self.rest();
         let held = self.modifiers;
         self.hold(as_pressed(modifiers));
         self.press(key, None);
-        self.frame();
+        held
+    }
+
+    /// The second half: lets go of `key`, and holds `held` again.
+    pub fn release_key(&mut self, held: Modifiers, key: Key) {
         self.release(key);
         self.hold(held);
         self.frame();

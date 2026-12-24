@@ -347,6 +347,9 @@ impl SessionManager {
             }
         }
 
+        #[cfg(feature = "testkit")]
+        crate::app::testkit::session_starts(id, &session.read());
+
         let alive_for_thread = Arc::clone(&alive);
 
         let is_active = Arc::new(AtomicBool::new(false));

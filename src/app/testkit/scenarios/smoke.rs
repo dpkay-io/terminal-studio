@@ -2,6 +2,7 @@
 
 use egui::{vec2, Key, Modifiers, MouseWheelUnit, PointerButton};
 
+use crate::app::pty_resize;
 use crate::app::testkit::{Area, Harness, Scenario};
 
 pub(super) fn all() -> Vec<Scenario> {
@@ -28,6 +29,10 @@ fn start_type_split_save(h: &mut Harness) {
     h.settle("the first terminal and its prompt", |p| {
         p.panes.len() == 1 && p.sessions[0].screen[0] == "ts$"
     });
+    let prompt = h.find_text("ts$");
+    let cursor = h.probe().cursor.expect("the terminal's cursor is shown");
+    assert!(prompt.y_range().contains(cursor.center().y), "{cursor}");
+    assert!(cursor.center().x > prompt.center().x, "{cursor}");
     h.record("started");
 
     h.run_command(1, "echo hi", "hi\r\n");
@@ -36,7 +41,11 @@ fn start_type_split_save(h: &mut Harness) {
     });
     h.record("ran a command");
 
-    h.key(Modifiers::COMMAND | Modifiers::SHIFT, Key::Backslash);
+    let held = h.press_key(Modifiers::COMMAND | Modifiers::SHIFT, Key::Backslash);
+    h.record_frame("asked for a split");
+    h.record_frame("the split's first frame");
+    h.record_around("the terminals follow their size", pty_resize::SETTLE);
+    h.release_key(held, Key::Backslash);
     h.settle("two splits side by side", |p| {
         p.layout == "(1 | 2 at 0.50)" && p.sessions.len() == 2
     });
@@ -44,7 +53,12 @@ fn start_type_split_save(h: &mut Harness) {
 
     let beta = h.find_text("beta").center();
     h.click(beta, PointerButton::Secondary);
-    h.click_text("Open in new window");
+    let entry = h.find_text("Open in new window").center();
+    h.move_to(entry);
+    h.button(PointerButton::Primary, true);
+    h.send_button(PointerButton::Primary, false);
+    h.record_frame("chose to open beta in a window of its own");
+    h.record_frame("the window's first frame");
     h.settle("a second window", |p| p.windows.len() == 2);
     h.record("opened beta in a window of its own");
 

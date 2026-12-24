@@ -7,6 +7,7 @@ use std::fmt::Write as _;
 
 use super::files::{visible, FileWatch};
 use super::probe::Probe;
+use super::repaints::next_frame;
 use super::windows::Window;
 
 /// One step, ready to be written down.
@@ -46,14 +47,24 @@ impl Recorder {
         &self.text
     }
 
-    pub(super) fn add(&mut self, step: Step<'_>) {
+    /// One frame on its way: what it draws, and nothing else.
+    pub(super) fn add_frame(&mut self, name: &str, drawn: Vec<Vec<String>>, windows: &[Window]) {
+        self.start_step(&format!("{name} (one frame)"));
+        self.section("drawn", self.drawn_lines(&drawn, windows));
+        self.drawn = drawn;
+    }
+
+    fn start_step(&mut self, name: &str) {
         self.steps += 1;
         if self.steps > 1 {
             self.text.push('\n');
         }
-        writeln!(self.text, "== {}. {}", self.steps, step.name).ok();
+        writeln!(self.text, "== {}. {name}", self.steps).ok();
+    }
 
-        self.section("drawn", self.drawn_lines(&step));
+    pub(super) fn add(&mut self, step: Step<'_>) {
+        self.start_step(step.name);
+        self.section("drawn", self.drawn_lines(&step.drawn, step.windows));
         let typed = step.typed.iter().filter(|(_, bytes)| !bytes.is_empty());
         self.section(
             "shell",
@@ -74,10 +85,10 @@ impl Recorder {
         self.drawn = step.drawn;
     }
 
-    fn drawn_lines(&self, step: &Step<'_>) -> Vec<String> {
+    fn drawn_lines(&self, drawn: &[Vec<String>], windows: &[Window]) -> Vec<String> {
         let mut lines = Vec::new();
-        for (at, drawn) in step.drawn.iter().enumerate() {
-            let title = step.windows[at].title();
+        for (at, drawn) in drawn.iter().enumerate() {
+            let title = windows[at].title();
             lines.push(format!("window {} {title:?}", at + 1));
             if self.drawn.get(at) == Some(drawn) {
                 lines.push("  as in the last step".into());
@@ -112,14 +123,18 @@ fn window_lines(window: &mut Window) -> Vec<String> {
             write!(state, ", {name}").ok();
         }
     }
+    if let Some(scale) = window.info.native_pixels_per_point.filter(|s| *s != 1.0) {
+        write!(state, ", {scale} pixels to a point").ok();
+    }
     let mut lines = vec![format!(
-        "{:?} {}×{} at {},{}{state}, pointer {:?}",
+        "{:?} {}×{} at {},{}{state}, pointer {:?}, {}",
         window.title(),
         size.x,
         size.y,
         at.x,
         at.y,
-        window.drawn.cursor
+        window.drawn.cursor,
+        next_frame(window.next_frame)
     )];
     let commands = once_in_a_row(std::mem::take(&mut window.commands));
     lines.extend(commands.into_iter().map(|command| format!("  {command}")));
@@ -145,9 +160,11 @@ fn received(bytes: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::app::testkit::scratch::Places;
 
     fn recorder(dir: &std::path::Path) -> Recorder {
-        Recorder::new(FileWatch::start(dir.join("data"), dir.join("work")))
+        let scratch = dir.to_path_buf();
+        Recorder::new(FileWatch::start(&Places { scratch }))
     }
 
     fn step<'a>(name: &'a str, probe: &'a Probe, typed: &[u8]) -> Step<'a> {

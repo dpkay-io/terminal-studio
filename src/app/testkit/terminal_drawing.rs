@@ -7,9 +7,10 @@ use std::collections::HashMap;
 use std::ops::Range;
 
 use egui::epaint::{Mesh, Vertex, WHITE_UV};
-use egui::{Color32, FontId, Pos2, Rect, Vec2};
+use egui::{Color32, FontId, Pos2, Rect, TextureId, Vec2};
 
 use super::drawing::{area, hex, text_line, DrawnText};
+use super::mesh_pieces::{is_box, pieces, points, Piece};
 
 /// Shown for a glyph nobody asked for: the font has no such character, or it
 /// is on no terminal's screen.
@@ -139,9 +140,10 @@ pub(super) struct Part {
 
 #[derive(Debug)]
 enum Kind {
+    /// A box in one colour.
     Fill(Color32),
-    /// Several colours running into each other: the corners' colours.
-    Blend(Vec<Color32>),
+    /// Any other triangles, such as a colour picker's: in words.
+    Points(String),
     Text {
         text: String,
         color: Color32,
@@ -155,10 +157,7 @@ impl Part {
     pub(super) fn line(&self) -> String {
         match &self.kind {
             Kind::Fill(color) => format!("fill {} {}", area(self.rect), hex(*color)),
-            Kind::Blend(colors) => {
-                let colors: Vec<String> = colors.iter().map(|c| hex(*c)).collect();
-                format!("blend {} {}", area(self.rect), colors.join(" "))
-            }
+            Kind::Points(points) => format!("mesh {} {points}", area(self.rect)),
             Kind::Text {
                 text, color, bold, ..
             } => {
@@ -181,9 +180,13 @@ impl Part {
 
 /// Everything `mesh` draws, in order, letters joined into lines of text.
 pub(super) fn read(mesh: &Mesh, characters: &Characters, tint: &Tint) -> Vec<Part> {
+    assert!(
+        mesh.texture_id == TextureId::default(),
+        "a mesh with an image can't be recorded"
+    );
     let mut letters: Vec<Part> = Vec::new();
-    for vertices in pieces(mesh) {
-        let Some(part) = read_piece(&mesh.vertices[vertices], characters, tint) else {
+    for piece in pieces(mesh) {
+        let Some(part) = read_piece(mesh, &piece, characters, tint) else {
             continue;
         };
         let again = letters
@@ -215,54 +218,39 @@ pub(super) fn read_around(
     let read = |within: Range<usize>| {
         pieces(mesh)
             .into_iter()
-            .filter(|piece| piece.start >= within.start && piece.end <= within.end)
-            .filter_map(|piece| read_piece(&mesh.vertices[piece], characters, tint))
+            .filter(|p| p.vertices.start >= within.start && p.vertices.end <= within.end)
+            .filter_map(|piece| read_piece(mesh, &piece, characters, tint))
             .collect()
     };
     (read(0..glyphs.start), read(glyphs.end..mesh.vertices.len()))
 }
 
-/// The vertices of each piece of `mesh` that hangs together. Pieces are
-/// added one after another, so each has a run of vertices to itself.
-fn pieces(mesh: &Mesh) -> Vec<Range<usize>> {
-    let mut pieces: Vec<Range<usize>> = Vec::new();
-    for triangle in mesh.indices.as_chunks::<3>().0 {
-        let corners = triangle.iter().map(|&i| i as usize);
-        let first = corners.clone().min().unwrap_or_default();
-        let end = corners.max().unwrap_or_default() + 1;
-        match pieces.last_mut() {
-            Some(piece) if first < piece.end && end > piece.start => {
-                piece.start = piece.start.min(first);
-                piece.end = piece.end.max(end);
-            }
-            _ => pieces.push(first..end),
-        }
-    }
-    pieces
-}
-
-fn read_piece(vertices: &[Vertex], characters: &Characters, tint: &Tint) -> Option<Part> {
+fn read_piece(mesh: &Mesh, piece: &Piece, characters: &Characters, tint: &Tint) -> Option<Part> {
+    let vertices = &mesh.vertices[piece.vertices.clone()];
     let color_of = |v: &Vertex| tint.apply(v.color);
     // The outermost corners of a soft edge are transparent.
-    let seen = || vertices.iter().filter(|v| color_of(v).a() > 0);
-    let first = seen().next()?;
-    let rect = Rect::from_points(&seen().map(|v| v.pos).collect::<Vec<_>>()).translate(tint.moved);
+    let seen = || {
+        let seen = |v: &&Vertex| color_of(v) != Color32::TRANSPARENT;
+        vertices.iter().filter(seen)
+    };
+    let color = color_of(seen().next()?);
+    let corners: Vec<Pos2> = seen().map(|v| v.pos + tint.moved).collect();
+    let rect = Rect::from_points(&corners);
+    let is_box = is_box(&corners, rect) && seen().all(|v| color_of(v) == color);
 
     if vertices.iter().all(|v| v.uv == WHITE_UV) {
-        let mut colors: Vec<Color32> = Vec::new();
-        for color in seen().map(color_of) {
-            if !colors.contains(&color) {
-                colors.push(color);
-            }
-        }
-        // A gradient to nothing: its transparent corners are part of it.
-        let kind = match colors.as_slice() {
-            [one] => Kind::Fill(*one),
-            _ => Kind::Blend(colors),
+        let kind = if is_box {
+            Kind::Fill(color)
+        } else {
+            let first = piece.vertices.start as u32;
+            let triangles = mesh.indices[piece.indices.clone()].iter();
+            let triangles: Vec<u32> = triangles.map(|i| i - first).collect();
+            Kind::Points(points(vertices, &triangles, tint))
         };
         return Some(Part { rect, kind });
     }
 
+    assert!(is_box, "a letter that is no upright box can't be recorded");
     let uv = Rect::from_points(&vertices.iter().map(|v| v.uv).collect::<Vec<_>>());
     let character = characters.at(uv).unwrap_or(Character {
         char: UNKNOWN,
@@ -275,7 +263,7 @@ fn read_piece(vertices: &[Vertex], characters: &Characters, tint: &Tint) -> Opti
         rect: Rect::from_min_size(corner, cell),
         kind: Kind::Text {
             text: character.char.to_string(),
-            color: color_of(first),
+            color,
             bold: false,
             last: corner,
         },
@@ -423,6 +411,60 @@ mod tests {
             .map(|line| line.split_once('"').unwrap().1)
             .collect();
         assert_eq!(texts, ["a\" #ffffff", "bc\" #ffffff bold", "a\" #ffffff"]);
+    }
+
+    fn triangle(corners: [(Pos2, Color32); 3]) -> Mesh {
+        let mut mesh = Mesh::default();
+        for (pos, color) in corners {
+            mesh.colored_vertex(pos, color);
+        }
+        mesh.add_triangle(0, 1, 2);
+        mesh
+    }
+
+    fn lines(mesh: &Mesh) -> Vec<String> {
+        let parts = read(mesh, &Characters::default(), &Tint::default());
+        parts.iter().map(Part::line).collect()
+    }
+
+    #[test]
+    fn a_mesh_that_is_no_box_is_given_point_by_point() {
+        let red = Color32::RED;
+        let corners = [pos2(0.0, 0.0), pos2(4.0, 0.0), pos2(0.0, 4.0)];
+        assert_eq!(
+            lines(&triangle(corners.map(|at| (at, red)))),
+            ["mesh 0,0 4×4 0,0 #ff0000, 4,0 #ff0000, 0,4 #ff0000; [0, 1, 2]"]
+        );
+        // Light that is only added has no alpha, and still shows.
+        let mut lit = corners.map(|at| (at, red));
+        lit[1].1 = Color32::from_rgb_additive(1, 2, 3);
+        assert!(lines(&triangle(lit))[0].contains("4,0 #01020300"));
+    }
+
+    #[test]
+    fn one_colour_among_many_points_shows() {
+        const SIDE: u32 = 5;
+        let field = |changed: Color32| {
+            let mut mesh = Mesh::default();
+            for at in 0..SIDE * SIDE {
+                let pos = pos2((at % SIDE) as f32, (at / SIDE) as f32);
+                mesh.colored_vertex(pos, if at == 12 { changed } else { Color32::RED });
+            }
+            for at in 0..SIDE * (SIDE - 1) {
+                mesh.add_triangle(at, at + 1, at + SIDE);
+            }
+            lines(&mesh)
+        };
+        let red = field(Color32::RED);
+        assert!(red[0].starts_with("mesh 0,0 4×4 of 25 points, checksum "));
+        assert_eq!(red, field(Color32::RED));
+        assert_ne!(red, field(Color32::from_rgb(254, 0, 0)));
+    }
+
+    #[test]
+    #[should_panic(expected = "an image can't be recorded")]
+    fn a_mesh_with_an_image_is_refused() {
+        lines(&Mesh::with_texture(TextureId::User(1)));
     }
 
     #[test]

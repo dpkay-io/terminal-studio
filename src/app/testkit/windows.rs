@@ -5,15 +5,16 @@
 
 use std::cell::RefCell;
 use std::rc::Rc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use egui::{
-    pos2, vec2, CursorIcon, Event, FullOutput, OutputCommand, Pos2, RawInput, Rect, Vec2,
+    pos2, vec2, CursorIcon, Event, FullOutput, OutputCommand, Pos2, RawInput, Rect, Stroke, Vec2,
     ViewportBuilder, ViewportCommand, ViewportEvent, ViewportId, ViewportInfo,
 };
 use parking_lot::Mutex;
 
 use super::fake_desktop::FakeDesktop;
+use super::{carets, new_window};
 use crate::os_cursor::ScreenUnit;
 
 /// The made-up screen, larger than the main window.
@@ -34,6 +35,9 @@ pub(super) struct Drawn {
     /// The font texture's size the shapes were made for.
     pub(super) atlas: [usize; 2],
     pub(super) cursor: CursorIcon,
+    /// The cursor of the text box with the keyboard: where it is, or `None`
+    /// inside while it is blinked off.
+    pub(super) text_box_cursor: Option<Option<Rect>>,
 }
 
 pub(super) struct Window {
@@ -48,18 +52,28 @@ pub(super) struct Window {
     pub(super) hovered_files: Vec<egui::HoveredFile>,
     pub(super) dropped_files: Vec<std::sync::Arc<dyn egui::DroppedFile + Send + Sync>>,
     pub(super) drawn: Drawn,
+    /// How the text box with the keyboard draws its cursor, in this frame.
+    text_box_cursor: Option<Stroke>,
+    /// How long after the last frame the app wants the next one.
+    pub(super) next_frame: Duration,
     /// What the app asked of the window since the last recorded step.
     pub(super) commands: Vec<String>,
 }
 
 impl Window {
-    fn new(id: ViewportId, parent: Option<ViewportId>, builder: ViewportBuilder, at: Pos2) -> Self {
+    fn new(
+        id: ViewportId,
+        parent: Option<ViewportId>,
+        builder: ViewportBuilder,
+        at: Pos2,
+        scale: f32,
+    ) -> Self {
         let size = builder.inner_size.unwrap_or(MAIN_SIZE);
         let rect = Rect::from_min_size(builder.position.unwrap_or(at), size);
         let info = ViewportInfo {
             parent,
             title: Some(builder.title.clone().unwrap_or_default()),
-            native_pixels_per_point: Some(1.0),
+            native_pixels_per_point: Some(scale),
             minimized: Some(false),
             maximized: Some(false),
             fullscreen: Some(false),
@@ -77,6 +91,8 @@ impl Window {
             hovered_files: Vec::new(),
             dropped_files: Vec::new(),
             drawn: Drawn::default(),
+            text_box_cursor: None,
+            next_frame: Duration::MAX,
             commands: Vec::new(),
         }
     }
@@ -104,6 +120,8 @@ pub(super) struct Windows {
     pub(super) open: Vec<Window>,
     focused: ViewportId,
     desktop: FakeDesktop,
+    /// Pixels to a point.
+    scale: f32,
     started: Instant,
     /// The main window's last frame asked to cancel a close.
     close_cancelled: bool,
@@ -114,19 +132,25 @@ pub(super) type SharedWindows = Rc<RefCell<Windows>>;
 impl Windows {
     /// The main window, open and focused, on `ctx`. Windows the app opens
     /// from then on are drawn here too.
-    pub(super) fn open_main(ctx: &egui::Context, desktop: FakeDesktop) -> SharedWindows {
+    pub(super) fn open_main(
+        ctx: &egui::Context,
+        desktop: FakeDesktop,
+        scale: f32,
+    ) -> SharedWindows {
         let builder = ViewportBuilder::default()
             .with_title(crate::APP_NAME)
             .with_inner_size(MAIN_SIZE);
-        let main = Window::new(ViewportId::ROOT, None, builder, MAIN_AT);
+        let main = Window::new(ViewportId::ROOT, None, builder, MAIN_AT, scale);
         let windows = Rc::new(RefCell::new(Windows {
             open: vec![main],
             focused: ViewportId::ROOT,
             desktop,
+            scale,
             started: crate::clock::now(),
             close_cancelled: false,
         }));
         windows.borrow_mut().open[0].info.focused = Some(true);
+        *SCREEN_SCALE.lock() = scale;
 
         ctx.set_embed_viewports(false);
         let shared = Rc::downgrade(&windows);
@@ -201,6 +225,14 @@ impl Windows {
         }
     }
 
+    /// At the end of a window's frame, while it is still being drawn.
+    pub(super) fn note_text_box_cursor(&mut self, ctx: &egui::Context) {
+        let id = ctx.viewport_id();
+        if let Some(window) = self.find(id) {
+            window.text_box_cursor = carets::text_box_cursor(ctx);
+        }
+    }
+
     /// Takes in what a frame of the window `id` gave.
     pub(super) fn after_frame(&mut self, ctx: &egui::Context, id: ViewportId, output: FullOutput) {
         let FullOutput {
@@ -225,7 +257,9 @@ impl Windows {
         }
         if let Some(window) = self.find(id) {
             window.info.events.clear();
+            let cursor = window.text_box_cursor.take();
             window.drawn = Drawn {
+                text_box_cursor: cursor.map(|cursor| carets::find(&shapes, cursor)),
                 shapes,
                 atlas: ctx.fonts(|fonts| fonts.font_image_size()),
                 cursor: platform_output.cursor_icon,
@@ -235,6 +269,9 @@ impl Windows {
             let changes = self.open_or_update(id, output.parent, output.builder);
             for command in changes.into_iter().chain(output.commands) {
                 self.run_command(id, command);
+            }
+            if let Some(window) = self.find(id) {
+                window.next_frame = output.repaint_delay;
             }
         }
     }
@@ -266,7 +303,10 @@ impl Windows {
             return window.builder.patch(builder).0;
         }
         let at = self.open.last().map_or(MAIN_AT, |w| w.rect.min) + NEXT_WINDOW;
-        self.open.push(Window::new(id, Some(parent), builder, at));
+        let opened = new_window::describe(&builder);
+        let mut window = Window::new(id, Some(parent), builder, at, self.scale);
+        window.commands.push(opened);
+        self.open.push(window);
         self.focus(id);
         Vec::new()
     }
@@ -275,7 +315,8 @@ impl Windows {
         if command == ViewportCommand::Focus {
             self.focus(id);
         }
-        if command == ViewportCommand::CancelClose {
+        // eframe asks only the main window's frame whether to stay open.
+        if id == ViewportId::ROOT && command == ViewportCommand::CancelClose {
             self.close_cancelled = true;
         }
         let clipboard = self.desktop.text();
@@ -327,24 +368,64 @@ fn draw_immediately(
         }
         windows.take_input(ids.this, ctx.zoom_factor())
     };
-    let output = ctx.run_ui(input, |ui| viewport_ui_cb(ui));
+    let output = ctx.run_ui(input, |ui| {
+        viewport_ui_cb(ui);
+        windows.borrow_mut().note_text_box_cursor(ui.ctx());
+    });
     windows.borrow_mut().after_frame(ctx, ids.this, output);
 }
 
 // ── The pointer as the system reports it ─────────────────────────────────────
 
 static POINTER: Mutex<Option<Pos2>> = Mutex::new(None);
+static SCREEN_SCALE: Mutex<f32> = Mutex::new(1.0);
 
 pub(super) fn put_pointer_on_screen(at: Option<Pos2>) {
     *POINTER.lock() = at;
 }
 
-/// The screen's scale is 1, so points and pixels are the same.
+/// As each system gives it: macOS in points, the others in pixels.
 pub(super) fn pointer_on_screen() -> Option<(f64, f64, ScreenUnit)> {
-    let unit = if cfg!(target_os = "macos") {
-        ScreenUnit::Points
+    let (unit, scale) = if cfg!(target_os = "macos") {
+        (ScreenUnit::Points, 1.0)
     } else {
-        ScreenUnit::Pixels
+        (ScreenUnit::Pixels, *SCREEN_SCALE.lock())
     };
-    POINTER.lock().map(|at| (at.x.into(), at.y.into(), unit))
+    let at = (*POINTER.lock())? * scale;
+    Some((at.x.into(), at.y.into(), unit))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_main_window_can_refuse_to_close() {
+        let ctx = egui::Context::default();
+        let windows = Windows::open_main(&ctx, FakeDesktop::default(), 1.0);
+        let mut windows = windows.borrow_mut();
+        let further = ViewportId::from_hash_of("further");
+        windows.open_or_update(further, ViewportId::ROOT, ViewportBuilder::default());
+
+        windows.run_command(further, ViewportCommand::CancelClose);
+        assert!(!windows.take_close_cancelled());
+        windows.run_command(ViewportId::ROOT, ViewportCommand::CancelClose);
+        assert!(windows.take_close_cancelled());
+        assert!(!windows.take_close_cancelled(), "once");
+    }
+
+    #[test]
+    fn a_window_opens_with_what_the_app_set() {
+        let ctx = egui::Context::default();
+        let windows = Windows::open_main(&ctx, FakeDesktop::default(), 2.0);
+        let mut windows = windows.borrow_mut();
+        let further = ViewportId::from_hash_of("further");
+        let builder = ViewportBuilder::default().with_resizable(false);
+        windows.open_or_update(further, ViewportId::ROOT, builder.clone());
+        // Only when it opens, not with every frame.
+        windows.open_or_update(further, ViewportId::ROOT, builder);
+        let window = windows.find(further).unwrap();
+        assert_eq!(window.commands, ["opened with resizable false"]);
+        assert_eq!(window.info.native_pixels_per_point, Some(2.0));
+    }
 }

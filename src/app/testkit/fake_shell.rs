@@ -13,6 +13,8 @@ use std::sync::mpsc;
 
 use serde::{Deserialize, Serialize};
 
+use super::console_screen::ConsoleScreen;
+
 /// The port the scenario listens on.
 pub(super) const PORT_VAR: &str = "TS_SCENARIO_SHELL_PORT";
 
@@ -28,7 +30,7 @@ pub(super) enum FromShell {
     Mark(u64),
     /// What the console shows after a print. Windows only: there the
     /// console draws in its own time, and lets marks overtake text.
-    Screen(Vec<String>),
+    Screen(ConsoleScreen),
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -184,8 +186,8 @@ fn print_what_is_sent(link: TcpStream, screens: &mpsc::Sender<FromShell>) -> std
         match serde_json::from_str(&line?)? {
             ToShell::Print { id, bytes } => {
                 console::write(&[bytes, output_mark(id)].concat())?;
-                if let Some(rows) = console::screen() {
-                    screens.send(FromShell::Screen(rows)).ok();
+                if let Some(screen) = console::screen() {
+                    screens.send(FromShell::Screen(screen)).ok();
                 }
             }
             ToShell::Exit(code) => return Ok(code),
@@ -197,6 +199,8 @@ fn print_what_is_sent(link: TcpStream, screens: &mpsc::Sender<FromShell>) -> std
 #[cfg(unix)]
 mod console {
     use std::io::{Read, Write};
+
+    use super::ConsoleScreen;
 
     /// Keys arrive one by one, unchanged and not echoed.
     pub(super) fn take_raw_input() -> std::io::Result<()> {
@@ -230,7 +234,7 @@ mod console {
     }
 
     /// Nothing sits between the shell and the app here.
-    pub(super) fn screen() -> Option<Vec<String>> {
+    pub(super) fn screen() -> Option<ConsoleScreen> {
         None
     }
 }
@@ -239,6 +243,8 @@ mod console {
 mod console {
     use windows_sys::Win32::Foundation::HANDLE;
     use windows_sys::Win32::System::Console::*;
+
+    use super::ConsoleScreen;
 
     const UTF8: u32 = 65001;
 
@@ -317,28 +323,28 @@ mod console {
         Ok(())
     }
 
-    /// The text rows the console shows now.
-    pub(super) fn screen() -> Option<Vec<String>> {
+    /// What the console shows now.
+    pub(super) fn screen() -> Option<ConsoleScreen> {
         // SAFETY: a plain C struct, filled in before it is read.
         let mut info: CONSOLE_SCREEN_BUFFER_INFO = unsafe { std::mem::zeroed() };
         // SAFETY: `info` lives through the call.
         check(unsafe { GetConsoleScreenBufferInfo(output(), &mut info) }).ok()?;
         let shown = info.srWindow;
-        let width = usize::try_from(shown.Right - shown.Left + 1).ok()?;
+        let columns = usize::try_from(shown.Right - shown.Left + 1).ok()?;
         let mut rows = Vec::new();
         for y in shown.Top..=shown.Bottom {
-            let mut row = vec![0u16; width];
+            let mut row = vec![0u16; columns];
             let mut read = 0u32;
             let from = COORD {
                 X: shown.Left,
                 Y: y,
             };
-            // SAFETY: `row` has room for `width` units.
+            // SAFETY: `row` has room for `columns` units.
             check(unsafe {
                 ReadConsoleOutputCharacterW(
                     output(),
                     row.as_mut_ptr(),
-                    width as u32,
+                    columns as u32,
                     from,
                     &mut read,
                 )
@@ -347,7 +353,7 @@ mod console {
             let text = String::from_utf16_lossy(&row[..read as usize]);
             rows.push(text.trim_end().to_owned());
         }
-        Some(rows)
+        Some(ConsoleScreen { columns, rows })
     }
 }
 

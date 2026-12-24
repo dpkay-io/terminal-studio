@@ -168,6 +168,9 @@ enum Job {
     RebaseContinue(PathBuf),
     CherryPickAbort(PathBuf),
     CherryPickContinue(PathBuf),
+    /// Answer once every job before it is done.
+    #[cfg(feature = "testkit")]
+    Answer(mpsc::Sender<()>),
 }
 
 /// A file's text at `HEAD`, its text now, and the changes between them.
@@ -262,6 +265,11 @@ impl GitWorker {
                         Err(mpsc::RecvTimeoutError::Timeout) => continue,
                         Err(mpsc::RecvTimeoutError::Disconnected) => break,
                     };
+                    #[cfg(feature = "testkit")]
+                    if let Job::Answer(done) = &job {
+                        done.send(()).ok();
+                        continue; // nothing to draw
+                    }
                     let git_info_path = if let Job::GitInfo(ref p) = job {
                         Some(p.clone())
                     } else {
@@ -630,6 +638,8 @@ impl GitWorker {
                                 };
                                 results_bg.lock().merge_op_results.push(result);
                             }
+                            #[cfg(feature = "testkit")]
+                            Job::Answer(_) => {} // answered above
                         }
                     }))
                     .is_err()
@@ -815,6 +825,13 @@ impl GitWorker {
 
     pub(super) fn enqueue_cherry_pick_continue(&self, cwd: &Path) {
         let _ = self.tx.send(Job::CherryPickContinue(cwd.to_path_buf()));
+    }
+
+    /// Waits until every job so far is done.
+    #[cfg(feature = "testkit")]
+    pub(super) fn wait_for_worker(&self, timeout: Duration) -> bool {
+        let (done, wait) = mpsc::channel();
+        self.tx.send(Job::Answer(done)).is_ok() && wait.recv_timeout(timeout).is_ok()
     }
 
     pub(super) fn take_merge_op_results(&self) -> Vec<Result<PathBuf, String>> {

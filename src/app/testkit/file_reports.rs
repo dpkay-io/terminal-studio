@@ -13,7 +13,7 @@ use std::time::{Instant, SystemTime};
 
 use parking_lot::Mutex;
 
-use super::harness::POLL;
+use super::rest::POLL;
 
 const MARK_PREFIX: &str = ".ts-scenario-mark-";
 /// In a repository the mark is made here, where `git status` can't see it.

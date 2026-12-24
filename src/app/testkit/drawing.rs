@@ -1,12 +1,14 @@
 //! What a window shows, in words: one line per thing drawn, in the order it
-//! is painted. Two frames that look the same give the same lines, whatever
-//! egui did to get there; a colour, a letter or a hundredth of a point more
-//! gives other ones.
+//! is painted, with its place, text, style and colour. It is made from the
+//! shapes egui gives to a graphics card, not from pixels: which font a letter
+//! comes from does not show, only how much room it takes.
 //!
-//! Left out: what is fully transparent, and what is cut off entirely.
+//! Left out: what is fully transparent, and what is cut off entirely. What
+//! can't be put into words (an image, painting by the graphics card) is an
+//! error, never a guess.
 
 use egui::emath::TSTransform;
-use egui::epaint::{ClippedShape, ColorMode, Galley, PathStroke, RectShape, TextShape};
+use egui::epaint::{ClippedShape, ColorMode, Galley, PathStroke, RectShape, TextShape, Vertex};
 use egui::{Color32, CornerRadius, Pos2, Rect, Shape, Stroke, StrokeKind, Vec2};
 
 use super::terminal_drawing::{self, Characters, Tint};
@@ -104,7 +106,7 @@ impl Part<'_> {
                 with_paint(
                     format!("{kind} {}", points.join(" ")),
                     path.fill,
-                    path_stroke(&path.stroke, path.visual_bounding_rect()),
+                    path_stroke(&path.stroke),
                 )
             }
             Shape::Circle(circle) => with_paint(
@@ -112,9 +114,15 @@ impl Part<'_> {
                 circle.fill,
                 line_stroke(&circle.stroke),
             ),
-            // The app draws none of these today. Whatever egui says of them
-            // is as good as the numbers it draws them from.
-            other => Some(format!("{other:?}")),
+            // The app draws none of these today. What egui says of them is
+            // every number it draws them from.
+            Shape::Ellipse(_)
+            | Shape::Band(_)
+            | Shape::QuadraticBezier(_)
+            | Shape::CubicBezier(_) => Some(format!("{shape:?}")),
+            Shape::Callback(_) => {
+                panic!("the graphics card's own painting can't be recorded")
+            }
         };
         self.lines.extend(line);
     }
@@ -141,34 +149,38 @@ impl Part<'_> {
                 terminal_drawing::read_around(mesh, glyphs, self.characters, &tint);
             self.lines.extend(behind.iter().map(|part| part.line()));
 
-            let mut run: Option<(DrawnText, Color32, f32)> = None;
+            let mut run: Option<Run> = None;
             for glyph in &row.glyphs {
-                let own = mesh
-                    .vertices
-                    .get(glyph.first_vertex as usize)
-                    .map_or(Color32::PLACEHOLDER, |v| v.color);
-                let color = match shape.override_text_color {
-                    Some(color) => tint.apply(color),
-                    None => tint.apply(own),
+                let vertices = mesh.vertices.get(glyph.first_vertex as usize..);
+                let own = vertices.and_then(|v| v.first());
+                let own = own.map_or(Color32::PLACEHOLDER, |v| v.color);
+                // Where a letter of this font stands, whatever its shape.
+                let left_top = tint.moved + glyph.pos.to_vec2();
+                let rect = Rect::from_min_size(
+                    Pos2::new(left_top.x, left_top.y - glyph.font_ascent),
+                    Vec2::new(glyph.advance_width, glyph.font_height),
+                );
+                let style = Style {
+                    color: tint.apply(shape.override_text_color.unwrap_or(own)),
+                    top: rect.top(),
+                    height: glyph.font_height,
+                    italic: vertices.is_some_and(is_slanted),
                 };
                 // Blanks have no colour of their own.
                 let blank = glyph.uv_rect.is_nothing();
-                let left = tint.moved + glyph.pos.to_vec2();
-                let top = tint.moved.y;
-                let rect = Rect::from_min_size(
-                    Pos2::new(left.x, top),
-                    Vec2::new(glyph.advance_width, glyph.font_height),
-                );
                 match &mut run {
-                    Some((text, c, h)) if blank || (*c == color && *h == glyph.font_height) => {
-                        text.text.push(glyph.chr);
-                        text.rect = text.rect.union(rect);
+                    Some(run) if blank || run.style == style => {
+                        run.text.text.push(glyph.chr);
+                        run.text.rect.max.x = run.text.rect.max.x.max(rect.max.x);
                     }
                     _ if blank => {}
                     _ => {
                         self.finish(run.take(), &turned);
                         let text = glyph.chr.to_string();
-                        run = Some((DrawnText { text, rect }, color, glyph.font_height));
+                        run = Some(Run {
+                            text: DrawnText { text, rect },
+                            style,
+                        });
                     }
                 }
             }
@@ -180,19 +192,38 @@ impl Part<'_> {
         }
     }
 
-    fn finish(&mut self, run: Option<(DrawnText, Color32, f32)>, turned: &str) {
-        let Some((text, color, _)) = run else {
+    fn finish(&mut self, run: Option<Run>, turned: &str) {
+        let Some(Run { text, style }) = run else {
             return;
         };
-        if color.a() == 0 || !self.clip.intersects(text.rect) {
+        if style.color == Color32::TRANSPARENT || !self.clip.intersects(text.rect) {
             return;
         }
-        self.lines.push(format!(
-            "{}{turned}",
-            text_line(text.rect, &text.text, color)
-        ));
+        let line = text_line(text.rect, &text.text, style.color);
+        let italic = if style.italic { " italic" } else { "" };
+        self.lines.push(format!("{line}{italic}{turned}"));
         self.texts.push(text);
     }
+}
+
+/// Letters of one line that look alike.
+struct Run {
+    text: DrawnText,
+    style: Style,
+}
+
+#[derive(PartialEq)]
+struct Style {
+    color: Color32,
+    top: f32,
+    height: f32,
+    italic: bool,
+}
+
+/// Whether the glyph whose corners come first in `vertices` leans to the
+/// right: egui moves its upper corners (left, right, then the lower ones).
+fn is_slanted(vertices: &[Vertex]) -> bool {
+    matches!(vertices, [top, _, bottom, ..] if top.pos.x != bottom.pos.x)
 }
 
 pub(super) fn text_line(rect: Rect, text: &str, color: Color32) -> String {
@@ -200,31 +231,47 @@ pub(super) fn text_line(rect: Rect, text: &str, color: Color32) -> String {
 }
 
 fn rect_line(shape: &RectShape) -> Option<String> {
-    let mut line = format!("box {}", area(shape.rect));
-    if shape.corner_radius != CornerRadius::ZERO {
-        let CornerRadius { nw, ne, sw, se } = shape.corner_radius;
+    // Every field by name: one more in a later egui must be dealt with here.
+    let &RectShape {
+        rect,
+        corner_radius,
+        fill,
+        stroke,
+        stroke_kind,
+        round_to_pixels,
+        blur_width,
+        ref brush,
+        angle,
+    } = shape;
+    assert!(brush.is_none(), "a box with an image can't be recorded");
+    let mut line = format!("box {}", area(rect));
+    if corner_radius != CornerRadius::ZERO {
+        let CornerRadius { nw, ne, sw, se } = corner_radius;
         if [ne, sw, se] == [nw; 3] {
             line += &format!(" r{nw}");
         } else {
             line += &format!(" r{nw},{ne},{se},{sw}");
         }
     }
-    if shape.blur_width > 0.0 {
-        line += &format!(" blur {}", number(shape.blur_width));
+    if let Some(on) = round_to_pixels {
+        line += if on { " on pixels" } else { " between pixels" };
     }
-    if shape.angle != 0.0 {
-        line += &format!(" turned {}", number(shape.angle));
+    if blur_width > 0.0 {
+        line += &format!(" blur {}", number(blur_width));
     }
-    if shape.brush.is_some() {
-        line += " with an image";
+    if angle != 0.0 {
+        line += &format!(" turned {}", number(angle));
     }
-    let stroke = line_stroke(&shape.stroke).map(|s| s + side(shape.stroke_kind));
-    with_paint(line, shape.fill, stroke)
+    with_paint(
+        line,
+        fill,
+        line_stroke(&stroke).map(|s| s + side(stroke_kind)),
+    )
 }
 
 /// `line` with how it is painted; `None` when that shows nothing.
 fn with_paint(line: String, fill: Color32, stroke: Option<String>) -> Option<String> {
-    let filled = (fill.a() > 0 || fill != Color32::TRANSPARENT).then(|| format!(" {}", hex(fill)));
+    let filled = (fill != Color32::TRANSPARENT).then(|| format!(" {}", hex(fill)));
     if filled.is_none() && stroke.is_none() {
         return None;
     }
@@ -238,10 +285,10 @@ fn line_stroke(stroke: &Stroke) -> Option<String> {
     shows.then(|| format!(" {} {}", hex(stroke.color), number(stroke.width)))
 }
 
-fn path_stroke(stroke: &PathStroke, bounds: Rect) -> Option<String> {
+fn path_stroke(stroke: &PathStroke) -> Option<String> {
     let color = match &stroke.color {
         ColorMode::Solid(color) => *color,
-        ColorMode::UV(color_at) => color_at(bounds, bounds.center()),
+        ColorMode::UV(_) => panic!("a line of changing colour can't be recorded"),
     };
     let line = line_stroke(&Stroke::new(stroke.width, color))?;
     Some(line + side(stroke.kind))
@@ -301,7 +348,8 @@ pub(super) fn hex(color: Color32) -> String {
 mod tests {
     use super::*;
     use crate::egui_test_frames::run_ui;
-    use egui::{pos2, vec2};
+    use egui::text::{LayoutJob, TextFormat};
+    use egui::{pos2, vec2, Align, FontId};
 
     const WINDOW: Vec2 = vec2(400.0, 300.0);
 
@@ -370,6 +418,65 @@ mod tests {
         );
         let line = Shape::line_segment([pos2(0.0, 1.0), pos2(9.126, 1.0)], edge);
         assert_eq!(lines_of(line)[1], "  line 0,1 to 9.13,1 #10203080 1.5");
+    }
+
+    /// "one two", the second word as `change` makes it.
+    fn two_words(change: impl Fn(&mut TextFormat)) -> Vec<String> {
+        let ctx = egui::Context::default();
+        let output = run_ui(&ctx, egui::RawInput::default(), |ui| {
+            let mut job = LayoutJob::default();
+            let mut format = TextFormat::simple(FontId::proportional(20.0), Color32::WHITE);
+            job.append("one ", 0.0, format.clone());
+            format.font_id.size = 10.0;
+            change(&mut format);
+            job.append("two", 0.0, format);
+            let galley = ui.fonts_mut(|fonts| fonts.layout_job(job));
+            ui.painter().galley(pos2(0.0, 0.0), galley, Color32::WHITE);
+        });
+        Picture::of(&output.shapes, &Characters::default()).lines
+    }
+
+    #[test]
+    fn slanted_letters_are_told_apart() {
+        let upright = two_words(|_| {});
+        let slanted = two_words(|format| format.italics = true);
+        assert!(
+            upright.iter().all(|l| !l.contains("italic")),
+            "{upright:#?}"
+        );
+        let with: Vec<_> = slanted.iter().filter(|l| l.contains("italic")).collect();
+        assert!(
+            matches!(with.as_slice(), [one] if one.contains("\"two\" #ffffff italic")),
+            "{slanted:#?}"
+        );
+    }
+
+    #[test]
+    fn letters_stand_as_high_as_they_are_drawn() {
+        let [top, middle, bottom] = [Align::TOP, Align::Center, Align::BOTTOM].map(|valign| {
+            let lines = two_words(|format| format.valign = valign);
+            lines.last().unwrap().clone()
+        });
+        assert_ne!(top, middle);
+        assert_ne!(middle, bottom);
+    }
+
+    #[test]
+    fn light_added_to_what_is_below_shows() {
+        let inside = Rect::from_min_size(pos2(5.0, 5.0), vec2(10.0, 10.0));
+        let light = Color32::from_rgb_additive(9, 0, 0);
+        let lines = lines_of(Shape::rect_filled(inside, 0.0, light));
+        assert_eq!(lines[1], "  box 5,5 10×10 #09000000");
+    }
+
+    #[test]
+    #[should_panic(expected = "an image can't be recorded")]
+    fn an_image_is_refused() {
+        let inside = Rect::from_min_size(pos2(5.0, 5.0), vec2(10.0, 10.0));
+        let whole = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
+        let image = RectShape::filled(inside, 0.0, Color32::WHITE)
+            .with_texture(egui::TextureId::User(1), whole);
+        lines_of(Shape::Rect(image));
     }
 
     #[test]

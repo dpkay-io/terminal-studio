@@ -1,48 +1,30 @@
-//! Runs the app the way eframe does, one frame at a time, and knows when it
-//! has come to rest.
-//!
-//! The clock stands still while anything is under way: frames are drawn
-//! until nothing is pending and two in a row show the same. Only then does
-//! time go on, always by the same steps. So what is recorded depends on what
-//! happened, never on how fast this machine was.
+//! Runs the app the way eframe does, one frame at a time. [`super::rest`]
+//! knows when it has come to rest, [`super::input`] is the person using it.
 
 use std::collections::HashMap;
-use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use eframe::App as _;
 use egui::{Modifiers, Pos2, ViewportId};
 
+use super::carets;
 use super::drawing::{DrawnText, Picture};
 use super::fake_desktop::FakeDesktop;
 use super::file_reports::FileReports;
 use super::files::FileWatch;
 use super::probe::{self, Probe};
 use super::recorder::{Recorder, Step};
+use super::repaints::{LastFrame, Repaints};
 use super::scratch::Places;
 use super::set_up::SetUp;
 use super::shell_link::{ShellLink, Wake};
 use super::terminal_drawing::Characters;
 use super::windows::{SharedWindows, Windows};
 use crate::app::App;
-use crate::clock;
-
-/// How long anything may take, in real time, before the scenario fails.
-const PATIENCE: Duration = Duration::from_secs(20);
-/// How often to look again for what wakes nobody when it is done.
-pub(super) const POLL: Duration = Duration::from_millis(1);
 
 /// Between two frames, at 60 a second.
 const FRAME: Duration = Duration::from_millis(16);
-/// Once at rest, this much time goes by for what the app does after a while:
-/// first animations, tooltips, a terminal following its pane's size, the
-/// wait before a search; then the wait before git is asked again (1 s).
-const REST_STEPS: [(usize, Duration); 2] = [
-    (8, Duration::from_millis(50)),
-    (3, Duration::from_millis(250)),
-];
-
 /// Where eframe keeps egui's memory from one run to the next.
 const EGUI_MEMORY: &str = "egui";
 
@@ -50,25 +32,29 @@ const EGUI_MEMORY: &str = "egui";
 pub struct Harness {
     ctx: egui::Context,
     frame: eframe::Frame,
-    app: Option<App>,
+    pub(super) app: Option<App>,
     pub(super) set_up: SetUp,
+    /// Pixels to a point, on the one screen there is.
+    pub(super) screen_scale: f32,
     pub(super) places: Places,
     storage: MemoryStorage,
     windows: Option<SharedWindows>,
-    file_reports: FileReports,
+    pub(super) file_reports: FileReports,
     pub(super) desktop: FakeDesktop,
-    shells: ShellLink,
-    wake: Arc<Wake>,
+    pub(super) shells: ShellLink,
+    pub(super) wake: Arc<Wake>,
+    pub(super) repaints: Repaints,
+    pub(super) last_frame: LastFrame,
     recorder: Option<Recorder>,
     /// Every shell seen: process id and name, in the order of their sessions.
-    known_shells: Vec<(u32, String)>,
+    pub(super) known_shells: Vec<(u32, String)>,
     /// How often the app was started.
-    starts: u32,
+    pub(super) starts: u32,
     /// What is held down, and where the pointer is in the focused window.
     pub(super) modifiers: Modifiers,
     pub(super) pointer: Option<Pos2>,
     /// What there is to see, while nothing has happened since it was looked.
-    at_rest: Option<Seen>,
+    pub(super) at_rest: Option<Seen>,
 }
 
 /// One look at the app.
@@ -77,13 +63,18 @@ pub(super) struct Seen {
     /// By window: its lines for the recording, and the texts in it.
     drawn: Vec<Vec<String>>,
     pub(super) texts: Vec<Vec<DrawnText>>,
+    /// How long after its last frame each window wants the next one.
+    pub(super) next_frames: Vec<Duration>,
+    /// A blinking cursor is just not shown.
+    pub(super) cursor_is_hidden: bool,
     /// What no recording shows but leads to more work.
     hidden: String,
 }
 
 impl Seen {
-    fn same(&self, other: &Seen) -> bool {
+    pub(super) fn same(&self, other: &Seen) -> bool {
         self.drawn == other.drawn
+            && self.next_frames == other.next_frames
             && self.hidden == other.hidden
             && self.probe.describe() == other.probe.describe()
     }
@@ -97,6 +88,7 @@ impl Harness {
             frame: eframe::Frame::_new_kittest(),
             app: None,
             set_up: SetUp::default(),
+            screen_scale: 1.0,
             places,
             storage: MemoryStorage::default(),
             windows: None,
@@ -104,6 +96,8 @@ impl Harness {
             desktop,
             shells: ShellLink::listen(Arc::clone(&wake))?,
             wake,
+            repaints: Repaints::default(),
+            last_frame: LastFrame::none(),
             recorder: None,
             known_shells: Vec::new(),
             starts: 0,
@@ -118,7 +112,7 @@ impl Harness {
     pub fn start(&mut self) {
         assert!(self.recorder.is_none(), "already started: use `restart`");
         self.write_set_up().expect("the set-up can't be written");
-        let files = FileWatch::start(self.places.data(), self.places.work());
+        let files = FileWatch::start(&self.places);
         self.recorder = Some(Recorder::new(files));
         self.open_app();
     }
@@ -139,9 +133,10 @@ impl Harness {
         if let Some(memory) = eframe::get_value(&self.storage, EGUI_MEMORY) {
             ctx.memory_mut(|m| *m = memory);
         }
-        let wake = Arc::clone(&self.wake);
-        ctx.set_request_repaint_callback(move |_| wake.wake());
-        self.windows = Some(Windows::open_main(&ctx, self.desktop.clone()));
+        self.repaints.listen(&ctx, Arc::clone(&self.wake));
+        self.last_frame = LastFrame::none();
+        let windows = Windows::open_main(&ctx, self.desktop.clone(), self.screen_scale);
+        self.windows = Some(windows);
         let mut start = eframe::CreationContext::_new_kittest(ctx.clone());
         start.storage = Some(&self.storage);
         self.app = Some(App::new(&start));
@@ -153,8 +148,10 @@ impl Harness {
     /// What eframe does once the main window is closed.
     fn close_app(&mut self) {
         let mut app = self.app.take().expect("the app has quit");
-        self.ctx
-            .memory(|memory| eframe::set_value(&mut self.storage, EGUI_MEMORY, memory));
+        if app.persist_egui_memory() {
+            self.ctx
+                .memory(|memory| eframe::set_value(&mut self.storage, EGUI_MEMORY, memory));
+        }
         app.save(&mut self.storage);
         app.on_exit(None);
         drop(app);
@@ -171,12 +168,13 @@ impl Harness {
 
     /// Lets `by` go by, on the app's clock and egui's, and draws a frame.
     pub fn advance(&mut self, by: Duration) {
-        clock::advance(by);
+        self.let_pass(by);
         self.at_rest = None;
         self.draw();
     }
 
-    fn draw(&mut self) {
+    pub(super) fn draw(&mut self) {
+        let asked_before = self.repaints.count();
         let (Some(app), Some(windows)) = (&mut self.app, &self.windows) else {
             return;
         };
@@ -189,6 +187,7 @@ impl Harness {
         let output = ctx.run_ui(input, |ui| {
             app.logic(ui.ctx(), frame);
             app.ui(ui, frame);
+            windows.borrow_mut().note_text_box_cursor(ui.ctx());
         });
         let shown: Vec<ViewportId> = output.viewport_output.keys().copied().collect();
         let cancelled = {
@@ -199,164 +198,64 @@ impl Harness {
         };
         if close_asked && !cancelled {
             self.close_app();
+            return;
         }
+        let pictures = self.pictures().into_iter().map(|p| p.lines).collect();
+        let next = self.next_frames().into_iter().min().unwrap_or_default();
+        self.last_frame.follow(&pictures, asked_before, next);
     }
 
-    // ── Coming to rest ───────────────────────────────────────────────────
+    // ── Looking and recording ────────────────────────────────────────────
 
-    /// Waits until the app is at rest and `done` holds; fails, saying what
-    /// it still waits for, after 20 seconds. `what` names it in the message.
-    pub fn settle(&mut self, what: &str, done: impl Fn(&Probe) -> bool) {
-        self.come_to_rest(what);
-        let deadline = Instant::now() + PATIENCE;
-        let seen = self.until_still(what, deadline, &done);
-        self.at_rest = Some(seen);
-    }
-
-    /// Waits for `done` while the clock stands still. Only for what the app
-    /// finds out for itself now and then, such as a note's file changed by
-    /// another program (it looks once a second): call it right after the
-    /// change, so that it always arrives at the same moment.
-    pub fn wait_for(&mut self, what: &str, done: impl Fn(&Probe) -> bool) {
-        let deadline = Instant::now() + PATIENCE;
-        self.at_rest = None;
-        self.until_still(what, deadline, &done);
-    }
-
-    /// Comes to rest, unless nothing has happened since it last did.
-    pub(super) fn rest(&mut self) -> &Seen {
-        // Also what a scenario does to files on its own, without a word here.
-        if self.at_rest.is_none() || self.file_reports.is_due(&self.watched_folders()) {
-            self.come_to_rest("the app to come to rest");
-        }
-        self.note_shells();
-        self.at_rest.as_ref().expect("just looked")
-    }
-
-    fn come_to_rest(&mut self, what: &str) {
-        let deadline = Instant::now() + PATIENCE;
-        self.until_heard_of_files(what, deadline);
-        for (times, step) in REST_STEPS {
-            for _ in 0..times {
-                clock::advance(step);
-                self.until_still(what, deadline, &|_| true);
-            }
-        }
-        let seen = self.until_heard_of_files(what, deadline);
-        self.at_rest = Some(seen);
-    }
-
-    /// Draws frames until nothing is pending and the app knows of every
-    /// change to the files it watches.
-    fn until_heard_of_files(&mut self, what: &str, deadline: Instant) -> Seen {
-        loop {
-            let seen = self.until_still(what, deadline, &|_| true);
-            let watched = self.watched_folders();
-            match self.file_reports.wait(&watched, deadline) {
-                Ok(true) => {}
-                Ok(false) => return seen,
-                Err(why) => self.give_up(what, &why),
-            }
-        }
-    }
-
-    /// Draws frames, all at the same moment, until nothing is pending and
-    /// two in a row show the same: whatever was done by the first of them
-    /// has been drawn by the second.
-    fn until_still(
-        &mut self,
-        what: &str,
-        deadline: Instant,
-        done: &dyn Fn(&Probe) -> bool,
-    ) -> Seen {
-        let mut last: Option<Seen> = None;
-        // At rest, and `done` did not hold: what to say when time is up,
-        // whatever the last round was doing just then.
-        let mut still_not_so = false;
-        loop {
-            self.draw();
-            let pending = self.pending();
-            let why = if !pending.is_empty() {
-                last = None;
-                pending.join("\n")
-            } else if let Err(busy) = self.wait_for_workers(deadline) {
-                busy
-            } else {
-                let seen = self.look();
-                if last.as_ref().is_some_and(|last| last.same(&seen)) {
-                    if done(&seen.probe) {
-                        return seen;
-                    }
-                    still_not_so = true;
-                }
-                last = Some(seen);
-                if !still_not_so && Instant::now() < deadline {
-                    continue;
-                }
-                "what is drawn keeps changing".into()
-            };
-            if Instant::now() >= deadline {
-                if still_not_so {
-                    self.give_up(what, "the app is at rest, and it is not so");
-                }
-                self.give_up(what, &why);
-            }
-            self.wake.wait_until(deadline.min(Instant::now() + POLL));
-        }
-    }
-
-    fn watched_folders(&self) -> Vec<PathBuf> {
-        let app = self.app.as_ref();
-        app.map(probe::watched_folders).unwrap_or_default()
-    }
-
-    fn pending(&self) -> Vec<String> {
-        let app = self.app.as_ref();
-        app.map(|app| probe::pending(app, &self.shells))
-            .unwrap_or_default()
-    }
-
-    fn wait_for_workers(&self, deadline: Instant) -> Result<(), String> {
-        match &self.app {
-            Some(app) => probe::wait_for_workers(app, &self.shells, deadline),
-            None => Ok(()),
-        }
-    }
-
-    fn give_up(&mut self, what: &str, why: &str) -> ! {
-        let seen = self.look();
-        let state = seen.probe.describe().join("\n");
-        panic!(
-            "waited {} s for {what}:\n{why}\n\nThe app's state:\n{state}\n\nOn screen:\n{:#?}",
-            PATIENCE.as_secs(),
-            seen.probe.texts
-        );
-    }
-
-    /// What there is to see now, without drawing.
-    fn look(&mut self) -> Seen {
-        let app = self.app.as_ref();
-        let mut characters = app.map_or_else(Characters::default, |app| {
+    /// What each window shows now, without drawing.
+    fn pictures(&self) -> Vec<Picture> {
+        let mut characters = self.app.as_ref().map_or_else(Characters::default, |app| {
             let (characters, font_size) = probe::terminal_characters(app);
             Characters::find(&self.ctx, &characters, font_size)
         });
         let mut pictures = Vec::new();
-        let mut probe = Probe::default();
         if let Some(windows) = &self.windows {
-            let windows = windows.borrow();
-            for window in &windows.open {
+            for window in &windows.borrow().open {
                 characters.set_atlas(window.drawn.atlas);
                 pictures.push(Picture::of(&window.drawn.shapes, &characters));
             }
-            probe = Probe::of(app, &windows);
         }
-        let (drawn, texts): (Vec<_>, Vec<_>) =
-            pictures.into_iter().map(|p| (p.lines, p.texts)).unzip();
+        pictures
+    }
+
+    /// How long after its last frame each window wants the next one.
+    fn next_frames(&self) -> Vec<Duration> {
+        self.windows.as_ref().map_or_else(Vec::new, |windows| {
+            let open = &windows.borrow().open;
+            open.iter().map(|w| w.next_frame).collect()
+        })
+    }
+
+    /// Everything there is to see now, without drawing.
+    pub(super) fn look(&mut self) -> Seen {
+        let pictures = self.pictures().into_iter();
+        let (drawn, texts): (Vec<_>, Vec<_>) = pictures.map(|p| (p.lines, p.texts)).unzip();
+        let app = self.app.as_ref();
+        let mut probe = Probe::default();
+        let mut cursor_is_hidden = false;
+        if let Some(windows) = &self.windows {
+            let windows = windows.borrow();
+            probe = Probe::of(app, &windows);
+            let drawn = &windows.open[windows.focused_index()].drawn;
+            probe.cursor = drawn.text_box_cursor.flatten().or_else(|| {
+                let color = probe::terminal_cursor_color();
+                carets::find_box(&drawn.shapes, color)
+            });
+            cursor_is_hidden = drawn.text_box_cursor == Some(None)
+                || app.is_some_and(probe::terminal_cursor_is_hidden);
+        }
         probe.texts = texts.iter().flatten().map(|t| t.text.clone()).collect();
         Seen {
             probe,
             drawn,
             texts,
+            next_frames: self.next_frames(),
+            cursor_is_hidden,
             hidden: app.map(probe::hidden_state).unwrap_or_default(),
         }
     }
@@ -371,6 +270,43 @@ impl Harness {
     pub fn record(&mut self, step: &str) {
         self.rest();
         let seen = self.at_rest.take().expect("just came to rest");
+        self.write_down(step, &seen);
+        self.at_rest = Some(seen);
+    }
+
+    /// Writes down what the very next frame draws, a sixtieth of a second
+    /// after the last one, without waiting for anything: for what shows only
+    /// until the app has come to rest. Only what is drawn: everything else
+    /// is still under way, and comes with the next step.
+    pub fn record_frame(&mut self, step: &str) {
+        self.frame();
+        let drawn = self.pictures().into_iter().map(|p| p.lines).collect();
+        let windows = self.windows.as_ref().map(|w| w.borrow());
+        let windows = windows.as_ref().map_or(&[][..], |w| w.open.as_slice());
+        self.recorder
+            .as_mut()
+            .expect("the app was never started")
+            .add_frame(step, drawn, windows);
+    }
+
+    /// Writes down two steps around the moment `wait` is over, counted from
+    /// the last frame: everything done by then a millisecond before it, and
+    /// what has happened once it is over. Nothing else goes by.
+    pub fn record_around(&mut self, step: &str, wait: Duration) {
+        const JUST_BEFORE: Duration = Duration::from_millis(1);
+        self.settle_now(step);
+        let before = wait.checked_sub(JUST_BEFORE).expect("a longer wait");
+        for (by, when) in [(before, "just before"), (JUST_BEFORE, "just after")] {
+            self.let_pass(by);
+            let seen = self.settle_now(step);
+            let ms = wait.as_millis();
+            self.note_shells();
+            self.write_down(&format!("{step}: {when} {ms} ms"), &seen);
+        }
+        self.at_rest = None;
+    }
+
+    fn write_down(&mut self, step: &str, seen: &Seen) {
         let shells = &self.shells;
         let typed = self
             .known_shells
@@ -390,8 +326,6 @@ impl Harness {
                 asked: self.desktop.take_asked(),
                 clipboard: self.desktop.text(),
             });
-        drop(windows);
-        self.at_rest = Some(seen);
     }
 
     /// The recording so far.
@@ -412,77 +346,15 @@ impl Harness {
         self.ctx.zoom_factor()
     }
 
-    /// Something was done: whatever was seen before is out of date.
+    /// Something was done to the app that draws its next frame.
     pub(super) fn touch(&mut self) {
+        self.look_again();
+        self.last_frame.excuse();
+    }
+
+    /// Something was done around the app, which has to notice by itself.
+    pub(super) fn look_again(&mut self) {
         self.at_rest = None;
-    }
-
-    /// Keeps the names of the shells running now, so that what they
-    /// received is still written down once they are closed.
-    pub(super) fn note_shells(&mut self) {
-        let Some(app) = &self.app else {
-            return;
-        };
-        for (session, pid) in probe::shells(app) {
-            if self.known_shells.iter().any(|(known, _)| *known == pid) {
-                continue;
-            }
-            let shell = self.shells.name(pid).unwrap_or_default();
-            let mut name = format!("session {session} {shell}");
-            if self.starts > 1 {
-                // Sessions are numbered from 1 again.
-                name += &format!(" of start {}", self.starts);
-            }
-            self.known_shells.push((pid, name));
-        }
-    }
-
-    /// Prints `bytes` in the terminal of `session`, as a program would.
-    pub fn shell_prints(&mut self, session: u32, bytes: &[u8]) {
-        let pid = self.shell_of(session);
-        self.shells.print(pid, bytes);
-        self.touch();
-    }
-
-    /// Ends the shell of `session`, as `exit` does.
-    pub fn shell_exits(&mut self, session: u32) {
-        let pid = self.shell_of(session);
-        self.note_shells();
-        self.shells.exit(pid, 0);
-        self.touch();
-    }
-
-    /// Types `command` into the focused terminal, which is that of
-    /// `session`, runs it with Enter, and answers with `output` and a new
-    /// prompt. The shell shows the command, as real ones do.
-    pub fn run_command(&mut self, session: u32, command: &str, output: &str) {
-        self.type_text(command);
-        self.key(Modifiers::NONE, egui::Key::Enter);
-        self.rest();
-        let pid = self.shell_of(session);
-        let prompt = self.shells.prompt(pid);
-        let mut printed = format!("{command}\r\n{output}").into_bytes();
-        printed.extend(prompt);
-        self.shell_prints(session, &printed);
-    }
-
-    fn shell_of(&mut self, session: u32) -> u32 {
-        self.rest_if_starting(session);
-        let app = self.app.as_ref().expect("the app has quit");
-        let mut shells = probe::shells(app).into_iter();
-        let shell = shells.find(|(id, _)| *id == session);
-        shell.unwrap_or_else(|| panic!("no session {session}")).1
-    }
-
-    /// A shell can only be told to print once it has started.
-    fn rest_if_starting(&mut self, session: u32) {
-        let app = self.app.as_ref().expect("the app has quit");
-        let shell = probe::shells(app)
-            .into_iter()
-            .find(|(id, _)| *id == session);
-        if shell.is_none_or(|(_, pid)| self.shells.name(pid).is_none()) {
-            self.rest();
-        }
     }
 }
 
