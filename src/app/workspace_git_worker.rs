@@ -64,7 +64,8 @@ impl WorkspaceGitWorker {
                         ws_id,
                         CachedEntry {
                             info,
-                            fetched_at: Instant::now(),
+                            // By the clock `request_if_stale` compares with.
+                            fetched_at: crate::clock::now(),
                         },
                     );
                     inflight_bg.lock().remove(&ws_id);
@@ -84,11 +85,13 @@ impl WorkspaceGitWorker {
     }
 
     pub(super) fn request_if_stale(&self, ws_id: u64, path: &Path) {
+        // `fetched_at` is stamped on the worker thread: both sides must read
+        // `crate::clock`, or a held clock never reaches the next refresh.
         let is_fresh = self
             .cache
             .lock()
             .get(&ws_id)
-            .is_some_and(|e| e.fetched_at.elapsed() < REFRESH_INTERVAL);
+            .is_some_and(|e| crate::clock::elapsed(e.fetched_at) < REFRESH_INTERVAL);
         if is_fresh {
             return;
         }
@@ -114,7 +117,7 @@ impl WorkspaceGitWorker {
         self.cache.lock().get(&ws_id).map(|e| read(&e.info))
     }
 
-    #[cfg(test)]
+    #[cfg(any(test, feature = "testkit"))]
     pub(super) fn is_loading(&self, ws_id: u64) -> bool {
         self.inflight.lock().contains(&ws_id)
     }
