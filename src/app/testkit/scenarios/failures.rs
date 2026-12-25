@@ -120,6 +120,7 @@ fn read_only_folder(h: &mut Harness) {
     let tick = h
         .find_text("Show workspace color on the title bar")
         .center();
+    assert!(!h.probe().shows("Saved"), "nothing has been changed yet");
     h.click(tick, PointerButton::Primary);
     // Though nothing could be written: see docs/restructure/bugs.md.
     assert!(h.probe().shows("Saved"));
@@ -128,7 +129,10 @@ fn read_only_folder(h: &mut Harness) {
 
     let entry = h.in_panel("\u{2261} seen.txt");
     h.double_click(entry);
-    h.settle("the file", |p| p.shows("seen"));
+    // Not by its text: the tree's entry shows that already.
+    h.settle("the file", |p| {
+        p.panes.iter().any(|pane| pane.kind == "editor")
+    });
     h.type_text("and changed ");
     h.key(Modifiers::COMMAND, egui::Key::S);
     let saved = std::fs::read_to_string(h.work().join("alpha/seen.txt"));
