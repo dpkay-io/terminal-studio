@@ -1438,7 +1438,6 @@ impl App {
         let Some(mut dialog) = self.git_dialogs.commit.take() else {
             return;
         };
-        dialog.listen();
 
         let mut do_commit = false;
         let msg_id = self.vp_id("commit_msg_input");
@@ -1515,6 +1514,9 @@ impl App {
         } else if resp.dismissed || cancel_clicked {
             self.keep_refused(dialog);
         } else {
+            if dialog.listen() {
+                ctx.request_repaint();
+            }
             self.git_dialogs.commit = Some(dialog);
         }
     }

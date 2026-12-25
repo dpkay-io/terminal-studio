@@ -20,6 +20,10 @@ use super::App;
 pub(super) const NOT_THE_LAST_ANY_MORE: &str =
     "Not amended: another commit was made since. Tick Amend again to change that one.";
 
+/// Why the worker did not amend when it knew of no commit.
+pub(super) const NOTHING_TO_AMEND: &str =
+    "Not amended: there is no commit yet, or git's answer could not be read.";
+
 /// The last commit of a repository.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct LastCommit {
@@ -31,7 +35,8 @@ pub(super) struct LastCommit {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum Amend {
     No,
-    /// This one, if it still is the last (`None`: there was none).
+    /// This one, if it still is the last. `None`: none was found, and none is
+    /// amended.
     Only(Option<String>),
 }
 
@@ -129,11 +134,15 @@ impl CommitDialog {
         !self.message.trim().is_empty()
     }
 
-    /// Takes in the worker's answer once it is there.
-    pub(super) fn listen(&mut self) {
-        if let Ok(last) = self.answer.try_recv() {
+    /// Takes in the worker's answer. Returns whether it came just now: it
+    /// is to be shown before a key can commit it.
+    pub(super) fn listen(&mut self) -> bool {
+        let answer = self.answer.try_recv();
+        let came = answer.is_ok();
+        if let Ok(last) = answer {
             self.last_commit_is(last);
         }
+        came
     }
 
     fn last_commit_is(&mut self, last: Option<LastCommit>) {
