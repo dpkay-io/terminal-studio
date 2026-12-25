@@ -8,7 +8,9 @@ use std::time::Duration;
 
 use parking_lot::Mutex;
 
-use super::commit_dialog::{Amend, FailedCommit, LastCommit, NOT_THE_LAST_ANY_MORE};
+use super::commit_dialog::{
+    Amend, FailedCommit, LastCommit, NOTHING_TO_AMEND, NOT_THE_LAST_ANY_MORE,
+};
 use super::file_browser::run_git_info;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -222,8 +224,15 @@ pub(super) struct WorkerResults {
 /// The last commit; `None` before the first one.
 fn last_commit(cwd: &Path) -> Option<LastCommit> {
     let said = super::git_cmd::git_output(
-        // `log.showSignature` would put a line of its own before the id.
-        &["log", "-1", "--no-show-signature", "--format=%H%n%B"],
+        // Whatever is configured: `log.showSignature` would put a line of its
+        // own before the id, `i18n.logOutputEncoding` give unreadable text.
+        &[
+            "log",
+            "-1",
+            "--no-show-signature",
+            "--encoding=UTF-8",
+            "--format=%H%n%B",
+        ],
         cwd,
     )?;
     let (id, message) = said.split_once('\n')?;
@@ -236,20 +245,23 @@ fn last_commit(cwd: &Path) -> Option<LastCommit> {
 /// Commits what is staged in `cwd`. On a failure: what to give back.
 fn commit(cwd: &Path, message: String, amend: Amend) -> Result<(), FailedCommit> {
     let head = last_commit(cwd).map(|last| last.id);
-    let moved = matches!(&amend, Amend::Only(id) if head != *id);
-    let amend = amend != Amend::No && !moved;
+    let refused = match &amend {
+        Amend::Only(None) => Some(NOTHING_TO_AMEND),
+        Amend::Only(id) if head != *id => Some(NOT_THE_LAST_ANY_MORE),
+        _ => None,
+    };
+    let amend = amend != Amend::No && refused.is_none();
     let mut args = vec!["commit"];
     if amend {
         args.push("--amend");
     }
     args.extend(["-m", &message]);
-    let reason = if moved {
-        NOT_THE_LAST_ANY_MORE.to_string()
-    } else {
-        match super::git_cmd::git_stderr_on_fail(&args, cwd) {
+    let reason = match refused {
+        Some(reason) => reason.to_string(),
+        None => match super::git_cmd::git_stderr_on_fail(&args, cwd) {
             Ok(_) => return Ok(()),
             Err(reason) => reason,
-        }
+        },
     };
     Err(FailedCommit {
         folder: super::git_paths::repo_root_or_self(cwd),
@@ -969,6 +981,13 @@ mod tests {
         assert_eq!(last().message, "from a terminal");
         commit(&root, "reworded".into(), meant_for(last())).unwrap();
         assert_eq!(last().message, "reworded");
+
+        // Nor one the dialog could not be told about.
+        let failed = commit(&root, "unseen".into(), Amend::Only(None)).unwrap_err();
+        assert_eq!(failed.reason, NOTHING_TO_AMEND);
+        git(&["config", "i18n.logOutputEncoding", "ISO-8859-1"]);
+        commit(&root, "caf\u{e9}".into(), meant_for(last())).unwrap();
+        assert_eq!(last().message, "caf\u{e9}");
 
         let worker = GitWorker::spawn(egui::Context::default());
         let answer = worker.ask_last_commit(&root);
