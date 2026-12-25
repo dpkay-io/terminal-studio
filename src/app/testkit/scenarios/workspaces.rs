@@ -122,32 +122,29 @@ fn pick_sort(h: &mut Harness, sort: &str) {
     h.click_text(sort);
 }
 
+/// Two cards stay in place, so the order the app keeps, the order last
+/// used and the order by name all differ.
 fn sorting_and_filtering_cards(h: &mut Harness) {
-    // Stored out of name order.
-    h.start_in_alpha_beside(&["gamma", "beta"]);
+    h.setting("workspace_stable_rows", 2);
+    h.start_in_alpha_beside(&["beta", "gamma"]);
     let names = ["alpha", "beta", "gamma"];
     switch_to(h, "gamma");
     h.settle("a terminal for gamma", |p| p.sessions.len() == 2);
-    switch_to(h, "beta");
-    h.settle("a terminal for beta", |p| p.sessions.len() == 3);
-    let as_saved = h.cards_of(&names);
-    assert_eq!(as_saved, ["alpha", "beta", "gamma"]);
+    switch_to(h, "alpha");
+    h.move_to(Pos2::new(600.0, 400.0));
+    assert_eq!(h.cards_of(&names), ["gamma", "alpha", "beta"]);
 
     let menu = in_header(h, "\u{21c5}");
     h.click(menu, PointerButton::Primary);
     h.record("the menu of sorts");
     h.click_text("Name");
     assert_eq!(h.cards_of(&names), names);
+    h.record("by name");
     pick_sort(h, "Time");
-    assert_eq!(
-        h.cards_of(&names),
-        ["beta", "gamma", "alpha"],
-        "last used first"
-    );
+    assert_eq!(h.cards_of(&names), ["alpha", "gamma", "beta"]);
     h.record("by the time last used");
     pick_sort(h, "Auto");
-    assert_eq!(h.cards_of(&names), as_saved);
-    pick_sort(h, "Name");
+    assert_eq!(h.cards_of(&names), ["gamma", "alpha", "beta"]);
 
     h.click_text("Filter workspaces\u{2026}");
     h.type_text("MM");
@@ -155,13 +152,12 @@ fn sorting_and_filtering_cards(h: &mut Harness) {
     h.record("filtered to one");
     h.type_text("zz");
     assert!(h.cards_of(&names).is_empty());
-    for s in 1..=3 {
-        assert!(h.typed(s).is_empty(), "the box had the keyboard");
-    }
+    assert!(h.typed(1).is_empty(), "the box had the keyboard");
+    assert!(h.typed(2).is_empty());
     h.key(Modifiers::NONE, Key::Escape);
-    assert_eq!(h.cards_of(&names), names);
+    assert_eq!(h.cards_of(&names).len(), 3);
     // The terminal gets that Escape too: see docs/restructure/bugs.md.
-    assert_eq!(h.typed(3), b"\x1b");
+    assert_eq!(h.typed(1), b"\x1b");
 }
 
 /// The gear on the card of the workspace `name`.

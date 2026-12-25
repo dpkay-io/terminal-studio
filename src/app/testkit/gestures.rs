@@ -140,15 +140,15 @@ impl Harness {
     /// The names of `names` that the session list shows, from the top, each
     /// as often as it is shown.
     pub fn rows_of(&mut self, names: &[&str]) -> Vec<String> {
-        self.from_the_top(names, |r| r.max.x < LIST_RIGHT && r.max.y < LIST_BOTTOM)
+        self.top_to_bottom(names, |r| r.max.x < LIST_RIGHT && r.max.y < LIST_BOTTOM)
     }
 
     /// The same for the workspace cards under the list.
     pub fn cards_of(&mut self, names: &[&str]) -> Vec<String> {
-        self.from_the_top(names, |r| r.max.x < LIST_RIGHT && r.min.y > LIST_BOTTOM)
+        self.top_to_bottom(names, |r| r.max.x < LIST_RIGHT && r.min.y > LIST_BOTTOM)
     }
 
-    fn from_the_top(&mut self, names: &[&str], within: fn(&Rect) -> bool) -> Vec<String> {
+    fn top_to_bottom(&mut self, names: &[&str], within: fn(&Rect) -> bool) -> Vec<String> {
         let mut found: Vec<(f32, &str)> = Vec::new();
         for &name in names {
             let at = self.texts(name).into_iter().filter(within);

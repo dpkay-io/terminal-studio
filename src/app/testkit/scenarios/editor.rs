@@ -206,10 +206,11 @@ fn zooming_a_document(h: &mut Harness) {
     open(h, "big.txt", "read this");
     let height = |h: &mut Harness| h.find_text("read this").height();
     let at_first = height(h);
+    let terminal = h.probe().sessions[0].size;
     wheel(h, 3.0);
     let zoomed = height(h);
     assert!(zoomed > at_first, "larger");
-    assert_eq!(h.probe().sessions[0].size.0, 107, "only the document");
+    assert_eq!(h.probe().sessions[0].size, terminal, "only the document");
     h.record("zoomed in, saying by how much");
 
     // Past the second it takes to be saved.

@@ -74,6 +74,8 @@ fn sorting_the_rows(h: &mut Harness) {
     h.record("as the tabs stand in their split");
     pick_sort(h, "Workspace");
     assert_eq!(rows(h), ["cherry", "apple", "banana"]);
+    let headed = ["alpha", "cherry", "apple", "beta", "banana"];
+    assert_eq!(h.rows_of(&headed), headed);
     h.record("under their workspaces");
     pick_sort(h, "Auto");
     assert_eq!(rows(h), ["banana", "cherry", "apple"]);
