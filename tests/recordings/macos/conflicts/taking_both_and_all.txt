@@ -408,19 +408,19 @@ window 1 "conflict: windows.txt — alpha"
     text 230.16,361 24.43×16.31 "end" #cdd6f4
 -- files
 changed work/alpha/windows.txt
-  title
-  
-  one of main
-  
-  a
-  b
-  c
-  d
-  e
-  
-  two of main
-  
-  end
+  title\r
+  \r
+  one of main\r
+  \r
+  a\r
+  b\r
+  c\r
+  d\r
+  e\r
+  \r
+  two of main\r
+  \r
+  end\r
 -- window
 "conflict: windows.txt — alpha" 1280×800 at 100,60, focused, pointer Default, not drawn again by itself
   Title("conflict: windows.txt — alpha")

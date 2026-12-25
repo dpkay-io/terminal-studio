@@ -200,8 +200,7 @@ fn taking_both_and_all(h: &mut Harness) {
 
     resolve(h, "windows.txt");
     take(h, "All Ours");
-    // The file's line endings are gone: see docs/restructure/bugs.md.
-    assert_eq!(read(h, "windows.txt"), ours);
+    assert_eq!(read(h, "windows.txt"), crlf(&ours));
     h.record("all from main");
 }
 
@@ -269,10 +268,16 @@ fn a_file_changed_while_resolving(h: &mut Harness) {
     resolve(h, STORY);
     h.write_file("alpha/story.txt", "settled in another editor\n");
     take(h, "Ours");
-    let written = read(h, STORY);
-    assert!(written.starts_with("title\n\none of main\n"));
-    assert!(!written.contains("another editor"), "the edit is gone");
-    h.record("the other editor's text is gone");
+    assert_eq!(read(h, STORY), "settled in another editor\n");
+    h.record("the other editor's text is shown and kept");
+
+    h.write_file(
+        "alpha/story.txt",
+        "left\n<<<<<<< HEAD\nx\n=======\ny\n>>>>>>> feature\n",
+    );
+    let row = h.in_panel(STORY);
+    h.click(row, PointerButton::Primary);
+    h.record("its conflict again after a click on the file");
 
     widen(h);
     h.click_text("Abort");
@@ -280,8 +285,8 @@ fn a_file_changed_while_resolving(h: &mut Harness) {
     assert_eq!(read(h, STORY), story("one of main", "two of main"));
     narrow(h);
     take(h, "Theirs");
-    assert_eq!(read(h, STORY), story("one of main", "two of feature"));
-    h.record("and the aborted merge is written back");
+    assert_eq!(read(h, STORY), story("one of main", "two of main"));
+    h.record("and the aborted merge stays aborted");
 }
 
 /// `topic` changed the same line twice and is rebased onto a `main` that
@@ -328,11 +333,9 @@ fn rebasing(h: &mut Harness) {
     h.settle("the second step", |p| p.shows("step 2/2"));
     h.record("the second step conflicts too");
 
-    // The pane of the first step comes back, with that step's text: see
-    // docs/restructure/bugs.md.
     narrow(h);
     pick(h, STORY);
-    assert!(h.probe().shows("1/1 resolved"));
+    assert!(h.probe().shows("0/1 resolved"));
     h.write_file("alpha/story.txt", &story("one of both", "two"));
     stage_outside(h, STORY);
     widen(h);
@@ -408,7 +411,6 @@ fn markers_with_the_base_in_them(h: &mut Harness) {
     h.record("the base shown as part of ours");
     take(h, "Ours");
     let written = read(h, STORY);
-    assert!(written.contains("one of main\n||||||| "), "{written}");
-    assert!(written.contains("\none\ntwo") || written.contains("\none\n\na\n"));
-    h.record("markers written into the resolved file");
+    assert_eq!(written, story("one of main", "two"));
+    h.record("resolved without the base");
 }

@@ -129,13 +129,31 @@ fn each_workspace_its_own(h: &mut Harness) {
     h.click(open, PointerButton::Primary);
     assert_eq!(h.probe().panes.len(), 3, "it is open already");
 
-    // Undo in the panel reaches back into the other workspace's note and
-    // saves it over this one: see docs/restructure/bugs.md.
     end_of_line(h, "beta plans");
     h.key(Modifiers::COMMAND, Key::Z);
     h.advance(SAVED_AFTER);
-    assert_eq!(kept(h, "beta.md").as_deref(), Some("alpha plans now\n"));
-    h.record("undo brought the first workspace's notes here");
+    assert_eq!(kept(h, "beta.md").as_deref(), Some("beta plans\n"));
+    h.record("undo leaves this workspace's notes alone");
+
+    // Another program's text is not taken back either.
+    h.data_file("notes/beta.md", "beta plans, elsewhere\n");
+    h.settle("the other text", |p| p.shows("beta plans, elsewhere"));
+    h.key(Modifiers::COMMAND, Key::Z);
+    h.advance(SAVED_AFTER);
+    assert_eq!(
+        kept(h, "beta.md").as_deref(),
+        Some("beta plans, elsewhere\n")
+    );
+    // What is typed here is.
+    h.type_text("!!");
+    h.advance(SAVED_AFTER);
+    assert!(kept(h, "beta.md").is_some_and(|text| text.contains("!!")));
+    h.key(Modifiers::COMMAND, Key::Z);
+    h.advance(SAVED_AFTER);
+    assert_eq!(
+        kept(h, "beta.md").as_deref(),
+        Some("beta plans, elsewhere\n")
+    );
 }
 
 fn linking_and_unlinking(h: &mut Harness) {

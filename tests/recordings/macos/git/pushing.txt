@@ -914,7 +914,7 @@ window 1 "alpha — alpha"
     box 1167.06,48 41.63×2 r1 #89b4fa
   within 1100,28 180×772
     line 1101,60 to 1280,60 #3c3c3c 1
-  within 1101,66 179×447.81
+  within 1101,66 179×455.81
     text 1258.31,68.38 11.7×14.97 "↻" #cdd6f4
     text 1107,88.38 84.03×14.97 "Committed (1)" #89b4fa
     box 1234.25,87 31.75×18 r3 #404040 edge #969696 1 inside
@@ -922,21 +922,19 @@ window 1 "alpha — alpha"
     text 1107,114.28 45.62×12.81 "93f915c" #f9e2af
     text 1161.34,114.25 23.41×12.66 "third" #cdd6f4
     line 1107,142 to 1274,142 #3c3c3c 1
-    box 1107,152 177.63×167 r6 #24151926
+    box 1107,152 164.63×167 r6 #24151926
     text 1113,155.75 53.41×12.66 "Push failed" #f38ba8
-    text 1113,171.78 165.62×12.81 "fatal: '../nowhere' does " #cdd6f4
-    text 1113,184.78 152.62×12.81 "not appear to be a git " #cdd6f4
-    text 1113,197.78 65.62×12.81 "repository" #cdd6f4
+    text 1113,171.78 131.62×12.81 "fatal: '../nowhere' " #cdd6f4
+    text 1113,184.78 145.62×12.81 "does not appear to be " #cdd6f4
+    text 1113,197.78 105.62×12.81 "a git repository" #cdd6f4
     text 1113,210.78 145.62×12.81 "fatal: Could not read " #cdd6f4
     text 1113,223.78 152.62×12.81 "from remote repository." #cdd6f4
     text 1113,249.78 138.62×12.81 "Please make sure you " #cdd6f4
-    text 1113,262.78 158.62×12.81 "have the correct access " #cdd6f4
-    text 1113,275.78 39.62×12.81 "rights" #cdd6f4
+    text 1113,262.78 112.62×12.81 "have the correct " #cdd6f4
+    text 1113,275.78 86.62×12.81 "access rights" #cdd6f4
     text 1113,288.78 125.62×12.81 "and the repository " #cdd6f4
     text 1113,301.78 46.62×12.81 "exists." #cdd6f4
   within 1100,28 180×772
-    box 1101,332 179×4 r6 #060606a0
-    box 1101,332 168.97×4 r6 #82889dc8
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
     box 1101,529.8 179×26 #191927
     box 1101,554.8 179×1 #3b3c4f

@@ -366,7 +366,7 @@ session 2: zsh "Session 2" 107×45 in /private/tmp/ts-scenarios/each_workspace_i
 panels: left shown, right shown with Directory
 workspaces: alpha, beta; active: beta
 
-== 3. undo brought the first workspace's notes here
+== 3. undo leaves this workspace's notes alone
 -- drawn
 window 1 "Notes · beta — beta"
   within 0,0 1280×28
@@ -487,9 +487,9 @@ window 1 "Notes · beta — beta"
     text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
     text 1150.3,533.91 14.4×18.38 "👁" #6c7086
-  within 1104,560 110.38×57.88
-    text 1105,560.88 108.22×13.97 "alpha plans now" #cdd6f4
-    line 1213.38,559.5 to 1213.38,576.5 #c0deff 2
+  within 1104,560 74.25×57.88
+    text 1105,560.88 72.22×13.97 "beta plans" #cdd6f4
+    line 1177.25,559.5 to 1177.25,576.5 #c0deff 2
   within 0,0 1280×800
     line 1100.5,28 to 1100.5,800 #3c3c3c 1
   within 180,28 920×772
@@ -510,14 +510,12 @@ window 1 "Notes · beta — beta"
     text 184,32.94 75.13×16.13 "Notes · beta" #cdd6f4
     text 270.17,32.09 14.4×18.38 "👁" #6c7086
     line 180,60 to 1100,60 #3c3c3c 1
-  within 183,67 110.38×57.88
-    text 184,67.88 108.22×13.97 "alpha plans now" #cdd6f4
+  within 183,67 74.25×57.88
+    text 184,67.88 72.22×13.97 "beta plans" #cdd6f4
 -- files
 new data/active_scrollback/
 new data/active_scrollback/4102444811768-1.zst
   ts$\r
-changed data/notes/beta.md
-  alpha plans now
 new data/session.json
   {
     "active_group": 2,
@@ -633,7 +631,7 @@ new data/session.json
   }
   (no line break at the end)
 -- window
-"Notes · beta — beta" 1280×800 at 100,60, focused, pointer Text, drawn again after 284 ms
+"Notes · beta — beta" 1280×800 at 100,60, focused, pointer Text, drawn again after 68 ms
 -- state
 focus: pane 2 in split 1
 splits: 1

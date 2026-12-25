@@ -19,6 +19,8 @@ pub(super) fn all() -> Vec<Scenario> {
             ("reverting_and_deleting", reverting_and_deleting),
             ("the_menu_and_ignoring", the_menu_and_ignoring),
             ("committing_and_amending", committing_and_amending),
+            ("a_refused_commit", a_refused_commit),
+            ("ignoring_in_a_latin1_file", ignoring_in_a_latin1_file),
             ("pushing", pushing),
             ("the_diff_views", the_diff_views),
             ("changes_made_outside", changes_made_outside),
@@ -267,6 +269,51 @@ fn the_menu_and_ignoring(h: &mut Harness) {
     h.settle("listed again", |p| p.shows("secret.env"));
     file_menu(h, "secret.env", "Add to .gitignore");
     record_the_flash(h, "it can't be written");
+}
+
+fn a_refused_commit(h: &mut Harness) {
+    a_change(h);
+    let hook = h.write_file(
+        "alpha/.git/hooks/pre-commit",
+        "#!/bin/sh\necho 'lint: line too long' >&2\nexit 1\n",
+    );
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt as _;
+        std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).expect("x");
+    }
+    let _ = &hook;
+    h.git("alpha", &["config", "core.hooksPath", ".git/hooks"]);
+    h.git("alpha", &["add", "."]);
+    open_git(h);
+    h.click_text("Commit");
+    h.type_text("typed with care");
+    h.key(Modifiers::COMMAND, Key::Enter);
+    record_the_flash(h, "refused");
+    h.click_text("Commit");
+    assert!(h.probe().shows("typed with care"));
+    assert!(h.probe().shows("lint: line too long"));
+    h.record("the message and the reason");
+    h.key(Modifiers::NONE, Key::Escape);
+    h.click_text("Commit");
+    assert!(!h.probe().shows("typed with care"), "given up by Cancel");
+}
+
+fn ignoring_in_a_latin1_file(h: &mut Harness) {
+    a_change(h);
+    let held = b"# caf\xe9\n*.log\n";
+    std::fs::write(h.work().join("alpha/.gitignore"), held).expect("written");
+    h.write_file("alpha/a.log", "log\n");
+    h.write_file("alpha/secret.env", "key\n");
+    open_git(h);
+    file_menu(h, "secret.env", "Add to .gitignore");
+    h.settle("gone from the list", |p| !p.shows("secret.env"));
+    let mut expected = held.to_vec();
+    expected.extend_from_slice(b"secret.env\n");
+    let now = std::fs::read(h.work().join("alpha/.gitignore")).expect("read");
+    assert_eq!(now, expected);
+    assert!(!h.probe().shows("a.log"));
+    h.record("ignored, the rest kept");
 }
 
 fn committing_and_amending(h: &mut Harness) {
