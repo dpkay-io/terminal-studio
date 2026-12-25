@@ -20,11 +20,16 @@ const SHOWN_SLOT: &str = "note_shown";
 /// Where a box keeps the history of a note it does not show now.
 const HISTORY_SLOT: &str = "note_history";
 
+/// The longest note whose history is kept while another one is shown: egui's
+/// history holds up to a hundred copies of the text.
+const MAX_KEPT_NOTE_BYTES: usize = 100_000;
+
 /// What a box showed when it was last drawn.
 #[derive(Clone, Copy, PartialEq)]
 struct Shown {
     note: NoteKey,
     text: u64,
+    len: usize,
 }
 
 impl Shown {
@@ -32,6 +37,7 @@ impl Shown {
         Self {
             note,
             text: egui::util::hash(text),
+            len: text.len(),
         }
     }
 }
@@ -83,20 +89,16 @@ fn change_history(ctx: &egui::Context, id: egui::Id, left: Shown, shows: Shown) 
         return;
     };
     let slot = |note: NoteKey| id.with((HISTORY_SLOT, note));
-    if left.note != shows.note {
+    if left.note != shows.note && left.len <= MAX_KEPT_NOTE_BYTES {
         let history = History {
             left,
             cursor: state.cursor.char_range(),
             undoer: state.undoer(),
         };
-        ctx.data_mut(|d| d.insert_temp(slot(left.note), history));
+        ctx.data_mut(|d| d.insert_temp(slot(left.note), Some(history)));
     }
-    let kept = ctx.data_mut(|d| {
-        let kept = d.get_temp::<History>(slot(shows.note));
-        d.remove::<History>(slot(shows.note));
-        kept
-    });
-    match kept.filter(|history| history.left == shows) {
+    let kept = ctx.data_mut(|d| d.remove_temp::<Option<History>>(slot(shows.note)));
+    match kept.flatten().filter(|history| history.left == shows) {
         Some(history) => {
             state.cursor.set_char_range(history.cursor);
             state.set_undoer(history.undoer);
@@ -222,6 +224,20 @@ mod tests {
         text_box.show(BETA, &mut beta);
         text_box.undo(BETA, &mut beta);
         assert_eq!(beta, "beta plans");
+    }
+
+    #[test]
+    fn a_huge_note_starts_over_when_it_comes_back() {
+        let mut text_box = TextBox::new();
+        let huge = "long line\n".repeat(MAX_KEPT_NOTE_BYTES / 10);
+        let (mut alpha, mut beta) = (huge, String::from("beta plans"));
+        text_box.show(ALPHA, &mut alpha);
+        text_box.type_text(ALPHA, &mut alpha, "x");
+        let typed = alpha.clone();
+        text_box.show(BETA, &mut beta);
+        text_box.show(ALPHA, &mut alpha);
+        text_box.undo(ALPHA, &mut alpha);
+        assert!(alpha == typed);
     }
 
     #[test]
