@@ -14,6 +14,7 @@ mod layout;
 mod menus;
 mod menus_by_keyboard;
 mod notes;
+mod rebound;
 mod restore;
 mod search;
 mod search_names;
@@ -49,6 +50,7 @@ pub(super) fn all() -> Vec<Scenario> {
         files::all(),
         editor::all(),
         notes::all(),
+        rebound::all(),
         git::all(),
         git_history::all(),
         conflicts::all(),
