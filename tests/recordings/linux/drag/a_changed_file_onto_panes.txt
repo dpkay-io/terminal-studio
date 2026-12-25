@@ -1,0 +1,897 @@
+== 1. a changed file held over a pane
+-- drawn
+window 1 "alpha — alpha"
+  within 0,0 1280×28
+    box 0,0 1280×27 #89b4fa
+    line 0,27 to 1280,27 #3b3c4f 1
+    box 1236,0 44×27 r6 #11050814
+    text 1254.33,5.88 7.33×14.97 "×" #000000
+    text 1210.75,5.88 6.5×14.97 "□" #000000
+    text 1166.78,5.88 6.45×14.97 "–" #000000
+    text 557.92,5.44 7×16.13 "←" #475e83
+    text 601.92,5.44 7×16.13 "→" #475e83
+    box 0,0 44×27 r6 #364a6926
+    box 15,8 5×11 r3,0,0,3 #2a364b
+    box 15,8 14×11 r3 edge #2a364b 1.5 inside
+    line 20,8 to 20,19 #2a364b 1.5
+    text 62.5,5.44 7×16.13 "⇆" #000000
+    text 90,7.75 82.03×12.66 "Ctrl+Shift+Space" #354662
+    circle 198.03,13.5 r5.69 edge #000000 1.5
+    line 198.03,13.5 to 198.03,9.51 #000000 1.5
+    line 198.03,13.5 to 200.99,13.5 #000000 1.5
+    text 1031.7,5.44 12.6×16.13 "⌨" #000000
+    text 956.81,7.75 56.95×12.66 "Ctrl+Shift+/" #354662
+    text 1075.7,5.44 12.6×16.13 "⚙" #000000
+    box 1104,0 44×27 r6 #364a6926
+    box 1128,8 5×11 r0,3,3,0 #2a364b
+    box 1119,8 14×11 r3 edge #2a364b 1.5 inside
+    line 1128,8 to 1128,19 #2a364b 1.5
+  within 631.42,0 109.16×27
+    text 631.42,5.88 31.62×14.97 "alpha" #000000
+    text 665.95,5.88 5.96×14.97 "· " #354662
+    text 672.08,5.88 31.62×14.97 "alpha" #354662
+    text 708.61,7.75 31.26×12.66 "⎇ main" #32415b
+  within 0,0 1280×800
+    line 0,27.5 to 1280,27.5 #3c3c3c 1
+  within 0,28 180×772
+    box 118.81,32 54.19×18 r6 #323232
+    text 122.81,33.38 45.5×14.97 "+ New ▾" #cdd6f4
+    box 96.31,32 14.5×18 r6 #323232
+    text 100.31,33.38 6.5×14.97 "⇅" #cdd6f4
+    text 6,33.38 67.03×14.97 "Sessions (1)" #ffffff
+    line 6,60 to 173,60 #3c3c3c 1
+    box 6,66 167×22 r3 #292a3b
+    box 6,66 167×22 r3 edge #3b3c4f 1
+    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
+    box 6,93 167×22 r3 #292a3b
+    box 6,93 167×22 r3 edge #3b3c4f 1
+    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+  within 12,93 145.5×22
+    text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
+  within 6,120 167×26
+    box 6,120 167×26 r6 #313244
+    box 6,120 3×26 r6,0,0,6 #89b4fa
+  within 0,120 180×401.81
+    box 149,120 24×26 r6 #11050814
+    text 157.05,124.94 7.9×16.13 "×" #e7a1be
+  within 6,120 167×26
+    text 18,125.38 31.62×14.97 "alpha" #cdd6f4
+  within 0,28 180×772
+    line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
+    box 6,529.8 167×270.2 #191927
+    text 6,535.19 87.03×14.97 "Workspaces (1)" #ffffff
+    text 156.75,535.19 6.5×14.97 "▼" #cdd6f4
+    box 124.5,533.81 14.5×18 r6 #323232
+    text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
+    box 6,558.81 167×22 r3 #292a3b
+    box 6,558.81 167×22 r3 edge #3b3c4f 1
+    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
+  within 0,585.81 180×214.19
+    box 6,586 167×40 r6 #637fb2
+    box 6,586 167×40 r6 edge #3b3c4f 1
+    box 6,586 3×40 r6,0,0,6 #a6e3a1
+  within 6,586 141×26
+    text 17,590.38 31.62×14.97 "alpha" #000000
+  within 0,585.81 180×214.19
+    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+  within 6,586 167×40
+    text 17,610.75 31.51×12.66 "main · " #00000099
+    text 48,610.75 51.41×12.66 "1 changed" #f9e2af
+  within 0,0 1280×800
+    line 179.5,28 to 179.5,800 #3c3c3c 1
+  within 1100,28 180×772
+    box 1101,28 130.03×26 #313244
+  within 1101,28 179×772
+    text 1105,33.38 54.16×14.97 "Directory" #6c7086
+    box 1163.06,32 67.97×18 r6 #4154788c
+    text 1167.06,33.38 60.03×14.97 "Git Diff (1)" #cdd6f4
+    box 1167.06,48 59.97×2 r1 #89b4fa
+  within 1100,28 180×772
+    line 1101,60 to 1280,60 #3c3c3c 1
+  within 1101,66 179×455.81
+    text 1258.31,68.38 11.7×14.97 "↻" #cdd6f4
+    text 1107,88.38 67.03×14.97 "Changes (1)" #ffffff
+    text 1257.56,88 8.43×16.31 "+" #a6e3a1
+    box 1107,114 16×14 r6 #3e392c40
+    text 1111.69,114.28 6.62×12.81 "M" #f9e2af
+    text 1131,113.94 30.83×15.13 "kept" #cdd6f4
+    text 1162,113.94 30.83×15.13 ".txt" #c0deff
+    fill 1162,114 31.63×15 #4154788c
+    text 1257.56,113 8.43×16.31 "+" #a6e3a1
+    text 1241.13,113 8.43×16.31 "↺" #f38ba8
+  within 1100,28 180×772
+    line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
+    box 1101,529.8 179×26 #191927
+    box 1101,554.8 179×1 #3b3c4f
+    box 1101,555.8 179×244.2 #1e1e2e
+    text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
+    text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
+    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
+    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+  within 1101,558.81 179×241.19
+    text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
+    text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
+  within 0,0 1280×800
+    line 1100.5,28 to 1100.5,800 #3c3c3c 1
+  within 180,28 920×772
+    box 180,28 920×26 #181825
+    line 180,53.5 to 1100,53.5 #3b3c4f 1
+  within 180,32 200×22
+    box 180,32 200×26 r6,6,0,0 #1e1e2e
+    box 180,32 200×26 r6,6,0,0 edge #3b3c4f 1
+    box 180,32 3×26 #89b4fa
+    line 379.5,32 to 379.5,58 #3b3c4f 1
+  within 180,28 920×26
+    box 356,32 24×26 r6 #11050814
+    text 364.05,36.94 7.9×16.13 "×" #e7a1be
+  within 180,32 200×22
+    text 191,37.38 31.62×14.97 "alpha" #cdd6f4
+  within 180,28 920×772
+    box 180,778 920×22 #89b4fa
+  within 188,778 812×22
+    text 188,783.25 26.6×12.66 "alpha" #000000
+    text 216.69,783.25 5.51×12.66 "· " #354662
+    text 222.41,783.25 26.6×12.66 "alpha" #354662
+    text 254.09,783.25 31.26×12.66 "⎇ main" #32415b
+  within 180,28 920×772
+    text 1007.5,783.19 9×11.47 "⊞" #000000
+    text 1025.5,783.19 9×11.47 "⊟" #000000
+    box 1040,781 16×16 r6 #11050814
+    text 1042.86,782.19 10.28×11.47 "✖" #000000
+    text 1063.5,783.19 5×11.47 "▲" #000000
+    text 1081.19,783.19 5.64×11.47 "−" #000000
+  within 180,54 920×724
+    box 180,54 920×724 #1e1e2e
+    text 184,56 25.43×16.31 "ts$" #cdd6f4
+    box 217.71,56 8.43×16.31 #cececec8
+  within 180,28 920×772
+    box 180,54 920×746 r6 #222d3f40
+    box 180,54 920×746 r6 edge #89b4fa 1
+  within 0,0 1280×800
+    box 652,410 59×21 r6 blur 6 #0000003c
+    box 652,408 59×21 r6 #45475a
+    box 652,408 59×21 r6 edge #6c7086 1
+    text 662,412.75 38.26×12.66 "kept.txt" #cdd6f4
+-- files
+new data/notes/
+new data/shell-integration/
+new data/shell-integration/zsh/
+new data/shell-integration/zsh/.zlogin
+  [[ -f "${_ts_orig_zdotdir:-$HOME}/.zlogin" ]] && builtin source "${_ts_orig_zdotdir:-$HOME}/.zlogin"
+new data/shell-integration/zsh/.zprofile
+  [[ -f "${_ts_orig_zdotdir:-$HOME}/.zprofile" ]] && builtin source "${_ts_orig_zdotdir:-$HOME}/.zprofile"
+new data/shell-integration/zsh/.zshenv
+  # Terminal Studio — zsh shell integration
+  _ts_orig_zdotdir="${_TS_ORIG_ZDOTDIR:-$HOME}"
+  [[ -f "$_ts_orig_zdotdir/.zshenv" ]] && builtin source "$_ts_orig_zdotdir/.zshenv"
+new data/shell-integration/zsh/.zshrc
+  builtin export ZDOTDIR="${_ts_orig_zdotdir:-$HOME}"
+  [[ -f "$ZDOTDIR/.zshrc" ]] && builtin source "$ZDOTDIR/.zshrc"
+  unset _ts_orig_zdotdir
+  
+  _terminal_studio_osc7() {
+    builtin printf '\\e]7;file://%s%s\\a' "$HOST" "$PWD"
+  }
+  precmd_functions+=(_terminal_studio_osc7)
+-- window
+"alpha — alpha" 1280×800 at 100,60, focused, pointer Text, drawn again after 456 ms
+  Title("alpha — alpha")
+  SetTheme(Dark)
+-- state
+focus: pane 0 in split 1
+splits: 1
+split 1: panes [0], shows 0
+pane 0: terminal "alpha", session 1, in alpha
+session 1: zsh "Session 1" 107×44 in /tmp/ts-scenarios/a_changed_file_onto_panes/work/alpha
+panels: left shown, right shown with GitDiff
+workspaces: alpha; active: alpha
+
+== 2. its changes opened
+-- drawn
+window 1 "diff: kept.txt — alpha"
+  within 0,0 1280×28
+    box 0,0 1280×27 #89b4fa
+    line 0,27 to 1280,27 #3b3c4f 1
+    box 1236,0 44×27 r6 #11050814
+    text 1254.33,5.88 7.33×14.97 "×" #000000
+    text 1210.75,5.88 6.5×14.97 "□" #000000
+    text 1166.78,5.88 6.45×14.97 "–" #000000
+    text 537.34,5.44 7×16.13 "←" #000000
+    text 581.34,5.44 7×16.13 "→" #475e83
+    box 0,0 44×27 r6 #364a6926
+    box 15,8 5×11 r3,0,0,3 #2a364b
+    box 15,8 14×11 r3 edge #2a364b 1.5 inside
+    line 20,8 to 20,19 #2a364b 1.5
+    text 62.5,5.44 7×16.13 "⇆" #000000
+    text 90,7.75 82.03×12.66 "Ctrl+Shift+Space" #354662
+    circle 198.03,13.5 r5.69 edge #000000 1.5
+    line 198.03,13.5 to 198.03,9.51 #000000 1.5
+    line 198.03,13.5 to 200.99,13.5 #000000 1.5
+    text 1031.7,5.44 12.6×16.13 "⌨" #000000
+    text 956.81,7.75 56.95×12.66 "Ctrl+Shift+/" #354662
+    text 1075.7,5.44 12.6×16.13 "⚙" #000000
+    box 1104,0 44×27 r6 #364a6926
+    box 1128,8 5×11 r0,3,3,0 #2a364b
+    box 1119,8 14×11 r3 edge #2a364b 1.5 inside
+    line 1128,8 to 1128,19 #2a364b 1.5
+  within 610.84,0 150.31×27
+    text 610.84,5.88 72.03×14.97 "diff: kept.txt" #000000
+    text 686.53,5.88 5.96×14.97 "· " #354662
+    text 692.66,5.88 31.62×14.97 "alpha" #354662
+    text 729.19,7.75 31.26×12.66 "⎇ main" #32415b
+  within 0,0 1280×800
+    line 0,27.5 to 1280,27.5 #3c3c3c 1
+  within 0,28 180×772
+    box 118.81,32 54.19×18 r6 #323232
+    text 122.81,33.38 45.5×14.97 "+ New ▾" #cdd6f4
+    box 96.31,32 14.5×18 r6 #323232
+    text 100.31,33.38 6.5×14.97 "⋯" #cdd6f4
+    box 73.81,32 14.5×18 r6 #323232
+    text 77.81,33.38 6.5×14.97 "⇅" #cdd6f4
+    text 6,33.38 54.95×14.97 "Session…" #ffffff
+    line 6,60 to 173,60 #3c3c3c 1
+    box 6,66 167×22 r3 #292a3b
+    box 6,66 167×22 r3 edge #3b3c4f 1
+    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
+    box 6,93 167×22 r3 #292a3b
+    box 6,93 167×22 r3 edge #3b3c4f 1
+    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+  within 12,93 145.5×22
+    text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
+  within 6,120 167×26
+    box 6,120 3×26 r6,0,0,6 #89b4fa
+    text 18,125.38 31.62×14.97 "alpha" #a6adc8
+  within 6,149 167×26
+    box 6,149 167×26 r6 #313244
+    box 6,149 3×26 r6,0,0,6 #89b4fa
+  within 0,120 180×401.81
+    box 149,149 24×26 r6 #11050814
+    text 157.05,153.94 7.9×16.13 "×" #e7a1be
+  within 6,149 167×26
+    text 18,154.38 55.03×14.97 "⇄ kept.txt" #cdd6f4
+  within 0,28 180×772
+    line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
+    box 6,529.8 167×270.2 #191927
+    text 6,535.19 87.03×14.97 "Workspaces (1)" #ffffff
+    text 156.75,535.19 6.5×14.97 "▼" #cdd6f4
+    box 124.5,533.81 14.5×18 r6 #323232
+    text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
+    box 6,558.81 167×22 r3 #292a3b
+    box 6,558.81 167×22 r3 edge #3b3c4f 1
+    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
+  within 0,585.81 180×214.19
+    box 6,586 167×40 r6 #637fb2
+    box 6,586 167×40 r6 edge #3b3c4f 1
+    box 6,586 3×40 r6,0,0,6 #a6e3a1
+  within 6,586 141×26
+    text 17,590.38 31.62×14.97 "alpha" #000000
+  within 0,585.81 180×214.19
+    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+  within 6,586 167×40
+    text 17,610.75 31.51×12.66 "main · " #00000099
+    text 48,610.75 51.41×12.66 "1 changed" #f9e2af
+  within 0,0 1280×800
+    line 179.5,28 to 179.5,800 #3c3c3c 1
+  within 1100,28 180×772
+    box 1101,28 130.03×26 #313244
+  within 1101,28 179×772
+    text 1105,33.38 54.16×14.97 "Directory" #6c7086
+    box 1163.06,32 67.97×18 r6 #4154788c
+    text 1167.06,33.38 60.03×14.97 "Git Diff (1)" #cdd6f4
+    box 1167.06,48 59.97×2 r1 #89b4fa
+  within 1100,28 180×772
+    line 1101,60 to 1280,60 #3c3c3c 1
+  within 1101,66 179×455.81
+    text 1258.31,68.38 11.7×14.97 "↻" #cdd6f4
+    text 1107,88.38 67.03×14.97 "Changes (1)" #ffffff
+    text 1257.56,88 8.43×16.31 "+" #a6e3a1
+    box 1107,114 16×14 r6 #3e392c40
+    text 1111.69,114.28 6.62×12.81 "M" #f9e2af
+    text 1131,113.94 30.83×15.13 "kept" #cdd6f4
+    text 1162,113.94 30.83×15.13 ".txt" #c0deff
+    fill 1162,114 31.63×15 #4154788c
+    text 1257.56,113 8.43×16.31 "+" #a6e3a1
+    text 1241.13,113 8.43×16.31 "↺" #f38ba8
+  within 1100,28 180×772
+    line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
+    box 1101,529.8 179×26 #191927
+    box 1101,554.8 179×1 #3b3c4f
+    box 1101,555.8 179×244.2 #1e1e2e
+    text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
+    text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
+    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
+    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+  within 1101,558.81 179×241.19
+    text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
+    text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
+  within 0,0 1280×800
+    line 1100.5,28 to 1100.5,800 #3c3c3c 1
+  within 180,28 920×772
+    box 180,28 920×26 #181825
+    line 180,53.5 to 1100,53.5 #3b3c4f 1
+  within 180,32 150×22
+    box 180,32 3×26 #89b4fa
+    line 329.5,32 to 329.5,58 #3b3c4f 1
+    text 191,37.38 31.62×14.97 "alpha" #a6adc8
+  within 330,32 200×22
+    box 330,32 200×26 r6,6,0,0 #1e1e2e
+    box 330,32 200×26 r6,6,0,0 edge #3b3c4f 1
+    box 330,32 3×26 #89b4fa
+    line 529.5,32 to 529.5,58 #3b3c4f 1
+  within 180,28 920×26
+    box 506,32 24×26 r6 #11050814
+    text 514.05,36.94 7.9×16.13 "×" #e7a1be
+  within 330,32 200×22
+    text 341,37.38 55.03×14.97 "⇄ kept.txt" #cdd6f4
+  within 180,28 920×772
+    box 180,778 920×22 #89b4fa
+  within 188,778 812×22
+    text 188,783.25 46.26×12.66 "⇄ kept.txt" #000000
+    text 237,783.25 5.51×12.66 "· " #354662
+    text 242.72,783.25 26.6×12.66 "alpha" #354662
+    text 274.41,783.25 31.26×12.66 "⎇ main" #32415b
+  within 180,28 920×772
+    text 1007.5,783.19 9×11.47 "⊞" #000000
+    text 1025.5,783.19 9×11.47 "⊟" #000000
+    box 1040,781 16×16 r6 #11050814
+    text 1042.86,782.19 10.28×11.47 "✖" #000000
+    text 1063.5,783.19 5×11.47 "▲" #000000
+    text 1081.19,783.19 5.64×11.47 "−" #000000
+    box 180,54 920×724 #1e1e2e
+    text 180,54.94 428.42×16.13 "⇄ /tmp/ts-scenarios/a_changed_file_onto_panes/work/alpha/kept.txt" #92b6f4
+    line 180,78 to 1100,78 #3c3c3c 1
+    box 184,84 34.69×18 r3 #89b4fa
+    text 188,86.25 26.03×12.66 "Inline" #cdd6f4
+    box 226.69,84 66.13×18 r3 #45475a
+    text 230.69,86.25 58.03×12.66 "Side by Side" #a6adc8
+    line 310.81,84 to 310.81,102 #3c3c3c 1
+    text 324.81,85.38 6.5×14.97 "↑" #36384380
+    text 339.31,86.25 16.2×12.66 "1/1" #a6adc8
+    text 363.66,85.38 6.5×14.97 "↓" #36384380
+    line 180,108 to 1100,108 #3c3c3c 1
+  within 180,114 920×664
+    text 205.38,116.3 6.62×12.81 "1" #6c7086
+    box 268,116.03 16×13.97 #1d11141f
+    text 272.69,116.3 6.62×12.81 "−" #f38ba8
+    box 292,116.03 808×13.97 #1d11141f
+  within 292,116.03 808×13.97
+    text 296,116.3 19.62×12.81 "one" #cdd6f4
+  within 180,114 920×664
+    text 249.38,137.3 6.62×12.81 "1" #6c7086
+    box 268,137.03 16×13.97 #141b131f
+    text 272.69,137.3 6.62×12.81 "+" #a6e3a1
+    box 292,137.03 808×13.97 #141b131f
+  within 292,137.03 808×13.97
+    text 296,137.3 19.62×12.81 "two" #cdd6f4
+-- files
+new data/session.json
+  {
+    "active_group": 1,
+    "active_pane_index": 1,
+    "active_session_index": 0,
+    "group_layout": {
+      "focused_group_id": 1,
+      "groups": [
+        {
+          "active_pane_index": 1,
+          "id": 1,
+          "info_bar": null,
+          "pane_indices": [
+            0,
+            1
+          ]
+        }
+      ],
+      "layout": {
+        "Leaf": {
+          "group_id": 1
+        }
+      },
+      "next_group_id": 2,
+      "next_split_id": 1
+    },
+    "last_pane_per_group": [
+      [
+        1,
+        0
+      ]
+    ],
+    "left_panel_width": 180.0,
+    "nav_order": [
+      0
+    ],
+    "notes_panel_collapsed": false,
+    "notes_panel_preview": false,
+    "notes_panel_ratio": 0.35,
+    "panes": [
+      {
+        "content": {
+          "Terminal": {
+            "session_index": 0
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444801500,
+        "manual_width": null,
+        "workspace_id": null
+      },
+      {
+        "content": {
+          "FileDiff": {
+            "path": "/tmp/ts-scenarios/a_changed_file_onto_panes/work/alpha/kept.txt"
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444805276,
+        "manual_width": null,
+        "workspace_id": 1
+      }
+    ],
+    "right_panel_width": 180.0,
+    "right_tab": "GitDiff",
+    "session_sort": "auto",
+    "sessions": [
+      {
+        "claude_session_id": null,
+        "command": null,
+        "cwd": "/tmp/ts-scenarios/a_changed_file_onto_panes/work/alpha",
+        "scrollback_file": null,
+        "title": "alpha",
+        "title_pinned": false
+      }
+    ],
+    "shown_md_tabs": [],
+    "window_nav_orders": [],
+    "workspace_order": [
+      1
+    ],
+    "workspace_panel_collapsed": false,
+    "workspace_panel_ratio": 0.35,
+    "workspace_sort": "auto"
+  }
+  (no line break at the end)
+-- window
+"diff: kept.txt — alpha" 1280×800 at 100,60, focused, pointer Default, not drawn again by itself
+  Title("diff: kept.txt — alpha")
+-- state
+focus: pane 1 in split 1
+splits: 1
+split 1: panes [0, 1], shows 1
+pane 0: terminal "alpha", session 1, in alpha
+pane 1: diff "⇄ kept.txt", in alpha
+session 1: zsh "Session 1" 107×44 in /tmp/ts-scenarios/a_changed_file_onto_panes/work/alpha
+panels: left shown, right shown with GitDiff
+workspaces: alpha; active: alpha
+
+== 3. dropped on a bar and on a header too
+-- drawn
+window 1 "diff: kept.txt — alpha"
+  within 0,0 1280×28
+    box 0,0 1280×27 #89b4fa
+    line 0,27 to 1280,27 #3b3c4f 1
+    box 1236,0 44×27 r6 #11050814
+    text 1254.33,5.88 7.33×14.97 "×" #000000
+    text 1210.75,5.88 6.5×14.97 "□" #000000
+    text 1166.78,5.88 6.45×14.97 "–" #000000
+    text 537.34,5.44 7×16.13 "←" #000000
+    text 581.34,5.44 7×16.13 "→" #475e83
+    box 0,0 44×27 r6 #364a6926
+    box 15,8 5×11 r3,0,0,3 #2a364b
+    box 15,8 14×11 r3 edge #2a364b 1.5 inside
+    line 20,8 to 20,19 #2a364b 1.5
+    text 62.5,5.44 7×16.13 "⇆" #000000
+    text 90,7.75 82.03×12.66 "Ctrl+Shift+Space" #354662
+    circle 198.03,13.5 r5.69 edge #000000 1.5
+    line 198.03,13.5 to 198.03,9.51 #000000 1.5
+    line 198.03,13.5 to 200.99,13.5 #000000 1.5
+    text 1031.7,5.44 12.6×16.13 "⌨" #000000
+    text 956.81,7.75 56.95×12.66 "Ctrl+Shift+/" #354662
+    text 1075.7,5.44 12.6×16.13 "⚙" #000000
+    box 1104,0 44×27 r6 #364a6926
+    box 1128,8 5×11 r0,3,3,0 #2a364b
+    box 1119,8 14×11 r3 edge #2a364b 1.5 inside
+    line 1128,8 to 1128,19 #2a364b 1.5
+  within 610.84,0 150.31×27
+    text 610.84,5.88 72.03×14.97 "diff: kept.txt" #000000
+    text 686.53,5.88 5.96×14.97 "· " #354662
+    text 692.66,5.88 31.62×14.97 "alpha" #354662
+    text 729.19,7.75 31.26×12.66 "⎇ main" #32415b
+  within 0,0 1280×800
+    line 0,27.5 to 1280,27.5 #3c3c3c 1
+  within 0,28 180×772
+    box 118.81,32 54.19×18 r6 #323232
+    text 122.81,33.38 45.5×14.97 "+ New ▾" #cdd6f4
+    box 96.31,32 14.5×18 r6 #323232
+    text 100.31,33.38 6.5×14.97 "⋯" #cdd6f4
+    box 73.81,32 14.5×18 r6 #323232
+    text 77.81,33.38 6.5×14.97 "⇅" #cdd6f4
+    text 6,33.38 54.95×14.97 "Session…" #ffffff
+    line 6,60 to 173,60 #3c3c3c 1
+    box 6,66 167×22 r3 #292a3b
+    box 6,66 167×22 r3 edge #3b3c4f 1
+    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
+    box 6,93 167×22 r3 #292a3b
+    box 6,93 167×22 r3 edge #3b3c4f 1
+    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+  within 12,93 145.5×22
+    text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
+  within 6,120 167×26
+    text 12,127.25 19.26×12.66 "Left" #a6adc8
+  within 0,120 180×401.81
+    text 157.05,124.94 7.9×16.13 "+" #a6adc8
+  within 6,149 167×26
+    box 6,149 167×26 r6 #19192280
+    box 6,149 3×26 r6,0,0,6 #89b4fa
+    box 9,149 2×26 #526c9699
+    text 18,154.38 55.03×14.97 "⇄ kept.txt" #b8c0e0
+  within 6,178 167×26
+    box 6,178 3×26 r6,0,0,6 #89b4fa
+    text 18,183.38 31.62×14.97 "alpha" #a6adc8
+  within 6,207 167×26
+    box 6,207 3×26 r6,0,0,6 #89b4fa
+    text 18,212.38 55.03×14.97 "⇄ kept.txt" #a6adc8
+  within 6,236 167×26
+    box 6,236 2×26 #89b4fa
+    text 12,243.25 26.26×12.66 "Right" #cdd6f4
+  within 0,120 180×401.81
+    text 157.05,240.94 7.9×16.13 "+" #cdd6f4
+  within 6,265 167×26
+    box 6,265 3×26 r6,0,0,6 #89b4fa
+    text 18,270.38 55.03×14.97 "⇄ kept.txt" #a6adc8
+  within 6,294 167×26
+    box 6,294 167×26 r6 #313244
+    box 6,294 3×26 r6,0,0,6 #89b4fa
+  within 0,120 180×401.81
+    box 149,294 24×26 r6 #11050814
+    text 157.05,298.94 7.9×16.13 "×" #e7a1be
+  within 6,294 167×26
+    text 18,299.38 55.03×14.97 "⇄ kept.txt" #cdd6f4
+  within 0,28 180×772
+    line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
+    box 6,529.8 167×270.2 #191927
+    text 6,535.19 87.03×14.97 "Workspaces (1)" #ffffff
+    text 156.75,535.19 6.5×14.97 "▼" #cdd6f4
+    box 124.5,533.81 14.5×18 r6 #323232
+    text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
+    box 6,558.81 167×22 r3 #292a3b
+    box 6,558.81 167×22 r3 edge #3b3c4f 1
+    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
+  within 0,585.81 180×214.19
+    box 6,586 167×40 r6 #637fb2
+    box 6,586 167×40 r6 edge #3b3c4f 1
+    box 6,586 3×40 r6,0,0,6 #a6e3a1
+  within 6,586 141×26
+    text 17,590.38 31.62×14.97 "alpha" #000000
+  within 0,585.81 180×214.19
+    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+  within 6,586 167×40
+    text 17,610.75 31.51×12.66 "main · " #00000099
+    text 48,610.75 51.41×12.66 "1 changed" #f9e2af
+  within 0,0 1280×800
+    line 179.5,28 to 179.5,800 #3c3c3c 1
+  within 1100,28 180×772
+    box 1101,28 130.03×26 #313244
+  within 1101,28 179×772
+    text 1105,33.38 54.16×14.97 "Directory" #6c7086
+    box 1163.06,32 67.97×18 r6 #4154788c
+    text 1167.06,33.38 60.03×14.97 "Git Diff (1)" #cdd6f4
+    box 1167.06,48 59.97×2 r1 #89b4fa
+  within 1100,28 180×772
+    line 1101,60 to 1280,60 #3c3c3c 1
+  within 1101,66 179×455.81
+    text 1258.31,68.38 11.7×14.97 "↻" #cdd6f4
+    text 1107,88.38 67.03×14.97 "Changes (1)" #ffffff
+    text 1257.56,88 8.43×16.31 "+" #a6e3a1
+    box 1107,114 16×14 r6 #3e392c40
+    text 1111.69,114.28 6.62×12.81 "M" #f9e2af
+    text 1131,113.94 30.83×15.13 "kept" #cdd6f4
+    text 1162,113.94 30.83×15.13 ".txt" #c0deff
+    fill 1162,114 31.63×15 #4154788c
+    text 1257.56,113 8.43×16.31 "+" #a6e3a1
+    text 1241.13,113 8.43×16.31 "↺" #f38ba8
+  within 1100,28 180×772
+    line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
+    box 1101,529.8 179×26 #191927
+    box 1101,554.8 179×1 #3b3c4f
+    box 1101,555.8 179×244.2 #1e1e2e
+    text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
+    text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
+    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
+    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+  within 1101,558.81 179×241.19
+    text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
+    text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
+  within 0,0 1280×800
+    line 1100.5,28 to 1100.5,800 #3c3c3c 1
+  within 180,28 920×772
+    box 180,28 457×26 #181825
+    line 180,53.5 to 637,53.5 #3b3c4f 1
+  within 180,32 200×22
+    box 180,32 200×26 r6,6,0,0 #1e1e2e
+    box 180,32 200×26 r6,6,0,0 edge #3b3c4f 1
+    box 180,32 3×26 #89b4fa
+    line 379.5,32 to 379.5,58 #3b3c4f 1
+  within 180,28 457×26
+    box 356,32 24×26 r6 #11050814
+    text 364.05,36.94 7.9×16.13 "×" #e7a1be
+  within 180,32 200×22
+    text 191,37.38 55.03×14.97 "⇄ kept.txt" #cdd6f4
+  within 380,32 150×22
+    box 380,32 3×26 #89b4fa
+    line 529.5,32 to 529.5,58 #3b3c4f 1
+    text 391,37.38 31.62×14.97 "alpha" #a6adc8
+  within 530,32 107×22
+    box 530,32 3×26 #89b4fa
+    text 541,37.38 55.03×14.97 "⇄ kept.txt" #a6adc8
+  within 180,28 920×772
+    box 180,778 457×22 #89b4fa
+  within 188,778 331×22
+    text 188,783.25 46.26×12.66 "⇄ kept.txt" #000000
+    text 237,783.25 5.51×12.66 "· " #354662
+    text 242.72,783.25 26.6×12.66 "alpha" #354662
+    text 274.41,783.25 31.26×12.66 "⎇ main" #32415b
+  within 180,28 920×772
+    text 526.5,783.19 9×11.47 "⊞" #000000
+    text 544.5,783.19 9×11.47 "⊟" #000000
+    text 564.5,783.19 5×11.47 "⊡" #000000
+    box 577,781 16×16 r6 #11050814
+    text 579.86,782.19 10.28×11.47 "✖" #000000
+    text 600.5,783.19 5×11.47 "▲" #000000
+    text 618.19,783.19 5.64×11.47 "−" #000000
+    box 180,54 457×724 #1e1e2e
+    text 180,54.94 428.42×16.13 "⇄ /tmp/ts-scenarios/a_changed_file_onto_panes/work/alpha/kept.txt" #92b6f4
+    line 180,78 to 637,78 #3c3c3c 1
+    box 184,84 34.69×18 r3 #89b4fa
+    text 188,86.25 26.03×12.66 "Inline" #cdd6f4
+    box 226.69,84 66.13×18 r3 #45475a
+    text 230.69,86.25 58.03×12.66 "Side by Side" #a6adc8
+    line 310.81,84 to 310.81,102 #3c3c3c 1
+    text 324.81,85.38 6.5×14.97 "↑" #36384380
+    text 339.31,86.25 16.2×12.66 "1/1" #a6adc8
+    text 363.66,85.38 6.5×14.97 "↓" #36384380
+    line 180,108 to 637,108 #3c3c3c 1
+  within 180,114 457×664
+    text 205.38,116.3 6.62×12.81 "1" #6c7086
+    box 268,116.03 16×13.97 #1d11141f
+    text 272.69,116.3 6.62×12.81 "−" #f38ba8
+    box 292,116.03 345×13.97 #1d11141f
+  within 292,116.03 345×13.97
+    text 296,116.3 19.62×12.81 "one" #cdd6f4
+  within 180,114 457×664
+    text 249.38,137.3 6.62×12.81 "1" #6c7086
+    box 268,137.03 16×13.97 #141b131f
+    text 272.69,137.3 6.62×12.81 "+" #a6e3a1
+    box 292,137.03 345×13.97 #141b131f
+  within 292,137.03 345×13.97
+    text 296,137.3 19.62×12.81 "two" #cdd6f4
+  within 180,28 920×772
+    box 643,28 457×26 #252634
+    line 643,53.5 to 1100,53.5 #3b3c4f 1
+  within 643,32 150×22
+    box 643,32 3×26 #89b4fa
+    line 792.5,32 to 792.5,58 #3b3c4f 1
+    text 654,37.38 55.03×14.97 "⇄ kept.txt" #a6adc8
+  within 793,32 200×22
+    box 793,32 200×26 r6,6,0,0 #1e1e2e
+    box 793,32 200×26 r6,6,0,0 edge #3b3c4f 1
+    box 793,32 3×26 #89b4fa
+    line 992.5,32 to 992.5,58 #3b3c4f 1
+  within 643,28 457×26
+    box 969,32 24×26 r6 #11050814
+    text 977.05,36.94 7.9×16.13 "×" #e7a1be
+  within 793,32 200×22
+    text 804,37.38 55.03×14.97 "⇄ kept.txt" #cdd6f4
+  within 180,28 920×772
+    box 643,52 457×2 #455a7d80
+    box 643,778 457×22 #7ea3e2
+    box 643,778 457×2 #455a7d80
+  within 651,778 331×22
+    text 651,783.25 46.26×12.66 "⇄ kept.txt" #000000
+    text 700,783.25 5.51×12.66 "· " #2a374c
+    text 705.72,783.25 26.6×12.66 "alpha" #2a374c
+    text 737.41,783.25 31.26×12.66 "⎇ main" #283449
+  within 180,28 920×772
+    text 989.5,783.19 9×11.47 "⊞" #000000
+    text 1007.5,783.19 9×11.47 "⊟" #000000
+    text 1027.5,783.19 5×11.47 "⊡" #000000
+    box 1040,781 16×16 r6 #11050814
+    text 1042.86,782.19 10.28×11.47 "✖" #000000
+    text 1063.5,783.19 5×11.47 "▲" #000000
+    text 1081.19,783.19 5.64×11.47 "−" #000000
+    box 643,54 457×724 #1e1e2e
+    text 643,54.94 428.42×16.13 "⇄ /tmp/ts-scenarios/a_changed_file_onto_panes/work/alpha/kept.txt" #92b6f4
+    line 643,78 to 1100,78 #3c3c3c 1
+    box 647,84 34.69×18 r3 #89b4fa
+    text 651,86.25 26.03×12.66 "Inline" #cdd6f4
+    box 689.69,84 66.13×18 r3 #45475a
+    text 693.69,86.25 58.03×12.66 "Side by Side" #a6adc8
+    line 773.81,84 to 773.81,102 #3c3c3c 1
+    text 787.81,85.38 6.5×14.97 "↑" #36384380
+    text 802.31,86.25 16.2×12.66 "1/1" #a6adc8
+    text 826.66,85.38 6.5×14.97 "↓" #36384380
+    line 643,108 to 1100,108 #3c3c3c 1
+  within 643,114 457×664
+    text 668.38,116.3 6.62×12.81 "1" #6c7086
+    box 731,116.03 16×13.97 #1d11141f
+    text 735.69,116.3 6.62×12.81 "−" #f38ba8
+    box 755,116.03 345×13.97 #1d11141f
+  within 755,116.03 345×13.97
+    text 759,116.3 19.62×12.81 "one" #cdd6f4
+  within 643,114 457×664
+    text 712.38,137.3 6.62×12.81 "1" #6c7086
+    box 731,137.03 16×13.97 #141b131f
+    text 735.69,137.3 6.62×12.81 "+" #a6e3a1
+    box 755,137.03 345×13.97 #141b131f
+  within 755,137.03 345×13.97
+    text 759,137.3 19.62×12.81 "two" #cdd6f4
+  within 180,28 920×772
+    line 640,28 to 640,800 #3b3c4f 1
+-- files
+changed data/session.json
+  {
+    "active_group": 1,
+    "active_pane_index": 4,
+    "active_session_index": 0,
+    "group_layout": {
+      "focused_group_id": 2,
+      "groups": [
+        {
+          "active_pane_index": 3,
+          "id": 1,
+          "info_bar": null,
+          "pane_indices": [
+            3,
+            0,
+            1
+          ]
+        },
+        {
+          "active_pane_index": 4,
+          "id": 2,
+          "info_bar": null,
+          "pane_indices": [
+            2,
+            4
+          ]
+        }
+      ],
+      "layout": {
+        "Split": {
+          "a": {
+            "Leaf": {
+              "group_id": 1
+            }
+          },
+          "b": {
+            "Leaf": {
+              "group_id": 2
+            }
+          },
+          "dir": "Horizontal",
+          "ratio": 0.5,
+          "split_id": 1
+        }
+      },
+      "next_group_id": 3,
+      "next_split_id": 2
+    },
+    "last_pane_per_group": [
+      [
+        1,
+        3
+      ]
+    ],
+    "left_panel_width": 180.0,
+    "nav_order": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "notes_panel_collapsed": false,
+    "notes_panel_preview": false,
+    "notes_panel_ratio": 0.35,
+    "panes": [
+      {
+        "content": {
+          "Terminal": {
+            "session_index": 0
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444801500,
+        "manual_width": null,
+        "workspace_id": null
+      },
+      {
+        "content": {
+          "FileDiff": {
+            "path": "/tmp/ts-scenarios/a_changed_file_onto_panes/work/alpha/kept.txt"
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444805276,
+        "manual_width": null,
+        "workspace_id": 1
+      },
+      {
+        "content": {
+          "FileDiff": {
+            "path": "/tmp/ts-scenarios/a_changed_file_onto_panes/work/alpha/kept.txt"
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444806620,
+        "manual_width": null,
+        "workspace_id": 1
+      },
+      {
+        "content": {
+          "FileDiff": {
+            "path": "/tmp/ts-scenarios/a_changed_file_onto_panes/work/alpha/kept.txt"
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444807964,
+        "manual_width": null,
+        "workspace_id": 1
+      },
+      {
+        "content": {
+          "FileDiff": {
+            "path": "/tmp/ts-scenarios/a_changed_file_onto_panes/work/alpha/kept.txt"
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444809308,
+        "manual_width": null,
+        "workspace_id": 1
+      }
+    ],
+    "right_panel_width": 180.0,
+    "right_tab": "GitDiff",
+    "session_sort": "splits",
+    "sessions": [
+      {
+        "claude_session_id": null,
+        "command": null,
+        "cwd": "/tmp/ts-scenarios/a_changed_file_onto_panes/work/alpha",
+        "scrollback_file": null,
+        "title": "alpha",
+        "title_pinned": false
+      }
+    ],
+    "shown_md_tabs": [],
+    "window_nav_orders": [],
+    "workspace_order": [
+      1
+    ],
+    "workspace_panel_collapsed": false,
+    "workspace_panel_ratio": 0.35,
+    "workspace_sort": "auto"
+  }
+  (no line break at the end)
+-- window
+"diff: kept.txt — alpha" 1280×800 at 100,60, focused, pointer Default, not drawn again by itself
+-- state
+focus: pane 4 in split 2
+splits: (1 | 2 at 0.50)
+split 1: panes [3, 0, 1], shows 3
+split 2: panes [2, 4], shows 4
+pane 0: terminal "alpha", session 1, in alpha
+pane 1: diff "⇄ kept.txt", in alpha
+pane 2: diff "⇄ kept.txt", in alpha
+pane 3: diff "⇄ kept.txt", in alpha
+pane 4: diff "⇄ kept.txt", in alpha
+session 1: zsh "Session 1" 107×44 in /tmp/ts-scenarios/a_changed_file_onto_panes/work/alpha
+panels: left shown, right shown with GitDiff
+workspaces: alpha; active: alpha
