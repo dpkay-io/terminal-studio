@@ -5,6 +5,8 @@ use egui::{Event, ImeEvent, Key, Modifiers, PointerButton, Pos2, Rect};
 
 use super::harness::{FrameCheck, Harness};
 use super::probe::Probe;
+use crate::shortcuts::{AppAction, ShortcutRegistry};
+use crate::theme::TITLEBAR_H;
 
 /// The session list's place in a window of the usual size.
 const LIST_RIGHT: f32 = 180.0;
@@ -14,6 +16,11 @@ const PANEL_LEFT: f32 = 1100.0;
 
 fn in_session_list(r: &Rect) -> bool {
     r.max.x < LIST_RIGHT && r.max.y < LIST_BOTTOM
+}
+
+/// Under the title bar, which off a Mac draws a × of its own above the panel.
+fn in_right_panel(r: &Rect) -> bool {
+    r.min.x >= PANEL_LEFT && r.min.y >= TITLEBAR_H
 }
 
 impl Harness {
@@ -92,9 +99,7 @@ impl Harness {
     /// The first place `text` stands in the session list.
     pub fn in_list(&mut self, text: &str) -> Pos2 {
         let found = self.texts(text);
-        let in_list = found
-            .iter()
-            .find(|r| r.max.x < LIST_RIGHT && r.max.y < LIST_BOTTOM);
+        let in_list = found.iter().find(|r| in_session_list(r));
         let rect = in_list.unwrap_or_else(|| panic!("{text:?} is not in the list: {found:#?}"));
         rect.center()
     }
@@ -102,33 +107,51 @@ impl Harness {
     /// [`Harness::in_list`] for a name cut off with …: the row whose text
     /// begins with `start`.
     pub fn in_list_starting(&mut self, start: &str) -> Pos2 {
+        self.starting(start, in_session_list)
+    }
+
+    /// The same for an entry of the right panel.
+    pub fn in_panel_starting(&mut self, start: &str) -> Pos2 {
+        self.starting(start, in_right_panel)
+    }
+
+    fn starting(&mut self, start: &str, within: fn(&Rect) -> bool) -> Pos2 {
         self.rest();
         let window = self.windows().focused_index();
         let texts = &self.rest().texts[window];
         let found = texts
             .iter()
             .filter(|t| t.text.starts_with(start))
-            .find(|t| t.rect.max.x < LIST_RIGHT && t.rect.max.y < LIST_BOTTOM);
+            .find(|t| within(&t.rect));
         match found {
-            Some(row) => row.rect.center(),
-            None => panic!("no row begins with {start:?}: {texts:#?}"),
+            Some(text) => text.rect.center(),
+            None => panic!("nothing there begins with {start:?}: {texts:#?}"),
         }
     }
 
-    /// [`Harness::in_panel`] for a name cut off with …: the entry whose
-    /// text begins with `start`.
-    pub fn in_panel_starting(&mut self, start: &str) -> Pos2 {
-        self.rest();
-        let window = self.windows().focused_index();
-        let texts = &self.rest().texts[window];
-        let found = texts
-            .iter()
-            .filter(|t| t.text.starts_with(start))
-            .find(|t| t.rect.min.x >= PANEL_LEFT);
-        match found {
-            Some(entry) => entry.rect.center(),
-            None => panic!("no entry begins with {start:?}: {texts:#?}"),
+    /// Opens the menu of the button at `button` and picks `entry`.
+    pub fn choose(&mut self, button: Pos2, entry: &str) {
+        self.click(button, PointerButton::Primary);
+        self.click_text(entry);
+    }
+
+    /// Presses the chord the app has for `action`.
+    pub fn press_shortcut(&mut self, action: AppAction) {
+        let registry = ShortcutRegistry::new();
+        let chord = registry.find_shortcut(action);
+        let chord = chord.unwrap_or_else(|| panic!("no chord for {action:?}"));
+        let mut modifiers = Modifiers::NONE;
+        for (held, modifier) in [
+            (chord.ctrl, Modifiers::COMMAND),
+            (chord.shift, Modifiers::SHIFT),
+            (chord.alt, Modifiers::ALT),
+            (chord.control, Modifiers::CTRL),
+        ] {
+            if held {
+                modifiers |= modifier;
+            }
         }
+        self.key(modifiers, chord.key);
     }
 
     /// The card of the workspace `name`, under the session list.
@@ -177,7 +200,7 @@ impl Harness {
     /// The first place `text` stands in the right panel.
     pub fn in_panel(&mut self, text: &str) -> Pos2 {
         let found = self.texts(text);
-        let entry = found.iter().find(|r| r.min.x >= PANEL_LEFT);
+        let entry = found.iter().find(|r| in_right_panel(r));
         match entry {
             Some(rect) => rect.center(),
             None => panic!(

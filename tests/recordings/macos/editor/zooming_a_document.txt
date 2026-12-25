@@ -50,16 +50,30 @@ window 1 "big.txt — alpha"
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
-    box 6,120 3×26 r6,0,0,6 #89b4fa
-    text 18,125.38 31.62×14.97 "alpha" #a6adc8
-  within 6,149 167×26
-    box 6,149 167×26 r6 #313244
-    box 6,149 3×26 r6,0,0,6 #89b4fa
+    text 12,127.25 19.26×12.66 "Left" #a6adc8
   within 0,120 180×401.81
-    box 149,149 24×26 r6 #11050814
-    text 157.05,153.94 7.9×16.13 "×" #e7a1be
+    text 157.05,124.94 7.9×16.13 "+" #a6adc8
   within 6,149 167×26
-    text 18,154.38 38.03×14.97 "big.txt" #cdd6f4
+    box 6,149 167×26 r6 #19192280
+    box 6,149 3×26 r6,0,0,6 #89b4fa
+    box 9,149 2×26 #526c9699
+    text 18,154.38 31.62×14.97 "alpha" #b8c0e0
+  within 6,178 167×26
+    box 6,178 2×26 #89b4fa
+    text 12,185.25 26.26×12.66 "Right" #cdd6f4
+  within 0,120 180×401.81
+    text 157.05,182.94 7.9×16.13 "+" #cdd6f4
+  within 6,207 167×26
+    box 6,207 3×26 r6,0,0,6 #89b4fa
+    text 18,212.38 31.62×14.97 "alpha" #a6adc8
+  within 6,236 167×26
+    box 6,236 167×26 r6 #313244
+    box 6,236 3×26 r6,0,0,6 #89b4fa
+  within 0,120 180×401.81
+    box 149,236 24×26 r6 #11050814
+    text 157.05,240.94 7.9×16.13 "×" #e7a1be
+  within 6,236 167×26
+    text 18,241.38 38.03×14.97 "big.txt" #cdd6f4
   within 0,28 180×772
     line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
     box 6,529.8 167×270.2 #191927
@@ -114,29 +128,50 @@ window 1 "big.txt — alpha"
   within 0,0 1280×800
     line 1100.5,28 to 1100.5,800 #3c3c3c 1
   within 180,28 920×772
-    box 180,778 920×22 #89b4fa
-  within 188,778 812×22
-    text 188,783.25 32.26×12.66 "big.txt" #000000
-    text 222.22,783.25 5.51×12.66 "· " #354662
-    text 227.94,783.25 26.6×12.66 "alpha" #354662
+    box 180,778 457×22 #89b4fa
+  within 188,778 331×22
+    text 188,783.25 26.6×12.66 "alpha" #000000
+    text 216.69,783.25 5.51×12.66 "· " #354662
+    text 222.41,783.25 26.6×12.66 "alpha" #354662
   within 180,28 920×772
-    text 1007.5,783.19 9×11.47 "⊞" #000000
-    text 1025.5,783.19 9×11.47 "⊟" #000000
+    text 526.5,783.19 9×11.47 "⊞" #000000
+    text 544.5,783.19 9×11.47 "⊟" #000000
+    text 564.5,783.19 5×11.47 "⊡" #000000
+    box 577,781 16×16 r6 #11050814
+    text 579.86,782.19 10.28×11.47 "✖" #000000
+    text 600.5,783.19 5×11.47 "▲" #000000
+    text 618.19,783.19 5.64×11.47 "−" #000000
+  within 180,28 457×750
+    box 180,28 457×750 #1e1e2e
+    text 184,30 50.43×16.31 "beside" #cdd6f4
+    box 184,46.31 8.43×16.31 edge #d0d0d0a0 1.5
+  within 180,28 920×772
+    box 643,778 457×22 #7ea3e2
+    box 643,778 457×2 #455a7d80
+  within 651,778 331×22
+    text 651,783.25 32.26×12.66 "big.txt" #000000
+    text 685.22,783.25 5.51×12.66 "· " #2a374c
+    text 690.94,783.25 26.6×12.66 "alpha" #2a374c
+  within 180,28 920×772
+    text 989.5,783.19 9×11.47 "⊞" #000000
+    text 1007.5,783.19 9×11.47 "⊟" #000000
+    text 1027.5,783.19 5×11.47 "⊡" #000000
     box 1040,781 16×16 r6 #11050814
     text 1042.86,782.19 10.28×11.47 "✖" #000000
     text 1063.5,783.19 5×11.47 "▲" #000000
     text 1081.19,783.19 5.64×11.47 "−" #000000
-    box 180,28 920×750 #1e1e2e
-  within 180,28 920×750
-    text 195.47,33.47 12.99×25.13 "1" #6c7086
-    text 195.47,65.47 12.99×25.13 "2" #6c7086
-    box 212.47,28 1×66 #45475a
-  within 220.47,29 118.94×102.5
-    text 221.47,32.97 116.99×25.13 "read this" #cdd6f4
-    line 221.47,60.5 to 221.47,95.5 #c0deff 2
+    box 643,28 457×750 #1e1e2e
+  within 643,28 457×750
+    text 658.75,33.72 13.16×25.44 "1" #6c7086
+    text 658.75,66.72 13.16×25.44 "2" #6c7086
+    box 675.91,28 1×68 #45475a
+  within 683.91,29 120.47×103.75
+    text 684.91,33.72 118.16×25.44 "read this" #cdd6f4
+    line 684.91,61.5 to 684.91,97.5 #c0deff 2
   within 180,28 920×772
     box 1044.25,740 39.75×22 r6 #45475a edge #3b3c4f 1 inside
-    text 1050.25,744.25 27.14×12.66 "180%" #cdd6f4
+    text 1050.25,744.25 27.14×12.66 "182%" #cdd6f4
+    line 640,28 to 640,800 #3b3c4f 1
 -- files
 new data/notes/
 new data/recent_files.json
@@ -147,39 +182,60 @@ new data/recent_files.json
 new data/session.json
   {
     "active_group": 1,
-    "active_pane_index": 1,
-    "active_session_index": 0,
+    "active_pane_index": 2,
+    "active_session_index": 1,
     "group_layout": {
-      "focused_group_id": 1,
+      "focused_group_id": 2,
       "groups": [
         {
-          "active_pane_index": 1,
+          "active_pane_index": 0,
           "id": 1,
           "info_bar": null,
           "pane_indices": [
-            0,
-            1
+            0
+          ]
+        },
+        {
+          "active_pane_index": 2,
+          "id": 2,
+          "info_bar": null,
+          "pane_indices": [
+            1,
+            2
           ]
         }
       ],
       "layout": {
-        "Leaf": {
-          "group_id": 1
+        "Split": {
+          "a": {
+            "Leaf": {
+              "group_id": 1
+            }
+          },
+          "b": {
+            "Leaf": {
+              "group_id": 2
+            }
+          },
+          "dir": "Horizontal",
+          "ratio": 0.5,
+          "split_id": 1
         }
       },
-      "next_group_id": 2,
-      "next_split_id": 1
+      "next_group_id": 3,
+      "next_split_id": 2
     },
     "last_pane_per_group": [
       [
         1,
-        1
+        2
       ]
     ],
     "left_panel_width": 180.0,
     "nav_order": [
       0,
-      1
+      1,
+      2
     ],
     "notes_panel_collapsed": false,
     "notes_panel_preview": false,
@@ -198,6 +254,17 @@ new data/session.json
       },
       {
         "content": {
+          "Terminal": {
+            "session_index": 1
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444802716,
+        "manual_width": null,
+        "workspace_id": 1
+      },
+      {
+        "content": {
           "FileEditor": {
             "content": "read this\\n",
             "dirty": false,
@@ -207,16 +274,24 @@ new data/session.json
           }
         },
         "labels": [],
-        "last_active_at": 4102444802748,
+        "last_active_at": 4102444803980,
         "manual_width": null,
         "workspace_id": 1,
-        "zoom": 1.7983568
+        "zoom": 1.8221186
       }
     ],
     "right_panel_width": 180.0,
     "right_tab": "Directory",
-    "session_sort": "auto",
+    "session_sort": "splits",
     "sessions": [
+      {
+        "claude_session_id": null,
+        "command": null,
+        "cwd": "/private/tmp/ts-scenarios/zooming_a_document/work/alpha",
+        "scrollback_file": null,
+        "title": "alpha",
+        "title_pinned": false
+      },
       {
         "claude_session_id": null,
         "command": null,
@@ -256,17 +331,20 @@ new data/shell-integration/zsh/.zshrc
   }
   precmd_functions+=(_terminal_studio_osc7)
 -- window
-"big.txt — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 220 ms
+"big.txt — alpha" 1280×800 at 100,60, focused, pointer Text, drawn again after 488 ms
   Title("alpha — alpha")
   SetTheme(Dark)
   Title("big.txt — alpha")
 -- state
-focus: pane 1 in split 1
-splits: 1
-split 1: panes [0, 1], shows 1
+focus: pane 2 in split 2
+splits: (1 | 2 at 0.50)
+split 1: panes [0], shows 0
+split 2: panes [1, 2], shows 2
 pane 0: terminal "alpha", session 1, in alpha
-pane 1: editor "big.txt", in alpha
-session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/zooming_a_document/work/alpha
+pane 1: terminal "alpha", session 2, in alpha
+pane 2: editor "big.txt", in alpha
+session 1: zsh "Session 1" 52×45 in /private/tmp/ts-scenarios/zooming_a_document/work/alpha
+session 2: zsh "Session 2" 52×45 in /private/tmp/ts-scenarios/zooming_a_document/work/alpha
 panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha
 
@@ -322,16 +400,30 @@ window 1 "big.txt — alpha"
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
-    box 6,120 3×26 r6,0,0,6 #89b4fa
-    text 18,125.38 31.62×14.97 "alpha" #6c7086
-  within 6,149 167×26
-    box 6,149 167×26 r6 #313244
-    box 6,149 3×26 r6,0,0,6 #89b4fa
+    text 12,127.25 19.26×12.66 "Left" #a6adc8
   within 0,120 180×401.81
-    box 149,149 24×26 r6 #11050814
-    text 157.05,153.94 7.9×16.13 "×" #e7a1be
+    text 157.05,124.94 7.9×16.13 "+" #a6adc8
   within 6,149 167×26
-    text 18,154.38 38.03×14.97 "big.txt" #cdd6f4
+    box 6,149 167×26 r6 #19192280
+    box 6,149 3×26 r6,0,0,6 #89b4fa
+    box 9,149 2×26 #526c9699
+    text 18,154.38 31.62×14.97 "alpha" #b8c0e0
+  within 6,178 167×26
+    box 6,178 2×26 #89b4fa
+    text 12,185.25 26.26×12.66 "Right" #cdd6f4
+  within 0,120 180×401.81
+    text 157.05,182.94 7.9×16.13 "+" #cdd6f4
+  within 6,207 167×26
+    box 6,207 3×26 r6,0,0,6 #89b4fa
+    text 18,212.38 31.62×14.97 "alpha" #6c7086
+  within 6,236 167×26
+    box 6,236 167×26 r6 #313244
+    box 6,236 3×26 r6,0,0,6 #89b4fa
+  within 0,120 180×401.81
+    box 149,236 24×26 r6 #11050814
+    text 157.05,240.94 7.9×16.13 "×" #e7a1be
+  within 6,236 167×26
+    text 18,241.38 38.03×14.97 "big.txt" #cdd6f4
   within 0,28 180×772
     line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
     box 6,529.8 167×270.2 #191927
@@ -387,69 +479,115 @@ window 1 "big.txt — alpha"
   within 0,0 1280×800
     line 1100.5,28 to 1100.5,800 #3c3c3c 1
   within 180,28 920×772
-    box 180,778 920×22 #89b4fa
-  within 188,778 812×22
-    text 188,783.25 32.26×12.66 "big.txt" #000000
-    text 222.22,783.25 5.51×12.66 "· " #354662
-    text 227.94,783.25 26.6×12.66 "alpha" #354662
+    box 180,778 457×22 #89b4fa
+  within 188,778 331×22
+    text 188,783.25 26.6×12.66 "alpha" #000000
+    text 216.69,783.25 5.51×12.66 "· " #354662
+    text 222.41,783.25 26.6×12.66 "alpha" #354662
   within 180,28 920×772
-    text 1007.5,783.19 9×11.47 "⊞" #000000
-    text 1025.5,783.19 9×11.47 "⊟" #000000
+    text 526.5,783.19 9×11.47 "⊞" #000000
+    text 544.5,783.19 9×11.47 "⊟" #000000
+    text 564.5,783.19 5×11.47 "⊡" #000000
+    box 577,781 16×16 r6 #11050814
+    text 579.86,782.19 10.28×11.47 "✖" #000000
+    text 600.5,783.19 5×11.47 "▲" #000000
+    text 618.19,783.19 5.64×11.47 "−" #000000
+  within 180,28 457×750
+    box 180,28 457×750 #1e1e2e
+    text 184,30 50.43×16.31 "beside" #cdd6f4
+    text 184,46 236.43×16.31 "───── restored session ─────" #6c7086
+    text 184,63 25.43×16.31 "ts$" #cdd6f4
+    box 217.71,62.63 8.43×16.31 edge #d0d0d0a0 1.5
+  within 180,28 920×772
+    box 643,778 457×22 #7ea3e2
+    box 643,778 457×2 #455a7d80
+  within 651,778 331×22
+    text 651,783.25 32.26×12.66 "big.txt" #000000
+    text 685.22,783.25 5.51×12.66 "· " #2a374c
+    text 690.94,783.25 26.6×12.66 "alpha" #2a374c
+  within 180,28 920×772
+    text 989.5,783.19 9×11.47 "⊞" #000000
+    text 1007.5,783.19 9×11.47 "⊟" #000000
+    text 1027.5,783.19 5×11.47 "⊡" #000000
     box 1040,781 16×16 r6 #11050814
     text 1042.86,782.19 10.28×11.47 "✖" #000000
     text 1063.5,783.19 5×11.47 "▲" #000000
     text 1081.19,783.19 5.64×11.47 "−" #000000
-    box 180,28 920×750 #1e1e2e
-  within 180,28 920×750
-    text 195.47,33.47 12.99×25.13 "1" #6c7086
-    text 195.47,65.47 12.99×25.13 "2" #6c7086
-    box 212.47,28 1×66 #45475a
-  within 220.47,29 118.94×102.5
-    text 221.47,32.97 116.99×25.13 "read this" #cdd6f4
-    line 221.47,60.5 to 221.47,95.5 #c0deff 2
+    box 643,28 457×750 #1e1e2e
+  within 643,28 457×750
+    text 658.75,33.72 13.16×25.44 "1" #6c7086
+    text 658.75,66.72 13.16×25.44 "2" #6c7086
+    box 675.91,28 1×68 #45475a
+  within 683.91,29 120.47×103.75
+    text 684.91,33.72 118.16×25.44 "read this" #cdd6f4
+    line 684.91,61.5 to 684.91,97.5 #c0deff 2
   within 180,28 920×772
     box 1044.25,740 39.75×22 r6 #45475a edge #3b3c4f 1 inside
-    text 1050.25,744.25 27.14×12.66 "180%" #cdd6f4
+    text 1050.25,744.25 27.14×12.66 "182%" #cdd6f4
+    line 640,28 to 640,800 #3b3c4f 1
 -- files
 new data/active_scrollback/
-new data/active_scrollback/4102444809980-1.zst
+new data/active_scrollback/4102444812712-1.zst
+  beside\r
+new data/active_scrollback/4102444812712-2.zst
   ts$\r
 changed data/session.json
   {
     "active_group": 1,
-    "active_pane_index": 1,
-    "active_session_index": 0,
+    "active_pane_index": 2,
+    "active_session_index": 1,
     "group_layout": {
-      "focused_group_id": 1,
+      "focused_group_id": 2,
       "groups": [
         {
-          "active_pane_index": 1,
+          "active_pane_index": 0,
           "id": 1,
           "info_bar": null,
           "pane_indices": [
-            0,
-            1
+            0
+          ]
+        },
+        {
+          "active_pane_index": 2,
+          "id": 2,
+          "info_bar": null,
+          "pane_indices": [
+            1,
+            2
           ]
         }
       ],
       "layout": {
-        "Leaf": {
-          "group_id": 1
+        "Split": {
+          "a": {
+            "Leaf": {
+              "group_id": 1
+            }
+          },
+          "b": {
+            "Leaf": {
+              "group_id": 2
+            }
+          },
+          "dir": "Horizontal",
+          "ratio": 0.5,
+          "split_id": 1
         }
       },
-      "next_group_id": 2,
-      "next_split_id": 1
+      "next_group_id": 3,
+      "next_split_id": 2
     },
     "last_pane_per_group": [
       [
         1,
-        1
+        2
       ]
     ],
     "left_panel_width": 180.0,
     "nav_order": [
       0,
-      1
+      1,
+      2
     ],
     "notes_panel_collapsed": false,
     "notes_panel_preview": false,
@@ -468,6 +606,17 @@ changed data/session.json
       },
       {
         "content": {
+          "Terminal": {
+            "session_index": 1
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444802716,
+        "manual_width": null,
+        "workspace_id": 1
+      },
+      {
+        "content": {
           "FileEditor": {
             "content": "read this\\n",
             "dirty": false,
@@ -477,21 +626,29 @@ changed data/session.json
           }
         },
         "labels": [],
-        "last_active_at": 4102444802748,
+        "last_active_at": 4102444803980,
         "manual_width": null,
         "workspace_id": 1,
-        "zoom": 1.7983568
+        "zoom": 1.8221186
       }
     ],
     "right_panel_width": 180.0,
     "right_tab": "Directory",
-    "session_sort": "auto",
+    "session_sort": "splits",
     "sessions": [
       {
         "claude_session_id": null,
         "command": null,
         "cwd": "/private/tmp/ts-scenarios/zooming_a_document/work/alpha",
-        "scrollback_file": "4102444809980-1.zst",
+        "scrollback_file": "4102444812712-1.zst",
+        "title": "alpha",
+        "title_pinned": false
+      },
+      {
+        "claude_session_id": null,
+        "command": null,
+        "cwd": "/private/tmp/ts-scenarios/zooming_a_document/work/alpha",
+        "scrollback_file": "4102444812712-2.zst",
         "title": "alpha",
         "title_pinned": false
       }
@@ -532,11 +689,14 @@ changed data/workspaces.json
   Title("big.txt — alpha")
   SetTheme(Dark)
 -- state
-focus: pane 1 in split 1
-splits: 1
-split 1: panes [0, 1], shows 1
-pane 0: waiting terminal "alpha", in alpha
-pane 1: editor "big.txt", in alpha
+focus: pane 2 in split 2
+splits: (1 | 2 at 0.50)
+split 1: panes [0], shows 0
+split 2: panes [1, 2], shows 2
+pane 0: terminal "alpha", session 1, in alpha
+pane 1: waiting terminal "alpha", in alpha
+pane 2: editor "big.txt", in alpha
+session 1: zsh "alpha" 52×45 in /private/tmp/ts-scenarios/zooming_a_document/work/alpha
 panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha
 
@@ -592,16 +752,30 @@ window 1 "big.txt — alpha"
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
-    box 6,120 3×26 r6,0,0,6 #89b4fa
-    text 18,125.38 31.62×14.97 "alpha" #6c7086
-  within 6,149 167×26
-    box 6,149 167×26 r6 #313244
-    box 6,149 3×26 r6,0,0,6 #89b4fa
+    text 12,127.25 19.26×12.66 "Left" #a6adc8
   within 0,120 180×401.81
-    box 149,149 24×26 r6 #11050814
-    text 157.05,153.94 7.9×16.13 "×" #e7a1be
+    text 157.05,124.94 7.9×16.13 "+" #a6adc8
   within 6,149 167×26
-    text 18,154.38 38.03×14.97 "big.txt" #cdd6f4
+    box 6,149 167×26 r6 #19192280
+    box 6,149 3×26 r6,0,0,6 #89b4fa
+    box 9,149 2×26 #526c9699
+    text 18,154.38 31.62×14.97 "alpha" #b8c0e0
+  within 6,178 167×26
+    box 6,178 2×26 #89b4fa
+    text 12,185.25 26.26×12.66 "Right" #cdd6f4
+  within 0,120 180×401.81
+    text 157.05,182.94 7.9×16.13 "+" #cdd6f4
+  within 6,207 167×26
+    box 6,207 3×26 r6,0,0,6 #89b4fa
+    text 18,212.38 31.62×14.97 "alpha" #6c7086
+  within 6,236 167×26
+    box 6,236 167×26 r6 #313244
+    box 6,236 3×26 r6,0,0,6 #89b4fa
+  within 0,120 180×401.81
+    box 149,236 24×26 r6 #11050814
+    text 157.05,240.94 7.9×16.13 "×" #e7a1be
+  within 6,236 167×26
+    text 18,241.38 38.03×14.97 "big.txt" #cdd6f4
   within 0,28 180×772
     line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
     box 6,529.8 167×270.2 #191927
@@ -657,63 +831,108 @@ window 1 "big.txt — alpha"
   within 0,0 1280×800
     line 1100.5,28 to 1100.5,800 #3c3c3c 1
   within 180,28 920×772
-    box 180,778 920×22 #89b4fa
-  within 188,778 812×22
-    text 188,783.25 32.26×12.66 "big.txt" #000000
-    text 222.22,783.25 5.51×12.66 "· " #354662
-    text 227.94,783.25 26.6×12.66 "alpha" #354662
+    box 180,778 457×22 #89b4fa
+  within 188,778 331×22
+    text 188,783.25 26.6×12.66 "alpha" #000000
+    text 216.69,783.25 5.51×12.66 "· " #354662
+    text 222.41,783.25 26.6×12.66 "alpha" #354662
   within 180,28 920×772
-    text 1007.5,783.19 9×11.47 "⊞" #000000
-    text 1025.5,783.19 9×11.47 "⊟" #000000
+    text 526.5,783.19 9×11.47 "⊞" #000000
+    text 544.5,783.19 9×11.47 "⊟" #000000
+    text 564.5,783.19 5×11.47 "⊡" #000000
+    box 577,781 16×16 r6 #11050814
+    text 579.86,782.19 10.28×11.47 "✖" #000000
+    text 600.5,783.19 5×11.47 "▲" #000000
+    text 618.19,783.19 5.64×11.47 "−" #000000
+  within 180,28 457×750
+    box 180,28 457×750 #1e1e2e
+    text 184,30 50.43×16.31 "beside" #cdd6f4
+    text 184,46 236.43×16.31 "───── restored session ─────" #6c7086
+    text 184,63 25.43×16.31 "ts$" #cdd6f4
+    box 217.71,62.63 8.43×16.31 edge #d0d0d0a0 1.5
+  within 180,28 920×772
+    box 643,778 457×22 #7ea3e2
+    box 643,778 457×2 #455a7d80
+  within 651,778 331×22
+    text 651,783.25 32.26×12.66 "big.txt" #000000
+    text 685.22,783.25 5.51×12.66 "· " #2a374c
+    text 690.94,783.25 26.6×12.66 "alpha" #2a374c
+  within 180,28 920×772
+    text 989.5,783.19 9×11.47 "⊞" #000000
+    text 1007.5,783.19 9×11.47 "⊟" #000000
+    text 1027.5,783.19 5×11.47 "⊡" #000000
     box 1040,781 16×16 r6 #11050814
     text 1042.86,782.19 10.28×11.47 "✖" #000000
     text 1063.5,783.19 5×11.47 "▲" #000000
     text 1081.19,783.19 5.64×11.47 "−" #000000
-    box 180,28 920×750 #1e1e2e
-  within 180,28 920×750
-    text 186.84,31.88 7.22×13.97 "1" #6c7086
-    text 186.84,49.88 7.22×13.97 "2" #6c7086
-    box 198.06,28 1×38 #45475a
-  within 206.06,29 67.03×57.88
-    text 207.06,31.88 64.22×13.97 "read this" #cdd6f4
-    line 207.06,46.5 to 207.06,67.5 #c0deff 2
+    box 643,28 457×750 #1e1e2e
+  within 643,28 457×750
+    text 649.84,31.88 7.22×13.97 "1" #6c7086
+    text 649.84,49.88 7.22×13.97 "2" #6c7086
+    box 661.06,28 1×38 #45475a
+  within 669.06,29 67.03×57.88
+    text 670.06,31.88 64.22×13.97 "read this" #cdd6f4
+    line 670.06,46.5 to 670.06,67.5 #c0deff 2
+  within 180,28 920×772
+    line 640,28 to 640,800 #3b3c4f 1
 -- files
 changed data/session.json
   {
     "active_group": 1,
-    "active_pane_index": 1,
-    "active_session_index": null,
+    "active_pane_index": 2,
+    "active_session_index": 0,
     "group_layout": {
-      "focused_group_id": 1,
+      "focused_group_id": 2,
       "groups": [
         {
-          "active_pane_index": 1,
+          "active_pane_index": 0,
           "id": 1,
           "info_bar": null,
           "pane_indices": [
-            0,
-            1
+            0
+          ]
+        },
+        {
+          "active_pane_index": 2,
+          "id": 2,
+          "info_bar": null,
+          "pane_indices": [
+            1,
+            2
           ]
         }
       ],
       "layout": {
-        "Leaf": {
-          "group_id": 1
+        "Split": {
+          "a": {
+            "Leaf": {
+              "group_id": 1
+            }
+          },
+          "b": {
+            "Leaf": {
+              "group_id": 2
+            }
+          },
+          "dir": "Horizontal",
+          "ratio": 0.5,
+          "split_id": 1
         }
       },
-      "next_group_id": 2,
-      "next_split_id": 1
+      "next_group_id": 3,
+      "next_split_id": 2
     },
     "last_pane_per_group": [
       [
         1,
-        1
+        2
       ]
     ],
     "left_panel_width": 180.0,
     "nav_order": [
       0,
-      1
+      1,
+      2
     ],
     "notes_panel_collapsed": false,
     "notes_panel_preview": false,
@@ -721,18 +940,29 @@ changed data/session.json
     "panes": [
       {
         "content": {
-          "DeferredTerminal": {
-            "command": null,
-            "cwd": "/private/tmp/ts-scenarios/zooming_a_document/work/alpha",
-            "scrollback_file": "4102444809980-1.zst",
-            "title": "alpha",
-            "title_pinned": false
+          "Terminal": {
+            "session_index": 0
           }
         },
         "labels": [],
         "last_active_at": 4102444801500,
         "manual_width": null,
         "workspace_id": null
+      },
+      {
+        "content": {
+          "DeferredTerminal": {
+            "command": null,
+            "cwd": "/private/tmp/ts-scenarios/zooming_a_document/work/alpha",
+            "scrollback_file": "4102444812712-2.zst",
+            "title": "alpha",
+            "title_pinned": false
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444802716,
+        "manual_width": null,
+        "workspace_id": 1
       },
       {
         "content": {
@@ -745,15 +975,24 @@ changed data/session.json
           }
         },
         "labels": [],
-        "last_active_at": 4102444811228,
+        "last_active_at": 4102444813960,
         "manual_width": null,
         "workspace_id": 1
       }
     ],
     "right_panel_width": 180.0,
     "right_tab": "Directory",
-    "session_sort": "auto",
-    "sessions": [],
+    "session_sort": "splits",
+    "sessions": [
+      {
+        "claude_session_id": null,
+        "command": null,
+        "cwd": "/private/tmp/ts-scenarios/zooming_a_document/work/alpha",
+        "scrollback_file": "4102444812712-1.zst",
+        "title": "alpha",
+        "title_pinned": false
+      }
+    ],
     "shown_md_tabs": [],
     "window_nav_orders": [],
     "workspace_order": [
@@ -767,10 +1006,13 @@ changed data/session.json
 -- window
 "big.txt — alpha" 1280×800 at 100,60, focused, pointer Default, drawn without pause
 -- state
-focus: pane 1 in split 1
-splits: 1
-split 1: panes [0, 1], shows 1
-pane 0: waiting terminal "alpha", in alpha
-pane 1: editor "big.txt", in alpha
+focus: pane 2 in split 2
+splits: (1 | 2 at 0.50)
+split 1: panes [0], shows 0
+split 2: panes [1, 2], shows 2
+pane 0: terminal "alpha", session 1, in alpha
+pane 1: waiting terminal "alpha", in alpha
+pane 2: editor "big.txt", in alpha
+session 1: zsh "alpha" 52×45 in /private/tmp/ts-scenarios/zooming_a_document/work/alpha
 panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha
