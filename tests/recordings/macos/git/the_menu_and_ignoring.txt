@@ -556,6 +556,8 @@ new data/session.json
             "content": "changed\\n",
             "dirty": false,
             "path": "/private/tmp/ts-scenarios/the_menu_and_ignoring/work/alpha/kept.txt",
+            "saved_text_hash": 8251984304659060795,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }
