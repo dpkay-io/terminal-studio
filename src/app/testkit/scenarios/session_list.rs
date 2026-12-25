@@ -89,10 +89,13 @@ fn sorting_the_rows(h: &mut Harness) {
     assert_eq!(rows(h), ["apple", "banana", "cherry"]);
     h.record("and moves up once it leaves");
 
-    pick_sort(h, "Name");
+    // By name the rows would stand as Auto has them now.
+    pick_sort(h, "Workspace");
+    let by_workspace = ["apple", "cherry", "banana"];
+    assert_eq!(rows(h), by_workspace);
     h.restart();
     h.settle("the app again", |p| p.panes.len() == 3);
-    assert_eq!(rows(h), NAMES, "the sort is kept");
+    assert_eq!(rows(h), by_workspace, "the sort is kept");
 }
 
 fn filtering_by_name(h: &mut Harness) {
