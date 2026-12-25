@@ -16,6 +16,9 @@ const SKIP: &[&str] = &[
     "pwsh.exe",
     "cmd.exe",
     "wsl.exe",
+    // Git's `bin\bash.exe` is a small program that starts the real one.
+    "bash.exe",
+    "sh.exe",
 ];
 
 const MAX_TREE_DEPTH: u32 = 5;
@@ -50,7 +53,7 @@ impl<F: Fn(u32) -> Option<u64>> ProcessTree<F> {
 
     /// The processes `parent` started. One whose start time can't be read is
     /// left out: the user's own can be, a system process's often can't.
-    fn children(&self, parent: u32) -> Vec<&ProcessSnap> {
+    pub fn children(&self, parent: u32) -> Vec<&ProcessSnap> {
         let Some(named) = self.by_parent.get(&parent) else {
             return Vec::new();
         };
@@ -187,6 +190,17 @@ mod tests {
             (500, 660, "csrss.exe", Some(1_150)),
         ]);
         assert_eq!(tree.foreground_of(SHELL), Some((700, "node.exe".into())));
+    }
+
+    /// Git's `bin\bash.exe` starts the real one and waits for it.
+    #[test]
+    fn git_bash_is_looked_through() {
+        const GIT_BASH: Process = (SHELL, 10, "bash.exe", Some(SHELL_START));
+        const REAL_BASH: Process = (660, SHELL, "bash.exe", Some(1_100));
+        let prompt = tree(&[GIT_BASH, REAL_BASH]);
+        assert_eq!(prompt.foreground_of(SHELL), None);
+        let busy = tree(&[GIT_BASH, REAL_BASH, (700, 660, "vim.exe", Some(1_200))]);
+        assert_eq!(busy.foreground_of(SHELL), Some((700, "vim.exe".into())));
     }
 
     #[test]

@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 
 use parking_lot::Mutex;
 
+use notify::event::ModifyKind;
 use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 
 use super::file_browser::{list_dir_entries, DirData};
@@ -630,7 +631,10 @@ fn process_fs_events(
                                 .or_insert(now + debounce);
                         }
                     }
-                    EventKind::Modify(_) => {
+                    EventKind::Modify(change) => {
+                        if matches!(change, ModifyKind::Name(_)) {
+                            dirs_needing_refresh.insert(dir.clone());
+                        }
                         let is_known_md = known_md
                             .get(&dir)
                             .map(|s| s.contains(path))
@@ -853,62 +857,72 @@ mod tests {
         assert_eq!(ws.dir_data[&path].git_diff, "real diff");
     }
 
+    /// What the watcher knows of one folder, and what it sends about it.
+    struct Folder {
+        path: PathBuf,
+        is_git: HashMap<PathBuf, bool>,
+        git_refresh_pending: HashMap<PathBuf, Instant>,
+    }
+
+    impl Folder {
+        fn outside_git(path: &Path) -> Self {
+            Self {
+                path: path.to_path_buf(),
+                is_git: HashMap::from([(path.to_path_buf(), false)]),
+                git_refresh_pending: HashMap::new(),
+            }
+        }
+
+        /// Reports one change to it: folders new in git, and what is sent.
+        fn report(
+            &mut self,
+            ctx: &egui::Context,
+            kind: EventKind,
+            changed: &str,
+        ) -> (HashSet<PathBuf>, Vec<WatchResult>) {
+            let state = WorkerState {
+                watcher: notify::recommended_watcher(|_: Result<Event, notify::Error>| {}).unwrap(),
+                watched: HashSet::from([self.path.clone()]),
+                git_dirs: HashMap::new(),
+                events: Arc::default(),
+            };
+            let (result_tx, result_rx) = mpsc::channel();
+            let results = ResultSender {
+                results: result_tx,
+                ctx: ctx.clone(),
+            };
+            let newly_git = process_fs_events(
+                &state,
+                &results,
+                vec![Event::new(kind).add_path(self.path.join(changed))],
+                &mut self.git_refresh_pending,
+                &mut self.is_git,
+                &mut HashMap::from([(self.path.clone(), HashSet::new())]),
+                Duration::from_millis(500),
+                &mut HashMap::from([(self.path.clone(), None)]),
+                &HashSet::new(),
+            );
+            (newly_git, result_rx.try_iter().collect())
+        }
+    }
+
     #[test]
     fn process_fs_events_detects_git_init() {
         let tmp = std::env::temp_dir().join("ts_test_git_init");
         let _ = std::fs::remove_dir_all(&tmp);
         std::fs::create_dir_all(&tmp).unwrap();
 
-        let mut is_git: HashMap<PathBuf, bool> = HashMap::new();
-        is_git.insert(tmp.clone(), false);
-
-        let mut git_root_cache: HashMap<PathBuf, Option<PathBuf>> = HashMap::new();
-        git_root_cache.insert(tmp.clone(), None);
-
-        let mut watched = HashSet::new();
-        watched.insert(tmp.clone());
-
-        let events_store: Arc<Mutex<Vec<Event>>> = Arc::new(Mutex::new(Vec::new()));
-        let ev = Arc::clone(&events_store);
-        let watcher =
-            notify::recommended_watcher(move |_res: Result<Event, notify::Error>| {}).unwrap();
-        let state = WorkerState {
-            watcher,
-            watched,
-            git_dirs: HashMap::new(),
-            events: ev,
-        };
-        let (result_tx, _result_rx) = mpsc::channel();
-        let results = ResultSender {
-            results: result_tx,
-            ctx: egui::Context::default(),
-        };
-        let mut git_refresh_pending: HashMap<PathBuf, Instant> = HashMap::new();
-        let mut known_md: HashMap<PathBuf, HashSet<PathBuf>> = HashMap::new();
-        known_md.insert(tmp.clone(), HashSet::new());
-        let debounce = Duration::from_millis(500);
-        let editor_files: HashSet<PathBuf> = HashSet::new();
-
         // Create .git directory to simulate git init
         std::fs::create_dir_all(tmp.join(".git")).unwrap();
 
-        let git_create_event = Event {
-            kind: EventKind::Create(notify::event::CreateKind::Folder),
-            paths: vec![tmp.join(".git")],
-            attrs: Default::default(),
-        };
-
-        let newly_git = process_fs_events(
-            &state,
-            &results,
-            vec![git_create_event],
-            &mut git_refresh_pending,
-            &mut is_git,
-            &mut known_md,
-            debounce,
-            &mut git_root_cache,
-            &editor_files,
-        );
+        let mut folder = Folder::outside_git(&tmp);
+        let created = EventKind::Create(notify::event::CreateKind::Folder);
+        let (newly_git, _) = folder.report(&egui::Context::default(), created, ".git");
+        let Folder {
+            is_git,
+            git_refresh_pending,
+            ..
+        } = folder;
 
         assert!(newly_git.contains(&tmp));
         assert_eq!(is_git.get(&tmp), Some(&true));
@@ -959,6 +973,24 @@ mod tests {
         watch.request_sync(Vec::new());
         let removed = watch.result_rx.recv_timeout(LONG).unwrap();
         assert!(matches!(removed, WatchResult::DirRemoved(_)));
+        assert!(asks_for_a_frame(&ctx));
+    }
+
+    /// Outside a git repository nothing else would bring a frame.
+    #[test]
+    fn a_renamed_file_is_shown_without_waiting_for_the_mouse() {
+        let folder = tempfile::tempdir().unwrap();
+        std::fs::write(folder.path().join("new.txt"), "").unwrap();
+        let ctx = egui::Context::default();
+
+        rest(&ctx);
+        let renamed = EventKind::Modify(ModifyKind::Name(notify::event::RenameMode::Any));
+        let (_, sent) = Folder::outside_git(folder.path()).report(&ctx, renamed, "new.txt");
+        let [WatchResult::DirEntriesRefreshed { dir, entries }] = sent.as_slice() else {
+            panic!("a rename refreshes the folder, once");
+        };
+        assert_eq!(dir, folder.path());
+        assert_eq!(entries[0].name, "new.txt");
         assert!(asks_for_a_frame(&ctx));
     }
 }

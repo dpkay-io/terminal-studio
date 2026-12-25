@@ -14,3 +14,5 @@ The restructure must not change how the app behaves. Bugs found along the way ar
 | Windows: a saved command is always written for PowerShell, a syntax error in Git Bash | `save_session` in `src/app/state.rs`, `process_spawn_session` | 3 | Fixed in PR #85 (for `master`) |
 | Windows: an app that ends abruptly with a program running leaves a hidden `conhost.exe` | `src/pty/mod.rs` | 3 | Fixed in PR #85 (for `master`) |
 | The first terminal and the focused one of a restored session ignore the "default shell" setting | `src/app/state.rs` | 3 | Fixed in PR #85 (for `master`) |
+| Windows: the terminal's own Git Bash counts as the program running in it (`bin\bash.exe` starts the real one), also at a prompt, and hides what runs below it | `SKIP` in `src/pty/process_tree.rs` | 3 | Fixed in PR #85 (for `master`) |
+| A renamed file keeps its old name in the file list until another change | `process_fs_events` in `src/app/watcher.rs` | 3 | Fixed in PR #85 (for `master`) |
