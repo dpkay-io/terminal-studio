@@ -1,4 +1,4 @@
-//! What the git and the conflict scenarios both do.
+//! What the git, the conflict and the notes scenarios share.
 
 use egui::PointerButton;
 

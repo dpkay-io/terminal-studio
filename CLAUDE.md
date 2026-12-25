@@ -581,7 +581,7 @@ Color32::from_rgb(30, 30, 46)
 | `scenarios/files.rs` | 6 scenarios | the tree and its folders, files another program adds, renames and removes, the file search, opening text, binary and long-named files, Copy path and Show in Finder, the tree opened to the file in front, a Markdown file a terminal names |
 | `scenarios/editor.rs` | 7 scenarios | edit, undo and save, a file changed by another program (also under unsaved edits), a failed save, a file that is not UTF-8, Save As (cancelled, a 300-character name, Markdown), preview toggle, document zoom kept over a restart |
 | `scenarios/notes.rs` | 7 scenarios | typing and saving, a note per workspace, linking, merging and unlinking, a new linked file, changes by another program, a failing save, undo after an outside change |
-| `scenarios/git.rs` | 4 scenarios | staging and unstaging (also refused by git), reverting and deleting, the file menu and ignoring, a `.gitignore` that is not UTF-8 |
+| `scenarios/git.rs` | 5 scenarios | staging and unstaging (also refused by git), reverting and deleting, the file menu and ignoring, a `.gitignore` that is not UTF-8 |
 | `scenarios/git_history.rs` | 6 scenarios | commit and amend (a hook refusing), push to a local bare repository (rejected, forced, failing), both diff views, changes made outside, the workspace cards |
 | `scenarios/git_steps.rs` | — | what the git, conflict and notes scenarios share |
 | `scenarios/conflicts.rs` | 9 scenarios | resolving merge, rebase and cherry-pick conflicts, continue and abort and their failures, Stage All during a merge, a file changed while resolving, renames on both sides, CRLF and diff3 files |
