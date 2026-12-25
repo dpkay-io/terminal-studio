@@ -1,5 +1,7 @@
 //! What the git, the conflict and the notes scenarios share.
 
+use std::time::Duration;
+
 use egui::PointerButton;
 
 use crate::app::testkit::Harness;
@@ -52,4 +54,18 @@ pub(super) fn dialog_button(h: &mut Harness, label: &str) {
         .max_by(|a, b| a.min.y.total_cmp(&b.min.y));
     let button = button.unwrap_or_else(|| panic!("no {label:?} in a dialog: {found:#?}"));
     h.click(button.center(), PointerButton::Primary);
+}
+
+/// How long after a click the diff of a file opens.
+const DOUBLE_CLICK: Duration = Duration::from_millis(350);
+
+/// Clicks a changed file and waits out the pause in which a second click
+/// would open the file itself. The pane that then opens is named in the
+/// title bar a frame late, and nothing asks for that frame: see
+/// docs/restructure/bugs.md. Time passing here draws it.
+pub(super) fn open_diff(h: &mut Harness, name: &str) {
+    let at = h.in_panel(name);
+    h.click(at, PointerButton::Primary);
+    h.advance(DOUBLE_CLICK);
+    h.frame();
 }

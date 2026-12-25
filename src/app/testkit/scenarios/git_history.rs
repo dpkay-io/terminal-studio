@@ -6,7 +6,9 @@ use std::time::Duration;
 
 use egui::{Key, Modifiers, PointerButton};
 
-use super::git_steps::{back_to, commit, dialog_button, open_git, read, record_the_flash};
+use super::git_steps::{
+    back_to, commit, dialog_button, open_diff, open_git, read, record_the_flash,
+};
 use crate::app::testkit::{Area, Harness, Scenario};
 
 pub(super) fn all() -> Vec<Scenario> {
@@ -26,8 +28,6 @@ pub(super) fn all() -> Vec<Scenario> {
 const REFRESH: &str = "\u{21bb}";
 const PREVIOUS_CHANGE: &str = "\u{2191}";
 const NEXT_CHANGE: &str = "\u{2193}";
-/// How long after a click the diff of a file opens.
-const DOUBLE_CLICK: Duration = Duration::from_millis(350);
 /// Longer than a workspace card keeps what it read of its repository.
 const CARD_IS_STALE: Duration = Duration::from_secs(31);
 
@@ -44,17 +44,6 @@ fn an_origin(h: &mut Harness) {
     h.git(".", &["init", "-q", "--bare", "origin/.git"]);
     h.git("alpha", &["remote", "add", "origin", "../origin/.git"]);
     h.git("alpha", &["push", "-q", "origin", "main"]);
-}
-
-/// Clicks a changed file and waits out the pause in which a second click
-/// would open the file itself. The pane that then opens is named in the
-/// title bar a frame late, and nothing asks for that frame: see
-/// docs/restructure/bugs.md. Time passing here draws it.
-fn open_diff(h: &mut Harness, name: &str) {
-    let at = h.in_panel(name);
-    h.click(at, PointerButton::Primary);
-    h.advance(DOUBLE_CLICK);
-    h.frame();
 }
 
 /// The last commit's subject, in the repository in `folder`.

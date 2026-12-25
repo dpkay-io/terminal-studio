@@ -10,7 +10,7 @@ const SHOWN: usize = 160;
 const PAIRS: usize = 25_000_000;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-enum Line<'a> {
+pub(super) enum Line<'a> {
     Same(&'a str),
     Old(&'a str),
     New(&'a str),
@@ -65,7 +65,8 @@ pub(super) fn explain(old: &str, new: &str) -> String {
     out.join("\n")
 }
 
-fn compare<'a>(old: &[&'a str], new: &[&'a str]) -> Vec<Line<'a>> {
+/// The lines of `old` and `new`, in order, with what each is in.
+pub(super) fn compare<'a>(old: &[&'a str], new: &[&'a str]) -> Vec<Line<'a>> {
     let start = old.iter().zip(new).take_while(|(a, b)| a == b).count();
     let (old_rest, new_rest) = (&old[start..], &new[start..]);
     let ends = old_rest.iter().rev().zip(new_rest.iter().rev());

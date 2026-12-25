@@ -66,7 +66,7 @@ New work on a thread needs a turn, from its first change to its request: `spawn_
 
 There are no exceptions. None of the app's regular looks at something (its polls) is an excuse either.
 
-An image, or anything the graphics card paints by itself, can't be put into words: the scenario fails.
+An image, or anything the graphics card paints by itself, can't be put into words: the scenario fails. The one exception is a picture egui makes itself (the gradients of its colour picker): the recording says `picture` and where, not what is in it.
 
 ## What they do not show
 

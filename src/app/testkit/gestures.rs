@@ -156,6 +156,15 @@ impl Harness {
         self.key(modifiers, chord.key);
     }
 
+    /// Where a dialog says `text`: what is behind it says it too, under the
+    /// dim. Its own is the one drawn last.
+    pub fn in_dialog(&mut self, text: &str) -> Pos2 {
+        let found = self.texts(text);
+        let last = found.last();
+        let last = last.unwrap_or_else(|| panic!("no {text:?} on screen"));
+        last.center()
+    }
+
     /// The card of the workspace `name`, under the session list.
     pub fn in_cards(&mut self, name: &str) -> Pos2 {
         let found = self.texts(name);

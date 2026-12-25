@@ -1,0 +1,329 @@
+== 1. the sheet
+-- drawn
+window 1 "alpha — alpha"
+  within 0,0 1280×28
+    box 0,0 1280×27 #89b4fa
+    line 0,27 to 1280,27 #3b3c4f 1
+    circle 18,13.5 r6 #6c7086
+    circle 38,13.5 r6 #6c7086
+    circle 58,13.5 r6 #6c7086
+    text 584.41,5.44 7×16.13 "←" #475e83
+    text 612.41,5.44 7×16.13 "→" #475e83
+    box 72,0 28×27 r6 #364a6926
+    box 79,8 5×11 r3,0,0,3 #2a364b
+    box 79,8 14×11 r3 edge #2a364b 1.5 inside
+    line 84,8 to 84,19 #2a364b 1.5
+    text 110.5,5.44 7×16.13 "⇆" #000000
+    text 130,7.75 39.03×12.66 "⌃⇧Space" #354662
+    circle 187.78,13.5 r5.69 edge #000000 1.5
+    line 187.78,13.5 to 187.78,9.51 #000000 1.5
+    line 187.78,13.5 to 190.74,13.5 #000000 1.5
+    box 1196,0 28×27 r6 #364a6926
+    text 1203.7,5.44 12.6×16.13 "⌨" #2a364b
+    text 1231.7,5.44 12.6×16.13 "⚙" #000000
+    box 1252,0 28×27 r6 #364a6926
+    box 1268,8 5×11 r0,3,3,0 #2a364b
+    box 1259,8 14×11 r3 edge #2a364b 1.5 inside
+    line 1268,8 to 1268,19 #2a364b 1.5
+  within 633.91,0 72.19×27
+    text 633.91,5.88 31.62×14.97 "alpha" #000000
+    text 668.44,5.88 5.96×14.97 "· " #354662
+    text 674.56,5.88 31.62×14.97 "alpha" #354662
+  within 0,0 1280×800
+    line 0,27.5 to 1280,27.5 #3c3c3c 1
+  within 0,28 180×772
+    box 118.81,32 54.19×18 r6 #323232
+    text 122.81,33.38 45.5×14.97 "+ New ▾" #cdd6f4
+    box 96.31,32 14.5×18 r6 #323232
+    text 100.31,33.38 6.5×14.97 "⇅" #cdd6f4
+    text 6,33.38 67.03×14.97 "Sessions (1)" #ffffff
+    line 6,60 to 173,60 #3c3c3c 1
+    box 6,66 167×22 r3 #292a3b
+    box 6,66 167×22 r3 edge #3b3c4f 1
+    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
+    box 6,93 167×22 r3 #292a3b
+    box 6,93 167×22 r3 edge #3b3c4f 1
+    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+  within 12,93 145.5×22
+    text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
+  within 6,120 167×26
+    box 6,120 167×26 r6 #313244
+    box 6,120 3×26 r6,0,0,6 #89b4fa
+  within 0,120 180×401.81
+    box 149,120 24×26 r6 #11050814
+    text 157.05,124.94 7.9×16.13 "×" #e7a1be
+  within 6,120 167×26
+    text 18,125.38 31.62×14.97 "alpha" #cdd6f4
+  within 0,28 180×772
+    line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
+    box 6,529.8 167×270.2 #191927
+    text 6,535.19 87.03×14.97 "Workspaces (1)" #ffffff
+    text 156.75,535.19 6.5×14.97 "▼" #cdd6f4
+    box 124.5,533.81 14.5×18 r6 #323232
+    text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
+    box 6,558.81 167×22 r3 #292a3b
+    box 6,558.81 167×22 r3 edge #3b3c4f 1
+    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
+  within 0,585.81 180×214.19
+    box 6,586 167×26 r6 #637fb2
+    box 6,586 167×26 r6 edge #3b3c4f 1
+    box 6,586 3×26 r6,0,0,6 #a6e3a1
+  within 6,586 141×26
+    text 17,591.38 31.62×14.97 "alpha" #000000
+  within 0,585.81 180×214.19
+    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+  within 0,0 1280×800
+    line 179.5,28 to 179.5,800 #3c3c3c 1
+  within 1100,28 180×772
+    box 1101,28 62.06×26 #313244
+  within 1101,28 179×772
+    box 1101,32 62.06×18 r6 #4154788c
+    text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
+    box 1105,48 54.06×2 r1 #89b4fa
+  within 1100,28 180×772
+    line 1101,60 to 1280,60 #3c3c3c 1
+  within 1101,66 179×455.81
+    text 1107,68.25 26.6×12.66 "alpha" #89b4fa
+    text 1141.69,68.25 3.03×12.66 "›" #6c7086
+    text 1152.72,68.28 78.62×12.81 "…/work/alpha" #89b4fa
+    box 1107,87 167×22 r3 #292a3b
+    box 1107,87 167×22 r3 edge #3b3c4f 1
+    text 1113,91.25 11.31×12.66 "🔍" #6c7086
+    text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
+    text 1107,115.88 100.03×14.97 "(empty directory)" #6c7086 italic
+  within 1100,28 180×772
+    line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
+    box 1101,529.8 179×26 #191927
+    box 1101,554.8 179×1 #3b3c4f
+    box 1101,555.8 179×244.2 #1e1e2e
+    text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
+    text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
+    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
+    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+  within 1101,558.81 179×241.19
+    text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
+    text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
+  within 0,0 1280×800
+    line 1100.5,28 to 1100.5,800 #3c3c3c 1
+  within 180,28 920×772
+    box 180,778 920×22 #89b4fa
+  within 188,778 812×22
+    text 188,783.25 26.6×12.66 "alpha" #000000
+    text 216.69,783.25 5.51×12.66 "· " #354662
+    text 222.41,783.25 26.6×12.66 "alpha" #354662
+  within 180,28 920×772
+    text 1007.5,783.19 9×11.47 "⊞" #000000
+    text 1025.5,783.19 9×11.47 "⊟" #000000
+    box 1040,781 16×16 r6 #11050814
+    text 1042.86,782.19 10.28×11.47 "✖" #000000
+    text 1063.5,783.19 5×11.47 "▲" #000000
+    text 1081.19,783.19 5.64×11.47 "−" #000000
+  within 180,28 920×750
+    box 180,28 920×750 #1e1e2e
+    text 184,30 25.43×16.31 "ts$" #cdd6f4
+    box 217.71,30 8.43×16.31 #cececec8
+  within 0,0 1280×800
+    box 0,0 1280×800 #0000008c
+    box 279,114 722×577 r12 blur 12 #0b0b1396
+    box 283,116 714×569 r8 #1e1e2e edge #585b70 1 inside
+    text 300,133.94 121.99×16.13 "Keyboard Shortcuts" #ffffff
+    box 956,133 24×24 r6 #323232
+    text 964.05,136.94 7.9×16.13 "×" #6c7086
+    box 300,160 680×1 #3b3c4f
+  within 0,168 1272×500
+    text 300,173.88 97.4×14.97 "Panel Navigation" #89b4fa
+    text 300,195.38 107.86×14.97 "Toggle left sidebar" #cdd6f4
+    box 602,194 30×18 r3 #45475a
+    text 606,196.25 5.5×12.66 "⇧" #c3c8da
+    text 611,197.25 9.9×12.66 "⌘" #c3c8da
+    text 621,196.25 6.93×12.66 "B" #c3c8da
+    text 300,216.38 114.86×14.97 "Toggle right sidebar" #cdd6f4
+    box 602.91,215 29.09×18 r3 #45475a
+    text 607,217.25 5.5×12.66 "⇧" #c3c8da
+    text 612,218.25 9.9×12.66 "⌘" #c3c8da
+    text 622,217.25 6.1×12.66 "E" #c3c8da
+    text 300,237.38 82.86×14.97 "Toggle tab bar" #cdd6f4
+    box 596.97,236 35.03×18 r3 #45475a
+    text 601,238.25 10.5×12.66 "⌥⇧" #c3c8da
+    text 612,239.25 9.9×12.66 "⌘" #c3c8da
+    text 622,238.25 6.03×12.66 "T" #c3c8da
+    text 300,258.38 84.32×14.97 "Focus terminal" #cdd6f4
+    box 614.88,257 17.13×18 r3 #45475a
+    text 619,259.25 9.14×12.66 "⌃`" #c3c8da
+    text 300,279.38 102.4×14.97 "Toggle full screen" #cdd6f4
+    box 603,278 29×18 r3 #45475a
+    text 607,280.25 5.5×12.66 "⌃" #c3c8da
+    text 612,281.25 9.9×12.66 "⌘" #c3c8da
+    text 622,280.25 5.72×12.66 "F" #c3c8da
+    text 300,304.88 101.03×14.97 "Tab Management" #89b4fa
+    text 300,326.38 99.58×14.97 "New terminal tab" #cdd6f4
+    box 601,325 31×18 r3 #45475a
+    text 605,327.25 5.5×12.66 "⇧" #c3c8da
+    text 610,328.25 9.9×12.66 "⌘" #c3c8da
+    text 620,327.25 7.8×12.66 "N" #c3c8da
+    text 300,347.38 47.12×14.97 "New file" #cdd6f4
+    box 601,346 31×18 r3 #45475a
+    text 605,348.25 5.5×12.66 "⌥" #c3c8da
+    text 610,349.25 9.9×12.66 "⌘" #c3c8da
+    text 620,348.25 7.8×12.66 "N" #c3c8da
+    text 300,368.38 108.12×14.97 "Close current pane" #cdd6f4
+    box 598.88,367 33.13×18 r3 #45475a
+    text 603,369.25 5.5×12.66 "⇧" #c3c8da
+    text 608,370.25 9.9×12.66 "⌘" #c3c8da
+    text 618,369.25 10.13×12.66 "W" #c3c8da
+    text 300,389.38 71.58×14.97 "Previous tab" #cdd6f4
+    box 605.59,388 26.41×18 r3 #45475a
+    text 610,390.25 5.5×12.66 "⇧" #c3c8da
+    text 615,391.25 9.9×12.66 "⌘" #c3c8da
+    text 625,390.25 3.41×12.66 "[" #c3c8da
+    text 300,410.38 49.58×14.97 "Next tab" #cdd6f4
+    box 605.59,409 26.41×18 r3 #45475a
+    text 610,411.25 5.5×12.66 "⇧" #c3c8da
+    text 615,412.25 9.9×12.66 "⌘" #c3c8da
+    text 625,411.25 3.41×12.66 "]" #c3c8da
+    text 300,431.38 121.4×14.97 "Switch to last session" #cdd6f4
+    box 601.59,430 30.41×18 r3 #45475a
+    text 606,432.25 22.41×12.66 "⌃Tab" #c3c8da
+    text 300,452.38 45.43×14.97 "Go back" #cdd6f4
+    box 610.59,451 21.41×18 r3 #45475a
+    text 615,454.25 9.9×12.66 "⌘" #c3c8da
+    text 625,453.25 3.41×12.66 "[" #c3c8da
+    text 300,473.38 65.58×14.97 "Go forward" #cdd6f4
+    box 610.59,472 21.41×18 r3 #45475a
+    text 615,475.25 9.9×12.66 "⌘" #c3c8da
+    text 625,474.25 3.41×12.66 "]" #c3c8da
+    text 300,494.38 86.33×14.97 "Switch to tab 1" #cdd6f4
+    box 607.78,493 24.22×18 r3 #45475a
+    text 612,496.25 9.9×12.66 "⌘" #c3c8da
+    text 622,495.25 6.2×12.66 "1" #c3c8da
+    text 300,515.38 86.33×14.97 "Switch to tab 9" #cdd6f4
+    box 607.78,514 24.22×18 r3 #45475a
+    text 612,517.25 9.9×12.66 "⌘" #c3c8da
+    text 622,516.25 6.2×12.66 "9" #c3c8da
+    text 300,540.88 62.56×14.97 "Pane Splits" #89b4fa
+    text 300,562.38 87.32×14.97 "Split horizontal" #cdd6f4
+    box 605,561 27×18 r3 #45475a
+    text 609,563.25 5.5×12.66 "⇧" #c3c8da
+    text 614,564.25 9.9×12.66 "⌘" #c3c8da
+    text 624,563.25 3.95×12.66 "\\" #c3c8da
+    text 300,583.38 70.32×14.97 "Split vertical" #cdd6f4
+    box 605.91,582 26.09×18 r3 #45475a
+    text 610,584.25 5.5×12.66 "⇧" #c3c8da
+    text 615,585.25 9.9×12.66 "⌘" #c3c8da
+    text 625,584.25 3.1×12.66 "-" #c3c8da
+    text 300,604.38 202.03×14.97 "Unsplit (tabs join the split beside it)" #cdd6f4
+    box 599,603 33×18 r3 #45475a
+    text 603,605.25 10.5×12.66 "⌥⇧" #c3c8da
+    text 614,606.25 9.9×12.66 "⌘" #c3c8da
+    text 624,605.25 3.95×12.66 "\\" #c3c8da
+    text 300,625.38 65.12×14.97 "Zoom pane" #cdd6f4
+    box 602.84,624 29.16×18 r3 #45475a
+    text 607,626.25 5.5×12.66 "⇧" #c3c8da
+    text 612,627.25 9.9×12.66 "⌘" #c3c8da
+    text 622,626.25 6.16×12.66 "Z" #c3c8da
+    text 300,646.38 99.58×14.97 "Focus next group" #cdd6f4
+    box 603,645 29×18 r3 #45475a
+    text 607,647.25 5.5×12.66 "⌥" #c3c8da
+    text 612,648.25 9.9×12.66 "⌘" #c3c8da
+    text 622,647.25 5.5×12.66 "→" #c3c8da
+    box 603,666 29×18 r3 #45475a
+    text 640,173.88 42.4×14.97 "Session" #89b4fa
+    text 640,195.38 99.4×14.97 "Duplicate session" #cdd6f4
+    box 942,194 30×18 r3 #45475a
+    text 946,196.25 5.5×12.66 "⇧" #c3c8da
+    text 951,197.25 9.9×12.66 "⌘" #c3c8da
+    text 961,196.25 6.59×12.66 "K" #c3c8da
+    text 640,216.38 84.4×14.97 "Copy selection" #cdd6f4
+    box 942,215 30×18 r3 #45475a
+    text 946,217.25 5.5×12.66 "⇧" #c3c8da
+    text 951,218.25 9.9×12.66 "⌘" #c3c8da
+    text 961,217.25 6.7×12.66 "C" #c3c8da
+    text 640,237.38 129.4×14.97 "Reopen closed session" #cdd6f4
+    box 942,236 30×18 r3 #45475a
+    text 946,238.25 5.5×12.66 "⇧" #c3c8da
+    text 951,239.25 9.9×12.66 "⌘" #c3c8da
+    text 961,238.25 6.8×12.66 "R" #c3c8da
+    text 640,262.88 38.4×14.97 "Search" #89b4fa
+    text 640,284.38 88.56×14.97 "Search sessions" #cdd6f4
+    box 943,283 29×18 r3 #45475a
+    text 947,285.25 5.5×12.66 "⇧" #c3c8da
+    text 952,286.25 9.9×12.66 "⌘" #c3c8da
+    text 962,285.25 5.72×12.66 "F" #c3c8da
+    text 640,305.38 107.16×14.97 "Search in directory" #cdd6f4
+    box 941,304 31×18 r3 #45475a
+    text 945,306.25 5.5×12.66 "⇧" #c3c8da
+    text 950,307.25 9.9×12.66 "⌘" #c3c8da
+    text 960,306.25 7.72×12.66 "D" #c3c8da
+    text 640,326.38 90.32×14.97 "Search terminal" #cdd6f4
+    box 948,325 24×18 r3 #45475a
+    text 952,328.25 9.9×12.66 "⌘" #c3c8da
+    text 962,327.25 5.72×12.66 "F" #c3c8da
+    text 640,347.38 104.56×14.97 "Search all sessions" #cdd6f4
+    box 942.97,346 29.03×18 r3 #45475a
+    text 947,348.25 5.5×12.66 "⇧" #c3c8da
+    text 952,349.25 9.9×12.66 "⌘" #c3c8da
+    text 962,348.25 6.03×12.66 "T" #c3c8da
+    text 640,368.38 90.86×14.97 "Open file finder" #cdd6f4
+    box 947,367 25×18 r3 #45475a
+    text 951,370.25 9.9×12.66 "⌘" #c3c8da
+    text 961,369.25 6.51×12.66 "P" #c3c8da
+    text 640,393.88 33.22×14.97 "Zoom" #89b4fa
+    text 640,415.38 142.03×14.97 "Zoom in (whole window)" #cdd6f4
+    box 947.78,414 24.22×18 r3 #45475a
+    text 952,417.25 9.9×12.66 "⌘" #c3c8da
+    text 962,416.25 6.2×12.66 "=" #c3c8da
+    text 640,436.38 151.03×14.97 "Zoom out (whole window)" #cdd6f4
+    box 950.91,435 21.09×18 r3 #45475a
+    text 955,438.25 9.9×12.66 "⌘" #c3c8da
+    text 965,437.25 3.1×12.66 "-" #c3c8da
+    text 640,457.38 156.03×14.97 "Actual size (whole window)" #cdd6f4
+    box 947.78,456 24.22×18 r3 #45475a
+    text 952,459.25 9.9×12.66 "⌘" #c3c8da
+    text 962,458.25 6.2×12.66 "0" #c3c8da
+    text 640,482.88 26.58×14.97 "Help" #89b4fa
+    text 640,504.38 112.56×14.97 "Keyboard shortcuts" #cdd6f4
+    box 950,503 22×18 r3 #45475a
+    text 954,506.25 9.9×12.66 "⌘" #c3c8da
+    text 964,505.25 3.95×12.66 "/" #c3c8da
+    text 640,525.38 104.12×14.97 "Command palette" #cdd6f4
+    box 942,524 30×18 r3 #45475a
+    text 946,526.25 5.5×12.66 "⇧" #c3c8da
+    text 951,527.25 9.9×12.66 "⌘" #c3c8da
+    text 961,526.25 6.51×12.66 "P" #c3c8da
+-- files
+new data/notes/
+new data/shell-integration/
+new data/shell-integration/zsh/
+new data/shell-integration/zsh/.zlogin
+  [[ -f "${_ts_orig_zdotdir:-$HOME}/.zlogin" ]] && builtin source "${_ts_orig_zdotdir:-$HOME}/.zlogin"
+new data/shell-integration/zsh/.zprofile
+  [[ -f "${_ts_orig_zdotdir:-$HOME}/.zprofile" ]] && builtin source "${_ts_orig_zdotdir:-$HOME}/.zprofile"
+new data/shell-integration/zsh/.zshenv
+  # Terminal Studio — zsh shell integration
+  _ts_orig_zdotdir="${_TS_ORIG_ZDOTDIR:-$HOME}"
+  [[ -f "$_ts_orig_zdotdir/.zshenv" ]] && builtin source "$_ts_orig_zdotdir/.zshenv"
+new data/shell-integration/zsh/.zshrc
+  builtin export ZDOTDIR="${_ts_orig_zdotdir:-$HOME}"
+  [[ -f "$ZDOTDIR/.zshrc" ]] && builtin source "$ZDOTDIR/.zshrc"
+  unset _ts_orig_zdotdir
+  
+  _terminal_studio_osc7() {
+    builtin printf '\\e]7;file://%s%s\\a' "$HOST" "$PWD"
+  }
+  precmd_functions+=(_terminal_studio_osc7)
+-- window
+"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 584 ms
+  Title("alpha — alpha")
+  SetTheme(Dark)
+-- state
+focus: pane 0 in split 1
+splits: 1
+split 1: panes [0], shows 0
+pane 0: terminal "alpha", session 1, in alpha
+session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/the_shortcut_sheet/work/alpha
+panels: left shown, right shown with Directory
+workspaces: alpha; active: alpha
+open: shortcuts

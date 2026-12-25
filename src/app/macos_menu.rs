@@ -295,6 +295,14 @@ static INSTALLED: Mutex<Option<Installed>> = Mutex::new(None);
 static PENDING: Mutex<Vec<AppAction>> = Mutex::new(Vec::new());
 static REPAINT_CONTEXT: OnceLock<egui::Context> = OnceLock::new();
 
+/// For scenarios: queues `action` as a click on its menu item does.
+#[cfg(feature = "testkit")]
+pub(super) fn choose(action: AppAction) {
+    if let Ok(mut pending) = PENDING.lock() {
+        pending.push(action);
+    }
+}
+
 // ── Objective-C side ────────────────────────────────────────────────────────
 
 const TARGET_CLASS: &[u8] = b"TerminalStudioMenuTarget\0";
