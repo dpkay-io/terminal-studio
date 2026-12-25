@@ -332,8 +332,7 @@ fn a_note_onto_panes(h: &mut Harness) {
 
 /// A workspace card dragged out opens in a window of its own.
 fn a_workspace_out_of_the_list(h: &mut Harness) {
-    h.workspace("beta");
-    h.start_in_alpha();
+    h.start_in_alpha_beside(&["beta"]);
 
     // Onto a pane: nothing takes it there but a new window.
     let card = h.in_cards("beta");

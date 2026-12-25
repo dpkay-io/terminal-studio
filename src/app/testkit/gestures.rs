@@ -14,7 +14,15 @@ impl Harness {
     /// A workspace named `alpha` and the app started on it: one terminal,
     /// session 1, with the keyboard.
     pub fn start_in_alpha(&mut self) {
+        self.start_in_alpha_beside(&[]);
+    }
+
+    /// [`Harness::start_in_alpha`] with other workspaces listed after it.
+    pub fn start_in_alpha_beside(&mut self, others: &[&str]) {
         self.workspace("alpha");
+        for other in others {
+            self.workspace(other);
+        }
         self.setting("default_workspace_id", 1);
         self.start();
     }
