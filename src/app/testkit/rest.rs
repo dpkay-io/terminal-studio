@@ -18,9 +18,9 @@ use crate::app::cursor_blink::BLINK_PHASE;
 use crate::clock;
 
 /// How long anything may take, in real time, before the scenario fails.
-const PATIENCE: Duration = Duration::from_secs(20);
+pub(super) const PATIENCE: Duration = Duration::from_secs(20);
 /// How often to look again for what wakes nobody when it is done.
-const POLL: Duration = Duration::from_millis(1);
+pub(super) const POLL: Duration = Duration::from_millis(1);
 
 /// Once at rest, this much time goes by for what the app does after a while:
 /// first animations, tooltips, a terminal following its pane's size, the

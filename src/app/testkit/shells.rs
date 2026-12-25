@@ -2,11 +2,13 @@
 //! they end.
 
 use std::path::Path;
+use std::time::Instant;
 
 use egui::{Key, Modifiers};
 
 use super::harness::Harness;
 use super::probe;
+use super::rest::{PATIENCE, POLL};
 use super::shell_link;
 
 impl Harness {
@@ -15,6 +17,20 @@ impl Harness {
         let pid = self.shell_of(session);
         self.shells.print(pid, bytes);
         self.look_again();
+    }
+
+    /// Waits until the shell of `session` runs, and nothing else: no frame is
+    /// drawn, no output let in. Before that the terminal itself echoes what
+    /// is typed, as with a real shell, so whether a key typed at once shows
+    /// would hang on how fast the shell starts.
+    pub(super) fn wait_for_shell(&self, session: u32) {
+        let app = self.app.as_ref().expect("the app has quit");
+        let deadline = Instant::now() + PATIENCE;
+        let runs = |(id, pid): (u32, u32)| id == session && self.shells.name(pid).is_some();
+        while !probe::shells(app).into_iter().any(runs) {
+            assert!(Instant::now() < deadline, "session {session} has no shell");
+            std::thread::sleep(POLL);
+        }
     }
 
     /// The shell of `session` moves to `folder` and says so, as `cd` does.
