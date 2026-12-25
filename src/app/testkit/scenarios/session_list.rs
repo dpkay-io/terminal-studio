@@ -239,7 +239,9 @@ fn sorting_and_filtering_by_label(h: &mut Harness) {
         h.click(AWAY, PointerButton::Primary);
     }
     pick_sort(h, "Labels");
-    assert_eq!(rows(h), ["apple", "banana", "banana", "cherry"]);
+    h.move_to(AWAY);
+    let every = h.every_row_of(&NAMES);
+    assert_eq!(every, ["apple", "banana", "banana", "cherry"]);
     h.record("under each of their labels");
     pick_sort(h, "Auto");
 

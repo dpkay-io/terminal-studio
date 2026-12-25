@@ -12,6 +12,10 @@ const LIST_BOTTOM: f32 = 500.0;
 /// Where the right panel begins in such a window.
 const PANEL_LEFT: f32 = 1100.0;
 
+fn in_session_list(r: &Rect) -> bool {
+    r.max.x < LIST_RIGHT && r.max.y < LIST_BOTTOM
+}
+
 impl Harness {
     /// A workspace named `alpha` and the app started on it: one terminal,
     /// session 1, with the keyboard.
@@ -137,21 +141,33 @@ impl Harness {
         card.center()
     }
 
-    /// The names of `names` that the session list shows, from the top, each
-    /// as often as it is shown.
+    /// The names of `names` that the session list shows, from the top. Each
+    /// counts where it is drawn first: a tooltip says it again, on top.
     pub fn rows_of(&mut self, names: &[&str]) -> Vec<String> {
-        self.top_to_bottom(names, |r| r.max.x < LIST_RIGHT && r.max.y < LIST_BOTTOM)
+        self.top_to_bottom(names, in_session_list, 1)
     }
 
-    /// The same for the workspace cards under the list.
+    /// [`Harness::rows_of`] for a sort that shows a tab under several
+    /// headings: a name counts every time. The pointer must rest where it
+    /// brings up no tooltip.
+    pub fn every_row_of(&mut self, names: &[&str]) -> Vec<String> {
+        self.top_to_bottom(names, in_session_list, usize::MAX)
+    }
+
+    /// [`Harness::rows_of`] for the workspace cards under the list.
     pub fn cards_of(&mut self, names: &[&str]) -> Vec<String> {
-        self.top_to_bottom(names, |r| r.max.x < LIST_RIGHT && r.min.y > LIST_BOTTOM)
+        self.top_to_bottom(names, |r| r.max.x < LIST_RIGHT && r.min.y > LIST_BOTTOM, 1)
     }
 
-    fn top_to_bottom(&mut self, names: &[&str], within: fn(&Rect) -> bool) -> Vec<String> {
+    fn top_to_bottom(
+        &mut self,
+        names: &[&str],
+        within: fn(&Rect) -> bool,
+        times: usize,
+    ) -> Vec<String> {
         let mut found: Vec<(f32, &str)> = Vec::new();
         for &name in names {
-            let at = self.texts(name).into_iter().filter(within);
+            let at = self.texts(name).into_iter().filter(within).take(times);
             found.extend(at.map(|r| (r.min.y, name)));
         }
         found.sort_by(|a, b| a.0.total_cmp(&b.0));
