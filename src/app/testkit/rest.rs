@@ -20,10 +20,6 @@ use crate::clock;
 const PATIENCE: Duration = Duration::from_secs(20);
 /// How often to look again for what wakes nobody when it is done.
 const POLL: Duration = Duration::from_millis(1);
-/// Work whose thread never asks for a frame although it changes what is
-/// shown: known bugs of the app (`docs/restructure/bugs.md`), by the name of
-/// its [`turns::turn`]. Anything else of the kind fails.
-const NEVER_ASKS: [&str; 1] = ["the folders to watch"];
 
 /// Once at rest, this much time goes by for what the app does after a while:
 /// first animations, tooltips, a terminal following its pane's size, the
@@ -162,9 +158,7 @@ impl Harness {
             };
             let at_rest = work.is_none();
             match work {
-                Some(work) if work.asked || NEVER_ASKS.contains(&work.name.as_str()) => {
-                    self.last_frame.excuse();
-                }
+                Some(work) if work.asked => self.last_frame.excuse(),
                 Some(work) => self.last_frame.nobody_asked(format!(
                     "{} was done, and its thread did not ask for a frame",
                     work.name

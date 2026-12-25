@@ -286,15 +286,12 @@ fn session_info(entry: &SessionEntry) -> SessionInfo {
     }
 }
 
-/// Tells the consoles behind the terminals how large those are now, and
-/// whether the last frame has resized one.
-pub(super) fn follow_sizes(app: &App) -> bool {
-    let mut resized = false;
+/// Tells the consoles behind the terminals how large those are now.
+pub(super) fn follow_sizes(app: &App) {
     for entry in &app.session_state.sessions {
         let term = &entry.session.read().term;
-        resized |= console_screen::has_size(entry.id, term.columns(), term.screen_lines());
+        console_screen::has_size(entry.id, term.columns(), term.screen_lines());
     }
-    resized
 }
 
 /// Whether the terminal's cursor is blinked off just now.

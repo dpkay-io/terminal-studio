@@ -203,10 +203,12 @@ impl Harness {
             self.close_app();
             return;
         }
-        let resized = self.app.as_ref().is_some_and(probe::follow_sizes);
+        if let Some(app) = &self.app {
+            probe::follow_sizes(app);
+        }
         let pictures = self.pictures().into_iter().map(|p| p.lines).collect();
         let next = self.next_frames().into_iter().min().unwrap_or_default();
-        self.last_frame.follow(&pictures, next, resized);
+        self.last_frame.follow(&pictures, next);
     }
 
     // ── Looking and recording ────────────────────────────────────────────

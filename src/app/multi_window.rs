@@ -61,6 +61,10 @@ pub(super) struct WindowView {
     pub(super) workspace_time_order: crate::app::ui::left_panel::nav_order::NavOrder<u64>,
     /// Per window: Back walks the tabs focused in this window.
     pub(super) focus_history: crate::app::focus_history::FocusHistory,
+    /// Per window: with one for all, two windows with different titles would
+    /// each find the other's here, send their own again in every frame, and
+    /// with it ask for the next frame.
+    pub(super) last_title_sent: Option<String>,
 }
 
 impl WindowView {
@@ -104,6 +108,7 @@ impl WindowView {
             session_time_order: Default::default(),
             workspace_time_order: Default::default(),
             focus_history: Default::default(),
+            last_title_sent: None,
         }
     }
 }
