@@ -312,7 +312,9 @@ fn set_output_aside(session: &Path, dir: &Path) -> Vec<String> {
         return Vec::new();
     };
     log::error!("can't set aside {}: {e}", dir.display());
-    let files = std::fs::read_dir(dir).into_iter().flatten().flatten();
+    let files = std::fs::read_dir(dir)
+        .inspect_err(|e| log::error!("can't list {} either: {e}", dir.display()));
+    let files = files.into_iter().flatten().flatten();
     files
         .filter_map(|file| file.file_name().into_string().ok())
         .collect()
@@ -416,17 +418,10 @@ mod tests {
     #[test]
     #[cfg(unix)]
     fn output_that_cannot_be_set_aside_is_named() {
-        use std::os::unix::fs::PermissionsExt;
+        use crate::util::test_permissions::{are_enforced, while_not_writable};
         let (dir, path, output) = saved_session("cut");
-        let allow = |mode| {
-            let mode = std::fs::Permissions::from_mode(mode);
-            std::fs::set_permissions(dir.path(), mode).unwrap();
-        };
-        allow(0o500);
-        let as_root = std::fs::write(dir.path().join("probe"), "").is_ok();
-        let loaded = load_session(&path, Some(&output));
-        allow(0o700);
-        if !as_root {
+        let loaded = while_not_writable(dir.path(), || load_session(&path, Some(&output)));
+        if are_enforced() {
             let mut stuck = loaded.stuck_output;
             stuck.sort_unstable();
             assert_eq!(stuck, ["10-1.zst", "session.json"]);
