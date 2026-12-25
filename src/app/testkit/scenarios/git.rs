@@ -277,7 +277,8 @@ fn a_refusing_hook(h: &mut Harness) {
     a_change(h);
     let hook = h.write_file(
         "alpha/.git/hooks/pre-commit",
-        "#!/bin/sh\necho 'lint: line too long' >&2\nexit 1\n",
+        "#!/bin/sh\nfor n in 1 2 3 4 5 6 7 8 9 10 11 12; do echo \"checking $n\" >&2; done\n\
+         echo 'lint: line too long' >&2\nexit 1\n",
     );
     #[cfg(unix)]
     {
@@ -322,7 +323,10 @@ fn an_old_refusal(h: &mut Harness) {
     open_git(h);
     h.click_text("Commit");
     h.click_text("Amend last commit");
-    h.settle("the last message", |p| p.dialog("commit"));
+    let last = last_commit(h, "alpha");
+    h.settle("the last message", |p| p.shows(&last));
+    h.click_text(&last);
+    h.key(Modifiers::NONE, Key::End);
     h.type_text(" better");
     h.key(Modifiers::COMMAND, Key::Enter);
     record_the_flash(h, "refused");

@@ -3,13 +3,22 @@
 
 use crate::theme;
 
-/// The lines of git's output shown at once; the rest is a scroll away.
-const SHOWN_LINES: f32 = 5.0;
+/// The rows of git's output shown at once; the rest is a scroll away.
+const SHOWN_ROWS: f32 = 10.0;
 /// Said when git gave no reason.
 const NO_REASON: &str = "Git gave no reason.";
 const BG_ALPHA: f32 = 0.15;
 
-pub(in crate::app) fn failure_box(ui: &mut egui::Ui, title: &str, reason: &str) {
+/// The part of a long reason that is in view first.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(in crate::app) enum InView {
+    /// Git names the problem first and advises after.
+    Start,
+    /// A hook reports what it does first and what is wrong last.
+    End,
+}
+
+pub(in crate::app) fn failure_box(ui: &mut egui::Ui, title: &str, reason: &str, in_view: InView) {
     let t = theme::active();
     egui::Frame::NONE
         .fill(t.error.gamma_multiply(BG_ALPHA))
@@ -23,10 +32,11 @@ pub(in crate::app) fn failure_box(ui: &mut egui::Ui, title: &str, reason: &str) 
                     .color(t.error),
             );
             let font = egui::FontId::monospace(theme::FONT_UI_SM);
-            let line_height = ui.fonts_mut(|fonts| fonts.row_height(&font));
+            let row_height = ui.fonts_mut(|fonts| fonts.row_height(&font));
             egui::ScrollArea::vertical()
                 .id_salt(title)
-                .max_height(line_height * SHOWN_LINES)
+                .max_height(row_height * SHOWN_ROWS)
+                .stick_to_bottom(in_view == InView::End)
                 .show(ui, |ui| {
                     ui.label(
                         egui::RichText::new(shown_reason(reason))

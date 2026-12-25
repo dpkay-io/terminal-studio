@@ -273,26 +273,35 @@ window 1 "alpha — alpha"
     box 217.71,30 8.43×16.31 #cececec8
   within 0,0 1280×800
     box 0,0 1280×800 #0000008c
-    box 336,293 608×217.94 r12 blur 12 #0b0b1396
-    box 340,295 600×209.94 r8 #1e1e2e edge #585b70 1 inside
-    text 357,311.94 49.42×16.13 "Commit" #cdd6f4
-    text 357,338.88 50.12×14.97 "Message" #a6adc8
-    box 357,357 566×29.94 r6 #0a0a0a edge #c0deff 1 inside
-  within 360,357 110.38×29.94
-    text 361,357.88 108.22×13.97 "typed with care" #cdd6f4
-    line 469.38,356.5 to 469.38,373.5 #c0deff 2
+    box 336,253 608×299 r12 blur 12 #0b0b1396
+    box 340,255 600×291 r8 #1e1e2e edge #585b70 1 inside
+    text 357,271.94 49.42×16.13 "Commit" #cdd6f4
+    text 357,298.88 50.12×14.97 "Message" #a6adc8
+    box 357,317 566×29.94 r6 #0a0a0a edge #c0deff 1 inside
+  within 360,317 110.38×29.94
+    text 361,317.88 108.22×13.97 "typed with care" #cdd6f4
+    line 469.38,316.5 to 469.38,333.5 #c0deff 2
   within 0,0 1280×800
-    box 357,393.94 137.84×37 r6 #24151926
-    text 363,397.69 68.41×12.66 "Commit failed" #f38ba8
-    text 363,413.72 125.62×12.81 "lint: line too long" #cdd6f4
-    text 375,441.31 112.03×14.97 "Amend last commit" #cdd6f4
-    box 357,441.94 14×14 r4 #313244
-    box 357,468.94 56.03×19 r6 #364a6926 edge #3f547832 1 inside
-    text 362,470.81 46.03×14.97 "Commit" #9dbef8
-    box 421.03,468.94 48.34×19 r6 edge #3b3c4f 1 inside
-    text 426.03,470.81 38.32×14.97 "Cancel" #6c7086
-    text 477.38,472.69 9.9×12.66 "⌘" #6c7086
-    text 487.38,471.69 58.26×12.66 "⏎ to commit" #6c7086
+    box 357,353.94 145.84×118.06 r6 #24151926
+    text 363,357.69 68.41×12.66 "Commit failed" #f38ba8
+  within 0,373.94 1272×94.06
+    text 363,363.78 65.62×12.81 "checking 6" #cdd6f4
+    text 363,376.78 65.62×12.81 "checking 7" #cdd6f4
+    text 363,389.78 65.62×12.81 "checking 8" #cdd6f4
+    text 363,402.78 65.62×12.81 "checking 9" #cdd6f4
+    text 363,415.78 72.62×12.81 "checking 10" #cdd6f4
+    text 363,428.78 72.62×12.81 "checking 11" #cdd6f4
+    text 363,441.78 72.62×12.81 "checking 12" #cdd6f4
+    text 363,454.78 125.62×12.81 "lint: line too long" #cdd6f4
+  within 0,0 1280×800
+    text 375,482.38 112.03×14.97 "Amend last commit" #cdd6f4
+    box 357,483 14×14 r4 #313244
+    box 357,510 56.03×19 r6 #364a6926 edge #3f547832 1 inside
+    text 362,511.88 46.03×14.97 "Commit" #9dbef8
+    box 421.03,510 48.34×19 r6 edge #3b3c4f 1 inside
+    text 426.03,511.88 38.32×14.97 "Cancel" #6c7086
+    text 477.38,513.75 9.9×12.66 "⌘" #6c7086
+    text 487.38,512.75 58.26×12.66 "⏎ to commit" #6c7086
 -- files
 new data/notes/
 new data/shell-integration/

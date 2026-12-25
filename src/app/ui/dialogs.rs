@@ -1,7 +1,7 @@
 use super::super::pane::{PaneContent, PaneEntry};
 use super::super::{App, CloseAllTarget};
 use super::color_choice::color_choices;
-use super::failure_box::failure_box;
+use super::failure_box::{failure_box, InView};
 use crate::pane_tree::PaneNode;
 use crate::shortcuts::{AppAction, Shortcut};
 use crate::theme;
@@ -1471,7 +1471,7 @@ impl App {
             }
             if let Some(reason) = &self.commit_error {
                 ui.add_space(theme::SP_2);
-                failure_box(ui, "Commit failed", reason);
+                failure_box(ui, "Commit failed", reason, InView::End);
             }
             ui.add_space(theme::SP_3);
 
