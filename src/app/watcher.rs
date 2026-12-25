@@ -36,6 +36,22 @@ pub(super) enum WatchResult {
     GitRefreshNeeded(PathBuf),
 }
 
+/// The worker's end of the results. A result is only taken in when a frame is
+/// drawn, so sending one always asks for a frame.
+struct ResultSender {
+    results: mpsc::Sender<WatchResult>,
+    ctx: egui::Context,
+}
+
+impl ResultSender {
+    fn send(&self, result: WatchResult) {
+        // Nobody receives any more once the app is quitting.
+        if self.results.send(result).is_ok() {
+            self.ctx.request_repaint();
+        }
+    }
+}
+
 /// Commands sent from the UI thread to the watcher worker.
 enum WatchCommand {
     /// Update the set of CWDs to watch.
@@ -78,11 +94,14 @@ impl WatchState {
         let alive = Arc::new(std::sync::atomic::AtomicBool::new(true));
         let alive_clone = Arc::clone(&alive);
 
-        let ctx_clone = ctx.clone();
+        let results = ResultSender {
+            results: result_tx,
+            ctx,
+        };
         thread::Builder::new()
             .name("watcher-sync".into())
             .spawn(move || {
-                watcher_thread(cmd_rx, result_tx, ctx_clone, alive_clone);
+                watcher_thread(cmd_rx, results, alive_clone);
             })
             .ok()?;
 
@@ -246,13 +265,11 @@ struct WorkerState {
 
 fn watcher_thread(
     cmd_rx: mpsc::Receiver<WatchCommand>,
-    result_tx: mpsc::Sender<WatchResult>,
-    ctx: egui::Context,
+    results: ResultSender,
     alive: Arc<std::sync::atomic::AtomicBool>,
 ) {
     let events: Arc<Mutex<Vec<Event>>> = Arc::new(Mutex::new(Vec::new()));
     let ev = Arc::clone(&events);
-    let ctx_repaint = ctx.clone();
 
     const MAX_PENDING_EVENTS: usize = 500;
     let watcher = match notify::recommended_watcher(move |res: notify::Result<Event>| {
@@ -261,8 +278,6 @@ fn watcher_thread(
             if events.len() < MAX_PENDING_EVENTS {
                 events.push(event);
             }
-            drop(events);
-            ctx_repaint.request_repaint_after(Duration::from_millis(100));
         }
     }) {
         Ok(w) => w,
@@ -293,7 +308,7 @@ fn watcher_thread(
                 Ok(WatchCommand::SyncCwds(cwds)) => {
                     sync_cwds(
                         &mut state,
-                        &result_tx,
+                        &results,
                         &cwds,
                         &mut is_git,
                         &mut known_md,
@@ -324,7 +339,7 @@ fn watcher_thread(
         if !pending_events.is_empty() {
             let newly_git = process_fs_events(
                 &state,
-                &result_tx,
+                &results,
                 pending_events,
                 &mut git_refresh_pending,
                 &mut is_git,
@@ -349,8 +364,7 @@ fn watcher_thread(
                     }
                 }
                 let data = DirData::new(&dir);
-                let _ = result_tx.send(WatchResult::DirAdded { path: dir, data });
-                ctx.request_repaint();
+                results.send(WatchResult::DirAdded { path: dir, data });
             }
         }
 
@@ -363,8 +377,7 @@ fn watcher_thread(
             .collect();
         for dir in matured {
             git_refresh_pending.remove(&dir);
-            let _ = result_tx.send(WatchResult::GitRefreshNeeded(dir));
-            ctx.request_repaint();
+            results.send(WatchResult::GitRefreshNeeded(dir));
         }
 
         // Sleep briefly to avoid busy-spinning; wake on events or commands.
@@ -374,7 +387,7 @@ fn watcher_thread(
 
 fn sync_cwds(
     state: &mut WorkerState,
-    result_tx: &mpsc::Sender<WatchResult>,
+    results: &ResultSender,
     cwds: &[PathBuf],
     is_git: &mut HashMap<PathBuf, bool>,
     known_md: &mut HashMap<PathBuf, HashSet<PathBuf>>,
@@ -427,7 +440,7 @@ fn sync_cwds(
         is_git.remove(&dir);
         git_root_cache.remove(&dir);
         known_md.remove(&dir);
-        let _ = result_tx.send(WatchResult::DirRemoved(dir));
+        results.send(WatchResult::DirRemoved(dir));
     }
 
     // Add new dirs.
@@ -454,7 +467,7 @@ fn sync_cwds(
             known_md.insert(dir.clone(), HashSet::new());
 
             let data = DirData::new(&dir);
-            let _ = result_tx.send(WatchResult::DirAdded {
+            results.send(WatchResult::DirAdded {
                 path: dir.clone(),
                 data,
             });
@@ -466,7 +479,7 @@ fn sync_cwds(
 #[allow(clippy::too_many_arguments)]
 fn process_fs_events(
     state: &WorkerState,
-    result_tx: &mpsc::Sender<WatchResult>,
+    results: &ResultSender,
     events: Vec<Event>,
     git_refresh_pending: &mut HashMap<PathBuf, Instant>,
     is_git: &mut HashMap<PathBuf, bool>,
@@ -487,7 +500,7 @@ fn process_fs_events(
                 && !editor_files_sent.contains(path)
             {
                 editor_files_sent.insert(path.clone());
-                let _ = result_tx.send(WatchResult::FileModified(path.clone()));
+                results.send(WatchResult::FileModified(path.clone()));
             }
             // If the event is inside a .git directory, resolve to all CWDs
             // sharing that git root so they all get refreshed.
@@ -555,7 +568,7 @@ fn process_fs_events(
                                 if let Some(set) = known_md.get_mut(&dir) {
                                     set.insert(path.clone());
                                 }
-                                let _ = result_tx.send(WatchResult::MdCreated {
+                                results.send(WatchResult::MdCreated {
                                     dir: dir.clone(),
                                     path: path.clone(),
                                     content: Arc::new(content),
@@ -578,7 +591,7 @@ fn process_fs_events(
                             let size = std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);
                             if size <= 1_048_576 {
                                 let content = std::fs::read_to_string(path).unwrap_or_default();
-                                let _ = result_tx.send(WatchResult::MdCreated {
+                                results.send(WatchResult::MdCreated {
                                     dir: dir.clone(),
                                     path: path.clone(),
                                     content: Arc::new(content),
@@ -597,7 +610,7 @@ fn process_fs_events(
                             .map(|s| s.remove(path))
                             .unwrap_or(false);
                         if was_known {
-                            let _ = result_tx.send(WatchResult::MdRemoved {
+                            results.send(WatchResult::MdRemoved {
                                 dir: dir.clone(),
                                 path: path.clone(),
                             });
@@ -618,7 +631,7 @@ fn process_fs_events(
     // Batch dir refreshes — one scan per dir.
     for dir in dirs_needing_refresh {
         let entries = Arc::new(list_dir_entries(&dir));
-        let _ = result_tx.send(WatchResult::DirEntriesRefreshed { dir, entries });
+        results.send(WatchResult::DirEntriesRefreshed { dir, entries });
     }
 
     newly_git
@@ -818,6 +831,10 @@ mod tests {
             events: ev,
         };
         let (result_tx, _result_rx) = mpsc::channel();
+        let results = ResultSender {
+            results: result_tx,
+            ctx: egui::Context::default(),
+        };
         let mut git_refresh_pending: HashMap<PathBuf, Instant> = HashMap::new();
         let mut known_md: HashMap<PathBuf, HashSet<PathBuf>> = HashMap::new();
         known_md.insert(tmp.clone(), HashSet::new());
@@ -835,7 +852,7 @@ mod tests {
 
         let newly_git = process_fs_events(
             &state,
-            &result_tx,
+            &results,
             vec![git_create_event],
             &mut git_refresh_pending,
             &mut is_git,
@@ -852,5 +869,48 @@ mod tests {
         // Verify DirAdded was NOT sent from process_fs_events
         // (that's the main loop's job), but GitRefreshNeeded is queued via pending
         let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    /// Draws until nothing asks for a frame any more.
+    fn rest(ctx: &egui::Context) {
+        for _ in 0..10 {
+            crate::egui_test_frames::run_pass(ctx, Default::default(), |_| {});
+            if !ctx.has_requested_repaint() {
+                return;
+            }
+        }
+        panic!("never at rest");
+    }
+
+    /// Whether the app is asked for a frame within a few seconds.
+    fn asks_for_a_frame(ctx: &egui::Context) -> bool {
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while Instant::now() < deadline {
+            if ctx.has_requested_repaint() {
+                return true;
+            }
+            thread::sleep(Duration::from_millis(5));
+        }
+        false
+    }
+
+    #[test]
+    fn a_folder_watched_or_let_go_is_shown_without_waiting_for_the_mouse() {
+        const LONG: Duration = Duration::from_secs(20);
+        let folder = tempfile::tempdir().unwrap();
+        let ctx = egui::Context::default();
+        let watch = WatchState::new(ctx.clone()).unwrap();
+
+        rest(&ctx);
+        watch.request_sync(vec![folder.path().to_path_buf()]);
+        let added = watch.result_rx.recv_timeout(LONG).unwrap();
+        assert!(matches!(added, WatchResult::DirAdded { .. }));
+        assert!(asks_for_a_frame(&ctx));
+
+        rest(&ctx);
+        watch.request_sync(Vec::new());
+        let removed = watch.result_rx.recv_timeout(LONG).unwrap();
+        assert!(matches!(removed, WatchResult::DirRemoved(_)));
+        assert!(asks_for_a_frame(&ctx));
     }
 }
