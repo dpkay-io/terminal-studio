@@ -1,6 +1,7 @@
 //! Every scenario, by the area of the app it is about.
 
 mod drag;
+mod files;
 mod session_list;
 mod smoke;
 mod splits;
@@ -23,6 +24,7 @@ pub(super) fn all() -> Vec<Scenario> {
         windows::all(),
         workspaces::all(),
         session_list::all(),
+        files::all(),
     ]
     .concat()
 }

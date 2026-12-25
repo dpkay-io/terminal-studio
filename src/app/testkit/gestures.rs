@@ -111,6 +111,22 @@ impl Harness {
         }
     }
 
+    /// [`Harness::in_panel`] for a name cut off with …: the entry whose
+    /// text begins with `start`.
+    pub fn in_panel_starting(&mut self, start: &str) -> Pos2 {
+        self.rest();
+        let window = self.windows().focused_index();
+        let texts = &self.rest().texts[window];
+        let found = texts
+            .iter()
+            .filter(|t| t.text.starts_with(start))
+            .find(|t| t.rect.min.x >= PANEL_LEFT);
+        match found {
+            Some(entry) => entry.rect.center(),
+            None => panic!("no entry begins with {start:?}: {texts:#?}"),
+        }
+    }
+
     /// The card of the workspace `name`, under the session list.
     pub fn in_cards(&mut self, name: &str) -> Pos2 {
         let found = self.texts(name);
