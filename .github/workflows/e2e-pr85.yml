@@ -41,17 +41,6 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a -s "-screen 0 1280x800x24" ./e2e-run target/debug/terminal-studio fixed; else ./e2e-run target/debug/terminal-studio.exe fixed; fi
-      # May an app with normal rights read when a program with administrator
-      # rights started? The runner has them; runas starts one without.
-      - name: Start time of a program run as administrator
+      - name: What is left after the app is gone
         if: ${{ !cancelled() && runner.os == 'Windows' }}
-        shell: pwsh
-        run: |
-          $dir = (Get-Location).Path
-          $admin = Start-Process ping -ArgumentList '-n 120 127.0.0.1' -PassThru -WindowStyle Hidden
-          "this process: " + (whoami /groups | Select-String 'Mandatory Label')
-          Set-Content probe.cmd "@whoami /groups | findstr Label > $dir\probe.txt`r`n@$dir\e2e-run.exe starttime $($admin.Id) >> $dir\probe.txt`r`n@$dir\e2e-run.exe starttime $((Get-Process wininit).Id) >> $dir\probe.txt`r`n@echo done >> $dir\probe.txt"
-          runas /trustlevel:0x20000 "$dir\probe.cmd"
-          for ($i=0; $i -lt 60 -and -not (Select-String -Quiet done probe.txt -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 500 }
-          Get-Content probe.txt
-          Stop-Process $admin
+        run: ./e2e-run leftover target/debug/terminal-studio.exe

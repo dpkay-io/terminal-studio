@@ -28,6 +28,7 @@ fn main() {
         Some("parent") => {
             detached(Command::new(&args[2]).arg("orphan").arg(&args[3])).spawn().expect("orphan");
         }
+        Some("leftover") => leftover(Path::new(&args[2])),
         Some("starttime") => starttime(args[2].parse().unwrap()),
         // Older macOS bug, not PR 85: a saved command comes back with all its
         // arguments as one. Counted as started, and reported.
@@ -303,6 +304,57 @@ fn processes() -> Vec<(u32, u32, String)> {
 #[cfg(not(windows))]
 fn starttime(_: u32) { println!("Windows only") }
 
+#[cfg(not(windows))]
+fn leftover(_: &Path) { println!("Windows only") }
+
+/// What of the app's processes is left once it is gone, three times each:
+/// ended by force, and closed as a user does (close button, Enter in the dialog).
+#[cfg(windows)]
+fn leftover(app: &Path) {
+    let dir = std::env::temp_dir().join(format!("ts-e2e-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let worker = dir.join("e2e-worker.exe");
+    fs::copy(std::env::current_exe().unwrap(), &worker).unwrap();
+    let t = T { dir: dir.clone(), app: app.canonicalize().unwrap(), failed: vec![] };
+    let mut left_over = 0;
+    for how in ["force", "close", "force", "close", "force", "close"] {
+        for command in [None, Some(format!("& \"{}\" worker \"{}\"", worker.display(), dir.display()))] {
+            t.fresh(command.as_deref());
+            let mut app = t.start();
+            std::thread::sleep(Duration::from_secs(8));
+            if let Err(e) = app.alive() { println!("{how}: {e}"); continue; }
+            let id = app.0.id();
+            let all = processes();
+            let mut below = vec![id];
+            let mut at = 0;
+            while at < below.len() { let up = below[at]; below.extend(all.iter().filter(|p| p.1 == up && p.0 != up).map(|p| p.0)); at += 1; }
+            let ours: Vec<_> = all.into_iter().filter(|p| below[1..].contains(&p.0)).collect();
+            let names = |v: &[(u32, u32, String)]| v.iter().map(|p| format!("{} {}<-{}", p.2, p.0, p.1)).collect::<Vec<_>>().join(", ");
+            println!("{how}, {}: app {id}, below it: {}", if command.is_some() { "a program running" } else { "at the prompt" }, names(&ours));
+            if how == "force" { let _ = app.0.kill(); } else {
+                win::close(id);
+                let end = Instant::now() + Duration::from_secs(15);
+                while app.alive().is_ok() && Instant::now() < end { std::thread::sleep(Duration::from_millis(500)); win::enter(id); }
+                println!("   closed: {:?}", app.0.try_wait());
+                let _ = app.0.kill();
+            }
+            let _ = app.0.wait();
+            let gone = Instant::now();
+            for seconds in [1, 3, 10] {
+                while gone.elapsed() < Duration::from_secs(seconds) { std::thread::sleep(Duration::from_millis(50)); }
+                let now = processes();
+                let left: Vec<_> = ours.iter().filter(|p| now.contains(p)).cloned().collect();
+                println!("   after {seconds} s left: {}", if left.is_empty() { "nothing".into() } else { names(&left) });
+                if seconds == 10 && !left.is_empty() {
+                    left_over += 1;
+                    for p in &left { win::end(p.0); } // ours: started by the app this test started
+                }
+            }
+        }
+    }
+    println!("RESULT {left_over} of 12 runs left something behind");
+}
+
 #[cfg(windows)]
 mod win {
     #[repr(C)]
@@ -317,7 +369,33 @@ mod win {
         pub fn OpenProcess(access: u32, inherit: i32, pid: u32) -> isize;
         pub fn GetProcessTimes(h: isize, a: *mut u64, b: *mut u64, c: *mut u64, d: *mut u64) -> i32;
         pub fn GetLastError() -> u32;
+        fn TerminateProcess(h: isize, code: u32) -> i32;
     }
+    #[link(name = "user32")]
+    extern "system" {
+        fn EnumWindows(f: extern "system" fn(isize, isize) -> i32, l: isize) -> i32;
+        fn GetWindowThreadProcessId(w: isize, pid: *mut u32) -> u32;
+        fn IsWindowVisible(w: isize) -> i32;
+        fn PostMessageW(w: isize, m: u32, wp: usize, lp: isize) -> i32;
+    }
+    struct Find { pid: u32, found: Vec<isize> }
+    extern "system" fn each(w: isize, l: isize) -> i32 {
+        unsafe {
+            let find = &mut *(l as *mut Find);
+            let mut pid = 0;
+            GetWindowThreadProcessId(w, &mut pid);
+            if pid == find.pid && IsWindowVisible(w) != 0 { find.found.push(w); }
+        }
+        1
+    }
+    fn windows(pid: u32) -> Vec<isize> {
+        let mut find = Find { pid, found: vec![] };
+        unsafe { EnumWindows(each, &mut find as *mut Find as isize); }
+        find.found
+    }
+    pub fn close(pid: u32) { for w in windows(pid) { unsafe { PostMessageW(w, 0x10, 0, 0); } } } // WM_CLOSE
+    pub fn enter(pid: u32) { for w in windows(pid) { unsafe { PostMessageW(w, 0x100, 0x0D, 0x1C0001); PostMessageW(w, 0x101, 0x0D, 0xC01C0001); } } }
+    pub fn end(pid: u32) { unsafe { let h = OpenProcess(1, 0, pid); if h != 0 { TerminateProcess(h, 1); CloseHandle(h); } } }
 }
 
 #[cfg(windows)]
