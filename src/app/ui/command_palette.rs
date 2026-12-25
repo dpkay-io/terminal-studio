@@ -142,7 +142,7 @@ impl App {
                             } else {
                                 all_actions
                                     .iter()
-                                    .filter(|e| fuzzy_match(&e.label_lower, &query))
+                                    .filter(|e| fuzzy_match(&e.label_lower, query))
                                     .collect()
                             };
 
