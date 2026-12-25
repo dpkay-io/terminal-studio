@@ -1,0 +1,1244 @@
+== 1. Catppuccin Mocha: a terminal and a diff
+-- drawn
+window 1 "home — alpha"
+  within 0,0 1280×28
+    box 0,0 1280×27 #89b4fa
+    line 0,27 to 1280,27 #3b3c4f 1
+    box 1236,0 44×27 r6 #11050814
+    text 1254.33,5.88 7.33×14.97 "×" #000000
+    text 1210.75,5.88 6.5×14.97 "□" #000000
+    text 1166.78,5.88 6.45×14.97 "–" #000000
+    text 557.03,5.44 7×16.13 "←" #000000
+    text 601.03,5.44 7×16.13 "→" #475e83
+    box 0,0 44×27 r6 #364a6926
+    box 15,8 5×11 r3,0,0,3 #2a364b
+    box 15,8 14×11 r3 edge #2a364b 1.5 inside
+    line 20,8 to 20,19 #2a364b 1.5
+    text 62.5,5.44 7×16.13 "⇆" #000000
+    text 90,7.75 82.03×12.66 "Ctrl+Shift+Space" #354662
+    circle 198.03,13.5 r5.69 edge #000000 1.5
+    line 198.03,13.5 to 198.03,9.51 #000000 1.5
+    line 198.03,13.5 to 200.99,13.5 #000000 1.5
+    text 1031.7,5.44 12.6×16.13 "⌨" #000000
+    text 956.81,7.75 56.95×12.66 "Ctrl+Shift+/" #354662
+    text 1075.7,5.44 12.6×16.13 "⚙" #000000
+    box 1104,0 44×27 r6 #364a6926
+    box 1128,8 5×11 r0,3,3,0 #2a364b
+    box 1119,8 14×11 r3 edge #2a364b 1.5 inside
+    line 1128,8 to 1128,19 #2a364b 1.5
+  within 630.53,0 110.94×27
+    text 630.53,5.88 33.12×14.97 "home" #000000
+    text 666.84,5.88 5.96×14.97 "· " #354662
+    text 672.97,5.88 31.62×14.97 "alpha" #354662
+    text 709.5,7.75 31.26×12.66 "⎇ main" #32415b
+  within 0,0 1280×800
+    line 0,27.5 to 1280,27.5 #3c3c3c 1
+  within 0,28 180×772
+    box 118.81,32 54.19×18 r6 #323232
+    text 122.81,33.38 45.5×14.97 "+ New ▾" #cdd6f4
+    box 96.31,32 14.5×18 r6 #323232
+    text 100.31,33.38 6.5×14.97 "⋯" #cdd6f4
+    box 73.81,32 14.5×18 r6 #323232
+    text 77.81,33.38 6.5×14.97 "⇅" #cdd6f4
+    text 6,33.38 54.95×14.97 "Session…" #ffffff
+    line 6,60 to 173,60 #3c3c3c 1
+    box 6,66 167×22 r3 #292a3b
+    box 6,66 167×22 r3 edge #3b3c4f 1
+    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
+    box 6,93 167×22 r3 #292a3b
+    box 6,93 167×22 r3 edge #3b3c4f 1
+    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+  within 12,93 145.5×22
+    text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
+  within 6,120 167×26
+    text 12,127.25 18.41×12.66 "Top" #a6adc8
+  within 0,120 180×401.81
+    text 157.05,124.94 7.9×16.13 "+" #a6adc8
+  within 6,149 167×26
+    box 6,149 3×26 r6,0,0,6 #89b4fa
+    text 18,154.38 31.62×14.97 "alpha" #a6adc8
+  within 6,178 167×26
+    box 6,178 167×26 r6 #19192280
+    box 6,178 3×26 r6,0,0,6 #89b4fa
+    box 9,178 2×26 #526c9699
+    text 18,183.38 55.03×14.97 "⇄ kept.txt" #b8c0e0
+  within 6,207 167×26
+    box 6,207 2×26 #89b4fa
+    text 12,214.25 37.49×12.66 "Bottom" #cdd6f4
+  within 0,120 180×401.81
+    text 157.05,211.94 7.9×16.13 "+" #cdd6f4
+  within 6,236 167×26
+    box 6,236 167×26 r6 #313244
+    box 6,236 3×26 r6,0,0,6 #89b4fa
+  within 0,120 180×401.81
+    box 149,236 24×26 r6 #11050814
+    text 157.05,240.94 7.9×16.13 "×" #e7a1be
+  within 6,236 167×26
+    text 18,241.38 33.12×14.97 "home" #cdd6f4
+  within 0,28 180×772
+    line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
+    box 6,529.8 167×270.2 #191927
+    text 6,535.19 87.03×14.97 "Workspaces (1)" #ffffff
+    text 156.75,535.19 6.5×14.97 "▼" #cdd6f4
+    box 124.5,533.81 14.5×18 r6 #323232
+    text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
+    box 6,558.81 167×22 r3 #292a3b
+    box 6,558.81 167×22 r3 edge #3b3c4f 1
+    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
+  within 0,585.81 180×214.19
+    box 6,586 167×40 r6 #637fb2
+    box 6,586 167×40 r6 edge #3b3c4f 1
+    box 6,586 3×40 r6,0,0,6 #a6e3a1
+  within 6,586 141×26
+    text 17,590.38 31.62×14.97 "alpha" #000000
+  within 0,585.81 180×214.19
+    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+  within 6,586 167×40
+    text 17,610.75 31.51×12.66 "main · " #00000099
+    text 48,610.75 51.41×12.66 "1 changed" #f9e2af
+  within 0,0 1280×800
+    line 179.5,28 to 179.5,800 #3c3c3c 1
+  within 1100,28 180×772
+    box 1101,28 62.06×26 #313244
+  within 1101,28 179×772
+    box 1101,32 62.06×18 r6 #4154788c
+    text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
+    box 1105,48 54.06×2 r1 #89b4fa
+  within 1100,28 180×772
+    line 1101,60 to 1280,60 #3c3c3c 1
+  within 1101,66 179×455.81
+    text 1107,68.28 137.62×12.81 "…/themes_from_catppu…" #89b4fa
+    box 1252.63,66 14.22×18 r6 #323232
+    text 1256.63,68.25 6.2×12.66 "+" #9dbef8
+    box 1107,87 167×22 r3 #292a3b
+    box 1107,87 167×22 r3 edge #3b3c4f 1
+    text 1113,91.25 11.31×12.66 "🔍" #6c7086
+    text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
+    text 1107,115.88 100.03×14.97 "(empty directory)" #6c7086 italic
+  within 1100,28 180×772
+    line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
+    box 1101,529.8 179×26 #191927
+    box 1101,554.8 179×1 #3b3c4f
+    box 1101,555.8 179×244.2 #1e1e2e
+    text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
+    text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
+    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
+    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+  within 1101,558.81 179×241.19
+    text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
+    text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
+  within 0,0 1280×800
+    line 1100.5,28 to 1100.5,800 #3c3c3c 1
+  within 180,28 920×772
+    box 180,389 920×22 #89b4fa
+  within 188,389 794×22
+    text 188,394.25 46.26×12.66 "⇄ kept.txt" #000000
+    text 237,394.25 5.51×12.66 "· " #354662
+    text 242.72,394.25 26.6×12.66 "alpha" #354662
+    text 274.41,394.25 31.26×12.66 "⎇ main" #32415b
+  within 180,28 920×772
+    text 989.5,394.19 9×11.47 "⊞" #000000
+    text 1007.5,394.19 9×11.47 "⊟" #000000
+    text 1027.5,394.19 5×11.47 "⊡" #000000
+    box 1040,392 16×16 r6 #11050814
+    text 1042.86,393.19 10.28×11.47 "✖" #000000
+    text 1063.5,394.19 5×11.47 "▲" #000000
+    text 1081.19,394.19 5.64×11.47 "−" #000000
+    box 180,28 920×361 #1e1e2e
+    text 180,28.94 461.42×16.13 "⇄ /tmp/ts-scenarios/themes_from_catppuccin_mocha/work/alpha/kept.txt" #92b6f4
+    line 180,52 to 1100,52 #3c3c3c 1
+    box 184,58 34.69×18 r3 #89b4fa
+    text 188,60.25 26.03×12.66 "Inline" #cdd6f4
+    box 226.69,58 66.13×18 r3 #45475a
+    text 230.69,60.25 58.03×12.66 "Side by Side" #a6adc8
+    line 310.81,58 to 310.81,76 #3c3c3c 1
+    text 324.81,59.38 6.5×14.97 "↑" #36384380
+    text 339.31,60.25 16.2×12.66 "1/1" #a6adc8
+    text 363.66,59.38 6.5×14.97 "↓" #36384380
+    line 180,82 to 1100,82 #3c3c3c 1
+  within 180,88 920×301
+    text 205.38,90.3 6.62×12.81 "1" #6c7086
+    text 249.38,90.3 6.62×12.81 "1" #6c7086
+  within 292,90.03 808×13.97
+    text 296,90.3 19.62×12.81 "one" #cdd6f4
+  within 180,88 920×301
+    text 205.38,111.3 6.62×12.81 "2" #6c7086
+    box 268,111.03 16×13.97 #1d11141f
+    text 272.69,111.3 6.62×12.81 "−" #f38ba8
+    box 292,111.03 808×13.97 #1d11141f
+  within 292,111.03 808×13.97
+    text 296,111.3 19.62×12.81 "two" #cdd6f4
+  within 180,88 920×301
+    text 249.38,132.3 6.62×12.81 "2" #6c7086
+    box 268,132.03 16×13.97 #141b131f
+    text 272.69,132.3 6.62×12.81 "+" #a6e3a1
+    box 292,132.03 808×13.97 #141b131f
+  within 292,132.03 808×13.97
+    text 296,132.3 6.62×12.81 "2" #cdd6f4
+  within 180,88 920×301
+    text 205.38,153.3 6.62×12.81 "3" #6c7086
+    text 249.38,153.3 6.62×12.81 "3" #6c7086
+  within 292,153.03 808×13.97
+    text 296,153.3 32.62×12.81 "three" #cdd6f4
+  within 180,28 920×772
+    box 180,778 920×22 #7ea3e2
+    box 180,778 920×2 #455a7d80
+  within 188,778 794×22
+    text 188,783.25 28.03×12.66 "home" #000000
+    text 218.19,783.25 5.51×12.66 "· " #2a374c
+    text 223.91,783.25 26.6×12.66 "alpha" #2a374c
+    text 255.59,783.25 31.26×12.66 "⎇ main" #283449
+  within 180,28 920×772
+    text 989.5,783.19 9×11.47 "⊞" #000000
+    text 1007.5,783.19 9×11.47 "⊟" #000000
+    text 1027.5,783.19 5×11.47 "⊡" #000000
+    box 1040,781 16×16 r6 #11050814
+    text 1042.86,782.19 10.28×11.47 "✖" #000000
+    text 1063.5,783.19 5×11.47 "▲" #000000
+    text 1081.19,783.19 5.64×11.47 "−" #000000
+  within 180,417 920×361
+    box 180,417 920×361 #1e1e2e
+    text 201,419 16.43×16.31 "30" #8a8b95
+    text 243,419 16.43×16.31 "31" #f38ba8
+    text 285,419 17.43×16.31 "32" #a6e3a1
+    text 327,419 17.43×16.31 "33" #f9e2af
+    text 369,419 17.43×16.31 "34" #89b4fa
+    text 412,419 16.43×16.31 "35" #f5c2e7
+    text 454,419 16.43×16.31 "36" #94e2d5
+    text 496,419 16.43×16.31 "37" #bac2de
+    text 201,435 16.43×16.31 "90" #6c7086
+    text 243,435 16.43×16.31 "91" #ff9fbc
+    text 285,435 17.43×16.31 "92" #baf7b5
+    text 327,435 17.43×16.31 "93" #fff6c3
+    text 369,435 17.43×16.31 "94" #9dc8ff
+    text 412,435 16.43×16.31 "95" #ffd6f6
+    text 454,435 16.43×16.31 "96" #a8f6e9
+    text 496,435 16.43×16.31 "97" #ffffff
+    fill 184.5,452.5 41×15 #313244
+    fill 226.5,452.5 41×15 #f38ba8
+    fill 268.5,452.5 41×15 #a6e3a1
+    fill 310.5,452.5 42×15 #f9e2af
+    fill 353.5,452.5 41×15 #89b4fa
+    fill 395.5,452.5 41×15 #f5c2e7
+    fill 437.5,452.5 41×15 #94e2d5
+    fill 479.5,452.5 41×15 #bac2de
+    text 201,452 16.43×16.31 "40" #cdd6f4
+    text 243,452 16.43×16.31 "41" #42454e
+    text 285,452 17.43×16.31 "42" #575b68
+    text 327,452 17.43×16.31 "43" #74798a
+    text 369,452 143.43×16.31 "44   45   46   47" #575b68
+    fill 184.5,468.5 41×15 #6c7086
+    fill 226.5,468.5 41×15 #ff9fbc
+    fill 268.5,468.5 41×15 #baf7b5
+    fill 310.5,468.5 42×15 #fff6c3
+    fill 353.5,468.5 41×15 #9dc8ff
+    fill 395.5,468.5 41×15 #ffd6f6
+    fill 437.5,468.5 41×15 #a8f6e9
+    fill 479.5,468.5 41×15 #ffffff
+    text 192,468 25.43×16.31 "100" #cdd6f4
+    text 235,468 24.43×16.31 "101" #575b68
+    text 277,468 67.43×16.31 "102  103" #74798a
+    text 361,468 25.43×16.31 "104" #575b68
+    text 403,468 109.43×16.31 "105  106  107" #74798a
+    fill 277.5,484.5 66×16 #cdd6f4
+    text 184,484 33.43×16.31 "bold" #cdd6f4 bold
+    text 226,484 42.43×16.31 "faint" #757a91
+    text 277,484 67.43×16.31 "reversed" #1e1e2e
+    text 184,501 25.43×16.31 "ts$" #cdd6f4
+    box 217.71,500.56 8.43×16.31 #cececec8
+  within 180,28 920×772
+    line 180,414 to 1100,414 #3b3c4f 1
+-- files
+new data/notes/
+new data/session.json
+  {
+    "active_group": 1,
+    "active_pane_index": 2,
+    "active_session_index": 1,
+    "group_layout": {
+      "focused_group_id": 2,
+      "groups": [
+        {
+          "active_pane_index": 1,
+          "id": 1,
+          "info_bar": null,
+          "pane_indices": [
+            0,
+            1
+          ]
+        },
+        {
+          "active_pane_index": 2,
+          "id": 2,
+          "info_bar": null,
+          "pane_indices": [
+            2
+          ]
+        }
+      ],
+      "layout": {
+        "Split": {
+          "a": {
+            "Leaf": {
+              "group_id": 1
+            }
+          },
+          "b": {
+            "Leaf": {
+              "group_id": 2
+            }
+          },
+          "dir": "Vertical",
+          "ratio": 0.5,
+          "split_id": 1
+        }
+      },
+      "next_group_id": 3,
+      "next_split_id": 2
+    },
+    "last_pane_per_group": [
+      [
+        1,
+        1
+      ]
+    ],
+    "left_panel_width": 180.0,
+    "nav_order": [
+      0,
+      1
+    ],
+    "notes_panel_collapsed": false,
+    "notes_panel_preview": false,
+    "notes_panel_ratio": 0.35,
+    "panes": [
+      {
+        "content": {
+          "Terminal": {
+            "session_index": 0
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444801500,
+        "manual_width": null,
+        "workspace_id": null
+      },
+      {
+        "content": {
+          "FileDiff": {
+            "path": "/tmp/ts-scenarios/themes_from_catppuccin_mocha/work/alpha/kept.txt"
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444804330,
+        "manual_width": null,
+        "workspace_id": 1
+      },
+      {
+        "content": {
+          "Terminal": {
+            "session_index": 1
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444805562,
+        "manual_width": null,
+        "workspace_id": 1
+      }
+    ],
+    "right_panel_width": 180.0,
+    "right_tab": "GitDiff",
+    "session_sort": "splits",
+    "sessions": [
+      {
+        "claude_session_id": null,
+        "command": null,
+        "cwd": "/tmp/ts-scenarios/themes_from_catppuccin_mocha/work/alpha",
+        "scrollback_file": null,
+        "title": "alpha",
+        "title_pinned": false
+      },
+      {
+        "claude_session_id": null,
+        "command": null,
+        "cwd": "/tmp/ts-scenarios/themes_from_catppuccin_mocha/home",
+        "scrollback_file": null,
+        "title": "home",
+        "title_pinned": false
+      }
+    ],
+    "shown_md_tabs": [],
+    "window_nav_orders": [],
+    "workspace_order": [
+      1
+    ],
+    "workspace_panel_collapsed": false,
+    "workspace_panel_ratio": 0.35,
+    "workspace_sort": "auto"
+  }
+  (no line break at the end)
+new data/shell-integration/
+new data/shell-integration/zsh/
+new data/shell-integration/zsh/.zlogin
+  [[ -f "${_ts_orig_zdotdir:-$HOME}/.zlogin" ]] && builtin source "${_ts_orig_zdotdir:-$HOME}/.zlogin"
+new data/shell-integration/zsh/.zprofile
+  [[ -f "${_ts_orig_zdotdir:-$HOME}/.zprofile" ]] && builtin source "${_ts_orig_zdotdir:-$HOME}/.zprofile"
+new data/shell-integration/zsh/.zshenv
+  # Terminal Studio — zsh shell integration
+  _ts_orig_zdotdir="${_TS_ORIG_ZDOTDIR:-$HOME}"
+  [[ -f "$_ts_orig_zdotdir/.zshenv" ]] && builtin source "$_ts_orig_zdotdir/.zshenv"
+new data/shell-integration/zsh/.zshrc
+  builtin export ZDOTDIR="${_ts_orig_zdotdir:-$HOME}"
+  [[ -f "$ZDOTDIR/.zshrc" ]] && builtin source "$ZDOTDIR/.zshrc"
+  unset _ts_orig_zdotdir
+  
+  _terminal_studio_osc7() {
+    builtin printf '\\e]7;file://%s%s\\a' "$HOST" "$PWD"
+  }
+  precmd_functions+=(_terminal_studio_osc7)
+-- window
+"home — alpha" 1280×800 at 100,60, focused, pointer Text, drawn again after 600 ms
+  Title("alpha — alpha")
+  SetTheme(Dark)
+  Title("diff: kept.txt — alpha")
+  Title("home — alpha")
+-- state
+focus: pane 2 in split 2
+splits: (1 / 2 at 0.50)
+split 1: panes [0, 1], shows 1
+split 2: panes [2], shows 2
+pane 0: terminal "alpha", session 1, in alpha
+pane 1: diff "⇄ kept.txt", in alpha
+pane 2: terminal "home", session 2, in alpha
+session 1: zsh "Session 1" 107×45 in /tmp/ts-scenarios/themes_from_catppuccin_mocha/work/alpha
+session 2: zsh "Session 2" 107×21 in /tmp/ts-scenarios/themes_from_catppuccin_mocha/home
+panels: left shown, right shown with Directory
+workspaces: alpha; active: alpha
+
+== 2. Catppuccin Mocha: a dialog
+-- drawn
+window 1 "home — alpha"
+  within 0,0 1280×28
+    box 0,0 1280×27 #89b4fa
+    line 0,27 to 1280,27 #3b3c4f 1
+    box 1236,0 44×27 r6 #11050814
+    text 1254.33,5.88 7.33×14.97 "×" #000000
+    text 1210.75,5.88 6.5×14.97 "□" #000000
+    text 1166.78,5.88 6.45×14.97 "–" #000000
+    text 557.03,5.44 7×16.13 "←" #000000
+    text 601.03,5.44 7×16.13 "→" #475e83
+    box 0,0 44×27 r6 #364a6926
+    box 15,8 5×11 r3,0,0,3 #2a364b
+    box 15,8 14×11 r3 edge #2a364b 1.5 inside
+    line 20,8 to 20,19 #2a364b 1.5
+    text 62.5,5.44 7×16.13 "⇆" #000000
+    text 90,7.75 82.03×12.66 "Ctrl+Shift+Space" #354662
+    circle 198.03,13.5 r5.69 edge #000000 1.5
+    line 198.03,13.5 to 198.03,9.51 #000000 1.5
+    line 198.03,13.5 to 200.99,13.5 #000000 1.5
+    text 1031.7,5.44 12.6×16.13 "⌨" #000000
+    text 956.81,7.75 56.95×12.66 "Ctrl+Shift+/" #354662
+    text 1075.7,5.44 12.6×16.13 "⚙" #000000
+    box 1104,0 44×27 r6 #364a6926
+    box 1128,8 5×11 r0,3,3,0 #2a364b
+    box 1119,8 14×11 r3 edge #2a364b 1.5 inside
+    line 1128,8 to 1128,19 #2a364b 1.5
+  within 630.53,0 110.94×27
+    text 630.53,5.88 33.12×14.97 "home" #000000
+    text 666.84,5.88 5.96×14.97 "· " #354662
+    text 672.97,5.88 31.62×14.97 "alpha" #354662
+    text 709.5,7.75 31.26×12.66 "⎇ main" #32415b
+  within 0,0 1280×800
+    line 0,27.5 to 1280,27.5 #3c3c3c 1
+  within 0,28 180×772
+    box 118.81,32 54.19×18 r6 #323232
+    text 122.81,33.38 45.5×14.97 "+ New ▾" #cdd6f4
+    box 96.31,32 14.5×18 r6 #323232
+    text 100.31,33.38 6.5×14.97 "⋯" #cdd6f4
+    box 73.81,32 14.5×18 r6 #323232
+    text 77.81,33.38 6.5×14.97 "⇅" #cdd6f4
+    text 6,33.38 54.95×14.97 "Session…" #ffffff
+    line 6,60 to 173,60 #3c3c3c 1
+    box 6,66 167×22 r3 #292a3b
+    box 6,66 167×22 r3 edge #3b3c4f 1
+    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
+    box 6,93 167×22 r3 #292a3b
+    box 6,93 167×22 r3 edge #3b3c4f 1
+    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+  within 12,93 145.5×22
+    text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
+  within 6,120 167×26
+    text 12,127.25 18.41×12.66 "Top" #a6adc8
+  within 0,120 180×401.81
+    text 157.05,124.94 7.9×16.13 "+" #a6adc8
+  within 6,149 167×26
+    box 6,149 3×26 r6,0,0,6 #89b4fa
+    text 18,154.38 31.62×14.97 "alpha" #a6adc8
+  within 6,178 167×26
+    box 6,178 167×26 r6 #19192280
+    box 6,178 3×26 r6,0,0,6 #89b4fa
+    box 9,178 2×26 #526c9699
+    text 18,183.38 55.03×14.97 "⇄ kept.txt" #b8c0e0
+  within 6,207 167×26
+    box 6,207 2×26 #89b4fa
+    text 12,214.25 37.49×12.66 "Bottom" #cdd6f4
+  within 0,120 180×401.81
+    text 157.05,211.94 7.9×16.13 "+" #cdd6f4
+  within 6,236 167×26
+    box 6,236 167×26 r6 #313244
+    box 6,236 3×26 r6,0,0,6 #89b4fa
+  within 0,120 180×401.81
+    box 149,236 24×26 r6 #11050814
+    text 157.05,240.94 7.9×16.13 "×" #e7a1be
+  within 6,236 167×26
+    text 18,241.38 33.12×14.97 "home" #cdd6f4
+  within 0,28 180×772
+    line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
+    box 6,529.8 167×270.2 #191927
+    text 6,535.19 87.03×14.97 "Workspaces (1)" #ffffff
+    text 156.75,535.19 6.5×14.97 "▼" #cdd6f4
+    box 124.5,533.81 14.5×18 r6 #323232
+    text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
+    box 6,558.81 167×22 r3 #292a3b
+    box 6,558.81 167×22 r3 edge #3b3c4f 1
+    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
+  within 0,585.81 180×214.19
+    box 6,586 167×40 r6 #637fb2
+    box 6,586 167×40 r6 edge #3b3c4f 1
+    box 6,586 3×40 r6,0,0,6 #a6e3a1
+  within 6,586 141×26
+    text 17,590.38 31.62×14.97 "alpha" #000000
+  within 0,585.81 180×214.19
+    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+  within 6,586 167×40
+    text 17,610.75 31.51×12.66 "main · " #00000099
+    text 48,610.75 51.41×12.66 "1 changed" #f9e2af
+  within 0,0 1280×800
+    line 179.5,28 to 179.5,800 #3c3c3c 1
+  within 1100,28 180×772
+    box 1101,28 62.06×26 #313244
+  within 1101,28 179×772
+    box 1101,32 62.06×18 r6 #4154788c
+    text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
+    box 1105,48 54.06×2 r1 #89b4fa
+  within 1100,28 180×772
+    line 1101,60 to 1280,60 #3c3c3c 1
+  within 1101,66 179×455.81
+    text 1107,68.28 137.62×12.81 "…/themes_from_catppu…" #89b4fa
+    box 1252.63,66 14.22×18 r6 #323232
+    text 1256.63,68.25 6.2×12.66 "+" #9dbef8
+    box 1107,87 167×22 r3 #292a3b
+    box 1107,87 167×22 r3 edge #3b3c4f 1
+    text 1113,91.25 11.31×12.66 "🔍" #6c7086
+    text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
+    text 1107,115.88 100.03×14.97 "(empty directory)" #6c7086 italic
+  within 1100,28 180×772
+    line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
+    box 1101,529.8 179×26 #191927
+    box 1101,554.8 179×1 #3b3c4f
+    box 1101,555.8 179×244.2 #1e1e2e
+    text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
+    text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
+    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
+    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+  within 1101,558.81 179×241.19
+    text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
+    text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
+  within 0,0 1280×800
+    line 1100.5,28 to 1100.5,800 #3c3c3c 1
+  within 180,28 920×772
+    box 180,389 920×22 #89b4fa
+  within 188,389 794×22
+    text 188,394.25 46.26×12.66 "⇄ kept.txt" #000000
+    text 237,394.25 5.51×12.66 "· " #354662
+    text 242.72,394.25 26.6×12.66 "alpha" #354662
+    text 274.41,394.25 31.26×12.66 "⎇ main" #32415b
+  within 180,28 920×772
+    text 989.5,394.19 9×11.47 "⊞" #000000
+    text 1007.5,394.19 9×11.47 "⊟" #000000
+    text 1027.5,394.19 5×11.47 "⊡" #000000
+    box 1040,392 16×16 r6 #11050814
+    text 1042.86,393.19 10.28×11.47 "✖" #000000
+    text 1063.5,394.19 5×11.47 "▲" #000000
+    text 1081.19,394.19 5.64×11.47 "−" #000000
+    box 180,28 920×361 #1e1e2e
+    text 180,28.94 461.42×16.13 "⇄ /tmp/ts-scenarios/themes_from_catppuccin_mocha/work/alpha/kept.txt" #92b6f4
+    line 180,52 to 1100,52 #3c3c3c 1
+    box 184,58 34.69×18 r3 #89b4fa
+    text 188,60.25 26.03×12.66 "Inline" #cdd6f4
+    box 226.69,58 66.13×18 r3 #45475a
+    text 230.69,60.25 58.03×12.66 "Side by Side" #a6adc8
+    line 310.81,58 to 310.81,76 #3c3c3c 1
+    text 324.81,59.38 6.5×14.97 "↑" #36384380
+    text 339.31,60.25 16.2×12.66 "1/1" #a6adc8
+    text 363.66,59.38 6.5×14.97 "↓" #36384380
+    line 180,82 to 1100,82 #3c3c3c 1
+  within 180,88 920×301
+    text 205.38,90.3 6.62×12.81 "1" #6c7086
+    text 249.38,90.3 6.62×12.81 "1" #6c7086
+  within 292,90.03 808×13.97
+    text 296,90.3 19.62×12.81 "one" #cdd6f4
+  within 180,88 920×301
+    text 205.38,111.3 6.62×12.81 "2" #6c7086
+    box 268,111.03 16×13.97 #1d11141f
+    text 272.69,111.3 6.62×12.81 "−" #f38ba8
+    box 292,111.03 808×13.97 #1d11141f
+  within 292,111.03 808×13.97
+    text 296,111.3 19.62×12.81 "two" #cdd6f4
+  within 180,88 920×301
+    text 249.38,132.3 6.62×12.81 "2" #6c7086
+    box 268,132.03 16×13.97 #141b131f
+    text 272.69,132.3 6.62×12.81 "+" #a6e3a1
+    box 292,132.03 808×13.97 #141b131f
+  within 292,132.03 808×13.97
+    text 296,132.3 6.62×12.81 "2" #cdd6f4
+  within 180,88 920×301
+    text 205.38,153.3 6.62×12.81 "3" #6c7086
+    text 249.38,153.3 6.62×12.81 "3" #6c7086
+  within 292,153.03 808×13.97
+    text 296,153.3 32.62×12.81 "three" #cdd6f4
+  within 180,28 920×772
+    box 180,778 920×22 #7ea3e2
+    box 180,778 920×2 #455a7d80
+  within 188,778 794×22
+    text 188,783.25 28.03×12.66 "home" #000000
+    text 218.19,783.25 5.51×12.66 "· " #2a374c
+    text 223.91,783.25 26.6×12.66 "alpha" #2a374c
+    text 255.59,783.25 31.26×12.66 "⎇ main" #283449
+  within 180,28 920×772
+    text 989.5,783.19 9×11.47 "⊞" #000000
+    text 1007.5,783.19 9×11.47 "⊟" #000000
+    text 1027.5,783.19 5×11.47 "⊡" #000000
+    box 1040,781 16×16 r6 #11050814
+    text 1042.86,782.19 10.28×11.47 "✖" #000000
+    text 1063.5,783.19 5×11.47 "▲" #000000
+    text 1081.19,783.19 5.64×11.47 "−" #000000
+  within 180,417 920×361
+    box 180,417 920×361 #1e1e2e
+    text 201,419 16.43×16.31 "30" #8a8b95
+    text 243,419 16.43×16.31 "31" #f38ba8
+    text 285,419 17.43×16.31 "32" #a6e3a1
+    text 327,419 17.43×16.31 "33" #f9e2af
+    text 369,419 17.43×16.31 "34" #89b4fa
+    text 412,419 16.43×16.31 "35" #f5c2e7
+    text 454,419 16.43×16.31 "36" #94e2d5
+    text 496,419 16.43×16.31 "37" #bac2de
+    text 201,435 16.43×16.31 "90" #6c7086
+    text 243,435 16.43×16.31 "91" #ff9fbc
+    text 285,435 17.43×16.31 "92" #baf7b5
+    text 327,435 17.43×16.31 "93" #fff6c3
+    text 369,435 17.43×16.31 "94" #9dc8ff
+    text 412,435 16.43×16.31 "95" #ffd6f6
+    text 454,435 16.43×16.31 "96" #a8f6e9
+    text 496,435 16.43×16.31 "97" #ffffff
+    fill 184.5,452.5 41×15 #313244
+    fill 226.5,452.5 41×15 #f38ba8
+    fill 268.5,452.5 41×15 #a6e3a1
+    fill 310.5,452.5 42×15 #f9e2af
+    fill 353.5,452.5 41×15 #89b4fa
+    fill 395.5,452.5 41×15 #f5c2e7
+    fill 437.5,452.5 41×15 #94e2d5
+    fill 479.5,452.5 41×15 #bac2de
+    text 201,452 16.43×16.31 "40" #cdd6f4
+    text 243,452 16.43×16.31 "41" #42454e
+    text 285,452 17.43×16.31 "42" #575b68
+    text 327,452 17.43×16.31 "43" #74798a
+    text 369,452 143.43×16.31 "44   45   46   47" #575b68
+    fill 184.5,468.5 41×15 #6c7086
+    fill 226.5,468.5 41×15 #ff9fbc
+    fill 268.5,468.5 41×15 #baf7b5
+    fill 310.5,468.5 42×15 #fff6c3
+    fill 353.5,468.5 41×15 #9dc8ff
+    fill 395.5,468.5 41×15 #ffd6f6
+    fill 437.5,468.5 41×15 #a8f6e9
+    fill 479.5,468.5 41×15 #ffffff
+    text 192,468 25.43×16.31 "100" #cdd6f4
+    text 235,468 24.43×16.31 "101" #575b68
+    text 277,468 67.43×16.31 "102  103" #74798a
+    text 361,468 25.43×16.31 "104" #575b68
+    text 403,468 109.43×16.31 "105  106  107" #74798a
+    fill 277.5,484.5 66×16 #cdd6f4
+    text 184,484 33.43×16.31 "bold" #cdd6f4 bold
+    text 226,484 42.43×16.31 "faint" #757a91
+    text 277,484 67.43×16.31 "reversed" #1e1e2e
+    text 184,501 25.43×16.31 "ts$" #cdd6f4
+    box 217.71,500.56 8.43×16.31 #cececec8
+  within 180,28 920×772
+    line 180,414 to 1100,414 #3b3c4f 1
+  within 0,0 1280×800
+    box 0,0 1280×800 #0000008c
+    box 411,345 459×114 r12 blur 12 #0b0b1396
+    box 415,347 451×106 r8 #1e1e2e edge #585b70 1 inside
+    text 432,363.94 133.32×16.13 "Quit Terminal Studio?" #cdd6f4
+    text 432,390.88 416.94×14.97 "You have 3 open tabs (2 terminals, 1 diff). Are you sure you want to quit?" #cdd6f4
+    box 432,417 35.56×19 r6 #66374426 edge #74404e32 1 inside
+    text 437,418.88 25.03×14.97 "Quit" #f38ba8
+    box 475.56,417 48.34×19 r6 edge #3b3c4f 1 inside
+    text 480.56,418.88 38.32×14.97 "Cancel" #6c7086
+-- window
+"home — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 584 ms
+  CancelClose
+-- state
+focus: pane 2 in split 2
+splits: (1 / 2 at 0.50)
+split 1: panes [0, 1], shows 1
+split 2: panes [2], shows 2
+pane 0: terminal "alpha", session 1, in alpha
+pane 1: diff "⇄ kept.txt", in alpha
+pane 2: terminal "home", session 2, in alpha
+session 1: zsh "Session 1" 107×45 in /tmp/ts-scenarios/themes_from_catppuccin_mocha/work/alpha
+session 2: zsh "Session 2" 107×21 in /tmp/ts-scenarios/themes_from_catppuccin_mocha/home
+panels: left shown, right shown with Directory
+workspaces: alpha; active: alpha
+open: quit
+
+== 3. Dracula
+-- colours
+#3b3c4f → #3d4051 on 10, first: line 0,27 to 1280,27 # 1
+#11050814 → #12020214 on 4, first: box 1236,0 44×27 r6 #
+#364a6926 → #37626b26 on 2, first: box 0,0 44×27 r6 #
+#2a364b → #2a464c on 6, first: box 15,8 5×11 r3,0,0,3 #
+#cdd6f4 → #f8f8f2 on 28, first: text 122.81,33.38 45.5×14.97 "+ New ▾" #
+#292a3b → #313340 on 4, first: box 6,66 167×22 r3 #
+#6c7086 → #6272a4 on 15, first: text 12,70.25 11.31×12.66 "🔍" #
+#a6adc8 → #aeb2c2 on 5, first: text 12,127.25 18.41×12.66 "Top" #
+#19192280 → #1c1d2480 on 1, first: box 6,178 167×26 r6 #
+#526c9699 → #538c9899 on 1, first: box 9,178 2×26 #
+#b8c0e0 → #c8ccda on 1, first: text 18,183.38 55.03×14.97 "⇄ kept.txt" #
+#89b4fa → #8be9fd on 4, first: box 6,207 2×26 #
+#313244 → #373948 on 2, first: box 6,236 167×26 r6 #
+#e7a1be → #fc8584 on 1, first: text 157.05,240.94 7.9×16.13 "×" #
+#191927 → #252733 on 2, first: box 6,529.8 167×270.2 #
+#637fb2 → #6783b5 on 1, first: box 6,586 167×40 r6 #
+#a6e3a1 → #50fa7b on 4, first: box 6,586 3×40 r6,0,0,6 #
+#f9e2af → #f1fa8c on 3, first: text 48,610.75 51.41×12.66 "1 changed" #
+#4154788c → #466f7c8c on 1, first: box 1101,32 62.06×18 r6 #
+#9dbef8 → #abedf9 on 1, first: text 1256.63,68.25 6.2×12.66 "+" #
+#1e1e2e → #282a36 on 4, first: box 1101,555.8 179×244.2 #
+#92b6f4 → #97e3f6 on 1, first: text 180,28.94 461.42×16.13 "⇄ /tmp/ts-scenarios/themes_from_catppuccin_mocha/work/alpha/kept.txt" #
+#45475a → #44475a on 1, first: box 226.69,58 66.13×18 r3 #
+#36384380 → #31395280 on 2, first: text 324.81,59.38 6.5×14.97 "↑" #
+#1d11141f → #1f0a0a1f on 2, first: box 268,111.03 16×13.97 #
+#f38ba8 → #ff5555 on 3, first: text 272.69,111.3 6.62×12.81 "−" #
+#141b131f → #0a1e0f1f on 2, first: box 268,132.03 16×13.97 #
+#455a7d80 → #46757f80 on 1, first: box 180,778 920×2 #
+#8a8b95 → #818287 on 1, first: text 201,419 16.43×16.31 "30" #
+#89b4fa → #bd93f9 on 2, first: text 369,419 17.43×16.31 "34" #
+#f5c2e7 → #ff79c6 on 2, first: text 412,419 16.43×16.31 "35" #
+#94e2d5 → #8be9fd on 2, first: text 454,419 16.43×16.31 "36" #
+#bac2de → #f8f8f2 on 2, first: text 496,419 16.43×16.31 "37" #
+#ff9fbc → #ff6e6e on 2, first: text 243,435 16.43×16.31 "91" #
+#baf7b5 → #69ff94 on 2, first: text 285,435 17.43×16.31 "92" #
+#fff6c3 → #ffffa5 on 2, first: text 327,435 17.43×16.31 "93" #
+#9dc8ff → #d2acff on 2, first: text 369,435 17.43×16.31 "94" #
+#ffd6f6 → #ff92da on 2, first: text 412,435 16.43×16.31 "95" #
+#a8f6e9 → #a4ffff on 2, first: text 454,435 16.43×16.31 "96" #
+#313244 → #21222c on 1, first: fill 184.5,452.5 41×15 #
+#42454e → #3c3c3b on 1, first: text 243,452 16.43×16.31 "41" #
+#575b68 → #696967 on 1, first: text 285,452 17.43×16.31 "42" #
+#74798a → #8c8c89 on 1, first: text 327,452 17.43×16.31 "43" #
+#575b68 → #4f4f4e on 1, first: text 235,468 24.43×16.31 "101" #
+#757a91 → #909194 on 1, first: text 226,484 42.43×16.31 "faint" #
+only the first has: text 369,452 143.43×16.31 "44   45   46   47" #575b68
+only this has: text 369,452 59.43×16.31 "44   45" #4f4f4e
+only this has: text 454,452 16.43×16.31 "46" #696967
+only this has: text 496,452 16.43×16.31 "47" #8c8c89
+only the first has: text 277,468 67.43×16.31 "102  103" #74798a
+only the first has: text 361,468 25.43×16.31 "104" #575b68
+only the first has: text 403,468 109.43×16.31 "105  106  107" #74798a
+only this has: text 277,468 25.43×16.31 "102" #696967
+only this has: text 319,468 25.43×16.31 "103" #8c8c89
+only this has: text 361,468 67.43×16.31 "104  105" #4f4f4e
+only this has: text 445,468 25.43×16.31 "106" #696967
+only this has: text 487,468 25.43×16.31 "107" #8c8c89
+
+== 4. Dracula: a dialog
+-- colours
+#3b3c4f → #3d4051 on 11, first: line 0,27 to 1280,27 # 1
+#11050814 → #12020214 on 4, first: box 1236,0 44×27 r6 #
+#364a6926 → #37626b26 on 2, first: box 0,0 44×27 r6 #
+#2a364b → #2a464c on 6, first: box 15,8 5×11 r3,0,0,3 #
+#cdd6f4 → #f8f8f2 on 30, first: text 122.81,33.38 45.5×14.97 "+ New ▾" #
+#292a3b → #313340 on 4, first: box 6,66 167×22 r3 #
+#6c7086 → #6272a4 on 16, first: text 12,70.25 11.31×12.66 "🔍" #
+#a6adc8 → #aeb2c2 on 5, first: text 12,127.25 18.41×12.66 "Top" #
+#19192280 → #1c1d2480 on 1, first: box 6,178 167×26 r6 #
+#526c9699 → #538c9899 on 1, first: box 9,178 2×26 #
+#b8c0e0 → #c8ccda on 1, first: text 18,183.38 55.03×14.97 "⇄ kept.txt" #
+#89b4fa → #8be9fd on 4, first: box 6,207 2×26 #
+#313244 → #373948 on 2, first: box 6,236 167×26 r6 #
+#e7a1be → #fc8584 on 1, first: text 157.05,240.94 7.9×16.13 "×" #
+#191927 → #252733 on 2, first: box 6,529.8 167×270.2 #
+#637fb2 → #6783b5 on 1, first: box 6,586 167×40 r6 #
+#a6e3a1 → #50fa7b on 4, first: box 6,586 3×40 r6,0,0,6 #
+#f9e2af → #f1fa8c on 3, first: text 48,610.75 51.41×12.66 "1 changed" #
+#4154788c → #466f7c8c on 1, first: box 1101,32 62.06×18 r6 #
+#9dbef8 → #abedf9 on 1, first: text 1256.63,68.25 6.2×12.66 "+" #
+#1e1e2e → #282a36 on 5, first: box 1101,555.8 179×244.2 #
+#92b6f4 → #97e3f6 on 1, first: text 180,28.94 461.42×16.13 "⇄ /tmp/ts-scenarios/themes_from_catppuccin_mocha/work/alpha/kept.txt" #
+#45475a → #44475a on 1, first: box 226.69,58 66.13×18 r3 #
+#36384380 → #31395280 on 2, first: text 324.81,59.38 6.5×14.97 "↑" #
+#1d11141f → #1f0a0a1f on 2, first: box 268,111.03 16×13.97 #
+#f38ba8 → #ff5555 on 4, first: text 272.69,111.3 6.62×12.81 "−" #
+#141b131f → #0a1e0f1f on 2, first: box 268,132.03 16×13.97 #
+#455a7d80 → #46757f80 on 1, first: box 180,778 920×2 #
+#8a8b95 → #818287 on 1, first: text 201,419 16.43×16.31 "30" #
+#89b4fa → #bd93f9 on 2, first: text 369,419 17.43×16.31 "34" #
+#f5c2e7 → #ff79c6 on 2, first: text 412,419 16.43×16.31 "35" #
+#94e2d5 → #8be9fd on 2, first: text 454,419 16.43×16.31 "36" #
+#bac2de → #f8f8f2 on 2, first: text 496,419 16.43×16.31 "37" #
+#ff9fbc → #ff6e6e on 2, first: text 243,435 16.43×16.31 "91" #
+#baf7b5 → #69ff94 on 2, first: text 285,435 17.43×16.31 "92" #
+#fff6c3 → #ffffa5 on 2, first: text 327,435 17.43×16.31 "93" #
+#9dc8ff → #d2acff on 2, first: text 369,435 17.43×16.31 "94" #
+#ffd6f6 → #ff92da on 2, first: text 412,435 16.43×16.31 "95" #
+#a8f6e9 → #a4ffff on 2, first: text 454,435 16.43×16.31 "96" #
+#313244 → #21222c on 1, first: fill 184.5,452.5 41×15 #
+#42454e → #3c3c3b on 1, first: text 243,452 16.43×16.31 "41" #
+#575b68 → #696967 on 1, first: text 285,452 17.43×16.31 "42" #
+#74798a → #8c8c89 on 1, first: text 327,452 17.43×16.31 "43" #
+#575b68 → #4f4f4e on 1, first: text 235,468 24.43×16.31 "101" #
+#757a91 → #909194 on 1, first: text 226,484 42.43×16.31 "faint" #
+#0b0b1396 → #15161e96 on 1, first: box 411,345 459×114 r12 blur 12 #
+#585b70 → #53556c on 1, first: box 415,347 451×106 r8 # edge # 1 inside
+#66374426 → #6c1f1f26 on 1, first: box 432,417 35.56×19 r6 # edge # 1 inside
+#74404e32 → #7a242432 on 1, first: box 432,417 35.56×19 r6 # edge # 1 inside
+only the first has: text 369,452 143.43×16.31 "44   45   46   47" #575b68
+only this has: text 369,452 59.43×16.31 "44   45" #4f4f4e
+only this has: text 454,452 16.43×16.31 "46" #696967
+only this has: text 496,452 16.43×16.31 "47" #8c8c89
+only the first has: text 277,468 67.43×16.31 "102  103" #74798a
+only the first has: text 361,468 25.43×16.31 "104" #575b68
+only the first has: text 403,468 109.43×16.31 "105  106  107" #74798a
+only this has: text 277,468 25.43×16.31 "102" #696967
+only this has: text 319,468 25.43×16.31 "103" #8c8c89
+only this has: text 361,468 67.43×16.31 "104  105" #4f4f4e
+only this has: text 445,468 25.43×16.31 "106" #696967
+only this has: text 487,468 25.43×16.31 "107" #8c8c89
+
+== 5. Nord
+-- colours
+#3b3c4f → #3f4758 on 10, first: line 0,27 to 1280,27 # 1
+#11050814 → #0b020314 on 4, first: box 1236,0 44×27 r6 #
+#364a6926 → #364f5626 on 2, first: box 0,0 44×27 r6 #
+#2a364b → #293a3e on 6, first: box 15,8 5×11 r3,0,0,3 #
+#cdd6f4 → #d8dee9 on 27, first: text 122.81,33.38 45.5×14.97 "+ New ▾" #
+#292a3b → #353c4a on 4, first: box 6,66 167×22 r3 #
+#6c7086 → #646e82 on 13, first: text 12,70.25 11.31×12.66 "🔍" #
+#a6adc8 → #a0aab9 on 5, first: text 12,127.25 18.41×12.66 "Top" #
+#19192280 → #1e212980 on 1, first: box 6,178 167×26 r6 #
+#526c9699 → #52737d99 on 1, first: box 9,178 2×26 #
+#b8c0e0 → #c0c8d4 on 1, first: text 18,183.38 55.03×14.97 "⇄ kept.txt" #
+#89b4fa → #88c0d0 on 4, first: box 6,207 2×26 #
+#313244 → #3b4252 on 3, first: box 6,236 167×26 r6 #
+#e7a1be → #c68690 on 1, first: text 157.05,240.94 7.9×16.13 "×" #
+#191927 → #292e39 on 2, first: box 6,529.8 167×270.2 #
+#637fb2 → #6987b8 on 1, first: box 6,586 167×40 r6 #
+#a6e3a1 → #a3be8c on 4, first: box 6,586 3×40 r6,0,0,6 #
+#f9e2af → #ebcb8b on 3, first: text 48,610.75 51.41×12.66 "1 changed" #
+#4154788c → #47616c8c on 1, first: box 1101,32 62.06×18 r6 #
+#9dbef8 → #a0c9d7 on 1, first: text 1256.63,68.25 6.2×12.66 "+" #
+#1e1e2e → #2e3440 on 4, first: box 1101,555.8 179×244.2 #
+#92b6f4 → #93c1d0 on 1, first: text 180,28.94 461.42×16.13 "⇄ /tmp/ts-scenarios/themes_from_catppuccin_mocha/work/alpha/kept.txt" #
+#45475a → #434c5e on 1, first: box 226.69,58 66.13×18 r3 #
+#36384380 → #32374180 on 2, first: text 324.81,59.38 6.5×14.97 "↑" #
+#1d11141f → #170c0d1f on 2, first: box 268,111.03 16×13.97 #
+#f38ba8 → #bf616a on 3, first: text 272.69,111.3 6.62×12.81 "−" #
+#141b131f → #1417111f on 2, first: box 268,132.03 16×13.97 #
+#7ea3e2 → #7ea4e2 on 1, first: box 180,778 920×22 #
+#455a7d80 → #44606880 on 1, first: box 180,778 920×2 #
+#283449 → #283549 on 1, first: text 255.59,783.25 31.26×12.66 "⎇ main" #
+#8a8b95 → #90949d on 1, first: text 201,419 16.43×16.31 "30" #
+#89b4fa → #81a1c1 on 2, first: text 369,419 17.43×16.31 "34" #
+#f5c2e7 → #b48ead on 2, first: text 412,419 16.43×16.31 "35" #
+#94e2d5 → #88c0d0 on 2, first: text 454,419 16.43×16.31 "36" #
+#bac2de → #e5e9f0 on 2, first: text 496,419 16.43×16.31 "37" #
+#6c7086 → #78808f on 1, first: text 201,435 16.43×16.31 "90" #
+#ff9fbc → #d08770 on 2, first: text 243,435 16.43×16.31 "91" #
+#baf7b5 → #a3be8c on 2, first: text 285,435 17.43×16.31 "92" #
+#fff6c3 → #ebcb8b on 2, first: text 327,435 17.43×16.31 "93" #
+#9dc8ff → #88c0d0 on 2, first: text 369,435 17.43×16.31 "94" #
+#ffd6f6 → #b48ead on 2, first: text 412,435 16.43×16.31 "95" #
+#a8f6e9 → #8fbcbb on 2, first: text 454,435 16.43×16.31 "96" #
+#ffffff → #eceff4 on 2, first: text 496,435 16.43×16.31 "97" #
+#6c7086 → #4c566a on 1, first: fill 184.5,468.5 41×15 #
+#575b68 → #45484b on 1, first: text 235,468 24.43×16.31 "101" #
+#757a91 → #838994 on 1, first: text 226,484 42.43×16.31 "faint" #
+only the first has: text 201,452 16.43×16.31 "40" #cdd6f4
+only the first has: text 243,452 16.43×16.31 "41" #42454e
+only the first has: text 285,452 17.43×16.31 "42" #575b68
+only the first has: text 327,452 17.43×16.31 "43" #74798a
+only the first has: text 369,452 143.43×16.31 "44   45   46   47" #575b68
+only this has: text 201,452 58.43×16.31 "40   41" #d8dee9
+only this has: text 285,452 59.43×16.31 "42   43" #5c5f63
+only this has: text 369,452 59.43×16.31 "44   45" #45484b
+only this has: text 454,452 16.43×16.31 "46" #5c5f63
+only this has: text 496,452 16.43×16.31 "47" #7a7e84
+only the first has: text 277,468 67.43×16.31 "102  103" #74798a
+only the first has: text 361,468 25.43×16.31 "104" #575b68
+only the first has: text 403,468 109.43×16.31 "105  106  107" #74798a
+only this has: text 277,468 109.43×16.31 "102  103  104" #5c5f63
+only this has: text 403,468 25.43×16.31 "105" #45484b
+only this has: text 445,468 25.43×16.31 "106" #5c5f63
+only this has: text 487,468 25.43×16.31 "107" #7a7e84
+
+== 6. Nord: a dialog
+-- colours
+#3b3c4f → #3f4758 on 11, first: line 0,27 to 1280,27 # 1
+#11050814 → #0b020314 on 4, first: box 1236,0 44×27 r6 #
+#364a6926 → #364f5626 on 2, first: box 0,0 44×27 r6 #
+#2a364b → #293a3e on 6, first: box 15,8 5×11 r3,0,0,3 #
+#cdd6f4 → #d8dee9 on 29, first: text 122.81,33.38 45.5×14.97 "+ New ▾" #
+#292a3b → #353c4a on 4, first: box 6,66 167×22 r3 #
+#6c7086 → #646e82 on 14, first: text 12,70.25 11.31×12.66 "🔍" #
+#a6adc8 → #a0aab9 on 5, first: text 12,127.25 18.41×12.66 "Top" #
+#19192280 → #1e212980 on 1, first: box 6,178 167×26 r6 #
+#526c9699 → #52737d99 on 1, first: box 9,178 2×26 #
+#b8c0e0 → #c0c8d4 on 1, first: text 18,183.38 55.03×14.97 "⇄ kept.txt" #
+#89b4fa → #88c0d0 on 4, first: box 6,207 2×26 #
+#313244 → #3b4252 on 3, first: box 6,236 167×26 r6 #
+#e7a1be → #c68690 on 1, first: text 157.05,240.94 7.9×16.13 "×" #
+#191927 → #292e39 on 2, first: box 6,529.8 167×270.2 #
+#637fb2 → #6987b8 on 1, first: box 6,586 167×40 r6 #
+#a6e3a1 → #a3be8c on 4, first: box 6,586 3×40 r6,0,0,6 #
+#f9e2af → #ebcb8b on 3, first: text 48,610.75 51.41×12.66 "1 changed" #
+#4154788c → #47616c8c on 1, first: box 1101,32 62.06×18 r6 #
+#9dbef8 → #a0c9d7 on 1, first: text 1256.63,68.25 6.2×12.66 "+" #
+#1e1e2e → #2e3440 on 5, first: box 1101,555.8 179×244.2 #
+#92b6f4 → #93c1d0 on 1, first: text 180,28.94 461.42×16.13 "⇄ /tmp/ts-scenarios/themes_from_catppuccin_mocha/work/alpha/kept.txt" #
+#45475a → #434c5e on 1, first: box 226.69,58 66.13×18 r3 #
+#36384380 → #32374180 on 2, first: text 324.81,59.38 6.5×14.97 "↑" #
+#1d11141f → #170c0d1f on 2, first: box 268,111.03 16×13.97 #
+#f38ba8 → #bf616a on 4, first: text 272.69,111.3 6.62×12.81 "−" #
+#141b131f → #1417111f on 2, first: box 268,132.03 16×13.97 #
+#7ea3e2 → #7ea4e2 on 1, first: box 180,778 920×22 #
+#455a7d80 → #44606880 on 1, first: box 180,778 920×2 #
+#283449 → #283549 on 1, first: text 255.59,783.25 31.26×12.66 "⎇ main" #
+#8a8b95 → #90949d on 1, first: text 201,419 16.43×16.31 "30" #
+#89b4fa → #81a1c1 on 2, first: text 369,419 17.43×16.31 "34" #
+#f5c2e7 → #b48ead on 2, first: text 412,419 16.43×16.31 "35" #
+#94e2d5 → #88c0d0 on 2, first: text 454,419 16.43×16.31 "36" #
+#bac2de → #e5e9f0 on 2, first: text 496,419 16.43×16.31 "37" #
+#6c7086 → #78808f on 1, first: text 201,435 16.43×16.31 "90" #
+#ff9fbc → #d08770 on 2, first: text 243,435 16.43×16.31 "91" #
+#baf7b5 → #a3be8c on 2, first: text 285,435 17.43×16.31 "92" #
+#fff6c3 → #ebcb8b on 2, first: text 327,435 17.43×16.31 "93" #
+#9dc8ff → #88c0d0 on 2, first: text 369,435 17.43×16.31 "94" #
+#ffd6f6 → #b48ead on 2, first: text 412,435 16.43×16.31 "95" #
+#a8f6e9 → #8fbcbb on 2, first: text 454,435 16.43×16.31 "96" #
+#ffffff → #eceff4 on 2, first: text 496,435 16.43×16.31 "97" #
+#6c7086 → #4c566a on 1, first: fill 184.5,468.5 41×15 #
+#575b68 → #45484b on 1, first: text 235,468 24.43×16.31 "101" #
+#757a91 → #838994 on 1, first: text 226,484 42.43×16.31 "faint" #
+#0b0b1396 → #1a1d2596 on 1, first: box 411,345 459×114 r12 blur 12 #
+#585b70 → #4c566a on 1, first: box 415,347 451×106 r8 # edge # 1 inside
+#66374426 → #4f242826 on 1, first: box 432,417 35.56×19 r6 # edge # 1 inside
+#74404e32 → #5a2a2f32 on 1, first: box 432,417 35.56×19 r6 # edge # 1 inside
+only the first has: text 201,452 16.43×16.31 "40" #cdd6f4
+only the first has: text 243,452 16.43×16.31 "41" #42454e
+only the first has: text 285,452 17.43×16.31 "42" #575b68
+only the first has: text 327,452 17.43×16.31 "43" #74798a
+only the first has: text 369,452 143.43×16.31 "44   45   46   47" #575b68
+only this has: text 201,452 58.43×16.31 "40   41" #d8dee9
+only this has: text 285,452 59.43×16.31 "42   43" #5c5f63
+only this has: text 369,452 59.43×16.31 "44   45" #45484b
+only this has: text 454,452 16.43×16.31 "46" #5c5f63
+only this has: text 496,452 16.43×16.31 "47" #7a7e84
+only the first has: text 277,468 67.43×16.31 "102  103" #74798a
+only the first has: text 361,468 25.43×16.31 "104" #575b68
+only the first has: text 403,468 109.43×16.31 "105  106  107" #74798a
+only this has: text 277,468 109.43×16.31 "102  103  104" #5c5f63
+only this has: text 403,468 25.43×16.31 "105" #45484b
+only this has: text 445,468 25.43×16.31 "106" #5c5f63
+only this has: text 487,468 25.43×16.31 "107" #7a7e84
+
+== 7. Solarized Dark
+-- colours
+#3b3c4f → #0f3d48 on 10, first: line 0,27 to 1280,27 # 1
+#11050814 → #0e010114 on 4, first: box 1236,0 44×27 r6 #
+#364a6926 → #0a375726 on 2, first: box 0,0 44×27 r6 #
+#2a364b → #123e5e on 6, first: box 15,8 5×11 r3,0,0,3 #
+#cdd6f4 → #eee8d5 on 26, first: text 122.81,33.38 45.5×14.97 "+ New ▾" #
+#292a3b → #04313d on 4, first: box 6,66 167×22 r3 #
+#6c7086 → #586e75 on 13, first: text 12,70.25 11.31×12.66 "🔍" #
+#a6adc8 → #839496 on 5, first: text 12,127.25 18.41×12.66 "Top" #
+#19192280 → #041b2180 on 1, first: box 6,178 167×26 r6 #
+#526c9699 → #17537e99 on 1, first: box 9,178 2×26 #
+#b8c0e0 → #93a1a1 on 1, first: text 18,183.38 55.03×14.97 "⇄ kept.txt" #
+#89b4fa → #268bd2 on 6, first: box 6,207 2×26 #
+#313244 → #073642 on 3, first: box 6,236 167×26 r6 #
+#e7a1be → #e16860 on 1, first: text 157.05,240.94 7.9×16.13 "×" #
+#191927 → #002731 on 2, first: box 6,529.8 167×270.2 #
+#637fb2 → #5984b5 on 1, first: box 6,586 167×40 r6 #
+#a6e3a1 → #859900 on 4, first: box 6,586 3×40 r6,0,0,6 #
+#f9e2af → #b58900 on 3, first: text 48,610.75 51.41×12.66 "1 changed" #
+#4154788c → #0c47698c on 1, first: box 1101,32 62.06×18 r6 #
+#9dbef8 → #62a6d2 on 1, first: text 1256.63,68.25 6.2×12.66 "+" #
+#1e1e2e → #002b36 on 4, first: box 1101,555.8 179×244.2 #
+#92b6f4 → #3b8fc8 on 1, first: text 180,28.94 461.42×16.13 "⇄ /tmp/ts-scenarios/themes_from_catppuccin_mocha/work/alpha/kept.txt" #
+#45475a → #18444e on 1, first: box 226.69,58 66.13×18 r3 #
+#36384380 → #2c373b80 on 2, first: text 324.81,59.38 6.5×14.97 "↑" #
+#1d11141f → #1a06061f on 2, first: box 268,111.03 16×13.97 #
+#f38ba8 → #dc322f on 3, first: text 272.69,111.3 6.62×12.81 "−" #
+#141b131f → #1012001f on 2, first: box 268,132.03 16×13.97 #
+#7ea3e2 → #78a3e0 on 1, first: box 180,778 920×22 #
+#455a7d80 → #13466980 on 1, first: box 180,778 920×2 #
+#2a374c → #28374b on 2, first: text 218.19,783.25 5.51×12.66 "· " #
+#283449 → #273448 on 1, first: text 255.59,783.25 31.26×12.66 "⎇ main" #
+#8a8b95 → #738d94 on 1, first: text 201,419 16.43×16.31 "30" #
+#f5c2e7 → #d33682 on 2, first: text 412,419 16.43×16.31 "35" #
+#94e2d5 → #2aa198 on 2, first: text 454,419 16.43×16.31 "36" #
+#bac2de → #eee8d5 on 2, first: text 496,419 16.43×16.31 "37" #
+#6c7086 → #6f878d on 1, first: text 201,435 16.43×16.31 "90" #
+#ff9fbc → #cb4b16 on 2, first: text 243,435 16.43×16.31 "91" #
+#baf7b5 → #819297 on 1, first: text 285,435 17.43×16.31 "92" #
+#fff6c3 → #657b83 on 2, first: text 327,435 17.43×16.31 "93" #
+#9dc8ff → #839496 on 2, first: text 369,435 17.43×16.31 "94" #
+#ffd6f6 → #6c71c4 on 2, first: text 412,435 16.43×16.31 "95" #
+#a8f6e9 → #93a1a1 on 2, first: text 454,435 16.43×16.31 "96" #
+#ffffff → #fdf6e3 on 2, first: text 496,435 16.43×16.31 "97" #
+#6c7086 → #002b36 on 1, first: fill 184.5,468.5 41×15 #
+#baf7b5 → #586e75 on 1, first: fill 268.5,468.5 41×15 #
+#575b68 → #3a3933 on 1, first: text 361,468 25.43×16.31 "104" #
+#757a91 → #778985 on 1, first: text 226,484 42.43×16.31 "faint" #
+only the first has: text 201,452 16.43×16.31 "40" #cdd6f4
+only the first has: text 243,452 16.43×16.31 "41" #42454e
+only the first has: text 285,452 17.43×16.31 "42" #575b68
+only the first has: text 327,452 17.43×16.31 "43" #74798a
+only the first has: text 369,452 143.43×16.31 "44   45   46   47" #575b68
+only this has: text 201,452 58.43×16.31 "40   41" #eee8d5
+only this has: text 285,452 59.43×16.31 "42   43" #3a3933
+only this has: text 369,452 59.43×16.31 "44   45" #eee8d5
+only this has: text 454,452 16.43×16.31 "46" #3a3933
+only this has: text 496,452 16.43×16.31 "47" #878378
+only the first has: text 192,468 25.43×16.31 "100" #cdd6f4
+only the first has: text 235,468 24.43×16.31 "101" #575b68
+only the first has: text 277,468 67.43×16.31 "102  103" #74798a
+only this has: text 192,468 152.43×16.31 "100  101  102  103" #eee8d5
+only the first has: text 403,468 109.43×16.31 "105  106  107" #74798a
+only this has: text 403,468 25.43×16.31 "105" #eee8d5
+only this has: text 445,468 25.43×16.31 "106" #4d4b44
+only this has: text 487,468 25.43×16.31 "107" #878378
+
+== 8. Solarized Dark: a dialog
+-- colours
+#3b3c4f → #0f3d48 on 11, first: line 0,27 to 1280,27 # 1
+#11050814 → #0e010114 on 4, first: box 1236,0 44×27 r6 #
+#364a6926 → #0a375726 on 2, first: box 0,0 44×27 r6 #
+#2a364b → #123e5e on 6, first: box 15,8 5×11 r3,0,0,3 #
+#cdd6f4 → #eee8d5 on 28, first: text 122.81,33.38 45.5×14.97 "+ New ▾" #
+#292a3b → #04313d on 4, first: box 6,66 167×22 r3 #
+#6c7086 → #586e75 on 14, first: text 12,70.25 11.31×12.66 "🔍" #
+#a6adc8 → #839496 on 5, first: text 12,127.25 18.41×12.66 "Top" #
+#19192280 → #041b2180 on 1, first: box 6,178 167×26 r6 #
+#526c9699 → #17537e99 on 1, first: box 9,178 2×26 #
+#b8c0e0 → #93a1a1 on 1, first: text 18,183.38 55.03×14.97 "⇄ kept.txt" #
+#89b4fa → #268bd2 on 6, first: box 6,207 2×26 #
+#313244 → #073642 on 3, first: box 6,236 167×26 r6 #
+#e7a1be → #e16860 on 1, first: text 157.05,240.94 7.9×16.13 "×" #
+#191927 → #002731 on 2, first: box 6,529.8 167×270.2 #
+#637fb2 → #5984b5 on 1, first: box 6,586 167×40 r6 #
+#a6e3a1 → #859900 on 4, first: box 6,586 3×40 r6,0,0,6 #
+#f9e2af → #b58900 on 3, first: text 48,610.75 51.41×12.66 "1 changed" #
+#4154788c → #0c47698c on 1, first: box 1101,32 62.06×18 r6 #
+#9dbef8 → #62a6d2 on 1, first: text 1256.63,68.25 6.2×12.66 "+" #
+#1e1e2e → #002b36 on 5, first: box 1101,555.8 179×244.2 #
+#92b6f4 → #3b8fc8 on 1, first: text 180,28.94 461.42×16.13 "⇄ /tmp/ts-scenarios/themes_from_catppuccin_mocha/work/alpha/kept.txt" #
+#45475a → #18444e on 1, first: box 226.69,58 66.13×18 r3 #
+#36384380 → #2c373b80 on 2, first: text 324.81,59.38 6.5×14.97 "↑" #
+#1d11141f → #1a06061f on 2, first: box 268,111.03 16×13.97 #
+#f38ba8 → #dc322f on 4, first: text 272.69,111.3 6.62×12.81 "−" #
+#141b131f → #1012001f on 2, first: box 268,132.03 16×13.97 #
+#7ea3e2 → #78a3e0 on 1, first: box 180,778 920×22 #
+#455a7d80 → #13466980 on 1, first: box 180,778 920×2 #
+#2a374c → #28374b on 2, first: text 218.19,783.25 5.51×12.66 "· " #
+#283449 → #273448 on 1, first: text 255.59,783.25 31.26×12.66 "⎇ main" #
+#8a8b95 → #738d94 on 1, first: text 201,419 16.43×16.31 "30" #
+#f5c2e7 → #d33682 on 2, first: text 412,419 16.43×16.31 "35" #
+#94e2d5 → #2aa198 on 2, first: text 454,419 16.43×16.31 "36" #
+#bac2de → #eee8d5 on 2, first: text 496,419 16.43×16.31 "37" #
+#6c7086 → #6f878d on 1, first: text 201,435 16.43×16.31 "90" #
+#ff9fbc → #cb4b16 on 2, first: text 243,435 16.43×16.31 "91" #
+#baf7b5 → #819297 on 1, first: text 285,435 17.43×16.31 "92" #
+#fff6c3 → #657b83 on 2, first: text 327,435 17.43×16.31 "93" #
+#9dc8ff → #839496 on 2, first: text 369,435 17.43×16.31 "94" #
+#ffd6f6 → #6c71c4 on 2, first: text 412,435 16.43×16.31 "95" #
+#a8f6e9 → #93a1a1 on 2, first: text 454,435 16.43×16.31 "96" #
+#ffffff → #fdf6e3 on 2, first: text 496,435 16.43×16.31 "97" #
+#6c7086 → #002b36 on 1, first: fill 184.5,468.5 41×15 #
+#baf7b5 → #586e75 on 1, first: fill 268.5,468.5 41×15 #
+#575b68 → #3a3933 on 1, first: text 361,468 25.43×16.31 "104" #
+#757a91 → #778985 on 1, first: text 226,484 42.43×16.31 "faint" #
+#0b0b1396 → #00182096 on 1, first: box 411,345 459×114 r12 blur 12 #
+#585b70 → #2a545e on 1, first: box 415,347 451×106 r8 # edge # 1 inside
+#66374426 → #5c0f0e26 on 1, first: box 432,417 35.56×19 r6 # edge # 1 inside
+#74404e32 → #69121132 on 1, first: box 432,417 35.56×19 r6 # edge # 1 inside
+only the first has: text 201,452 16.43×16.31 "40" #cdd6f4
+only the first has: text 243,452 16.43×16.31 "41" #42454e
+only the first has: text 285,452 17.43×16.31 "42" #575b68
+only the first has: text 327,452 17.43×16.31 "43" #74798a
+only the first has: text 369,452 143.43×16.31 "44   45   46   47" #575b68
+only this has: text 201,452 58.43×16.31 "40   41" #eee8d5
+only this has: text 285,452 59.43×16.31 "42   43" #3a3933
+only this has: text 369,452 59.43×16.31 "44   45" #eee8d5
+only this has: text 454,452 16.43×16.31 "46" #3a3933
+only this has: text 496,452 16.43×16.31 "47" #878378
+only the first has: text 192,468 25.43×16.31 "100" #cdd6f4
+only the first has: text 235,468 24.43×16.31 "101" #575b68
+only the first has: text 277,468 67.43×16.31 "102  103" #74798a
+only this has: text 192,468 152.43×16.31 "100  101  102  103" #eee8d5
+only the first has: text 403,468 109.43×16.31 "105  106  107" #74798a
+only this has: text 403,468 25.43×16.31 "105" #eee8d5
+only this has: text 445,468 25.43×16.31 "106" #4d4b44
+only this has: text 487,468 25.43×16.31 "107" #878378
+
+== 9. Gruvbox Dark
+-- colours
+#3b3c4f → #46403d on 10, first: line 0,27 to 1280,27 # 1
+#11050814 → #12010114 on 4, first: box 1236,0 44×27 r6 #
+#364a6926 → #34433d26 on 2, first: box 0,0 44×27 r6 #
+#2a364b → #28322e on 6, first: box 15,8 5×11 r3,0,0,3 #
+#cdd6f4 → #ebdbb2 on 26, first: text 122.81,33.38 45.5×14.97 "+ New ▾" #
+#292a3b → #343130 on 4, first: box 6,66 167×22 r3 #
+#6c7086 → #7c6f64 on 13, first: text 12,70.25 11.31×12.66 "🔍" #
+#a6adc8 → #a89984 on 5, first: text 12,127.25 18.41×12.66 "Top" #
+#19192280 → #1e1c1b80 on 1, first: box 6,178 167×26 r6 #
+#526c9699 → #4f635b99 on 1, first: box 9,178 2×26 #
+#b8c0e0 → #bdae93 on 1, first: text 18,183.38 55.03×14.97 "⇄ kept.txt" #
+#89b4fa → #83a598 on 4, first: box 6,207 2×26 #
+#313244 → #3c3836 on 3, first: box 6,236 167×26 r6 #
+#e7a1be → #f67459 on 1, first: text 157.05,240.94 7.9×16.13 "×" #
+#191927 → #202223 on 2, first: box 6,529.8 167×270.2 #
+#637fb2 → #6783b0 on 1, first: box 6,586 167×40 r6 #
+#a6e3a1 → #b8bb26 on 2, first: box 6,586 3×40 r6,0,0,6 #
+#f9e2af → #fabd2f on 1, first: text 48,610.75 51.41×12.66 "1 changed" #
+#4154788c → #43514c8c on 1, first: box 1101,32 62.06×18 r6 #
+#9dbef8 → #a2b59f on 1, first: text 1256.63,68.25 6.2×12.66 "+" #
+#1e1e2e → #282828 on 4, first: box 1101,555.8 179×244.2 #
+#92b6f4 → #8ea697 on 1, first: text 180,28.94 461.42×16.13 "⇄ /tmp/ts-scenarios/themes_from_catppuccin_mocha/work/alpha/kept.txt" #
+#45475a → #504945 on 1, first: box 226.69,58 66.13×18 r3 #
+#36384380 → #3e383280 on 2, first: text 324.81,59.38 6.5×14.97 "↑" #
+#1d11141f → #1e09061f on 2, first: box 268,111.03 16×13.97 #
+#f38ba8 → #fb4934 on 1, first: text 272.69,111.3 6.62×12.81 "−" #
+#141b131f → #1616051f on 2, first: box 268,132.03 16×13.97 #
+#7ea3e2 → #80a3de on 1, first: box 180,778 920×22 #
+#455a7d80 → #42534c80 on 1, first: box 180,778 920×2 #
+#2a374c → #2b374a on 2, first: text 218.19,783.25 5.51×12.66 "· " #
+#283449 → #293448 on 1, first: text 255.59,783.25 31.26×12.66 "⎇ main" #
+#8a8b95 → #908e8d on 1, first: text 201,419 16.43×16.31 "30" #
+#f38ba8 → #d85a55 on 1, first: text 243,419 16.43×16.31 "31" #
+#a6e3a1 → #98971a on 2, first: text 285,419 17.43×16.31 "32" #
+#f9e2af → #d79921 on 2, first: text 327,419 17.43×16.31 "33" #
+#89b4fa → #458588 on 2, first: text 369,419 17.43×16.31 "34" #
+#f5c2e7 → #b16286 on 2, first: text 412,419 16.43×16.31 "35" #
+#94e2d5 → #689d6a on 2, first: text 454,419 16.43×16.31 "36" #
+#bac2de → #a89984 on 2, first: text 496,419 16.43×16.31 "37" #
+#6c7086 → #928374 on 2, first: text 201,435 16.43×16.31 "90" #
+#ff9fbc → #fb4934 on 2, first: text 243,435 16.43×16.31 "91" #
+#baf7b5 → #b8bb26 on 2, first: text 285,435 17.43×16.31 "92" #
+#fff6c3 → #fabd2f on 2, first: text 327,435 17.43×16.31 "93" #
+#9dc8ff → #83a598 on 2, first: text 369,435 17.43×16.31 "94" #
+#ffd6f6 → #d3869b on 2, first: text 412,435 16.43×16.31 "95" #
+#a8f6e9 → #8ec07c on 2, first: text 454,435 16.43×16.31 "96" #
+#ffffff → #ebdbb2 on 2, first: text 496,435 16.43×16.31 "97" #
+#f38ba8 → #cc241d on 1, first: fill 226.5,452.5 41×15 #
+#74798a → #645d4c on 1, first: text 277,468 67.43×16.31 "102  103" #
+#757a91 → #89816d on 1, first: text 226,484 42.43×16.31 "faint" #
+only the first has: text 201,452 16.43×16.31 "40" #cdd6f4
+only the first has: text 243,452 16.43×16.31 "41" #42454e
+only the first has: text 285,452 17.43×16.31 "42" #575b68
+only the first has: text 327,452 17.43×16.31 "43" #74798a
+only the first has: text 369,452 143.43×16.31 "44   45   46   47" #575b68
+only this has: text 201,452 58.43×16.31 "40   41" #ebdbb2
+only this has: text 285,452 59.43×16.31 "42   43" #4b4639
+only this has: text 369,452 59.43×16.31 "44   45" #ebdbb2
+only this has: text 454,452 16.43×16.31 "46" #39352b
+only this has: text 496,452 16.43×16.31 "47" #4b4639
+only the first has: text 192,468 25.43×16.31 "100" #cdd6f4
+only the first has: text 235,468 24.43×16.31 "101" #575b68
+only this has: text 192,468 67.43×16.31 "100  101" #39352b
+only the first has: text 361,468 25.43×16.31 "104" #575b68
+only the first has: text 403,468 109.43×16.31 "105  106  107" #74798a
+only this has: text 361,468 67.43×16.31 "104  105" #4b4639
+only this has: text 445,468 25.43×16.31 "106" #645d4c
+only this has: text 487,468 25.43×16.31 "107" #857c65
+
+== 10. Gruvbox Dark: a dialog
+-- colours
+#3b3c4f → #46403d on 11, first: line 0,27 to 1280,27 # 1
+#11050814 → #12010114 on 4, first: box 1236,0 44×27 r6 #
+#364a6926 → #34433d26 on 2, first: box 0,0 44×27 r6 #
+#2a364b → #28322e on 6, first: box 15,8 5×11 r3,0,0,3 #
+#cdd6f4 → #ebdbb2 on 28, first: text 122.81,33.38 45.5×14.97 "+ New ▾" #
+#292a3b → #343130 on 4, first: box 6,66 167×22 r3 #
+#6c7086 → #7c6f64 on 14, first: text 12,70.25 11.31×12.66 "🔍" #
+#a6adc8 → #a89984 on 5, first: text 12,127.25 18.41×12.66 "Top" #
+#19192280 → #1e1c1b80 on 1, first: box 6,178 167×26 r6 #
+#526c9699 → #4f635b99 on 1, first: box 9,178 2×26 #
+#b8c0e0 → #bdae93 on 1, first: text 18,183.38 55.03×14.97 "⇄ kept.txt" #
+#89b4fa → #83a598 on 4, first: box 6,207 2×26 #
+#313244 → #3c3836 on 3, first: box 6,236 167×26 r6 #
+#e7a1be → #f67459 on 1, first: text 157.05,240.94 7.9×16.13 "×" #
+#191927 → #202223 on 2, first: box 6,529.8 167×270.2 #
+#637fb2 → #6783b0 on 1, first: box 6,586 167×40 r6 #
+#a6e3a1 → #b8bb26 on 2, first: box 6,586 3×40 r6,0,0,6 #
+#f9e2af → #fabd2f on 1, first: text 48,610.75 51.41×12.66 "1 changed" #
+#4154788c → #43514c8c on 1, first: box 1101,32 62.06×18 r6 #
+#9dbef8 → #a2b59f on 1, first: text 1256.63,68.25 6.2×12.66 "+" #
+#1e1e2e → #282828 on 5, first: box 1101,555.8 179×244.2 #
+#92b6f4 → #8ea697 on 1, first: text 180,28.94 461.42×16.13 "⇄ /tmp/ts-scenarios/themes_from_catppuccin_mocha/work/alpha/kept.txt" #
+#45475a → #504945 on 1, first: box 226.69,58 66.13×18 r3 #
+#36384380 → #3e383280 on 2, first: text 324.81,59.38 6.5×14.97 "↑" #
+#1d11141f → #1e09061f on 2, first: box 268,111.03 16×13.97 #
+#f38ba8 → #fb4934 on 2, first: text 272.69,111.3 6.62×12.81 "−" #
+#141b131f → #1616051f on 2, first: box 268,132.03 16×13.97 #
+#7ea3e2 → #80a3de on 1, first: box 180,778 920×22 #
+#455a7d80 → #42534c80 on 1, first: box 180,778 920×2 #
+#2a374c → #2b374a on 2, first: text 218.19,783.25 5.51×12.66 "· " #
+#283449 → #293448 on 1, first: text 255.59,783.25 31.26×12.66 "⎇ main" #
+#8a8b95 → #908e8d on 1, first: text 201,419 16.43×16.31 "30" #
+#f38ba8 → #d85a55 on 1, first: text 243,419 16.43×16.31 "31" #
+#a6e3a1 → #98971a on 2, first: text 285,419 17.43×16.31 "32" #
+#f9e2af → #d79921 on 2, first: text 327,419 17.43×16.31 "33" #
+#89b4fa → #458588 on 2, first: text 369,419 17.43×16.31 "34" #
+#f5c2e7 → #b16286 on 2, first: text 412,419 16.43×16.31 "35" #
+#94e2d5 → #689d6a on 2, first: text 454,419 16.43×16.31 "36" #
+#bac2de → #a89984 on 2, first: text 496,419 16.43×16.31 "37" #
+#6c7086 → #928374 on 2, first: text 201,435 16.43×16.31 "90" #
+#ff9fbc → #fb4934 on 2, first: text 243,435 16.43×16.31 "91" #
+#baf7b5 → #b8bb26 on 2, first: text 285,435 17.43×16.31 "92" #
+#fff6c3 → #fabd2f on 2, first: text 327,435 17.43×16.31 "93" #
+#9dc8ff → #83a598 on 2, first: text 369,435 17.43×16.31 "94" #
+#ffd6f6 → #d3869b on 2, first: text 412,435 16.43×16.31 "95" #
+#a8f6e9 → #8ec07c on 2, first: text 454,435 16.43×16.31 "96" #
+#ffffff → #ebdbb2 on 2, first: text 496,435 16.43×16.31 "97" #
+#f38ba8 → #cc241d on 1, first: fill 226.5,452.5 41×15 #
+#74798a → #645d4c on 1, first: text 277,468 67.43×16.31 "102  103" #
+#757a91 → #89816d on 1, first: text 226,484 42.43×16.31 "faint" #
+#0b0b1396 → #10101096 on 1, first: box 411,345 459×114 r12 blur 12 #
+#585b70 → #665c54 on 1, first: box 415,347 451×106 r8 # edge # 1 inside
+#66374426 → #6a191026 on 1, first: box 432,417 35.56×19 r6 # edge # 1 inside
+#74404e32 → #781e1332 on 1, first: box 432,417 35.56×19 r6 # edge # 1 inside
+only the first has: text 201,452 16.43×16.31 "40" #cdd6f4
+only the first has: text 243,452 16.43×16.31 "41" #42454e
+only the first has: text 285,452 17.43×16.31 "42" #575b68
+only the first has: text 327,452 17.43×16.31 "43" #74798a
+only the first has: text 369,452 143.43×16.31 "44   45   46   47" #575b68
+only this has: text 201,452 58.43×16.31 "40   41" #ebdbb2
+only this has: text 285,452 59.43×16.31 "42   43" #4b4639
+only this has: text 369,452 59.43×16.31 "44   45" #ebdbb2
+only this has: text 454,452 16.43×16.31 "46" #39352b
+only this has: text 496,452 16.43×16.31 "47" #4b4639
+only the first has: text 192,468 25.43×16.31 "100" #cdd6f4
+only the first has: text 235,468 24.43×16.31 "101" #575b68
+only this has: text 192,468 67.43×16.31 "100  101" #39352b
+only the first has: text 361,468 25.43×16.31 "104" #575b68
+only the first has: text 403,468 109.43×16.31 "105  106  107" #74798a
+only this has: text 361,468 67.43×16.31 "104  105" #4b4639
+only this has: text 445,468 25.43×16.31 "106" #645d4c
+only this has: text 487,468 25.43×16.31 "107" #857c65
