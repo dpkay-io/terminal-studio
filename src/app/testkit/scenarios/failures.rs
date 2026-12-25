@@ -99,7 +99,7 @@ fn damaged_lists(h: &mut Harness) {
     h.press_shortcut(AppAction::CloseCurrentPane);
     h.settle("closed", |p| p.panes.len() == 1);
     h.press_shortcut(AppAction::ReopenClosedSession);
-    h.settle("the closed one", |p| p.shows("Recently Closed"));
+    assert!(h.dialog_open("closed sessions"));
     h.record("the terminal closed since is listed");
     h.quit();
 
