@@ -1162,8 +1162,6 @@ impl eframe::App for App {
                     }
                 }
             }
-
-            self.tell_commit_dialog();
         }
 
         // ── Global search debounce: fire after 200ms of stable input ─────

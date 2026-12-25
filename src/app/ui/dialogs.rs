@@ -1438,6 +1438,7 @@ impl App {
         let Some(mut dialog) = self.git_dialogs.commit.take() else {
             return;
         };
+        dialog.listen();
 
         let mut do_commit = false;
         let msg_id = self.vp_id("commit_msg_input");
