@@ -27,7 +27,7 @@ use windows_sys::Win32::System::Threading::{
     GetCurrentProcess, OpenProcess, PROCESS_DUP_HANDLE, PROCESS_SET_QUOTA, PROCESS_TERMINATE,
 };
 
-use super::foreground::snapshot_processes;
+use super::foreground::process_tree;
 
 /// Windows' own console host, and the one Windows Terminal brings along.
 const CONSOLE_HOSTS: &[&str] = &["conhost.exe", "openconsole.exe"];
@@ -52,13 +52,13 @@ pub(super) fn end_console_after(shell: u32) {
 }
 
 fn own_consoles() -> Vec<u32> {
-    snapshot_processes()
+    process_tree()
+        .children(std::process::id())
         .into_iter()
         .filter(|process| {
-            process.parent_pid == std::process::id()
-                && CONSOLE_HOSTS
-                    .iter()
-                    .any(|host| process.name.eq_ignore_ascii_case(host))
+            CONSOLE_HOSTS
+                .iter()
+                .any(|host| process.name.eq_ignore_ascii_case(host))
         })
         .map(|process| process.pid)
         .collect()
@@ -156,6 +156,7 @@ mod tests {
     use portable_pty::{native_pty_system, CommandBuilder, PtySize};
 
     use super::*;
+    use crate::pty::foreground::snapshot_processes;
 
     const AN_APP: &str = "pty::console_job::tests::an_app_with_a_program_in_a_terminal";
     const READY: &str = "ready";
