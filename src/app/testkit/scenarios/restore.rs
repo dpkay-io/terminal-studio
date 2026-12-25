@@ -217,9 +217,7 @@ fn open_old(h: &mut Harness, version: &str, new: &[(&str, Value)]) {
     h.record("the second window");
     h.focus_window(1);
 
-    h.close_window();
-    h.click_text("Quit");
-    h.settle("gone", |p| !p.running);
+    h.quit();
     assert_kept(h, version, new);
 
     h.open_again();

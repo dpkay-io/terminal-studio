@@ -130,10 +130,11 @@ impl Harness {
         // come: it never looks for a new version.
         let today = crate::util::unix_millis(crate::clock::system_now()) / 1000;
         settings.insert("last_update_check".into(), today.into());
-        std::fs::write(
-            data.join("settings.json"),
-            Value::Object(settings).to_string(),
-        )?;
+        // One a scenario wrote itself, damaged say, is left as it is.
+        let file = data.join("settings.json");
+        if !file.exists() {
+            std::fs::write(file, Value::Object(settings).to_string())?;
+        }
 
         if !workspaces.is_empty() {
             let workspaces: Vec<Value> = workspaces

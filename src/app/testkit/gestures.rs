@@ -168,6 +168,13 @@ impl Harness {
         self.key(Modifiers::NONE, Key::Escape);
     }
 
+    /// Closes the main window and answers that the app is to quit.
+    pub fn quit(&mut self) {
+        self.close_window();
+        self.click_text("Quit");
+        self.settle("gone", |p| !p.running);
+    }
+
     pub fn enter(&mut self) {
         self.key(Modifiers::NONE, Key::Enter);
     }

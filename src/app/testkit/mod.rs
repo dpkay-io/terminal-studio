@@ -22,6 +22,7 @@ mod diff;
 mod drawing;
 mod fake_desktop;
 mod fake_shell;
+mod faults;
 mod file_reports;
 mod files;
 mod gestures;
@@ -85,6 +86,7 @@ pub enum Area {
     Settings,
     Themes,
     Restore,
+    Failures,
 }
 
 impl Area {
@@ -109,6 +111,7 @@ impl Area {
             Area::Settings => "settings",
             Area::Themes => "themes",
             Area::Restore => "restore",
+            Area::Failures => "failures",
         }
     }
 }

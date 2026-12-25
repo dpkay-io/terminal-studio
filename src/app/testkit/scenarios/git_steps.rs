@@ -2,13 +2,24 @@
 
 use std::time::Duration;
 
-use egui::PointerButton;
+use egui::{PointerButton, Pos2};
 
 use crate::app::testkit::Harness;
 use crate::shortcuts::AppAction;
 
 /// Where the right panel begins, at the width it starts with.
 const PANEL: f32 = 1100.0;
+
+pub(super) const PANEL_EDGE: Pos2 = Pos2::new(1100.0, 400.0);
+pub(super) const WIDE_PANEL_EDGE: Pos2 = Pos2::new(700.0, 400.0);
+
+/// Widens the right panel by its edge. At its usual width the banner of a
+/// merge or a rebase pushes Continue and Abort out of it: see
+/// docs/restructure/bugs.md.
+pub(super) fn widen(h: &mut Harness) {
+    h.drag(PANEL_EDGE, WIDE_PANEL_EDGE);
+    assert!(h.probe().shows("Abort"), "the buttons are in view");
+}
 
 /// Starts in alpha with the git tab showing.
 pub(super) fn open_git(h: &mut Harness) {
