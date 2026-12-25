@@ -398,8 +398,7 @@ pub struct App {
     // Consumed after 350ms if no double-click cancels it first.
     pending_diff_click: Option<(String, Instant)>,
 
-    // Async file load results buffer: spawned threads push (pane_id, content) here,
-    // drained at the start of each update() frame.
+    /// What background reads of file tabs found, applied at the start of a frame.
     file_reads: file_text::FileReads,
     // Async md content load results from background threads.
     #[allow(clippy::type_complexity)]

@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1577 on macOS)
+cargo test               # all unit tests (1580 on macOS)
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
 RUST_LOG=debug cargo run # enable debug logging
 ```
@@ -71,7 +71,7 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 | `src/app/tab_focus.rs` | What is shown after a tab leaves a split, one rule for every close (split ✖, ⇧⌘W, tab bar, session list, close all, an exited shell, a restored session that fails to start) and for a tab dragged out: a split that loses the tab it showed shows its tab used last (`last_active_at`); the focus moves only when the focused tab closed — to its split's new tab, or, when that split is gone, the tab used last anywhere. Ties: a tab already shown, then the newer one; tabs the list's filters show first. `PaneState::most_recent_of()` / `leave_group()` / `remove_tabs()` (pure), `App::remove_closing_tabs()` / `focus_after_tabs_closed()` |
 | `src/app/close_guard.rs` | `request_close_tab()` / `TabClose`: every single-tab close (header ✖, ⇧⌘W, pane menu, session list ✕/middle click/menu) asks "Save changes?" first when the tab has unsaved edits; `has_unsaved_changes()` / `unsaved_count()` |
 | `src/app/save_guard.rs` | `save_file_pane()`: the one way a tab is saved to its own file (⌘S, "Save" when closing). It reads the file first and asks (`PendingReplace`) before a save that would destroy something: another version than the edits began from (`FileEditorState::saved_text_hash`, `unseen_file_text`; both kept over a restart), text that isn't UTF-8, or a file that can't be read. Without unsaved edits a changed file is loaded instead of written |
-| `src/app/file_text.rs` | Every read of a file tab's text, on its own thread: `read_file_pane()` (opened, dropped, changed on disk, "Use File's Version"), `apply_file_reads()`, `read_stale_files()`; `shown_text()` (`�` for what isn't UTF-8). Only the last read begun counts, and none begun before a save |
+| `src/app/file_text.rs` | Every read of a file tab's text, on its own thread: `read_file_pane()` (opened, dropped, changed on disk, "Use File's Version"), `apply_file_reads()`, `read_stale_files()`; `shown_text()` (`�` for what isn't UTF-8). An earlier read never replaces what a later one, or a save, has set |
 | `src/app/session_state.rs` | `SessionState`: session list management, find/add/remove operations |
 | `src/app/settings.rs` | `AppSettings`, `CursorStyle` enum; user settings (theme, fonts, cursor, scrollback, `nav_stable_rows` — left nav rows that stay in place, default 7, 0–100; `workspace_stable_rows` — workspace list rows that stay in place, default 5, 0–100; `workspace_color_on_titlebar`, default on; `show_tab_bar`, default off; `info_bar_position`, default Bottom); JSON persistence; `sanitized()` clamps hand-edited values on load |
 | `src/app/input.rs` | `key_to_pty_bytes()`: keyboard→PTY byte translation (Ctrl+A–Z, arrows, function keys, modifiers); `paste_bytes()` (bracketed paste when the program asked), `shell_quote_path()` |
@@ -471,7 +471,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/editor_texts.rs` | 4 | copied once per frame on first draw, never for panes not drawn, read without copying, only edited texts written back |
 | `src/app/pane.rs` | 11 | pane content enum, editor save (written, untitled never written, failure keeps edits), undoing back to the saved text leaves nothing unsaved |
 | `src/app/save_guard.rs` | 14 (1 Unix) | on real files, a save asks and leaves the file alone when another program changed it (also read behind unsaved edits, before the file loaded, over a restart, and when the change isn't UTF-8), when it isn't UTF-8 or can't be read; silent for an unchanged or missing file and the same text; a tab without edits never writes over a change; a folder in its place fails |
-| `src/app/file_text.rs` | 7 | bytes that aren't UTF-8 are shown, a failed read (opens empty, later keeps the text), only the last read counts and none begun before a save, the file's version replaces the edits only once it is read |
+| `src/app/file_text.rs` | 10 | bytes that aren't UTF-8 are shown, a failed read (opens empty, later keeps the text, waits for a read after it), reads out of order, a file that keeps changing, none begun before a save counts, the file's version replaces the edits only once it is read and never what was typed since |
 | `src/app/ui/replace_file_dialog.rs` | 3 | each button gives its answer, a version the editor can't show is not offered, title |
 | `src/app/ui/tab_bar.rs` | 3 | drop gap from the pointer, hidden tabs keep their place in the order, empty bar |
 | `src/pty/mod.rs` | 11 | shell detection, every shell name round-trips, Windows bash is a login shell in its start folder, Unix bash reports its folder with the host, session manager operations |
@@ -533,7 +533,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/pty/hangup.rs` | 5 | a closing tab's shell is hung up once, a disarmed handle never kills, clones share state, a failing kill is logged, a real PTY shell ends |
 | `src/macos_hotkeys.rs` | 5 | macOS's own shortcuts read (⇧⌘3, ⌃⌘Space), unknown key codes skipped, unique key codes, the live system list |
 | `src/app/macos_quit.rs` | 2 | a macOS quit request is cancelled and reported once, names NUL-terminated |
-| **Total** | **1577 + 3 ignored (2 macOS, 1 benchmark)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1580 + 3 ignored (2 macOS, 1 benchmark)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 
