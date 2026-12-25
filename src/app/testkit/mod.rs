@@ -23,6 +23,7 @@ mod drawing;
 mod fake_desktop;
 mod fake_shell;
 mod faults;
+pub(in crate::app) mod features;
 mod file_reports;
 mod files;
 mod gestures;

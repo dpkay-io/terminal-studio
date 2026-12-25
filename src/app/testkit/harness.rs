@@ -10,6 +10,7 @@ use egui::{Modifiers, Pos2, ViewportId};
 use super::carets;
 use super::drawing::{DrawnText, Picture};
 use super::fake_desktop::FakeDesktop;
+use super::features;
 use super::file_reports::FileReports;
 use super::files::FileWatch;
 use super::probe::{self, Probe};
@@ -219,6 +220,7 @@ impl Harness {
             return;
         }
         if let Some(app) = &self.app {
+            features::on_screen(app);
             probe::follow_sizes(app);
         }
         let pictures = self.pictures();

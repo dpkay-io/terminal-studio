@@ -433,6 +433,8 @@ impl App {
     }
 
     fn execute_palette_action(&mut self, action: AppAction, ctx: &egui::Context) {
+        #[cfg(feature = "testkit")]
+        crate::app::testkit::features::action(action);
         if self.toggle_view(action) || crate::app::window_zoom::run(ctx, action) {
             return;
         }

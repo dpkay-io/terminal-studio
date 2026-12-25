@@ -12,6 +12,7 @@ use egui::{
     Event, Key, Modifiers, MouseWheelSource, MouseWheelUnit, PointerButton, Pos2, Rect, Vec2,
 };
 
+use super::features;
 use super::harness::Harness;
 use super::windows::put_pointer_on_screen;
 
@@ -236,6 +237,11 @@ impl Harness {
     }
 
     fn press(&mut self, key: Key, text: Option<String>) {
+        if let Some(app) = &self.app {
+            if let Some(action) = app.shortcut_registry.match_event(&key, &self.modifiers) {
+                features::action(action);
+            }
+        }
         if let Some(event) = clipboard_event(self.modifiers, key) {
             match event {
                 Event::Paste(_) => {

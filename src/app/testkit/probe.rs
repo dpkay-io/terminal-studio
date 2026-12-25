@@ -10,6 +10,7 @@ use alacritty_terminal::grid::Dimensions;
 use egui::{Color32, Rect};
 
 use super::console_screen;
+use super::scenarios::coverage_of_features::DIALOGS;
 use super::terminal_screen::TerminalScreen;
 use super::windows::Windows;
 use crate::app::cursor_blink::CURSOR_SHOWN;
@@ -352,31 +353,34 @@ fn layout(node: &GroupNode) -> String {
     }
 }
 
-fn open_dialogs(app: &App) -> Vec<&'static str> {
-    [
-        ("new workspace", app.workspace_dialog.is_some()),
-        ("edit workspace", app.workspace_edit_dialog.is_some()),
-        ("open folders", app.open_folder_dialog.is_some()),
-        ("new label", app.show_new_label_dialog.is_some()),
-        ("settings", app.show_settings),
-        ("shortcuts", app.show_shortcut_help),
-        ("switcher", app.show_quick_switcher),
-        ("closed sessions", app.show_closed_sessions),
-        ("palette", app.palette_open),
-        ("search everywhere", app.show_global_search),
-        ("find in terminal", app.term_search.active),
-        ("find in text", app.text_search.active),
-        ("close all", app.show_close_all_confirm),
-        ("save changes", app.pending_tab_close.is_some()),
-        ("commit", app.show_commit_dialog),
-        ("push", app.show_push_dialog),
-        ("stage all", app.show_stage_all_confirm),
-        ("revert file", app.revert_confirm_file.is_some()),
-        ("delete file", app.delete_confirm_file.is_some()),
-        ("quit", app.show_quit_confirm),
-        ("rename", app.rename_pane_id.is_some()),
-    ]
-    .into_iter()
-    .filter_map(|(name, open)| open.then_some(name))
-    .collect()
+pub(super) fn open_dialogs(app: &App) -> Vec<&'static str> {
+    // In the order of `DIALOGS`.
+    let open = [
+        app.workspace_dialog.is_some(),
+        app.workspace_edit_dialog.is_some(),
+        app.open_folder_dialog.is_some(),
+        app.show_new_label_dialog.is_some(),
+        app.show_settings,
+        app.show_shortcut_help,
+        app.show_quick_switcher,
+        app.show_closed_sessions,
+        app.palette_open,
+        app.show_global_search,
+        app.term_search.active,
+        app.text_search.active,
+        app.show_close_all_confirm,
+        app.pending_tab_close.is_some(),
+        app.show_commit_dialog,
+        app.show_push_dialog,
+        app.show_stage_all_confirm,
+        app.revert_confirm_file.is_some(),
+        app.delete_confirm_file.is_some(),
+        app.show_quit_confirm,
+        app.rename_pane_id.is_some(),
+    ];
+    DIALOGS
+        .into_iter()
+        .zip(open)
+        .filter_map(|(name, open)| open.then_some(name))
+        .collect()
 }

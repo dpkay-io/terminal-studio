@@ -21,6 +21,7 @@ pub(super) fn all() -> Vec<Scenario> {
                 "markdown_a_terminal_speaks_of",
                 markdown_a_terminal_speaks_of,
             ),
+            ("the_panel_by_its_keys", the_panel_by_its_keys),
         ],
     )
 }
@@ -269,4 +270,37 @@ fn markdown_a_terminal_speaks_of(h: &mut Harness) {
     let close = h.in_panel("\u{d7}");
     h.click(close, PointerButton::Primary);
     assert_eq!(h.probe().right_tab, "Directory");
+}
+
+/// The panel shown, hidden and its tree searched by key.
+fn the_panel_by_its_keys(h: &mut Harness) {
+    h.write_file("alpha/findme.txt", "");
+    h.start_in_alpha();
+    h.press_shortcut(AppAction::ToggleRightSidebar);
+    assert!(!h.probe().right_panel);
+    h.record("the panel hidden");
+    h.press_shortcut(AppAction::ToggleRightSidebar);
+    assert!(h.probe().right_panel);
+
+    h.press_shortcut(AppAction::RightTabGitDiff);
+    h.press_shortcut(AppAction::RightTabDirectory);
+    assert_eq!(h.probe().right_tab, "Directory");
+    h.type_text("find");
+    assert!(h.probe().shows("find"), "typed into the search");
+    h.record("the tree searched, from the git tab");
+    h.escape();
+
+    // The file search has no chord of its own: the palette runs it.
+    h.press_shortcut(AppAction::ToggleRightSidebar);
+    h.press_shortcut(AppAction::CommandPalette);
+    h.type_text("search files");
+    h.enter();
+    let p = h.probe();
+    assert!(p.right_panel && p.dialogs.is_empty());
+    h.type_text("find");
+    assert!(h.probe().shows("find"), "typed into the search");
+    h.record("the tree searched, from the palette with the panel hidden");
+    // Only the Escape that left the field reached the shell as well: see
+    // docs/restructure/bugs.md.
+    assert_eq!(h.typed(1), b"\x1b");
 }

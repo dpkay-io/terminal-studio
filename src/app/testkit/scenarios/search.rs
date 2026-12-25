@@ -15,6 +15,7 @@ pub(super) fn all() -> Vec<Scenario> {
             ("finding_in_a_file", finding_in_a_file),
             ("finding_a_file_by_name", finding_a_file_by_name),
             ("going_to_a_result_by_mouse", going_to_a_result_by_mouse),
+            ("the_session_filter_by_key", the_session_filter_by_key),
         ],
     )
 }
@@ -235,4 +236,22 @@ fn going_to_a_result_by_mouse(h: &mut Harness) {
     h.press_shortcut(AppAction::SearchAllSessions);
     assert!(!h.dialog_open("search everywhere"), "the chord closes it");
     assert!(h.typed(1).is_empty() && h.typed(2).is_empty());
+}
+
+/// The filter of the session list, reached by key. "Focus terminal" does not
+/// give the keyboard back from it: see docs/restructure/bugs.md.
+fn the_session_filter_by_key(h: &mut Harness) {
+    h.start_in_alpha();
+    h.press_shortcut(AppAction::ToggleLeftSidebar);
+    h.press_shortcut(AppAction::FocusSessionSearch);
+    assert!(h.probe().left_panel);
+    h.type_text("zz");
+    assert!(h.probe().shows("zz"));
+    h.record("the list shown and filtered");
+
+    h.press_shortcut(AppAction::FocusTerminal);
+    h.type_text("q");
+    assert!(h.probe().shows("zzq"), "still typed into the filter");
+    assert!(h.typed(1).is_empty());
+    h.record("typed after asking for the terminal");
 }

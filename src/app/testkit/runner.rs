@@ -1,6 +1,7 @@
 //! The parent process: runs each scenario in a process of its own, several
 //! at once, and compares what they recorded with the checked-in recordings.
 
+use std::collections::BTreeSet;
 use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
@@ -9,7 +10,8 @@ use std::time::{Duration, Instant};
 
 use parking_lot::Mutex;
 
-use super::child::{RECORDING_VAR, SCENARIO_VAR, THE_END};
+use super::child::{FEATURES, RECORDING_VAR, SCENARIO_VAR, THE_END};
+use super::scenarios::coverage_of_features;
 use super::scratch::Scratch;
 use super::{diff, scenarios, Scenario};
 
@@ -105,6 +107,10 @@ pub(super) fn run(recordings: &Path, work: &Path) -> ExitCode {
             println!("FAILED {orphan}: this recording has no scenario; delete it");
             failed += 1;
         }
+        for missing in coverage_of_features::missing(&runner.features(&chosen)) {
+            println!("FAILED coverage_of_features: {missing}");
+            failed += 1;
+        }
     }
     println!(
         "\nscenarios: {} run {} times each, {failed} failed, in {:.1} s",
@@ -155,6 +161,17 @@ impl Runner<'_> {
             }
         });
         failed.into_inner()
+    }
+
+    /// What the scenarios that ran did, all together.
+    fn features(&self, scenarios: &[&Scenario]) -> BTreeSet<String> {
+        let file = |s: &&Scenario| self.actual.join(format!("{}.{FEATURES}", s.id()));
+        let texts = scenarios
+            .iter()
+            .filter_map(|s| std::fs::read_to_string(file(s)).ok());
+        texts
+            .flat_map(|text| text.lines().map(str::to_owned).collect::<Vec<_>>())
+            .collect()
     }
 
     /// Plays one scenario as often as asked. What was done, or why it

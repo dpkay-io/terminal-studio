@@ -352,6 +352,8 @@ pub(super) fn resolve_drag(
         }
     };
     state.clear();
+    #[cfg(feature = "testkit")]
+    super::testkit::features::dropped(&payload, &target);
 
     // Route group targets to new resolver, old targets to old resolver
     match &target {

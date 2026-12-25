@@ -19,6 +19,7 @@ pub(super) fn all() -> Vec<Scenario> {
                 numbered_and_neighbouring_tabs,
             ),
             ("dragging_to_reorder", dragging_to_reorder),
+            ("the_numbered_tabs_up_to_eight", numbered_up_to_eight),
         ],
     )
 }
@@ -342,4 +343,29 @@ fn dragging_to_reorder(h: &mut Harness) {
         [&before[1], &before[2], &before[0]].map(String::clone)
     );
     h.record("a row moved below the last one");
+}
+
+/// The numbered chords past the third tab.
+fn numbered_up_to_eight(h: &mut Harness) {
+    // Eight rows that stay where they are.
+    h.setting("nav_stable_rows", 8);
+    three_tabs(h);
+    for name in ["four", "five", "six", "seven", "eight"] {
+        h.open_terminal();
+        rename(h, name);
+    }
+    let numbered = Harness::numbered_tab_modifiers();
+    for (key, name) in [
+        (Key::Num4, "four"),
+        (Key::Num5, "five"),
+        (Key::Num6, "six"),
+        (Key::Num7, "seven"),
+        (Key::Num8, "eight"),
+    ] {
+        h.key(numbered, Key::Num1);
+        assert_eq!(focused(h), "one");
+        h.key(numbered, key);
+        assert_eq!(focused(h), name);
+    }
+    h.record("the eighth of eight");
 }

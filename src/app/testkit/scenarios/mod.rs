@@ -1,6 +1,7 @@
 //! Every scenario, by the area of the app it is about.
 
 mod conflicts;
+pub(super) mod coverage_of_features;
 mod dialogs;
 mod drag;
 mod editor;

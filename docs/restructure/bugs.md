@@ -93,3 +93,6 @@ The restructure must not change how the app behaves. Bugs found along the way ar
 | The shortcut sheet is cut off at both sides in a window of 427 points (`layout/427_points_wide`) | its least width is 400, plus margins, `settings_overlay.rs` | 6b | Open |
 | A title too long for the bar is cut off mid-letter, without "…" or a hover text (`layout/*`) | clipped, not elided, `src/app/ui/titlebar.rs` | 6b | Open |
 | Held under 640×400 by its window manager, the app repaints without pause (seen with the harness's tiling window, `layout/427_points_wide`; not checked on a real tiling window manager) | every frame asks for the minimum size again, `src/app.rs` | 6b | Open |
+| "Focus terminal" (⌃`) does nothing while a field or a box has the keyboard, and the terminal holds it anyway otherwise (`search/the_session_filter_by_key`) | it surrenders the focus of `egui::Id::NULL`, which nothing has, `src/app.rs`, `ui/command_palette.rs` | 6b | Open |
+| Escape in the file search also reaches the shell (`files/the_panel_by_its_keys`) | the field gives up the keyboard on the same frame the terminal reads the key | 6b | Open |
+| The chord that folds the notes (⇧⌘J) does nothing while typing in them (`notes/hidden_and_shown_by_key`) | only the terminal's key loop runs it, `src/app.rs` | 6b | Open |
