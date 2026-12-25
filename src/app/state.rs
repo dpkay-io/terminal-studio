@@ -319,6 +319,7 @@ impl App {
             deferred_open_workspace: None,
             show_close_all_confirm: false,
             pending_tab_close: None,
+            pending_replace: None,
             close_all_frames_open: 0,
             close_all_target: CloseAllTarget::default(),
             show_quit_confirm: false,
@@ -331,7 +332,7 @@ impl App {
             pending_window_focus: None,
             pending_diff_panes: HashMap::new(),
             pending_diff_click: None,
-            file_load_results: std::sync::Arc::new(parking_lot::Mutex::new(Vec::new())),
+            file_reads: Default::default(),
             md_load_results: std::sync::Arc::new(parking_lot::Mutex::new(Vec::new())),
             flash: super::feedback::FlashManager::new(),
             last_synced_editor_paths: std::collections::HashSet::new(),
@@ -1625,13 +1626,7 @@ impl App {
                     },
                     // Untitled buffers are kept with their text, the same as an
                     // edited file, so quitting never throws away typing.
-                    PaneContent::FileEditor(ed) => SavedPaneContent::FileEditor {
-                        path: ed.path.clone(),
-                        content: ed.content.clone(),
-                        dirty: ed.dirty,
-                        workspace_id: ed.workspace_id,
-                        untitled: ed.untitled,
-                    },
+                    PaneContent::FileEditor(ed) => SavedPaneContent::FileEditor(ed.into()),
                     PaneContent::FileDiff(d) => SavedPaneContent::FileDiff {
                         path: d.path.clone(),
                     },
@@ -1934,32 +1929,7 @@ impl App {
                     title_pinned: *title_pinned,
                     scrollback_file: scrollback_file.clone(),
                 },
-                SavedPaneContent::FileEditor {
-                    path,
-                    content,
-                    dirty,
-                    workspace_id,
-                    untitled,
-                } => {
-                    let is_md = crate::util::is_markdown_path(path);
-                    PaneContent::FileEditor(FileEditorState {
-                        path: path.clone(),
-                        content: content.clone(),
-                        dirty: *dirty,
-                        save_error: false,
-                        workspace_id: *workspace_id,
-                        show_preview: is_md,
-                        // Read the file again in the background: it may have
-                        // changed since the last run, and its text is what
-                        // tells an edit apart from the saved version. Unsaved
-                        // edits in the buffer are kept.
-                        stale: !*untitled,
-                        loading: false,
-                        untitled: *untitled,
-                        // A new buffer's "file" is empty.
-                        saved_text_hash: untitled.then(|| super::pane::text_hash("")),
-                    })
-                }
+                SavedPaneContent::FileEditor(ed) => PaneContent::FileEditor(ed.into()),
                 SavedPaneContent::FileDiff { path } => {
                     if !path.exists() {
                         pane_ids.skip();
@@ -2416,16 +2386,8 @@ impl App {
                 let entry = PaneEntry {
                     id: pane_id,
                     content: PaneContent::FileEditor(FileEditorState {
-                        path: path.clone(),
-                        content: String::new(),
-                        dirty: false,
-                        save_error: false,
-                        workspace_id: self.active_group,
                         show_preview: is_md && self.md_prefer_preview,
-                        stale: false,
-                        loading: true,
-                        untitled: false,
-                        saved_text_hash: None,
+                        ..FileEditorState::opening(path.clone(), self.active_group)
                     }),
                     manual_width: None,
                     last_size: (0, 0),
@@ -2437,13 +2399,7 @@ impl App {
                 self.pane_state
                     .add_pane_to_group(self.pane_state.focused_group_id, pane_id, None);
                 self.activate_pane(pane_id);
-                let results = std::sync::Arc::clone(&self.file_load_results);
-                let ctx_clone = ctx.clone();
-                std::thread::spawn(move || {
-                    let content = std::fs::read_to_string(&path).unwrap_or_default();
-                    results.lock().push((pane_id, content));
-                    ctx_clone.request_repaint();
-                });
+                self.read_file_pane(pane_id, ctx);
             }
             DragAction::InsertDiffPane { rel_path, at_index } => {
                 if let Some(base) = self.active_git_base() {
@@ -2698,16 +2654,8 @@ impl App {
         self.pane_state.panes.push(PaneEntry {
             id: pane_id,
             content: PaneContent::FileEditor(FileEditorState {
-                path: path.clone(),
-                content: String::new(),
-                dirty: false,
-                save_error: false,
-                workspace_id: self.active_group,
                 show_preview: is_md && self.md_prefer_preview,
-                stale: false,
-                loading: true,
-                untitled: false,
-                saved_text_hash: None,
+                ..FileEditorState::opening(path.clone(), self.active_group)
             }),
             manual_width: None,
             last_size: (0, 0),
@@ -2715,13 +2663,7 @@ impl App {
             last_active_at: crate::util::now_millis(),
             workspace_id: self.active_group,
         });
-        let results = std::sync::Arc::clone(&self.file_load_results);
-        let ctx_clone = ctx.clone();
-        std::thread::spawn(move || {
-            let content = std::fs::read_to_string(&path).unwrap_or_default();
-            results.lock().push((pane_id, content));
-            ctx_clone.request_repaint();
-        });
+        self.read_file_pane(pane_id, ctx);
         Some(pane_id)
     }
 
