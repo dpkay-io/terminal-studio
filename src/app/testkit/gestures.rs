@@ -73,10 +73,17 @@ impl Harness {
     /// [`Harness::in_list`] for a name cut off with …: the row whose text
     /// begins with `start`.
     pub fn in_list_starting(&mut self, start: &str) -> Pos2 {
-        let all = self.probe().texts;
-        let name = all.iter().find(|t| t.starts_with(start));
-        let name = name.unwrap_or_else(|| panic!("nothing begins with {start:?}: {all:#?}"));
-        self.in_list(name.trim())
+        self.rest();
+        let window = self.windows().focused_index();
+        let texts = &self.rest().texts[window];
+        let found = texts
+            .iter()
+            .filter(|t| t.text.starts_with(start))
+            .find(|t| t.rect.max.x < LIST_RIGHT && t.rect.max.y < LIST_BOTTOM);
+        match found {
+            Some(row) => row.rect.center(),
+            None => panic!("no row begins with {start:?}: {texts:#?}"),
+        }
     }
 
     /// Three quick clicks: a double click and another.
