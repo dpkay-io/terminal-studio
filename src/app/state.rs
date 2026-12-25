@@ -341,17 +341,11 @@ impl App {
             command_start_times: HashMap::new(),
             completed_badges: std::collections::HashSet::new(),
             zoomed_pane_id: None,
-            show_commit_dialog: false,
-            commit_message: String::new(),
-            commit_amend: false,
-            commit_dialog_focus_requested: false,
-            show_push_dialog: false,
-            push_force: false,
+            git_dialogs: Default::default(),
+            failed_commits: Default::default(),
             push_in_progress: false,
             push_error: None,
             show_stage_all_confirm: false,
-            revert_confirm_file: None,
-            delete_confirm_file: None,
             optimistic_git_overrides: std::collections::HashMap::new(),
             context_menu_pos: None,
             last_right_panel_cwd: None,
@@ -968,6 +962,7 @@ impl App {
             &mut self.session_workspace_filter,
             &mut view.session_workspace_filter,
         );
+        swap(&mut self.git_dialogs, &mut view.git_dialogs);
         swap(&mut self.nav_order, &mut view.nav_order);
         swap(&mut self.nav_list_hovered, &mut view.nav_list_hovered);
         swap(&mut self.workspace_order, &mut view.workspace_order);
@@ -1379,7 +1374,7 @@ impl App {
             .iter()
             .position(|ew| ew.workspace_id == ws_id)
         {
-            self.extra_windows.remove(idx);
+            self.remove_extra_window(idx);
         }
         if let Some(ws) = self
             .workspace_store

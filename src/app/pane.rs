@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use parking_lot::RwLock;
 
-use super::conflict_parser::ConflictFile;
+use super::conflict_pane::ConflictResolverState;
 use super::diff_parser::{DiffHunk, DiffViewMode};
 use crate::pty::ShellKind;
 use crate::terminal::Session;
@@ -132,14 +132,6 @@ pub(super) struct NoteEditorState {
     pub(super) workspace_id: Option<u64>,
     /// Showing the Markdown preview instead of the text box.
     pub(super) show_preview: bool,
-}
-
-#[derive(Clone, Debug)]
-pub(super) struct ConflictResolverState {
-    pub(super) path: std::path::PathBuf,
-    pub(super) content: ConflictFile,
-    pub(super) resolved_count: usize,
-    pub(super) side_by_side: bool,
 }
 
 #[derive(Debug)]
@@ -368,16 +360,10 @@ mod tests {
             workspace_id: Some(99),
             show_preview: false,
         });
-        let conflict = PaneContent::ConflictResolver(ConflictResolverState {
-            path: PathBuf::from("conflict.rs"),
-            content: crate::app::conflict_parser::ConflictFile {
-                path: PathBuf::from("conflict.rs"),
-                blocks: Vec::new(),
-                total_conflicts: 0,
-            },
-            resolved_count: 0,
-            side_by_side: false,
-        });
+        let conflict = PaneContent::ConflictResolver(ConflictResolverState::showing(
+            PathBuf::from("conflict.rs"),
+            "",
+        ));
 
         // All variants implement Debug
         assert!(!format!("{:?}", terminal).is_empty());
