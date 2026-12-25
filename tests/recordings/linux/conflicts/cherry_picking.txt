@@ -1,0 +1,826 @@
+== 1. a cherry-pick with a conflict
+-- drawn
+window 1 "alpha — alpha"
+  within 0,0 1280×28
+    box 0,0 1280×27 #89b4fa
+    line 0,27 to 1280,27 #3b3c4f 1
+    box 1236,0 44×27 r6 #11050814
+    text 1254.33,5.88 7.33×14.97 "×" #000000
+    text 1210.75,5.88 6.5×14.97 "□" #000000
+    text 1166.78,5.88 6.45×14.97 "–" #000000
+    text 557.92,5.44 7×16.13 "←" #475e83
+    text 601.92,5.44 7×16.13 "→" #475e83
+    box 0,0 44×27 r6 #364a6926
+    box 15,8 5×11 r3,0,0,3 #2a364b
+    box 15,8 14×11 r3 edge #2a364b 1.5 inside
+    line 20,8 to 20,19 #2a364b 1.5
+    text 62.5,5.44 7×16.13 "⇆" #000000
+    text 90,7.75 82.03×12.66 "Ctrl+Shift+Space" #354662
+    circle 198.03,13.5 r5.69 edge #000000 1.5
+    line 198.03,13.5 to 198.03,9.51 #000000 1.5
+    line 198.03,13.5 to 200.99,13.5 #000000 1.5
+    text 1031.7,5.44 12.6×16.13 "⌨" #000000
+    text 956.81,7.75 56.95×12.66 "Ctrl+Shift+/" #354662
+    text 1075.7,5.44 12.6×16.13 "⚙" #000000
+    box 1104,0 44×27 r6 #364a6926
+    box 1128,8 5×11 r0,3,3,0 #2a364b
+    box 1119,8 14×11 r3 edge #2a364b 1.5 inside
+    line 1128,8 to 1128,19 #2a364b 1.5
+  within 631.42,0 109.16×27
+    text 631.42,5.88 31.62×14.97 "alpha" #000000
+    text 665.95,5.88 5.96×14.97 "· " #354662
+    text 672.08,5.88 31.62×14.97 "alpha" #354662
+    text 708.61,7.75 31.26×12.66 "⎇ main" #32415b
+  within 0,0 1280×800
+    line 0,27.5 to 1280,27.5 #3c3c3c 1
+  within 0,28 180×772
+    box 118.81,32 54.19×18 r6 #323232
+    text 122.81,33.38 45.5×14.97 "+ New ▾" #cdd6f4
+    box 96.31,32 14.5×18 r6 #323232
+    text 100.31,33.38 6.5×14.97 "⇅" #cdd6f4
+    text 6,33.38 67.03×14.97 "Sessions (1)" #ffffff
+    line 6,60 to 173,60 #3c3c3c 1
+    box 6,66 167×22 r3 #292a3b
+    box 6,66 167×22 r3 edge #3b3c4f 1
+    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
+    box 6,93 167×22 r3 #292a3b
+    box 6,93 167×22 r3 edge #3b3c4f 1
+    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+  within 12,93 145.5×22
+    text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
+  within 6,120 167×26
+    box 6,120 167×26 r6 #313244
+    box 6,120 3×26 r6,0,0,6 #89b4fa
+  within 0,120 180×401.81
+    box 149,120 24×26 r6 #11050814
+    text 157.05,124.94 7.9×16.13 "×" #e7a1be
+  within 6,120 167×26
+    text 18,125.38 31.62×14.97 "alpha" #cdd6f4
+  within 0,28 180×772
+    line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
+    box 6,529.8 167×270.2 #191927
+    text 6,535.19 87.03×14.97 "Workspaces (1)" #ffffff
+    text 156.75,535.19 6.5×14.97 "▼" #cdd6f4
+    box 124.5,533.81 14.5×18 r6 #323232
+    text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
+    box 6,558.81 167×22 r3 #292a3b
+    box 6,558.81 167×22 r3 edge #3b3c4f 1
+    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
+  within 0,585.81 180×214.19
+    box 6,586 167×40 r6 #637fb2
+    box 6,586 167×40 r6 edge #3b3c4f 1
+    box 6,586 3×40 r6,0,0,6 #a6e3a1
+  within 6,586 141×26
+    text 17,590.38 31.62×14.97 "alpha" #000000
+  within 0,585.81 180×214.19
+    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+  within 6,586 167×40
+    text 17,610.75 31.51×12.66 "main · " #00000099
+    text 48,610.75 51.41×12.66 "1 changed" #f9e2af
+  within 0,0 1280×800
+    line 179.5,28 to 179.5,800 #3c3c3c 1
+  within 1100,28 180×772
+    box 1101,28 130.03×26 #313244
+  within 1101,28 179×772
+    text 1105,33.38 54.16×14.97 "Directory" #6c7086
+    box 1163.06,32 67.97×18 r6 #4154788c
+    text 1167.06,33.38 60.03×14.97 "Git Diff (1)" #cdd6f4
+    box 1167.06,48 59.97×2 r1 #89b4fa
+  within 1100,28 180×772
+    line 1101,60 to 1280,60 #3c3c3c 1
+  within 1101,66 179×447.81
+    text 1258.31,68.38 11.7×14.97 "↻" #cdd6f4
+    box 1107,87 173.16×26 r6 #4f4c54
+    text 1113,92.38 152.33×14.97 "🍒 Cherry-picking 0155a38" #f9e2af
+    box 1237.91,91 36.25×18 r3 #f38ba8
+    text 1241.91,93.25 28.26×12.66 "Abort" #cdd6f4
+    box 1177.13,91 52.78×18 r3 #23242d80
+    text 1181.13,93.25 44.03×12.66 "Continue" #36384380
+    text 1107,121.38 69.03×14.97 "Conflicts (1)" #f9e2af
+    box 1107,147 16×14 r6 #3e392c40
+    text 1111.69,147.28 6.62×12.81 "!" #f9e2af
+    text 1131,146.94 69.83×15.13 "story.txt" #cdd6f4
+    line 1107,175 to 1280.16,175 #3c3c3c 1
+  within 1100,28 180×772
+    line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
+    box 1101,529.8 179×26 #191927
+    box 1101,554.8 179×1 #3b3c4f
+    box 1101,555.8 179×244.2 #1e1e2e
+    text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
+    text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
+    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
+    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+  within 1101,558.81 179×241.19
+    text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
+    text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
+  within 0,0 1280×800
+    line 1100.5,28 to 1100.5,800 #3c3c3c 1
+  within 180,28 920×772
+    box 180,778 920×22 #89b4fa
+  within 188,778 812×22
+    text 188,783.25 26.6×12.66 "alpha" #000000
+    text 216.69,783.25 5.51×12.66 "· " #354662
+    text 222.41,783.25 26.6×12.66 "alpha" #354662
+    text 254.09,783.25 31.26×12.66 "⎇ main" #32415b
+  within 180,28 920×772
+    text 1007.5,783.19 9×11.47 "⊞" #000000
+    text 1025.5,783.19 9×11.47 "⊟" #000000
+    box 1040,781 16×16 r6 #11050814
+    text 1042.86,782.19 10.28×11.47 "✖" #000000
+    text 1063.5,783.19 5×11.47 "▲" #000000
+    text 1081.19,783.19 5.64×11.47 "−" #000000
+  within 180,28 920×750
+    box 180,28 920×750 #1e1e2e
+    text 184,30 25.43×16.31 "ts$" #cdd6f4
+    box 217.71,30 8.43×16.31 #cececec8
+-- files
+new data/notes/
+new data/shell-integration/
+new data/shell-integration/zsh/
+new data/shell-integration/zsh/.zlogin
+  [[ -f "${_ts_orig_zdotdir:-$HOME}/.zlogin" ]] && builtin source "${_ts_orig_zdotdir:-$HOME}/.zlogin"
+new data/shell-integration/zsh/.zprofile
+  [[ -f "${_ts_orig_zdotdir:-$HOME}/.zprofile" ]] && builtin source "${_ts_orig_zdotdir:-$HOME}/.zprofile"
+new data/shell-integration/zsh/.zshenv
+  # Terminal Studio — zsh shell integration
+  _ts_orig_zdotdir="${_TS_ORIG_ZDOTDIR:-$HOME}"
+  [[ -f "$_ts_orig_zdotdir/.zshenv" ]] && builtin source "$_ts_orig_zdotdir/.zshenv"
+new data/shell-integration/zsh/.zshrc
+  builtin export ZDOTDIR="${_ts_orig_zdotdir:-$HOME}"
+  [[ -f "$ZDOTDIR/.zshrc" ]] && builtin source "$ZDOTDIR/.zshrc"
+  unset _ts_orig_zdotdir
+  
+  _terminal_studio_osc7() {
+    builtin printf '\\e]7;file://%s%s\\a' "$HOST" "$PWD"
+  }
+  precmd_functions+=(_terminal_studio_osc7)
+-- window
+"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 584 ms
+  Title("alpha — alpha")
+  SetTheme(Dark)
+-- state
+focus: pane 0 in split 1
+splits: 1
+split 1: panes [0], shows 0
+pane 0: terminal "alpha", session 1, in alpha
+session 1: zsh "Session 1" 107×45 in /tmp/ts-scenarios/cherry_picking/work/alpha
+panels: left shown, right shown with GitDiff
+workspaces: alpha; active: alpha
+
+== 2. nothing left to commit (one frame)
+-- drawn
+window 1 "conflict: story.txt — alpha"
+  within 0,0 1280×28
+    box 0,0 1280×27 #89b4fa
+    line 0,27 to 1280,27 #3b3c4f 1
+    box 1236,0 44×27 r6 #11050814
+    text 1254.33,5.88 7.33×14.97 "×" #000000
+    text 1210.75,5.88 6.5×14.97 "□" #000000
+    text 1166.78,5.88 6.45×14.97 "–" #000000
+    text 524.34,5.44 7×16.13 "←" #000000
+    text 568.34,5.44 7×16.13 "→" #475e83
+    box 0,0 44×27 r6 #364a6926
+    box 15,8 5×11 r3,0,0,3 #2a364b
+    box 15,8 14×11 r3 edge #2a364b 1.5 inside
+    line 20,8 to 20,19 #2a364b 1.5
+    text 62.5,5.44 7×16.13 "⇆" #000000
+    text 90,7.75 82.03×12.66 "Ctrl+Shift+Space" #354662
+    circle 198.03,13.5 r5.69 edge #000000 1.5
+    line 198.03,13.5 to 198.03,9.51 #000000 1.5
+    line 198.03,13.5 to 200.99,13.5 #000000 1.5
+    text 1031.7,5.44 12.6×16.13 "⌨" #000000
+    text 956.81,7.75 56.95×12.66 "Ctrl+Shift+/" #354662
+    text 1075.7,5.44 12.6×16.13 "⚙" #000000
+    box 1104,0 44×27 r6 #364a6926
+    box 1128,8 5×11 r0,3,3,0 #2a364b
+    box 1119,8 14×11 r3 edge #2a364b 1.5 inside
+    line 1128,8 to 1128,19 #2a364b 1.5
+  within 597.84,0 176.31×27
+    text 597.84,5.88 98.03×14.97 "conflict: story.txt" #000000
+    text 699.53,5.88 5.96×14.97 "· " #354662
+    text 705.66,5.88 31.62×14.97 "alpha" #354662
+    text 742.19,7.75 31.26×12.66 "⎇ main" #32415b
+  within 0,0 1280×800
+    line 0,27.5 to 1280,27.5 #3c3c3c 1
+  within 0,28 180×772
+    box 118.81,32 54.19×18 r6 #323232
+    text 122.81,33.38 45.5×14.97 "+ New ▾" #cdd6f4
+    box 96.31,32 14.5×18 r6 #323232
+    text 100.31,33.38 6.5×14.97 "⋯" #cdd6f4
+    box 73.81,32 14.5×18 r6 #323232
+    text 77.81,33.38 6.5×14.97 "⇅" #cdd6f4
+    text 6,33.38 54.95×14.97 "Session…" #ffffff
+    line 6,60 to 173,60 #3c3c3c 1
+    box 6,66 167×22 r3 #292a3b
+    box 6,66 167×22 r3 edge #3b3c4f 1
+    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
+    box 6,93 167×22 r3 #292a3b
+    box 6,93 167×22 r3 edge #3b3c4f 1
+    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+  within 12,93 145.5×22
+    text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
+  within 6,120 167×26
+    box 6,120 3×26 r6,0,0,6 #89b4fa
+    text 18,125.38 31.62×14.97 "alpha" #a6adc8
+  within 6,149 167×26
+    box 6,149 167×26 r6 #313244
+    box 6,149 3×26 r6,0,0,6 #89b4fa
+  within 0,120 180×401.81
+    box 149,149 24×26 r6 #11050814
+    text 157.05,153.94 7.9×16.13 "×" #e7a1be
+  within 6,149 167×26
+    text 18,154.38 65.03×14.97 "⚠ story.txt" #cdd6f4
+  within 0,28 180×772
+    line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
+    box 6,529.8 167×270.2 #191927
+    text 6,535.19 87.03×14.97 "Workspaces (1)" #ffffff
+    text 156.75,535.19 6.5×14.97 "▼" #cdd6f4
+    box 124.5,533.81 14.5×18 r6 #323232
+    text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
+    box 6,558.81 167×22 r3 #292a3b
+    box 6,558.81 167×22 r3 edge #3b3c4f 1
+    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
+  within 0,585.81 180×214.19
+    box 6,586 167×40 r6 #637fb2
+    box 6,586 167×40 r6 edge #3b3c4f 1
+    box 6,586 3×40 r6,0,0,6 #a6e3a1
+  within 6,586 141×26
+    text 17,590.38 31.62×14.97 "alpha" #000000
+  within 0,585.81 180×214.19
+    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+  within 6,586 167×40
+    text 17,610.75 31.51×12.66 "main · " #00000099
+    text 48,610.75 51.41×12.66 "1 changed" #f9e2af
+  within 0,0 1280×800
+    line 179.5,28 to 179.5,800 #3c3c3c 1
+  within 1100,28 180×772
+    box 1101,28 111.69×26 #313244
+  within 1101,28 179×772
+    text 1105,33.38 54.16×14.97 "Directory" #6c7086
+    box 1163.06,32 49.63×18 r6 #4154788c
+    text 1167.06,33.38 42×14.97 "Git Diff" #cdd6f4
+    box 1167.06,48 41.63×2 r1 #89b4fa
+  within 1100,28 180×772
+    line 1101,60 to 1280,60 #3c3c3c 1
+  within 1101,66 179×447.81
+    text 1258.31,68.38 11.7×14.97 "↻" #cdd6f4
+    box 1107,87 173.16×26 r6 #4f4c54
+    text 1113,92.38 152.33×14.97 "🍒 Cherry-picking 0155a38" #f9e2af
+    box 1237.91,91 36.25×18 r3 #f38ba8
+    text 1241.91,93.25 28.26×12.66 "Abort" #cdd6f4
+    box 1177.13,91 52.78×18 r3 #a6e3a1 edge #969696 1 inside
+    text 1181.13,93.25 44.03×12.66 "Continue" #cdd6f4
+    text 1157.59,127.94 71.99×16.13 "No changes" #6c7086 italic
+    text 1142.59,146.75 102.26×12.66 "Working tree is clean" #6c7086
+  within 1100,28 180×772
+    box 1101,164 179×4 r6 #060606a0
+    box 1101,164 173.05×4 r6 #81869bc6
+    line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
+    box 1101,529.8 179×26 #191927
+    box 1101,554.8 179×1 #3b3c4f
+    box 1101,555.8 179×244.2 #1e1e2e
+    text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
+    text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
+    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
+    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+  within 1101,558.81 179×241.19
+    text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
+    text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
+  within 0,0 1280×800
+    line 1100.5,28 to 1100.5,800 #3c3c3c 1
+  within 180,28 920×772
+    box 180,778 920×22 #89b4fa
+  within 188,778 812×22
+    text 188,782.25 13.51×12.66 "⚠ " #000000
+    text 201,783.25 42.26×12.66 "story.txt" #000000
+    text 245.53,783.25 5.51×12.66 "· " #354662
+    text 251.25,783.25 26.6×12.66 "alpha" #354662
+    text 282.94,783.25 31.26×12.66 "⎇ main" #32415b
+  within 180,28 920×772
+    text 1007.5,783.19 9×11.47 "⊞" #000000
+    text 1025.5,783.19 9×11.47 "⊟" #000000
+    box 1040,781 16×16 r6 #11050814
+    text 1042.86,782.19 10.28×11.47 "✖" #000000
+    text 1063.5,783.19 5×11.47 "▲" #000000
+    text 1081.19,783.19 5.64×11.47 "−" #000000
+    box 180,28 920×750 #1e1e2e
+    text 180,27.94 17.19×16.13 "⚠ " #f9e2af
+    text 197,28.94 338.42×16.13 "/tmp/ts-scenarios/cherry_picking/work/alpha/story.txt" #f9e2af
+    box 551.34,28 34.69×18 r3 #89b4fa
+    text 555.34,30.25 26.03×12.66 "Inline" #cdd6f4
+    box 594.03,28 66.13×18 r3 #45475a
+    text 598.03,30.25 58.03×12.66 "Side by Side" #a6adc8
+    text 1032,30.25 60.41×12.66 "1/1 resolved" #a6e3a1
+    line 180,52 to 1100,52 #3c3c3c 1
+  within 180,58 920×720
+    text 205,59 16.43×16.31 "1 " #6c7086
+    text 230.16,59 41.43×16.31 "title" #cdd6f4
+    text 205,80 16.43×16.31 "2 " #6c7086
+    box 180,100 142.88×43 #353649
+    text 184,104.25 72.71×12.66 "Resolved: Ours" #6c7086 italic
+    text 205,124 16.43×16.31 "3 " #6c7086
+    text 230.16,124 92.43×16.31 "one of main" #cdd6f4
+    text 205,147 16.43×16.31 "4 " #6c7086
+    text 205,168 16.43×16.31 "5 " #6c7086
+    text 230.16,168 8.43×16.31 "a" #cdd6f4
+    text 205,189 16.43×16.31 "6 " #6c7086
+    text 230.16,189 8.43×16.31 "b" #cdd6f4
+    text 205,210 16.43×16.31 "7 " #6c7086
+    text 230.16,210 8.43×16.31 "c" #cdd6f4
+    text 205,231 16.43×16.31 "8 " #6c7086
+    text 230.16,231 8.43×16.31 "d" #cdd6f4
+    text 205,252 16.43×16.31 "9 " #6c7086
+    text 230.16,252 8.43×16.31 "e" #cdd6f4
+    text 196,273 25.43×16.31 "10 " #6c7086
+    text 196,294 25.43×16.31 "11 " #6c7086
+    text 230.16,294 24.43×16.31 "two" #cdd6f4
+    text 196,315 25.43×16.31 "12 " #6c7086
+    text 196,336 25.43×16.31 "13 " #6c7086
+    text 230.16,336 24.43×16.31 "end" #cdd6f4
+  within 180,28 920×772
+    box 180,28 920×772 #291e2b77
+
+== 3. an abort that fails (one frame)
+-- drawn
+window 1 "conflict: story.txt — alpha"
+  within 0,0 1280×28
+    box 0,0 1280×27 #89b4fa
+    line 0,27 to 1280,27 #3b3c4f 1
+    box 1236,0 44×27 r6 #11050814
+    text 1254.33,5.88 7.33×14.97 "×" #000000
+    text 1210.75,5.88 6.5×14.97 "□" #000000
+    text 1166.78,5.88 6.45×14.97 "–" #000000
+    text 524.34,5.44 7×16.13 "←" #000000
+    text 568.34,5.44 7×16.13 "→" #475e83
+    box 0,0 44×27 r6 #364a6926
+    box 15,8 5×11 r3,0,0,3 #2a364b
+    box 15,8 14×11 r3 edge #2a364b 1.5 inside
+    line 20,8 to 20,19 #2a364b 1.5
+    text 62.5,5.44 7×16.13 "⇆" #000000
+    text 90,7.75 82.03×12.66 "Ctrl+Shift+Space" #354662
+    circle 198.03,13.5 r5.69 edge #000000 1.5
+    line 198.03,13.5 to 198.03,9.51 #000000 1.5
+    line 198.03,13.5 to 200.99,13.5 #000000 1.5
+    text 1031.7,5.44 12.6×16.13 "⌨" #000000
+    text 956.81,7.75 56.95×12.66 "Ctrl+Shift+/" #354662
+    text 1075.7,5.44 12.6×16.13 "⚙" #000000
+    box 1104,0 44×27 r6 #364a6926
+    box 1128,8 5×11 r0,3,3,0 #2a364b
+    box 1119,8 14×11 r3 edge #2a364b 1.5 inside
+    line 1128,8 to 1128,19 #2a364b 1.5
+  within 597.84,0 176.31×27
+    text 597.84,5.88 98.03×14.97 "conflict: story.txt" #000000
+    text 699.53,5.88 5.96×14.97 "· " #354662
+    text 705.66,5.88 31.62×14.97 "alpha" #354662
+    text 742.19,7.75 31.26×12.66 "⎇ main" #32415b
+  within 0,0 1280×800
+    line 0,27.5 to 1280,27.5 #3c3c3c 1
+  within 0,28 180×772
+    box 118.81,32 54.19×18 r6 #323232
+    text 122.81,33.38 45.5×14.97 "+ New ▾" #cdd6f4
+    box 96.31,32 14.5×18 r6 #323232
+    text 100.31,33.38 6.5×14.97 "⋯" #cdd6f4
+    box 73.81,32 14.5×18 r6 #323232
+    text 77.81,33.38 6.5×14.97 "⇅" #cdd6f4
+    text 6,33.38 54.95×14.97 "Session…" #ffffff
+    line 6,60 to 173,60 #3c3c3c 1
+    box 6,66 167×22 r3 #292a3b
+    box 6,66 167×22 r3 edge #3b3c4f 1
+    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
+    box 6,93 167×22 r3 #292a3b
+    box 6,93 167×22 r3 edge #3b3c4f 1
+    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+  within 12,93 145.5×22
+    text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
+  within 6,120 167×26
+    box 6,120 3×26 r6,0,0,6 #89b4fa
+    text 18,125.38 31.62×14.97 "alpha" #a6adc8
+  within 6,149 167×26
+    box 6,149 167×26 r6 #313244
+    box 6,149 3×26 r6,0,0,6 #89b4fa
+  within 0,120 180×401.81
+    box 149,149 24×26 r6 #11050814
+    text 157.05,153.94 7.9×16.13 "×" #e7a1be
+  within 6,149 167×26
+    text 18,154.38 65.03×14.97 "⚠ story.txt" #cdd6f4
+  within 0,28 180×772
+    line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
+    box 6,529.8 167×270.2 #191927
+    text 6,535.19 87.03×14.97 "Workspaces (1)" #ffffff
+    text 156.75,535.19 6.5×14.97 "▼" #cdd6f4
+    box 124.5,533.81 14.5×18 r6 #323232
+    text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
+    box 6,558.81 167×22 r3 #292a3b
+    box 6,558.81 167×22 r3 edge #3b3c4f 1
+    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
+  within 0,585.81 180×214.19
+    box 6,586 167×40 r6 #637fb2
+    box 6,586 167×40 r6 edge #3b3c4f 1
+    box 6,586 3×40 r6,0,0,6 #a6e3a1
+  within 6,586 141×26
+    text 17,590.38 31.62×14.97 "alpha" #000000
+  within 0,585.81 180×214.19
+    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+  within 6,586 167×40
+    text 17,610.75 31.51×12.66 "main · " #00000099
+    text 48,610.75 51.41×12.66 "1 changed" #f9e2af
+  within 0,0 1280×800
+    line 179.5,28 to 179.5,800 #3c3c3c 1
+  within 1100,28 180×772
+    box 1101,28 130.03×26 #313244
+  within 1101,28 179×772
+    text 1105,33.38 54.16×14.97 "Directory" #6c7086
+    box 1163.06,32 67.97×18 r6 #4154788c
+    text 1167.06,33.38 60.03×14.97 "Git Diff (1)" #cdd6f4
+    box 1167.06,48 59.97×2 r1 #89b4fa
+  within 1100,28 180×772
+    line 1101,60 to 1280,60 #3c3c3c 1
+  within 1101,66 179×447.81
+    text 1258.31,68.38 11.7×14.97 "↻" #cdd6f4
+    box 1107,87 173.16×26 r6 #4f4c54
+    text 1113,92.38 152.33×14.97 "🍒 Cherry-picking 0155a38" #f9e2af
+    box 1237.91,91 36.25×18 r3 #f38ba8 edge #969696 1 inside
+    text 1241.91,93.25 28.26×12.66 "Abort" #cdd6f4
+    box 1177.13,91 52.78×18 r3 #a6e3a1
+    text 1181.13,93.25 44.03×12.66 "Continue" #cdd6f4
+    text 1107,121.38 58.03×14.97 "Staged (1)" #a6e3a1
+    text 1263.72,121 8.43×16.31 "−" #f38ba8
+    box 1208.78,120 46.94×18 r3 #323232
+    text 1212.78,122.25 38.26×12.66 "Commit" #9dbef8
+    box 1107,147 16×14 r6 #3e392c40
+    text 1111.69,147.28 6.62×12.81 "M" #f9e2af
+    text 1131,146.94 69.83×15.13 "story.txt" #cdd6f4
+    text 1257.56,146 8.43×16.31 "−" #f38ba8
+    line 1107,175 to 1280.16,175 #3c3c3c 1
+  within 1100,28 180×772
+    box 1101,189 179×4 r6 #060606a0
+    box 1101,189 173.05×4 r6 #82889dc8
+    line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
+    box 1101,529.8 179×26 #191927
+    box 1101,554.8 179×1 #3b3c4f
+    box 1101,555.8 179×244.2 #1e1e2e
+    text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
+    text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
+    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
+    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+  within 1101,558.81 179×241.19
+    text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
+    text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
+  within 0,0 1280×800
+    line 1100.5,28 to 1100.5,800 #3c3c3c 1
+  within 180,28 920×772
+    box 180,778 920×22 #89b4fa
+  within 188,778 812×22
+    text 188,782.25 13.51×12.66 "⚠ " #000000
+    text 201,783.25 42.26×12.66 "story.txt" #000000
+    text 245.53,783.25 5.51×12.66 "· " #354662
+    text 251.25,783.25 26.6×12.66 "alpha" #354662
+    text 282.94,783.25 31.26×12.66 "⎇ main" #32415b
+  within 180,28 920×772
+    text 1007.5,783.19 9×11.47 "⊞" #000000
+    text 1025.5,783.19 9×11.47 "⊟" #000000
+    box 1040,781 16×16 r6 #11050814
+    text 1042.86,782.19 10.28×11.47 "✖" #000000
+    text 1063.5,783.19 5×11.47 "▲" #000000
+    text 1081.19,783.19 5.64×11.47 "−" #000000
+    box 180,28 920×750 #1e1e2e
+    text 180,27.94 17.19×16.13 "⚠ " #f9e2af
+    text 197,28.94 338.42×16.13 "/tmp/ts-scenarios/cherry_picking/work/alpha/story.txt" #f9e2af
+    box 551.34,28 34.69×18 r3 #89b4fa
+    text 555.34,30.25 26.03×12.66 "Inline" #cdd6f4
+    box 594.03,28 66.13×18 r3 #45475a
+    text 598.03,30.25 58.03×12.66 "Side by Side" #a6adc8
+    text 1032,30.25 60.41×12.66 "1/1 resolved" #a6e3a1
+    line 180,52 to 1100,52 #3c3c3c 1
+  within 180,58 920×720
+    text 205,59 16.43×16.31 "1 " #6c7086
+    text 230.16,59 41.43×16.31 "title" #cdd6f4
+    text 205,80 16.43×16.31 "2 " #6c7086
+    box 180,100 142.88×43 #353649
+    text 184,104.25 72.71×12.66 "Resolved: Ours" #6c7086 italic
+    text 205,124 16.43×16.31 "3 " #6c7086
+    text 230.16,124 92.43×16.31 "one of main" #cdd6f4
+    text 205,147 16.43×16.31 "4 " #6c7086
+    text 205,168 16.43×16.31 "5 " #6c7086
+    text 230.16,168 8.43×16.31 "a" #cdd6f4
+    text 205,189 16.43×16.31 "6 " #6c7086
+    text 230.16,189 8.43×16.31 "b" #cdd6f4
+    text 205,210 16.43×16.31 "7 " #6c7086
+    text 230.16,210 8.43×16.31 "c" #cdd6f4
+    text 205,231 16.43×16.31 "8 " #6c7086
+    text 230.16,231 8.43×16.31 "d" #cdd6f4
+    text 205,252 16.43×16.31 "9 " #6c7086
+    text 230.16,252 8.43×16.31 "e" #cdd6f4
+    text 196,273 25.43×16.31 "10 " #6c7086
+    text 196,294 25.43×16.31 "11 " #6c7086
+    text 230.16,294 24.43×16.31 "two" #cdd6f4
+    text 196,315 25.43×16.31 "12 " #6c7086
+    text 196,336 25.43×16.31 "13 " #6c7086
+    text 230.16,336 24.43×16.31 "end" #cdd6f4
+  within 180,28 920×772
+    box 180,28 920×772 #291e2b77
+
+== 4. aborted
+-- drawn
+window 1 "conflict: story.txt — alpha"
+  within 0,0 1280×28
+    box 0,0 1280×27 #89b4fa
+    line 0,27 to 1280,27 #3b3c4f 1
+    box 1236,0 44×27 r6 #11050814
+    text 1254.33,5.88 7.33×14.97 "×" #000000
+    text 1210.75,5.88 6.5×14.97 "□" #000000
+    text 1166.78,5.88 6.45×14.97 "–" #000000
+    text 524.34,5.44 7×16.13 "←" #000000
+    text 568.34,5.44 7×16.13 "→" #475e83
+    box 0,0 44×27 r6 #364a6926
+    box 15,8 5×11 r3,0,0,3 #2a364b
+    box 15,8 14×11 r3 edge #2a364b 1.5 inside
+    line 20,8 to 20,19 #2a364b 1.5
+    text 62.5,5.44 7×16.13 "⇆" #000000
+    text 90,7.75 82.03×12.66 "Ctrl+Shift+Space" #354662
+    circle 198.03,13.5 r5.69 edge #000000 1.5
+    line 198.03,13.5 to 198.03,9.51 #000000 1.5
+    line 198.03,13.5 to 200.99,13.5 #000000 1.5
+    text 1031.7,5.44 12.6×16.13 "⌨" #000000
+    text 956.81,7.75 56.95×12.66 "Ctrl+Shift+/" #354662
+    text 1075.7,5.44 12.6×16.13 "⚙" #000000
+    box 1104,0 44×27 r6 #364a6926
+    box 1128,8 5×11 r0,3,3,0 #2a364b
+    box 1119,8 14×11 r3 edge #2a364b 1.5 inside
+    line 1128,8 to 1128,19 #2a364b 1.5
+  within 597.84,0 176.31×27
+    text 597.84,5.88 98.03×14.97 "conflict: story.txt" #000000
+    text 699.53,5.88 5.96×14.97 "· " #354662
+    text 705.66,5.88 31.62×14.97 "alpha" #354662
+    text 742.19,7.75 31.26×12.66 "⎇ main" #32415b
+  within 0,0 1280×800
+    line 0,27.5 to 1280,27.5 #3c3c3c 1
+  within 0,28 180×772
+    box 118.81,32 54.19×18 r6 #323232
+    text 122.81,33.38 45.5×14.97 "+ New ▾" #cdd6f4
+    box 96.31,32 14.5×18 r6 #323232
+    text 100.31,33.38 6.5×14.97 "⋯" #cdd6f4
+    box 73.81,32 14.5×18 r6 #323232
+    text 77.81,33.38 6.5×14.97 "⇅" #cdd6f4
+    text 6,33.38 54.95×14.97 "Session…" #ffffff
+    line 6,60 to 173,60 #3c3c3c 1
+    box 6,66 167×22 r3 #292a3b
+    box 6,66 167×22 r3 edge #3b3c4f 1
+    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
+    box 6,93 167×22 r3 #292a3b
+    box 6,93 167×22 r3 edge #3b3c4f 1
+    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+  within 12,93 145.5×22
+    text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
+  within 6,120 167×26
+    box 6,120 3×26 r6,0,0,6 #89b4fa
+    text 18,125.38 31.62×14.97 "alpha" #a6adc8
+  within 6,149 167×26
+    box 6,149 167×26 r6 #313244
+    box 6,149 3×26 r6,0,0,6 #89b4fa
+  within 0,120 180×401.81
+    box 149,149 24×26 r6 #11050814
+    text 157.05,153.94 7.9×16.13 "×" #e7a1be
+  within 6,149 167×26
+    text 18,154.38 65.03×14.97 "⚠ story.txt" #cdd6f4
+  within 0,28 180×772
+    line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
+    box 6,529.8 167×270.2 #191927
+    text 6,535.19 87.03×14.97 "Workspaces (1)" #ffffff
+    text 156.75,535.19 6.5×14.97 "▼" #cdd6f4
+    box 124.5,533.81 14.5×18 r6 #323232
+    text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
+    box 6,558.81 167×22 r3 #292a3b
+    box 6,558.81 167×22 r3 edge #3b3c4f 1
+    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
+  within 0,585.81 180×214.19
+    box 6,586 167×40 r6 #637fb2
+    box 6,586 167×40 r6 edge #3b3c4f 1
+    box 6,586 3×40 r6,0,0,6 #a6e3a1
+  within 6,586 141×26
+    text 17,590.38 31.62×14.97 "alpha" #000000
+  within 0,585.81 180×214.19
+    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+  within 6,586 167×40
+    text 17,610.75 31.51×12.66 "main · " #00000099
+    text 48,610.75 51.41×12.66 "1 changed" #f9e2af
+  within 0,0 1280×800
+    line 179.5,28 to 179.5,800 #3c3c3c 1
+  within 1100,28 180×772
+    box 1101,28 111.69×26 #313244
+  within 1101,28 179×772
+    text 1105,33.38 54.16×14.97 "Directory" #6c7086
+    box 1163.06,32 49.63×18 r6 #4154788c
+    text 1167.06,33.38 42×14.97 "Git Diff" #cdd6f4
+    box 1167.06,48 41.63×2 r1 #89b4fa
+  within 1100,28 180×772
+    line 1101,60 to 1280,60 #3c3c3c 1
+  within 1101,66 179×455.81
+    text 1258.31,68.38 11.7×14.97 "↻" #cdd6f4
+    text 1154.5,94.94 71.99×16.13 "No changes" #6c7086 italic
+    text 1139.5,113.75 102.26×12.66 "Working tree is clean" #6c7086
+  within 1100,28 180×772
+    line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
+    box 1101,529.8 179×26 #191927
+    box 1101,554.8 179×1 #3b3c4f
+    box 1101,555.8 179×244.2 #1e1e2e
+    text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
+    text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
+    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
+    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+  within 1101,558.81 179×241.19
+    text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
+    text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
+  within 0,0 1280×800
+    line 1100.5,28 to 1100.5,800 #3c3c3c 1
+  within 180,28 920×772
+    box 180,778 920×22 #89b4fa
+  within 188,778 812×22
+    text 188,782.25 13.51×12.66 "⚠ " #000000
+    text 201,783.25 42.26×12.66 "story.txt" #000000
+    text 245.53,783.25 5.51×12.66 "· " #354662
+    text 251.25,783.25 26.6×12.66 "alpha" #354662
+    text 282.94,783.25 31.26×12.66 "⎇ main" #32415b
+  within 180,28 920×772
+    text 1007.5,783.19 9×11.47 "⊞" #000000
+    text 1025.5,783.19 9×11.47 "⊟" #000000
+    box 1040,781 16×16 r6 #11050814
+    text 1042.86,782.19 10.28×11.47 "✖" #000000
+    text 1063.5,783.19 5×11.47 "▲" #000000
+    text 1081.19,783.19 5.64×11.47 "−" #000000
+    box 180,28 920×750 #1e1e2e
+    text 180,27.94 17.19×16.13 "⚠ " #f9e2af
+    text 197,28.94 338.42×16.13 "/tmp/ts-scenarios/cherry_picking/work/alpha/story.txt" #f9e2af
+    box 551.34,28 34.69×18 r3 #89b4fa
+    text 555.34,30.25 26.03×12.66 "Inline" #cdd6f4
+    box 594.03,28 66.13×18 r3 #45475a
+    text 598.03,30.25 58.03×12.66 "Side by Side" #a6adc8
+    text 1032,30.25 60.41×12.66 "1/1 resolved" #a6e3a1
+    line 180,52 to 1100,52 #3c3c3c 1
+  within 180,58 920×720
+    text 205,59 16.43×16.31 "1 " #6c7086
+    text 230.16,59 41.43×16.31 "title" #cdd6f4
+    text 205,80 16.43×16.31 "2 " #6c7086
+    box 180,100 142.88×43 #353649
+    text 184,104.25 72.71×12.66 "Resolved: Ours" #6c7086 italic
+    text 205,124 16.43×16.31 "3 " #6c7086
+    text 230.16,124 92.43×16.31 "one of main" #cdd6f4
+    text 205,147 16.43×16.31 "4 " #6c7086
+    text 205,168 16.43×16.31 "5 " #6c7086
+    text 230.16,168 8.43×16.31 "a" #cdd6f4
+    text 205,189 16.43×16.31 "6 " #6c7086
+    text 230.16,189 8.43×16.31 "b" #cdd6f4
+    text 205,210 16.43×16.31 "7 " #6c7086
+    text 230.16,210 8.43×16.31 "c" #cdd6f4
+    text 205,231 16.43×16.31 "8 " #6c7086
+    text 230.16,231 8.43×16.31 "d" #cdd6f4
+    text 205,252 16.43×16.31 "9 " #6c7086
+    text 230.16,252 8.43×16.31 "e" #cdd6f4
+    text 196,273 25.43×16.31 "10 " #6c7086
+    text 196,294 25.43×16.31 "11 " #6c7086
+    text 230.16,294 24.43×16.31 "two" #cdd6f4
+    text 196,315 25.43×16.31 "12 " #6c7086
+    text 196,336 25.43×16.31 "13 " #6c7086
+    text 230.16,336 24.43×16.31 "end" #cdd6f4
+-- files
+new data/active_scrollback/
+new data/active_scrollback/4102444811654-1.zst
+  ts$\r
+new data/session.json
+  {
+    "active_group": 1,
+    "active_pane_index": null,
+    "active_session_index": 0,
+    "group_layout": {
+      "focused_group_id": 1,
+      "groups": [
+        {
+          "active_pane_index": null,
+          "id": 1,
+          "info_bar": null,
+          "pane_indices": [
+            0
+          ]
+        }
+      ],
+      "layout": {
+        "Leaf": {
+          "group_id": 1
+        }
+      },
+      "next_group_id": 2,
+      "next_split_id": 1
+    },
+    "last_pane_per_group": [],
+    "left_panel_width": 180.0,
+    "nav_order": [
+      0
+    ],
+    "notes_panel_collapsed": false,
+    "notes_panel_preview": false,
+    "notes_panel_ratio": 0.35,
+    "panes": [
+      {
+        "content": {
+          "Terminal": {
+            "session_index": 0
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444801500,
+        "manual_width": null,
+        "workspace_id": null
+      }
+    ],
+    "right_panel_width": 180.0,
+    "right_tab": "GitDiff",
+    "session_sort": "auto",
+    "sessions": [
+      {
+        "claude_session_id": null,
+        "command": null,
+        "cwd": "/tmp/ts-scenarios/cherry_picking/work/alpha",
+        "scrollback_file": "4102444811654-1.zst",
+        "title": "alpha",
+        "title_pinned": false
+      }
+    ],
+    "shown_md_tabs": [],
+    "window_nav_orders": [],
+    "workspace_order": [
+      1
+    ],
+    "workspace_panel_collapsed": false,
+    "workspace_panel_ratio": 0.35,
+    "workspace_sort": "auto"
+  }
+  (no line break at the end)
+changed work/alpha/story.txt
+  title
+  
+  one of main
+  
+  a
+  b
+  c
+  d
+  e
+  
+  two
+  
+  end
+-- window
+"conflict: story.txt — alpha" 1280×800 at 100,60, focused, pointer Default, not drawn again by itself
+  Title("conflict: story.txt — alpha")
+-- state
+focus: pane 1 in split 1
+splits: 1
+split 1: panes [0, 1], shows 1
+pane 0: terminal "alpha", session 1, in alpha
+pane 1: conflicts "⚠ story.txt", in alpha
+session 1: zsh "Session 1" 107×45 in /tmp/ts-scenarios/cherry_picking/work/alpha
+panels: left shown, right shown with GitDiff
+workspaces: alpha; active: alpha
+
+== 5. picked
+-- drawn
+window 1 "conflict: story.txt — alpha"
+  as in the last step
+-- files
+changed work/alpha/story.txt
+  title
+  
+  one of feature
+  
+  a
+  b
+  c
+  d
+  e
+  
+  two
+  
+  end
+-- window
+"conflict: story.txt — alpha" 1280×800 at 100,60, focused, pointer Text, not drawn again by itself
+-- state
+focus: pane 1 in split 1
+splits: 1
+split 1: panes [0, 1], shows 1
+pane 0: terminal "alpha", session 1, in alpha
+pane 1: conflicts "⚠ story.txt", in alpha
+session 1: zsh "Session 1" 107×45 in /tmp/ts-scenarios/cherry_picking/work/alpha
+panels: left shown, right shown with GitDiff
+workspaces: alpha; active: alpha
