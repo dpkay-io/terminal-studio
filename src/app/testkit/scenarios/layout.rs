@@ -4,7 +4,7 @@
 use egui::{vec2, Modifiers, PointerButton, Rect};
 
 use crate::app::testkit::{Area, Harness, Scenario};
-use crate::shortcuts::AppAction;
+use crate::shortcuts::{AppAction, ShortcutRegistry};
 use crate::theme::TITLEBAR_H;
 
 pub(super) fn all() -> Vec<Scenario> {
@@ -112,7 +112,12 @@ fn narrowest(h: &mut Harness) {
     let wide = assert_title_bar(h, 1280.0);
     h.tile_window(vec2(427.0, HEIGHT));
     let narrow = assert_title_bar(h, 427.0);
-    assert!(narrow.len() < wide.len(), "the hints give way: {narrow:?}");
+    let registry = ShortcutRegistry::new();
+    for action in [AppAction::OpenQuickSwitcher, AppAction::ToggleShortcutHelp] {
+        let hint = registry.find_shortcut(action).expect("a chord").label();
+        assert!(wide.contains(&hint), "{hint}: {wide:?}");
+        assert!(!narrow.contains(&hint), "{hint} has not given way");
+    }
     for part in ["\u{2190}", "\u{2192}", "\u{2699}"] {
         assert!(
             narrow.iter().any(|t| t == part),
