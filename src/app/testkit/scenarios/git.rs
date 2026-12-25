@@ -1,13 +1,10 @@
-//! The git panel: staging and unstaging, reverting, deleting, ignoring,
-//! committing, pushing, the diff views, changes made outside the app and
-//! the workspace cards' git state.
+//! The git panel's list of changes: staging and unstaging, reverting,
+//! deleting and ignoring.
 
-use std::time::Duration;
+use egui::PointerButton;
 
-use egui::{Key, Modifiers, PointerButton};
-
+use super::git_steps::{open_git, read, record_the_flash};
 use crate::app::testkit::{Area, Harness, Scenario};
-use crate::shortcuts::AppAction;
 use crate::util::REVEAL_IN_FILE_MANAGER_LABEL;
 
 pub(super) fn all() -> Vec<Scenario> {
@@ -18,11 +15,10 @@ pub(super) fn all() -> Vec<Scenario> {
             ("staging_that_fails", staging_that_fails),
             ("reverting_and_deleting", reverting_and_deleting),
             ("the_menu_and_ignoring", the_menu_and_ignoring),
-            ("committing_and_amending", committing_and_amending),
-            ("pushing", pushing),
-            ("the_diff_views", the_diff_views),
-            ("changes_made_outside", changes_made_outside),
-            ("the_workspace_cards", the_workspace_cards),
+            (
+                "ignoring_in_a_file_that_is_not_utf8",
+                ignoring_in_a_file_that_is_not_utf8,
+            ),
         ],
     )
 }
@@ -32,43 +28,11 @@ const UNSTAGE: &str = "\u{2212}";
 const REVERT: &str = "\u{21ba}";
 const DELETE: &str = "\u{2715}";
 const REFRESH: &str = "\u{21bb}";
-const NEXT_CHANGE: &str = "\u{2193}";
-/// How long after a click the diff of a file opens.
-const DOUBLE_CLICK: Duration = Duration::from_millis(350);
-/// Longer than a workspace card keeps what it read of its repository.
-const CARD_IS_STALE: Duration = Duration::from_secs(31);
 
 /// A repository in alpha, one file in it changed since its commit.
 fn a_change(h: &mut Harness) {
     h.repository("alpha", &[("kept.txt", "as committed\n")]);
     h.write_file("alpha/kept.txt", "changed\n");
-}
-
-/// [`a_change`] and a repository it was pushed to, as `origin`.
-fn an_origin(h: &mut Harness) {
-    h.repository("alpha", &[("kept.txt", "as committed\n")]);
-    // In a folder named `.git`: what git writes there is not recorded.
-    h.git(".", &["init", "-q", "--bare", "origin/.git"]);
-    h.git("alpha", &["remote", "add", "origin", "../origin/.git"]);
-    h.git("alpha", &["push", "-q", "origin", "main"]);
-}
-
-/// Starts in alpha with the git tab showing.
-fn open_git(h: &mut Harness) {
-    h.start_in_alpha();
-    h.press_shortcut(AppAction::RightTabGitDiff);
-    assert_eq!(h.probe().right_tab, "GitDiff");
-}
-
-/// Clicks a changed file and waits out the pause in which a second click
-/// would open the file itself. The pane that then opens is named in the
-/// title bar a frame late, and nothing asks for that frame: see
-/// docs/restructure/bugs.md. Time passing here draws it.
-fn open_diff(h: &mut Harness, name: &str) {
-    let at = h.in_panel(name);
-    h.click(at, PointerButton::Primary);
-    h.advance(DOUBLE_CLICK);
-    h.frame();
 }
 
 /// Clicks the button `symbol` of the line that reads `of`.
@@ -88,24 +52,6 @@ fn file_menu(h: &mut Harness, name: &str, entry: &str) {
 fn staged(h: &mut Harness) -> String {
     h.probe(); // at rest, so git has been told
     h.git("alpha", &["diff", "--cached", "--name-status"])
-}
-
-fn read(h: &mut Harness, name: &str) -> Option<String> {
-    h.probe();
-    std::fs::read_to_string(h.work().join("alpha").join(name)).ok()
-}
-
-/// The last commit's subject, in the repository in `folder`.
-fn last_commit(h: &mut Harness, folder: &str) -> String {
-    h.probe();
-    h.git(folder, &["log", "-1", "--format=%s", "main"])
-}
-
-/// What git did is drawn now, the clock still standing where it was: the
-/// flash that says how it went has only begun.
-fn record_the_flash(h: &mut Harness, step: &str) {
-    h.wait_for("git to be done", |_| true);
-    h.record_frame(step);
 }
 
 fn staging_and_unstaging(h: &mut Harness) {
@@ -184,23 +130,59 @@ fn staging_that_fails(h: &mut Harness) {
     assert_eq!(staged(h), "M\tkept.txt");
     assert!(h.probe().shows("Changes (1)"));
     h.record("shown as unstaged, though git refused");
+
+    // All at once is refused without a word too, and nothing moves.
+    let refresh = h.in_panel(REFRESH);
+    h.click(refresh, PointerButton::Primary);
+    h.settle("as it is", |p| p.shows("Staged (1)"));
+    press(h, "Staged (1)", UNSTAGE);
+    record_the_flash(h, "Unstage All refused, and nothing said");
+    assert_eq!(staged(h), "M\tkept.txt");
+    assert!(h.probe().shows("Staged (1)"));
+
+    let lock = h.work().join("alpha/.git/index.lock");
+    std::fs::remove_file(&lock).expect("removed");
+    h.write_file("alpha/kept.txt", "changed again\n");
+    h.settle("both sides", |p| {
+        p.shows("Changes (1)") && p.shows("Staged (1)")
+    });
+    h.write_file("alpha/.git/index.lock", "");
+    h.settle("still both", |p| p.shows("Changes (1)"));
+    press(h, "Changes (1)", STAGE);
+    record_the_flash(h, "Stage All refused, and nothing said");
+    assert_eq!(h.git("alpha", &["diff", "--name-only"]), "kept.txt");
+    assert!(h.probe().shows("Changes (1)"));
+}
+
+/// Clicks the one Revert button: only an unstaged change has one.
+fn revert(h: &mut Harness) {
+    let found = h.texts(REVERT);
+    assert_eq!(found.len(), 1, "{found:#?}");
+    h.click(found[0].center(), PointerButton::Primary);
 }
 
 fn reverting_and_deleting(h: &mut Harness) {
-    a_change(h);
+    h.repository("alpha", &[("kept.txt", "as committed\n")]);
+    h.write_file("alpha/kept.txt", "staged\n");
+    h.git("alpha", &["add", "kept.txt"]);
+    h.write_file("alpha/kept.txt", "changed\n");
     h.write_file("alpha/added.txt", "staged, never committed\n");
     h.git("alpha", &["add", "added.txt"]);
     h.write_file("alpha/draft.txt", "untracked\n");
     h.write_file("alpha/second.txt", "untracked too\n");
     open_git(h);
 
-    press(h, "kept.txt", REVERT);
+    revert(h);
     assert!(h.probe().dialog("revert file"));
     h.record("asked before reverting");
     h.click_text("No");
     assert_eq!(read(h, "kept.txt").as_deref(), Some("changed\n"));
-    press(h, "kept.txt", REVERT);
+    assert_eq!(staged(h), "A\tadded.txt\nM\tkept.txt");
+    revert(h);
     h.click_text("Yes");
+    record_the_flash(h, "reverted, and flashed");
+    // The staged version goes with it: see docs/restructure/bugs.md.
+    assert_eq!(staged(h), "A\tadded.txt");
     assert_eq!(read(h, "kept.txt").as_deref(), Some("as committed\n"));
     assert!(!h.probe().shows("kept.txt"));
     h.record("reverted");
@@ -248,6 +230,7 @@ fn the_menu_and_ignoring(h: &mut Harness) {
     assert_eq!(h.probe().panes[1].kind, "editor");
 
     file_menu(h, "secret.env", "Add to .gitignore");
+    record_the_flash(h, "added to .gitignore, and flashed");
     assert_eq!(read(h, ".gitignore").as_deref(), Some("secret.env\n"));
     h.settle("gone from the list", |p| !p.shows("secret.env"));
     h.record("ignored");
@@ -269,191 +252,19 @@ fn the_menu_and_ignoring(h: &mut Harness) {
     record_the_flash(h, "it can't be written");
 }
 
-fn committing_and_amending(h: &mut Harness) {
-    an_origin(h);
-    h.write_file("alpha/kept.txt", "changed\n");
-    h.git("alpha", &["add", "."]);
-    open_git(h);
-
-    h.click_text("Commit");
-    h.record("asked for a message");
-    h.key(Modifiers::COMMAND, Key::Enter);
-    assert!(h.probe().dialog("commit"), "not without a message");
-    h.type_text("second");
-    h.key(Modifiers::COMMAND, Key::Enter);
-    h.settle("committed", |p| p.shows("Committed (1)"));
-    assert_eq!(last_commit(h, "alpha"), "second");
-    h.record("committed");
-
-    h.write_file("alpha/more.txt", "more\n");
-    h.git("alpha", &["add", "."]);
-    h.settle("staged", |p| p.shows("Staged (1)"));
-    h.click_text("Commit");
-    h.click_text("Amend last commit");
-    h.settle("the last message", |p| p.shows("second"));
-    h.record("amending, with the last message");
-    h.key(Modifiers::COMMAND, Key::Enter);
-    h.settle("amended", |p| !p.shows("Staged (1)"));
-    assert_eq!(last_commit(h, "alpha"), "second");
-    assert_eq!(h.git("alpha", &["rev-list", "--count", "HEAD"]), "2");
-    let files = h.git("alpha", &["show", "--name-only", "--format=", "HEAD"]);
-    assert_eq!(files, "kept.txt\nmore.txt");
-    h.record("amended");
-
-    h.write_file("alpha/third.txt", "third\n");
-    h.git("alpha", &["add", "."]);
-    h.settle("staged", |p| p.shows("Staged (1)"));
-    h.write_file("alpha/.git/index.lock", "");
-    h.click_text("Commit");
-    h.type_text("refused");
-    h.key(Modifiers::COMMAND, Key::Enter);
-    record_the_flash(h, "a commit that fails");
-    assert_eq!(last_commit(h, "alpha"), "second");
-    h.click_text("Commit");
-    h.click_text("Amend last commit");
-    h.key(Modifiers::COMMAND, Key::Enter);
-    record_the_flash(h, "an amend that fails");
-    assert_eq!(h.git("alpha", &["rev-list", "--count", "HEAD"]), "2");
-}
-
-/// Opens the dialog of the panel's Push button.
-fn ask_to_push(h: &mut Harness) {
-    h.click_text("Push");
-    assert!(h.probe().dialog("push"));
-}
-
-fn commit(h: &mut Harness, message: &str) {
-    h.git("alpha", &["commit", "-qam", message]);
-    h.settle("to be pushed", |p| p.shows(message));
-}
-
-fn pushing(h: &mut Harness) {
-    an_origin(h);
-    h.write_file("alpha/kept.txt", "changed\n");
-    h.git("alpha", &["commit", "-qam", "second"]);
-    open_git(h);
-    h.record("a commit not yet pushed");
-
-    ask_to_push(h);
-    h.record("asked before pushing");
-    h.click_text("Cancel");
-    assert_eq!(last_commit(h, "origin/.git"), "first");
-    ask_to_push(h);
-    h.key(Modifiers::NONE, Key::Enter);
-    h.record_frame("pushing");
-    h.settle("pushed", |p| !p.shows("Committed ("));
-    assert_eq!(last_commit(h, "origin/.git"), "second");
-    h.record("pushed");
-
-    h.git("alpha", &["commit", "-q", "--amend", "-m", "rewritten"]);
-    h.settle("to be pushed", |p| p.shows("rewritten"));
-    ask_to_push(h);
-    h.key(Modifiers::NONE, Key::Enter);
-    // Not recorded: git's advice differs from one version to the next.
-    h.settle("refused", |p| p.shows("Push failed"));
-    assert_eq!(last_commit(h, "origin/.git"), "second");
-    ask_to_push(h);
-    h.click_text("Force push");
-    h.record("asked before forcing it");
-    h.click_text("Force Push");
-    h.settle("pushed", |p| !p.shows("Committed ("));
-    assert_eq!(last_commit(h, "origin/.git"), "rewritten");
-
-    h.git("alpha", &["remote", "set-url", "origin", "../nowhere"]);
-    h.write_file("alpha/kept.txt", "changed again\n");
-    commit(h, "third");
-    ask_to_push(h);
-    h.key(Modifiers::NONE, Key::Enter);
-    h.settle("the failure", |p| p.shows("Push failed"));
-    h.record("a push that fails");
-}
-
-/// Numbered lines, long enough that two changes are a screen apart.
-fn numbered(changed: &[usize]) -> String {
-    let line = |n| match changed.contains(&n) {
-        true => format!("line {n}, changed\n"),
-        false => format!("line {n}\n"),
-    };
-    (1..=90).map(line).collect()
-}
-
-fn the_diff_views(h: &mut Harness) {
-    h.repository(
-        "alpha",
-        &[("data.bin", "text\n"), ("kept.txt", &numbered(&[]))],
-    );
-    let binary = h.work().join("alpha/data.bin");
-    std::fs::write(&binary, [0xff, 0x00, 0xfe]).expect("written");
-    h.write_file("alpha/kept.txt", &numbered(&[3, 80]));
-    h.write_file("alpha/new.txt", "all of it\nis new\n");
-    open_git(h);
-
-    let kept = h.in_panel("kept.txt");
-    open_diff(h, "kept.txt");
-    h.settle("its diff", |p| p.shows("line 3, changed"));
-    assert_eq!(h.probe().panes[1].kind, "diff");
-    h.record("the changes of a file, inline");
-    h.click_text(NEXT_CHANGE);
-    assert!(h.probe().shows("2/2") && h.probe().shows("line 80, changed"));
-    h.record("at the second change");
-    h.click_text("Side by Side");
-    h.record("side by side");
-
-    h.click(kept, PointerButton::Primary);
-    assert_eq!(h.probe().panes.len(), 2, "it is open already");
-    open_diff(h, "new.txt");
-    h.settle("the new file", |p| p.shows("all of it"));
-    h.record("a new file, all of it added");
-
-    // A diff stays as it was read: see docs/restructure/bugs.md.
-    h.write_file("alpha/new.txt", "written again\n");
-    open_diff(h, "new.txt");
-    assert!(h.probe().shows("all of it") && !h.probe().shows("written again"));
-
-    h.double_click(kept);
-    h.settle("an editor", |p| p.panes.len() == 4);
-    assert_eq!(h.probe().panes[3].kind, "editor");
-
-    // A file that is no longer text is shown as unchanged: see
-    // docs/restructure/bugs.md.
-    open_diff(h, "data.bin");
-    h.settle("its diff", |p| p.panes.len() == 5);
-    assert!(h.probe().shows("No changes"));
-    h.record("a changed file that is not text");
-}
-
-fn changes_made_outside(h: &mut Harness) {
-    h.repository("alpha", &[("kept.txt", "as committed\n")]);
-    open_git(h);
-    h.record("nothing changed");
-
-    h.write_file("alpha/kept.txt", "changed\n");
-    h.settle("the change", |p| p.shows("Changes (1)"));
-    h.record("a file changed by another program");
-
-    let refresh = h.in_panel(REFRESH);
-    h.click(refresh, PointerButton::Primary);
-    h.record_frame("asked to look again");
-    h.settle("looked", |p| !p.shows("Refreshing\u{2026}"));
-    assert!(h.probe().shows("Changes (1)"));
-
-    // Git fails, and the panel calls that clean: see docs/restructure/bugs.md.
-    h.write_file("alpha/.git/index", "not an index");
-    h.settle("no list", |p| p.shows("Working tree is clean"));
-    h.record("git can't read its index");
-}
-
-fn the_workspace_cards(h: &mut Harness) {
+/// A `.gitignore` that can't be read as text is written over with the new
+/// entry alone: see docs/restructure/bugs.md.
+fn ignoring_in_a_file_that_is_not_utf8(h: &mut Harness) {
     a_change(h);
-    h.start_in_alpha_beside(&["beta"]);
-    h.settle("the card's repository", |p| p.shows("1 changed"));
-    h.record("a branch and what changed on the card");
+    let ignore = h.write_file("alpha/.gitignore", "");
+    std::fs::write(&ignore, b"# caf\xe9\n*.log\ntarget/\n").expect("written");
+    h.write_file("alpha/secret.env", "key\n");
+    h.write_file("alpha/build.log", "noise\n");
+    open_git(h);
+    assert!(!h.probe().shows("build.log"), "ignored so far");
 
-    h.git("alpha", &["checkout", "-q", "-b", "side"]);
-    h.git("alpha", &["commit", "-qam", "second"]);
-    h.advance(CARD_IS_STALE);
-    h.settle("the card read again", |p| {
-        p.shows("side") && !p.shows("1 changed")
-    });
-    h.record("read again after a while");
+    file_menu(h, "secret.env", "Add to .gitignore");
+    assert_eq!(read(h, ".gitignore").as_deref(), Some("secret.env\n"));
+    h.settle("the log is listed", |p| p.shows("build.log"));
+    h.record("every other entry is gone");
 }

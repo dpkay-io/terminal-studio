@@ -366,7 +366,27 @@ session 2: zsh "Session 2" 107×45 in /private/tmp/ts-scenarios/each_workspace_i
 panels: left shown, right shown with Directory
 workspaces: alpha, beta; active: beta
 
-== 3. undo brought the first workspace's notes here
+== 3. its pane to the front again
+-- drawn
+window 1 "Notes · beta — beta"
+  as in the last step
+-- window
+"Notes · beta — beta" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 448 ms
+  Title("beta — beta")
+  Title("Notes · beta — beta")
+-- state
+focus: pane 2 in split 1
+splits: 1
+split 1: panes [0, 1, 2], shows 2
+pane 0: terminal "alpha", session 1, in alpha
+pane 1: terminal "beta", session 2, in beta
+pane 2: notes "Notes · beta", in beta
+session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/each_workspace_its_own/work/alpha
+session 2: zsh "Session 2" 107×45 in /private/tmp/ts-scenarios/each_workspace_its_own/work/beta
+panels: left shown, right shown with Directory
+workspaces: alpha, beta; active: beta
+
+== 4. undo brought the first workspace's notes here
 -- drawn
 window 1 "Notes · beta — beta"
   within 0,0 1280×28
@@ -514,7 +534,7 @@ window 1 "Notes · beta — beta"
     text 184,67.88 108.22×13.97 "alpha plans now" #cdd6f4
 -- files
 new data/active_scrollback/
-new data/active_scrollback/4102444811768-1.zst
+new data/active_scrollback/4102444811650-1.zst
   ts$\r
 changed data/notes/beta.md
   alpha plans now
@@ -583,7 +603,7 @@ new data/session.json
           }
         },
         "labels": [],
-        "last_active_at": 4102444806524,
+        "last_active_at": 4102444808988,
         "manual_width": null,
         "workspace_id": 2
       },
@@ -595,7 +615,7 @@ new data/session.json
           }
         },
         "labels": [],
-        "last_active_at": 4102444809020,
+        "last_active_at": 4102444810252,
         "manual_width": null,
         "workspace_id": 2
       }
@@ -608,7 +628,7 @@ new data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "/private/tmp/ts-scenarios/each_workspace_its_own/work/alpha",
-        "scrollback_file": "4102444811768-1.zst",
+        "scrollback_file": "4102444811650-1.zst",
         "title": "alpha",
         "title_pinned": false
       },

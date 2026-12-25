@@ -3,6 +3,7 @@
 
 use egui::{Key, Modifiers, PointerButton};
 
+use super::git_steps::back_to;
 use crate::app::testkit::{Area, Harness, Scenario};
 use crate::app::ui::note_preview::NOTES_PLACEHOLDER;
 use crate::util::REVEAL_IN_FILE_MANAGER_LABEL;
@@ -20,6 +21,7 @@ pub(super) fn all() -> Vec<Scenario> {
                 changed_by_another_program,
             ),
             ("saving_that_fails", saving_that_fails),
+            ("undo_after_an_outside_change", undo_after_an_outside_change),
         ],
     )
 }
@@ -126,8 +128,11 @@ fn each_workspace_its_own(h: &mut Harness) {
     h.click(open, PointerButton::Primary);
     assert_eq!(h.probe().panes[2].label, "Notes \u{b7} beta");
     h.record("opened in a pane");
+    back_to(h, 1);
     h.click(open, PointerButton::Primary);
-    assert_eq!(h.probe().panes.len(), 3, "it is open already");
+    assert_eq!(h.probe().focused_pane, Some(2), "it is open already");
+    assert_eq!(h.probe().panes.len(), 3);
+    h.record("its pane to the front again");
 
     // Undo in the panel reaches back into the other workspace's note and
     // saves it over this one: see docs/restructure/bugs.md.
@@ -160,10 +165,13 @@ fn linking_and_unlinking(h: &mut Harness) {
 
     file_menu(h);
     h.click_text("Copy Path");
-    assert_eq!(h.clipboard(), page.display().to_string());
+    // The app keeps the file's canonical path, which on Windows begins
+    // with `\\?\`: see docs/restructure/bugs.md.
+    let linked = std::fs::canonicalize(&page).expect("there");
+    assert_eq!(h.clipboard(), linked.display().to_string());
     file_menu(h);
     h.click_text(REVEAL_IN_FILE_MANAGER_LABEL);
-    let asked = format!("show in the file manager {}", page.display());
+    let asked = format!("show in the file manager {}", linked.display());
     assert_eq!(h.asked(), [asked]);
 
     end_of_line(h, "mine");
@@ -229,7 +237,10 @@ fn changed_by_another_program(h: &mut Harness) {
     assert!(h.probe().shows("typed"), "the edit is kept");
     h.advance(SAVED_AFTER);
     let merged = read(h, &page);
-    assert!(merged.starts_with("rewritten\n") && merged.contains("typed"));
+    assert_eq!(
+        merged,
+        "rewritten\n\nas it was typed\n\nown, changed outside\n"
+    );
     h.record("an edit not yet saved, merged");
 
     std::fs::remove_file(&page).expect("removed");
@@ -268,4 +279,20 @@ fn saving_that_fails(h: &mut Harness) {
     h.wait_for("saved", |p| !p.shows(PROBLEM));
     assert_eq!(read(h, &page), "kept safe\n");
     h.record("saved once it could be");
+}
+
+/// Undo reaches behind what another program wrote, with nothing typed, and
+/// the old text is saved over it: see docs/restructure/bugs.md.
+fn undo_after_an_outside_change(h: &mut Harness) {
+    h.data_file("notes/alpha.md", "as it was\n");
+    h.start_in_alpha();
+    end_of_line(h, "as it was");
+    h.data_file("notes/alpha.md", "rewritten\n");
+    h.wait_for("the new text", |p| p.shows("rewritten"));
+    h.record("changed outside while its box has the keyboard");
+
+    h.key(Modifiers::COMMAND, Key::Z);
+    h.advance(SAVED_AFTER);
+    assert_eq!(kept(h, "alpha.md").as_deref(), Some("as it was\n"));
+    h.record("undo wrote the old text back");
 }

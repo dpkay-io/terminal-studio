@@ -62,6 +62,8 @@ const GIT_CONFIG_TEXT: &str = "\
 \temail = test@example.invalid
 [init]
 \tdefaultBranch = main
+\tdefaultObjectFormat = sha1
+\tdefaultRefFormat = files
 [core]
 \tautocrlf = false
 [commit]
