@@ -80,8 +80,8 @@ const CLOSE: char = '>';
 ///
 /// Malformed conflicts (missing `=======` or `>>>>>>>` before the next
 /// `<<<<<<<` or end-of-file) are treated as plain context lines. So are those
-/// in which more than one line could be the `=======` or the `>>>>>>>` (a
-/// heading underlined with seven `=`): a wrong guess would drop text of the
+/// in which it is unclear which line is the `|||||||`, the `=======` or the
+/// `>>>>>>>` (a heading underlined with seven `=`): a wrong guess would drop text of the
 /// side that was chosen. They are counted in `unclear`.
 pub fn parse_conflict_file(content: &str) -> ConflictFile {
     let lines: Vec<Line> = content
@@ -138,10 +138,16 @@ fn parse_conflict(
     let last_close = std::iter::successors(Some(close), |at| find_marker(lines, at + 1, CLOSE))
         .last()
         .unwrap_or(close);
-    if second_separator.is_some() || last_close != close {
+    let base = find_marker(&lines[..separator], open + 1, BASE);
+    // Git names what the base is; a second or a bare one is text.
+    let unclear_base = base.is_some_and(|at| {
+        marker_label(&lines[at], BASE) == Some("")
+            || find_marker(&lines[..separator], at + 1, BASE).is_some()
+    });
+    if second_separator.is_some() || unclear_base || last_close != close {
         return Some((None, last_close + 1));
     }
-    let base = find_marker(&lines[..separator], open + 1, BASE).unwrap_or(separator);
+    let base = base.unwrap_or(separator);
     let conflict = ConflictBlock::Conflict {
         index,
         ours_lines: lines[open + 1..base].to_vec(),
@@ -636,6 +642,16 @@ theirs
             resolve_all(&mut file, Resolution::Theirs);
             let expected = format!("{unclear}before\ntheirs\nafter\n");
             assert_eq!(reconstruct_content(&file.blocks), expected);
+        }
+    }
+
+    #[test]
+    fn a_line_that_may_not_be_the_base_is_not_dropped() {
+        for ours in ["a\n|||||||\nkeep", "a\n||||||| x\nkeep\n||||||| 123\nold"] {
+            let content = format!("<<<<<<< HEAD\n{ours}\n=======\nb\n>>>>>>> br\n");
+            let file = parse_conflict_file(&content);
+            assert_eq!((file.unclear, file.total_conflicts), (1, 0), "{ours}");
+            assert_eq!(reconstruct_content(&file.blocks), content);
         }
     }
 

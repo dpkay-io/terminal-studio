@@ -5,6 +5,8 @@ use crate::theme;
 
 /// The rows of git's output shown at once; the rest is a scroll away.
 const SHOWN_ROWS: f32 = 10.0;
+/// The most lines kept of a longer output: the box is laid out each frame.
+const MAX_LINES: usize = 200;
 /// Said when git gave no reason.
 const NO_REASON: &str = "Git gave no reason.";
 const BG_ALPHA: f32 = 0.15;
@@ -39,7 +41,7 @@ pub(in crate::app) fn failure_box(ui: &mut egui::Ui, title: &str, reason: &str, 
                 .stick_to_bottom(in_view == InView::End)
                 .show(ui, |ui| {
                     ui.label(
-                        egui::RichText::new(shown_reason(reason))
+                        egui::RichText::new(shown_reason(reason, in_view))
                             .font(font)
                             .color(t.text),
                     );
@@ -47,10 +49,20 @@ pub(in crate::app) fn failure_box(ui: &mut egui::Ui, title: &str, reason: &str, 
         });
 }
 
-fn shown_reason(reason: &str) -> &str {
-    match reason.trim() {
-        "" => NO_REASON,
-        said => said,
+fn shown_reason(reason: &str, in_view: InView) -> &str {
+    let said = reason.trim();
+    if said.is_empty() {
+        return NO_REASON;
+    }
+    match in_view {
+        InView::Start => match said.match_indices('\n').nth(MAX_LINES - 1) {
+            Some((end, _)) => &said[..end],
+            None => said,
+        },
+        InView::End => match said.rmatch_indices('\n').nth(MAX_LINES - 1) {
+            Some((before, _)) => &said[before + 1..],
+            None => said,
+        },
     }
 }
 
@@ -61,7 +73,20 @@ mod tests {
     #[test]
     fn all_of_the_reason_is_there_and_silence_is_said() {
         let long = "lint 1\n2\n3\n4\n5\n6\nerror: line too long";
-        assert_eq!(shown_reason(&format!("{long}\n")), long);
-        assert_eq!(shown_reason(" \n"), NO_REASON);
+        for in_view in [InView::Start, InView::End] {
+            assert_eq!(shown_reason(&format!("{long}\n"), in_view), long);
+            assert_eq!(shown_reason(" \n", in_view), NO_REASON);
+        }
+    }
+
+    #[test]
+    fn of_an_endless_output_the_end_that_matters_is_kept() {
+        let endless: Vec<String> = (0..MAX_LINES * 3).map(|n| n.to_string()).collect();
+        let endless = endless.join("\n");
+        let start = shown_reason(&endless, InView::Start);
+        let end = shown_reason(&endless, InView::End);
+        assert_eq!(start.lines().count(), MAX_LINES);
+        assert_eq!(end.lines().count(), MAX_LINES);
+        assert!(endless.starts_with(start) && endless.ends_with(end));
     }
 }

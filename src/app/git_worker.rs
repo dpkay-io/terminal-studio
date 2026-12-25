@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use parking_lot::Mutex;
 
-use super::commit_dialog::FailedCommit;
+use super::commit_dialog::{Amend, FailedCommit, LastCommit, NOT_THE_LAST_ANY_MORE};
 use super::file_browser::run_git_info;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -144,15 +144,13 @@ enum Job {
     Commit {
         cwd: PathBuf,
         message: String,
-        amend: bool,
+        amend: Amend,
     },
     Push {
         cwd: PathBuf,
         force: bool,
     },
-    LastCommitMessage(PathBuf),
-    /// The last commit's id.
-    Head(PathBuf),
+    LastCommit(PathBuf),
     Gitignore {
         cwd: PathBuf,
         pattern: String,
@@ -211,18 +209,49 @@ pub(super) struct WorkerResults {
     pub(super) unpushed: HashMap<PathBuf, Vec<(String, String)>>,
     pub(super) commit_results: Vec<Result<PathBuf, FailedCommit>>,
     pub(super) push_results: Vec<Result<PathBuf, String>>,
-    pub(super) last_commit_msg: HashMap<PathBuf, String>,
-    pub(super) heads: Vec<(PathBuf, Option<String>)>,
+    /// `None`: the repository has no commit yet.
+    pub(super) last_commit: HashMap<PathBuf, Option<LastCommit>>,
     pub(super) gitignore_results: Vec<Result<PathBuf, String>>,
     pub(super) revert_results: Vec<Result<PathBuf, String>>,
     pub(super) delete_results: Vec<Result<PathBuf, String>>,
     pub(super) merge_op_results: Vec<Result<PathBuf, String>>,
 }
 
-/// The id of the last commit; `None` before the first one.
-fn head_commit(cwd: &Path) -> Option<String> {
-    super::git_cmd::git_output(&["rev-parse", "--verify", "-q", "HEAD"], cwd)
-        .map(|id| id.trim().to_string())
+/// The last commit; `None` before the first one.
+fn last_commit(cwd: &Path) -> Option<LastCommit> {
+    let said = super::git_cmd::git_output(&["log", "-1", "--format=%H%n%B"], cwd)?;
+    let (id, message) = said.split_once('\n')?;
+    Some(LastCommit {
+        id: id.trim().to_string(),
+        message: message.trim().to_string(),
+    })
+}
+
+/// Commits what is staged in `cwd`. On a failure: what to give back.
+fn commit(cwd: &Path, message: String, amend: Amend) -> Result<(), FailedCommit> {
+    let head = last_commit(cwd).map(|last| last.id);
+    let moved = matches!(&amend, Amend::Only(id) if head.as_ref() != Some(id));
+    let amend = amend != Amend::No && !moved;
+    let mut args = vec!["commit"];
+    if amend {
+        args.push("--amend");
+    }
+    args.extend(["-m", &message]);
+    let reason = if moved {
+        NOT_THE_LAST_ANY_MORE.to_string()
+    } else {
+        match super::git_cmd::git_stderr_on_fail(&args, cwd) {
+            Ok(_) => return Ok(()),
+            Err(reason) => reason,
+        }
+    };
+    Err(FailedCommit {
+        folder: super::git_paths::repo_root_or_self(cwd),
+        head,
+        message,
+        amend,
+        reason,
+    })
 }
 
 pub(super) struct GitWorker {
@@ -244,8 +273,7 @@ impl GitWorker {
             unpushed: HashMap::new(),
             commit_results: Vec::new(),
             push_results: Vec::new(),
-            last_commit_msg: HashMap::new(),
-            heads: Vec::new(),
+            last_commit: HashMap::new(),
             gitignore_results: Vec::new(),
             revert_results: Vec::new(),
             delete_results: Vec::new(),
@@ -410,34 +438,14 @@ impl GitWorker {
                                 let ctx_c = ctx_bg.clone();
                                 let _ = thread::Builder::new().name("git-commit".into()).spawn(
                                     move || {
-                                        let head = head_commit(&cwd);
-                                        let mut args = vec!["commit"];
-                                        if amend {
-                                            args.push("--amend");
-                                        }
-                                        args.push("-m");
-                                        args.push(&message);
-                                        let result =
-                                            match super::git_cmd::git_stderr_on_fail(&args, &cwd) {
-                                                Ok(_) => {
-                                                    let (diff, status) = run_git_info(&cwd);
-                                                    let merge_op = detect_merge_operation(&cwd);
-                                                    res.lock().git.insert(
-                                                        cwd.clone(),
-                                                        (diff, status, merge_op),
-                                                    );
-                                                    Ok(cwd)
-                                                }
-                                                Err(reason) => Err(FailedCommit {
-                                                    folder: super::git_paths::repo_root_or_self(
-                                                        &cwd,
-                                                    ),
-                                                    head,
-                                                    message: message.clone(),
-                                                    amend,
-                                                    reason,
-                                                }),
-                                            };
+                                        let result = commit(&cwd, message, amend).map(|()| {
+                                            let (diff, status) = run_git_info(&cwd);
+                                            let merge_op = detect_merge_operation(&cwd);
+                                            res.lock()
+                                                .git
+                                                .insert(cwd.clone(), (diff, status, merge_op));
+                                            cwd
+                                        });
                                         res.lock().commit_results.push(result);
                                         ctx_c.request_repaint();
                                     },
@@ -465,16 +473,9 @@ impl GitWorker {
                                     },
                                 );
                             }
-                            Job::LastCommitMessage(cwd) => {
-                                let msg =
-                                    super::git_cmd::git_output(&["log", "-1", "--format=%B"], &cwd)
-                                        .map(|s| s.trim().to_string())
-                                        .unwrap_or_default();
-                                results_bg.lock().last_commit_msg.insert(cwd, msg);
-                            }
-                            Job::Head(cwd) => {
-                                let head = head_commit(&cwd);
-                                results_bg.lock().heads.push((cwd, head));
+                            Job::LastCommit(cwd) => {
+                                let last = last_commit(&cwd);
+                                results_bg.lock().last_commit.insert(cwd, last);
                             }
                             Job::Gitignore { cwd, pattern } => {
                                 // The repository's own `.gitignore`: the
@@ -739,7 +740,7 @@ impl GitWorker {
         let _ = self.tx.send(Job::UnpushedCommits(cwd.to_path_buf()));
     }
 
-    pub(super) fn enqueue_commit(&self, cwd: &Path, message: String, amend: bool) {
+    pub(super) fn enqueue_commit(&self, cwd: &Path, message: String, amend: Amend) {
         let _ = self.tx.send(Job::Commit {
             cwd: cwd.to_path_buf(),
             message,
@@ -762,20 +763,15 @@ impl GitWorker {
         std::mem::take(&mut self.results.lock().push_results)
     }
 
-    pub(super) fn enqueue_last_commit_msg(&self, cwd: &Path) {
-        let _ = self.tx.send(Job::LastCommitMessage(cwd.to_path_buf()));
+    /// Asks for the last commit as it is now; an older answer is dropped.
+    pub(super) fn enqueue_last_commit(&self, cwd: &Path) {
+        self.results.lock().last_commit.remove(cwd);
+        let _ = self.tx.send(Job::LastCommit(cwd.to_path_buf()));
     }
 
-    pub(super) fn take_last_commit_msg(&self, path: &Path) -> Option<String> {
-        self.results.lock().last_commit_msg.remove(path)
-    }
-
-    pub(super) fn enqueue_head(&self, cwd: &Path) {
-        let _ = self.tx.send(Job::Head(cwd.to_path_buf()));
-    }
-
-    pub(super) fn take_heads(&self) -> Vec<(PathBuf, Option<String>)> {
-        std::mem::take(&mut self.results.lock().heads)
+    /// The answer, if it is there: `Some(None)` when there is no commit yet.
+    pub(super) fn take_last_commit(&self, cwd: &Path) -> Option<Option<LastCommit>> {
+        self.results.lock().last_commit.remove(cwd)
     }
 
     pub(super) fn enqueue_gitignore(&self, cwd: &Path, pattern: String) {
@@ -911,7 +907,7 @@ mod tests {
         std::fs::create_dir(&folder).unwrap();
         // Nothing is staged, which git refuses on every system.
         let worker = GitWorker::spawn(egui::Context::default());
-        worker.enqueue_commit(&folder, "typed with care".into(), false);
+        worker.enqueue_commit(&folder, "typed with care".into(), Amend::No);
         let result = wait_for(|| worker.take_commit_results().into_iter().next());
         let failed = result.expect("an answer").unwrap_err();
         assert_eq!(failed.message, "typed with care");
@@ -922,7 +918,7 @@ mod tests {
     }
 
     #[test]
-    fn a_refused_commit_names_the_commit_it_was_made_on() {
+    fn a_commit_names_what_it_was_made_on_and_amends_nothing_else() {
         let repo = tempfile::tempdir().unwrap();
         let root = repo.path().canonicalize().unwrap();
         let git = |args: &[&str]| {
@@ -936,20 +932,29 @@ mod tests {
         git(&["config", "user.email", "test@example.com"]);
         git(&["config", "commit.gpgsign", "false"]);
         git(&["commit", "--allow-empty", "-m", "first"]);
-        let worker = GitWorker::spawn(egui::Context::default());
-        let head = || {
-            worker.enqueue_head(&root);
-            let answer = wait_for(|| worker.take_heads().into_iter().next());
-            answer.expect("an answer")
-        };
+        let last = || last_commit(&root).expect("a commit");
+        let first = last();
+        assert_eq!(first.message, "first");
         // Nothing is staged, which git refuses.
-        worker.enqueue_commit(&root, "second".into(), false);
-        let result = wait_for(|| worker.take_commit_results().into_iter().next());
-        let failed = result.expect("an answer").unwrap_err();
-        assert!(failed.head.is_some());
-        assert_eq!(head(), (root.clone(), failed.head.clone()));
-        git(&["commit", "--allow-empty", "-m", "from a terminal"]);
-        assert_ne!(head().1, failed.head);
+        let failed = commit(&root, "second".into(), Amend::No).unwrap_err();
+        assert_eq!(failed.head, Some(first.id.clone()));
+
+        // An amend changes the commit it was meant for and no other.
+        std::fs::write(root.join("a.txt"), "a\n").unwrap();
+        git(&["add", "a.txt"]);
+        git(&["commit", "-m", "from a terminal"]);
+        let meant_for = |last: LastCommit| Amend::Only(last.id);
+        let failed = commit(&root, "first, better".into(), meant_for(first)).unwrap_err();
+        assert_eq!(failed.reason, NOT_THE_LAST_ANY_MORE);
+        assert_eq!((failed.head, failed.amend), (Some(last().id), false));
+        assert_eq!(last().message, "from a terminal");
+        commit(&root, "reworded".into(), meant_for(last())).unwrap();
+        assert_eq!(last().message, "reworded");
+
+        let worker = GitWorker::spawn(egui::Context::default());
+        worker.enqueue_last_commit(&root);
+        let answer = wait_for(|| worker.take_last_commit(&root));
+        assert_eq!(answer, Some(Some(last())));
     }
 
     #[test]

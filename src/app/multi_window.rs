@@ -40,6 +40,7 @@ pub(super) struct WindowView {
 
     pub(super) workspace_dialog: Option<WorkspaceDialog>,
     pub(super) workspace_edit_dialog: Option<WorkspaceEditDialog>,
+    pub(super) git_dialogs: crate::app::git_dialogs::GitDialogs,
 
     pub(super) active_term_geo: Option<TerminalGeometry>,
     pub(super) active_term_ui_id: Option<egui::Id>,
@@ -90,6 +91,7 @@ impl WindowView {
             quick_switcher_search_active: false,
             workspace_dialog: None,
             workspace_edit_dialog: None,
+            git_dialogs: Default::default(),
             active_term_geo: None,
             active_term_ui_id: None,
             was_focused: true,

@@ -14,7 +14,8 @@ pub(super) fn add_pattern(gitignore: &Path, pattern: &str) -> io::Result<()> {
     };
     if held
         .split(|byte| *byte == b'\n')
-        .any(|line| line.trim_ascii_end() == pattern.as_bytes())
+        .map(|line| line.strip_suffix(b"\r").unwrap_or(line))
+        .any(|line| line == pattern.as_bytes() || line.trim_ascii_end() == pattern.as_bytes())
     {
         return Ok(());
     }
@@ -58,6 +59,7 @@ mod tests {
     fn a_name_that_starts_with_a_space_is_another_one() {
         assert_eq!(added(b"a.txt\n", " a.txt"), b"a.txt\n a.txt\n");
         assert_eq!(added(b" a.txt\n", "a.txt"), b" a.txt\na.txt\n");
+        assert_eq!(added(b"a.txt \n", "a.txt "), b"a.txt \n", "once");
     }
 
     #[test]
