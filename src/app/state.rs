@@ -2441,7 +2441,7 @@ impl App {
                 self.activate_pane(pane_id);
                 let results = std::sync::Arc::clone(&self.file_load_results);
                 let ctx_clone = ctx.clone();
-                std::thread::spawn(move || {
+                crate::util::spawn_tracked(move || {
                     let content = std::fs::read_to_string(&path).unwrap_or_default();
                     results.lock().push((pane_id, content));
                     ctx_clone.request_repaint();
@@ -2719,7 +2719,7 @@ impl App {
         });
         let results = std::sync::Arc::clone(&self.file_load_results);
         let ctx_clone = ctx.clone();
-        std::thread::spawn(move || {
+        crate::util::spawn_tracked(move || {
             let content = std::fs::read_to_string(&path).unwrap_or_default();
             results.lock().push((pane_id, content));
             ctx_clone.request_repaint();

@@ -159,6 +159,7 @@ fn wait_until(child: &mut Child, deadline: Instant) -> Result<ExitStatus, Option
 /// Wait for a detached child on its own thread so it is reaped when it
 /// finishes instead of lingering as a zombie while the app runs.
 fn reap_in_background(mut child: Child) {
+    #[expect(clippy::disallowed_methods, reason = "it hands nothing to the app")]
     let spawned = std::thread::Builder::new()
         .name("updater-reaper".into())
         .spawn(move || {

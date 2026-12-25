@@ -1,0 +1,78 @@
+//! The programs in the terminals: what a scenario has them print, and how
+//! they end.
+
+use egui::{Key, Modifiers};
+
+use super::harness::Harness;
+use super::probe;
+
+impl Harness {
+    /// Prints `bytes` in the terminal of `session`, as a program would.
+    pub fn shell_prints(&mut self, session: u32, bytes: &[u8]) {
+        let pid = self.shell_of(session);
+        self.shells.print(pid, bytes);
+        self.look_again();
+    }
+
+    /// Ends the shell of `session`, as `exit` does.
+    pub fn shell_exits(&mut self, session: u32) {
+        let pid = self.shell_of(session);
+        self.note_shells();
+        self.shells.exit(pid, 0);
+        self.look_again();
+    }
+
+    /// Types `command` into the focused terminal, which is that of
+    /// `session`, runs it with Enter, and answers with `output` and a new
+    /// prompt. The shell shows the command, as real ones do.
+    pub fn run_command(&mut self, session: u32, command: &str, output: &str) {
+        self.type_text(command);
+        self.key(Modifiers::NONE, Key::Enter);
+        self.rest();
+        let pid = self.shell_of(session);
+        let prompt = self.shells.prompt(pid);
+        let mut printed = format!("{command}\r\n{output}").into_bytes();
+        printed.extend(prompt);
+        self.shell_prints(session, &printed);
+    }
+
+    /// Keeps the names of the shells running now, so that what they
+    /// received is still written down once they are closed.
+    pub(super) fn note_shells(&mut self) {
+        let Some(app) = &self.app else {
+            return;
+        };
+        for (session, pid) in probe::shells(app) {
+            if self.known_shells.iter().any(|(known, _)| *known == pid) {
+                continue;
+            }
+            let shell = self.shells.name(pid).unwrap_or_default();
+            let mut name = format!("session {session} {shell}");
+            if self.starts > 1 {
+                // Sessions are numbered from 1 again.
+                name += &format!(" of start {}", self.starts);
+            }
+            self.known_shells.push((pid, name));
+        }
+    }
+
+    fn shell_of(&mut self, session: u32) -> u32 {
+        self.rest_if_starting(session);
+        let app = self.app.as_ref().expect("the app has quit");
+        let mut shells = probe::shells(app).into_iter();
+        let shell = shells.find(|(id, _)| *id == session);
+        shell.unwrap_or_else(|| panic!("no session {session}")).1
+    }
+
+    /// A shell can only be told to print once it has started, and its prompt
+    /// comes first.
+    fn rest_if_starting(&mut self, session: u32) {
+        let app = self.app.as_ref().expect("the app has quit");
+        let shell = probe::shells(app)
+            .into_iter()
+            .find(|(id, _)| *id == session);
+        if shell.is_none_or(|(_, pid)| !self.shells.is_ready(pid)) {
+            self.rest();
+        }
+    }
+}

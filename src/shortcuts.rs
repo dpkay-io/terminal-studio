@@ -5,6 +5,11 @@ use crate::keybindings::KeybindingsConfig;
 
 #[cfg(target_os = "macos")]
 fn os_reserved_shortcuts() -> Vec<Shortcut> {
+    // Which chords macOS takes is this Mac's own setting.
+    #[cfg(feature = "testkit")]
+    if crate::app::testkit::is_running() {
+        return Vec::new();
+    }
     crate::macos_hotkeys::reserved_shortcuts()
 }
 

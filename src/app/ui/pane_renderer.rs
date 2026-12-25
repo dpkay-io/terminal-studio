@@ -1668,6 +1668,7 @@ mod tests {
     /// `DEADLOCK_LIMIT`.
     fn returns(f: impl FnOnce() + Send + 'static) -> bool {
         let (done_tx, done_rx) = mpsc::channel();
+        #[expect(clippy::disallowed_methods, reason = "a test's own thread")]
         std::thread::spawn(move || {
             f();
             let _ = done_tx.send(());
@@ -1809,6 +1810,7 @@ mod tests {
             let stop = Arc::new(AtomicBool::new(false));
             let repainter = {
                 let (ctx, stop) = (ctx.clone(), Arc::clone(&stop));
+                #[expect(clippy::disallowed_methods, reason = "a test's own thread")]
                 std::thread::spawn(move || {
                     while !stop.load(Ordering::Relaxed) {
                         ctx.request_repaint();

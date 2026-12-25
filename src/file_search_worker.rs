@@ -1,3 +1,4 @@
+use crate::util::StartThread;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc};
@@ -55,7 +56,7 @@ impl FileSearchWorker {
 
         let thread_running = match thread::Builder::new()
             .name("file-search-worker".into())
-            .spawn(move || {
+            .spawn_worker(move || {
                 let matcher = SkimMatcherV2::default();
                 while alive_bg.load(Ordering::Relaxed) {
                     let job = match rx.recv_timeout(Duration::from_secs(1)) {
@@ -102,6 +103,8 @@ impl FileSearchWorker {
                         continue;
                     }
 
+                    #[cfg(feature = "testkit")]
+                    let _turn = crate::app::testkit::turn("a search");
                     let mut res = results_bg.lock();
                     res.matches = scored;
                     res.query = job.query;

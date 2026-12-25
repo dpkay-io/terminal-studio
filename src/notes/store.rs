@@ -226,6 +226,12 @@ impl NoteStore {
         self.worker.flush(timeout)
     }
 
+    /// The worker answers once it has done all it was sent so far.
+    #[cfg(feature = "testkit")]
+    pub fn ask_worker(&self) -> std::sync::mpsc::Receiver<()> {
+        self.worker.ask()
+    }
+
     fn apply(&mut self, event: Event) {
         match event {
             Event::Disk { key, version, text } => {

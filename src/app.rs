@@ -1,4 +1,5 @@
 use crate::ui_kit::TextEditFontHint as _;
+use crate::util::StartThread;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
@@ -81,6 +82,9 @@ mod state;
 mod tab_focus;
 mod term_context_menu;
 mod term_selection_drag;
+#[cfg(feature = "testkit")]
+#[expect(clippy::disallowed_methods, reason = "the scenario tests' own threads")]
+pub mod testkit;
 mod title;
 mod ui;
 mod unsplit;
@@ -833,7 +837,7 @@ impl eframe::App for App {
             }
 
             if !clipboard_texts.is_empty() {
-                std::thread::spawn(move || {
+                crate::util::spawn_tracked(move || {
                     crate::desktop::desktop().set_clipboard_in_turn(clipboard_texts);
                 });
             }
@@ -950,7 +954,7 @@ impl eframe::App for App {
                     let path = ed.path.clone();
                     let results = Arc::clone(&self.file_load_results);
                     let ctx_clone = ctx.clone();
-                    std::thread::spawn(move || {
+                    crate::util::spawn_tracked(move || {
                         if let Ok(bytes) = std::fs::read(&path) {
                             let content = String::from_utf8(bytes).unwrap_or_else(|e| {
                                 String::from_utf8_lossy(e.as_bytes()).into_owned()
@@ -1431,7 +1435,7 @@ impl App {
 
         std::thread::Builder::new()
             .name("closed-session-save".into())
-            .spawn(move || {
+            .spawn_tracked(move || {
                 // First, before the capture: the terminal's Claude, closing
                 // with it, deletes its session file as it exits.
                 let claude_session_id = claude_session::pick_claude_session_id(
@@ -1514,7 +1518,7 @@ impl App {
 
         std::thread::Builder::new()
             .name("closed-session-save".into())
-            .spawn(move || {
+            .spawn_tracked(move || {
                 let ansi_bytes = scrollback_file
                     .as_deref()
                     .and_then(state::read_active_scrollback)
@@ -2901,7 +2905,7 @@ impl App {
                                 let ws_id = self.active_group;
                                 let results = Arc::clone(&self.md_load_results);
                                 let ctx_clone = ctx.clone();
-                                std::thread::spawn(move || {
+                                crate::util::spawn_tracked(move || {
                                     let content = std::fs::read_to_string(&path).unwrap_or_default();
                                     results.lock().push((path, content, ws_id));
                                     ctx_clone.request_repaint();
@@ -4136,7 +4140,7 @@ impl App {
                 let ctx_clone = ctx.clone();
                 std::thread::Builder::new()
                     .name("save-as-picker".into())
-                    .spawn(move || {
+                    .spawn_tracked(move || {
                         let request = crate::desktop::SaveRequest {
                             title: None,
                             filter: None,

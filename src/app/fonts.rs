@@ -265,6 +265,10 @@ fn system_ui_font() -> Option<&'static [u8]> {
 /// `gsettings` and `fc-match`) runs while the window and GPU start up;
 /// `definitions()` waits for it only if it is still running then.
 pub(super) fn prefetch() {
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "it runs before the app is there, which waits for it"
+    )]
     let spawned = std::thread::Builder::new()
         .name("font-lookup".into())
         .spawn(|| {
@@ -319,6 +323,11 @@ fn load_font(path: &std::path::Path) -> Option<&'static [u8]> {
 /// from the system fonts.
 pub(super) fn definitions() -> FontDefinitions {
     let mut fonts = FontDefinitions::default();
+    // The scenario tests draw with egui's own fonts only, the same everywhere.
+    #[cfg(feature = "testkit")]
+    if super::testkit::is_running() {
+        return fonts;
+    }
     if let Some(bytes) = system_ui_font() {
         let text_design = egui::FontTweak {
             coords: egui::epaint::text::VariationCoords::new([(b"opsz", UI_OPTICAL_SIZE)]),

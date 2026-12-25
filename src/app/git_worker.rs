@@ -1,3 +1,4 @@
+use crate::util::StartThread;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -168,6 +169,9 @@ enum Job {
     RebaseContinue(PathBuf),
     CherryPickAbort(PathBuf),
     CherryPickContinue(PathBuf),
+    /// Answer once every job before it is done.
+    #[cfg(feature = "testkit")]
+    Answer(mpsc::Sender<()>),
 }
 
 /// A file's text at `HEAD`, its text now, and the changes between them.
@@ -255,13 +259,20 @@ impl GitWorker {
 
         if let Err(e) = thread::Builder::new()
             .name("git-worker".into())
-            .spawn(move || {
+            .spawn_worker(move || {
                 while alive_bg.load(Ordering::Acquire) {
                     let job = match rx.recv_timeout(Duration::from_secs(1)) {
                         Ok(j) => j,
                         Err(mpsc::RecvTimeoutError::Timeout) => continue,
                         Err(mpsc::RecvTimeoutError::Disconnected) => break,
                     };
+                    #[cfg(feature = "testkit")]
+                    if let Job::Answer(done) = &job {
+                        done.send(()).ok();
+                        continue; // nothing to draw
+                    }
+                    #[cfg(feature = "testkit")]
+                    let _turn = super::testkit::turn("the git worker");
                     let git_info_path = if let Job::GitInfo(ref p) = job {
                         Some(p.clone())
                     } else {
@@ -397,8 +408,9 @@ impl GitWorker {
                                 // block status/diff queries on the worker thread.
                                 let res = Arc::clone(&results_bg);
                                 let ctx_c = ctx_bg.clone();
-                                let _ = thread::Builder::new().name("git-commit".into()).spawn(
-                                    move || {
+                                let _ = thread::Builder::new()
+                                    .name("git-commit".into())
+                                    .spawn_tracked(move || {
                                         let mut args = vec!["commit"];
                                         if amend {
                                             args.push("--amend");
@@ -420,8 +432,7 @@ impl GitWorker {
                                             };
                                         res.lock().commit_results.push(result);
                                         ctx_c.request_repaint();
-                                    },
-                                );
+                                    });
                             }
                             Job::Push { cwd, force } => {
                                 // Spawn on a separate thread so push (which can be
@@ -429,8 +440,9 @@ impl GitWorker {
                                 // fast query loop on the worker thread.
                                 let res = Arc::clone(&results_bg);
                                 let ctx_p = ctx_bg.clone();
-                                let _ = thread::Builder::new().name("git-push".into()).spawn(
-                                    move || {
+                                let _ = thread::Builder::new()
+                                    .name("git-push".into())
+                                    .spawn_tracked(move || {
                                         let mut args = vec!["push", "origin", "HEAD"];
                                         if force {
                                             args.push("--force");
@@ -442,8 +454,7 @@ impl GitWorker {
                                             };
                                         res.lock().push_results.push(result);
                                         ctx_p.request_repaint();
-                                    },
-                                );
+                                    });
                             }
                             Job::LastCommitMessage(cwd) => {
                                 let msg =
@@ -630,6 +641,8 @@ impl GitWorker {
                                 };
                                 results_bg.lock().merge_op_results.push(result);
                             }
+                            #[cfg(feature = "testkit")]
+                            Job::Answer(_) => {} // answered above
                         }
                     }))
                     .is_err()
@@ -815,6 +828,14 @@ impl GitWorker {
 
     pub(super) fn enqueue_cherry_pick_continue(&self, cwd: &Path) {
         let _ = self.tx.send(Job::CherryPickContinue(cwd.to_path_buf()));
+    }
+
+    /// The worker answers once every job so far is done.
+    #[cfg(feature = "testkit")]
+    pub(super) fn ask_worker(&self) -> mpsc::Receiver<()> {
+        let (done, answer) = mpsc::channel();
+        self.tx.send(Job::Answer(done)).ok();
+        answer
     }
 
     pub(super) fn take_merge_op_results(&self) -> Vec<Result<PathBuf, String>> {

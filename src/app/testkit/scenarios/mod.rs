@@ -1,0 +1,26 @@
+//! Every scenario, by the area of the app it is about.
+
+mod smoke;
+
+use super::Scenario;
+
+pub(super) fn all() -> Vec<Scenario> {
+    smoke::all()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The name is the scratch folder's: two alike would wait for each other.
+    #[test]
+    fn every_scenario_has_a_name_of_its_own() {
+        let mut names: Vec<_> = all().iter().map(|s| s.name).collect();
+        names.sort_unstable();
+        let count = names.len();
+        names.dedup();
+        assert_eq!(names.len(), count);
+        let plain = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_';
+        assert!(names.iter().all(|n| n.chars().all(plain)), "{names:?}");
+    }
+}

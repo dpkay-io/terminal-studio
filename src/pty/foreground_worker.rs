@@ -1,3 +1,4 @@
+use crate::util::StartThread;
 use std::collections::{HashMap, HashSet};
 use std::sync::{
     atomic::{AtomicBool, Ordering},
@@ -83,13 +84,15 @@ impl ForegroundWorker {
 
         let handle = match thread::Builder::new()
             .name("foreground-detector".into())
-            .spawn(move || {
+            .spawn_worker(move || {
                 while alive_bg.load(Ordering::Acquire) {
                     let snapshot: Vec<(u32, u32, String)> = pids_bg.lock().clone();
                     for (sid, shell_pid, cwd) in snapshot {
                         if shell_pid == u32::MAX {
                             continue;
                         }
+                        #[cfg(feature = "testkit")]
+                        let _turn = crate::app::testkit::turn("the program in a terminal");
                         let result = detect_child(shell_pid);
                         if let Some(ref proc) = result {
                             if is_claude_process(&proc.name, &proc.cmdline) {

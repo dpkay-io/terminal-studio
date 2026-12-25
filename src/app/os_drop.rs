@@ -14,6 +14,7 @@
 //! what it did before: paste into the focused terminal, or open when the
 //! focused tab isn't one.
 
+use crate::util::StartThread;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -280,7 +281,7 @@ impl App {
         let window = self.current_window_id.clone();
         let spawned = std::thread::Builder::new()
             .name(SORT_THREAD.into())
-            .spawn(move || {
+            .spawn_tracked(move || {
                 let sorted = sort_dropped(paths);
                 let request = OpenRequest {
                     window,

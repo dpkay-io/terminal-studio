@@ -5,6 +5,7 @@ pub mod hangup;
 pub mod reader;
 pub mod shell_integration;
 
+use crate::util::StartThread;
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 use std::sync::mpsc;
@@ -135,6 +136,16 @@ fn find_in_path(name: &str) -> bool {
 /// Returns the shells available on this system, in display order.
 #[cfg(target_os = "windows")]
 pub fn available_shells() -> Vec<ShellKind> {
+    // Git Bash and WSL are looked for on the whole machine, not on PATH.
+    #[cfg(feature = "testkit")]
+    if crate::app::testkit::is_running() {
+        return vec![
+            ShellKind::PowerShell,
+            ShellKind::Pwsh,
+            ShellKind::Cmd,
+            ShellKind::Bash,
+        ];
+    }
     let mut shells = vec![ShellKind::PowerShell]; // always present on Windows
     if find_in_path("pwsh.exe") {
         shells.push(ShellKind::Pwsh);
@@ -277,6 +288,10 @@ impl SessionManager {
         })?;
 
         let mut cmd = self.build_command(shell);
+        // On Windows the shell is looked for on the PATH in the registry, not
+        // this process's, so the test shell has to be named in full.
+        #[cfg(all(feature = "testkit", target_os = "windows"))]
+        crate::app::testkit::use_test_shell(cmd.get_argv_mut(), shell.name());
         cmd.env("TERM", "xterm-256color");
         let effective_cwd = cwd.or_else(home_dir);
         if let Some(ref dir) = effective_cwd {
@@ -299,7 +314,7 @@ impl SessionManager {
         let alive_for_writer = Arc::clone(&alive);
         thread::Builder::new()
             .name(format!("pty-writer-{}", id))
-            .spawn(move || {
+            .spawn_worker(move || {
                 use std::io::Write;
                 while let Ok(data) = pty_rx.recv() {
                     if pty_writer.write_all(&data).is_err() {
@@ -333,6 +348,9 @@ impl SessionManager {
             }
         }
 
+        #[cfg(feature = "testkit")]
+        crate::app::testkit::session_starts(id, &session.read());
+
         let alive_for_thread = Arc::clone(&alive);
 
         let is_active = Arc::new(AtomicBool::new(false));
@@ -346,7 +364,7 @@ impl SessionManager {
         let alive_for_panic = Arc::clone(&alive);
         thread::Builder::new()
             .name(format!("pty-reader-{}", id))
-            .spawn(move || {
+            .spawn_worker(move || {
                 let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                     reader::reader_thread(
                         reader,
@@ -378,9 +396,11 @@ impl SessionManager {
         let hangup_for_reaper = hangup.clone();
         thread::Builder::new()
             .name(format!("pty-reaper-{}", id))
-            .spawn(move || {
+            .spawn_worker(move || {
                 let _ = child.wait();
                 hangup_for_reaper.disarm();
+                #[cfg(feature = "testkit")]
+                let _turn = crate::app::testkit::turn("a shell's end");
                 alive_for_reaper.store(false, std::sync::atomic::Ordering::SeqCst);
                 ctx_for_reaper.request_repaint();
                 log::info!("Session {id} shell process exited");

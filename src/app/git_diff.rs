@@ -728,7 +728,7 @@ fn file_context_menu(
             Some(root) => root.join(path).display().to_string(),
             None => path.to_string(),
         };
-        std::thread::spawn(move || {
+        crate::util::spawn_tracked(move || {
             let _ = crate::desktop::desktop().set_clipboard(copy_text);
         });
         ui.close();

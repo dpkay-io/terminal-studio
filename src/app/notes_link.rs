@@ -2,6 +2,7 @@
 //! be edited in other apps (Obsidian, Notepad++…) too: the notes headers'
 //! link menu, the file pickers (on their own thread) and what was picked.
 
+use crate::util::StartThread;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -111,7 +112,7 @@ impl App {
         let ctx = ctx.clone();
         let spawned = std::thread::Builder::new()
             .name(PICKER_THREAD.into())
-            .spawn(move || {
+            .spawn_tracked(move || {
                 let filter = FileFilter {
                     name: NOTE_FILE_FILTER,
                     extensions: crate::util::MARKDOWN_EXTENSIONS

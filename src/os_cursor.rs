@@ -23,6 +23,10 @@ pub enum ScreenUnit {
 /// The pointer's position on the virtual screen (origin top left of the
 /// primary display, y down), or None when the OS can't say.
 pub fn screen_position() -> Option<(f64, f64, ScreenUnit)> {
+    #[cfg(feature = "testkit")]
+    if crate::app::testkit::is_running() {
+        return crate::app::testkit::pointer_on_screen();
+    }
     imp::screen_position()
 }
 

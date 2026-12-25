@@ -49,6 +49,7 @@ mod tests {
     fn one_shot_server() -> u16 {
         let listener = TcpListener::bind(SocketAddr::from((LOOPBACK, 0))).unwrap();
         let port = listener.local_addr().unwrap().port();
+        #[expect(clippy::disallowed_methods, reason = "a test's own thread")]
         std::thread::spawn(move || {
             let (mut stream, _) = listener.accept().unwrap();
             let mut request = [0u8; 1024];

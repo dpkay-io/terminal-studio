@@ -58,6 +58,7 @@ fn run_git(args: &[&str], dir: &Path, timeout: Duration) -> Option<Output> {
     let stdout_pipe = child.stdout.take();
     let stderr_pipe = child.stderr.take();
 
+    #[expect(clippy::disallowed_methods, reason = "the caller waits for it")]
     let stdout_thread = std::thread::spawn(move || {
         let mut buf = Vec::new();
         if let Some(mut pipe) = stdout_pipe {
@@ -66,6 +67,7 @@ fn run_git(args: &[&str], dir: &Path, timeout: Duration) -> Option<Output> {
         buf
     });
 
+    #[expect(clippy::disallowed_methods, reason = "the caller waits for it")]
     let stderr_thread = std::thread::spawn(move || {
         let mut buf = Vec::new();
         if let Some(mut pipe) = stderr_pipe {
