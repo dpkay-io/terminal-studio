@@ -1,6 +1,6 @@
 //! Text in characters of several bytes where the app cuts or searches text.
 
-use egui::PointerButton;
+use egui::{Key, Modifiers, PointerButton};
 
 use crate::app::testkit::{Area, Harness, Scenario};
 use crate::shortcuts::AppAction;
@@ -13,6 +13,7 @@ pub(super) fn all() -> Vec<Scenario> {
             ("finding_japanese_in_a_terminal", finding_in_a_terminal),
             ("finding_accents_in_a_file", finding_in_a_file),
             ("a_closed_session_far_down", a_closed_session_far_down),
+            ("the_palette_without_its_mark", the_palette_without_its_mark),
         ],
     )
 }
@@ -65,4 +66,21 @@ fn a_closed_session_far_down(h: &mut Harness) {
     let end = format!("...{}", "\u{30c6}".repeat(15));
     h.settle("the end of its folder", |p| p.shows(&end));
     h.record("its folder's path cut at a character");
+}
+
+/// ">" makes the palette search commands; without it files are searched.
+fn the_palette_without_its_mark(h: &mut Harness) {
+    h.write_file("alpha/caf\u{e9}.txt", "");
+    h.start_in_alpha();
+    h.press_shortcut(AppAction::CommandPalette);
+    assert!(h.probe().shows("run  Esc close"));
+    h.key(Modifiers::NONE, Key::Backspace);
+    assert!(h.probe().shows("> commands"));
+    h.record("the mark removed");
+    h.type_text(">split");
+    assert!(h.probe().shows("Split"));
+    h.key(Modifiers::COMMAND, Key::A);
+    h.type_text("\u{e9}");
+    h.settle("the file found", |p| p.shows("caf\u{e9}.txt"));
+    h.record("all of it replaced by an accented letter");
 }
