@@ -10,6 +10,7 @@ use notify::Watcher;
 use serde_json::{json, Map, Value};
 
 use super::harness::Harness;
+use super::probe;
 
 /// The workspaces' colours, in turn.
 const COLORS: [[u8; 3]; 4] = [
@@ -35,7 +36,16 @@ impl Harness {
     }
 
     /// Writes a file under [`Harness::work`], with the folders it needs.
+    ///
+    /// A folder the app has only begun to watch reports nothing, so while it
+    /// watches none yet (right after a start) it first comes to rest. A
+    /// folder entered later ([`Harness::change_folder`]) is not waited for:
+    /// `settle` on what shows there before writing to it.
     pub fn write_file(&mut self, name: &str, text: &str) -> PathBuf {
+        let app = self.app.as_ref();
+        if app.is_some_and(|app| probe::watched_folders(app).is_empty()) {
+            self.rest();
+        }
         let path = self.work().join(name);
         let folder = path.parent().expect("it is in the work folder");
         std::fs::create_dir_all(folder).expect("the folder can't be made");
@@ -78,6 +88,11 @@ impl Harness {
         let folder = path.parent().expect("it is in the data folder");
         std::fs::create_dir_all(folder).expect("the folder can't be made");
         std::fs::write(path, text).expect("the file can't be written");
+    }
+
+    /// What is in a file of the app's data folder, if it is there.
+    pub fn data_file_text(&self, name: &str) -> Option<String> {
+        std::fs::read_to_string(self.places.data().join(name)).ok()
     }
 
     /// Before the start: how many pixels the screen has to a point. 1 unless

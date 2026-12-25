@@ -215,15 +215,6 @@ fn a_tab_onto_bars_and_the_list(h: &mut Harness) {
     h.record("split off from the bar");
 }
 
-/// The entry `name` of the file browser.
-fn entry(h: &mut Harness, name: &str) -> Pos2 {
-    let found = h.texts(name);
-    let entry = found.iter().find(|r| r.min.x >= PANES.max.x);
-    entry
-        .unwrap_or_else(|| panic!("no entry {name:?}: {:?}", h.probe().texts))
-        .center()
-}
-
 /// A file from the file browser onto panes, edges, bars and headers.
 fn a_file_onto_everything(h: &mut Harness) {
     h.setting("show_tab_bar", true);
@@ -239,7 +230,7 @@ fn a_file_onto_everything(h: &mut Harness) {
 
     // Asked for once: the rows don't move, and the name of an open file is
     // drawn in pieces.
-    let [a, b, c, d] = ["a", "b", "c", "d"].map(|n| entry(h, &format!("\u{2261} {n}.txt")));
+    let [a, b, c, d] = ["a", "b", "c", "d"].map(|n| h.in_panel(&format!("\u{2261} {n}.txt")));
     let (from, to) = (a, spot(h, 1, Spot::Middle));
     h.drag_and_hold(from, to);
     h.record("a file held over a pane");
@@ -291,7 +282,7 @@ fn a_changed_file_onto_panes(h: &mut Harness) {
     h.key(CHORD, Key::G);
 
     let name = h.name_of(1);
-    let changed = entry(h, "kept.txt");
+    let changed = h.in_panel("kept.txt");
     let (from, to) = (changed, spot(h, 1, Spot::Middle));
     h.drag_and_hold(from, to);
     h.record("a changed file held over a pane");

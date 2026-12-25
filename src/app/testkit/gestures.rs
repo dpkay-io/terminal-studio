@@ -1,14 +1,27 @@
 //! What a person does that takes more than one event, what a scenario asks
 //! about the app's answer to it, and watching every frame while it happens.
 
-use egui::{Event, ImeEvent, Modifiers, PointerButton, Pos2};
+use egui::{Event, ImeEvent, Key, Modifiers, PointerButton, Pos2, Rect};
 
 use super::harness::{FrameCheck, Harness};
 use super::probe::Probe;
+use crate::shortcuts::{AppAction, ShortcutRegistry};
+use crate::theme::TITLEBAR_H;
 
 /// The session list's place in a window of the usual size.
 const LIST_RIGHT: f32 = 180.0;
 const LIST_BOTTOM: f32 = 500.0;
+/// Where the right panel begins in such a window.
+const PANEL_LEFT: f32 = 1100.0;
+
+fn in_session_list(r: &Rect) -> bool {
+    r.max.x < LIST_RIGHT && r.max.y < LIST_BOTTOM
+}
+
+/// Under the title bar, which off a Mac draws a × of its own above the panel.
+fn in_right_panel(r: &Rect) -> bool {
+    r.min.x >= PANEL_LEFT && r.min.y >= TITLEBAR_H
+}
 
 impl Harness {
     /// A workspace named `alpha` and the app started on it: one terminal,
@@ -86,9 +99,7 @@ impl Harness {
     /// The first place `text` stands in the session list.
     pub fn in_list(&mut self, text: &str) -> Pos2 {
         let found = self.texts(text);
-        let in_list = found
-            .iter()
-            .find(|r| r.max.x < LIST_RIGHT && r.max.y < LIST_BOTTOM);
+        let in_list = found.iter().find(|r| in_session_list(r));
         let rect = in_list.unwrap_or_else(|| panic!("{text:?} is not in the list: {found:#?}"));
         rect.center()
     }
@@ -96,17 +107,51 @@ impl Harness {
     /// [`Harness::in_list`] for a name cut off with …: the row whose text
     /// begins with `start`.
     pub fn in_list_starting(&mut self, start: &str) -> Pos2 {
+        self.starting(start, in_session_list)
+    }
+
+    /// The same for an entry of the right panel.
+    pub fn in_panel_starting(&mut self, start: &str) -> Pos2 {
+        self.starting(start, in_right_panel)
+    }
+
+    fn starting(&mut self, start: &str, within: fn(&Rect) -> bool) -> Pos2 {
         self.rest();
         let window = self.windows().focused_index();
         let texts = &self.rest().texts[window];
         let found = texts
             .iter()
             .filter(|t| t.text.starts_with(start))
-            .find(|t| t.rect.max.x < LIST_RIGHT && t.rect.max.y < LIST_BOTTOM);
+            .find(|t| within(&t.rect));
         match found {
-            Some(row) => row.rect.center(),
-            None => panic!("no row begins with {start:?}: {texts:#?}"),
+            Some(text) => text.rect.center(),
+            None => panic!("nothing there begins with {start:?}: {texts:#?}"),
         }
+    }
+
+    /// Opens the menu of the button at `button` and picks `entry`.
+    pub fn choose(&mut self, button: Pos2, entry: &str) {
+        self.click(button, PointerButton::Primary);
+        self.click_text(entry);
+    }
+
+    /// Presses the chord the app has for `action`.
+    pub fn press_shortcut(&mut self, action: AppAction) {
+        let registry = ShortcutRegistry::new();
+        let chord = registry.find_shortcut(action);
+        let chord = chord.unwrap_or_else(|| panic!("no chord for {action:?}"));
+        let mut modifiers = Modifiers::NONE;
+        for (held, modifier) in [
+            (chord.ctrl, Modifiers::COMMAND),
+            (chord.shift, Modifiers::SHIFT),
+            (chord.alt, Modifiers::ALT),
+            (chord.control, Modifiers::CTRL),
+        ] {
+            if held {
+                modifiers |= modifier;
+            }
+        }
+        self.key(modifiers, chord.key);
     }
 
     /// The card of the workspace `name`, under the session list.
@@ -117,6 +162,69 @@ impl Harness {
             .find(|r| r.max.x < LIST_RIGHT && r.min.y > LIST_BOTTOM);
         let card = card.unwrap_or_else(|| panic!("no card {name:?}: {found:#?}"));
         card.center()
+    }
+
+    /// The names of `names` that the session list shows, from the top. Each
+    /// counts where it is drawn first: a tooltip says it again, on top.
+    pub fn rows_of(&mut self, names: &[&str]) -> Vec<String> {
+        self.top_to_bottom(names, in_session_list, 1)
+    }
+
+    /// [`Harness::rows_of`] for a sort that shows a tab under several
+    /// headings: a name counts every time. The pointer must rest where it
+    /// brings up no tooltip.
+    pub fn every_row_of(&mut self, names: &[&str]) -> Vec<String> {
+        self.top_to_bottom(names, in_session_list, usize::MAX)
+    }
+
+    /// [`Harness::rows_of`] for the workspace cards under the list.
+    pub fn cards_of(&mut self, names: &[&str]) -> Vec<String> {
+        self.top_to_bottom(names, |r| r.max.x < LIST_RIGHT && r.min.y > LIST_BOTTOM, 1)
+    }
+
+    fn top_to_bottom(
+        &mut self,
+        names: &[&str],
+        within: fn(&Rect) -> bool,
+        times: usize,
+    ) -> Vec<String> {
+        let mut found: Vec<(f32, &str)> = Vec::new();
+        for &name in names {
+            let at = self.texts(name).into_iter().filter(within).take(times);
+            found.extend(at.map(|r| (r.min.y, name)));
+        }
+        found.sort_by(|a, b| a.0.total_cmp(&b.0));
+        found.into_iter().map(|(_, name)| name.to_owned()).collect()
+    }
+
+    /// The first place `text` stands in the right panel.
+    pub fn in_panel(&mut self, text: &str) -> Pos2 {
+        let found = self.texts(text);
+        let entry = found.iter().find(|r| in_right_panel(r));
+        match entry {
+            Some(rect) => rect.center(),
+            None => panic!(
+                "{text:?} is not in the right panel: {:#?}",
+                self.probe().texts
+            ),
+        }
+    }
+
+    /// Renames the tab whose row is found by `current`.
+    pub fn rename_tab(&mut self, current: &str, to: &str) {
+        let row = self.in_list(current);
+        self.click(row, PointerButton::Secondary);
+        self.click_text("Rename");
+        self.key(Modifiers::COMMAND, Key::A);
+        self.type_text(to);
+        self.key(Modifiers::NONE, Key::Enter);
+    }
+
+    /// Another terminal in the focused split, by key.
+    pub fn open_terminal(&mut self) {
+        let before = self.probe().sessions.len();
+        self.key(Modifiers::COMMAND | Modifiers::SHIFT, Key::N);
+        self.settle("another terminal", |p| p.sessions.len() == before + 1);
     }
 
     /// Three quick clicks: a double click and another.
