@@ -87,6 +87,7 @@ pub enum Area {
     Themes,
     Restore,
     Failures,
+    Layout,
 }
 
 impl Area {
@@ -112,6 +113,7 @@ impl Area {
             Area::Themes => "themes",
             Area::Restore => "restore",
             Area::Failures => "failures",
+            Area::Layout => "layout",
         }
     }
 }

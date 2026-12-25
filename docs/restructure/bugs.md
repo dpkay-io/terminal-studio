@@ -89,3 +89,7 @@ The restructure must not change how the app behaves. Bugs found along the way ar
 | Damaged files are replaced by defaults without a word on screen; only the log and the `.json.bak` beside them tell (`failures/damaged_files`) | `util::safe_json_load()` | 6b | Open |
 | Without `git` on `PATH`, a repository with changes reads "No changes" and "Working tree is clean" (`failures/no_git`) | a git that can't be run is read as empty output, `src/app/file_browser.rs` | 6b | Open |
 | A terminal whose folder was deleted starts in the home folder after a restart, without saying why (`failures/the_working_folder_deleted`) | the spawn falls back when the folder is gone | 6b | Open |
+| Settings is 1054 points wide whatever the window: under that its edges are off screen, title and ✕ with them (only Escape or a click outside closes it) (`layout/800_points_wide`) | the dialog grows with its content past `max: 520`, `src/app/ui/settings_overlay.rs` | 6b | Open |
+| The shortcut sheet is cut off at both sides in a window of 427 points (`layout/427_points_wide`) | its least width is 400, plus margins, `settings_overlay.rs` | 6b | Open |
+| A title too long for the bar is cut off mid-letter, without "…" or a hover text (`layout/*`) | clipped, not elided, `src/app/ui/titlebar.rs` | 6b | Open |
+| Held under 640×400 by its window manager, the app repaints without pause (seen with the harness's tiling window, `layout/427_points_wide`; not checked on a real tiling window manager) | every frame asks for the minimum size again, `src/app.rs` | 6b | Open |

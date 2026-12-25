@@ -109,6 +109,21 @@ impl Harness {
             .collect()
     }
 
+    /// Every text of the focused window that begins above `height`, with its
+    /// place, from left to right.
+    pub fn texts_above(&mut self, height: f32) -> Vec<(String, Rect)> {
+        self.rest();
+        let at = self.windows().focused_index();
+        let texts = &self.rest().texts[at];
+        let mut above: Vec<_> = texts
+            .iter()
+            .filter(|t| t.rect.min.y < height)
+            .map(|t| (t.text.clone(), t.rect))
+            .collect();
+        above.sort_by(|a, b| a.1.min.x.total_cmp(&b.1.min.x));
+        above
+    }
+
     /// Drags with the left button from one place to another and lets go.
     pub fn drag(&mut self, from: Pos2, to: Pos2) {
         self.drag_and_hold(from, to);
@@ -333,6 +348,14 @@ impl Harness {
         self.windows().focused().info.events.push(close);
         self.touch();
         self.frame();
+    }
+
+    /// The window manager gives the focused window this size and keeps it
+    /// there, whatever the app asks for.
+    pub fn tile_window(&mut self, size: Vec2) {
+        self.rest();
+        self.windows().focused().tiled = true;
+        self.resize_window(size);
     }
 
     /// Resizes the focused window by its edge.

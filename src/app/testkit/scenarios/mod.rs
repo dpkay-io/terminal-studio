@@ -9,6 +9,7 @@ mod files;
 mod git;
 mod git_history;
 mod git_steps;
+mod layout;
 mod menus;
 mod menus_by_keyboard;
 mod notes;
@@ -35,6 +36,7 @@ pub(super) fn all() -> Vec<Scenario> {
         smoke::all(),
         restore::all(),
         failures::all(),
+        layout::all(),
         terminal::all(),
         terminal_heavy::all(),
         tabs::all(),
