@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1555 on macOS)
+cargo test               # all unit tests (1557 on macOS)
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
 RUST_LOG=debug cargo run # enable debug logging
 ```
@@ -141,7 +141,7 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 | `src/app/ui/preview_header.rs` | The title row every Markdown view shares: `TitleRow` (title + 👁 `PreviewToggle`, an optional `TitleBadge` only while the whole title fits), `PreviewHeader` (a Markdown file pane's header: its name + 👁, as a note's), `PreviewTips`, `HeaderResponse`, `open_in_pane_button()` (the ⬜ on the side panel's notes and Markdown tab headers) |
 | `src/app/ui/zoom_badge.rs` | `zoom_input()` (⌘ / Ctrl + scroll or a pinch with the pointer over a pane, nothing under a popup), `zoom_badge()` (bottom-right "125%" pill while not 100 %; click = back to 100 %) |
 | `src/app/ui/note_preview.rs` | `render_note_preview(ui, text, zoom)` (a note as Markdown, via `markdown::render_markdown_zoomed`; a hint when empty), `NOTES_PLACEHOLDER`. Preview state: side panel `notes_panel_preview` (per window, saved), notes pane `NoteEditorState.show_preview` (saved; a new pane starts as the side panel is) |
-| `src/app/ui/note_text_box.rs` | `note_text_box()`: the box a note is written in, shared by the right panel (one box for every workspace's note) and the notes pane. egui keeps undo by box, so the history is dropped whenever the box shows a note or text it did not leave itself (another workspace, a link, another program): ⌘Z only takes back what was typed there |
+| `src/app/ui/note_text_box.rs` | `note_text_box()`: the box a note is written in, shared by the right panel (one box for every workspace's note) and the notes pane. egui keeps undo by box, so each note's history is kept apart, and dropped once its text changed any other way than by typing in this box (a link, another program, another box) |
 | `src/app/ui/pane_labels.rs` | `tab_display_text()`, `tab_tooltip_text()`, `ws_color_for_pane()` (the colour of `pane_workspace`), `pane_cwd()`: display text, tooltip, colour and path derivation for a pane — the one source for the session list row, the split header and dialogs, so an edited file reads `* name` (`! name` after a failed save) everywhere; `note_title()` ("Notes · <workspace>", "Notes · Other") for every place a note is named. No rendering |
 | `src/app/ui/tab_bar.rs` | The optional row of tabs above each split (`settings.show_tab_bar`, off by default; Settings, View menu, command palette, ⌥⇧⌘T / Ctrl+Alt+Shift+T). One tab per tab the split holds, in its order: click shows it, double-click renames a terminal, ✕ / middle click close it like the split's ✖, right-click gives the session-list row's menu (`App::pane_menu`), drag reorders it, moves it into a gap in another split's tab bar (`DropTarget::GroupTabBar`) or splits it off at an edge. Actions run through the session list's `process_tab_actions`; the info bar below keeps the split buttons |
 | `src/app/ui/info_bar.rs` | The pane header for each split: identity text (ellipsised, full text on hover), position toggle, hide, split ⊞ ⊟, unsplit ⊡ (only while there are splits; right-click: Unsplit All), ✖ closes the tab the split shows (right-click: close all tabs in the split, confirmed when more than one); `info_bar_layout()` places the buttons and gives the text the rest. Position/hidden is per split (`EditorGroup.info_bar`, saved with the group layout; unset follows `settings.info_bar_position` (default Bottom), which is the place the user last moved a bar to — hiding one doesn't change it, and a revealed bar goes there). A hidden bar's ℹ reveal button only appears while the pointer is in the pane's top-right corner. `info_bar_colours()`: the bar's colour (focused split a little lighter) and its text and icon colours (`theme::TextTiers`), worked out on that exact colour so every icon reads on any workspace colour |
@@ -433,7 +433,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/notes/legacy.rs` | 2 | old notes move into files (`.bak` kept), a broken old file is left alone |
 | `src/app/ui/notes_header.rs` | 11 | no problem while saving fine, problem wording per state, ⚙ tooltip (file in use, leads with a problem), only Markdown notes preview, menu entries (default chosen until linked, Default unlinks, choose/create, copy/reveal the file in use, none without a notes folder), a menu row click, toggle beside the title / a title click does nothing / ⚙ opens the menu, a long title never pushes the icons out |
 | `src/app/ui/note_preview.rs` | 2 | Markdown and empty notes both render, a zoomed preview is bigger |
-| `src/app/ui/note_text_box.rs` | 4 | undo and redo step through what was typed, never bring another workspace's note back (also when both read the same), keep what came from the linked file or another program |
+| `src/app/ui/note_text_box.rs` | 6 | undo and redo step through what was typed, also after another note was shown (not when it changed meanwhile), never bring another workspace's note back (also when both read the same), keep what came from the linked file or another program |
 | `src/app/notes_link.rs` | 1 | picked files are taken once, in order |
 | `src/app/preview_shortcut.rs` | 3 | the notes being typed in come first, notes that can't preview never toggle a pane elsewhere, then the active pane, then the shown notes |
 | `src/app/workspace_ui.rs` | 13 | open-folder dialog: Save as Workspace on outside workspaces / off inside one / existing kept, default names and colours free, several folders distinct from each other, duplicates listed once, saved-by-default folders get the first picks, clashes inside the dialog, blank name, adding folders keeps edits; save dialog defaults; colour choice swatch/picker |
@@ -529,7 +529,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/pty/hangup.rs` | 5 | a closing tab's shell is hung up once, a disarmed handle never kills, clones share state, a failing kill is logged, a real PTY shell ends |
 | `src/macos_hotkeys.rs` | 5 | macOS's own shortcuts read (⇧⌘3, ⌃⌘Space), unknown key codes skipped, unique key codes, the live system list |
 | `src/app/macos_quit.rs` | 2 | a macOS quit request is cancelled and reported once, names NUL-terminated |
-| **Total** | **1555 + 3 ignored (2 macOS, 1 benchmark)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1557 + 3 ignored (2 macOS, 1 benchmark)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 

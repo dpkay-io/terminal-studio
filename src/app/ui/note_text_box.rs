@@ -5,8 +5,10 @@
 //! also changes without being typed in its box (the file it is linked to,
 //! another program, another box). Undo would bring back the text from before
 //! that, another workspace's included, and the app would save it over the
-//! note. So the history is dropped whenever the box shows text it did not
-//! leave itself: undo only takes back what was typed in this box.
+//! note. So undo only takes back what was typed in this box: each note has
+//! its own history here, and loses it once its text changed any other way.
+
+use egui::text::CCursorRange;
 
 use super::note_preview::NOTES_PLACEHOLDER;
 use crate::notes::NoteKey;
@@ -15,6 +17,8 @@ use crate::ui_kit::TextEditFontHint as _;
 
 /// Where a box remembers, beside egui's own state, what it last showed.
 const SHOWN_SLOT: &str = "note_shown";
+/// Where a box keeps the history of a note it does not show now.
+const HISTORY_SLOT: &str = "note_history";
 
 /// What a box showed when it was last drawn.
 #[derive(Clone, Copy, PartialEq)]
@@ -32,6 +36,19 @@ impl Shown {
     }
 }
 
+/// egui's undo history of a text box, which it doesn't export by name.
+type Undoer = egui::util::undoer::Undoer<(CCursorRange, String)>;
+
+/// A note's undo history, and how the box was when it left the note. The
+/// cursor is part of what undo compares: with another one, the first undo
+/// would only move it.
+#[derive(Clone)]
+struct History {
+    left: Shown,
+    cursor: Option<CCursorRange>,
+    undoer: Undoer,
+}
+
 /// Draws the box `id` with `note`'s `text`; `finish` sets what only one of
 /// the boxes wants.
 pub(in crate::app) fn note_text_box(
@@ -43,8 +60,9 @@ pub(in crate::app) fn note_text_box(
 ) -> egui::Response {
     let slot = id.with(SHOWN_SLOT);
     let left = ui.data(|d| d.get_temp::<Shown>(slot));
-    if left.is_some_and(|left| left != Shown::new(note, text)) {
-        forget_undo(ui.ctx(), id);
+    let shows = Shown::new(note, text);
+    if let Some(left) = left.filter(|left| *left != shows) {
+        change_history(ui.ctx(), id, left, shows);
     }
     let response = ui.add(finish(
         egui::TextEdit::multiline(text)
@@ -57,12 +75,35 @@ pub(in crate::app) fn note_text_box(
     response
 }
 
-/// Drops the box's undo and redo history; its cursor stays.
-fn forget_undo(ctx: &egui::Context, id: egui::Id) {
-    if let Some(mut state) = egui::TextEdit::load_state(ctx, id) {
-        state.clear_undoer();
-        egui::TextEdit::store_state(ctx, id, state);
+/// Gives the box the history and cursor of what it `shows` now, from when it
+/// last showed exactly that; else an empty history, and the cursor stays.
+/// Those of the note it `left` are kept for when it comes back.
+fn change_history(ctx: &egui::Context, id: egui::Id, left: Shown, shows: Shown) {
+    let Some(mut state) = egui::TextEdit::load_state(ctx, id) else {
+        return;
+    };
+    let slot = |note: NoteKey| id.with((HISTORY_SLOT, note));
+    if left.note != shows.note {
+        let history = History {
+            left,
+            cursor: state.cursor.char_range(),
+            undoer: state.undoer(),
+        };
+        ctx.data_mut(|d| d.insert_temp(slot(left.note), history));
     }
+    let kept = ctx.data_mut(|d| {
+        let kept = d.get_temp::<History>(slot(shows.note));
+        d.remove::<History>(slot(shows.note));
+        kept
+    });
+    match kept.filter(|history| history.left == shows) {
+        Some(history) => {
+            state.cursor.set_char_range(history.cursor);
+            state.set_undoer(history.undoer);
+        }
+        None => state.clear_undoer(),
+    }
+    egui::TextEdit::store_state(ctx, id, state);
 }
 
 #[cfg(test)]
@@ -165,6 +206,35 @@ mod tests {
         text_box.undo(BETA, &mut beta);
         text_box.undo(BETA, &mut beta);
         assert_eq!(beta, "beta plans");
+    }
+
+    #[test]
+    fn a_note_has_its_history_again_when_it_comes_back() {
+        let mut text_box = TextBox::new();
+        let (mut alpha, mut beta) = (String::from("alpha plans"), String::from("beta plans"));
+        text_box.show(ALPHA, &mut alpha);
+        text_box.type_text(ALPHA, &mut alpha, "x");
+        text_box.show(BETA, &mut beta);
+        text_box.type_text(BETA, &mut beta, "y");
+        text_box.show(ALPHA, &mut alpha);
+        text_box.undo(ALPHA, &mut alpha);
+        assert_eq!(alpha, "alpha plans");
+        text_box.show(BETA, &mut beta);
+        text_box.undo(BETA, &mut beta);
+        assert_eq!(beta, "beta plans");
+    }
+
+    #[test]
+    fn a_note_changed_while_away_starts_over() {
+        let mut text_box = TextBox::new();
+        let (mut alpha, mut beta) = (String::from("alpha plans"), String::from("beta plans"));
+        text_box.show(ALPHA, &mut alpha);
+        text_box.type_text(ALPHA, &mut alpha, "x");
+        text_box.show(BETA, &mut beta);
+        alpha = "alpha, edited elsewhere".into();
+        text_box.show(ALPHA, &mut alpha);
+        text_box.undo(ALPHA, &mut alpha);
+        assert_eq!(alpha, "alpha, edited elsewhere");
     }
 
     #[test]
