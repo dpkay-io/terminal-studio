@@ -1,7 +1,7 @@
 //! What a person does that takes more than one event, what a scenario asks
 //! about the app's answer to it, and watching every frame while it happens.
 
-use egui::{Event, ImeEvent, Modifiers, PointerButton, Pos2};
+use egui::{Event, ImeEvent, Key, Modifiers, PointerButton, Pos2, Rect};
 
 use super::harness::{FrameCheck, Harness};
 use super::probe::Probe;
@@ -9,6 +9,8 @@ use super::probe::Probe;
 /// The session list's place in a window of the usual size.
 const LIST_RIGHT: f32 = 180.0;
 const LIST_BOTTOM: f32 = 500.0;
+/// Where the right panel begins in such a window.
+const PANEL_LEFT: f32 = 1100.0;
 
 impl Harness {
     /// A workspace named `alpha` and the app started on it: one terminal,
@@ -117,6 +119,57 @@ impl Harness {
             .find(|r| r.max.x < LIST_RIGHT && r.min.y > LIST_BOTTOM);
         let card = card.unwrap_or_else(|| panic!("no card {name:?}: {found:#?}"));
         card.center()
+    }
+
+    /// The names of `names` that the session list shows, from the top, each
+    /// as often as it is shown.
+    pub fn rows_of(&mut self, names: &[&str]) -> Vec<String> {
+        self.from_the_top(names, |r| r.max.x < LIST_RIGHT && r.max.y < LIST_BOTTOM)
+    }
+
+    /// The same for the workspace cards under the list.
+    pub fn cards_of(&mut self, names: &[&str]) -> Vec<String> {
+        self.from_the_top(names, |r| r.max.x < LIST_RIGHT && r.min.y > LIST_BOTTOM)
+    }
+
+    fn from_the_top(&mut self, names: &[&str], within: fn(&Rect) -> bool) -> Vec<String> {
+        let mut found: Vec<(f32, &str)> = Vec::new();
+        for &name in names {
+            let at = self.texts(name).into_iter().filter(within);
+            found.extend(at.map(|r| (r.min.y, name)));
+        }
+        found.sort_by(|a, b| a.0.total_cmp(&b.0));
+        found.into_iter().map(|(_, name)| name.to_owned()).collect()
+    }
+
+    /// The first place `text` stands in the right panel.
+    pub fn in_panel(&mut self, text: &str) -> Pos2 {
+        let found = self.texts(text);
+        let entry = found.iter().find(|r| r.min.x >= PANEL_LEFT);
+        match entry {
+            Some(rect) => rect.center(),
+            None => panic!(
+                "{text:?} is not in the right panel: {:#?}",
+                self.probe().texts
+            ),
+        }
+    }
+
+    /// Renames the tab whose row is found by `current`.
+    pub fn rename_tab(&mut self, current: &str, to: &str) {
+        let row = self.in_list(current);
+        self.click(row, PointerButton::Secondary);
+        self.click_text("Rename");
+        self.key(Modifiers::COMMAND, Key::A);
+        self.type_text(to);
+        self.key(Modifiers::NONE, Key::Enter);
+    }
+
+    /// Another terminal in the focused split, by key.
+    pub fn open_terminal(&mut self) {
+        let before = self.probe().sessions.len();
+        self.key(Modifiers::COMMAND | Modifiers::SHIFT, Key::N);
+        self.settle("another terminal", |p| p.sessions.len() == before + 1);
     }
 
     /// Three quick clicks: a double click and another.

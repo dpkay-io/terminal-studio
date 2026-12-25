@@ -80,6 +80,11 @@ impl Harness {
         std::fs::write(path, text).expect("the file can't be written");
     }
 
+    /// What is in a file of the app's data folder, if it is there.
+    pub fn data_file_text(&self, name: &str) -> Option<String> {
+        std::fs::read_to_string(self.places.data().join(name)).ok()
+    }
+
     /// Before the start: how many pixels the screen has to a point. 1 unless
     /// said otherwise.
     pub fn screen_scale(&mut self, scale: f32) {

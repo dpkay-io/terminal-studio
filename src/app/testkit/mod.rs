@@ -67,6 +67,10 @@ pub enum Area {
     Splits,
     Drag,
     Windows,
+    Workspaces,
+    SessionList,
+    Files,
+    Editor,
 }
 
 impl Area {
@@ -78,6 +82,10 @@ impl Area {
             Area::Splits => "splits",
             Area::Drag => "drag",
             Area::Windows => "windows",
+            Area::Workspaces => "workspaces",
+            Area::SessionList => "session_list",
+            Area::Files => "files",
+            Area::Editor => "editor",
         }
     }
 }

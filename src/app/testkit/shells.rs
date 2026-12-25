@@ -1,10 +1,13 @@
 //! The programs in the terminals: what a scenario has them print, and how
 //! they end.
 
+use std::path::Path;
+
 use egui::{Key, Modifiers};
 
 use super::harness::Harness;
 use super::probe;
+use super::shell_link;
 
 impl Harness {
     /// Prints `bytes` in the terminal of `session`, as a program would.
@@ -12,6 +15,12 @@ impl Harness {
         let pid = self.shell_of(session);
         self.shells.print(pid, bytes);
         self.look_again();
+    }
+
+    /// The shell of `session` moves to `folder` and says so, as `cd` does.
+    pub fn change_folder(&mut self, session: u32, folder: &Path) {
+        let report = shell_link::folder_report(&folder.to_string_lossy());
+        self.shell_prints(session, report.as_bytes());
     }
 
     /// Ends the shell of `session`, as `exit` does.

@@ -248,11 +248,15 @@ fn writer_to(mut link: TcpStream) -> mpsc::Sender<ToShell> {
     outbox
 }
 
-/// Reports the folder the way a real shell's prompt hook does (OSC 7).
 fn prompt_in(cwd: &str) -> Vec<u8> {
+    format!("{}{PROMPT}", folder_report(cwd)).into_bytes()
+}
+
+/// Reports the folder the way a real shell's prompt hook does (OSC 7).
+pub(super) fn folder_report(cwd: &str) -> String {
     let path = cwd.replace('%', "%25").replace('\\', "/");
     let slash = if path.starts_with('/') { "" } else { "/" };
-    format!("\x1b]7;file://{slash}{path}\x07{PROMPT}").into_bytes()
+    format!("\x1b]7;file://{slash}{path}\x07")
 }
 
 /// Reads one shell's messages until it is gone.

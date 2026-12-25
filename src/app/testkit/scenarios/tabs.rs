@@ -33,26 +33,10 @@ const OTHER_SHELL: (&str, &str) = if cfg!(target_os = "windows") {
 
 const CHORD: Modifiers = Modifiers::COMMAND.plus(Modifiers::SHIFT);
 
-fn open_terminal(h: &mut Harness) {
-    let before = h.probe().sessions.len();
-    h.key(CHORD, Key::N);
-    h.settle("another terminal", |p| p.sessions.len() == before + 1);
-}
-
 /// Renames the focused tab.
 fn rename(h: &mut Harness, to: &str) {
     let current = focused(h);
-    rename_row(h, &current, to);
-}
-
-/// Renames the tab whose row is found by `current`, the focused one.
-fn rename_row(h: &mut Harness, current: &str, to: &str) {
-    let row = h.in_list(current);
-    h.click(row, PointerButton::Secondary);
-    h.click_text("Rename");
-    h.key(Modifiers::COMMAND, Key::A);
-    h.type_text(to);
-    h.key(Modifiers::NONE, Key::Enter);
+    h.rename_tab(&current, to);
 }
 
 /// Three terminals, named one, two and three; three has the keyboard.
@@ -60,7 +44,7 @@ fn three_tabs(h: &mut Harness) {
     h.start_in_alpha();
     rename(h, "one");
     for name in ["two", "three"] {
-        open_terminal(h);
+        h.open_terminal();
         rename(h, name);
     }
 }
@@ -82,7 +66,7 @@ fn focused(h: &mut Harness) -> String {
 /// Every way to open a tab.
 fn opening_tabs(h: &mut Harness) {
     h.start_in_alpha();
-    open_terminal(h);
+    h.open_terminal();
     h.record("a new terminal by key");
 
     let new = h.find_text("+ New ▾").center();
@@ -125,7 +109,7 @@ fn closing_tabs(h: &mut Harness) {
     h.setting("show_tab_bar", true);
     three_tabs(h);
     for name in ["four", "five", "six"] {
-        open_terminal(h);
+        h.open_terminal();
         rename(h, name);
     }
     h.record("six terminals");
@@ -145,7 +129,7 @@ fn closing_tabs(h: &mut Harness) {
 
     // The same from a tab of the bar, with three more to close.
     for name in ["five", "six", "seven"] {
-        open_terminal(h);
+        h.open_terminal();
         rename(h, name);
     }
     let tab = in_bar(h, "five");
@@ -232,7 +216,7 @@ fn renaming_tabs(h: &mut Harness) {
     h.key(Modifiers::NONE, Key::Escape);
     assert_eq!(h.probe().panes[0].label, "mine", "Escape cancels");
 
-    rename_row(h, "mine", LONG_NAME);
+    h.rename_tab("mine", LONG_NAME);
     assert_eq!(h.probe().panes[0].label, LONG_NAME);
     h.record("a name too long to fit");
 
@@ -348,16 +332,14 @@ fn dragging_to_reorder(h: &mut Harness) {
     assert_eq!(tabs(h).0, ["two", "three", "one"]);
     h.record("moved to the end of the bar");
 
-    let list_order = |h: &mut Harness| {
-        let mut rows = ["one", "two", "three"].map(|n| (h.in_list(n).y, n));
-        rows.sort_by(|a, b| a.0.total_cmp(&b.0));
-        rows.map(|(_, name)| name)
-    };
-    let before = list_order(h);
-    let first = h.in_list(before[0]);
-    let last = h.in_list(before[2]);
+    let before = h.rows_of(&["one", "two", "three"]);
+    let first = h.in_list(&before[0]);
+    let last = h.in_list(&before[2]);
     h.drag(first, last + egui::vec2(0.0, 6.0));
-    let after = list_order(h);
-    assert_eq!(after, [before[1], before[2], before[0]]);
+    let after = h.rows_of(&["one", "two", "three"]);
+    assert_eq!(
+        after,
+        [&before[1], &before[2], &before[0]].map(String::clone)
+    );
     h.record("a row moved below the last one");
 }
