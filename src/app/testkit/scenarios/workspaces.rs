@@ -69,6 +69,13 @@ fn switching_between_workspaces(h: &mut Harness) {
     h.type_text("x");
     assert_eq!(h.typed(1), b"x", "and it has the keyboard");
     h.record("back in alpha");
+
+    h.card_menu("beta", "Close all sessions");
+    assert!(!h.probe().dialog("close all"), "one saved tab just closes");
+    let p = h.probe();
+    let left: Vec<_> = p.panes.iter().map(|p| p.workspace.as_deref()).collect();
+    assert_eq!(left, [Some("alpha"), Some("gamma")]);
+    assert_eq!(p.workspaces, ["alpha", "beta", "gamma"]);
 }
 
 fn collapsing_the_cards(h: &mut Harness) {

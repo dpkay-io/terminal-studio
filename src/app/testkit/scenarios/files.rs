@@ -165,6 +165,17 @@ fn opening_files(h: &mut Harness) {
     assert_eq!(p.panes.len(), 3, "it was open already");
     assert_eq!(p.focused_pane, Some(p.panes[1].id));
 
+    let one = h.work().join("alpha").join("one.txt");
+    let entry = h.in_panel(&file("one.txt"));
+    h.click(entry, PointerButton::Secondary);
+    h.record("the menu of a file");
+    h.click_text("Copy path");
+    assert_eq!(h.clipboard(), one.display().to_string());
+    h.click(entry, PointerButton::Secondary);
+    h.click_text(crate::util::REVEAL_IN_FILE_MANAGER_LABEL);
+    let asked = format!("show in the file manager {}", one.display());
+    assert_eq!(h.asked(), [asked]);
+
     pick(h, "\u{b7} blob.bin");
     h.settle("what it says", |p| {
         p.shows("Binary file \u{2014} cannot display as text")
