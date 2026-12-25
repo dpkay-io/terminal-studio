@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use crate::util;
 
 const MANIFEST_VERSION: u32 = 1;
+const FIRST_ID: u64 = 1;
 const DIR_NAME: &str = "closed_sessions";
 const MANIFEST_FILE: &str = "manifest.json";
 const MAX_COMPRESSED_FILE_BYTES: u64 = 10 * 1024 * 1024; // 10 MB per file
@@ -42,7 +43,7 @@ impl Default for ClosedSessionManifest {
     fn default() -> Self {
         Self {
             version: MANIFEST_VERSION,
-            next_id: 1,
+            next_id: FIRST_ID,
             records: Vec::new(),
         }
     }
@@ -56,21 +57,21 @@ impl ClosedSessionManifest {
             .unwrap_or_default()
     }
 
-    /// To add to it, in `dir`; one caller at a time. If there is a list but
-    /// it can't be used, `dir` is set aside, so that what it holds is kept
+    /// To add to it, in `dir`; one caller at a time. If `dir` holds output but
+    /// no list that can be used, it is set aside, so that the output is kept
     /// and does not count towards the size cap.
     fn load_to_add(dir: &Path) -> Self {
         let mut manifest = match util::load_json(&dir.join(MANIFEST_FILE)) {
             util::JsonFile::Read(manifest) => manifest,
-            util::JsonFile::Missing => Self::default(),
-            util::JsonFile::Damaged | util::JsonFile::Unreadable => {
+            util::JsonFile::Missing if first_free_id(dir) == FIRST_ID => Self::default(),
+            util::JsonFile::Missing | util::JsonFile::Damaged | util::JsonFile::Unreadable => {
                 if let Err(e) = util::set_aside(dir) {
                     log::error!("can't set aside {}: {e}", dir.display());
                 }
                 Self::default()
             }
         };
-        // Whatever the list says, no output that is there is written over.
+        // Nor is output written over that is there still.
         manifest.next_id = manifest.next_id.max(first_free_id(dir));
         manifest
     }
@@ -225,7 +226,7 @@ fn first_free_id(dir: &Path) -> u64 {
         let id = name.to_str()?.strip_prefix(SCROLLBACK_PREFIX)?;
         id.strip_suffix(SCROLLBACK_SUFFIX)?.parse::<u64>().ok()
     });
-    last.max().map_or(1, |id| id.saturating_add(1))
+    last.max().map_or(FIRST_ID, |id| id.saturating_add(1))
 }
 
 /// Loads and decompresses a scrollback file. Returns None on any error.
@@ -328,26 +329,39 @@ mod tests {
     }
 
     #[test]
-    fn a_damaged_manifest_keeps_the_saved_output() {
-        let (parent, dir) = closed_folder("{ \"version\": 1, \"next");
-        let manifest = ClosedSessionManifest::load_to_add(&dir);
-        assert!(manifest.records.is_empty());
-        assert!(!dir.exists());
-        let kept = parent.join("closed.bak");
-        let output = fs::read_to_string(kept.join("sb_00001.zst")).unwrap();
-        assert_eq!(output, "old output");
-        assert!(kept.join(MANIFEST_FILE).exists());
+    fn a_damaged_or_missing_manifest_keeps_the_saved_output() {
+        for damaged in [true, false] {
+            let (parent, dir) = closed_folder("{ \"version\": 1, \"next");
+            if !damaged {
+                fs::remove_file(dir.join(MANIFEST_FILE)).unwrap();
+            }
+            let manifest = ClosedSessionManifest::load_to_add(&dir);
+            assert!(manifest.records.is_empty() && manifest.next_id == FIRST_ID);
+            assert!(!dir.exists());
+            let kept = parent.join("closed.bak");
+            let output = fs::read_to_string(kept.join("sb_00001.zst")).unwrap();
+            assert_eq!(output, "old output");
+            assert_eq!(kept.join(MANIFEST_FILE).exists(), damaged);
+            fs::remove_dir_all(&parent).ok();
+        }
+    }
+
+    #[test]
+    fn a_first_closed_session_sets_nothing_aside() {
+        let parent = temp_dir();
+        for dir in [parent.clone(), parent.join("not there")] {
+            let manifest = ClosedSessionManifest::load_to_add(&dir);
+            assert_eq!(manifest.next_id, FIRST_ID);
+        }
+        assert!(parent.exists());
+        assert_eq!(fs::read_dir(&parent).unwrap().count(), 0);
         fs::remove_dir_all(&parent).ok();
     }
 
     #[test]
     fn a_new_closed_session_never_takes_the_number_of_an_output_that_is_there() {
-        let (parent, dir) = closed_folder("");
-        // Lost altogether, and one that is behind.
-        fs::remove_file(dir.join(MANIFEST_FILE)).unwrap();
-        assert_eq!(ClosedSessionManifest::load_to_add(&dir).allocate_id(), 2);
         let behind = serde_json::to_string(&ClosedSessionManifest::default()).unwrap();
-        fs::write(dir.join(MANIFEST_FILE), behind).unwrap();
+        let (parent, dir) = closed_folder(&behind);
         assert_eq!(ClosedSessionManifest::load_to_add(&dir).allocate_id(), 2);
         fs::write(dir.join("sb_notanumber.zst"), "").unwrap();
         fs::write(dir.join("sb_00041.zst"), "").unwrap();
