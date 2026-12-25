@@ -15,6 +15,7 @@ pub(super) fn all() -> Vec<Scenario> {
         &[
             ("the_command_palette", command_palette),
             ("menus_left_without_picking", left_without_picking),
+            ("closing_every_tab_of_a_split", closing_every_tab_of_a_split),
             ("menu_entries_of_their_own", entries_of_their_own),
             ("the_menu_of_markdown_tabs", markdown_tabs),
             ("a_colour_of_your_own", custom_colour),
@@ -277,4 +278,30 @@ fn menu_bar(h: &mut Harness) {
     h.menu_bar(OpenSettings);
     assert!(open(h, "settings"), "Settings… stays open");
     h.record("the settings, from the menu bar");
+}
+
+/// The menu of the \u{2716} on the bar under a split, which no button stands
+/// for: every tab of that split, and none of the other's.
+fn closing_every_tab_of_a_split(h: &mut Harness) {
+    h.start_in_alpha();
+    h.open_terminal();
+    h.press_shortcut(AppAction::SplitVertical);
+    h.settle("the split", |p| p.splits.len() == 2 && p.panes.len() == 3);
+    let other = h.probe().splits[1].panes.clone();
+
+    let crosses = h.texts("\u{2716}");
+    let top = crosses.iter().min_by(|a, b| a.min.y.total_cmp(&b.min.y));
+    let top = top.expect("a cross under each split").center();
+    h.click(top, PointerButton::Secondary);
+    h.record("the menu of the cross");
+    h.click_text("Close All Tabs in This Split");
+    assert!(open(h, "close all"), "asked first, for two tabs");
+    assert_eq!(h.probe().panes.len(), 3);
+    h.click_text("Close All");
+    // Not recorded: see docs/restructure/bugs.md, the order of closed
+    // sessions.
+    h.settle("the split closed", |p| p.panes.len() == 1);
+    let left = h.probe();
+    assert_eq!(left.splits.len(), 1);
+    assert_eq!(left.splits[0].panes, other, "the other split's tab stays");
 }
