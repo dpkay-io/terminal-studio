@@ -12,24 +12,100 @@ pub fn now_millis() -> u64 {
         .unwrap_or(0)
 }
 
-/// Deserialize JSON from a file. On parse failure, creates a `.bak` backup
-/// of the corrupt file and returns `None` so callers fall back to defaults
-/// without silently destroying the original data on next save.
-pub fn safe_json_load<T: serde::de::DeserializeOwned>(path: &Path) -> Option<T> {
-    let text = std::fs::read_to_string(path).ok()?;
-    match serde_json::from_str(&text) {
-        Ok(val) => Some(val),
-        Err(e) => {
-            let bak = path.with_extension("json.bak");
-            log::warn!(
-                "corrupt JSON in {}: {e} — backing up to {}",
-                path.display(),
-                bak.display()
-            );
-            let _ = std::fs::copy(path, &bak);
-            None
+/// What came of reading one of the app's own JSON files.
+#[derive(Debug, PartialEq, Eq)]
+pub enum JsonFile<T> {
+    Read(T),
+    /// There is none, as on the first start.
+    Missing,
+    /// It makes no sense. A copy is kept as `<name>.bak`: the next save takes
+    /// the file's place.
+    Damaged,
+    /// The system would not let it be read, though it may be whole.
+    Unreadable,
+}
+
+/// How often, and how long apart, to try what the system refuses: another
+/// program may hold the file for a moment.
+const TRIES: u32 = 5;
+const TRY_AGAIN_AFTER: std::time::Duration = std::time::Duration::from_millis(20);
+
+/// `action`, tried again for a moment while it fails, unless the error is one
+/// that trying again won't change.
+fn persistently<T>(mut action: impl FnMut() -> std::io::Result<T>) -> std::io::Result<T> {
+    use std::io::ErrorKind::{InvalidData, NotFound};
+    for _ in 1..TRIES {
+        match action() {
+            Err(e) if !matches!(e.kind(), NotFound | InvalidData) => {
+                std::thread::sleep(TRY_AGAIN_AFTER);
+            }
+            done => return done,
         }
     }
+    action()
+}
+
+/// Reads the JSON file at `path`. It moves and removes nothing, and writes
+/// only the copy of a damaged one, so any thread may call it at any time.
+pub fn load_json<T: serde::de::DeserializeOwned>(path: &Path) -> JsonFile<T> {
+    use std::io::ErrorKind::{InvalidData, NotFound};
+    let why = match persistently(|| std::fs::read_to_string(path)) {
+        Ok(text) => match serde_json::from_str(&text) {
+            Ok(value) => return JsonFile::Read(value),
+            Err(e) => e.to_string(),
+        },
+        Err(e) if e.kind() == NotFound => return JsonFile::Missing,
+        Err(e) if e.kind() == InvalidData => e.to_string(),
+        Err(e) => {
+            log::error!("can't read {}: {e}", path.display());
+            return JsonFile::Unreadable;
+        }
+    };
+    let bak = with_suffix(path, ".bak");
+    log::warn!("damaged {}: {why}", path.display());
+    if let Err(e) = std::fs::copy(path, &bak) {
+        log::error!("can't keep a copy as {}: {e}", bak.display());
+    }
+    JsonFile::Damaged
+}
+
+/// The value in the JSON file at `path`, if it can be read; otherwise callers
+/// go on with their defaults ([`JsonFile`]).
+pub fn safe_json_load<T: serde::de::DeserializeOwned>(path: &Path) -> Option<T> {
+    match load_json(path) {
+        JsonFile::Read(value) => Some(value),
+        JsonFile::Missing | JsonFile::Damaged | JsonFile::Unreadable => None,
+    }
+}
+
+/// Moves the file or folder at `path` out of the way, to its
+/// [`free_backup_path`]. Where it is now; `None` if there was nothing.
+pub fn set_aside(path: &Path) -> std::io::Result<Option<PathBuf>> {
+    if !path.try_exists()? {
+        return Ok(None);
+    }
+    let kept = free_backup_path(path);
+    persistently(|| std::fs::rename(path, &kept))?;
+    log::warn!("kept {} as {}", path.display(), kept.display());
+    Ok(Some(kept))
+}
+
+/// Where to keep what is at `path`, beside it: `<name>.bak`, or
+/// `<name>.<time>.bak` if that is taken, so that nothing kept before is lost.
+pub fn free_backup_path(path: &Path) -> PathBuf {
+    let mut kept = with_suffix(path, ".bak");
+    let mut stamp = now_millis();
+    while kept.symlink_metadata().is_ok() {
+        kept = with_suffix(path, &format!(".{stamp}.bak"));
+        stamp += 1;
+    }
+    kept
+}
+
+fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
+    let mut name = path.file_name().unwrap_or_default().to_owned();
+    name.push(suffix);
+    path.with_file_name(name)
 }
 
 /// Write `content` to `path` atomically: writes to a sibling temp file, then
@@ -256,6 +332,43 @@ pub fn paths_equal(a: &std::path::Path, b: &std::path::Path) -> bool {
     }
 }
 
+/// For tests of what the system refuses.
+#[cfg(all(test, unix))]
+pub mod test_permissions {
+    use std::os::unix::fs::PermissionsExt;
+    use std::path::Path;
+
+    const NOT_WRITABLE: u32 = 0o500;
+    const CLOSED: u32 = 0o000;
+    const OPEN: u32 = 0o700;
+
+    fn with_mode<T>(folder: &Path, mode: u32, action: impl FnOnce() -> T) -> T {
+        let set = |mode| {
+            std::fs::set_permissions(folder, std::fs::Permissions::from_mode(mode)).unwrap();
+        };
+        set(mode);
+        let result = action();
+        set(OPEN);
+        result
+    }
+
+    /// Runs `action` while nothing can be added to or taken from `folder`.
+    pub fn while_not_writable<T>(folder: &Path, action: impl FnOnce() -> T) -> T {
+        with_mode(folder, NOT_WRITABLE, action)
+    }
+
+    /// Runs `action` while `folder` can't even be looked into.
+    pub fn while_closed<T>(folder: &Path, action: impl FnOnce() -> T) -> T {
+        with_mode(folder, CLOSED, action)
+    }
+
+    /// False for root, whom permissions don't stop.
+    pub fn are_enforced() -> bool {
+        let folder = tempfile::tempdir().unwrap();
+        while_closed(folder.path(), || std::fs::read_dir(folder.path()).is_err())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -313,6 +426,52 @@ mod tests {
         let parent = Path::new("/home/user/project");
         assert!(path_starts_with(child, parent));
         assert!(!path_starts_with(parent, child));
+    }
+
+    #[test]
+    fn a_json_file_is_read_missing_or_damaged() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("list.json");
+        let bak = dir.path().join("list.json.bak");
+        assert_eq!(load_json::<Vec<u32>>(&file), JsonFile::Missing);
+        std::fs::write(&file, "[1, 2]").unwrap();
+        assert_eq!(load_json(&file), JsonFile::Read(vec![1, 2]));
+        assert!(!bak.exists(), "nothing to keep");
+
+        // Cut short, not UTF-8, zeros after a power cut.
+        for damaged in [&b"[1, 2"[..], b"[1, \xff]", b"\0\0\0\0"] {
+            std::fs::write(&file, damaged).unwrap();
+            assert_eq!(load_json::<Vec<u32>>(&file), JsonFile::Damaged);
+            assert_eq!(std::fs::read(&bak).unwrap(), damaged);
+        }
+    }
+
+    #[test]
+    fn a_json_file_that_cannot_be_read_is_left_alone() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("list.json");
+        // A folder in its place can't be read on any system.
+        std::fs::create_dir(&file).unwrap();
+        assert_eq!(load_json::<Vec<u32>>(&file), JsonFile::Unreadable);
+        assert!(file.is_dir());
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn what_was_set_aside_before_is_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = dir.path().join("output");
+        assert_eq!(set_aside(&folder).unwrap(), None, "there was nothing");
+        let mut kept = Vec::new();
+        for name in ["first", "second", "third"] {
+            std::fs::create_dir(&folder).unwrap();
+            std::fs::write(folder.join(name), name).unwrap();
+            let now = set_aside(&folder).unwrap().expect("it was there");
+            assert!(!folder.exists());
+            kept.push(now.join(name));
+        }
+        assert_eq!(kept[0], dir.path().join("output.bak/first"));
+        assert!(kept.iter().all(|file| file.exists()), "{kept:?}");
     }
 
     #[test]
