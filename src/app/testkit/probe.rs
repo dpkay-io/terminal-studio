@@ -3,6 +3,9 @@
 //! that state about changes nothing else here.
 
 mod idle;
+mod panels;
+
+pub use panels::{Fold, Panels};
 
 use std::fmt::Write as _;
 
@@ -48,6 +51,8 @@ pub struct Probe {
     pub windows: Vec<String>,
     /// The workspace shown by each further window, and its focused pane.
     pub extra_windows: Vec<(String, Option<u32>)>,
+    /// The side panels of each window, the main one first.
+    pub panels: Vec<Panels>,
     /// The cursor drawn in the focused window: its text box's, else its
     /// terminal's.
     pub cursor: Option<Rect>,
@@ -139,6 +144,7 @@ impl Probe {
                     (name, w.view.active_pane_id)
                 })
                 .collect(),
+            panels: panels::panels(app, windows),
             // Drawn, so the harness knows them.
             cursor: None,
             texts: Vec::new(),
@@ -354,8 +360,9 @@ fn layout(node: &GroupNode) -> String {
 }
 
 pub(super) fn open_dialogs(app: &App) -> Vec<&'static str> {
-    // In the order of `DIALOGS`.
-    let open = [
+    // In the order of `DIALOGS`, and as many. Nothing makes a new dialog of
+    // `App` be listed there: add it here and there when you add one.
+    let open: [bool; DIALOGS.len()] = [
         app.workspace_dialog.is_some(),
         app.workspace_edit_dialog.is_some(),
         app.open_folder_dialog.is_some(),

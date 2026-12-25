@@ -55,7 +55,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 pub(crate) use background::updater_asked;
 pub use colours::{Readability, Shown};
 pub use harness::Harness;
-pub use probe::{PaneInfo, Probe, SessionInfo, SplitInfo};
+pub use probe::{Fold, PaneInfo, Panels, Probe, SessionInfo, SplitInfo};
 pub use shell_link::output_fed;
 pub(crate) use turns::{terminal_closes, terminal_turn, turn};
 #[cfg(test)]

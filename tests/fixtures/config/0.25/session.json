@@ -5,7 +5,7 @@
       "command": null,
       "title": "one",
       "title_pinned": true,
-      "scrollback_file": "1798231682306-1.zst",
+      "scrollback_file": "1798238991221-1.zst",
       "claude_session_id": null
     },
     {
@@ -13,7 +13,7 @@
       "command": null,
       "title": "two",
       "title_pinned": true,
-      "scrollback_file": "1798231687341-2.zst",
+      "scrollback_file": "1798239000005-2.zst",
       "claude_session_id": null
     },
     {
@@ -21,7 +21,7 @@
       "command": null,
       "title": "three",
       "title_pinned": true,
-      "scrollback_file": "1798231687600-3.zst",
+      "scrollback_file": "1798238997278-3.zst",
       "claude_session_id": null
     },
     {
@@ -29,7 +29,7 @@
       "command": null,
       "title": "four",
       "title_pinned": true,
-      "scrollback_file": "1798231687600-4.zst",
+      "scrollback_file": "1798239000005-4.zst",
       "claude_session_id": null
     }
   ],
@@ -42,7 +42,7 @@
       },
       "manual_width": null,
       "labels": [],
-      "last_active_at": 1798231669221,
+      "last_active_at": 1798238978136,
       "workspace_id": null
     },
     {
@@ -55,7 +55,7 @@
       "labels": [
         1
       ],
-      "last_active_at": 1798231685056,
+      "last_active_at": 1798238997379,
       "workspace_id": 1
     },
     {
@@ -66,7 +66,7 @@
       },
       "manual_width": null,
       "labels": [],
-      "last_active_at": 1798231676223,
+      "last_active_at": 1798238985030,
       "workspace_id": 1
     },
     {
@@ -81,7 +81,7 @@
       },
       "manual_width": null,
       "labels": [],
-      "last_active_at": 1798231684845,
+      "last_active_at": 1798238997168,
       "workspace_id": 1,
       "zoom": 1.5
     },
@@ -94,7 +94,22 @@
       },
       "manual_width": null,
       "labels": [],
-      "last_active_at": 1798231680030,
+      "last_active_at": 1798238988828,
+      "workspace_id": 1
+    },
+    {
+      "content": {
+        "FileEditor": {
+          "path": "@WORK@/alpha/draft.txt",
+          "content": "a draft\nand what no file holds yet\n",
+          "dirty": true,
+          "workspace_id": 1,
+          "untitled": false
+        }
+      },
+      "manual_width": null,
+      "labels": [],
+      "last_active_at": 1798238989439,
       "workspace_id": 1
     },
     {
@@ -105,7 +120,7 @@
       },
       "manual_width": null,
       "labels": [],
-      "last_active_at": 1798231681545,
+      "last_active_at": 1798238993894,
       "workspace_id": 2
     }
   ],
@@ -118,9 +133,9 @@
       1
     ]
   ],
-  "workspace_panel_ratio": 0.35,
+  "workspace_panel_ratio": 0.45,
   "workspace_panel_collapsed": false,
-  "notes_panel_ratio": 0.35,
+  "notes_panel_ratio": 0.6,
   "notes_panel_collapsed": false,
   "notes_panel_preview": false,
   "left_panel_width": 220.0,
@@ -130,31 +145,32 @@
   "group_layout": {
     "groups": [
       {
-        "id": 1,
-        "pane_indices": [
-          0,
-          1
-        ],
-        "active_pane_index": 1,
-        "info_bar": null
-      },
-      {
         "id": 2,
         "pane_indices": [
           2,
           3,
           4,
+          6
+        ],
+        "active_pane_index": 6,
+        "info_bar": "Top"
+      },
+      {
+        "id": 1,
+        "pane_indices": [
+          0,
+          1,
           5
         ],
-        "active_pane_index": 5,
-        "info_bar": "Top"
+        "active_pane_index": 1,
+        "info_bar": null
       }
     ],
     "layout": {
       "Split": {
         "split_id": 1,
         "dir": "Horizontal",
-        "ratio": 0.5,
+        "ratio": 0.35,
         "a": {
           "Leaf": {
             "group_id": 1
@@ -177,31 +193,33 @@
     2,
     3,
     4,
-    5
+    5,
+    6
   ],
   "window_nav_orders": [
     {
       "window": 1,
       "order": [
+        6,
+        5,
         4,
         3,
         2,
         1,
-        0,
-        5
+        0
       ],
       "workspace_order": [
-        1,
-        2
+        2,
+        1
       ],
       "session_sort": "splits",
-      "workspace_sort": "auto"
+      "workspace_sort": "name"
     }
   ],
   "workspace_order": [
-    1,
-    2
+    2,
+    1
   ],
   "session_sort": "splits",
-  "workspace_sort": "name"
+  "workspace_sort": "auto"
 }
