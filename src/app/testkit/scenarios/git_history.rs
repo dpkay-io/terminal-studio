@@ -142,12 +142,12 @@ fn a_commit_a_hook_refuses(h: &mut Harness) {
     record_the_flash(h, "refused by the hook");
     assert_eq!(last_commit(h, "alpha"), "first");
     assert_eq!(read(h, "kept.txt").as_deref(), Some("changed\n"));
-    let staged = h.git("alpha", &["diff", "--cached", "--name-status"]);
-    assert_eq!(staged, "M\tkept.txt", "still staged");
     h.click_text("Commit");
     assert!(h.probe().shows("Commit message..."), "the box is empty");
     assert!(!h.probe().shows("a long explanation"));
     h.record("the message is gone");
+    let staged = h.git("alpha", &["diff", "--cached", "--name-status"]);
+    assert_eq!(staged, "M\tkept.txt", "still staged");
 }
 
 /// Opens the dialog of the panel's Push button.
