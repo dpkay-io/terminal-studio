@@ -30,7 +30,7 @@ fn main() {
         }
         Some("leftover") => leftover(Path::new(&args[2])),
         Some("starttime") => starttime(args[2].parse().unwrap()),
-        // Older macOS bug, not PR 85: a saved command comes back with all its
+        // The old app on macOS: a saved command comes back with all its
         // arguments as one. Counted as started, and reported.
         Some(one) if args.len() == 2 && one.starts_with("worker ") => {
             fs::write(Path::new(&one[7..]).join("glued.txt"), "").unwrap();
@@ -188,7 +188,7 @@ fn run(app: &Path, expect: &str) {
 
 fn tail(s: &str, n: usize) -> String { let l: Vec<_> = s.lines().collect(); l[l.len().saturating_sub(n)..].join("\n") }
 
-fn a(t: &mut T, _: &str) -> Result<(), String> {
+fn a(t: &mut T, expect: &str) -> Result<(), String> {
     let worker = t.dir.join(format!("e2e-worker-{}{EXE}", std::process::id()));
     let call = if cfg!(windows) { "& " } else { "" };
     t.fresh(Some(&format!("{call}\"{}\" worker \"{}\"", worker.display(), t.dir.display())));
@@ -205,8 +205,11 @@ fn a(t: &mut T, _: &str) -> Result<(), String> {
     println!("  after the restart typed: {:?}", t.replayed());
     t.check(t.runs("worker") == 2, "A: after the restart it ran again");
     let glued = t.dir.join("glued.txt").exists();
-    if glued { println!("  NOTE A: its arguments came back as ONE argument (older macOS bug, not PR 85)"); }
-    t.check(glued == cfg!(target_os = "macos"), "A: its arguments are kept apart (except on macOS, see above)");
+    if expect == "old" && cfg!(target_os = "macos") {
+        t.check(glued, "A: the old app on macOS joins its arguments into one");
+    } else {
+        t.check(!glued, "A: its arguments are kept apart");
+    }
     t.check(again == saved, "A: and is saved again, the same");
     app.end();
     Ok(())
