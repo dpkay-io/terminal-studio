@@ -2,8 +2,6 @@
 //! name: Chinese and Japanese text, and a name far longer than its row.
 //! Picking one takes the whole of it, however little of it is drawn.
 
-use egui::{Key, Modifiers};
-
 use crate::app::testkit::{Area, Harness, Scenario};
 use crate::shortcuts::AppAction;
 

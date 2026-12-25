@@ -1,0 +1,17 @@
+[
+  {
+    "id": 1,
+    "workspace_id": 2,
+    "inner_size": [
+      1280.0,
+      800.0
+    ],
+    "workspace_panel_ratio": 0.35,
+    "workspace_panel_collapsed": false,
+    "notes_panel_ratio": 0.3,
+    "notes_panel_collapsed": false,
+    "notes_panel_preview": false,
+    "left_panel_width": 180.0,
+    "right_panel_width": 180.0
+  }
+]

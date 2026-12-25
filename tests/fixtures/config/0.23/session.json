@@ -1,0 +1,203 @@
+{
+  "sessions": [
+    {
+      "cwd": "@WORK@/alpha",
+      "command": null,
+      "title": "one",
+      "title_pinned": true,
+      "scrollback_file": "1798231629557-1.zst",
+      "claude_session_id": null
+    },
+    {
+      "cwd": "@WORK@/alpha",
+      "command": null,
+      "title": "two",
+      "title_pinned": true,
+      "scrollback_file": "1798231634581-2.zst",
+      "claude_session_id": null
+    },
+    {
+      "cwd": "@WORK@/alpha",
+      "command": null,
+      "title": "three",
+      "title_pinned": true,
+      "scrollback_file": "1798231634958-3.zst",
+      "claude_session_id": null
+    },
+    {
+      "cwd": "@WORK@/beta",
+      "command": null,
+      "title": "four",
+      "title_pinned": true,
+      "scrollback_file": "1798231634958-4.zst",
+      "claude_session_id": null
+    }
+  ],
+  "panes": [
+    {
+      "content": {
+        "Terminal": {
+          "session_index": 0
+        }
+      },
+      "manual_width": null,
+      "labels": [],
+      "last_active_at": 1798231616467,
+      "workspace_id": null
+    },
+    {
+      "content": {
+        "Terminal": {
+          "session_index": 1
+        }
+      },
+      "manual_width": null,
+      "labels": [
+        1
+      ],
+      "last_active_at": 1798231632356,
+      "workspace_id": 1
+    },
+    {
+      "content": {
+        "Terminal": {
+          "session_index": 2
+        }
+      },
+      "manual_width": null,
+      "labels": [],
+      "last_active_at": 1798231623570,
+      "workspace_id": 1
+    },
+    {
+      "content": {
+        "FileEditor": {
+          "path": "@WORK@/alpha/plan.txt",
+          "content": "first line of the plan\nsecond line of the plan\n",
+          "dirty": false,
+          "workspace_id": 1,
+          "untitled": false
+        }
+      },
+      "manual_width": null,
+      "labels": [],
+      "last_active_at": 1798231632138,
+      "workspace_id": 1,
+      "zoom": 1.5
+    },
+    {
+      "content": {
+        "NoteEditor": {
+          "workspace_id": 1,
+          "show_preview": true
+        }
+      },
+      "manual_width": null,
+      "labels": [],
+      "last_active_at": 1798231627444,
+      "workspace_id": 1
+    },
+    {
+      "content": {
+        "Terminal": {
+          "session_index": 3
+        }
+      },
+      "manual_width": null,
+      "labels": [],
+      "last_active_at": 1798231628964,
+      "workspace_id": 2
+    }
+  ],
+  "active_pane_index": 1,
+  "active_session_index": 1,
+  "active_group": 1,
+  "last_pane_per_group": [
+    [
+      1,
+      1
+    ]
+  ],
+  "workspace_panel_ratio": 0.35,
+  "workspace_panel_collapsed": false,
+  "notes_panel_ratio": 0.35,
+  "notes_panel_collapsed": false,
+  "notes_panel_preview": false,
+  "left_panel_width": 220.0,
+  "right_panel_width": 339.0,
+  "right_tab": "Directory",
+  "shown_md_tabs": [],
+  "group_layout": {
+    "groups": [
+      {
+        "id": 2,
+        "pane_indices": [
+          2,
+          3,
+          4,
+          5
+        ],
+        "active_pane_index": 5,
+        "info_bar": "Top"
+      },
+      {
+        "id": 1,
+        "pane_indices": [
+          0,
+          1
+        ],
+        "active_pane_index": 1,
+        "info_bar": null
+      }
+    ],
+    "layout": {
+      "Split": {
+        "split_id": 1,
+        "dir": "Horizontal",
+        "ratio": 0.5,
+        "a": {
+          "Leaf": {
+            "group_id": 1
+          }
+        },
+        "b": {
+          "Leaf": {
+            "group_id": 2
+          }
+        }
+      }
+    },
+    "focused_group_id": 1,
+    "next_group_id": 3,
+    "next_split_id": 2
+  },
+  "nav_order": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "window_nav_orders": [
+    {
+      "window": 1,
+      "order": [
+        4,
+        3,
+        2,
+        1,
+        0,
+        5
+      ],
+      "workspace_order": [
+        1,
+        2
+      ]
+    }
+  ],
+  "workspace_order": [
+    1,
+    2
+  ]
+}

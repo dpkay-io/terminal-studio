@@ -136,6 +136,12 @@ impl Harness {
         self.open_app();
     }
 
+    /// Starts the app again after it has quit.
+    pub fn open_again(&mut self) {
+        assert!(self.app.is_none(), "the app is running: use `restart`");
+        self.open_app();
+    }
+
     fn open_app(&mut self) {
         self.starts += 1;
         let ctx = egui::Context::default();

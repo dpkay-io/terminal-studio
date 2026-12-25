@@ -11,6 +11,7 @@ mod git_steps;
 mod menus;
 mod menus_by_keyboard;
 mod notes;
+mod restore;
 mod search;
 mod search_names;
 mod search_switching;
@@ -31,6 +32,7 @@ use super::Scenario;
 pub(super) fn all() -> Vec<Scenario> {
     [
         smoke::all(),
+        restore::all(),
         terminal::all(),
         terminal_heavy::all(),
         tabs::all(),

@@ -1,2 +1,3 @@
 # Compared byte for byte (`tests/scenarios.rs`): the same line ends everywhere.
 /tests/recordings/**/*.txt -text
+/tests/fixtures/config/** -text

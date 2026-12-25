@@ -25,7 +25,7 @@ const REPORT_LIMIT: Duration = Duration::from_secs(20);
 
 #[derive(Default)]
 pub(super) struct SetUp {
-    settings: Map<String, Value>,
+    pub(super) settings: Map<String, Value>,
     workspaces: Vec<(String, PathBuf)>,
 }
 
@@ -97,10 +97,15 @@ impl Harness {
     /// Before the start: any other file in the app's data folder, such as a
     /// `session.json` from an older version.
     pub fn data_file(&mut self, name: &str, text: &str) {
+        self.data_bytes(name, text.as_bytes());
+    }
+
+    /// [`Harness::data_file`] for one that is not text.
+    pub(super) fn data_bytes(&mut self, name: &str, bytes: &[u8]) {
         let path = self.places.data().join(name);
         let folder = path.parent().expect("it is in the data folder");
         std::fs::create_dir_all(folder).expect("the folder can't be made");
-        std::fs::write(path, text).expect("the file can't be written");
+        std::fs::write(path, bytes).expect("the file can't be written");
     }
 
     /// What is in a file of the app's data folder, if it is there.

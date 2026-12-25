@@ -16,6 +16,7 @@ mod background;
 mod carets;
 mod child;
 mod colours;
+mod config_fixture;
 mod console_screen;
 mod diff;
 mod drawing;
@@ -83,6 +84,7 @@ pub enum Area {
     Menus,
     Settings,
     Themes,
+    Restore,
 }
 
 impl Area {
@@ -106,6 +108,7 @@ impl Area {
             Area::Menus => "menus",
             Area::Settings => "settings",
             Area::Themes => "themes",
+            Area::Restore => "restore",
         }
     }
 }
