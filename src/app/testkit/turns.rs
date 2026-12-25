@@ -39,11 +39,6 @@ struct State {
     working: Option<String>,
     /// The work that had it last, until the scenario has heard of it.
     done: Option<Done>,
-    /// Threads that are asking just now on behalf of another, by for what.
-    asking: Vec<&'static str>,
-    /// For what one of them did not ask although it should have. Kept: a
-    /// thread that forgets it once does so every time.
-    not_asked: BTreeSet<&'static str>,
     /// Closed terminals, by session.
     closed: BTreeSet<u32>,
 }
@@ -51,10 +46,7 @@ struct State {
 /// Whose turn it is to be.
 #[derive(Clone, Copy)]
 enum For {
-    /// A thread that asks for its frame itself.
     Itself,
-    /// Work whose frame another one asks for.
-    AskedElsewhere(&'static str),
     /// What reads a terminal's output, by session.
     Terminal(u32),
 }
@@ -78,7 +70,6 @@ thread_local! {
 pub(crate) struct Turn {
     /// `None`: it did not have to wait for one.
     turns: Option<&'static Turns>,
-    whose: For,
 }
 
 /// Waits for this thread's turn to hand something to the app. Everything
@@ -106,25 +97,6 @@ pub(super) fn terminal_starts(session: u32) {
     TURNS.state.lock().closed.remove(&session);
 }
 
-/// A turn for `what`, whose frame another thread asks for
-/// ([`asks_for`]) when it hands this one its work.
-pub(crate) fn turn_asked_for(what: &'static str) -> Turn {
-    TURNS.take(what.into(), For::AskedElsewhere(what))
-}
-
-/// While this is kept, the thread hands `what` to another one and asks for
-/// the frame that will show it. It waits for nobody: whoever takes the work
-/// may be waiting for this thread.
-#[must_use = "it has asked once this is dropped"]
-pub(crate) struct Asks {
-    turns: &'static Turns,
-    what: &'static str,
-}
-
-pub(crate) fn asks_for(what: &'static str) -> Asks {
-    TURNS.asks_for(what)
-}
-
 /// This thread asks for a frame.
 pub(super) fn asked() {
     if ASKED.get().is_some() {
@@ -135,22 +107,8 @@ pub(super) fn asked() {
 impl Drop for Turn {
     fn drop(&mut self) {
         if let Some(turns) = self.turns {
-            turns.give_back(self.whose);
+            turns.give_back();
         }
-    }
-}
-
-impl Drop for Asks {
-    fn drop(&mut self) {
-        let asked = ASKED.take().unwrap_or_default();
-        let mut state = self.turns.state.lock();
-        if let Some(at) = state.asking.iter().position(|what| *what == self.what) {
-            state.asking.swap_remove(at);
-        }
-        if !asked {
-            state.not_asked.insert(self.what);
-        }
-        self.turns.changed.notify_all();
     }
 }
 
@@ -179,8 +137,6 @@ impl Turns {
                 floor: Floor::Free,
                 working: None,
                 done: None,
-                asking: Vec::new(),
-                not_asked: BTreeSet::new(),
                 closed: BTreeSet::new(),
             }),
             changed: Condvar::new(),
@@ -194,14 +150,8 @@ impl Turns {
         self.changed.notify_all();
     }
 
-    fn asks_for(&'static self, what: &'static str) -> Asks {
-        self.state.lock().asking.push(what);
-        ASKED.set(Some(false));
-        Asks { turns: self, what }
-    }
-
     fn take(&'static self, name: String, whose: For) -> Turn {
-        let nothing = Turn { turns: None, whose };
+        let nothing = Turn { turns: None };
         if ASKED.get().is_some() {
             return nothing; // part of the turn it already has
         }
@@ -220,22 +170,12 @@ impl Turns {
         }
         state.working = Some(name);
         ASKED.set(Some(false));
-        Turn {
-            turns: Some(self),
-            whose,
-        }
+        Turn { turns: Some(self) }
     }
 
-    fn give_back(&self, whose: For) {
-        let mut asked = ASKED.take().unwrap_or_default();
+    fn give_back(&self) {
+        let asked = ASKED.take().unwrap_or_default();
         let mut state = self.state.lock();
-        if let For::AskedElsewhere(what) = whose {
-            // Whoever handed the work over may be about to ask only now.
-            while state.asking.contains(&what) {
-                self.changed.wait(&mut state);
-            }
-            asked |= !state.not_asked.contains(what);
-        }
         if let Some(name) = state.working.take() {
             state.done = Some(Done { name, asked });
         }
@@ -330,30 +270,6 @@ mod tests {
         assert!(!work("asks too late", || {}, asked).1);
         let another = || thread::spawn(asked).join().unwrap();
         assert!(!work("another asks", another, || {}).1);
-    }
-
-    #[test]
-    fn a_thread_can_ask_for_the_work_it_hands_to_another() {
-        const WORK: &str = "handed over";
-        let turns = drawing();
-        let work = |asks: fn()| {
-            let (handed, take) = mpsc::channel();
-            thread::spawn(move || {
-                take.recv().unwrap();
-                drop(turns.take(WORK.into(), For::AskedElsewhere(WORK)));
-            });
-            // It waits for nobody, and may be slower than the work.
-            thread::spawn(move || {
-                let _asks = turns.asks_for(WORK);
-                handed.send(()).unwrap();
-                thread::sleep(SHORT);
-                asks();
-            });
-            next(turns).unwrap().1
-        };
-        assert!(work(asked));
-        assert!(!work(|| {}));
-        assert!(!work(asked), "it forgot once");
     }
 
     #[test]

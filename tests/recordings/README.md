@@ -64,13 +64,7 @@ A frame that follows another without input, work, or time going by may show some
 
 New work on a thread needs a turn, from its first change to its request: `spawn_tracked` gives it one, a worker started with `spawn_worker` calls `testkit::turn` itself (both in `util.rs`). **Work without a turn is usually not noticed**: what it changes is drawn along with something else, and the scenario passes. So Clippy refuses every other way to start a thread (`clippy.toml`). It can't see whether a worker takes its turns: check that when you write or move one.
 
-| Let through | Why |
-|-------------|-----|
-| The watcher's changes to files (`FILE_EVENTS`) count as asked for if the thread that hears of a change asks | It asks for a frame 100 ms later, on the watcher's behalf (`asks_for`) |
-| `the folders to watch` never asks | A bug of the app, in `docs/restructure/bugs.md`. Take it out of `NEVER_ASKS` (`rest.rs`) with the fix |
-| The one frame after a terminal was resized | A bug of the app, in `docs/restructure/bugs.md`. Take `resized` out of `LastFrame::follow` (`repaints.rs`) with the fix |
-
-None of the app's regular looks at something (its polls) is an excuse.
+There are no exceptions. None of the app's regular looks at something (its polls) is an excuse either.
 
 An image, or anything the graphics card paints by itself, can't be put into words: the scenario fails.
 

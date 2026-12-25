@@ -49,7 +49,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 pub use harness::Harness;
 pub use probe::{PaneInfo, Probe, SessionInfo, SplitInfo};
 pub use shell_link::output_fed;
-pub(crate) use turns::{asks_for, terminal_closes, terminal_turn, turn, turn_asked_for};
+pub(crate) use turns::{terminal_closes, terminal_turn, turn};
 #[cfg(test)]
 pub(crate) use under_way::count as work_under_way;
 pub(crate) use {

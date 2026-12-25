@@ -306,8 +306,6 @@ fn watcher_thread(
             if super::testkit::is_mark(&event) {
                 return;
             }
-            #[cfg(feature = "testkit")]
-            let _asks = super::testkit::asks_for(super::testkit::FILE_EVENTS);
             let mut events = ev.lock();
             if events.len() < MAX_PENDING_EVENTS {
                 events.push(event);
@@ -378,7 +376,7 @@ fn watcher_thread(
 
         if !pending_events.is_empty() {
             #[cfg(feature = "testkit")]
-            let _turn = super::testkit::turn_asked_for(super::testkit::FILE_EVENTS);
+            let _turn = super::testkit::turn(super::testkit::FILE_EVENTS);
             let newly_git = process_fs_events(
                 &state,
                 &results,

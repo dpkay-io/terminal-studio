@@ -188,6 +188,7 @@ mod tests {
         let mut output = pty.master.try_clone_reader().unwrap();
         let mut input = pty.master.take_writer().unwrap();
         std::io::Write::write_all(&mut input, b"\x1b[1;1R").unwrap();
+        #[expect(clippy::disallowed_methods, reason = "a test's own thread")]
         std::thread::spawn(move || std::io::copy(&mut output, &mut std::io::sink()));
         end_console_after(shell.process_id().unwrap());
         let deadline = Instant::now() + Duration::from_secs(20);
