@@ -11,8 +11,8 @@ use super::App;
 /// What a background read found, for the tab that asked.
 pub(super) struct FileRead {
     pane_id: u32,
-    /// `FileEditorState::begin_read`'s number: only the last one counts.
-    read_id: u32,
+    /// `FileEditorState::begin_read`'s number.
+    read: u64,
     text: std::io::Result<String>,
 }
 
@@ -33,7 +33,7 @@ impl App {
         let Some(editor) = self.file_editor_mut(pane_id) else {
             return;
         };
-        let read_id = editor.begin_read();
+        let read = editor.begin_read();
         let path = editor.path.clone();
         let reads = Arc::clone(&self.file_reads);
         let ctx = ctx.clone();
@@ -41,7 +41,7 @@ impl App {
             let text = read_text(&path);
             reads.lock().push(FileRead {
                 pane_id,
-                read_id,
+                read,
                 text,
             });
             ctx.request_repaint();
@@ -51,9 +51,9 @@ impl App {
     /// Give the tabs what their reads found.
     pub(super) fn apply_file_reads(&mut self) {
         let reads = std::mem::take(&mut *self.file_reads.lock());
-        for read in reads {
-            if let Some(editor) = self.file_editor_mut(read.pane_id) {
-                editor.apply_read(read.read_id, read.text);
+        for found in reads {
+            if let Some(editor) = self.file_editor_mut(found.pane_id) {
+                editor.apply_read(found.read, found.text);
             }
         }
     }
@@ -127,13 +127,49 @@ mod tests {
     }
 
     #[test]
-    fn only_the_last_read_counts() {
+    fn an_earlier_read_never_replaces_what_a_later_one_found() {
         let mut editor = opened("first");
         let early = editor.begin_read();
         let late = editor.begin_read();
         editor.apply_read(late, Ok("third".into()));
         editor.apply_read(early, Ok("second".into()));
         assert_eq!(editor.content, "third");
+    }
+
+    #[test]
+    fn a_file_that_keeps_changing_is_shown_while_the_next_read_runs() {
+        let mut editor = FileEditorState::opening("a.txt".into(), None);
+        let first = editor.begin_read();
+        let second = editor.begin_read();
+        editor.apply_read(first, Ok("first".into()));
+        assert!(!editor.loading);
+        assert_eq!(editor.content, "first");
+        editor.apply_read(second, missing());
+        assert_eq!(editor.content, "first");
+    }
+
+    #[test]
+    fn a_failed_read_waits_for_the_one_after_it() {
+        let mut editor = FileEditorState::opening("a.txt".into(), None);
+        let first = editor.begin_read();
+        let second = editor.begin_read();
+        editor.apply_read(first, missing());
+        assert!(editor.loading);
+        editor.apply_read(second, Ok("text".into()));
+        assert!(!editor.loading);
+        assert_eq!(editor.content, "text");
+    }
+
+    #[test]
+    fn typing_after_asking_for_the_files_version_is_kept() {
+        let mut editor = opened("text");
+        editor.apply_edit("edited".into());
+        editor.use_file_text();
+        let read = editor.begin_read();
+        editor.apply_edit("edited more".into());
+        editor.apply_read(read, Ok("theirs".into()));
+        assert_eq!(editor.content, "edited more");
+        assert!(editor.has_unsaved_changes() && editor.unseen_file_text);
     }
 
     #[test]

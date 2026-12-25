@@ -44,9 +44,11 @@ pub(super) struct FileEditorState {
     pub(super) unseen_file_text: bool,
     /// The user gave up the edits for the file's text (`use_file_text`).
     pub(super) drop_edits: bool,
-    /// Number of the last background read begun; a save counts as one, so
-    /// what an earlier read finds is never applied over it.
-    pub(super) read_id: u32,
+    /// Number of the last background read begun.
+    pub(super) last_read: u64,
+    /// The reads up to this one no longer count: a later one, or a save, has
+    /// already set what the file holds.
+    pub(super) settled_read: u64,
 }
 
 /// Fingerprint of an editor's text, compared to tell whether the buffer
@@ -76,7 +78,8 @@ impl FileEditorState {
             saved_text_hash: None,
             unseen_file_text: false,
             drop_edits: false,
-            read_id: 0,
+            last_read: 0,
+            settled_read: 0,
         }
     }
 
@@ -107,6 +110,8 @@ impl FileEditorState {
     pub(super) fn apply_edit(&mut self, text: String) {
         self.dirty = self.saved_text_hash != Some(text_hash(&text));
         self.unseen_file_text &= self.dirty;
+        // Typed after asking for the file's text: not given up with the rest.
+        self.drop_edits = false;
         self.content = text;
         self.save_error = false;
     }
@@ -131,7 +136,7 @@ impl FileEditorState {
         self.saved_text_hash = Some(text_hash(&self.content));
         self.unseen_file_text = false;
         self.drop_edits = false;
-        self.read_id = self.read_id.wrapping_add(1);
+        self.settled_read = self.last_read;
         self.loading = false;
         self.dirty = false;
         self.save_error = false;
@@ -143,25 +148,24 @@ impl FileEditorState {
         self.stale = true;
     }
 
-    /// The file is being read again; what any read before this one finds no
-    /// longer counts. Returns this read's number.
-    pub(super) fn begin_read(&mut self) -> u32 {
+    /// The file is being read again. Returns this read's number.
+    pub(super) fn begin_read(&mut self) -> u64 {
         self.stale = false;
-        self.read_id = self.read_id.wrapping_add(1);
-        self.read_id
+        self.last_read += 1;
+        self.last_read
     }
 
-    /// What the background read `read_id` found. A file that can't be read
+    /// What the background read `read` found. A file that can't be read
     /// opens empty; later on, the text shown stays, and so do edits that were
     /// to be given up for it.
-    pub(super) fn apply_read(&mut self, read_id: u32, text: std::io::Result<String>) {
-        if read_id != self.read_id {
+    pub(super) fn apply_read(&mut self, read: u64, text: std::io::Result<String>) {
+        if read <= self.settled_read {
             return;
         }
-        let drop_edits = std::mem::take(&mut self.drop_edits);
         match text {
             Ok(text) => {
-                if drop_edits {
+                self.settled_read = read;
+                if std::mem::take(&mut self.drop_edits) {
                     self.dirty = false;
                     self.save_error = false;
                 }
@@ -169,10 +173,13 @@ impl FileEditorState {
             }
             Err(e) => {
                 log::warn!("Could not read {}: {e}", self.path.display());
+                if read < self.last_read {
+                    return; // the one after it is still to come
+                }
                 if self.loading {
                     self.apply_file_text(String::new());
                 }
-                self.save_error |= drop_edits;
+                self.save_error |= std::mem::take(&mut self.drop_edits);
             }
         }
     }
@@ -289,8 +296,6 @@ pub(super) struct SessionEntry {
 /// ends the shell. A shell that already exited is left alone.
 impl Drop for SessionEntry {
     fn drop(&mut self) {
-        #[cfg(feature = "testkit")]
-        super::testkit::terminal_closes(self.id);
         self.hangup.hang_up();
     }
 }
