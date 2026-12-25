@@ -7,11 +7,12 @@
 //! Git's reason and the Amend tick only come back while the last commit is
 //! the one the refused commit was made on. Otherwise they are about another
 //! commit, and Amend would rewrite one the message was never meant for. For
-//! the same reason an amend names the commit the dialog saw, and the worker
-//! refuses it when that is no longer the last one.
+//! the same reason an amend waits until the dialog knows the last commit, and
+//! the worker refuses it when that is no longer the last one.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::mpsc::Receiver;
 
 use super::App;
 
@@ -30,10 +31,8 @@ pub(super) struct LastCommit {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum Amend {
     No,
-    /// Whichever is the last: the dialog did not know it yet.
-    Any,
-    /// Only if this one still is.
-    Only(String),
+    /// This one, if it still is the last (`None`: there was none).
+    Only(Option<String>),
 }
 
 /// A commit git refused.
@@ -78,16 +77,23 @@ pub(super) struct CommitDialog {
     amend_chosen: bool,
     /// Amend was ticked before the last commit's message was known.
     message_awaited: bool,
-    /// The last commit once the worker has said; `Some(None)`: there is none.
+    /// Where the worker says what the last commit is.
+    answer: Receiver<Option<LastCommit>>,
+    /// That commit once it has; `Some(None)`: there is none.
     last: Option<Option<LastCommit>>,
     /// The refused commit whose message this is.
     refused: Option<FailedCommit>,
 }
 
 impl CommitDialog {
-    fn new(cwd: PathBuf, refused: Option<FailedCommit>) -> Self {
+    fn new(
+        cwd: PathBuf,
+        refused: Option<FailedCommit>,
+        answer: Receiver<Option<LastCommit>>,
+    ) -> Self {
         Self {
             cwd,
+            answer,
             message: refused
                 .as_ref()
                 .map(|refused| refused.message.clone())
@@ -114,8 +120,20 @@ impl CommitDialog {
         self.standing().map(|refused| refused.reason.as_str())
     }
 
+    /// It has a message and knows what an amend would replace.
     pub(super) fn can_commit(&self) -> bool {
+        self.has_message() && self.amends().is_some()
+    }
+
+    fn has_message(&self) -> bool {
         !self.message.trim().is_empty()
+    }
+
+    /// Takes in the worker's answer once it is there.
+    pub(super) fn listen(&mut self) {
+        if let Ok(last) = self.answer.try_recv() {
+            self.last_commit_is(last);
+        }
     }
 
     fn last_commit_is(&mut self, last: Option<LastCommit>) {
@@ -135,7 +153,7 @@ impl CommitDialog {
     pub(super) fn amend_clicked(&mut self) {
         self.amend_chosen = true;
         self.message_awaited = false;
-        if self.amend && (self.refused.is_none() || !self.can_commit()) {
+        if self.amend && (self.refused.is_none() || !self.has_message()) {
             self.fill_in_last_message();
         }
     }
@@ -150,18 +168,19 @@ impl CommitDialog {
         }
     }
 
-    fn amends(&self) -> Amend {
-        match &self.last {
-            _ if !self.amend => Amend::No,
-            Some(Some(last)) => Amend::Only(last.id.clone()),
-            _ => Amend::Any,
+    /// `None` while it is not known what an amend would replace.
+    fn amends(&self) -> Option<Amend> {
+        if !self.amend {
+            return Some(Amend::No);
         }
+        let last = self.last.as_ref()?;
+        Some(Amend::Only(last.as_ref().map(|last| last.id.clone())))
     }
 
     /// The refused commit as the dialog was left; `None` without one, and
     /// when its message was emptied: then it is given up.
     fn left(self) -> Option<FailedCommit> {
-        if !self.can_commit() {
+        if !self.has_message() {
             return None;
         }
         let amend = self.standing().is_some().then_some(self.amend);
@@ -181,25 +200,16 @@ impl App {
         let refused = self
             .active_git_base()
             .and_then(|folder| self.failed_commits.take(&folder));
-        self.workers.git_worker.enqueue_last_commit(cwd);
-        self.git_dialogs.commit = Some(CommitDialog::new(cwd.to_path_buf(), refused));
-    }
-
-    /// Hands this window's commit dialog the last commit it asked for.
-    pub(super) fn tell_commit_dialog(&mut self) {
-        if let Some(dialog) = self.git_dialogs.commit.as_mut() {
-            if dialog.last.is_none() {
-                if let Some(last) = self.workers.git_worker.take_last_commit(&dialog.cwd) {
-                    dialog.last_commit_is(last);
-                }
-            }
-        }
+        let answer = self.workers.git_worker.ask_last_commit(cwd);
+        self.git_dialogs.commit = Some(CommitDialog::new(cwd.to_path_buf(), refused, answer));
     }
 
     /// Commits what the closed `dialog` says. Refused again, its message
     /// comes back from the worker.
     pub(super) fn commit_from(&mut self, dialog: CommitDialog) {
-        let amend = dialog.amends();
+        let Some(amend) = dialog.amends() else {
+            return;
+        };
         let message = dialog.message.trim().to_string();
         self.workers
             .git_worker
@@ -236,7 +246,12 @@ mod tests {
     }
 
     fn dialog(refused: Option<FailedCommit>) -> CommitDialog {
-        CommitDialog::new(PathBuf::from("/a/src"), refused)
+        let (_, answer) = std::sync::mpsc::channel();
+        CommitDialog::new(PathBuf::from("/a/src"), refused, answer)
+    }
+
+    fn amending(id: &str) -> Option<Amend> {
+        Some(Amend::Only(Some(id.into())))
     }
 
     fn click_amend(dialog: &mut CommitDialog) {
@@ -264,7 +279,7 @@ mod tests {
         dialog.last_commit_is(last("1111"));
         assert_eq!(dialog.message, "typed");
         assert_eq!(dialog.reason(), Some("hook said no"));
-        assert_eq!(dialog.amends(), Amend::Only("1111".into()));
+        assert_eq!(dialog.amends(), amending("1111"));
         assert_eq!(dialog.left(), Some(failed("/a", "typed")));
     }
 
@@ -274,7 +289,7 @@ mod tests {
         dialog.last_commit_is(last("2222"));
         assert_eq!(dialog.message, "typed");
         assert_eq!(dialog.reason(), None);
-        assert_eq!(dialog.amends(), Amend::No);
+        assert_eq!(dialog.amends(), Some(Amend::No));
         assert_eq!(dialog.left(), Some(failed("/a", "typed")), "as it was");
     }
 
@@ -296,7 +311,7 @@ mod tests {
         click_amend(&mut dialog);
         click_amend(&mut dialog);
         dialog.last_commit_is(last("1111"));
-        assert_eq!(dialog.amends(), Amend::No);
+        assert_eq!(dialog.amends(), Some(Amend::No));
         assert_eq!(dialog.message, "typed");
     }
 
@@ -317,9 +332,11 @@ mod tests {
     fn amend_starts_from_the_last_message_unless_a_refused_one_is_there() {
         let mut early = dialog(None);
         click_amend(&mut early);
-        assert_eq!(early.amends(), Amend::Any);
+        early.message = "typed".into();
+        assert!(!early.can_commit(), "it would replace a commit nobody saw");
         early.last_commit_is(last("1111"));
         assert_eq!(early.message, "message of 1111");
+        assert!(early.can_commit());
 
         let mut late = dialog(None);
         late.last_commit_is(last("1111"));
@@ -331,7 +348,7 @@ mod tests {
         refused.last_commit_is(last("2222"));
         click_amend(&mut refused);
         assert_eq!(refused.message, "typed");
-        assert_eq!(refused.amends(), Amend::Only("2222".into()));
+        assert_eq!(refused.amends(), amending("2222"));
         click_amend(&mut refused);
         refused.message.clear();
         click_amend(&mut refused);

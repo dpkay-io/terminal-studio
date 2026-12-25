@@ -151,7 +151,7 @@ enum Job {
         cwd: PathBuf,
         force: bool,
     },
-    LastCommit(PathBuf),
+    LastCommit(PathBuf, mpsc::Sender<Option<LastCommit>>),
     Gitignore {
         cwd: PathBuf,
         pattern: String,
@@ -213,8 +213,6 @@ pub(super) struct WorkerResults {
     pub(super) unpushed: HashMap<PathBuf, Vec<(String, String)>>,
     pub(super) commit_results: Vec<Result<PathBuf, FailedCommit>>,
     pub(super) push_results: Vec<Result<PathBuf, String>>,
-    /// `None`: the repository has no commit yet.
-    pub(super) last_commit: HashMap<PathBuf, Option<LastCommit>>,
     pub(super) gitignore_results: Vec<Result<PathBuf, String>>,
     pub(super) revert_results: Vec<Result<PathBuf, String>>,
     pub(super) delete_results: Vec<Result<PathBuf, String>>,
@@ -223,7 +221,11 @@ pub(super) struct WorkerResults {
 
 /// The last commit; `None` before the first one.
 fn last_commit(cwd: &Path) -> Option<LastCommit> {
-    let said = super::git_cmd::git_output(&["log", "-1", "--format=%H%n%B"], cwd)?;
+    let said = super::git_cmd::git_output(
+        // `log.showSignature` would put a line of its own before the id.
+        &["log", "-1", "--no-show-signature", "--format=%H%n%B"],
+        cwd,
+    )?;
     let (id, message) = said.split_once('\n')?;
     Some(LastCommit {
         id: id.trim().to_string(),
@@ -234,7 +236,7 @@ fn last_commit(cwd: &Path) -> Option<LastCommit> {
 /// Commits what is staged in `cwd`. On a failure: what to give back.
 fn commit(cwd: &Path, message: String, amend: Amend) -> Result<(), FailedCommit> {
     let head = last_commit(cwd).map(|last| last.id);
-    let moved = matches!(&amend, Amend::Only(id) if head.as_ref() != Some(id));
+    let moved = matches!(&amend, Amend::Only(id) if head != *id);
     let amend = amend != Amend::No && !moved;
     let mut args = vec!["commit"];
     if amend {
@@ -277,7 +279,6 @@ impl GitWorker {
             unpushed: HashMap::new(),
             commit_results: Vec::new(),
             push_results: Vec::new(),
-            last_commit: HashMap::new(),
             gitignore_results: Vec::new(),
             revert_results: Vec::new(),
             delete_results: Vec::new(),
@@ -484,9 +485,9 @@ impl GitWorker {
                                         ctx_p.request_repaint();
                                     });
                             }
-                            Job::LastCommit(cwd) => {
-                                let last = last_commit(&cwd);
-                                results_bg.lock().last_commit.insert(cwd, last);
+                            Job::LastCommit(cwd, answer) => {
+                                // The dialog may be closed by now.
+                                let _ = answer.send(last_commit(&cwd));
                             }
                             Job::Gitignore { cwd, pattern } => {
                                 // The repository's own `.gitignore`: the
@@ -776,15 +777,12 @@ impl GitWorker {
         std::mem::take(&mut self.results.lock().push_results)
     }
 
-    /// Asks for the last commit as it is now; an older answer is dropped.
-    pub(super) fn enqueue_last_commit(&self, cwd: &Path) {
-        self.results.lock().last_commit.remove(cwd);
-        let _ = self.tx.send(Job::LastCommit(cwd.to_path_buf()));
-    }
-
-    /// The answer, if it is there: `Some(None)` when there is no commit yet.
-    pub(super) fn take_last_commit(&self, cwd: &Path) -> Option<Option<LastCommit>> {
-        self.results.lock().last_commit.remove(cwd)
+    /// Asks for the last commit as it is now. The answer is `None` when
+    /// there is no commit yet.
+    pub(super) fn ask_last_commit(&self, cwd: &Path) -> mpsc::Receiver<Option<LastCommit>> {
+        let (answer, receiver) = mpsc::channel();
+        let _ = self.tx.send(Job::LastCommit(cwd.to_path_buf(), answer));
+        receiver
     }
 
     pub(super) fn enqueue_gitignore(&self, cwd: &Path, pattern: String) {
@@ -964,7 +962,7 @@ mod tests {
         std::fs::write(root.join("a.txt"), "a\n").unwrap();
         git(&["add", "a.txt"]);
         git(&["commit", "-m", "from a terminal"]);
-        let meant_for = |last: LastCommit| Amend::Only(last.id);
+        let meant_for = |last: LastCommit| Amend::Only(Some(last.id));
         let failed = commit(&root, "first, better".into(), meant_for(first)).unwrap_err();
         assert_eq!(failed.reason, NOT_THE_LAST_ANY_MORE);
         assert_eq!((failed.head, failed.amend), (Some(last().id), false));
@@ -973,9 +971,9 @@ mod tests {
         assert_eq!(last().message, "reworded");
 
         let worker = GitWorker::spawn(egui::Context::default());
-        worker.enqueue_last_commit(&root);
-        let answer = wait_for(|| worker.take_last_commit(&root));
-        assert_eq!(answer, Some(Some(last())));
+        let answer = worker.ask_last_commit(&root);
+        let answer = answer.recv_timeout(Duration::from_secs(5));
+        assert_eq!(answer, Ok(Some(last())));
     }
 
     #[test]

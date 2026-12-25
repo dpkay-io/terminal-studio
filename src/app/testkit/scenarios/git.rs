@@ -23,6 +23,7 @@ pub(super) fn all() -> Vec<Scenario> {
             ("an_old_refusal", an_old_refusal),
             ("a_question_keeps_its_folder", a_question_keeps_its_folder),
             ("a_question_keeps_its_window", a_question_keeps_its_window),
+            ("amending_in_a_second_window", amending_in_a_second_window),
             ("ignoring_in_a_latin1_file", ignoring_in_a_latin1_file),
             ("pushing", pushing),
             ("the_diff_views", the_diff_views),
@@ -401,6 +402,42 @@ fn a_question_keeps_its_window(h: &mut Harness) {
     h.key(Modifiers::COMMAND, Key::Enter);
     h.settle("committed", |p| !p.shows("Staged (2)"));
     assert_eq!(last_commit(h, "alpha"), "for alpha");
+}
+
+/// The commit dialog of a second window knows the last commit too: Amend
+/// starts from its message, and leaves one made meanwhile alone.
+fn amending_in_a_second_window(h: &mut Harness) {
+    same_names(h);
+    h.start_in_alpha_beside(&["beta"]);
+    h.card_menu("beta", "Open in new window");
+    h.settle("a window for beta", |p| p.extra_windows.len() == 1);
+    h.focus_window(2);
+    h.press_shortcut(AppAction::NewSession);
+    h.settle("its terminal", |p| p.sessions.len() == 2);
+    h.press_shortcut(AppAction::RightTabGitDiff);
+    h.git("beta", &["add", "kept.txt"]);
+    h.settle("staged", |p| p.shows("Staged (1)"));
+    h.click_text("Commit");
+    h.click_text("Amend last commit");
+    let last = last_commit(h, "beta");
+    h.settle("the last message", |p| p.shows(&last));
+    h.record("amending in the second window");
+
+    h.git("beta", &["commit", "-qm", "made in the terminal"]);
+    h.key(Modifiers::COMMAND, Key::Enter);
+    h.probe();
+    let log = h.git("beta", &["log", "--format=%s"]);
+    assert_eq!(log, format!("made in the terminal\n{last}"));
+
+    h.git("beta", &["add", "new.txt"]);
+    h.settle("staged", |p| p.shows("Staged (1)"));
+    h.click_text("Commit");
+    assert!(h.probe().shows("another commit was made since"));
+    h.record("refused, and why");
+    h.key(Modifiers::COMMAND, Key::Enter);
+    h.settle("committed", |p| !p.shows("Staged (1)"));
+    let log = h.git("beta", &["log", "--format=%s"]);
+    assert_eq!(log, format!("{last}\nmade in the terminal\n{last}"));
 }
 
 /// An amend git refused never amends a commit made since.
