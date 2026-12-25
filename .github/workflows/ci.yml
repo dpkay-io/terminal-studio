@@ -51,7 +51,7 @@ jobs:
   scenarios:
     name: Scenarios (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 150 # 20 repeats of many new scenarios take over an hour on Windows
     strategy:
       fail-fast: false
       matrix:
