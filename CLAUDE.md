@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1551 on macOS)
+cargo test               # all unit tests (1566 on macOS)
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
 RUST_LOG=debug cargo run # enable debug logging
 ```
@@ -522,7 +522,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/macos_fullscreen.rs` | 2 | only full-screen windows are touched, names NUL-terminated |
 | `src/macos_objc.rs` | 4 | names NUL-terminated, nil receivers ignored, NSString round trip, class definition reused |
 | `src/app/closed_sessions.rs` | 12 | manifest default and round trip, push evicts the oldest (and its scrollback file), remove, ids, compressed scrollback round trip, folder size, empty scrollback writes no file |
-| `src/app/conflict_parser.rs` | 24 | conflict blocks (single, several, empty sides, at the start / end), marker labels, malformed markers left as context, empty file, each choice, an unresolved file the same byte for byte, CRLF and a missing last newline kept, `diff3` common text on neither side (also with a conflict inside it), text that only looks like a marker |
+| `src/app/conflict_parser.rs` | 22 | conflict blocks (single, several, empty sides, at the start / end), marker labels, malformed markers left as context, empty file, each choice, an unresolved file the same byte for byte, CRLF and a missing last newline kept, `diff3` common text on neither side (also with a conflict inside it), text that only looks like a marker |
 | `src/app/conflict_pane.rs` | 6 | each choice written at once, a file changed outside is shown and never written over, an aborted merge stays aborted, a deleted file is not brought back, a failed write is not shown as made, opening it again shows the next conflict |
 | `src/app/commit_dialog.rs` | 1 | a refused message waits in its own repository and is given back once |
 | `src/app/gitignore_file.rs` | 4 | a line of its own, no duplicates (CRLF, spaces), a file that is not UTF-8 keeps everything, missing vs unreadable |
@@ -536,7 +536,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/pty/hangup.rs` | 5 | a closing tab's shell is hung up once, a disarmed handle never kills, clones share state, a failing kill is logged, a real PTY shell ends |
 | `src/macos_hotkeys.rs` | 5 | macOS's own shortcuts read (⇧⌘3, ⌃⌘Space), unknown key codes skipped, unique key codes, the live system list |
 | `src/app/macos_quit.rs` | 2 | a macOS quit request is cancelled and reported once, names NUL-terminated |
-| **Total** | **1551 + 3 ignored (2 macOS, 1 benchmark)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1566 + 3 ignored (2 macOS, 1 benchmark)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 
