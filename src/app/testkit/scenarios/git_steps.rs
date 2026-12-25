@@ -8,8 +8,10 @@ use crate::app::testkit::Harness;
 use crate::shortcuts::AppAction;
 
 /// Where the right panel begins, at the width it starts with.
-const PANEL: f32 = 1100.0;
+const PANEL: f32 = PANEL_EDGE.x;
 
+/// Where the right panel's edge is, and where it is dragged to: far enough
+/// for the longest banner and its buttons.
 pub(super) const PANEL_EDGE: Pos2 = Pos2::new(1100.0, 400.0);
 pub(super) const WIDE_PANEL_EDGE: Pos2 = Pos2::new(700.0, 400.0);
 

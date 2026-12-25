@@ -34,9 +34,6 @@ pub(super) fn all() -> Vec<Scenario> {
 const STORY: &str = "story.txt";
 /// The panel's list of files ends above this.
 const LIST_BOTTOM: f32 = 500.0;
-/// Where the right panel's edge is, and where it is dragged to: far enough
-/// for the longest banner and its buttons.
-
 /// A story with two places far enough apart to conflict on their own.
 fn story(one: &str, two: &str) -> String {
     format!("title\n\n{one}\n\na\nb\nc\nd\ne\n\n{two}\n\nend\n")
