@@ -345,6 +345,8 @@ impl App {
             commit_message: String::new(),
             commit_amend: false,
             commit_dialog_focus_requested: false,
+            commit_error: None,
+            failed_commits: Default::default(),
             show_push_dialog: false,
             push_force: false,
             push_in_progress: false,

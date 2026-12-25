@@ -26,6 +26,7 @@ mod back_navigation;
 pub(crate) mod claude_session;
 mod close_guard;
 pub(crate) mod closed_sessions;
+mod commit_dialog;
 mod conflict_pane;
 pub(super) mod conflict_parser;
 mod content_zoom;
@@ -48,6 +49,7 @@ mod git_cmd;
 mod git_diff;
 mod git_paths;
 mod git_worker;
+mod gitignore_file;
 mod input;
 mod labels;
 mod layout_shortcuts;
@@ -423,6 +425,9 @@ pub struct App {
     commit_message: String,
     commit_amend: bool,
     commit_dialog_focus_requested: bool,
+    /// Why git refused the commit whose message the dialog shows again.
+    commit_error: Option<String>,
+    failed_commits: commit_dialog::FailedCommits,
 
     // Git push dialog state
     show_push_dialog: bool,
@@ -1099,8 +1104,9 @@ impl eframe::App for App {
                         self.workers.git_worker.enqueue_git(&cwd);
                         self.workers.git_worker.enqueue_unpushed(&cwd);
                     }
-                    Err(msg) => {
-                        log::error!("git commit failed: {msg}");
+                    Err(failed) => {
+                        log::error!("git commit failed: {}", failed.reason);
+                        self.failed_commits.keep(failed);
                         self.flash
                             .trigger(feedback::FlashTarget::Global, feedback::FlashKind::Error);
                     }
@@ -2634,10 +2640,7 @@ impl App {
 
         // Trigger git dialogs from render_git_diff result
         if git_show_commit_dialog && !self.show_commit_dialog {
-            self.show_commit_dialog = true;
-            self.commit_message.clear();
-            self.commit_amend = false;
-            self.commit_dialog_focus_requested = false;
+            self.open_commit_dialog();
         }
         if git_show_push_dialog && !self.show_push_dialog {
             self.show_push_dialog = true;
