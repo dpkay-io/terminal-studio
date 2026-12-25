@@ -18,57 +18,82 @@ pub enum JsonFile<T> {
     Read(T),
     /// There is none, as on the first start.
     Missing,
-    /// It can't be read or makes no sense, so the app goes on without it;
-    /// it is kept as `<name>.bak`, since the next save takes its place.
+    /// It makes no sense. A copy is kept as `<name>.bak`: the next save takes
+    /// the file's place.
     Damaged,
+    /// The system would not let it be read, though it may be whole.
+    Unreadable,
 }
 
+/// How often, and how long apart, to try to read a file that is there but
+/// can't be read: another program may hold it for a moment.
+const READ_TRIES: u32 = 5;
+const READ_AGAIN_AFTER: std::time::Duration = std::time::Duration::from_millis(20);
+
+/// Reads the JSON file at `path`. Only ever adds a copy beside a damaged one,
+/// so any thread may call it at any time.
 pub fn load_json<T: serde::de::DeserializeOwned>(path: &Path) -> JsonFile<T> {
-    let why = match std::fs::read_to_string(path) {
+    use std::io::ErrorKind::{InvalidData, NotFound};
+    let mut tries = 1;
+    let read = loop {
+        match std::fs::read_to_string(path) {
+            Err(e) if !matches!(e.kind(), NotFound | InvalidData) && tries < READ_TRIES => {
+                tries += 1;
+                std::thread::sleep(READ_AGAIN_AFTER);
+            }
+            read => break read,
+        }
+    };
+    let why = match read {
         Ok(text) => match serde_json::from_str(&text) {
             Ok(value) => return JsonFile::Read(value),
             Err(e) => e.to_string(),
         },
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return JsonFile::Missing,
-        Err(e) => e.to_string(),
+        Err(e) if e.kind() == NotFound => return JsonFile::Missing,
+        Err(e) if e.kind() == InvalidData => e.to_string(),
+        Err(e) => {
+            log::error!("can't read {}: {e}", path.display());
+            return JsonFile::Unreadable;
+        }
     };
-    log::warn!("can't use {}: {why}", path.display());
-    let bak = backup_path(path);
-    // One that can't be copied can often still be renamed.
-    if std::fs::copy(path, &bak).is_err() {
-        set_aside(path);
+    let bak = with_suffix(path, ".bak");
+    log::warn!("damaged {}: {why}", path.display());
+    if let Err(e) = std::fs::copy(path, &bak) {
+        log::error!("can't keep a copy as {}: {e}", bak.display());
     }
     JsonFile::Damaged
 }
 
-/// The value in the JSON file at `path`, if it can be read; a damaged file is
-/// kept ([`JsonFile::Damaged`]).
+/// The value in the JSON file at `path`, if it can be read; otherwise callers
+/// go on with their defaults ([`JsonFile`]).
 pub fn safe_json_load<T: serde::de::DeserializeOwned>(path: &Path) -> Option<T> {
     match load_json(path) {
         JsonFile::Read(value) => Some(value),
-        JsonFile::Missing | JsonFile::Damaged => None,
+        JsonFile::Missing | JsonFile::Damaged | JsonFile::Unreadable => None,
     }
 }
 
-/// Moves the file or folder at `path` out of the way, to `<name>.bak`, which
-/// takes the place of an earlier one.
-pub fn set_aside(path: &Path) {
-    if !path.exists() {
-        return;
+/// Moves the file or folder at `path` out of the way, beside where it was:
+/// as `<name>.bak`, or `<name>.<time>.bak` if that is taken, so that nothing
+/// set aside before is lost. Where it is now; `None` if there was nothing.
+pub fn set_aside(path: &Path) -> std::io::Result<Option<PathBuf>> {
+    if !path.try_exists()? {
+        return Ok(None);
     }
-    let bak = backup_path(path);
-    if bak.is_dir() {
-        std::fs::remove_dir_all(&bak).ok();
+    let mut kept = with_suffix(path, ".bak");
+    let mut stamp = now_millis();
+    while kept.symlink_metadata().is_ok() {
+        kept = with_suffix(path, &format!(".{stamp}.bak"));
+        stamp += 1;
     }
-    match std::fs::rename(path, &bak) {
-        Ok(()) => log::warn!("kept {} as {}", path.display(), bak.display()),
-        Err(e) => log::error!("failed to keep {}: {e}", path.display()),
-    }
+    std::fs::rename(path, &kept)?;
+    log::warn!("kept {} as {}", path.display(), kept.display());
+    Ok(Some(kept))
 }
 
-fn backup_path(path: &Path) -> std::path::PathBuf {
+fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
     let mut name = path.file_name().unwrap_or_default().to_owned();
-    name.push(".bak");
+    name.push(suffix);
     path.with_file_name(name)
 }
 
@@ -374,33 +399,31 @@ mod tests {
     }
 
     #[test]
-    fn what_cannot_be_copied_is_moved_aside() {
+    fn a_json_file_that_cannot_be_read_is_left_alone() {
         let dir = tempfile::tempdir().unwrap();
         let file = dir.path().join("list.json");
-        // A folder in its place can be neither read nor copied.
+        // A folder in its place can't be read on any system.
         std::fs::create_dir(&file).unwrap();
-        std::fs::write(file.join("inside"), "kept").unwrap();
-        assert_eq!(load_json::<Vec<u32>>(&file), JsonFile::Damaged);
-        let kept = dir.path().join("list.json.bak/inside");
-        assert_eq!(std::fs::read_to_string(kept).unwrap(), "kept");
-        assert_eq!(load_json::<Vec<u32>>(&file), JsonFile::Missing);
+        assert_eq!(load_json::<Vec<u32>>(&file), JsonFile::Unreadable);
+        assert!(file.is_dir());
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
     }
 
     #[test]
-    fn a_folder_set_aside_replaces_the_one_before() {
+    fn what_was_set_aside_before_is_kept() {
         let dir = tempfile::tempdir().unwrap();
         let folder = dir.path().join("output");
-        let bak = dir.path().join("output.bak");
-        set_aside(&folder);
-        assert!(!bak.exists(), "there was nothing");
-        for name in ["first", "second"] {
+        assert_eq!(set_aside(&folder).unwrap(), None, "there was nothing");
+        let mut kept = Vec::new();
+        for name in ["first", "second", "third"] {
             std::fs::create_dir(&folder).unwrap();
             std::fs::write(folder.join(name), name).unwrap();
-            set_aside(&folder);
+            let now = set_aside(&folder).unwrap().expect("it was there");
             assert!(!folder.exists());
-            assert!(bak.join(name).exists());
+            kept.push(now.join(name));
         }
-        assert!(!bak.join("first").exists());
+        assert_eq!(kept[0], dir.path().join("output.bak/first"));
+        assert!(kept.iter().all(|file| file.exists()), "{kept:?}");
     }
 
     #[test]

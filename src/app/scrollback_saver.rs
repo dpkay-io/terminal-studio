@@ -181,6 +181,8 @@ struct Shared {
     enabled: AtomicBool,
     /// A new file was written: `session.json` should point at it.
     session_save_wanted: AtomicBool,
+    /// Nothing in the folder may be removed ([`ScrollbackSaver::keep_all_output`]).
+    keep_all: AtomicBool,
 }
 
 enum Msg {
@@ -472,6 +474,9 @@ impl Worker {
         let Some(dir) = self.dir.as_deref() else {
             return;
         };
+        if self.shared.keep_all.load(Ordering::Acquire) {
+            return;
+        }
         let mut keep = referenced.clone();
         keep.extend(self.shared.latest.lock().values().cloned());
         prune_scrollback_dir(dir, &keep);
@@ -552,6 +557,12 @@ impl ScrollbackSaver {
     /// Each tracked session's newest scrollback file.
     pub(super) fn latest_files(&self) -> HashMap<u32, String> {
         self.shared.latest.lock().clone()
+    }
+
+    /// From now on no session write removes a file from the folder: it holds
+    /// output that only a damaged `session.json` names.
+    pub(super) fn keep_all_output(&self) {
+        self.shared.keep_all.store(true, Ordering::Release);
     }
 
     /// True once after the saver wrote a file `session.json` doesn't name.
@@ -939,6 +950,20 @@ mod tests {
         w.write_session(&session_file, "{}", &["referenced.zst".to_string()].into());
         assert_eq!(std::fs::read_to_string(&session_file).unwrap(), "{}");
         assert_eq!(files_in(&dir), ["latest.zst", "referenced.zst"]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn output_nothing_names_is_kept_when_asked() {
+        let dir = temp_dir("keep_all");
+        let session_file = temp_dir("keep_all_json").join("session.json");
+        std::fs::write(dir.join("unnamed.zst"), b"x").unwrap();
+        let saver = ScrollbackSaver::spawn(Some(dir.clone()), egui::Context::default());
+        saver.keep_all_output();
+        saver.write_session(session_file.clone(), "{}".into(), HashSet::new());
+        saver.flush(FINAL_SAVE_TIMEOUT);
+        assert!(session_file.exists());
+        assert_eq!(files_in(&dir), ["unnamed.zst"]);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

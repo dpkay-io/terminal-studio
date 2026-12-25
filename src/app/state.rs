@@ -1781,7 +1781,11 @@ impl App {
         let Some(path) = session_data_path() else {
             return false;
         };
-        let Some(state) = load_session(&path, active_scrollback_dir().as_deref()) else {
+        let loaded = load_session(&path, active_scrollback_dir().as_deref());
+        if loaded.keep_all_output {
+            self.workers.scrollback_saver.keep_all_output();
+        }
+        let Some(state) = loaded.session else {
             return false;
         };
         if state.sessions.is_empty() && state.panes.is_empty() {
