@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 use egui::{Modifiers, PointerButton};
 
 use super::git_steps::{open_git, record_the_flash, widen};
+use crate::app::testkit::shell_link::folder_report;
 use crate::app::testkit::{Area, Harness, Scenario};
 use crate::shortcuts::AppAction;
 
@@ -148,37 +149,66 @@ fn read_only_folder(h: &mut Harness) {
     drop(locked);
 }
 
-/// The folder a terminal, a workspace and a file were in is deleted, first
+/// The folder a terminal, a workspace and a file are in is deleted, first
 /// under the running app, then before it starts.
+///
+/// No shell runs inside it: Windows removes no folder that is a process's
+/// current one. The terminals run in beta, and the second says it is in
+/// alpha, as after a `cd`. So beta stays watched, and the deletion is heard
+/// of before anything done in beta after it.
 fn deleted_folder(h: &mut Harness) {
     h.write_file("alpha/plan.txt", "a plan\n");
-    h.start_in_alpha_beside(&["beta"]);
+    h.workspace("alpha");
+    h.workspace("beta");
+    h.setting("default_workspace_id", 2);
+    h.start();
+    h.open_terminal();
+    let second = h.name_of(2);
+    let row = h.last_in_list(&second);
+    h.rename_row(row, "in alpha");
+    let alpha = h.work().join("alpha");
+    let report = folder_report(&alpha.to_string_lossy());
+    h.shell_prints(2, report.as_bytes());
+    // Shown anew, so that alpha is the workspace a file opened now is put in.
+    let row = h.in_list("beta");
+    h.click(row, PointerButton::Primary);
+    let row = h.in_list("in alpha");
+    h.click(row, PointerButton::Primary);
+    h.settle("its files", |p| p.shows("\u{2261} plan.txt"));
     let entry = h.in_panel("\u{2261} plan.txt");
     h.double_click(entry);
     h.settle("the file", |p| p.shows("a plan"));
-    let alpha = h.work().join("alpha");
+    // The double click also marked a word of the entry: this unmarks it.
+    let text = h.find_text("a plan").center();
+    h.click(text, PointerButton::Primary);
+    h.key(Modifiers::NONE, egui::Key::End);
+    assert!(h.probe().shows("\u{2261} plan.txt"), "listed");
+
     std::fs::remove_dir_all(&alpha).expect("deleted");
-    h.settle("the tree sees it", |p| !p.shows("\u{2261} plan.txt"));
-    h.record("its folder deleted under the running app");
+    h.settle("the app at rest", |_| true);
+    // Today's behaviour: see docs/restructure/bugs.md.
+    assert!(h.probe().shows("\u{2261} plan.txt"), "still listed");
+    h.record("its folder deleted, and its files still listed");
 
     h.type_text("still here ");
     h.key(Modifiers::COMMAND, egui::Key::S);
     h.settle("the save refused", |p| p.shows("! plan.txt"));
     h.record("saving its file fails, and the tab says so");
 
-    let terminal = h.name_of(1);
-    let row = h.in_list(&terminal);
+    let row = h.in_list("in alpha");
     h.click(row, PointerButton::Primary);
     h.open_terminal();
-    assert_eq!(h.probe().sessions.len(), 2);
+    assert_eq!(h.probe().sessions.len(), 3);
     h.record("a new terminal all the same");
 
     h.quit();
     h.open_again();
-    h.settle("its tabs", |p| p.panes.len() == 3);
+    h.settle("its tabs", |p| p.panes.len() == 4);
     h.record("started again without the folder");
-    let waiting = h.in_list("alpha");
+    assert_eq!(h.probe().sessions.len(), 1, "only the shown one runs");
+    let waiting = h.in_list("in alpha");
     h.click(waiting, PointerButton::Primary);
+    h.settle("its shell", |p| p.sessions.len() == 2);
     // Its terminal starts in the home folder instead, and nothing says why.
     let home = std::fs::canonicalize(h.work().with_file_name("home"));
     let started = h.probe().sessions[1].cwd.clone();
