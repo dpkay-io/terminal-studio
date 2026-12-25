@@ -56,25 +56,25 @@ fn unix_line(words: &[String], quote: &str, backslash: &str) -> String {
     quoted.collect::<Vec<_>>().join(" ")
 }
 
-/// Git Bash hands a Windows program `/tmp`, `-I/tmp` or `--dir=/tmp` as a
-/// Windows path, quoted or not. A relative path, one with a drive and a web
-/// address stay as they are.
+/// Git Bash hands a Windows program `/tmp`, `-I/tmp`, `--dir=/tmp` or
+/// `./here:/there` as Windows paths, quoted or not. A relative path, one with
+/// a drive and a web address stay as they are.
 fn git_bash_keeps(word: &str) -> bool {
     let Some((before, after)) = word.split_once('/') else {
-        return true;
+        let has_late_colon = word.chars().skip("C:".len()).any(|c| c == ':');
+        return !(word.contains('\\') && has_late_colon);
     };
-    match before.strip_suffix(':') {
-        Some(drive) if drive.len() == 1 => drive.starts_with(|c: char| c.is_ascii_alphabetic()),
-        Some(scheme) => {
-            after.starts_with('/')
-                && !scheme.is_empty()
-                && scheme.chars().all(|c| c.is_ascii_alphanumeric())
-        }
-        None => {
-            let is_name = |c: char| c.is_alphanumeric() || "-_. ".contains(c);
-            !before.is_empty() && !before.starts_with('-') && before.chars().all(is_name)
-        }
+    if let Some(scheme) = before.strip_suffix(':').filter(|_| after.starts_with('/')) {
+        return scheme.len() > 1 && scheme.chars().all(|c| c.is_ascii_alphanumeric());
     }
+    let is_drive = matches!(before.as_bytes(), [letter, b':'] if letter.is_ascii_alphabetic());
+    let is_name = !before.is_empty()
+        && !before.starts_with('-')
+        && before
+            .chars()
+            .all(|c| c.is_alphanumeric() || "-_. ".contains(c));
+    // A list of paths, or a path after an equals sign, may still follow.
+    (is_drive || is_name) && !after.contains([':', '='])
 }
 
 /// `None` for a word Windows PowerShell hands to a program changed: it puts
@@ -215,7 +215,19 @@ mod tests {
 
     #[test]
     fn git_bash_changes_what_looks_like_a_unix_path() {
-        for word in ["/c", "-I/usr/include", "--dir=/tmp", "ab:/c", "/", "x,/y"] {
+        for word in [
+            "/c",
+            "-I/usr/include",
+            "--dir=/tmp",
+            "ab:/c",
+            "/",
+            "x,/y",
+            "./data:/data",
+            "../a:/b",
+            "out/a=/tmp",
+            "C:/a:/b",
+            r"a\b:c",
+        ] {
             assert!(!git_bash_keeps(word), "{word}");
         }
         for word in KEPT_BY_GIT_BASH {
@@ -223,13 +235,16 @@ mod tests {
         }
     }
 
-    const KEPT_BY_GIT_BASH: [&str; 6] = [
+    const KEPT_BY_GIT_BASH: [&str; 9] = [
         "--flag=1",
         "src/my-file.rs",
         "./x",
         "../a b/c",
         "https://example.com/a",
         "C:/Program Files/x",
+        r"C:\Program Files\x",
+        "localhost:8080",
+        "https://example.com:80/a?b=/c",
     ];
 
     #[test]
