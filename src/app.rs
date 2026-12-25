@@ -27,6 +27,8 @@ mod back_navigation;
 pub(crate) mod claude_session;
 mod close_guard;
 pub(crate) mod closed_sessions;
+mod commit_dialog;
+mod conflict_pane;
 pub(super) mod conflict_parser;
 mod content_zoom;
 mod cursor_blink;
@@ -48,6 +50,7 @@ mod git_cmd;
 mod git_diff;
 mod git_paths;
 mod git_worker;
+mod gitignore_file;
 mod input;
 mod labels;
 mod layout_shortcuts;
@@ -109,10 +112,7 @@ use input::{key_to_pty_bytes, mouse_event_bytes};
 use labels::LabelRegistry;
 use markdown::render_markdown;
 use multi_window::{ExtraWindow, PendingWindowFocus};
-use pane::{
-    ConflictResolverState, FileDiffState, NoteEditorState, PaneContent, PaneEntry, RightTab,
-    TermSelection,
-};
+use pane::{FileDiffState, NoteEditorState, PaneContent, PaneEntry, RightTab, TermSelection};
 use pane_state::PaneState;
 use session_state::SessionState;
 use settings::AppSettings;
@@ -431,6 +431,9 @@ pub struct App {
     commit_message: String,
     commit_amend: bool,
     commit_dialog_focus_requested: bool,
+    /// Why git refused the commit whose message the dialog shows again.
+    commit_error: Option<String>,
+    failed_commits: commit_dialog::FailedCommits,
 
     // Git push dialog state
     show_push_dialog: bool,
@@ -1103,8 +1106,9 @@ impl eframe::App for App {
                         self.workers.git_worker.enqueue_git(&cwd);
                         self.workers.git_worker.enqueue_unpushed(&cwd);
                     }
-                    Err(msg) => {
-                        log::error!("git commit failed: {msg}");
+                    Err(failed) => {
+                        log::error!("git commit failed: {}", failed.reason);
+                        self.failed_commits.keep(failed);
                         self.flash
                             .trigger(feedback::FlashTarget::Global, feedback::FlashKind::Error);
                     }
@@ -2629,10 +2633,7 @@ impl App {
 
         // Trigger git dialogs from render_git_diff result
         if git_show_commit_dialog && !self.show_commit_dialog {
-            self.show_commit_dialog = true;
-            self.commit_message.clear();
-            self.commit_amend = false;
-            self.commit_dialog_focus_requested = false;
+            self.open_commit_dialog();
         }
         if git_show_push_dialog && !self.show_push_dialog {
             self.show_push_dialog = true;
@@ -3961,51 +3962,7 @@ impl App {
                     }
                 }
                 PaneContextAction::ConflictResolve { pane_id, action } => {
-                    if let Some(pane) = self.pane_state.panes.iter_mut().find(|p| p.id == pane_id) {
-                        if let PaneContent::ConflictResolver(ref mut state) = pane.content {
-                            use crate::app::ui::conflict_resolver::ConflictAction;
-                            match action {
-                                ConflictAction::Single {
-                                    conflict_index,
-                                    resolution,
-                                } => {
-                                    state.resolved_count = conflict_parser::resolve_block(
-                                        &mut state.content,
-                                        conflict_index,
-                                        resolution,
-                                    );
-                                }
-                                ConflictAction::AllOurs => {
-                                    state.resolved_count = conflict_parser::resolve_all(
-                                        &mut state.content,
-                                        conflict_parser::Resolution::Ours,
-                                    );
-                                }
-                                ConflictAction::AllTheirs => {
-                                    state.resolved_count = conflict_parser::resolve_all(
-                                        &mut state.content,
-                                        conflict_parser::Resolution::Theirs,
-                                    );
-                                }
-                            }
-                            // Write resolved file to disk
-                            if let Err(e) = conflict_parser::write_resolved_file(
-                                &state.path,
-                                &state.content.blocks,
-                            ) {
-                                log::error!("Failed to write resolved file: {}", e);
-                                self.flash.trigger(
-                                    feedback::FlashTarget::Pane(pane_id),
-                                    feedback::FlashKind::Error,
-                                );
-                            } else if state.resolved_count == state.content.total_conflicts {
-                                self.flash.trigger(
-                                    feedback::FlashTarget::Pane(pane_id),
-                                    feedback::FlashKind::Success,
-                                );
-                            }
-                        }
-                    }
+                    self.resolve_conflict(pane_id, action);
                 }
             }
         }
@@ -4367,70 +4324,7 @@ impl App {
         // 9b-conflict. Conflicted file clicked → open ConflictResolver pane
         if let Some(rel_path) = git_open_conflict_file {
             if let Some(base) = self.active_git_base() {
-                let full_path = base.join(&rel_path);
-                let existing_id = self
-                    .pane_state
-                    .panes
-                    .iter()
-                    .find(|p| {
-                        matches!(&p.content, PaneContent::ConflictResolver(s) if s.path == full_path)
-                    })
-                    .map(|p| p.id);
-                if let Some(pid) = existing_id {
-                    self.activate_and_scroll_to_pane(pid);
-                } else {
-                    match std::fs::read_to_string(&full_path) {
-                        Ok(file_content) => {
-                            let conflict_file =
-                                conflict_parser::parse_conflict_file(&full_path, &file_content);
-                            if conflict_file.total_conflicts == 0 {
-                                self.flash.trigger(
-                                    feedback::FlashTarget::Global,
-                                    feedback::FlashKind::Neutral,
-                                );
-                            } else {
-                                let pane_id = self.pane_state.next_pane_id;
-                                self.pane_state.next_pane_id += 1;
-                                self.pane_state.panes.push(PaneEntry {
-                                    id: pane_id,
-                                    content: PaneContent::ConflictResolver(ConflictResolverState {
-                                        path: full_path,
-                                        content: conflict_file,
-                                        resolved_count: 0,
-                                        side_by_side: false,
-                                    }),
-                                    manual_width: None,
-                                    last_size: (0, 0),
-                                    labels: vec![],
-                                    last_active_at: crate::util::now_millis(),
-                                    workspace_id: self.active_group,
-                                });
-                                self.pane_state.pane_trees.insert(
-                                    pane_id,
-                                    crate::pane_tree::PaneNode::Leaf {
-                                        pane_id,
-                                        last_size: (0, 0),
-                                    },
-                                );
-                                self.pane_state.add_pane_to_group(
-                                    self.pane_state.focused_group_id,
-                                    pane_id,
-                                    None,
-                                );
-                                self.activate_and_scroll_to_pane(pane_id);
-                            }
-                        }
-                        Err(e) => {
-                            log::error!(
-                                "Failed to read conflict file {}: {}",
-                                full_path.display(),
-                                e
-                            );
-                            self.flash
-                                .trigger(feedback::FlashTarget::Global, feedback::FlashKind::Error);
-                        }
-                    }
-                }
+                self.open_conflict_resolver(base.join(&rel_path));
             }
         }
 

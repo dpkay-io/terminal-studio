@@ -28,10 +28,20 @@ pub(super) fn git_status_ok(args: &[&str], dir: &Path) -> bool {
         .unwrap_or(false)
 }
 
+/// Runs git; when it fails, what it said about it. Most of that is on stderr;
+/// "nothing to commit" is on stdout.
 pub(super) fn git_stderr_on_fail(args: &[&str], dir: &Path) -> Result<Output, String> {
     match run_git(args, dir, Duration::from_secs(30)) {
         Some(o) if o.status.success() => Ok(o),
-        Some(o) => Err(String::from_utf8_lossy(&o.stderr).into_owned()),
+        Some(o) => {
+            let errors = String::from_utf8_lossy(&o.stderr);
+            let said = if errors.trim().is_empty() {
+                String::from_utf8_lossy(&o.stdout)
+            } else {
+                errors
+            };
+            Err(said.into_owned())
+        }
         None => Err("git command timed out".into()),
     }
 }

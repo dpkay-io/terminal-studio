@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use parking_lot::Mutex;
 
+use super::commit_dialog::FailedCommit;
 use super::file_browser::run_git_info;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -210,7 +211,7 @@ pub(super) struct WorkerResults {
     pub(super) git: HashMap<PathBuf, (String, String, MergeOperation)>,
     pub(super) diff_results: Vec<DiffResult>,
     pub(super) unpushed: HashMap<PathBuf, Vec<(String, String)>>,
-    pub(super) commit_results: Vec<Result<PathBuf, String>>,
+    pub(super) commit_results: Vec<Result<PathBuf, FailedCommit>>,
     pub(super) push_results: Vec<Result<PathBuf, String>>,
     pub(super) last_commit_msg: HashMap<PathBuf, String>,
     pub(super) gitignore_results: Vec<Result<PathBuf, String>>,
@@ -428,7 +429,14 @@ impl GitWorker {
                                                     );
                                                     Ok(cwd)
                                                 }
-                                                Err(stderr) => Err(stderr),
+                                                Err(reason) => Err(FailedCommit {
+                                                    folder: super::git_paths::repo_root_or_self(
+                                                        &cwd,
+                                                    ),
+                                                    message: message.clone(),
+                                                    amend,
+                                                    reason,
+                                                }),
                                             };
                                         res.lock().commit_results.push(result);
                                         ctx_c.request_repaint();
@@ -468,29 +476,15 @@ impl GitWorker {
                                 // pattern is a path from its root.
                                 let gitignore_path =
                                     super::git_paths::repo_root_or_self(&cwd).join(GITIGNORE_FILE);
-                                let result = (|| -> Result<PathBuf, String> {
-                                    let mut content = std::fs::read_to_string(&gitignore_path)
-                                        .unwrap_or_default();
-                                    let already_present =
-                                        content.lines().any(|line| line.trim() == pattern.trim());
-                                    if already_present {
-                                        return Ok(cwd.clone());
-                                    }
-                                    if !content.is_empty() && !content.ends_with('\n') {
-                                        content.push('\n');
-                                    }
-                                    content.push_str(&pattern);
-                                    content.push('\n');
-                                    crate::util::atomic_write(&gitignore_path, &content)
-                                        .map_err(|e| e.to_string())?;
+                                let result =
+                                    super::gitignore_file::add_pattern(&gitignore_path, &pattern)
+                                        .map(|()| cwd.clone())
+                                        .map_err(|e| e.to_string());
+                                if result.is_ok() {
                                     let (diff, status) = run_git_info(&cwd);
                                     let merge_op = detect_merge_operation(&cwd);
-                                    results_bg
-                                        .lock()
-                                        .git
-                                        .insert(cwd.clone(), (diff, status, merge_op));
-                                    Ok(cwd.clone())
-                                })();
+                                    results_bg.lock().git.insert(cwd, (diff, status, merge_op));
+                                }
                                 results_bg.lock().gitignore_results.push(result);
                             }
                             Job::Revert { cwd, path } => {
@@ -750,7 +744,7 @@ impl GitWorker {
         });
     }
 
-    pub(super) fn take_commit_results(&self) -> Vec<Result<PathBuf, String>> {
+    pub(super) fn take_commit_results(&self) -> Vec<Result<PathBuf, FailedCommit>> {
         std::mem::take(&mut self.results.lock().commit_results)
     }
 
@@ -903,6 +897,24 @@ mod tests {
         let (diff, status, merge_op) = result.unwrap();
         // diff and status may both be empty on a clean working tree
         let _ = (diff, status, merge_op);
+    }
+
+    #[test]
+    fn a_refused_commit_gives_its_message_and_the_reason_back() {
+        let repo = tempfile::tempdir().unwrap();
+        let root = repo.path().canonicalize().unwrap();
+        assert!(super::super::git_cmd::git_status_ok(&["init"], &root));
+        let folder = root.join("src");
+        std::fs::create_dir(&folder).unwrap();
+        // Nothing is staged, which git refuses on every system.
+        let worker = GitWorker::spawn(egui::Context::default());
+        worker.enqueue_commit(&folder, "typed with care".into(), false);
+        let result = wait_for(|| worker.take_commit_results().into_iter().next());
+        let failed = result.expect("an answer").unwrap_err();
+        assert_eq!(failed.message, "typed with care");
+        assert_eq!(failed.folder, root, "kept for the whole repository");
+        assert!(!failed.amend);
+        assert!(!failed.reason.trim().is_empty(), "{failed:?}");
     }
 
     #[test]

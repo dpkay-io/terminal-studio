@@ -1,6 +1,7 @@
 use super::super::pane::{PaneContent, PaneEntry};
 use super::super::{App, CloseAllTarget};
 use super::color_choice::color_choices;
+use super::failure_box::failure_box;
 use crate::pane_tree::PaneNode;
 use crate::shortcuts::{AppAction, Shortcut};
 use crate::theme;
@@ -1466,6 +1467,10 @@ impl App {
                 msg_resp.request_focus();
                 self.commit_dialog_focus_requested = true;
             }
+            if let Some(reason) = &self.commit_error {
+                ui.add_space(theme::SP_2);
+                failure_box(ui, "Commit failed", reason);
+            }
             ui.add_space(theme::SP_3);
 
             let prev_amend = self.commit_amend;
@@ -1508,20 +1513,17 @@ impl App {
         }
 
         if do_commit {
-            let message = self.commit_message.trim().to_string();
-            let amend = self.commit_amend;
+            // Without a folder there is nothing to commit in: the message
+            // stays in the dialog.
             if let Some(cwd) = self.active_pane_cwd() {
-                self.workers.git_worker.enqueue_commit(&cwd, message, amend);
+                let message = self.commit_message.trim().to_string();
+                self.workers
+                    .git_worker
+                    .enqueue_commit(&cwd, message, self.commit_amend);
+                self.close_commit_dialog();
             }
-            self.show_commit_dialog = false;
-            self.commit_message.clear();
-            self.commit_amend = false;
-            self.commit_dialog_focus_requested = false;
         } else if resp.dismissed || cancel_clicked {
-            self.show_commit_dialog = false;
-            self.commit_message.clear();
-            self.commit_amend = false;
-            self.commit_dialog_focus_requested = false;
+            self.close_commit_dialog();
         }
     }
 

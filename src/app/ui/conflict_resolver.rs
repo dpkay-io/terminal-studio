@@ -1,7 +1,12 @@
-use crate::app::conflict_parser::{ConflictBlock, Resolution};
-use crate::app::pane::ConflictResolverState;
+use crate::app::conflict_pane::ConflictResolverState;
+use crate::app::conflict_parser::{ConflictBlock, Line, Resolution};
 use crate::theme;
 
+/// Said when a choice was not written because the file is another by now.
+pub(in crate::app) const CHANGED_OUTSIDE: &str =
+    "This file was changed outside the app, so nothing was written. It is shown as it is now.";
+
+#[derive(Clone, Debug)]
 pub(in crate::app) enum ConflictAction {
     Single {
         conflict_index: usize,
@@ -137,6 +142,13 @@ pub(in crate::app) fn render_conflict_resolver(
             );
         });
     });
+    if state.changed_outside {
+        ui.label(
+            egui::RichText::new(CHANGED_OUTSIDE)
+                .size(theme::FONT_UI_SM)
+                .color(t.warning),
+        );
+    }
     ui.separator();
 
     let side_by_side = state.side_by_side;
@@ -153,7 +165,7 @@ pub(in crate::app) fn render_conflict_resolver(
                 match block {
                     ConflictBlock::Context { lines } => {
                         for line in lines {
-                            render_context_line(ui, line_number, line, t);
+                            render_context_line(ui, line_number, line.text(), t);
                             line_number += 1;
                         }
                     }
@@ -164,6 +176,7 @@ pub(in crate::app) fn render_conflict_resolver(
                         ours_label,
                         theirs_label,
                         resolved,
+                        ..
                     } => {
                         if let Some(resolution) = resolved {
                             if side_by_side {
@@ -245,8 +258,8 @@ fn render_context_line(ui: &mut egui::Ui, line_number: usize, content: &str, t: 
 fn render_resolved_block(
     ui: &mut egui::Ui,
     line_number: &mut usize,
-    ours_lines: &[String],
-    theirs_lines: &[String],
+    ours_lines: &[Line],
+    theirs_lines: &[Line],
     resolution: &Resolution,
     t: &Zoomed<'_>,
 ) {
@@ -276,12 +289,12 @@ fn render_resolved_block(
                 Resolution::Both => ours_lines,
             };
             for line in primary_lines {
-                render_context_line(ui, *line_number, line, t);
+                render_context_line(ui, *line_number, line.text(), t);
                 *line_number += 1;
             }
             if matches!(resolution, Resolution::Both) {
                 for line in theirs_lines {
-                    render_context_line(ui, *line_number, line, t);
+                    render_context_line(ui, *line_number, line.text(), t);
                     *line_number += 1;
                 }
             }
@@ -291,8 +304,8 @@ fn render_resolved_block(
 fn render_resolved_block_sbs(
     ui: &mut egui::Ui,
     line_number: &mut usize,
-    ours_lines: &[String],
-    theirs_lines: &[String],
+    ours_lines: &[Line],
+    theirs_lines: &[Line],
     resolution: &Resolution,
     t: &Zoomed<'_>,
 ) {
@@ -342,7 +355,7 @@ fn render_resolved_block_sbs(
                         if let Some(line) = ours_lines.get(i) {
                             let color = t.success.gamma_multiply(ours_alpha);
                             ui.label(
-                                egui::RichText::new(line)
+                                egui::RichText::new(line.text())
                                     .monospace()
                                     .size(t.px(theme::FONT_TERM))
                                     .color(color),
@@ -374,7 +387,7 @@ fn render_resolved_block_sbs(
                         if let Some(line) = theirs_lines.get(i) {
                             let color = t.error.gamma_multiply(theirs_alpha);
                             ui.label(
-                                egui::RichText::new(line)
+                                egui::RichText::new(line.text())
                                     .monospace()
                                     .size(t.px(theme::FONT_TERM))
                                     .color(color),
@@ -398,8 +411,8 @@ fn render_resolved_block_sbs(
 fn render_conflict_block_sbs(
     ui: &mut egui::Ui,
     conflict_index: usize,
-    ours_lines: &[String],
-    theirs_lines: &[String],
+    ours_lines: &[Line],
+    theirs_lines: &[Line],
     ours_label: &str,
     theirs_label: &str,
     total_conflicts: usize,
@@ -524,7 +537,7 @@ fn render_conflict_block_sbs(
                         ui.add_space(t.px(theme::SP_1));
                         if let Some(line) = ours_lines.get(i) {
                             ui.label(
-                                egui::RichText::new(line)
+                                egui::RichText::new(line.text())
                                     .monospace()
                                     .size(t.px(theme::FONT_TERM))
                                     .color(t.success),
@@ -576,7 +589,7 @@ fn render_conflict_block_sbs(
                         ui.add_space(t.px(theme::SP_1));
                         if let Some(line) = theirs_lines.get(i) {
                             ui.label(
-                                egui::RichText::new(line)
+                                egui::RichText::new(line.text())
                                     .monospace()
                                     .size(t.px(theme::FONT_TERM))
                                     .color(t.error),
@@ -600,8 +613,8 @@ fn render_conflict_block_sbs(
 fn render_conflict_block(
     ui: &mut egui::Ui,
     conflict_index: usize,
-    ours_lines: &[String],
-    theirs_lines: &[String],
+    ours_lines: &[Line],
+    theirs_lines: &[Line],
     ours_label: &str,
     theirs_label: &str,
     total_conflicts: usize,
@@ -714,7 +727,7 @@ fn render_conflict_block(
                     ui.painter().rect_filled(border_rect, 0.0, t.success);
                     ui.add_space(t.px(theme::SP_1));
                     ui.label(
-                        egui::RichText::new(line)
+                        egui::RichText::new(line.text())
                             .monospace()
                             .size(t.px(theme::FONT_TERM))
                             .color(t.success),
@@ -757,7 +770,7 @@ fn render_conflict_block(
                     ui.painter().rect_filled(border_rect, 0.0, t.error);
                     ui.add_space(t.px(theme::SP_1));
                     ui.label(
-                        egui::RichText::new(line)
+                        egui::RichText::new(line.text())
                             .monospace()
                             .size(t.px(theme::FONT_TERM))
                             .color(t.error),
@@ -781,10 +794,8 @@ mod tests {
     fn state(side_by_side: bool) -> ConflictResolverState {
         let path = std::path::PathBuf::from("/repo/conflicted.txt");
         ConflictResolverState {
-            content: crate::app::conflict_parser::parse_conflict_file(&path, CONFLICTED),
-            path,
-            resolved_count: 0,
             side_by_side,
+            ..ConflictResolverState::showing(path, CONFLICTED)
         }
     }
 
@@ -804,7 +815,7 @@ mod tests {
                         match block {
                             ConflictBlock::Context { lines } => {
                                 for line in lines {
-                                    render_context_line(ui, 1, line, t);
+                                    render_context_line(ui, 1, line.text(), t);
                                 }
                             }
                             ConflictBlock::Conflict {
