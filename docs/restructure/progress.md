@@ -7,3 +7,4 @@ This file records each step of the restructure as it lands: what was done, in wh
 | 1. Library target and CI | #82 | Merged. The Windows program keeps its version details. |
 | 2. Openings for the harness | #83 | Clipboard, file pickers, links and the clock can be replaced in tests. |
 | 5a. Scenarios: workspaces, session list, files, editor | #90 | 28 scenarios recorded on macOS; Linux and Windows recordings come from CI. Six missing repaint requests were each removed to see a scenario fail. Bugs found are in bugs.md, none fixed. |
+| 5b. Scenarios: notes, git, conflicts | not opened yet | 24 scenarios recorded on macOS; Linux and Windows recordings come from CI. Seven missing repaint requests were each removed to see scenarios fail. Bugs found are in bugs.md, none fixed; two lose work. |
