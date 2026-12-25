@@ -154,6 +154,12 @@ impl ShellLink {
         })
     }
 
+    /// Whether the shell with process id `pid` runs and reads its keys
+    /// itself: its terminal echoes none any more.
+    pub(super) fn has_started(&self, pid: u32) -> bool {
+        self.shells.lock().contains_key(&pid)
+    }
+
     /// Whether the shell with process id `pid` has started and been given
     /// its prompt: only then can it be told to print something else.
     pub(super) fn is_ready(&self, pid: u32) -> bool {

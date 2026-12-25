@@ -9,7 +9,7 @@ use egui::{Key, Modifiers};
 use super::harness::Harness;
 use super::probe;
 use super::rest::{PATIENCE, POLL};
-use super::shell_link;
+use super::shell_link::{self, HAS_CONSOLE};
 
 impl Harness {
     /// Prints `bytes` in the terminal of `session`, as a program would.
@@ -19,15 +19,20 @@ impl Harness {
         self.look_again();
     }
 
-    /// Waits until the shell of `session` runs, and nothing else: no frame is
-    /// drawn, no output let in. Before that the terminal itself echoes what
-    /// is typed, as with a real shell, so whether a key typed at once shows
-    /// would hang on how fast the shell starts.
+    /// Waits for the shell of `session` to start; no frame is drawn and no
+    /// output let in meanwhile. Until then the terminal itself echoes what is
+    /// typed, so whether that shows would hang on how fast the shell starts.
+    ///
+    /// Not for a Windows console: it lets no shell start before the app has
+    /// answered its first question, which is output this would hold back. An
+    /// early key has never been seen to show there.
     pub(super) fn wait_for_shell(&self, session: u32) {
-        let app = self.app.as_ref().expect("the app has quit");
+        if HAS_CONSOLE {
+            return;
+        }
         let deadline = Instant::now() + PATIENCE;
-        let runs = |(id, pid): (u32, u32)| id == session && self.shells.name(pid).is_some();
-        while !probe::shells(app).into_iter().any(runs) {
+        let started = |pid| self.shells.has_started(pid);
+        while !self.pid_of(session).is_some_and(started) {
             assert!(Instant::now() < deadline, "session {session} has no shell");
             std::thread::sleep(POLL);
         }
@@ -91,21 +96,22 @@ impl Harness {
 
     fn shell_of(&mut self, session: u32) -> u32 {
         self.rest_if_starting(session);
-        let app = self.app.as_ref().expect("the app has quit");
-        let mut shells = probe::shells(app).into_iter();
-        let shell = shells.find(|(id, _)| *id == session);
-        shell.unwrap_or_else(|| panic!("no session {session}")).1
+        let pid = self.pid_of(session);
+        pid.unwrap_or_else(|| panic!("no session {session}"))
     }
 
     /// A shell can only be told to print once it has started, and its prompt
     /// comes first.
     fn rest_if_starting(&mut self, session: u32) {
-        let app = self.app.as_ref().expect("the app has quit");
-        let shell = probe::shells(app)
-            .into_iter()
-            .find(|(id, _)| *id == session);
-        if shell.is_none_or(|(_, pid)| !self.shells.is_ready(pid)) {
+        let ready = |pid| self.shells.is_ready(pid);
+        if !self.pid_of(session).is_some_and(ready) {
             self.rest();
         }
+    }
+
+    fn pid_of(&self, session: u32) -> Option<u32> {
+        let app = self.app.as_ref().expect("the app has quit");
+        let mut shells = probe::shells(app).into_iter();
+        Some(shells.find(|(id, _)| *id == session)?.1)
     }
 }
