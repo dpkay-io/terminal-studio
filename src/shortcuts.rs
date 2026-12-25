@@ -390,16 +390,12 @@ pub const TEXT_EDITING_PRIMARY_KEYS: [egui::Key; 6] = [
     egui::Key::Z,
 ];
 
-/// The keys egui's text box deletes text on with Ctrl held (or Command, for
-/// the last two), whatever else is held.
-const TEXT_DELETING_KEYS: [egui::Key; 6] = [
-    egui::Key::H,
-    egui::Key::K,
-    egui::Key::U,
-    egui::Key::W,
-    egui::Key::Backspace,
-    egui::Key::Delete,
-];
+/// The keys egui's text box deletes text on with Ctrl held, whatever else is.
+const TEXT_DELETING_CTRL_KEYS: [egui::Key; 4] =
+    [egui::Key::H, egui::Key::K, egui::Key::U, egui::Key::W];
+
+/// The keys egui's text box deletes text on with any modifier.
+const TEXT_DELETING_KEYS: [egui::Key; 2] = [egui::Key::Backspace, egui::Key::Delete];
 
 const IS_MAC: bool = cfg!(target_os = "macos");
 
@@ -516,7 +512,9 @@ impl Shortcut {
 
     /// Whether a focused text box would delete text on this chord.
     fn deletes_text(&self) -> bool {
-        (self.ctrl || self.control) && TEXT_DELETING_KEYS.contains(&self.key)
+        let with_ctrl = self.ctrl || self.control;
+        (with_ctrl && TEXT_DELETING_CTRL_KEYS.contains(&self.key))
+            || ((with_ctrl || self.alt || self.shift) && TEXT_DELETING_KEYS.contains(&self.key))
     }
 
     fn label_on(&self, is_mac: bool) -> String {
@@ -1743,6 +1741,26 @@ mod tests {
             vec![close, duplicate]
         );
         assert_eq!(events, kept);
+    }
+
+    #[test]
+    fn shortcuts_that_delete_text() {
+        use egui::Key::*;
+        for shortcut in [
+            Shortcut::primary(U),
+            Shortcut::key(H).with_control(),
+            Shortcut::key(Backspace).with_alt(),
+            Shortcut::primary(Delete),
+        ] {
+            assert!(shortcut.deletes_text(), "{}", shortcut.label());
+        }
+        for shortcut in [
+            Shortcut::key(Backspace),
+            Shortcut::key(W).with_alt(),
+            Shortcut::primary(D).with_shift(),
+        ] {
+            assert!(!shortcut.deletes_text(), "{}", shortcut.label());
+        }
     }
 
     #[test]

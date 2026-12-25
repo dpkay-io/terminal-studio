@@ -2802,6 +2802,7 @@ impl App {
                             .color(theme::active().overlay0).size(theme::FONT_TERM)
                     );
                 });
+                self.return_text_deleting_shortcuts(ctx);
             } else {
                 self.render_group_content(
                     ui,
