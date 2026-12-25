@@ -309,6 +309,11 @@ fn committing_and_amending(h: &mut Harness) {
     h.key(Modifiers::COMMAND, Key::Enter);
     record_the_flash(h, "a commit that fails");
     assert_eq!(last_commit(h, "alpha"), "second");
+    h.click_text("Commit");
+    h.click_text("Amend last commit");
+    h.key(Modifiers::COMMAND, Key::Enter);
+    record_the_flash(h, "an amend that fails");
+    assert_eq!(h.git("alpha", &["rev-list", "--count", "HEAD"]), "2");
 }
 
 /// Opens the dialog of the panel's Push button.
@@ -373,7 +378,12 @@ fn numbered(changed: &[usize]) -> String {
 }
 
 fn the_diff_views(h: &mut Harness) {
-    h.repository("alpha", &[("kept.txt", &numbered(&[]))]);
+    h.repository(
+        "alpha",
+        &[("data.bin", "text\n"), ("kept.txt", &numbered(&[]))],
+    );
+    let binary = h.work().join("alpha/data.bin");
+    std::fs::write(&binary, [0xff, 0x00, 0xfe]).expect("written");
     h.write_file("alpha/kept.txt", &numbered(&[3, 80]));
     h.write_file("alpha/new.txt", "all of it\nis new\n");
     open_git(h);
@@ -403,6 +413,13 @@ fn the_diff_views(h: &mut Harness) {
     h.double_click(kept);
     h.settle("an editor", |p| p.panes.len() == 4);
     assert_eq!(h.probe().panes[3].kind, "editor");
+
+    // A file that is no longer text is shown as unchanged: see
+    // docs/restructure/bugs.md.
+    open_diff(h, "data.bin");
+    h.settle("its diff", |p| p.panes.len() == 5);
+    assert!(h.probe().shows("No changes"));
+    h.record("a changed file that is not text");
 }
 
 fn changes_made_outside(h: &mut Harness) {
