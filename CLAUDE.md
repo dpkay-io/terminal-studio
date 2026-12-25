@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1566 on macOS)
+cargo test               # all unit tests (1567 on macOS)
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
 RUST_LOG=debug cargo run # enable debug logging
 ```
@@ -423,7 +423,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/diff_parser.rs` | 20 | unified diff parsing, hunk extraction, line kind classification, a new file as one added hunk (each line once) |
 | `src/app/git_diff.rs` | 4 | change position label, the ↑ ↓ arrows always shown ("No changes" without hunks), ↓ steps and stops at the last, a zoomed diff is taller and as wide as its longest line |
 | `src/app/content_zoom.rs` | 11 | range, shown as 100 % near it while small steps still add up past it, broken factors ignored, percent label, text styles scale, per-pane zoom, closed panes forgotten, saved zoom restored within range, a change saved once it settles |
-| `src/app/ui/conflict_resolver.rs` | 2 | a zoomed conflict is bigger (inline and side by side), the whole pane draws zoomed |
+| `src/app/ui/conflict_resolver.rs` | 3 | a file without conflicts says so, a zoomed conflict is bigger (inline and side by side), the whole pane draws zoomed |
 | `src/app/ui/zoom_badge.rs` | 5 | a Ctrl/⌘ wheel notch zooms at 60, 144 and 240 Hz (real egui frames), a pinch over the pane asks for zoom, elsewhere nothing, badge only while zoomed and a click resets, hover text says how |
 | `src/app/ui/preview_header.rs` | 3 | title keeps its room before a badge, toggle hover text with the shortcut, a file header's 👁 beside its name (a click on the name does nothing) |
 | `src/git/parser.rs` | 22 | git status --porcelain parsing, C-style unquoting, file status kinds |
@@ -536,7 +536,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/pty/hangup.rs` | 5 | a closing tab's shell is hung up once, a disarmed handle never kills, clones share state, a failing kill is logged, a real PTY shell ends |
 | `src/macos_hotkeys.rs` | 5 | macOS's own shortcuts read (⇧⌘3, ⌃⌘Space), unknown key codes skipped, unique key codes, the live system list |
 | `src/app/macos_quit.rs` | 2 | a macOS quit request is cancelled and reported once, names NUL-terminated |
-| **Total** | **1566 + 3 ignored (2 macOS, 1 benchmark)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1567 + 3 ignored (2 macOS, 1 benchmark)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 
