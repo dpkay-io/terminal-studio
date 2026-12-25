@@ -101,6 +101,7 @@ fn damaged_lists(h: &mut Harness) {
     h.press_shortcut(AppAction::ReopenClosedSession);
     assert!(h.dialog_open("closed sessions"));
     h.record("the terminal closed since is listed");
+    h.escape();
     h.quit();
 
     let kept = h.data_file_text("session.json.bak");
