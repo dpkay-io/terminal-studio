@@ -259,6 +259,22 @@ pub(super) fn session_data_path() -> Option<PathBuf> {
     util::data_file("session.json")
 }
 
+/// The session saved at `path`. If that is damaged, the terminals' saved
+/// output in `scrollback_dir` is set aside with it: the next save would
+/// delete every file there that it doesn't name.
+pub(super) fn load_session(path: &Path, scrollback_dir: Option<&Path>) -> Option<AppSession> {
+    match util::load_json(path) {
+        util::JsonFile::Read(session) => Some(session),
+        util::JsonFile::Missing => None,
+        util::JsonFile::Damaged => {
+            if let Some(dir) = scrollback_dir {
+                util::set_aside(dir);
+            }
+            None
+        }
+    }
+}
+
 const MAX_RECENT_FILES: usize = 20;
 
 pub(crate) fn load_recent_files() -> Vec<PathBuf> {
@@ -304,6 +320,27 @@ pub(crate) fn push_recent_file(recents: &mut Vec<PathBuf>, path: &PathBuf) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_damaged_session_file_keeps_the_saved_output() {
+        let dir = tempfile::tempdir().unwrap();
+        let (path, output) = (dir.path().join("session.json"), dir.path().join("output"));
+        std::fs::create_dir(&output).unwrap();
+        std::fs::write(output.join("10-1.zst"), "old output").unwrap();
+
+        assert!(load_session(&path, Some(&output)).is_none(), "none yet");
+        let whole = serde_json::to_string(&AppSession::default()).unwrap();
+        std::fs::write(&path, &whole).unwrap();
+        assert!(load_session(&path, Some(&output)).is_some());
+        assert!(output.join("10-1.zst").exists(), "only a damaged one");
+
+        std::fs::write(&path, &whole[..whole.len() / 2]).unwrap();
+        assert!(load_session(&path, Some(&output)).is_none());
+        assert!(!output.exists(), "the next save finds nothing to delete");
+        let kept = dir.path().join("output.bak/10-1.zst");
+        assert_eq!(std::fs::read_to_string(kept).unwrap(), "old output");
+        assert!(dir.path().join("session.json.bak").exists());
+    }
 
     #[test]
     fn scrollback_files_lists_running_and_restored_sessions_files() {

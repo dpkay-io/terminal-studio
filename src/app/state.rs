@@ -26,8 +26,8 @@ use super::pane::{
 };
 use super::pane_state::PaneState;
 use super::persistence::{
-    saved_nav_indices, session_data_path, AppSession, RestoredPaneIds, SavedEditorGroup,
-    SavedGroupLayout, SavedPane, SavedPaneContent, SavedRightTab, SavedSession,
+    load_session, saved_nav_indices, session_data_path, AppSession, RestoredPaneIds,
+    SavedEditorGroup, SavedGroupLayout, SavedPane, SavedPaneContent, SavedRightTab, SavedSession,
     SavedWindowNavOrder,
 };
 use super::session_state::SessionState;
@@ -1781,7 +1781,7 @@ impl App {
         let Some(path) = session_data_path() else {
             return false;
         };
-        let Some(state) = crate::util::safe_json_load::<AppSession>(&path) else {
+        let Some(state) = load_session(&path, active_scrollback_dir().as_deref()) else {
             return false;
         };
         if state.sessions.is_empty() && state.panes.is_empty() {

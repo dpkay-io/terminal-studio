@@ -50,10 +50,20 @@ impl Default for ClosedSessionManifest {
 
 impl ClosedSessionManifest {
     pub fn load() -> Self {
-        let Some(path) = manifest_path() else {
-            return Self::default();
-        };
-        util::safe_json_load::<Self>(&path).unwrap_or_default()
+        closed_sessions_dir().map_or_else(Self::default, |dir| Self::load_from(&dir))
+    }
+
+    /// If the manifest is damaged, `dir` is set aside with it: numbered from
+    /// 1 again, the next closed sessions would overwrite the output there.
+    fn load_from(dir: &Path) -> Self {
+        match util::load_json(&dir.join(MANIFEST_FILE)) {
+            util::JsonFile::Read(manifest) => manifest,
+            util::JsonFile::Missing => Self::default(),
+            util::JsonFile::Damaged => {
+                util::set_aside(dir);
+                Self::default()
+            }
+        }
     }
 
     pub fn save(&self) {
@@ -137,7 +147,6 @@ pub fn save_closed_session(
         log::warn!("Could not determine closed_sessions directory");
         return;
     };
-    std::fs::create_dir_all(&dir).ok();
 
     // Closing several tabs at once saves each on its own thread. Each one
     // reads the manifest, adds its record and writes it back, so without
@@ -147,6 +156,8 @@ pub fn save_closed_session(
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     let mut manifest = ClosedSessionManifest::load();
+    // After loading, which may have set the folder aside.
+    std::fs::create_dir_all(&dir).ok();
     let id = manifest.allocate_id();
 
     let scrollback_file = if !ansi_bytes.is_empty() {
@@ -277,6 +288,25 @@ mod tests {
             scrollback_file: scrollback_file.map(String::from),
             claude_session_id: None,
         }
+    }
+
+    #[test]
+    fn a_damaged_manifest_keeps_the_saved_output() {
+        let parent = temp_dir();
+        let dir = parent.join("closed");
+        fs::create_dir(&dir).unwrap();
+        fs::write(dir.join("sb_00001.zst"), "old output").unwrap();
+        fs::write(dir.join(MANIFEST_FILE), "{ \"version\": 1, \"next").unwrap();
+
+        let mut manifest = ClosedSessionManifest::load_from(&dir);
+        assert!(manifest.records.is_empty());
+        assert_eq!(manifest.allocate_id(), 1, "the number the old output has");
+        assert!(!dir.exists(), "so nothing of it may be left there");
+        let kept = parent.join("closed.bak");
+        let output = fs::read_to_string(kept.join("sb_00001.zst")).unwrap();
+        assert_eq!(output, "old output");
+        assert!(kept.join(MANIFEST_FILE).exists());
+        fs::remove_dir_all(&parent).ok();
     }
 
     #[test]

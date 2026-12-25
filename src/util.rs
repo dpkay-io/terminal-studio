@@ -12,24 +12,64 @@ pub fn now_millis() -> u64 {
         .unwrap_or(0)
 }
 
-/// Deserialize JSON from a file. On parse failure, creates a `.bak` backup
-/// of the corrupt file and returns `None` so callers fall back to defaults
-/// without silently destroying the original data on next save.
-pub fn safe_json_load<T: serde::de::DeserializeOwned>(path: &Path) -> Option<T> {
-    let text = std::fs::read_to_string(path).ok()?;
-    match serde_json::from_str(&text) {
-        Ok(val) => Some(val),
-        Err(e) => {
-            let bak = path.with_extension("json.bak");
-            log::warn!(
-                "corrupt JSON in {}: {e} — backing up to {}",
-                path.display(),
-                bak.display()
-            );
-            let _ = std::fs::copy(path, &bak);
-            None
-        }
+/// What came of reading one of the app's own JSON files.
+#[derive(Debug, PartialEq, Eq)]
+pub enum JsonFile<T> {
+    Read(T),
+    /// There is none, as on the first start.
+    Missing,
+    /// It can't be read or makes no sense, so the app goes on without it;
+    /// it is kept as `<name>.bak`, since the next save takes its place.
+    Damaged,
+}
+
+pub fn load_json<T: serde::de::DeserializeOwned>(path: &Path) -> JsonFile<T> {
+    let why = match std::fs::read_to_string(path) {
+        Ok(text) => match serde_json::from_str(&text) {
+            Ok(value) => return JsonFile::Read(value),
+            Err(e) => e.to_string(),
+        },
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return JsonFile::Missing,
+        Err(e) => e.to_string(),
+    };
+    log::warn!("can't use {}: {why}", path.display());
+    let bak = backup_path(path);
+    // One that can't be copied can often still be renamed.
+    if std::fs::copy(path, &bak).is_err() {
+        set_aside(path);
     }
+    JsonFile::Damaged
+}
+
+/// The value in the JSON file at `path`, if it can be read; a damaged file is
+/// kept ([`JsonFile::Damaged`]).
+pub fn safe_json_load<T: serde::de::DeserializeOwned>(path: &Path) -> Option<T> {
+    match load_json(path) {
+        JsonFile::Read(value) => Some(value),
+        JsonFile::Missing | JsonFile::Damaged => None,
+    }
+}
+
+/// Moves the file or folder at `path` out of the way, to `<name>.bak`, which
+/// takes the place of an earlier one.
+pub fn set_aside(path: &Path) {
+    if !path.exists() {
+        return;
+    }
+    let bak = backup_path(path);
+    if bak.is_dir() {
+        std::fs::remove_dir_all(&bak).ok();
+    }
+    match std::fs::rename(path, &bak) {
+        Ok(()) => log::warn!("kept {} as {}", path.display(), bak.display()),
+        Err(e) => log::error!("failed to keep {}: {e}", path.display()),
+    }
+}
+
+fn backup_path(path: &Path) -> std::path::PathBuf {
+    let mut name = path.file_name().unwrap_or_default().to_owned();
+    name.push(".bak");
+    path.with_file_name(name)
 }
 
 /// Write `content` to `path` atomically: writes to a sibling temp file, then
@@ -313,6 +353,54 @@ mod tests {
         let parent = Path::new("/home/user/project");
         assert!(path_starts_with(child, parent));
         assert!(!path_starts_with(parent, child));
+    }
+
+    #[test]
+    fn a_json_file_is_read_missing_or_damaged() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("list.json");
+        let bak = dir.path().join("list.json.bak");
+        assert_eq!(load_json::<Vec<u32>>(&file), JsonFile::Missing);
+        std::fs::write(&file, "[1, 2]").unwrap();
+        assert_eq!(load_json(&file), JsonFile::Read(vec![1, 2]));
+        assert!(!bak.exists(), "nothing to keep");
+
+        // Cut short, not UTF-8, zeros after a power cut.
+        for damaged in [&b"[1, 2"[..], b"[1, \xff]", b"\0\0\0\0"] {
+            std::fs::write(&file, damaged).unwrap();
+            assert_eq!(load_json::<Vec<u32>>(&file), JsonFile::Damaged);
+            assert_eq!(std::fs::read(&bak).unwrap(), damaged);
+        }
+    }
+
+    #[test]
+    fn what_cannot_be_copied_is_moved_aside() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("list.json");
+        // A folder in its place can be neither read nor copied.
+        std::fs::create_dir(&file).unwrap();
+        std::fs::write(file.join("inside"), "kept").unwrap();
+        assert_eq!(load_json::<Vec<u32>>(&file), JsonFile::Damaged);
+        let kept = dir.path().join("list.json.bak/inside");
+        assert_eq!(std::fs::read_to_string(kept).unwrap(), "kept");
+        assert_eq!(load_json::<Vec<u32>>(&file), JsonFile::Missing);
+    }
+
+    #[test]
+    fn a_folder_set_aside_replaces_the_one_before() {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = dir.path().join("output");
+        let bak = dir.path().join("output.bak");
+        set_aside(&folder);
+        assert!(!bak.exists(), "there was nothing");
+        for name in ["first", "second"] {
+            std::fs::create_dir(&folder).unwrap();
+            std::fs::write(folder.join(name), name).unwrap();
+            set_aside(&folder);
+            assert!(!folder.exists());
+            assert!(bak.join(name).exists());
+        }
+        assert!(!bak.join("first").exists());
     }
 
     #[test]
