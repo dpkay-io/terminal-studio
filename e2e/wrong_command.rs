@@ -320,11 +320,22 @@ fn leftover(app: &Path) {
     fs::copy(std::env::current_exe().unwrap(), &worker).unwrap();
     let t = T { dir: dir.clone(), app: app.canonicalize().unwrap(), failed: vec![] };
     let mut left_over = 0;
-    for how in ["force", "close", "force", "close", "force", "close"] {
+    let only = std::env::args().nth(3); // "force": ten times by force, with a program running
+    let hows: &[&str] = if only.is_some() { &["force"; 10] } else { &["force", "close", "force", "close", "force", "close"] };
+    for &how in hows {
         for command in [None, Some(format!("& \"{}\" worker \"{}\"", worker.display(), dir.display()))] {
+            if only.is_some() && command.is_none() { continue; }
             t.fresh(command.as_deref());
             let mut app = t.start();
-            std::thread::sleep(Duration::from_secs(8));
+            let started = Instant::now();
+            // How the processes below it come and go in its first 8 seconds.
+            let mut last = usize::MAX;
+            while started.elapsed() < Duration::from_secs(8) {
+                let all = processes();
+                let children: Vec<_> = all.iter().filter(|p| p.1 == app.0.id()).collect();
+                if children.len() != last { last = children.len(); println!("  {:.1} s: {} processes in all, right below the app: {:?}", started.elapsed().as_secs_f32(), all.len(), children); }
+                std::thread::sleep(Duration::from_millis(100));
+            }
             if let Err(e) = app.alive() { println!("{how}: {e}"); continue; }
             let id = app.0.id();
             let all = processes();
@@ -334,6 +345,10 @@ fn leftover(app: &Path) {
             let ours: Vec<_> = all.into_iter().filter(|p| below[1..].contains(&p.0)).collect();
             let names = |v: &[(u32, u32, String)]| v.iter().map(|p| format!("{} {}<-{}", p.2, p.0, p.1)).collect::<Vec<_>>().join(", ");
             println!("{how}, {}: app {id}, below it: {}", if command.is_some() { "a program running" } else { "at the prompt" }, names(&ours));
+            if ours.is_empty() {
+                fn show(d: &Path) { for f in fs::read_dir(d).into_iter().flatten().flatten() { let f = f.path(); if f.is_dir() { show(&f) } else if f.to_string_lossy().contains(".log") { println!("  log {}:\n{}", f.display(), fs::read_to_string(&f).unwrap_or_default().lines().rev().take(40).collect::<Vec<_>>().into_iter().rev().collect::<Vec<_>>().join("\n")); } } }
+                show(&dir);
+            }
             if how == "force" { let _ = app.0.kill(); } else {
                 win::close(id);
                 let end = Instant::now() + Duration::from_secs(15);
@@ -355,7 +370,8 @@ fn leftover(app: &Path) {
             }
         }
     }
-    println!("RESULT {left_over} of 12 runs left something behind");
+    println!("RESULT {left_over} of {} runs left something behind", if only.is_some() { 10 } else { 12 });
+    let _ = fs::remove_dir_all(&dir);
 }
 
 #[cfg(windows)]
