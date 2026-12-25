@@ -141,52 +141,8 @@ window 1 "alpha — alpha"
     text 618.19,783.19 5.64×11.47 "−" #000000
   within 180,28 457×750
     box 180,28 457×750 #1e1e2e
-    text 184,30 286.43×16.31 "line 09957 of the flood .........." #cdd6f4
-    text 184,46 286.43×16.31 "line 09958 of the flood .........." #cdd6f4
-    text 184,63 286.43×16.31 "line 09959 of the flood .........." #cdd6f4
-    text 184,79 286.43×16.31 "line 09960 of the flood .........." #cdd6f4
-    text 184,95 286.43×16.31 "line 09961 of the flood .........." #cdd6f4
-    text 184,112 286.43×16.31 "line 09962 of the flood .........." #cdd6f4
-    text 184,128 286.43×16.31 "line 09963 of the flood .........." #cdd6f4
-    text 184,144 286.43×16.31 "line 09964 of the flood .........." #cdd6f4
-    text 184,161 286.43×16.31 "line 09965 of the flood .........." #cdd6f4
-    text 184,177 286.43×16.31 "line 09966 of the flood .........." #cdd6f4
-    text 184,193 286.43×16.31 "line 09967 of the flood .........." #cdd6f4
-    text 184,209 286.43×16.31 "line 09968 of the flood .........." #cdd6f4
-    text 184,226 286.43×16.31 "line 09969 of the flood .........." #cdd6f4
-    text 184,242 286.43×16.31 "line 09970 of the flood .........." #cdd6f4
-    text 184,258 286.43×16.31 "line 09971 of the flood .........." #cdd6f4
-    text 184,275 286.43×16.31 "line 09972 of the flood .........." #cdd6f4
-    text 184,291 286.43×16.31 "line 09973 of the flood .........." #cdd6f4
-    text 184,307 286.43×16.31 "line 09974 of the flood .........." #cdd6f4
-    text 184,324 286.43×16.31 "line 09975 of the flood .........." #cdd6f4
-    text 184,340 286.43×16.31 "line 09976 of the flood .........." #cdd6f4
-    text 184,356 286.43×16.31 "line 09977 of the flood .........." #cdd6f4
-    text 184,373 286.43×16.31 "line 09978 of the flood .........." #cdd6f4
-    text 184,389 286.43×16.31 "line 09979 of the flood .........." #cdd6f4
-    text 184,405 286.43×16.31 "line 09980 of the flood .........." #cdd6f4
-    text 184,422 286.43×16.31 "line 09981 of the flood .........." #cdd6f4
-    text 184,438 286.43×16.31 "line 09982 of the flood .........." #cdd6f4
-    text 184,454 286.43×16.31 "line 09983 of the flood .........." #cdd6f4
-    text 184,470 286.43×16.31 "line 09984 of the flood .........." #cdd6f4
-    text 184,487 286.43×16.31 "line 09985 of the flood .........." #cdd6f4
-    text 184,503 286.43×16.31 "line 09986 of the flood .........." #cdd6f4
-    text 184,519 286.43×16.31 "line 09987 of the flood .........." #cdd6f4
-    text 184,536 286.43×16.31 "line 09988 of the flood .........." #cdd6f4
-    text 184,552 286.43×16.31 "line 09989 of the flood .........." #cdd6f4
-    text 184,568 286.43×16.31 "line 09990 of the flood .........." #cdd6f4
-    text 184,585 286.43×16.31 "line 09991 of the flood .........." #cdd6f4
-    text 184,601 286.43×16.31 "line 09992 of the flood .........." #cdd6f4
-    text 184,617 286.43×16.31 "line 09993 of the flood .........." #cdd6f4
-    text 184,634 286.43×16.31 "line 09994 of the flood .........." #cdd6f4
-    text 184,650 286.43×16.31 "line 09995 of the flood .........." #cdd6f4
-    text 184,666 286.43×16.31 "line 09996 of the flood .........." #cdd6f4
-    text 184,683 286.43×16.31 "line 09997 of the flood .........." #cdd6f4
-    text 184,699 286.43×16.31 "line 09998 of the flood .........." #cdd6f4
-    text 184,715 286.43×16.31 "line 09999 of the flood .........." #cdd6f4
-    text 184,731 286.43×16.31 "line 10000 of the flood .........." #cdd6f4
-    box 184,747.75 8.43×16.31 #cececec8
-    box 633,746 4×32 r2 #767676a0
+    text 184,30 143.43×16.31 "the flood is over" #cdd6f4
+    box 184,46.31 8.43×16.31 #cececec8
   within 180,28 920×772
     box 643,778 457×22 #89b4fa
   within 651,778 331×22
@@ -355,7 +311,7 @@ split 1: panes [0], shows 0
 split 2: panes [1], shows 1
 pane 0: terminal "alpha", session 1, in alpha
 pane 1: terminal "alpha", session 2, in alpha
-session 1: zsh "Session 1" 52×45 in /private/tmp/ts-scenarios/heavy_output_while_typing_and_splitting/work/alpha, 9956 lines of history
+session 1: zsh "Session 1" 52×45 in /private/tmp/ts-scenarios/heavy_output_while_typing_and_splitting/work/alpha
 session 2: zsh "Session 2" 52×45 in /private/tmp/ts-scenarios/heavy_output_while_typing_and_splitting/work/alpha
 panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha

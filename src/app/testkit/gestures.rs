@@ -68,6 +68,21 @@ impl Harness {
         Pos2::new(rect.min.x + each * (index as f32 + 0.5), rect.center().y)
     }
 
+    /// The name the tab of `session` goes by. Scenarios ask rather than
+    /// say it: it is the shell's title, and that is another on each system.
+    pub fn name_of(&mut self, session: u32) -> String {
+        let p = self.probe();
+        let pane = p.panes.iter().find(|pane| pane.session == Some(session));
+        pane.expect("a tab for the session").label.clone()
+    }
+
+    /// Picks `entry` in the menu of the card of the workspace `name`.
+    pub fn card_menu(&mut self, name: &str, entry: &str) {
+        let card = self.in_cards(name);
+        self.click(card, PointerButton::Secondary);
+        self.click_text(entry);
+    }
+
     /// The first place `text` stands in the session list.
     pub fn in_list(&mut self, text: &str) -> Pos2 {
         let found = self.texts(text);

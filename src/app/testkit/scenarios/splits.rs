@@ -223,14 +223,19 @@ fn zooming(h: &mut Harness) {
     h.record("the chord that was to zoom the pane");
     assert_eq!(h.probe().sessions[1].size, before[1].size);
 
+    let columns = |h: &mut Harness| h.probe().sessions[0].size.0;
+    let at_first = columns(h);
     h.key(Modifiers::COMMAND, Key::Equals);
     h.key(Modifiers::COMMAND, Key::Equals);
+    assert!(columns(h) < at_first, "fewer, larger cells fit");
     h.record("the window zoomed in twice");
     h.key(Modifiers::COMMAND, Key::Minus);
     h.key(Modifiers::COMMAND, Key::Minus);
     h.key(Modifiers::COMMAND, Key::Minus);
+    assert!(columns(h) > at_first, "more, smaller cells fit");
     h.record("and out past where it began");
     h.key(Modifiers::COMMAND, Key::Num0);
+    assert_eq!(columns(h), at_first);
     h.record("back to 100 %");
     assert!(h.typed(1).is_empty() && h.typed(2).is_empty());
 }
@@ -277,6 +282,7 @@ fn headers_and_moving_tabs(h: &mut Harness) {
     h.key(CHORD, Key::Minus);
     h.key(GROUPS, Key::ArrowUp);
     h.key(MOVE, Key::ArrowDown);
+    assert_eq!(tabs_beside(h, 6), [6, 5], "moved to the split below");
     h.record("a tab moved down");
     assert_eq!(h.probe().panes.len(), 5);
 }

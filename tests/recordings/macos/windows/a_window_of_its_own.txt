@@ -170,7 +170,7 @@ session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/a_window_of_its_
 panels: left shown, right shown with Directory
 workspaces: alpha, beta; active: alpha
 
-== 2. beta in a window of its own, with nothing open
+== 2. beta in a window of its own, no tab in it yet
 -- drawn
 window 1 "alpha — alpha"
   within 0,0 1280×28

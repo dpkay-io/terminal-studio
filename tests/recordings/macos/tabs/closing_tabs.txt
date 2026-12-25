@@ -126,6 +126,38 @@ window 1 "six — alpha"
   within 0,0 1280×800
     line 1100.5,28 to 1100.5,800 #3c3c3c 1
   within 180,28 920×772
+    box 180,28 920×26 #181825
+    line 180,53.5 to 1100,53.5 #3b3c4f 1
+  within 180,32 120×22
+    line 299.5,32 to 299.5,58 #3b3c4f 1
+    text 161,37.38 22.12×14.97 "one" #a6adc8
+  within 300,32 150×22
+    box 300,32 3×26 #89b4fa
+    line 449.5,32 to 449.5,58 #3b3c4f 1
+    text 311,37.38 22.57×14.97 "two" #a6adc8
+  within 450,32 150×22
+    box 450,32 3×26 #89b4fa
+    line 599.5,32 to 599.5,58 #3b3c4f 1
+    text 461,37.38 31.12×14.97 "three" #a6adc8
+  within 600,32 150×22
+    box 600,32 3×26 #89b4fa
+    line 749.5,32 to 749.5,58 #3b3c4f 1
+    text 611,37.38 23.86×14.97 "four" #a6adc8
+  within 750,32 150×22
+    box 750,32 3×26 #89b4fa
+    line 899.5,32 to 899.5,58 #3b3c4f 1
+    text 761,37.38 21.12×14.97 "five" #a6adc8
+  within 900,32 200×22
+    box 900,32 200×26 r6,6,0,0 #1e1e2e
+    box 900,32 200×26 r6,6,0,0 edge #3b3c4f 1
+    box 900,32 3×26 #89b4fa
+    line 1099.5,32 to 1099.5,58 #3b3c4f 1
+  within 180,28 920×26
+    box 1076,32 24×26 r6 #11050814
+    text 1084.05,36.94 7.9×16.13 "×" #e7a1be
+  within 900,32 200×22
+    text 911,37.38 14.49×14.97 "six" #cdd6f4
+  within 180,28 920×772
     box 180,778 920×22 #89b4fa
   within 188,778 812×22
     text 188,783.25 12.49×12.66 "six" #000000
@@ -138,10 +170,10 @@ window 1 "six — alpha"
     text 1042.86,782.19 10.28×11.47 "✖" #000000
     text 1063.5,783.19 5×11.47 "▲" #000000
     text 1081.19,783.19 5.64×11.47 "−" #000000
-  within 180,28 920×750
-    box 180,28 920×750 #1e1e2e
-    text 184,30 25.43×16.31 "ts$" #cdd6f4
-    box 217.71,30 8.43×16.31 #cececec8
+  within 180,54 920×724
+    box 180,54 920×724 #1e1e2e
+    text 184,56 25.43×16.31 "ts$" #cdd6f4
+    box 217.71,56 8.43×16.31 #cececec8
 -- files
 new data/active_scrollback/
 new data/active_scrollback/4102444811836-1.zst
@@ -378,12 +410,12 @@ pane 2: terminal "three", session 3, in alpha
 pane 3: terminal "four", session 4, in alpha
 pane 4: terminal "five", session 5, in alpha
 pane 5: terminal "six", session 6, in alpha
-session 1: zsh "one" 107×45 in /private/tmp/ts-scenarios/closing_tabs/work/alpha
-session 2: zsh "two" 107×45 in /private/tmp/ts-scenarios/closing_tabs/work/alpha
-session 3: zsh "three" 107×45 in /private/tmp/ts-scenarios/closing_tabs/work/alpha
-session 4: zsh "four" 107×45 in /private/tmp/ts-scenarios/closing_tabs/work/alpha
-session 5: zsh "five" 107×45 in /private/tmp/ts-scenarios/closing_tabs/work/alpha
-session 6: zsh "six" 107×45 in /private/tmp/ts-scenarios/closing_tabs/work/alpha
+session 1: zsh "one" 107×44 in /private/tmp/ts-scenarios/closing_tabs/work/alpha
+session 2: zsh "two" 107×44 in /private/tmp/ts-scenarios/closing_tabs/work/alpha
+session 3: zsh "three" 107×44 in /private/tmp/ts-scenarios/closing_tabs/work/alpha
+session 4: zsh "four" 107×44 in /private/tmp/ts-scenarios/closing_tabs/work/alpha
+session 5: zsh "five" 107×44 in /private/tmp/ts-scenarios/closing_tabs/work/alpha
+session 6: zsh "six" 107×44 in /private/tmp/ts-scenarios/closing_tabs/work/alpha
 panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha
 
@@ -517,6 +549,35 @@ window 1 "five — alpha"
   within 0,0 1280×800
     line 1100.5,28 to 1100.5,800 #3c3c3c 1
   within 180,28 920×772
+    box 180,28 920×26 #181825
+    line 180,53.5 to 1100,53.5 #3b3c4f 1
+  within 180,32 150×22
+    box 180,32 3×26 #89b4fa
+    line 329.5,32 to 329.5,58 #3b3c4f 1
+    text 191,37.38 22.12×14.97 "one" #a6adc8
+  within 330,32 150×22
+    box 330,32 3×26 #89b4fa
+    line 479.5,32 to 479.5,58 #3b3c4f 1
+    text 341,37.38 22.57×14.97 "two" #a6adc8
+  within 480,32 150×22
+    box 480,32 3×26 #89b4fa
+    line 629.5,32 to 629.5,58 #3b3c4f 1
+    text 491,37.38 31.12×14.97 "three" #a6adc8
+  within 630,32 150×22
+    box 630,32 3×26 #89b4fa
+    line 779.5,32 to 779.5,58 #3b3c4f 1
+    text 641,37.38 23.86×14.97 "four" #a6adc8
+  within 780,32 200×22
+    box 780,32 200×26 r6,6,0,0 #1e1e2e
+    box 780,32 200×26 r6,6,0,0 edge #3b3c4f 1
+    box 780,32 3×26 #89b4fa
+    line 979.5,32 to 979.5,58 #3b3c4f 1
+  within 180,28 920×26
+    box 956,32 24×26 r6 #11050814
+    text 964.05,36.94 7.9×16.13 "×" #e7a1be
+  within 780,32 200×22
+    text 791,37.38 21.12×14.97 "five" #cdd6f4
+  within 180,28 920×772
     box 180,778 920×22 #89b4fa
   within 188,778 812×22
     text 188,783.25 18.03×12.66 "five" #000000
@@ -529,10 +590,10 @@ window 1 "five — alpha"
     text 1042.86,782.19 10.28×11.47 "✖" #000000
     text 1063.5,783.19 5×11.47 "▲" #000000
     text 1081.19,783.19 5.64×11.47 "−" #000000
-  within 180,28 920×750
-    box 180,28 920×750 #1e1e2e
-    text 184,30 25.43×16.31 "ts$" #cdd6f4
-    box 217.71,30 8.43×16.31 #cececec8
+  within 180,54 920×724
+    box 180,54 920×724 #1e1e2e
+    text 184,56 25.43×16.31 "ts$" #cdd6f4
+    box 217.71,56 8.43×16.31 #cececec8
   within 0,0 1280×800
     box 6,150 306.34×59 r6 #1e1e2e edge #3c3c3c 1 inside
     text 13,156.88 22.12×14.97 "one" #cdd6f4
@@ -555,8 +616,8 @@ new data/closed_sessions/manifest.json
         "workspace_id": 1,
         "workspace_name": "alpha",
         "cols": 107,
-        "rows": 45,
-        "line_count": 45,
+        "rows": 44,
+        "line_count": 44,
         "scrollback_file": "sb_00001.zst",
         "claude_session_id": null
       }
@@ -735,15 +796,15 @@ pane 1: terminal "two", session 2, in alpha
 pane 2: terminal "three", session 3, in alpha
 pane 3: terminal "four", session 4, in alpha
 pane 4: terminal "five", session 5, in alpha
-session 1: zsh "one" 107×45 in /private/tmp/ts-scenarios/closing_tabs/work/alpha
-session 2: zsh "two" 107×45 in /private/tmp/ts-scenarios/closing_tabs/work/alpha
-session 3: zsh "three" 107×45 in /private/tmp/ts-scenarios/closing_tabs/work/alpha
-session 4: zsh "four" 107×45 in /private/tmp/ts-scenarios/closing_tabs/work/alpha
-session 5: zsh "five" 107×45 in /private/tmp/ts-scenarios/closing_tabs/work/alpha
+session 1: zsh "one" 107×44 in /private/tmp/ts-scenarios/closing_tabs/work/alpha
+session 2: zsh "two" 107×44 in /private/tmp/ts-scenarios/closing_tabs/work/alpha
+session 3: zsh "three" 107×44 in /private/tmp/ts-scenarios/closing_tabs/work/alpha
+session 4: zsh "four" 107×44 in /private/tmp/ts-scenarios/closing_tabs/work/alpha
+session 5: zsh "five" 107×44 in /private/tmp/ts-scenarios/closing_tabs/work/alpha
 panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha
 
-== 3. closed by key, cross, middle click and the bar
+== 3. closed by key, cross, middle click and the info bar
 -- drawn
 window 1 "four — alpha"
   within 0,0 1280×28
@@ -859,6 +920,23 @@ window 1 "four — alpha"
   within 0,0 1280×800
     line 1100.5,28 to 1100.5,800 #3c3c3c 1
   within 180,28 920×772
+    box 180,28 920×26 #181825
+    line 180,53.5 to 1100,53.5 #3b3c4f 1
+  within 180,32 150×22
+    box 180,32 3×26 #89b4fa
+    line 329.5,32 to 329.5,58 #3b3c4f 1
+    text 191,37.38 31.12×14.97 "three" #a6adc8
+  within 330,32 200×22
+    box 330,32 200×26 r6,6,0,0 #1e1e2e
+    box 330,32 200×26 r6,6,0,0 edge #3b3c4f 1
+    box 330,32 3×26 #89b4fa
+    line 529.5,32 to 529.5,58 #3b3c4f 1
+  within 180,28 920×26
+    box 506,32 24×26 r6 #11050814
+    text 514.05,36.94 7.9×16.13 "×" #e7a1be
+  within 330,32 200×22
+    text 341,37.38 23.86×14.97 "four" #cdd6f4
+  within 180,28 920×772
     box 180,778 920×22 #89b4fa
   within 188,778 812×22
     text 188,783.25 20.11×12.66 "four" #000000
@@ -871,10 +949,10 @@ window 1 "four — alpha"
     text 1042.86,782.19 10.28×11.47 "✖" #f38ba8
     text 1063.5,783.19 5×11.47 "▲" #000000
     text 1081.19,783.19 5.64×11.47 "−" #000000
-  within 180,28 920×750
-    box 180,28 920×750 #1e1e2e
-    text 184,30 25.43×16.31 "ts$" #cdd6f4
-    box 217.71,30 8.43×16.31 #cececec8
+  within 180,54 920×724
+    box 180,54 920×724 #1e1e2e
+    text 184,56 25.43×16.31 "ts$" #cdd6f4
+    box 217.71,56 8.43×16.31 #cececec8
 -- files
 changed data/closed_sessions/manifest.json
   {
@@ -891,8 +969,8 @@ changed data/closed_sessions/manifest.json
         "workspace_id": 1,
         "workspace_name": "alpha",
         "cols": 107,
-        "rows": 45,
-        "line_count": 45,
+        "rows": 44,
+        "line_count": 44,
         "scrollback_file": "sb_00004.zst",
         "claude_session_id": null
       },
@@ -906,8 +984,8 @@ changed data/closed_sessions/manifest.json
         "workspace_id": 1,
         "workspace_name": "alpha",
         "cols": 107,
-        "rows": 45,
-        "line_count": 45,
+        "rows": 44,
+        "line_count": 44,
         "scrollback_file": "sb_00003.zst",
         "claude_session_id": null
       },
@@ -921,8 +999,8 @@ changed data/closed_sessions/manifest.json
         "workspace_id": 1,
         "workspace_name": "alpha",
         "cols": 107,
-        "rows": 45,
-        "line_count": 45,
+        "rows": 44,
+        "line_count": 44,
         "scrollback_file": "sb_00002.zst",
         "claude_session_id": null
       },
@@ -936,8 +1014,8 @@ changed data/closed_sessions/manifest.json
         "workspace_id": 1,
         "workspace_name": "alpha",
         "cols": 107,
-        "rows": 45,
-        "line_count": 45,
+        "rows": 44,
+        "line_count": 44,
         "scrollback_file": "sb_00001.zst",
         "claude_session_id": null
       }
@@ -1057,12 +1135,380 @@ splits: 1
 split 1: panes [2, 3], shows 3
 pane 2: terminal "three", session 3, in alpha
 pane 3: terminal "four", session 4, in alpha
-session 3: zsh "three" 107×45 in /private/tmp/ts-scenarios/closing_tabs/work/alpha
-session 4: zsh "four" 107×45 in /private/tmp/ts-scenarios/closing_tabs/work/alpha
+session 3: zsh "three" 107×44 in /private/tmp/ts-scenarios/closing_tabs/work/alpha
+session 4: zsh "four" 107×44 in /private/tmp/ts-scenarios/closing_tabs/work/alpha
 panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha
 
-== 4. closing all asks
+== 4. the cross on a tab under the pointer
+-- drawn
+window 1 "seven — alpha"
+  within 0,0 1280×28
+    box 0,0 1280×27 #89b4fa
+    line 0,27 to 1280,27 #3b3c4f 1
+    circle 18,13.5 r6 #6c7086
+    circle 38,13.5 r6 #6c7086
+    circle 58,13.5 r6 #6c7086
+    text 583.45,5.44 7×16.13 "←" #000000
+    text 611.45,5.44 7×16.13 "→" #475e83
+    box 72,0 28×27 r6 #364a6926
+    box 79,8 5×11 r3,0,0,3 #2a364b
+    box 79,8 14×11 r3 edge #2a364b 1.5 inside
+    line 84,8 to 84,19 #2a364b 1.5
+    text 110.5,5.44 7×16.13 "⇆" #000000
+    text 130,7.75 39.03×12.66 "⌃⇧Space" #354662
+    circle 187.78,13.5 r5.69 edge #000000 1.5
+    line 187.78,13.5 to 187.78,9.51 #000000 1.5
+    line 187.78,13.5 to 190.74,13.5 #000000 1.5
+    text 1203.7,5.44 12.6×16.13 "⌨" #000000
+    text 1180.16,7.75 13.95×12.66 "⌘/" #354662
+    text 1231.7,5.44 12.6×16.13 "⚙" #000000
+    box 1252,0 28×27 r6 #364a6926
+    box 1268,8 5×11 r0,3,3,0 #2a364b
+    box 1259,8 14×11 r3 edge #2a364b 1.5 inside
+    line 1268,8 to 1268,19 #2a364b 1.5
+  within 632.95,0 74.09×27
+    text 632.95,5.88 33.4×14.97 "seven" #000000
+    text 669.39,5.88 5.96×14.97 "· " #354662
+    text 675.52,5.88 31.62×14.97 "alpha" #354662
+  within 0,0 1280×800
+    line 0,27.5 to 1280,27.5 #3c3c3c 1
+  within 0,28 180×772
+    box 118.81,32 54.19×18 r6 #323232
+    text 122.81,33.38 45.5×14.97 "+ New ▾" #cdd6f4
+    box 96.31,32 14.5×18 r6 #323232
+    text 100.31,33.38 6.5×14.97 "⋯" #cdd6f4
+    box 73.81,32 14.5×18 r6 #323232
+    text 77.81,33.38 6.5×14.97 "⇅" #cdd6f4
+    text 6,33.38 54.95×14.97 "Session…" #ffffff
+    line 6,60 to 173,60 #3c3c3c 1
+    box 6,66 167×22 r3 #292a3b
+    box 6,66 167×22 r3 edge #3b3c4f 1
+    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
+    box 6,93 167×22 r3 #292a3b
+    box 6,93 167×22 r3 edge #3b3c4f 1
+    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+  within 12,93 145.5×22
+    text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
+  within 6,120 167×26
+    box 6,120 3×26 r6,0,0,6 #89b4fa
+    text 18,125.38 31.12×14.97 "three" #a6adc8
+  within 6,149 167×26
+    box 6,149 3×26 r6,0,0,6 #89b4fa
+    text 18,154.38 23.86×14.97 "four" #a6adc8
+  within 6,178 167×26
+    box 6,178 3×26 r6,0,0,6 #89b4fa
+    text 18,183.38 21.12×14.97 "five" #a6adc8
+  within 6,207 167×26
+    box 6,207 3×26 r6,0,0,6 #89b4fa
+    text 18,212.38 14.49×14.97 "six" #a6adc8
+  within 6,236 167×26
+    box 6,236 167×26 r6 #313244
+    box 6,236 3×26 r6,0,0,6 #89b4fa
+  within 0,120 180×401.81
+    box 149,236 24×26 r6 #11050814
+    text 157.05,240.94 7.9×16.13 "×" #e7a1be
+  within 6,236 167×26
+    text 18,241.38 33.4×14.97 "seven" #cdd6f4
+  within 0,28 180×772
+    line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
+    box 6,529.8 167×270.2 #191927
+    text 6,535.19 87.03×14.97 "Workspaces (1)" #ffffff
+    text 156.75,535.19 6.5×14.97 "▼" #cdd6f4
+    box 124.5,533.81 14.5×18 r6 #323232
+    text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
+    box 6,558.81 167×22 r3 #292a3b
+    box 6,558.81 167×22 r3 edge #3b3c4f 1
+    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
+  within 0,585.81 180×214.19
+    box 6,586 167×26 r6 #637fb2
+    box 6,586 167×26 r6 edge #3b3c4f 1
+    box 6,586 3×26 r6,0,0,6 #a6e3a1
+  within 6,586 141×26
+    text 17,591.38 31.62×14.97 "alpha" #000000
+  within 0,585.81 180×214.19
+    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+  within 0,0 1280×800
+    line 179.5,28 to 179.5,800 #3c3c3c 1
+  within 1100,28 180×772
+    box 1101,28 62.06×26 #313244
+  within 1101,28 179×772
+    box 1101,32 62.06×18 r6 #4154788c
+    text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
+    box 1105,48 54.06×2 r1 #89b4fa
+  within 1100,28 180×772
+    line 1101,60 to 1280,60 #3c3c3c 1
+  within 1101,66 179×455.81
+    text 1107,68.25 26.6×12.66 "alpha" #89b4fa
+    text 1141.69,68.25 3.03×12.66 "›" #6c7086
+    text 1152.72,68.28 78.62×12.81 "…/work/alpha" #89b4fa
+    box 1107,87 167×22 r3 #292a3b
+    box 1107,87 167×22 r3 edge #3b3c4f 1
+    text 1113,91.25 11.31×12.66 "🔍" #6c7086
+    text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
+    text 1107,115.88 100.03×14.97 "(empty directory)" #6c7086 italic
+  within 1100,28 180×772
+    line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
+    box 1101,529.8 179×26 #191927
+    box 1101,554.8 179×1 #3b3c4f
+    box 1101,555.8 179×244.2 #1e1e2e
+    text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
+    text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
+    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
+    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+  within 1101,558.81 179×241.19
+    text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
+    text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
+  within 0,0 1280×800
+    line 1100.5,28 to 1100.5,800 #3c3c3c 1
+  within 180,28 920×772
+    box 180,28 920×26 #181825
+    line 180,53.5 to 1100,53.5 #3b3c4f 1
+  within 180,32 150×22
+    box 180,32 3×26 #89b4fa
+    line 329.5,32 to 329.5,58 #3b3c4f 1
+    text 191,37.38 31.12×14.97 "three" #a6adc8
+  within 330,32 150×22
+    box 330,32 3×26 #89b4fa
+    line 479.5,32 to 479.5,58 #3b3c4f 1
+    text 341,37.38 23.86×14.97 "four" #a6adc8
+  within 480,32 150×22
+    box 480,32 150×26 r6,6,0,0 #272839
+    box 480,32 3×26 #89b4fa
+    line 629.5,32 to 629.5,58 #3b3c4f 1
+  within 180,28 920×26
+    box 606,32 24×26 r6 #11050814
+    text 614.05,36.94 7.9×16.13 "×" #e7a1be
+  within 480,32 150×22
+    text 491,37.38 21.12×14.97 "five" #b8c0e0
+  within 630,32 150×22
+    box 630,32 3×26 #89b4fa
+    line 779.5,32 to 779.5,58 #3b3c4f 1
+    text 641,37.38 14.49×14.97 "six" #a6adc8
+  within 780,32 200×22
+    box 780,32 200×26 r6,6,0,0 #1e1e2e
+    box 780,32 200×26 r6,6,0,0 edge #3b3c4f 1
+    box 780,32 3×26 #89b4fa
+    line 979.5,32 to 979.5,58 #3b3c4f 1
+  within 180,28 920×26
+    box 956,32 24×26 r6 #11050814
+    text 964.05,36.94 7.9×16.13 "×" #e7a1be
+  within 780,32 200×22
+    text 791,37.38 33.4×14.97 "seven" #cdd6f4
+  within 180,28 920×772
+    box 180,778 920×22 #89b4fa
+  within 188,778 812×22
+    text 188,783.25 28.26×12.66 "seven" #000000
+    text 218.31,783.25 5.51×12.66 "· " #354662
+    text 224.03,783.25 26.6×12.66 "alpha" #354662
+  within 180,28 920×772
+    text 1007.5,783.19 9×11.47 "⊞" #000000
+    text 1025.5,783.19 9×11.47 "⊟" #000000
+    box 1040,781 16×16 r6 #11050814
+    text 1042.86,782.19 10.28×11.47 "✖" #000000
+    text 1063.5,783.19 5×11.47 "▲" #000000
+    text 1081.19,783.19 5.64×11.47 "−" #000000
+  within 180,54 920×724
+    box 180,54 920×724 #1e1e2e
+    text 184,56 25.43×16.31 "ts$" #cdd6f4
+    box 217.71,56 8.43×16.31 #cececec8
+  within 0,0 1280×800
+    box 480,58 306.34×59 r6 #1e1e2e edge #3c3c3c 1 inside
+    text 487,64.88 21.12×14.97 "five" #cdd6f4
+    text 487,79.88 291.62×14.97 "/private/tmp/ts-scenarios/closing_tabs/work/alpha" #cdd6f4
+    text 487,94.88 31.62×14.97 "alpha" #cdd6f4
+-- files
+new data/active_scrollback/4102444865616-7.zst
+  ts$\r
+new data/active_scrollback/4102444873404-8.zst
+  ts$\r
+changed data/session.json
+  {
+    "active_group": 1,
+    "active_pane_index": 4,
+    "active_session_index": 4,
+    "group_layout": {
+      "focused_group_id": 1,
+      "groups": [
+        {
+          "active_pane_index": 4,
+          "id": 1,
+          "info_bar": null,
+          "pane_indices": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ]
+        }
+      ],
+      "layout": {
+        "Leaf": {
+          "group_id": 1
+        }
+      },
+      "next_group_id": 2,
+      "next_split_id": 1
+    },
+    "last_pane_per_group": [
+      [
+        1,
+        4
+      ]
+    ],
+    "left_panel_width": 180.0,
+    "nav_order": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "notes_panel_collapsed": false,
+    "notes_panel_preview": false,
+    "notes_panel_ratio": 0.35,
+    "panes": [
+      {
+        "content": {
+          "Terminal": {
+            "session_index": 0
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444817360,
+        "manual_width": null,
+        "workspace_id": 1
+      },
+      {
+        "content": {
+          "Terminal": {
+            "session_index": 1
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444854316,
+        "manual_width": null,
+        "workspace_id": 1
+      },
+      {
+        "content": {
+          "Terminal": {
+            "session_index": 2
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444855532,
+        "manual_width": null,
+        "workspace_id": 1
+      },
+      {
+        "content": {
+          "Terminal": {
+            "session_index": 3
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444863352,
+        "manual_width": null,
+        "workspace_id": 1
+      },
+      {
+        "content": {
+          "Terminal": {
+            "session_index": 4
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444871340,
+        "manual_width": null,
+        "workspace_id": 1
+      }
+    ],
+    "right_panel_width": 180.0,
+    "right_tab": "Directory",
+    "session_sort": "auto",
+    "sessions": [
+      {
+        "claude_session_id": null,
+        "command": null,
+        "cwd": "/private/tmp/ts-scenarios/closing_tabs/work/alpha",
+        "scrollback_file": "4102444827476-3.zst",
+        "title": "three",
+        "title_pinned": true
+      },
+      {
+        "claude_session_id": null,
+        "command": null,
+        "cwd": "/private/tmp/ts-scenarios/closing_tabs/work/alpha",
+        "scrollback_file": "4102444835596-4.zst",
+        "title": "four",
+        "title_pinned": true
+      },
+      {
+        "claude_session_id": null,
+        "command": null,
+        "cwd": "/private/tmp/ts-scenarios/closing_tabs/work/alpha",
+        "scrollback_file": "4102444865616-7.zst",
+        "title": "five",
+        "title_pinned": true
+      },
+      {
+        "claude_session_id": null,
+        "command": null,
+        "cwd": "/private/tmp/ts-scenarios/closing_tabs/work/alpha",
+        "scrollback_file": "4102444873404-8.zst",
+        "title": "six",
+        "title_pinned": true
+      },
+      {
+        "claude_session_id": null,
+        "command": null,
+        "cwd": "/private/tmp/ts-scenarios/closing_tabs/work/alpha",
+        "scrollback_file": null,
+        "title": "alpha",
+        "title_pinned": false
+      }
+    ],
+    "shown_md_tabs": [],
+    "window_nav_orders": [],
+    "workspace_order": [
+      1
+    ],
+    "workspace_panel_collapsed": false,
+    "workspace_panel_ratio": 0.35,
+    "workspace_sort": "auto"
+  }
+  (no line break at the end)
+-- window
+"seven — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 568 ms
+  Title("alpha — alpha")
+  Title("five — alpha")
+  Title("alpha — alpha")
+  Title("six — alpha")
+  Title("alpha — alpha")
+  Title("seven — alpha")
+-- state
+focus: pane 8 in split 1
+splits: 1
+split 1: panes [2, 3, 6, 7, 8], shows 8
+pane 2: terminal "three", session 3, in alpha
+pane 3: terminal "four", session 4, in alpha
+pane 6: terminal "five", session 7, in alpha
+pane 7: terminal "six", session 8, in alpha
+pane 8: terminal "seven", session 9, in alpha
+session 3: zsh "three" 107×44 in /private/tmp/ts-scenarios/closing_tabs/work/alpha
+session 4: zsh "four" 107×44 in /private/tmp/ts-scenarios/closing_tabs/work/alpha
+session 7: zsh "five" 107×44 in /private/tmp/ts-scenarios/closing_tabs/work/alpha
+session 8: zsh "six" 107×44 in /private/tmp/ts-scenarios/closing_tabs/work/alpha
+session 9: zsh "seven" 107×44 in /private/tmp/ts-scenarios/closing_tabs/work/alpha
+panels: left shown, right shown with Directory
+workspaces: alpha; active: alpha
+
+== 5. closed by the tab's cross, middle click and menu
 -- drawn
 window 1 "four — alpha"
   within 0,0 1280×28
@@ -1178,6 +1624,23 @@ window 1 "four — alpha"
   within 0,0 1280×800
     line 1100.5,28 to 1100.5,800 #3c3c3c 1
   within 180,28 920×772
+    box 180,28 920×26 #181825
+    line 180,53.5 to 1100,53.5 #3b3c4f 1
+  within 180,32 150×22
+    box 180,32 3×26 #89b4fa
+    line 329.5,32 to 329.5,58 #3b3c4f 1
+    text 191,37.38 31.12×14.97 "three" #a6adc8
+  within 330,32 200×22
+    box 330,32 200×26 r6,6,0,0 #1e1e2e
+    box 330,32 200×26 r6,6,0,0 edge #3b3c4f 1
+    box 330,32 3×26 #89b4fa
+    line 529.5,32 to 529.5,58 #3b3c4f 1
+  within 180,28 920×26
+    box 506,32 24×26 r6 #11050814
+    text 514.05,36.94 7.9×16.13 "×" #e7a1be
+  within 330,32 200×22
+    text 341,37.38 23.86×14.97 "four" #cdd6f4
+  within 180,28 920×772
     box 180,778 920×22 #89b4fa
   within 188,778 812×22
     text 188,783.25 20.11×12.66 "four" #000000
@@ -1190,10 +1653,390 @@ window 1 "four — alpha"
     text 1042.86,782.19 10.28×11.47 "✖" #000000
     text 1063.5,783.19 5×11.47 "▲" #000000
     text 1081.19,783.19 5.64×11.47 "−" #000000
-  within 180,28 920×750
-    box 180,28 920×750 #1e1e2e
-    text 184,30 25.43×16.31 "ts$" #cdd6f4
-    box 217.71,30 8.43×16.31 #cececec8
+  within 180,54 920×724
+    box 180,54 920×724 #1e1e2e
+    text 184,56 25.43×16.31 "ts$" #cdd6f4
+    box 217.71,56 8.43×16.31 #cececec8
+-- files
+changed data/closed_sessions/manifest.json
+  {
+    "version": 1,
+    "next_id": 8,
+    "records": [
+      {
+        "id": 7,
+        "closed_at": 4102444884,
+        "title": "seven",
+        "title_pinned": true,
+        "cwd": "/private/tmp/ts-scenarios/closing_tabs/work/alpha",
+        "shell": "zsh",
+        "workspace_id": 1,
+        "workspace_name": "alpha",
+        "cols": 107,
+        "rows": 44,
+        "line_count": 44,
+        "scrollback_file": "sb_00007.zst",
+        "claude_session_id": null
+      },
+      {
+        "id": 6,
+        "closed_at": 4102444881,
+        "title": "six",
+        "title_pinned": true,
+        "cwd": "/private/tmp/ts-scenarios/closing_tabs/work/alpha",
+        "shell": "zsh",
+        "workspace_id": 1,
+        "workspace_name": "alpha",
+        "cols": 107,
+        "rows": 44,
+        "line_count": 44,
+        "scrollback_file": "sb_00006.zst",
+        "claude_session_id": null
+      },
+      {
+        "id": 5,
+        "closed_at": 4102444880,
+        "title": "five",
+        "title_pinned": true,
+        "cwd": "/private/tmp/ts-scenarios/closing_tabs/work/alpha",
+        "shell": "zsh",
+        "workspace_id": 1,
+        "workspace_name": "alpha",
+        "cols": 107,
+        "rows": 44,
+        "line_count": 44,
+        "scrollback_file": "sb_00005.zst",
+        "claude_session_id": null
+      },
+      {
+        "id": 4,
+        "closed_at": 4102444854,
+        "title": "five",
+        "title_pinned": true,
+        "cwd": "/private/tmp/ts-scenarios/closing_tabs/work/alpha",
+        "shell": "zsh",
+        "workspace_id": 1,
+        "workspace_name": "alpha",
+        "cols": 107,
+        "rows": 44,
+        "line_count": 44,
+        "scrollback_file": "sb_00004.zst",
+        "claude_session_id": null
+      },
+      {
+        "id": 3,
+        "closed_at": 4102444853,
+        "title": "two",
+        "title_pinned": true,
+        "cwd": "/private/tmp/ts-scenarios/closing_tabs/work/alpha",
+        "shell": "zsh",
+        "workspace_id": 1,
+        "workspace_name": "alpha",
+        "cols": 107,
+        "rows": 44,
+        "line_count": 44,
+        "scrollback_file": "sb_00003.zst",
+        "claude_session_id": null
+      },
+      {
+        "id": 2,
+        "closed_at": 4102444851,
+        "title": "one",
+        "title_pinned": true,
+        "cwd": "/private/tmp/ts-scenarios/closing_tabs/work/alpha",
+        "shell": "zsh",
+        "workspace_id": 1,
+        "workspace_name": "alpha",
+        "cols": 107,
+        "rows": 44,
+        "line_count": 44,
+        "scrollback_file": "sb_00002.zst",
+        "claude_session_id": null
+      },
+      {
+        "id": 1,
+        "closed_at": 4102444849,
+        "title": "six",
+        "title_pinned": true,
+        "cwd": "/private/tmp/ts-scenarios/closing_tabs/work/alpha",
+        "shell": "zsh",
+        "workspace_id": 1,
+        "workspace_name": "alpha",
+        "cols": 107,
+        "rows": 44,
+        "line_count": 44,
+        "scrollback_file": "sb_00001.zst",
+        "claude_session_id": null
+      }
+    ]
+  }
+  (no line break at the end)
+new data/closed_sessions/sb_00005.zst
+  ts$\r
+new data/closed_sessions/sb_00006.zst
+  ts$\r
+new data/closed_sessions/sb_00007.zst
+  ts$\r
+changed data/session.json
+  {
+    "active_group": 1,
+    "active_pane_index": 1,
+    "active_session_index": 1,
+    "group_layout": {
+      "focused_group_id": 1,
+      "groups": [
+        {
+          "active_pane_index": 1,
+          "id": 1,
+          "info_bar": null,
+          "pane_indices": [
+            0,
+            1
+          ]
+        }
+      ],
+      "layout": {
+        "Leaf": {
+          "group_id": 1
+        }
+      },
+      "next_group_id": 2,
+      "next_split_id": 1
+    },
+    "last_pane_per_group": [
+      [
+        1,
+        1
+      ]
+    ],
+    "left_panel_width": 180.0,
+    "nav_order": [
+      0,
+      1
+    ],
+    "notes_panel_collapsed": false,
+    "notes_panel_preview": false,
+    "notes_panel_ratio": 0.35,
+    "panes": [
+      {
+        "content": {
+          "Terminal": {
+            "session_index": 0
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444817360,
+        "manual_width": null,
+        "workspace_id": 1
+      },
+      {
+        "content": {
+          "Terminal": {
+            "session_index": 1
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444884384,
+        "manual_width": null,
+        "workspace_id": 1
+      }
+    ],
+    "right_panel_width": 180.0,
+    "right_tab": "Directory",
+    "session_sort": "auto",
+    "sessions": [
+      {
+        "claude_session_id": null,
+        "command": null,
+        "cwd": "/private/tmp/ts-scenarios/closing_tabs/work/alpha",
+        "scrollback_file": "4102444827476-3.zst",
+        "title": "three",
+        "title_pinned": true
+      },
+      {
+        "claude_session_id": null,
+        "command": null,
+        "cwd": "/private/tmp/ts-scenarios/closing_tabs/work/alpha",
+        "scrollback_file": "4102444835596-4.zst",
+        "title": "four",
+        "title_pinned": true
+      }
+    ],
+    "shown_md_tabs": [],
+    "window_nav_orders": [],
+    "workspace_order": [
+      1
+    ],
+    "workspace_panel_collapsed": false,
+    "workspace_panel_ratio": 0.35,
+    "workspace_sort": "auto"
+  }
+  (no line break at the end)
+deleted data/active_scrollback/4102444865616-7.zst
+deleted data/active_scrollback/4102444873404-8.zst
+-- window
+"four — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 600 ms
+  Title("four — alpha")
+-- state
+focus: pane 3 in split 1
+splits: 1
+split 1: panes [2, 3], shows 3
+pane 2: terminal "three", session 3, in alpha
+pane 3: terminal "four", session 4, in alpha
+session 3: zsh "three" 107×44 in /private/tmp/ts-scenarios/closing_tabs/work/alpha
+session 4: zsh "four" 107×44 in /private/tmp/ts-scenarios/closing_tabs/work/alpha
+panels: left shown, right shown with Directory
+workspaces: alpha; active: alpha
+
+== 6. closing all asks
+-- drawn
+window 1 "four — alpha"
+  within 0,0 1280×28
+    box 0,0 1280×27 #89b4fa
+    line 0,27 to 1280,27 #3b3c4f 1
+    circle 18,13.5 r6 #6c7086
+    circle 38,13.5 r6 #6c7086
+    circle 58,13.5 r6 #6c7086
+    text 587.81,5.44 7×16.13 "←" #000000
+    text 615.81,5.44 7×16.13 "→" #475e83
+    box 72,0 28×27 r6 #364a6926
+    box 79,8 5×11 r3,0,0,3 #2a364b
+    box 79,8 14×11 r3 edge #2a364b 1.5 inside
+    line 84,8 to 84,19 #2a364b 1.5
+    text 110.5,5.44 7×16.13 "⇆" #000000
+    text 130,7.75 39.03×12.66 "⌃⇧Space" #354662
+    circle 187.78,13.5 r5.69 edge #000000 1.5
+    line 187.78,13.5 to 187.78,9.51 #000000 1.5
+    line 187.78,13.5 to 190.74,13.5 #000000 1.5
+    text 1203.7,5.44 12.6×16.13 "⌨" #000000
+    text 1180.16,7.75 13.95×12.66 "⌘/" #354662
+    text 1231.7,5.44 12.6×16.13 "⚙" #000000
+    box 1252,0 28×27 r6 #364a6926
+    box 1268,8 5×11 r0,3,3,0 #2a364b
+    box 1259,8 14×11 r3 edge #2a364b 1.5 inside
+    line 1268,8 to 1268,19 #2a364b 1.5
+  within 637.31,0 65.38×27
+    text 637.31,5.88 23.86×14.97 "four" #000000
+    text 665.03,5.88 5.96×14.97 "· " #354662
+    text 671.16,5.88 31.62×14.97 "alpha" #354662
+  within 0,0 1280×800
+    line 0,27.5 to 1280,27.5 #3c3c3c 1
+  within 0,28 180×772
+    box 118.81,32 54.19×18 r6 #323232
+    text 122.81,33.38 45.5×14.97 "+ New ▾" #cdd6f4
+    box 96.31,32 14.5×18 r6 #323232
+    text 100.31,33.38 6.5×14.97 "⋯" #cdd6f4
+    box 73.81,32 14.5×18 r6 #323232
+    text 77.81,33.38 6.5×14.97 "⇅" #cdd6f4
+    text 6,33.38 54.95×14.97 "Session…" #ffffff
+    line 6,60 to 173,60 #3c3c3c 1
+    box 6,66 167×22 r3 #292a3b
+    box 6,66 167×22 r3 edge #3b3c4f 1
+    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
+    box 6,93 167×22 r3 #292a3b
+    box 6,93 167×22 r3 edge #3b3c4f 1
+    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+  within 12,93 145.5×22
+    text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
+  within 6,120 167×26
+    box 6,120 3×26 r6,0,0,6 #89b4fa
+    text 18,125.38 31.12×14.97 "three" #a6adc8
+  within 6,149 167×26
+    box 6,149 167×26 r6 #313244
+    box 6,149 3×26 r6,0,0,6 #89b4fa
+  within 0,120 180×401.81
+    box 149,149 24×26 r6 #11050814
+    text 157.05,153.94 7.9×16.13 "×" #e7a1be
+  within 6,149 167×26
+    text 18,154.38 23.86×14.97 "four" #cdd6f4
+  within 0,28 180×772
+    line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
+    box 6,529.8 167×270.2 #191927
+    text 6,535.19 87.03×14.97 "Workspaces (1)" #ffffff
+    text 156.75,535.19 6.5×14.97 "▼" #cdd6f4
+    box 124.5,533.81 14.5×18 r6 #323232
+    text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
+    box 6,558.81 167×22 r3 #292a3b
+    box 6,558.81 167×22 r3 edge #3b3c4f 1
+    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
+  within 0,585.81 180×214.19
+    box 6,586 167×26 r6 #637fb2
+    box 6,586 167×26 r6 edge #3b3c4f 1
+    box 6,586 3×26 r6,0,0,6 #a6e3a1
+  within 6,586 141×26
+    text 17,591.38 31.62×14.97 "alpha" #000000
+  within 0,585.81 180×214.19
+    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+  within 0,0 1280×800
+    line 179.5,28 to 179.5,800 #3c3c3c 1
+  within 1100,28 180×772
+    box 1101,28 62.06×26 #313244
+  within 1101,28 179×772
+    box 1101,32 62.06×18 r6 #4154788c
+    text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
+    box 1105,48 54.06×2 r1 #89b4fa
+  within 1100,28 180×772
+    line 1101,60 to 1280,60 #3c3c3c 1
+  within 1101,66 179×455.81
+    text 1107,68.25 26.6×12.66 "alpha" #89b4fa
+    text 1141.69,68.25 3.03×12.66 "›" #6c7086
+    text 1152.72,68.28 78.62×12.81 "…/work/alpha" #89b4fa
+    box 1107,87 167×22 r3 #292a3b
+    box 1107,87 167×22 r3 edge #3b3c4f 1
+    text 1113,91.25 11.31×12.66 "🔍" #6c7086
+    text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
+    text 1107,115.88 100.03×14.97 "(empty directory)" #6c7086 italic
+  within 1100,28 180×772
+    line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
+    box 1101,529.8 179×26 #191927
+    box 1101,554.8 179×1 #3b3c4f
+    box 1101,555.8 179×244.2 #1e1e2e
+    text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
+    text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
+    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
+    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+  within 1101,558.81 179×241.19
+    text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
+    text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
+  within 0,0 1280×800
+    line 1100.5,28 to 1100.5,800 #3c3c3c 1
+  within 180,28 920×772
+    box 180,28 920×26 #181825
+    line 180,53.5 to 1100,53.5 #3b3c4f 1
+  within 180,32 150×22
+    box 180,32 3×26 #89b4fa
+    line 329.5,32 to 329.5,58 #3b3c4f 1
+    text 191,37.38 31.12×14.97 "three" #a6adc8
+  within 330,32 200×22
+    box 330,32 200×26 r6,6,0,0 #1e1e2e
+    box 330,32 200×26 r6,6,0,0 edge #3b3c4f 1
+    box 330,32 3×26 #89b4fa
+    line 529.5,32 to 529.5,58 #3b3c4f 1
+  within 180,28 920×26
+    box 506,32 24×26 r6 #11050814
+    text 514.05,36.94 7.9×16.13 "×" #e7a1be
+  within 330,32 200×22
+    text 341,37.38 23.86×14.97 "four" #cdd6f4
+  within 180,28 920×772
+    box 180,778 920×22 #89b4fa
+  within 188,778 812×22
+    text 188,783.25 20.11×12.66 "four" #000000
+    text 210.91,783.25 5.51×12.66 "· " #354662
+    text 216.63,783.25 26.6×12.66 "alpha" #354662
+  within 180,28 920×772
+    text 1007.5,783.19 9×11.47 "⊞" #000000
+    text 1025.5,783.19 9×11.47 "⊟" #000000
+    box 1040,781 16×16 r6 #11050814
+    text 1042.86,782.19 10.28×11.47 "✖" #000000
+    text 1063.5,783.19 5×11.47 "▲" #000000
+    text 1081.19,783.19 5.64×11.47 "−" #000000
+  within 180,54 920×724
+    box 180,54 920×724 #1e1e2e
+    text 184,56 25.43×16.31 "ts$" #cdd6f4
+    box 217.71,56 8.43×16.31 #cececec8
   within 0,0 1280×800
     box 0,0 1280×800 #0000008c
     box 449,345 382×114 r12 blur 12 #0b0b1396
@@ -1212,8 +2055,8 @@ splits: 1
 split 1: panes [2, 3], shows 3
 pane 2: terminal "three", session 3, in alpha
 pane 3: terminal "four", session 4, in alpha
-session 3: zsh "three" 107×45 in /private/tmp/ts-scenarios/closing_tabs/work/alpha
-session 4: zsh "four" 107×45 in /private/tmp/ts-scenarios/closing_tabs/work/alpha
+session 3: zsh "three" 107×44 in /private/tmp/ts-scenarios/closing_tabs/work/alpha
+session 4: zsh "four" 107×44 in /private/tmp/ts-scenarios/closing_tabs/work/alpha
 panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha
 open: close all

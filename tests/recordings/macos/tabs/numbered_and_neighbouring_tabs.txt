@@ -445,24 +445,26 @@ window 1 "one — alpha"
     text 184,30 25.43×16.31 "ts$" #cdd6f4
     box 217.71,30 8.43×16.31 #cececec8
 -- shell
-session 1 zsh received "\e[I"
+session 1 zsh received "\e[I\e[O\e[I"
 session 2 zsh received "\e[I\e[O"
-session 3 zsh received "\e[O\e[I\e[O"
+session 3 zsh received "\e[O\e[I\e[O\e[I\e[O"
 -- files
 new data/active_scrollback/4102444834238-1.zst
   ts$\r
 new data/active_scrollback/4102444835420-2.zst
   ts$\r
+new data/active_scrollback/4102444836602-3.zst
+  ts$\r
 changed data/session.json
   {
     "active_group": 1,
-    "active_pane_index": 0,
-    "active_session_index": 0,
+    "active_pane_index": 2,
+    "active_session_index": 2,
     "group_layout": {
       "focused_group_id": 1,
       "groups": [
         {
-          "active_pane_index": 0,
+          "active_pane_index": 2,
           "id": 1,
           "info_bar": null,
           "pane_indices": [
@@ -483,7 +485,7 @@ changed data/session.json
     "last_pane_per_group": [
       [
         1,
-        0
+        2
       ]
     ],
     "left_panel_width": 180.0,
@@ -503,7 +505,7 @@ changed data/session.json
           }
         },
         "labels": [],
-        "last_active_at": 4102444835204,
+        "last_active_at": 4102444831508,
         "manual_width": null,
         "workspace_id": null
       },
@@ -514,7 +516,7 @@ changed data/session.json
           }
         },
         "labels": [],
-        "last_active_at": 4102444832740,
+        "last_active_at": 4102444835204,
         "manual_width": null,
         "workspace_id": 1
       },
@@ -525,7 +527,7 @@ changed data/session.json
           }
         },
         "labels": [],
-        "last_active_at": 4102444833972,
+        "last_active_at": 4102444836436,
         "manual_width": null,
         "workspace_id": 1
       }
@@ -554,7 +556,7 @@ changed data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "/private/tmp/ts-scenarios/numbered_and_neighbouring_tabs/work/alpha",
-        "scrollback_file": null,
+        "scrollback_file": "4102444836602-3.zst",
         "title": "three",
         "title_pinned": true
       }
@@ -573,6 +575,8 @@ deleted data/active_scrollback/4102444811836-1.zst
 deleted data/active_scrollback/4102444819424-2.zst
 -- window
 "one — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 600 ms
+  Title("one — alpha")
+  Title("three — alpha")
   Title("two — alpha")
   Title("three — alpha")
   Title("one — alpha")

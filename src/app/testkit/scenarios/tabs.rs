@@ -39,8 +39,14 @@ fn open_terminal(h: &mut Harness) {
     h.settle("another terminal", |p| p.sessions.len() == before + 1);
 }
 
-/// Renames the focused tab, whose row is found by `current`.
-fn rename(h: &mut Harness, current: &str, to: &str) {
+/// Renames the focused tab.
+fn rename(h: &mut Harness, to: &str) {
+    let current = focused(h);
+    rename_row(h, &current, to);
+}
+
+/// Renames the tab whose row is found by `current`, the focused one.
+fn rename_row(h: &mut Harness, current: &str, to: &str) {
     let row = h.in_list(current);
     h.click(row, PointerButton::Secondary);
     h.click_text("Rename");
@@ -52,10 +58,10 @@ fn rename(h: &mut Harness, current: &str, to: &str) {
 /// Three terminals, named one, two and three; three has the keyboard.
 fn three_tabs(h: &mut Harness) {
     h.start_in_alpha();
-    rename(h, "alpha", "one");
+    rename(h, "one");
     for name in ["two", "three"] {
         open_terminal(h);
-        rename(h, "alpha", name);
+        rename(h, name);
     }
 }
 
@@ -92,7 +98,8 @@ fn opening_tabs(h: &mut Harness) {
     h.record("a new file by key");
 
     // Duplicating a terminal opens its shell again.
-    let row = h.in_list("alpha");
+    let first = h.name_of(1);
+    let row = h.in_list(&first);
     h.click(row, PointerButton::Primary);
     h.key(CHORD, Key::K);
     h.settle("a duplicate", |p| p.sessions.len() == 4);
@@ -115,10 +122,11 @@ fn close_all(h: &mut Harness) {
 
 /// Every way to close a tab.
 fn closing_tabs(h: &mut Harness) {
+    h.setting("show_tab_bar", true);
     three_tabs(h);
     for name in ["four", "five", "six"] {
         open_terminal(h);
-        rename(h, "alpha", name);
+        rename(h, name);
     }
     h.record("six terminals");
 
@@ -133,7 +141,31 @@ fn closing_tabs(h: &mut Harness) {
     h.click(info_bar, PointerButton::Primary);
     h.settle("three closed by the pointer", |p| p.panes.len() == 2);
     assert_eq!(tabs(h).0, ["three", "four"]);
-    h.record("closed by key, cross, middle click and the bar");
+    h.record("closed by key, cross, middle click and the info bar");
+
+    // The same from a tab of the bar, with three more to close.
+    for name in ["five", "six", "seven"] {
+        open_terminal(h);
+        rename(h, name);
+    }
+    let tab = in_bar(h, "five");
+    h.move_to(tab);
+    let cross = h.texts("\u{d7}");
+    let cross = cross
+        .iter()
+        .filter(|r| BAR.contains(&r.center().y) && r.center().x > tab.x)
+        .min_by(|a, b| a.center().x.total_cmp(&b.center().x))
+        .expect("a cross on the tab")
+        .center();
+    h.record("the cross on a tab under the pointer");
+    h.click(cross, PointerButton::Primary);
+    let tab = in_bar(h, "six");
+    h.click(tab, PointerButton::Middle);
+    let tab = in_bar(h, "seven");
+    h.click(tab, PointerButton::Secondary);
+    h.click_text("Close");
+    assert_eq!(tabs(h).0, ["three", "four"]);
+    h.record("closed by the tab's cross, middle click and menu");
 
     // The sidebar is too narrow for the button: it is under "⋯".
     close_all(h);
@@ -155,9 +187,17 @@ fn closing_with_unsaved_changes(h: &mut Harness) {
     h.type_text("draft");
     h.key(CHORD, Key::W);
     assert!(h.probe().dialog("save changes"));
+    // Off a Mac the close chord is Ctrl+Shift+W, and the text box deletes a
+    // word on it too: see docs/restructure/bugs.md.
+    let mac = cfg!(target_os = "macos");
+    assert_eq!(h.probe().panes[1].unsaved, mac);
     h.record("asked whether to save");
     h.click_text("Cancel");
     assert_eq!(h.probe().panes.len(), 2);
+    if !mac {
+        h.click(Pos2::new(600.0, 400.0), PointerButton::Primary);
+        h.type_text("draft");
+    }
     h.key(CHORD, Key::W);
     h.click_text("Don't Save");
     h.settle("the file is gone", |p| p.panes.len() == 1);
@@ -192,7 +232,7 @@ fn renaming_tabs(h: &mut Harness) {
     h.key(Modifiers::NONE, Key::Escape);
     assert_eq!(h.probe().panes[0].label, "mine", "Escape cancels");
 
-    rename(h, "mine", LONG_NAME);
+    rename_row(h, "mine", LONG_NAME);
     assert_eq!(h.probe().panes[0].label, LONG_NAME);
     h.record("a name too long to fit");
 
@@ -268,8 +308,10 @@ fn numbered_and_neighbouring_tabs(h: &mut Harness) {
     });
     h.record("the numbered tabs, in the list's order");
     assert_eq!(order, ["one", "two", "three"]);
+    h.key(numbered, Key::Num1);
     h.key(numbered, Key::Num9);
-    assert_eq!(focused(h), "three", "there is no ninth");
+    assert_eq!(focused(h), "one", "there is no ninth");
+    h.key(numbered, Key::Num3);
 
     for session in 1..=3 {
         h.typed(session);

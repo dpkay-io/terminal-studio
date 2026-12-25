@@ -11,6 +11,18 @@ pub(super) fn all() -> Vec<Scenario> {
         &[
             ("a_tab_onto_panes", a_tab_onto_panes),
             ("a_tab_onto_bars_and_the_list", a_tab_onto_bars_and_the_list),
+            (
+                "escape_over_a_file_editor",
+                escape_cancels_from_a_file_editor,
+            ),
+            (
+                "a_tab_let_go_outside_the_window",
+                a_tab_let_go_outside_the_window,
+            ),
+            (
+                "a_workspace_let_go_outside_the_window",
+                a_workspace_let_go_outside_the_window,
+            ),
             ("a_file_onto_everything", a_file_onto_everything),
             ("a_changed_file_onto_panes", a_changed_file_onto_panes),
             ("a_note_onto_panes", a_note_onto_panes),
@@ -126,14 +138,16 @@ fn a_tab_onto_panes(h: &mut Harness) {
         h.button(PointerButton::Primary, false);
     }
     assert_eq!(splits(h), "1 | 2 | 3");
-    assert!(h.probe().layout.contains("1.00") || h.probe().layout.contains('/'));
+    assert_eq!(h.probe().layout, "((4 / 1 at 0.50) | 2 at 0.50)");
     h.record("split off above");
 
-    for at in [Spot::Right, Spot::Bottom] {
-        let from = row(h, "t1");
-        let to = spot(h, 3, at);
-        h.drag(from, to);
-    }
+    let (from, to) = (row(h, "t1"), spot(h, 3, Spot::Right));
+    h.drag(from, to);
+    assert_eq!(splits(h), "2 | 3 | 1");
+    let layout = h.probe().layout;
+    assert!(layout.contains('|') && !layout.contains('/'), "{layout}");
+    let (from, to) = (row(h, "t1"), spot(h, 3, Spot::Bottom));
+    h.drag(from, to);
     assert_eq!(splits(h), "2 | 3 | 1");
     h.record("split off below another");
 
@@ -249,7 +263,6 @@ fn a_file_onto_everything(h: &mut Harness) {
     assert_eq!(splits(h), "1 editor editor | 2 editor | editor");
     h.record("four files, each dropped on something else");
 
-    // A file that is open already moves to where it is dropped.
     // A file that is open already is not opened twice. On the middle of
     // another split it is only shown where it is; the upper right split
     // shows a file by now, so it has no terminal to aim at.
@@ -280,6 +293,7 @@ fn a_changed_file_onto_panes(h: &mut Harness) {
     h.start();
     h.key(CHORD, Key::G);
 
+    let name = h.name_of(1);
     let changed = entry(h, "kept.txt");
     let (from, to) = (changed, spot(h, 1, Spot::Middle));
     h.drag_and_hold(from, to);
@@ -293,7 +307,7 @@ fn a_changed_file_onto_panes(h: &mut Harness) {
     assert_eq!(splits(h), "1 diff | diff", "changes can be open twice");
 
     // Onto the left split's bar, and onto the right split's header.
-    let (from, to) = (changed, tab(h, "alpha") - vec2(5.0, 0.0));
+    let (from, to) = (changed, tab(h, &name) - vec2(5.0, 0.0));
     h.drag(from, to);
     assert_eq!(splits(h), "diff 1 diff | diff");
     let (from, to) = (changed, h.in_list("Right"));
@@ -302,32 +316,129 @@ fn a_changed_file_onto_panes(h: &mut Harness) {
     h.record("dropped on a bar and on a header too");
 }
 
-/// The note icon of a workspace card onto an edge and a pane.
+/// The kind of the pane with the keyboard.
+fn focused_kind(h: &mut Harness) -> &'static str {
+    let p = h.probe();
+    let pane = p.focused_pane.and_then(|id| p.pane(id));
+    pane.expect("a pane has the keyboard").kind
+}
+
+/// Lets go of the note icon of the workspace's card at `to`.
+fn drop_note(h: &mut Harness, to: Pos2) {
+    let icon = h.find_text("\u{1f4dd}").center();
+    h.drag(icon, to);
+}
+
+/// The note icon of a workspace card onto a pane, a header, a bar and an
+/// edge, and onto each again once the note is open.
 fn a_note_onto_panes(h: &mut Harness) {
     h.data_file("notes/alpha.md", "# todo\n");
     h.setting("show_tab_bar", true);
     h.start_in_alpha();
+    h.key(CHORD, Key::Backslash);
+    let name = h.name_of(1);
+    let close_note = |h: &mut Harness| {
+        let row = h.in_list_starting("Notes");
+        h.click(row, PointerButton::Middle);
+        assert_eq!(splits(h), "1 | 2");
+    };
+
+    let to = spot(h, 1, Spot::Middle);
+    drop_note(h, to);
+    assert_eq!(splits(h), "1 notes | 2");
+    h.record("opened in the split it was dropped on");
+    close_note(h);
+    let to = h.in_list("Right");
+    drop_note(h, to);
+    assert_eq!(splits(h), "1 | 2 notes", "onto a header");
+    close_note(h);
+    let to = tab(h, &name) - vec2(5.0, 0.0);
+    drop_note(h, to);
+    assert_eq!(splits(h), "notes 1 | 2", "into a place in a bar");
+    h.record("opened before the tab of a bar");
+    close_note(h);
 
     let icon = h.find_text("\u{1f4dd}").center();
     let to = spot(h, 1, Spot::Right);
     h.drag_and_hold(icon, to);
     h.record("a note held over an edge");
     h.button(PointerButton::Primary, false);
-    assert_eq!(splits(h), "1 | notes");
+    assert_eq!(splits(h), "1 | notes | 2");
     h.record("opened beside");
 
-    // There is one pane for a note: dropping it again moves that one.
-    let icon = h.find_text("\u{1f4dd}").center();
-    let to = spot(h, 1, Spot::Middle);
-    h.drag(icon, to);
-    assert_eq!(splits(h), "1 | notes", "it stays where it is");
-
-    // Nor do a split's bar, its header or a row move an open note.
-    for to in [tab(h, "alpha"), h.in_list("Left"), h.in_list("alpha")] {
-        let icon = h.find_text("\u{1f4dd}").center();
-        h.drag(icon, to);
-        assert_eq!(splits(h), "1 | notes");
+    // There is one pane for a note. Dropped again on a split, a header or a
+    // bar, it stays where it is and gets the keyboard.
+    let middle = spot(h, 1, Spot::Middle);
+    let header = h.in_list_starting("Split");
+    let bar = tab(h, &name) - vec2(5.0, 0.0);
+    for to in [middle, header, bar] {
+        let terminal = spot(h, 2, Spot::Middle);
+        h.click(terminal, PointerButton::Primary);
+        assert_eq!(focused_kind(h), "terminal");
+        drop_note(h, to);
+        assert_eq!(splits(h), "1 | notes | 2");
+        assert_eq!(focused_kind(h), "notes");
     }
+    // A row takes tabs only.
+    let terminal = spot(h, 2, Spot::Middle);
+    h.click(terminal, PointerButton::Primary);
+    let row = h.in_list(&name);
+    drop_note(h, row);
+    assert_eq!(splits(h), "1 | notes | 2");
+    assert_eq!(focused_kind(h), "terminal", "nothing happened");
+}
+
+/// A file editor has the keyboard, so Escape reaches the drag and ends it.
+fn escape_cancels_from_a_file_editor(h: &mut Harness) {
+    two_splits(h);
+    h.key(Modifiers::COMMAND | Modifiers::ALT, Key::N);
+    h.settle("a new file", |p| p.panes.len() == 4);
+    assert_eq!(splits(h), "1 2 | 3 editor");
+
+    let (from, to) = (row(h, "t1"), spot(h, 2, Spot::Left));
+    h.drag_and_hold(from, to);
+    h.record("a tab held over an edge, from an editor");
+    h.key(Modifiers::NONE, Key::Escape);
+    h.record("Escape");
+    h.button(PointerButton::Primary, false);
+    assert_eq!(splits(h), "1 2 | 3 editor", "nothing moved");
+}
+
+/// Outside the window the first one, where another could be.
+const OUTSIDE: Pos2 = Pos2::new(1500.0, 400.0);
+
+/// The system keeps the pointer in the window a drag began in, so a tab let
+/// go over another window arrives as one let go outside this one.
+fn a_tab_let_go_outside_the_window(h: &mut Harness) {
+    h.start_in_alpha_beside(&["beta"]);
+    h.card_menu("beta", "Open in new window");
+    h.settle("a window for beta", |p| p.extra_windows.len() == 1);
+    h.focus_window(2);
+    h.key(CHORD, Key::N);
+    h.settle("its terminal", |p| p.sessions.len() == 2);
+    h.focus_window(1);
+
+    let before = (splits(h), h.probe().extra_windows);
+    let name = h.name_of(1);
+    let from = h.in_list(&name);
+    h.drag_and_hold(from, OUTSIDE);
+    h.record("a tab held beyond the window's edge");
+    h.button(PointerButton::Primary, false);
+    assert_eq!(
+        (splits(h), h.probe().extra_windows),
+        before,
+        "nothing moved"
+    );
+    h.record("let go there");
+}
+
+/// A workspace card let go outside the window opens a window of its own.
+fn a_workspace_let_go_outside_the_window(h: &mut Harness) {
+    h.start_in_alpha_beside(&["beta"]);
+    let card = h.in_cards("beta");
+    h.drag(card, OUTSIDE);
+    h.settle("a window for beta", |p| p.extra_windows.len() == 1);
+    h.record("opened in its own window");
 }
 
 /// A workspace card dragged out opens in a window of its own.
