@@ -16,6 +16,7 @@ mod menus_by_keyboard;
 mod notes;
 mod rebound;
 mod restore;
+mod saved_by_hand;
 mod search;
 mod search_names;
 mod search_switching;
@@ -37,6 +38,7 @@ pub(super) fn all() -> Vec<Scenario> {
     [
         smoke::all(),
         restore::all(),
+        saved_by_hand::all(),
         failures::all(),
         layout::all(),
         terminal::all(),
