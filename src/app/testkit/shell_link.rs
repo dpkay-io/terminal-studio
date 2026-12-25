@@ -22,7 +22,9 @@ pub(super) const PROMPT: &str = "ts$ ";
 struct Shell {
     name: String,
     cwd: String,
-    link: TcpStream,
+    /// To its writer thread: writing never holds up the scenario, also
+    /// while the shell reads nothing because its own output is stuck.
+    outbox: mpsc::Sender<ToShell>,
     connected: bool,
     /// It has started, and its prompt is still to be printed.
     needs_prompt: bool,
@@ -94,7 +96,7 @@ impl ShellLink {
     pub(super) fn exit(&self, pid: u32, code: i32) {
         let mut shells = self.shells.lock();
         let shell = shells.get_mut(&pid).expect("no such shell");
-        fake_shell::send_line(&mut shell.link, &ToShell::Exit(code)).expect("the shell is gone");
+        shell.send(ToShell::Exit(code)).expect("the shell is gone");
     }
 
     /// The prompt of the shell with process id `pid`, as it prints it.
@@ -199,12 +201,51 @@ impl ShellLink {
 }
 
 impl Shell {
+    /// A shell that has just said who it is, and is told things over `link`.
+    fn new(name: String, cwd: String, link: TcpStream) -> Shell {
+        Shell {
+            name,
+            cwd,
+            outbox: writer_to(link),
+            connected: true,
+            needs_prompt: true,
+            received: Vec::new(),
+            unchecked: Vec::new(),
+            unmarked: Vec::new(),
+            last_mark: 0,
+            unfed: Vec::new(),
+            last_print: 0,
+            screen: None,
+        }
+    }
+
     fn print(&mut self, bytes: Vec<u8>) -> std::io::Result<()> {
         let id = next_id();
         self.unfed.push(id);
         self.last_print = id;
-        fake_shell::send_line(&mut self.link, &ToShell::Print { id, bytes })
+        self.send(ToShell::Print { id, bytes })
     }
+
+    /// Fails once writing to the shell has failed.
+    fn send(&self, message: ToShell) -> std::io::Result<()> {
+        let gone = |_| std::io::Error::from(std::io::ErrorKind::BrokenPipe);
+        self.outbox.send(message).map_err(gone)
+    }
+}
+
+/// A thread that writes what it is given to `link`, in order, until the
+/// sender is dropped or a write fails.
+fn writer_to(mut link: TcpStream) -> mpsc::Sender<ToShell> {
+    let (outbox, messages) = mpsc::channel::<ToShell>();
+    std::thread::spawn(move || {
+        for message in messages {
+            if let Err(e) = fake_shell::send_line(&mut link, &message) {
+                eprintln!("test shell: {e}");
+                break;
+            }
+        }
+    });
+    outbox
 }
 
 /// Reports the folder the way a real shell's prompt hook does (OSC 7).
@@ -224,23 +265,7 @@ fn listen_to(link: TcpStream, shells: &Mutex<Shells>) -> std::io::Result<()> {
     let FromShell::Started { pid, name, cwd } = serde_json::from_str(&first?)? else {
         return Err(std::io::Error::other("it did not say who it is"));
     };
-    {
-        let shell = Shell {
-            name,
-            link,
-            connected: true,
-            needs_prompt: true,
-            received: Vec::new(),
-            unchecked: Vec::new(),
-            unmarked: Vec::new(),
-            last_mark: 0,
-            unfed: Vec::new(),
-            last_print: 0,
-            screen: None,
-            cwd,
-        };
-        shells.lock().insert(pid, shell);
-    }
+    shells.lock().insert(pid, Shell::new(name, cwd, link));
     // An error is the connection closing with the shell.
     for line in lines.map_while(Result::ok) {
         let message = serde_json::from_str(&line)?;
@@ -315,6 +340,7 @@ fn take_marks(bytes: &mut Vec<u8>) -> Vec<u64> {
 mod tests {
     use super::*;
     use crate::terminal::Session;
+    use std::time::Duration;
 
     #[test]
     fn output_marks_are_found_wherever_the_output_is_cut() {
@@ -335,20 +361,7 @@ mod tests {
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
         let link = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
         let told = BufReader::new(listener.accept().unwrap().0).lines();
-        let shell = Shell {
-            name: "sh".into(),
-            cwd: "/".into(),
-            link,
-            connected: true,
-            needs_prompt: true,
-            received: Vec::new(),
-            unchecked: Vec::new(),
-            unmarked: Vec::new(),
-            last_mark: 0,
-            unfed: Vec::new(),
-            last_print: 0,
-            screen: None,
-        };
+        let shell = Shell::new("sh".into(), "/".into(), link);
         let shells = ShellLink {
             shells: Arc::new(Mutex::new(Shells::from([(PID, shell)]))),
         };
@@ -363,6 +376,28 @@ mod tests {
         };
         FED.lock().insert(id);
         (id, bytes)
+    }
+
+    /// Far more than a connection holds, so that writing it on the
+    /// scenario's thread would never end.
+    #[test]
+    fn printing_does_not_wait_for_the_shell_to_read() {
+        const PARTS: u8 = 32;
+        const PART: usize = 1 << 20;
+        const PATIENCE: Duration = Duration::from_secs(30);
+        let (shells, mut told) = one_shell();
+        let (printed, done) = mpsc::channel();
+        let printer = std::thread::spawn(move || {
+            (0..PARTS).for_each(|part| shells.print(PID, &vec![part; PART]));
+            printed.send(shells).ok();
+        });
+        let shells = done.recv_timeout(PATIENCE).expect("printing waits");
+        printer.join().unwrap();
+        for part in 0..PARTS {
+            assert_eq!(arrived(&mut told).1, vec![part; PART]);
+        }
+        drop(shells);
+        assert!(told.next().is_none(), "the writer ends with the shell");
     }
 
     #[test]

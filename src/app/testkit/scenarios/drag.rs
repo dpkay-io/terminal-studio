@@ -11,10 +11,7 @@ pub(super) fn all() -> Vec<Scenario> {
         &[
             ("a_tab_onto_panes", a_tab_onto_panes),
             ("a_tab_onto_bars_and_the_list", a_tab_onto_bars_and_the_list),
-            (
-                "escape_over_a_file_editor",
-                escape_cancels_from_a_file_editor,
-            ),
+            ("escape_over_a_file_editor", escape_over_a_file_editor),
             (
                 "a_tab_let_go_outside_the_window",
                 a_tab_let_go_outside_the_window,
@@ -389,7 +386,7 @@ fn a_note_onto_panes(h: &mut Harness) {
 }
 
 /// A file editor has the keyboard, so Escape reaches the drag and ends it.
-fn escape_cancels_from_a_file_editor(h: &mut Harness) {
+fn escape_over_a_file_editor(h: &mut Harness) {
     two_splits(h);
     h.key(Modifiers::COMMAND | Modifiers::ALT, Key::N);
     h.settle("a new file", |p| p.panes.len() == 4);
@@ -404,7 +401,7 @@ fn escape_cancels_from_a_file_editor(h: &mut Harness) {
     assert_eq!(splits(h), "1 2 | 3 editor", "nothing moved");
 }
 
-/// Outside the window the first one, where another could be.
+/// Beyond the edge of every window.
 const OUTSIDE: Pos2 = Pos2::new(1500.0, 400.0);
 
 /// The system keeps the pointer in the window a drag began in, so a tab let

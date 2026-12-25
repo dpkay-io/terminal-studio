@@ -41,9 +41,27 @@ pub(super) enum ToShell {
     /// Print `bytes`, then output mark `id`.
     Print {
         id: u64,
+        /// In base64: as numbers it would be several times as long.
+        #[serde(with = "as_base64")]
         bytes: Vec<u8>,
     },
     Exit(i32),
+}
+
+/// Bytes as one base64 string.
+mod as_base64 {
+    use base64::engine::general_purpose::STANDARD;
+    use base64::Engine as _;
+    use serde::{de::Error as _, Deserialize as _, Deserializer, Serializer};
+
+    pub(super) fn serialize<S: Serializer>(bytes: &[u8], to: S) -> Result<S::Ok, S::Error> {
+        to.serialize_str(&STANDARD.encode(bytes))
+    }
+
+    pub(super) fn deserialize<'de, D: Deserializer<'de>>(from: D) -> Result<Vec<u8>, D::Error> {
+        let text = String::deserialize(from)?;
+        STANDARD.decode(text).map_err(D::Error::custom)
+    }
 }
 
 pub(super) fn send_line(to: &mut impl Write, message: &impl Serialize) -> std::io::Result<()> {

@@ -5,6 +5,7 @@ mod smoke;
 mod splits;
 mod tabs;
 mod terminal;
+mod terminal_heavy;
 mod windows;
 
 use super::Scenario;
@@ -13,6 +14,7 @@ pub(super) fn all() -> Vec<Scenario> {
     [
         smoke::all(),
         terminal::all(),
+        terminal_heavy::all(),
         tabs::all(),
         splits::all(),
         drag::all(),
