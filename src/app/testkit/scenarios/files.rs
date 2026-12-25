@@ -223,6 +223,9 @@ fn showing_a_file_in_the_tree(h: &mut Harness) {
 
 fn markdown_a_terminal_speaks_of(h: &mut Harness) {
     h.start_in_alpha();
+    // A folder only just begun to be watched would not report the file, and
+    // what becomes of it later is then not followed.
+    h.settle("the folder watched", |p| p.running);
     h.write_file("alpha/plan.md", "# The plan\n\nfirst **step**\n");
     h.show(1, "wrote plan.md\r\n");
     h.settle("the file in the panel", |p| p.shows("The plan"));

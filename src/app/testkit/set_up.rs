@@ -35,12 +35,7 @@ impl Harness {
     }
 
     /// Writes a file under [`Harness::work`], with the folders it needs.
-    /// While the app runs, as another program would once it is at rest: a
-    /// folder it has only begun to watch would not report the change.
     pub fn write_file(&mut self, name: &str, text: &str) -> PathBuf {
-        if self.app.is_some() {
-            self.rest();
-        }
         let path = self.work().join(name);
         let folder = path.parent().expect("it is in the work folder");
         std::fs::create_dir_all(folder).expect("the folder can't be made");
