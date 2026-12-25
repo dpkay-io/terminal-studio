@@ -46,6 +46,14 @@ impl std::ops::Deref for Zoomed<'_> {
     }
 }
 
+/// How far the file is resolved.
+fn progress_text(resolved: usize, total: usize) -> String {
+    match total {
+        0 => "No conflicts left".into(),
+        _ => format!("{resolved}/{total} resolved"),
+    }
+}
+
 /// The conflict resolver pane: its toolbar, then the file's lines at `zoom`
 /// (1.0: as designed).
 pub(in crate::app) fn render_conflict_resolver(
@@ -129,9 +137,9 @@ pub(in crate::app) fn render_conflict_resolver(
                 ui.add_space(theme::SP_4);
             }
             ui.label(
-                egui::RichText::new(format!(
-                    "{}/{} resolved",
-                    state.resolved_count, state.content.total_conflicts
+                egui::RichText::new(progress_text(
+                    state.resolved_count,
+                    state.content.total_conflicts,
                 ))
                 .size(theme::FONT_UI_SM)
                 .color(if state.resolved_count == state.content.total_conflicts {
@@ -862,6 +870,12 @@ mod tests {
                 "side by side {side_by_side}: {zoomed} vs {normal}"
             );
         }
+    }
+
+    #[test]
+    fn a_file_without_conflicts_says_so() {
+        assert_eq!(progress_text(1, 2), "1/2 resolved");
+        assert_eq!(progress_text(0, 0), "No conflicts left");
     }
 
     #[test]
