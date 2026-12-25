@@ -1,9 +1,4 @@
-#![allow(dead_code)] // types and functions consumed by later integration tasks
-
-use std::path::{Path, PathBuf};
-
 #[derive(Debug, Clone, PartialEq, Eq)]
-#[allow(dead_code)] // variants used in future resolution UI
 pub enum Resolution {
     Ours,
     Theirs,
@@ -55,9 +50,10 @@ pub enum ConflictBlock {
 
 #[derive(Debug, Clone)]
 pub struct ConflictFile {
-    pub path: PathBuf,
     pub blocks: Vec<ConflictBlock>,
     pub total_conflicts: usize,
+    /// Conflicts whose sides can't be told apart. They stand in the context.
+    pub unclear: usize,
 }
 
 /// How many times git repeats a marker's character. A conflict inside a
@@ -83,8 +79,11 @@ const CLOSE: char = '>';
 /// ```
 ///
 /// Malformed conflicts (missing `=======` or `>>>>>>>` before the next
-/// `<<<<<<<` or end-of-file) are treated as plain context lines.
-pub fn parse_conflict_file(path: &Path, content: &str) -> ConflictFile {
+/// `<<<<<<<` or end-of-file) are treated as plain context lines. So are those
+/// in which more than one line could be the `=======` or the `>>>>>>>` (a
+/// heading underlined with seven `=`): a wrong guess would drop text of the
+/// side that was chosen. They are counted in `unclear`.
+pub fn parse_conflict_file(content: &str) -> ConflictFile {
     let lines: Vec<Line> = content
         .split_inclusive('\n')
         .map(|line| Line(line.to_string()))
@@ -92,33 +91,56 @@ pub fn parse_conflict_file(path: &Path, content: &str) -> ConflictFile {
 
     let mut blocks: Vec<ConflictBlock> = Vec::new();
     let mut total_conflicts: usize = 0;
+    let mut unclear: usize = 0;
     let mut i = 0;
     while i < lines.len() {
-        if let Some((conflict, next)) = parse_conflict(&lines, i, total_conflicts) {
-            blocks.push(conflict);
-            total_conflicts += 1;
-            i = next;
-        } else {
-            push_context_line(&mut blocks, &lines[i]);
-            i += 1;
+        match parse_conflict(&lines, i, total_conflicts) {
+            Some((Some(conflict), next)) => {
+                blocks.push(conflict);
+                total_conflicts += 1;
+                i = next;
+            }
+            Some((None, next)) => {
+                for line in &lines[i..next] {
+                    push_context_line(&mut blocks, line);
+                }
+                unclear += 1;
+                i = next;
+            }
+            None => {
+                push_context_line(&mut blocks, &lines[i]);
+                i += 1;
+            }
         }
     }
 
     ConflictFile {
-        path: path.to_path_buf(),
         blocks,
         total_conflicts,
+        unclear,
     }
 }
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
-/// The conflict whose opening marker is line `open`, and the line after it;
-/// `None` when no well-formed conflict starts there.
-fn parse_conflict(lines: &[Line], open: usize, index: usize) -> Option<(ConflictBlock, usize)> {
+/// The conflict whose opening marker is line `open` (no block when its sides
+/// can't be told apart), and the line after it. `None` when no well-formed
+/// conflict starts there.
+fn parse_conflict(
+    lines: &[Line],
+    open: usize,
+    index: usize,
+) -> Option<(Option<ConflictBlock>, usize)> {
     let ours_label = marker_label(&lines[open], OPEN)?;
     let separator = find_marker(lines, open + 1, SEPARATOR)?;
     let close = find_marker(lines, separator + 1, CLOSE)?;
+    let second_separator = find_marker(&lines[..close], separator + 1, SEPARATOR);
+    let last_close = std::iter::successors(Some(close), |at| find_marker(lines, at + 1, CLOSE))
+        .last()
+        .unwrap_or(close);
+    if second_separator.is_some() || last_close != close {
+        return Some((None, last_close + 1));
+    }
     let base = find_marker(&lines[..separator], open + 1, BASE).unwrap_or(separator);
     let conflict = ConflictBlock::Conflict {
         index,
@@ -134,7 +156,7 @@ fn parse_conflict(lines: &[Line], open: usize, index: usize) -> Option<(Conflict
         },
         resolved: None,
     };
-    Some((conflict, close + 1))
+    Some((Some(conflict), close + 1))
 }
 
 /// What follows the marker of `mark` on this line; `None` when the line is
@@ -268,7 +290,6 @@ pub fn resolved_count(file: &ConflictFile) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::Path;
 
     // ── helpers ───────────────────────────────────────────────────────────────
 
@@ -312,7 +333,7 @@ mod tests {
     #[test]
     fn no_conflicts_returns_single_context_block() {
         let content = "line one\nline two\nline three";
-        let cf = parse_conflict_file(Path::new("file.txt"), content);
+        let cf = parse_conflict_file(content);
 
         assert_eq!(cf.total_conflicts, 0);
         assert_eq!(cf.blocks.len(), 1);
@@ -332,7 +353,7 @@ ours line
 theirs line
 >>>>>>> branch
 after";
-        let cf = parse_conflict_file(Path::new("file.txt"), content);
+        let cf = parse_conflict_file(content);
 
         assert_eq!(cf.total_conflicts, 1);
         // blocks: context, conflict, context
@@ -367,7 +388,7 @@ a2
 b2
 >>>>>>> br2
 ctx3";
-        let cf = parse_conflict_file(Path::new("file.txt"), content);
+        let cf = parse_conflict_file(content);
 
         assert_eq!(cf.total_conflicts, 2);
         // context, conflict0, context, conflict1, context
@@ -391,7 +412,7 @@ ctx3";
 =======
 theirs
 >>>>>>> br";
-        let cf = parse_conflict_file(Path::new("f"), content);
+        let cf = parse_conflict_file(content);
 
         assert_eq!(cf.total_conflicts, 1);
         let (_, ours, theirs, _, _, _) = conflict_fields(&cf.blocks[0]);
@@ -406,7 +427,7 @@ theirs
 ours
 =======
 >>>>>>> br";
-        let cf = parse_conflict_file(Path::new("f"), content);
+        let cf = parse_conflict_file(content);
 
         assert_eq!(cf.total_conflicts, 1);
         let (_, ours, theirs, _, _, _) = conflict_fields(&cf.blocks[0]);
@@ -417,7 +438,7 @@ ours
     #[test]
     fn labels_extracted_from_markers() {
         let content = "<<<<<<< my-branch\nours\n=======\ntheirs\n>>>>>>> their-branch";
-        let cf = parse_conflict_file(Path::new("f"), content);
+        let cf = parse_conflict_file(content);
 
         let (_, _, _, ol, tl, _) = conflict_fields(&cf.blocks[0]);
         assert_eq!(ol, "my-branch");
@@ -428,7 +449,7 @@ ours
     fn malformed_missing_separator_treated_as_context() {
         // <<<<<<< with no ======= at all → treat the <<<<<<< line as context
         let content = "<<<<<<< HEAD\nsome line\nno separator here";
-        let cf = parse_conflict_file(Path::new("f"), content);
+        let cf = parse_conflict_file(content);
 
         assert_eq!(cf.total_conflicts, 0);
         // All lines end up in context
@@ -441,7 +462,7 @@ ours
     fn malformed_missing_end_marker_treated_as_context() {
         // <<<<<<< and ======= but no >>>>>>>
         let content = "<<<<<<< HEAD\nours\n=======\ntheirs";
-        let cf = parse_conflict_file(Path::new("f"), content);
+        let cf = parse_conflict_file(content);
 
         assert_eq!(cf.total_conflicts, 0);
         let lines = context_lines(&cf.blocks[0]);
@@ -450,7 +471,7 @@ ours
 
     #[test]
     fn empty_file() {
-        let cf = parse_conflict_file(Path::new("f"), "");
+        let cf = parse_conflict_file("");
         assert_eq!(cf.total_conflicts, 0);
         assert!(cf.blocks.is_empty());
     }
@@ -458,7 +479,7 @@ ours
     #[test]
     fn conflict_at_start_of_file() {
         let content = "<<<<<<< HEAD\nours\n=======\ntheirs\n>>>>>>> br\nafter";
-        let cf = parse_conflict_file(Path::new("f"), content);
+        let cf = parse_conflict_file(content);
 
         assert_eq!(cf.total_conflicts, 1);
         assert_eq!(cf.blocks.len(), 2);
@@ -471,7 +492,7 @@ ours
     #[test]
     fn conflict_at_end_of_file() {
         let content = "before\n<<<<<<< HEAD\nours\n=======\ntheirs\n>>>>>>> br";
-        let cf = parse_conflict_file(Path::new("f"), content);
+        let cf = parse_conflict_file(content);
 
         assert_eq!(cf.total_conflicts, 1);
         assert_eq!(cf.blocks.len(), 2);
@@ -481,18 +502,11 @@ ours
         assert_eq!(theirs, ["theirs"]);
     }
 
-    #[test]
-    fn path_preserved() {
-        let path = Path::new("/some/repo/file.rs");
-        let cf = parse_conflict_file(path, "hello");
-        assert_eq!(cf.path, path);
-    }
-
     // ── reconstruction & resolution tests ────────────────────────────────────
 
     /// `content` with its conflicts resolved as said, the rest left open.
     fn resolved(content: &str, choices: &[(usize, Resolution)]) -> String {
-        let mut file = parse_conflict_file(Path::new("f"), content);
+        let mut file = parse_conflict_file(content);
         for (index, resolution) in choices {
             resolve_block(&mut file, *index, resolution.clone());
         }
@@ -558,7 +572,7 @@ ours
             resolved(unended, &[(0, Resolution::Theirs)]),
             "before\ntheirs\nafter"
         );
-        let file = parse_conflict_file(Path::new("f"), &crlf);
+        let file = parse_conflict_file(&crlf);
         assert_eq!(context_lines(&file.blocks[0]), ["before"], "none is shown");
         assert_eq!(conflict_fields(&file.blocks[1]).4, "br");
     }
@@ -566,7 +580,7 @@ ours
     #[test]
     fn the_common_text_of_a_diff3_conflict_is_on_neither_side() {
         let content = "<<<<<<< HEAD\nours\n||||||| 1234567\nbase\n=======\ntheirs\n>>>>>>> br\n";
-        let file = parse_conflict_file(Path::new("f"), content);
+        let file = parse_conflict_file(content);
         let (_, ours, theirs, ..) = conflict_fields(&file.blocks[0]);
         assert_eq!((ours, theirs), (vec!["ours"], vec!["theirs"]));
         assert_eq!(resolved(content, &[(0, Resolution::Ours)]), "ours\n");
@@ -593,7 +607,7 @@ two
 theirs
 >>>>>>> br
 ";
-        let file = parse_conflict_file(Path::new("f"), content);
+        let file = parse_conflict_file(content);
         assert_eq!(file.total_conflicts, 1);
         assert_eq!(resolved(content, &[]), content);
         assert_eq!(resolved(content, &[(0, Resolution::Ours)]), "ours\n");
@@ -604,16 +618,39 @@ theirs
     fn text_that_only_looks_like_a_marker_is_text() {
         let content =
             "<<<<<<< HEAD\n<<<<<<<<\n|||||||x\n======= x\n=======\n>>>>>>>>\n>>>>>>> br\n";
-        let file = parse_conflict_file(Path::new("f"), content);
+        let file = parse_conflict_file(content);
         let (_, ours, theirs, ..) = conflict_fields(&file.blocks[0]);
         assert_eq!(ours, ["<<<<<<<<", "|||||||x", "======= x"]);
         assert_eq!(theirs, [">>>>>>>>"]);
     }
 
     #[test]
+    fn a_conflict_with_two_possible_separators_is_not_offered() {
+        let heading =
+            "<<<<<<< HEAD\nInstall\n=======\nrun brew\n=======\nuse the dmg\n>>>>>>> br\n";
+        let in_the_base = "<<<<<<< HEAD\na\n||||||| 123\nold\n=======\nb\n=======\nc\n>>>>>>> br\n";
+        for unclear in [heading, in_the_base] {
+            let content = format!("{unclear}{ONE}");
+            let mut file = parse_conflict_file(&content);
+            assert_eq!((file.unclear, file.total_conflicts), (1, 1), "{unclear}");
+            resolve_all(&mut file, Resolution::Theirs);
+            let expected = format!("{unclear}before\ntheirs\nafter\n");
+            assert_eq!(reconstruct_content(&file.blocks), expected);
+        }
+    }
+
+    #[test]
+    fn a_conflict_with_two_possible_ends_is_not_offered() {
+        let content = "<<<<<<< HEAD\na\n=======\n>>>>>>> quoted\nb\n>>>>>>> br\nafter\n";
+        let file = parse_conflict_file(content);
+        assert_eq!((file.unclear, file.total_conflicts), (1, 0));
+        assert_eq!(reconstruct_content(&file.blocks), content);
+    }
+
+    #[test]
     fn resolve_block_updates_state() {
         let content = "<<<<<<< HEAD\nours\n=======\ntheirs\n>>>>>>> br";
-        let mut file = parse_conflict_file(Path::new("f"), content);
+        let mut file = parse_conflict_file(content);
         let count = resolve_block(&mut file, 0, Resolution::Theirs);
         assert_eq!(count, 1);
         if let ConflictBlock::Conflict { resolved, .. } = &file.blocks[0] {
@@ -636,7 +673,7 @@ a2
 =======
 b2
 >>>>>>> br2";
-        let mut file = parse_conflict_file(Path::new("f"), content);
+        let mut file = parse_conflict_file(content);
         let count = resolve_all(&mut file, Resolution::Ours);
         assert_eq!(count, 2);
     }

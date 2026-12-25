@@ -6,6 +6,10 @@ use crate::theme;
 pub(in crate::app) const CHANGED_OUTSIDE: &str =
     "This file was changed outside the app, so nothing was written. It is shown as it is now.";
 
+/// Said while the file has conflicts this pane can't resolve.
+const UNCLEAR: &str = "A conflict here holds a line that looks like one of git's markers, \
+     so its two sides can't be told apart. Resolve it in an editor.";
+
 #[derive(Clone, Debug)]
 pub(in crate::app) enum ConflictAction {
     Single {
@@ -137,22 +141,23 @@ pub(in crate::app) fn render_conflict_resolver(
                 ui.add_space(theme::SP_4);
             }
             ui.label(
-                egui::RichText::new(progress_text(
-                    state.resolved_count,
-                    state.content.total_conflicts,
-                ))
-                .size(theme::FONT_UI_SM)
-                .color(if state.resolved_count == state.content.total_conflicts {
-                    t.success
-                } else {
-                    t.subtext0
-                }),
+                egui::RichText::new(progress_text(state.resolved_count, state.conflicts()))
+                    .size(theme::FONT_UI_SM)
+                    .color(if state.all_resolved() {
+                        t.success
+                    } else {
+                        t.subtext0
+                    }),
             );
         });
     });
-    if state.changed_outside {
+    let notices = [
+        (state.changed_outside, CHANGED_OUTSIDE),
+        (state.content.unclear > 0, UNCLEAR),
+    ];
+    for (_, notice) in notices.iter().filter(|(applies, _)| *applies) {
         ui.label(
-            egui::RichText::new(CHANGED_OUTSIDE)
+            egui::RichText::new(*notice)
                 .size(theme::FONT_UI_SM)
                 .color(t.warning),
         );

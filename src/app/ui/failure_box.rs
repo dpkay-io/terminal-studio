@@ -3,8 +3,8 @@
 
 use crate::theme;
 
-/// The lines of git's output shown; the first ones say what went wrong.
-const SHOWN_LINES: usize = 5;
+/// The lines of git's output shown at once; the rest is a scroll away.
+const SHOWN_LINES: f32 = 5.0;
 /// Said when git gave no reason.
 const NO_REASON: &str = "Git gave no reason.";
 const BG_ALPHA: f32 = 0.15;
@@ -22,22 +22,26 @@ pub(in crate::app) fn failure_box(ui: &mut egui::Ui, title: &str, reason: &str) 
                     .size(theme::FONT_UI_SM)
                     .color(t.error),
             );
-            ui.label(
-                egui::RichText::new(shown_reason(reason))
-                    .monospace()
-                    .size(theme::FONT_UI_SM)
-                    .color(t.text),
-            );
+            let font = egui::FontId::monospace(theme::FONT_UI_SM);
+            let line_height = ui.fonts_mut(|fonts| fonts.row_height(&font));
+            egui::ScrollArea::vertical()
+                .id_salt(title)
+                .max_height(line_height * SHOWN_LINES)
+                .show(ui, |ui| {
+                    ui.label(
+                        egui::RichText::new(shown_reason(reason))
+                            .font(font)
+                            .color(t.text),
+                    );
+                });
         });
 }
 
-fn shown_reason(reason: &str) -> String {
-    let reason = reason.trim();
-    if reason.is_empty() {
-        return NO_REASON.into();
+fn shown_reason(reason: &str) -> &str {
+    match reason.trim() {
+        "" => NO_REASON,
+        said => said,
     }
-    let lines: Vec<&str> = reason.lines().take(SHOWN_LINES).collect();
-    lines.join("\n")
 }
 
 #[cfg(test)]
@@ -45,9 +49,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_first_lines_are_shown_and_silence_is_said() {
-        assert_eq!(shown_reason("a\nb\n"), "a\nb");
-        assert_eq!(shown_reason("1\n2\n3\n4\n5\n6"), "1\n2\n3\n4\n5");
+    fn all_of_the_reason_is_there_and_silence_is_said() {
+        let long = "lint 1\n2\n3\n4\n5\n6\nerror: line too long";
+        assert_eq!(shown_reason(&format!("{long}\n")), long);
         assert_eq!(shown_reason(" \n"), NO_REASON);
     }
 }

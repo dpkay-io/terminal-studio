@@ -1440,6 +1440,8 @@ impl App {
         }
 
         let mut do_commit = false;
+        // Without a folder there is nothing to commit in.
+        let cwd = self.active_pane_cwd();
         let config = ui_kit::DialogConfig {
             width: ui_kit::DialogWidth::Responsive {
                 pct: 0.4,
@@ -1475,13 +1477,14 @@ impl App {
 
             let prev_amend = self.commit_amend;
             ui.checkbox(&mut self.commit_amend, "Amend last commit");
-            if self.commit_amend && !prev_amend {
-                if let Some(cwd) = self.active_pane_cwd() {
-                    self.workers.git_worker.enqueue_last_commit_msg(&cwd);
+            // A refused message stays: the last commit's would replace it.
+            if self.commit_amend && !prev_amend && self.refused_commit.is_none() {
+                if let Some(cwd) = &cwd {
+                    self.workers.git_worker.enqueue_last_commit_msg(cwd);
                 }
             }
 
-            let can_commit = !self.commit_message.trim().is_empty();
+            let can_commit = cwd.is_some() && !self.commit_message.trim().is_empty();
             ui_kit::dialog_footer(ui, |ui| {
                 if ui_kit::action_button(
                     ui,
@@ -1513,14 +1516,8 @@ impl App {
         }
 
         if do_commit {
-            // Without a folder there is nothing to commit in: the message
-            // stays in the dialog.
-            if let Some(cwd) = self.active_pane_cwd() {
-                let message = self.commit_message.trim().to_string();
-                self.workers
-                    .git_worker
-                    .enqueue_commit(&cwd, message, self.commit_amend);
-                self.close_commit_dialog();
+            if let Some(cwd) = &cwd {
+                self.commit_from_dialog(cwd);
             }
         } else if resp.dismissed || cancel_clicked {
             self.close_commit_dialog();

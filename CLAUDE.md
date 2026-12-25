@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1567 on macOS)
+cargo test               # all unit tests (1572 on macOS)
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
 RUST_LOG=debug cargo run # enable debug logging
 ```
@@ -115,9 +115,9 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 | `src/app/watcher.rs` | `WatchState`, `WatchCommand`, `WatchResult`; background file system watcher (notify crate); debounced git refresh |
 | `src/app/file_browser.rs` | `FileEntry`, `DirData`, `SubdirCache`; directory tree listing; file entry sorting/caching; `.gitignore` parsing |
 | `src/app/git_diff.rs` | `GitDiffState`; git diff rendering, staged/unstaged sections, inline hunks, side-by-side toggle; the diff pane's toolbar (↑ ↓ change arrows always shown, greyed out with "No changes" when there is nothing to step to); `DiffContent` + zoom for the inline / side-by-side views |
-| `src/app/conflict_parser.rs` | Conflict markers to blocks and back, byte for byte: every line keeps its ending (CRLF, no last newline), the common text of the `diff3` styles is on neither side, markers are exactly seven characters (longer ones are a conflict inside the common text). Pure |
+| `src/app/conflict_parser.rs` | Conflict markers to blocks and back, byte for byte: every line keeps its ending (CRLF, no last newline), the common text of the `diff3` styles is on neither side, markers are exactly seven characters (longer ones are a conflict inside the common text). A conflict in which two lines could be the `=======` or the `>>>>>>>` is counted in `unclear` and not offered. Pure |
 | `src/app/conflict_pane.rs` | `ConflictResolverState`: opening a conflicted file and writing each choice into it, only while the file still holds what the pane shows; otherwise nothing is written and the pane shows the file as it is now (`changed_outside`). `App::resolve_conflict()`, `open_conflict_resolver()` (an open pane is brought up to date) |
-| `src/app/commit_dialog.rs` | What the commit dialog opens with: `FailedCommits` keeps the message of a commit git refused, per repository, with git's reason, until the dialog opens there again |
+| `src/app/commit_dialog.rs` | What the commit dialog opens with: `FailedCommits` keeps the messages of commits git refused, per repository, until they are committed or emptied (closing the dialog keeps them as edited). Git's reason and the Amend tick come back only while the last commit is still the one the refused commit was made on (`GitWorker::enqueue_head`), so an old refusal never amends another commit |
 | `src/app/gitignore_file.rs` | `add_pattern()`: appends a line to a `.gitignore`; what the file holds stays byte for byte, one that can't be read is an error |
 | `src/app/git_worker.rs` | `GitWorker`: background thread for git operations (info, stage/unstage, commit, push, diff). Commands that take a status path (stage, unstage, revert, delete, .gitignore) run at the repository root. `file_diff()`: a file's (absolute path) text at HEAD, now, and its hunks, parsed on the worker; an untracked file (nothing at HEAD, no `git diff`) is one hunk of added lines |
 | `src/app/git_paths.rs` | `git status --porcelain` paths are relative to the repository root, wherever the terminal is: `status_base()` (UI: the root the watcher found, `DirData.git_root`; `App::active_git_base()`), `repo_root_or_self()` / `locate()` (workers), `git_relative()` (`/`-separated) |
@@ -141,7 +141,7 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 | `src/app/ui/titlebar_layout.rs` | `TitlebarLayout::new(&TitlebarNeeds)`: every title bar item's rectangle, all platforms (pure). Left: sidebar toggle (the corner), switcher (+hint), recently closed; middle: Back ←, Forward → and the title, centred on the bar as one group (`TitlebarNeeds.title_w`; a long title slides left up to the left buttons and is cut at the right ones); right: update pill, system monitor, ⌨ (+hint), ⚙, explorer toggle (the corner). Too narrow: hints give way, then the system monitor, then the pill, so the title keeps `TITLEBAR_MIN_TITLE_W`; narrower still (zoomed in) the buttons narrow. Nothing overlaps |
 | `src/app/ui/titlebar_icons.rs` | `ButtonIcon` (`Glyph`, `Panel(PanelSide)`, `WallClock`): title bar icons drawn as vector shapes. `PanelIcon`: a window outline split where the panel sits, the panel part filled while open and empty while hidden, pixel-aligned; `ClockIcon`: face and hands at 12 and 3. Geometry pure, `paint()` only draws it |
 | `src/app/ui/update_pill.rs` | Titlebar update pill: label and click action per `UpdateStatus` (available, downloading, installing, restart) |
-| `src/app/ui/failure_box.rs` | `failure_box()`: what git refused and why (a push in the git panel, a commit in its dialog) |
+| `src/app/ui/failure_box.rs` | `failure_box()`: what git refused and why, five lines at once and the rest scrolled to (a push in the git panel, a commit in its dialog) |
 | `src/app/ui/notes_header.rs` | `NotesHeader`: the one notes header (side panel and notes pane): the shared title row (`preview_header::TitleRow`: title ellipsised, whole on hover, a click on it does nothing — only ▼ collapses the side panel's notes; Markdown preview toggle 👁 beside it, Markdown notes only), ⚠ only while saving/linking has a problem (shown only when the whole title still fits; the ⚙ takes the problem's colour either way), notes file button ⚙ before the caller's buttons. ⚙ menu (`menu_entries()`, pure): Notes file — Default / the linked file (radio), Choose a File…, Create a New File…, Copy Path, Show in Finder |
 | `src/app/ui/preview_header.rs` | The title row every Markdown view shares: `TitleRow` (title + 👁 `PreviewToggle`, an optional `TitleBadge` only while the whole title fits), `PreviewHeader` (a Markdown file pane's header: its name + 👁, as a note's), `PreviewTips`, `HeaderResponse`, `open_in_pane_button()` (the ⬜ on the side panel's notes and Markdown tab headers) |
 | `src/app/ui/zoom_badge.rs` | `zoom_input()` (⌘ / Ctrl + scroll or a pinch with the pointer over a pane, nothing under a popup), `zoom_badge()` (bottom-right "125%" pill while not 100 %; click = back to 100 %) |
@@ -466,7 +466,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/scrollback_capture.rs` | 17 | ANSI capture: colours, attributes, wide chars, trailing blanks, max lines, round trips; a capture in steps of any size equals one read |
 | `src/app/scrollback_saver.rs` | 18 | save timing (settle, stale under constant output, saved), sliced capture (equals one read, the time budget decides how much one lock covers, dropped when resized, completes under constant output), passes write only changed sessions and ask for a session save, empty and dropped sessions, final capture writes only changed ones, saving off, adopt (and off), prune keeps referenced + latest, names never reused, flush, tracking guard |
 | `src/syntax.rs` | 17 | syntax highlighting, language detection, theme building, code lines `code_line_height` apart (highlighted and plain alike) |
-| `src/app/git_worker.rs` | 21 | git info, stage/unstage, commit (a refused one gives its message and git's reason back), push operations, merge state, revert; diffs: an edited file's hunk, an untracked file is one added hunk, the diff job sends parsed hunks, a file in a subfolder; from a terminal in a subfolder, stage/unstage/revert/.gitignore/delete act on the right file |
+| `src/app/git_worker.rs` | 22 | git info, stage/unstage, commit (a refused one gives its message and git's reason back), push operations, merge state, revert; diffs: an edited file's hunk, an untracked file is one added hunk, the diff job sends parsed hunks, a file in a subfolder; from a terminal in a subfolder, stage/unstage/revert/.gitignore/delete act on the right file |
 | `src/app/git_paths.rs` | 3 | status paths rooted at the repository, `/`-separated relative paths, a subfolder's file located from the root |
 | `src/app/ui/debounce.rs` | 9 | time-based debounce logic |
 | `src/app/persistence.rs` | 39 | session serialization, the scrollback files a saved state names, restore logic, a pane's zoom (100 % and old files: none), per-split info bar position, pinned session names, untitled buffers (old files load), left nav order and each extra window's (old files load empty), saved indices stay aligned after a pane that can't be restored, workspace list orders (old files load empty), a notes pane's preview (old files open for editing), the list sorts (old files load Auto) |
@@ -522,11 +522,11 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/macos_fullscreen.rs` | 2 | only full-screen windows are touched, names NUL-terminated |
 | `src/macos_objc.rs` | 4 | names NUL-terminated, nil receivers ignored, NSString round trip, class definition reused |
 | `src/app/closed_sessions.rs` | 12 | manifest default and round trip, push evicts the oldest (and its scrollback file), remove, ids, compressed scrollback round trip, folder size, empty scrollback writes no file |
-| `src/app/conflict_parser.rs` | 22 | conflict blocks (single, several, empty sides, at the start / end), marker labels, malformed markers left as context, empty file, each choice, an unresolved file the same byte for byte, CRLF and a missing last newline kept, `diff3` common text on neither side (also with a conflict inside it), text that only looks like a marker |
-| `src/app/conflict_pane.rs` | 6 | each choice written at once, a file changed outside is shown and never written over, an aborted merge stays aborted, a deleted file is not brought back, a failed write is not shown as made, opening it again shows the next conflict |
-| `src/app/commit_dialog.rs` | 1 | a refused message waits in its own repository and is given back once |
-| `src/app/gitignore_file.rs` | 4 | a line of its own, no duplicates (CRLF, spaces), a file that is not UTF-8 keeps everything, missing vs unreadable |
-| `src/app/ui/failure_box.rs` | 1 | the first lines of the reason, and silence is said |
+| `src/app/conflict_parser.rs` | 23 | conflict blocks (single, several, empty sides, at the start / end), marker labels, malformed markers left as context, empty file, each choice, an unresolved file the same byte for byte, CRLF and a missing last newline kept, `diff3` common text on neither side (also with a conflict inside it), text that only looks like a marker, two possible separators or ends are not offered |
+| `src/app/conflict_pane.rs` | 7 | each choice written at once, a file changed outside is shown and never written over, an aborted merge stays aborted, a deleted file is not brought back, a conflict it can't resolve is never counted as done, a failed write is not shown as made, opening it again shows the next conflict |
+| `src/app/commit_dialog.rs` | 2 | refused messages wait in their own repository, latest first, kept as edited and given up when emptied |
+| `src/app/gitignore_file.rs` | 5 | a line of its own, no duplicates (CRLF, spaces after it), a space before a name is part of it, a file that is not UTF-8 keeps everything, missing vs unreadable |
+| `src/app/ui/failure_box.rs` | 1 | the whole reason is there, and silence is said |
 | `src/app/cursor_blink.rs` | 11 | blink phases, input and pane switches restart the cycle, stops after the idle timeout (last wake-up on it), resumes on input, steady when not blinking, clock before the start |
 | `src/app/git_cmd.rs` | 6 | git output / status / stderr, outside a repository, a slow command is killed at its timeout |
 | `src/app/labels.rs` | 12 | built-in labels, custom ids, add / remove (built-ins stay), orphaned ids stripped, round trip, icon palette |
@@ -536,7 +536,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/pty/hangup.rs` | 5 | a closing tab's shell is hung up once, a disarmed handle never kills, clones share state, a failing kill is logged, a real PTY shell ends |
 | `src/macos_hotkeys.rs` | 5 | macOS's own shortcuts read (⇧⌘3, ⌃⌘Space), unknown key codes skipped, unique key codes, the live system list |
 | `src/app/macos_quit.rs` | 2 | a macOS quit request is cancelled and reported once, names NUL-terminated |
-| **Total** | **1567 + 3 ignored (2 macOS, 1 benchmark)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1572 + 3 ignored (2 macOS, 1 benchmark)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 

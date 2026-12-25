@@ -43,7 +43,7 @@ impl ConflictResolverState {
     /// The pane for a file that holds `text`.
     pub(super) fn showing(path: PathBuf, text: &str) -> Self {
         Self {
-            content: parse_conflict_file(&path, text),
+            content: parse_conflict_file(text),
             path,
             resolved_count: 0,
             side_by_side: false,
@@ -57,7 +57,7 @@ impl ConflictResolverState {
         let now = text_of(&self.path)?;
         let changed = now != reconstruct_content(&self.content.blocks);
         if changed {
-            self.content = parse_conflict_file(&self.path, &now);
+            self.content = parse_conflict_file(&now);
             self.resolved_count = 0;
         }
         Ok(changed)
@@ -69,6 +69,10 @@ impl ConflictResolverState {
             Err(e) => return self.failed("read", &e),
         }
         if self.changed_outside {
+            return Chosen::ShownAgain;
+        }
+        if self.content.total_conflicts == 0 {
+            // Nothing to choose: writing would bring back a file that is gone.
             return Chosen::ShownAgain;
         }
         let mut chosen = self.content.clone();
@@ -94,8 +98,13 @@ impl ConflictResolverState {
         Chosen::Failed
     }
 
-    fn all_resolved(&self) -> bool {
-        self.resolved_count == self.content.total_conflicts
+    /// The file's conflicts, those this pane can't resolve included.
+    pub(super) fn conflicts(&self) -> usize {
+        self.content.total_conflicts + self.content.unclear
+    }
+
+    pub(super) fn all_resolved(&self) -> bool {
+        self.resolved_count == self.conflicts()
     }
 }
 
@@ -150,7 +159,7 @@ impl App {
                 return;
             }
         };
-        if state.content.total_conflicts == 0 {
+        if state.conflicts() == 0 {
             self.flash.trigger(FlashTarget::Global, FlashKind::Neutral);
             return;
         }
@@ -275,6 +284,18 @@ two of theirs
         assert_eq!(state.choose(ConflictAction::AllOurs), Chosen::ShownAgain);
         assert!(!state.path.exists());
         assert_eq!(state.content.total_conflicts, 0);
+        state.choose(ConflictAction::AllOurs);
+        assert!(!state.path.exists(), "nor by choosing again");
+    }
+
+    #[test]
+    fn a_conflict_it_cannot_resolve_is_never_done() {
+        let unclear = "<<<<<<< HEAD\nInstall\n=======\na\n=======\nb\n>>>>>>> br\n";
+        let (_dir, mut state) = opened(&format!("{TWO}{unclear}"));
+        assert_eq!(state.choose(ConflictAction::AllOurs), Chosen::Written);
+        assert!(read(&state).ends_with(unclear));
+        assert_eq!((state.resolved_count, state.conflicts()), (2, 3));
+        assert!(!state.all_resolved());
     }
 
     #[test]
