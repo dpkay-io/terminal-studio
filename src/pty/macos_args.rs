@@ -6,9 +6,11 @@
 
 use std::ffi::{c_int, c_void};
 
+use super::foreground::Arguments;
+
 /// The arguments of `pid`, the program first. `None` if the system doesn't
 /// tell this user.
-pub(super) fn arguments(pid: u32) -> Option<Vec<String>> {
+pub(super) fn arguments(pid: u32) -> Option<Arguments> {
     let mut query = [
         libc::CTL_KERN,
         libc::KERN_PROCARGS2,
@@ -56,22 +58,15 @@ fn max_size() -> Option<usize> {
 
 /// What the kernel gives: the number of arguments, the program's path, zeros
 /// up to the next word, the arguments, the environment. Each ends in a zero.
-///
-/// Empty arguments are left out, as on Linux: a program that gives itself a
-/// new title (`claude` does) leaves zeros where its arguments were.
-fn parse(data: &[u8]) -> Option<Vec<String>> {
+fn parse(data: &[u8]) -> Option<Arguments> {
     let (count, rest) = data.split_first_chunk::<4>()?;
     let count = usize::try_from(i32::from_ne_bytes(*count)).ok()?;
     let path_end = rest.iter().position(|&byte| byte == 0)?;
     let after_path = &rest[path_end..];
     let first = after_path.iter().position(|&byte| byte != 0)?;
-    let arguments: Vec<String> = after_path[first..]
-        .split(|&byte| byte == 0)
-        .take(count)
-        .filter(|argument| !argument.is_empty())
-        .map(|argument| String::from_utf8_lossy(argument).into_owned())
-        .collect();
-    (!arguments.is_empty()).then_some(arguments)
+    let words = after_path[first..].split(|&byte| byte == 0).take(count);
+    let arguments = Arguments::new(words.map(|w| String::from_utf8_lossy(w).into_owned()));
+    (!arguments.shown.is_empty()).then_some(arguments)
 }
 
 #[cfg(test)]
@@ -88,13 +83,17 @@ mod tests {
             3,
             b"/usr/bin/git\0\0\0\0git\0commit\0-m two words\0HOME=/x\0",
         );
-        assert_eq!(parse(&data).unwrap(), ["git", "commit", "-m two words"]);
+        let arguments = parse(&data).unwrap();
+        assert_eq!(arguments.shown, ["git", "commit", "-m two words"]);
+        assert!(arguments.are_all);
     }
 
     #[test]
     fn a_program_that_changed_its_title_has_only_that() {
         let data = block(3, b"/opt/bin/node\0\0\0claude\0\0\0\0\0\0\0\0\0HOME=/x\0");
-        assert_eq!(parse(&data).unwrap(), ["claude"]);
+        let arguments = parse(&data).unwrap();
+        assert_eq!(arguments.shown, ["claude"]);
+        assert!(!arguments.are_all);
     }
 
     #[test]
@@ -115,7 +114,7 @@ mod tests {
     #[test]
     fn this_test_has_the_arguments_it_was_started_with() {
         let own: Vec<String> = std::env::args().filter(|a| !a.is_empty()).collect();
-        assert_eq!(arguments(std::process::id()).unwrap(), own);
+        assert_eq!(arguments(std::process::id()).unwrap().shown, own);
     }
 
     #[test]

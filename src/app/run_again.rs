@@ -19,27 +19,62 @@ pub(super) fn command_to_run_again(
         return None;
     }
     let words = &program.cmdline;
+    // Typed, these are key presses: a tab completes a file name.
+    if words.iter().any(|word| word.contains(char::is_control)) {
+        return None;
+    }
     match shell {
         ShellKind::PowerShell | ShellKind::Pwsh => {
             let words: Option<Vec<String>> = words.iter().map(|w| powershell_word(w)).collect();
             Some(format!("& {}", words?.join(" ")))
         }
-        ShellKind::Bash | ShellKind::Zsh | ShellKind::Fish | ShellKind::Sh => {
-            let words: Vec<String> = words.iter().map(|w| unix_word(w)).collect();
-            Some(words.join(" "))
+        ShellKind::Bash
+            if cfg!(target_os = "windows") && !words.iter().all(|w| git_bash_keeps(w)) =>
+        {
+            None
         }
+        ShellKind::Bash | ShellKind::Zsh | ShellKind::Sh => Some(unix_line(words, r"'\''", r"\")),
+        ShellKind::Fish => Some(unix_line(words, r"\'", r"\\")),
         // The Command Prompt replaces a `%NAME%` even in quotes. What runs
         // in WSL is a Linux program, which Windows doesn't list.
         ShellKind::Cmd | ShellKind::Wsl => None,
     }
 }
 
-fn unix_word(word: &str) -> String {
+/// The words, each in single quotes where it needs them. `quote` and
+/// `backslash` are how the shell writes those two inside such quotes.
+fn unix_line(words: &[String], quote: &str, backslash: &str) -> String {
     let is_plain = |c: char| c.is_alphanumeric() || "-_./:@=".contains(c);
-    if !word.is_empty() && word.chars().all(is_plain) {
-        return word.to_string();
+    let quoted = words.iter().map(|word| {
+        // zsh takes `=ls` for the path of `ls`.
+        if !word.is_empty() && !word.starts_with('=') && word.chars().all(is_plain) {
+            return word.clone();
+        }
+        let inside = word.replace('\\', backslash).replace('\'', quote);
+        format!("'{inside}'")
+    });
+    quoted.collect::<Vec<_>>().join(" ")
+}
+
+/// Git Bash hands a Windows program `/tmp`, `-I/tmp` or `--dir=/tmp` as a
+/// Windows path, quoted or not. A relative path, one with a drive and a web
+/// address stay as they are.
+fn git_bash_keeps(word: &str) -> bool {
+    let Some((before, after)) = word.split_once('/') else {
+        return true;
+    };
+    match before.strip_suffix(':') {
+        Some(drive) if drive.len() == 1 => drive.starts_with(|c: char| c.is_ascii_alphabetic()),
+        Some(scheme) => {
+            after.starts_with('/')
+                && !scheme.is_empty()
+                && scheme.chars().all(|c| c.is_ascii_alphanumeric())
+        }
+        None => {
+            let is_name = |c: char| c.is_alphanumeric() || "-_. ".contains(c);
+            !before.is_empty() && !before.starts_with('-') && before.chars().all(is_name)
+        }
     }
-    format!("'{}'", word.replace('\'', r"'\''"))
 }
 
 /// `None` for a word Windows PowerShell hands to a program changed: it puts
@@ -89,12 +124,7 @@ mod tests {
 
     #[test]
     fn a_program_is_run_again_with_the_same_arguments() {
-        for shell in [
-            ShellKind::Bash,
-            ShellKind::Zsh,
-            ShellKind::Fish,
-            ShellKind::Sh,
-        ] {
+        for shell in [ShellKind::Bash, ShellKind::Zsh, ShellKind::Sh] {
             assert_eq!(
                 typed(&["git", "log", "-5"], shell.clone()).unwrap(),
                 "git log -5"
@@ -149,6 +179,58 @@ mod tests {
             assert_eq!(command_to_run_again(&guess, &shell), None);
         }
     }
+
+    /// Typed into a shell, a tab completes a file name, quoted or not.
+    #[test]
+    fn an_argument_with_a_key_press_in_it_is_not_typed() {
+        for shell in [
+            ShellKind::Bash,
+            ShellKind::Zsh,
+            ShellKind::Fish,
+            ShellKind::Sh,
+            ShellKind::PowerShell,
+        ] {
+            for word in ["-F\t", "two\nlines", "\u{1b}[A", "\u{7f}"] {
+                assert_eq!(typed(&["awk", word], shell.clone()), None, "{word:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn fish_has_its_own_escapes_inside_quotes() {
+        assert_eq!(
+            typed(&["tool", r"C:\dir\", "it's"], ShellKind::Fish).unwrap(),
+            r"tool 'C:\\dir\\' 'it\'s'"
+        );
+    }
+
+    /// zsh replaces `=ls` with the path of `ls`.
+    #[test]
+    fn a_word_that_starts_with_an_equals_sign_is_quoted() {
+        assert_eq!(
+            typed(&["tool", "=ls", "a=b"], ShellKind::Zsh).unwrap(),
+            "tool '=ls' a=b"
+        );
+    }
+
+    #[test]
+    fn git_bash_changes_what_looks_like_a_unix_path() {
+        for word in ["/c", "-I/usr/include", "--dir=/tmp", "ab:/c", "/", "x,/y"] {
+            assert!(!git_bash_keeps(word), "{word}");
+        }
+        for word in KEPT_BY_GIT_BASH {
+            assert!(git_bash_keeps(word), "{word}");
+        }
+    }
+
+    const KEPT_BY_GIT_BASH: [&str; 6] = [
+        "--flag=1",
+        "src/my-file.rs",
+        "./x",
+        "../a b/c",
+        "https://example.com/a",
+        "C:/Program Files/x",
+    ];
 
     #[test]
     fn a_shell_that_would_change_the_arguments_gets_no_line() {
@@ -212,6 +294,10 @@ mod tests {
             if let Some(found) = bash().filter(|found| found.is_windows_bash()) {
                 let exe = found.path.to_str().unwrap();
                 assert_eq!(reached(&ShellKind::Bash, exe, &["-c"], &words), words);
+                assert_eq!(
+                    reached(&ShellKind::Bash, exe, &["-c"], &KEPT_BY_GIT_BASH),
+                    KEPT_BY_GIT_BASH
+                );
             }
         }
     }
