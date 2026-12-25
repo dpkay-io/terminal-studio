@@ -6,6 +6,10 @@
 //! the time "Save changes?" came up. These chords are kept from the panels
 //! and given back once they are drawn: every shortcut handler still sees
 //! them, the text boxes in the panels never do.
+//!
+//! That holds for a user's own shortcuts too: with Ctrl+W bound to an action,
+//! Ctrl+W no longer deletes a word in a panel's text box, even in one where
+//! the action itself doesn't run (a rename field).
 
 use super::App;
 

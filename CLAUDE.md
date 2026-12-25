@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1555 on macOS)
+cargo test               # all unit tests (1556 on macOS)
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
 RUST_LOG=debug cargo run # enable debug logging
 ```
@@ -180,7 +180,7 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 
 | File | Responsibility |
 |------|---------------|
-| `src/shortcuts.rs` | `AppAction` enum (50+ actions), `ShortcutRegistry`, `Shortcut`, `ShortcutGroup`; keybinding resolution (exact: extra Shift/Alt never match). `consume_global()`: a global chord a focused text box edits with (`TEXT_EDITING_PRIMARY_KEYS`: ⌘A/C/V/X/Y/Z with any Shift/Alt, e.g. ⇧⌘Z redo vs Zoom pane) stays the text box's. A keybindings file gets the default chords of actions it doesn't bind, unless it uses that chord. `take_text_deleting()`: the pressed shortcuts a text box would delete text on (`TEXT_DELETING_KEYS`: Ctrl+H/K/U/W, Backspace, Delete with any Shift/Alt) |
+| `src/shortcuts.rs` | `AppAction` enum (50+ actions), `ShortcutRegistry`, `Shortcut`, `ShortcutGroup`; keybinding resolution (exact: extra Shift/Alt never match). `consume_global()`: a global chord a focused text box edits with (`TEXT_EDITING_PRIMARY_KEYS`: ⌘A/C/V/X/Y/Z with any Shift/Alt, e.g. ⇧⌘Z redo vs Zoom pane) stays the text box's. A keybindings file gets the default chords of actions it doesn't bind, unless it uses that chord. `take_text_deleting()`: the pressed shortcuts a text box would delete text on (`Shortcut::deletes_text`: Ctrl+H/K/U/W, Backspace or Delete with any modifier) |
 | `src/keybindings.rs` | `KeyBinding`, `KeybindingsConfig`; JSON-based custom keybindings; default binding set |
 | `src/syntax.rs` | Syntax highlighting via syntect; language detection; theme building from app theme; `highlight_layout_job()` / `plain_layout_job()` share one text format (`code_format`: monospace, lines `theme::code_line_height()` apart), which the file editor's gutter, search highlights and scroll target also step by |
 | `src/url_detector.rs` | `DetectedUrl`; regex-based URL detection in terminal output; clickable links |
@@ -481,7 +481,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/markdown.rs` | 15 | markdown rendering (headers, code, lists, blockquotes) |
 | `src/md_detector.rs` | 7 | markdown path detection |
 | `src/util.rs` | 12 (+2 Windows) | atomic write, JSON loading, directory expansion, git root, parent dir of a bare name, Markdown by extension, reveal falls back to the folder |
-| `src/shortcuts.rs` | 37 | keybinding parsing, action resolution, layout chords never use a text-editing key, Ctrl+Tab = last session on every platform and not OS-reserved on macOS, each numbered tab action's index, a text box keeps the chords it edits with (every global chord checked), the first chord is the one shown, a keybindings file gets the defaults it doesn't bind, Go back / forward chords (⌘[ / ⌘] on Mac, Ctrl+Alt+[ / ] elsewhere, ⇧⌘[ still previous tab, Ctrl+[ never bound: Escape in a terminal), not OS-reserved, layout actions, only pressed shortcuts a text box deletes on are taken from it |
+| `src/shortcuts.rs` | 38 | keybinding parsing, action resolution, layout chords never use a text-editing key, Ctrl+Tab = last session on every platform and not OS-reserved on macOS, each numbered tab action's index, a text box keeps the chords it edits with (every global chord checked), the first chord is the one shown, a keybindings file gets the defaults it doesn't bind, Go back / forward chords (⌘[ / ⌘] on Mac, Ctrl+Alt+[ / ] elsewhere, ⇧⌘[ still previous tab, Ctrl+[ never bound: Escape in a terminal), not OS-reserved, layout actions, only pressed shortcuts a text box deletes on are taken from it |
 | `src/app/multi_window.rs` | 3 | saves outside a window's frame run at once; inside one they wait, per kind, and are taken once |
 | `src/app/window_state.rs` | 10 | minimized read per platform (macOS: no window rect, never egui's cached flag), edge-resize handles only on floating windows, minimize goes through AppKit on macOS (never `ViewportCommand::Minimized`), not in full screen |
 | `src/app/restart.rs` | 3 | an installed update restarts once, a Restart click always (retry after a failure), nothing otherwise |
@@ -529,7 +529,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/pty/hangup.rs` | 5 | a closing tab's shell is hung up once, a disarmed handle never kills, clones share state, a failing kill is logged, a real PTY shell ends |
 | `src/macos_hotkeys.rs` | 5 | macOS's own shortcuts read (⇧⌘3, ⌃⌘Space), unknown key codes skipped, unique key codes, the live system list |
 | `src/app/macos_quit.rs` | 2 | a macOS quit request is cancelled and reported once, names NUL-terminated |
-| **Total** | **1555 + 3 ignored (2 macOS, 1 benchmark)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1556 + 3 ignored (2 macOS, 1 benchmark)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 
