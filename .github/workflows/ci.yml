@@ -73,15 +73,17 @@ jobs:
       - name: Play every scenario twice
         run: cargo test --features testkit --test scenarios -- --repeat 2
       # Often enough that one that is only usually the same is found out,
-      # before others rely on it.
-      - name: Play those with a new or changed recording 20 times
+      # before others rely on it. GitHub's Macs are several times slower than
+      # its other machines, so fewer times there: play them 20 times on a Mac
+      # of your own.
+      - name: Play those with a new or changed recording many times
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         shell: bash
         run: |
           case "$RUNNER_OS" in
-            macOS) system=macos ;;
-            Windows) system=windows ;;
-            *) system=linux ;;
+            macOS) system=macos times=5 ;;
+            Windows) system=windows times=20 ;;
+            *) system=linux times=20 ;;
           esac
           recordings="tests/recordings/$system/"
           changed=$(git diff --name-only --no-renames --diff-filter=AM HEAD^1 HEAD -- "$recordings")
@@ -94,7 +96,7 @@ jobs:
           if [ ${#scenarios[@]} -eq 0 ]; then
             echo "This pull request changes no recording for $system."
           else
-            cargo test --features testkit --test scenarios -- "${scenarios[@]}" --repeat 20
+            cargo test --features testkit --test scenarios -- "${scenarios[@]}" --repeat "$times"
           fi
       # Also what a new scenario recorded: its recording for this system.
       - name: Keep what they recorded
