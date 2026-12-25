@@ -41,7 +41,7 @@ impl SysMonitor {
 
         #[expect(
             clippy::disallowed_methods,
-            reason = "scenarios leave the system monitor off"
+            reason = "scenarios never start it: they say what there is to read"
         )]
         let handle = match std::thread::Builder::new()
             .name("sys-monitor".into())
