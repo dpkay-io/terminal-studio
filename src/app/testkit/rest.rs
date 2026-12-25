@@ -176,9 +176,14 @@ impl Harness {
     }
 
     /// Draws frames until two in a row show the same: whatever was done by
-    /// the first of them has been drawn by the second.
+    /// the first of them has been drawn by the second. One more if the app
+    /// still wants a frame at once: the second can have begun something too
+    /// (a text box that takes the keyboard shows its cursor a frame later).
     fn until_unchanging(&mut self, what: &str, deadline: Instant) -> Seen {
+        const SAME: u32 = 1;
+        const SAME_IF_IT_GOES_ON: u32 = 2;
         let mut last: Option<Seen> = None;
+        let mut same_in_a_row = 0;
         loop {
             self.draw();
             if let Some(unasked) = self.last_frame.unasked() {
@@ -188,7 +193,14 @@ impl Harness {
                 );
             }
             let seen = self.look();
-            if last.as_ref().is_some_and(|last| last.same(&seen)) {
+            let is_same = last.as_ref().is_some_and(|last| last.same(&seen));
+            same_in_a_row = if is_same { same_in_a_row + 1 } else { 0 };
+            let enough = if seen.next_frames.iter().any(Duration::is_zero) {
+                SAME_IF_IT_GOES_ON
+            } else {
+                SAME
+            };
+            if same_in_a_row >= enough {
                 return seen;
             }
             if last.is_some() && Instant::now() >= deadline {
