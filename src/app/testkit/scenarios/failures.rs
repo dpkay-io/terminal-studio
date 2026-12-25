@@ -173,8 +173,11 @@ fn deleted_folder(h: &mut Harness) {
     let alpha = h.work().join("alpha");
     let report = folder_report(&alpha.to_string_lossy());
     h.shell_prints(2, report.as_bytes());
-    // Shown anew, so that alpha is the workspace a file opened now is put in.
-    let row = h.in_list("beta");
+    // Another tab and back, or a file opened now is filed under beta and the
+    // tree jumps there: the row "A file opened from the tree of a terminal that
+    // has `cd`'d into another workspace" of docs/restructure/bugs.md.
+    let first = h.name_of(1);
+    let row = h.in_list(&first);
     h.click(row, PointerButton::Primary);
     let row = h.in_list("in alpha");
     h.click(row, PointerButton::Primary);
