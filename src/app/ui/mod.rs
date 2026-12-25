@@ -8,6 +8,7 @@ mod dialogs;
 mod info_bar;
 pub(in crate::app) mod left_panel;
 pub(in crate::app) mod note_preview;
+pub(in crate::app) mod note_text_box;
 pub(in crate::app) mod notes_header;
 mod open_folders_dialog;
 mod pane_labels;

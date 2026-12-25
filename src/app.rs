@@ -116,7 +116,8 @@ use pane::{
 use pane_state::PaneState;
 use session_state::SessionState;
 use settings::AppSettings;
-use ui::note_preview::{render_note_preview, NOTES_PLACEHOLDER};
+use ui::note_preview::render_note_preview;
+use ui::note_text_box::note_text_box;
 
 use view_toggles::VIEW_TOGGLES;
 use watcher::WatchState;
@@ -2547,17 +2548,8 @@ impl App {
                                 .id_salt(self.vp_id("notes_scroll"))
                                 .auto_shrink([false; 2])
                                 .show(ui, |ui| {
-                                    ui.add(
-                                        egui::TextEdit::multiline(&mut note_text)
-                                            .id(self.notes_text_id())
-                                            .font_with_hint(
-                                                egui::TextStyle::Monospace,
-                                                NOTES_PLACEHOLDER,
-                                            )
-                                            .desired_width(f32::INFINITY)
-                                            .frame(crate::theme::frameless_text_edit()),
-                                    )
-                                    .changed()
+                                    let id = self.notes_text_id();
+                                    note_text_box(ui, id, note_key, &mut note_text, |b| b).changed()
                                 })
                                 .inner;
                             if typed {
