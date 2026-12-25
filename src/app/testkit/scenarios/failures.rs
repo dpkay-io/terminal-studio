@@ -42,7 +42,11 @@ fn damaged(name: &str) -> String {
 /// The damaged files' copies are there, whole.
 fn assert_backed_up(h: &Harness) {
     for name in JSON_FILES {
-        let copy = format!("{name}.bak");
+        // The closed terminals' list is kept with their output.
+        let copy = match name.strip_prefix("closed_sessions/") {
+            Some(list) => format!("closed_sessions.bak/{list}"),
+            None => format!("{name}.bak"),
+        };
         assert_eq!(h.data_file_text(&copy), Some(damaged(name)), "{copy}");
     }
 }
@@ -93,6 +97,7 @@ fn damaged_lists(h: &mut Harness) {
     h.data_file("closed_sessions/sb_00001.zst", "of a closed terminal");
     h.start();
     assert_eq!(h.probe().panes.len(), 1, "it starts as new");
+    h.focus_window(1);
 
     h.open_terminal();
     h.shell_prints(2, b"said before it was closed\r\n");
