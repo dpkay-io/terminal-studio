@@ -1,0 +1,1701 @@
+== 1. a file held over a pane
+-- drawn
+window 1 "t2 — alpha"
+  within 0,0 1280×28
+    box 0,0 1280×27 #89b4fa
+    line 0,27 to 1280,27 #3b3c4f 1
+    circle 18,13.5 r6 #6c7086
+    circle 38,13.5 r6 #6c7086
+    circle 58,13.5 r6 #6c7086
+    text 593.98,5.44 7×16.13 "←" #000000
+    text 621.98,5.44 7×16.13 "→" #475e83
+    box 72,0 28×27 r6 #364a6926
+    box 79,8 5×11 r3,0,0,3 #2a364b
+    box 79,8 14×11 r3 edge #2a364b 1.5 inside
+    line 84,8 to 84,19 #2a364b 1.5
+    text 110.5,5.44 7×16.13 "⇆" #000000
+    text 130,7.75 39.03×12.66 "⌃⇧Space" #354662
+    circle 187.78,13.5 r5.69 edge #000000 1.5
+    line 187.78,13.5 to 187.78,9.51 #000000 1.5
+    line 187.78,13.5 to 190.74,13.5 #000000 1.5
+    text 1203.7,5.44 12.6×16.13 "⌨" #000000
+    text 1180.16,7.75 13.95×12.66 "⌘/" #354662
+    text 1231.7,5.44 12.6×16.13 "⚙" #000000
+    box 1252,0 28×27 r6 #364a6926
+    box 1268,8 5×11 r0,3,3,0 #2a364b
+    box 1259,8 14×11 r3 edge #2a364b 1.5 inside
+    line 1268,8 to 1268,19 #2a364b 1.5
+  within 643.48,0 53.03×27
+    text 643.48,5.88 12.33×14.97 "t2" #000000
+    text 658.86,5.88 5.96×14.97 "· " #354662
+    text 664.98,5.88 31.62×14.97 "alpha" #354662
+  within 0,0 1280×800
+    line 0,27.5 to 1280,27.5 #3c3c3c 1
+  within 0,28 180×772
+    box 118.81,32 54.19×18 r6 #323232
+    text 122.81,33.38 45.5×14.97 "+ New ▾" #cdd6f4
+    box 96.31,32 14.5×18 r6 #323232
+    text 100.31,33.38 6.5×14.97 "⋯" #cdd6f4
+    box 73.81,32 14.5×18 r6 #323232
+    text 77.81,33.38 6.5×14.97 "⇅" #cdd6f4
+    text 6,33.38 54.95×14.97 "Session…" #ffffff
+    line 6,60 to 173,60 #3c3c3c 1
+    box 6,66 167×22 r3 #292a3b
+    box 6,66 167×22 r3 edge #3b3c4f 1
+    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
+    box 6,93 167×22 r3 #292a3b
+    box 6,93 167×22 r3 edge #3b3c4f 1
+    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+  within 12,93 145.5×22
+    text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
+  within 6,120 167×26
+    text 12,127.25 19.26×12.66 "Left" #a6adc8
+  within 0,120 180×401.81
+    text 157.05,124.94 7.9×16.13 "+" #a6adc8
+  within 6,149 167×26
+    box 6,149 167×26 r6 #19192280
+    box 6,149 3×26 r6,0,0,6 #89b4fa
+    box 9,149 2×26 #526c9699
+    text 18,154.38 12.33×14.97 "t1" #b8c0e0
+  within 6,178 167×26
+    box 6,178 2×26 #89b4fa
+    text 12,185.25 26.26×12.66 "Right" #cdd6f4
+  within 0,120 180×401.81
+    text 157.05,182.94 7.9×16.13 "+" #cdd6f4
+  within 6,207 167×26
+    box 6,207 167×26 r6 #313244
+    box 6,207 3×26 r6,0,0,6 #89b4fa
+  within 0,120 180×401.81
+    box 149,207 24×26 r6 #11050814
+    text 157.05,211.94 7.9×16.13 "×" #e7a1be
+  within 6,207 167×26
+    text 18,212.38 12.33×14.97 "t2" #cdd6f4
+  within 0,28 180×772
+    line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
+    box 6,529.8 167×270.2 #191927
+    text 6,535.19 87.03×14.97 "Workspaces (1)" #ffffff
+    text 156.75,535.19 6.5×14.97 "▼" #cdd6f4
+    box 124.5,533.81 14.5×18 r6 #323232
+    text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
+    box 6,558.81 167×22 r3 #292a3b
+    box 6,558.81 167×22 r3 edge #3b3c4f 1
+    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
+  within 0,585.81 180×214.19
+    box 6,586 167×26 r6 #637fb2
+    box 6,586 167×26 r6 edge #3b3c4f 1
+    box 6,586 3×26 r6,0,0,6 #a6e3a1
+  within 6,586 141×26
+    text 17,591.38 31.62×14.97 "alpha" #000000
+  within 0,585.81 180×214.19
+    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+  within 0,0 1280×800
+    line 179.5,28 to 179.5,800 #3c3c3c 1
+  within 1100,28 180×772
+    box 1101,28 62.06×26 #313244
+  within 1101,28 179×772
+    box 1101,32 62.06×18 r6 #4154788c
+    text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
+    box 1105,48 54.06×2 r1 #89b4fa
+  within 1100,28 180×772
+    line 1101,60 to 1280,60 #3c3c3c 1
+  within 1101,66 179×455.81
+    text 1107,68.25 26.6×12.66 "alpha" #89b4fa
+    text 1141.69,68.25 3.03×12.66 "›" #6c7086
+    text 1152.72,68.28 78.62×12.81 "…/work/alpha" #89b4fa
+    box 1107,87 167×22 r3 #292a3b
+    box 1107,87 167×22 r3 edge #3b3c4f 1
+    text 1113,91.25 11.31×12.66 "🔍" #6c7086
+    text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
+    text 1107,115.88 19.2×14.97 "≡ a." #b8c0e0
+    text 1126,115.88 17.03×14.97 "txt" #c0deff
+    fill 1126,116 17.06×15 #4154788c
+    text 1107,132.88 37.03×14.97 "≡ b.txt" #c0deff
+    fill 1107,133 37×15 #4154788c
+    text 1107,149.88 35.03×14.97 "≡ c.txt" #c0deff
+    fill 1107,150 35.53×15 #4154788c
+    text 1107,166.88 37.03×14.97 "≡ d.txt" #c0deff
+    fill 1107,167 37×15 #4154788c
+  within 1100,28 180×772
+    line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
+    box 1101,529.8 179×26 #191927
+    box 1101,554.8 179×1 #3b3c4f
+    box 1101,555.8 179×244.2 #1e1e2e
+    text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
+    text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
+    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
+    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+  within 1101,558.81 179×241.19
+    text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
+    text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
+  within 0,0 1280×800
+    line 1100.5,28 to 1100.5,800 #3c3c3c 1
+  within 180,28 920×772
+    box 180,28 457×26 #181825
+    line 180,53.5 to 637,53.5 #3b3c4f 1
+  within 180,32 200×22
+    box 180,32 200×26 r6,6,0,0 #1e1e2e
+    box 180,32 200×26 r6,6,0,0 edge #3b3c4f 1
+    box 180,32 3×26 #89b4fa
+    line 379.5,32 to 379.5,58 #3b3c4f 1
+  within 180,28 457×26
+    box 356,32 24×26 r6 #11050814
+    text 364.05,36.94 7.9×16.13 "×" #e7a1be
+  within 180,32 200×22
+    text 191,37.38 12.33×14.97 "t1" #cdd6f4
+  within 180,28 920×772
+    box 180,778 457×22 #89b4fa
+  within 188,778 331×22
+    text 188,783.25 10.2×12.66 "t1" #000000
+    text 200.47,783.25 5.51×12.66 "· " #354662
+    text 206.19,783.25 26.6×12.66 "alpha" #354662
+  within 180,28 920×772
+    text 526.5,783.19 9×11.47 "⊞" #000000
+    text 544.5,783.19 9×11.47 "⊟" #000000
+    text 564.5,783.19 5×11.47 "⊡" #000000
+    box 577,781 16×16 r6 #11050814
+    text 579.86,782.19 10.28×11.47 "✖" #000000
+    text 600.5,783.19 5×11.47 "▲" #000000
+    text 618.19,783.19 5.64×11.47 "−" #000000
+  within 180,54 457×724
+    box 180,54 457×724 #1e1e2e
+    text 184,56 25.43×16.31 "ts$" #cdd6f4
+    box 217.71,56 8.43×16.31 edge #d0d0d0a0 1.5
+  within 180,28 920×772
+    box 180,54 457×746 r6 #222d3f40
+    box 180,54 457×746 r6 edge #89b4fa 1
+    box 643,28 457×26 #252634
+    line 643,53.5 to 1100,53.5 #3b3c4f 1
+  within 643,32 200×22
+    box 643,32 200×26 r6,6,0,0 #1e1e2e
+    box 643,32 200×26 r6,6,0,0 edge #3b3c4f 1
+    box 643,32 3×26 #89b4fa
+    line 842.5,32 to 842.5,58 #3b3c4f 1
+  within 643,28 457×26
+    box 819,32 24×26 r6 #11050814
+    text 827.05,36.94 7.9×16.13 "×" #e7a1be
+  within 643,32 200×22
+    text 654,37.38 12.33×14.97 "t2" #cdd6f4
+  within 180,28 920×772
+    box 643,52 457×2 #455a7d80
+    box 643,778 457×22 #7ea3e2
+    box 643,778 457×2 #455a7d80
+  within 651,778 331×22
+    text 651,783.25 10.2×12.66 "t2" #000000
+    text 663.47,783.25 5.51×12.66 "· " #2a374c
+    text 669.19,783.25 26.6×12.66 "alpha" #2a374c
+  within 180,28 920×772
+    text 989.5,783.19 9×11.47 "⊞" #000000
+    text 1007.5,783.19 9×11.47 "⊟" #000000
+    text 1027.5,783.19 5×11.47 "⊡" #000000
+    box 1040,781 16×16 r6 #11050814
+    text 1042.86,782.19 10.28×11.47 "✖" #000000
+    text 1063.5,783.19 5×11.47 "▲" #000000
+    text 1081.19,783.19 5.64×11.47 "−" #000000
+  within 643,54 457×724
+    box 643,54 457×724 #1e1e2e
+    text 647,56 25.43×16.31 "ts$" #cdd6f4
+    box 680.71,56 8.43×16.31 #cececec8
+  within 180,28 920×772
+    line 640,28 to 640,800 #3b3c4f 1
+  within 0,0 1280×800
+    box 420.5,410 42.5×21 r6 blur 6 #0000003c
+    box 420.5,408 42.5×21 r6 #45475a
+    box 420.5,408 42.5×21 r6 edge #6c7086 1
+    text 430.5,412.75 22.26×12.66 "a.txt" #cdd6f4
+-- files
+new data/notes/
+new data/session.json
+  {
+    "active_group": 1,
+    "active_pane_index": 1,
+    "active_session_index": 1,
+    "group_layout": {
+      "focused_group_id": 2,
+      "groups": [
+        {
+          "active_pane_index": 0,
+          "id": 1,
+          "info_bar": null,
+          "pane_indices": [
+            0
+          ]
+        },
+        {
+          "active_pane_index": 1,
+          "id": 2,
+          "info_bar": null,
+          "pane_indices": [
+            1
+          ]
+        }
+      ],
+      "layout": {
+        "Split": {
+          "a": {
+            "Leaf": {
+              "group_id": 1
+            }
+          },
+          "b": {
+            "Leaf": {
+              "group_id": 2
+            }
+          },
+          "dir": "Horizontal",
+          "ratio": 0.5,
+          "split_id": 1
+        }
+      },
+      "next_group_id": 3,
+      "next_split_id": 2
+    },
+    "last_pane_per_group": [
+      [
+        1,
+        0
+      ]
+    ],
+    "left_panel_width": 180.0,
+    "nav_order": [
+      0
+    ],
+    "notes_panel_collapsed": false,
+    "notes_panel_preview": false,
+    "notes_panel_ratio": 0.35,
+    "panes": [
+      {
+        "content": {
+          "Terminal": {
+            "session_index": 0
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444801500,
+        "manual_width": null,
+        "workspace_id": null
+      },
+      {
+        "content": {
+          "Terminal": {
+            "session_index": 1
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444803916,
+        "manual_width": null,
+        "workspace_id": 1
+      }
+    ],
+    "right_panel_width": 180.0,
+    "right_tab": "Directory",
+    "session_sort": "splits",
+    "sessions": [
+      {
+        "claude_session_id": null,
+        "command": null,
+        "cwd": "/private/tmp/ts-scenarios/a_file_onto_everything/work/alpha",
+        "scrollback_file": null,
+        "title": "t1",
+        "title_pinned": false
+      },
+      {
+        "claude_session_id": null,
+        "command": null,
+        "cwd": "/private/tmp/ts-scenarios/a_file_onto_everything/work/alpha",
+        "scrollback_file": null,
+        "title": "alpha",
+        "title_pinned": false
+      }
+    ],
+    "shown_md_tabs": [],
+    "window_nav_orders": [],
+    "workspace_order": [
+      1
+    ],
+    "workspace_panel_collapsed": false,
+    "workspace_panel_ratio": 0.35,
+    "workspace_sort": "auto"
+  }
+  (no line break at the end)
+new data/shell-integration/
+new data/shell-integration/zsh/
+new data/shell-integration/zsh/.zlogin
+  [[ -f "${_ts_orig_zdotdir:-$HOME}/.zlogin" ]] && builtin source "${_ts_orig_zdotdir:-$HOME}/.zlogin"
+new data/shell-integration/zsh/.zprofile
+  [[ -f "${_ts_orig_zdotdir:-$HOME}/.zprofile" ]] && builtin source "${_ts_orig_zdotdir:-$HOME}/.zprofile"
+new data/shell-integration/zsh/.zshenv
+  # Terminal Studio — zsh shell integration
+  _ts_orig_zdotdir="${_TS_ORIG_ZDOTDIR:-$HOME}"
+  [[ -f "$_ts_orig_zdotdir/.zshenv" ]] && builtin source "$_ts_orig_zdotdir/.zshenv"
+new data/shell-integration/zsh/.zshrc
+  builtin export ZDOTDIR="${_ts_orig_zdotdir:-$HOME}"
+  [[ -f "$ZDOTDIR/.zshrc" ]] && builtin source "$ZDOTDIR/.zshrc"
+  unset _ts_orig_zdotdir
+  
+  _terminal_studio_osc7() {
+    builtin printf '\\e]7;file://%s%s\\a' "$HOST" "$PWD"
+  }
+  precmd_functions+=(_terminal_studio_osc7)
+-- window
+"t2 — alpha" 1280×800 at 100,60, focused, pointer Text, drawn again after 472 ms
+  Title("alpha — alpha")
+  SetTheme(Dark)
+  Title("t1 — alpha")
+  Title("alpha — alpha")
+  Title("t2 — alpha")
+-- state
+focus: pane 1 in split 2
+splits: (1 | 2 at 0.50)
+split 1: panes [0], shows 0
+split 2: panes [1], shows 1
+pane 0: terminal "t1", session 1, in alpha
+pane 1: terminal "t2", session 2, in alpha
+session 1: zsh "t1" 52×44 in /private/tmp/ts-scenarios/a_file_onto_everything/work/alpha
+session 2: zsh "t2" 52×44 in /private/tmp/ts-scenarios/a_file_onto_everything/work/alpha
+panels: left shown, right shown with Directory
+workspaces: alpha; active: alpha
+
+== 2. opened there
+-- drawn
+window 1 "a.txt — alpha"
+  within 0,0 1280×28
+    box 0,0 1280×27 #89b4fa
+    line 0,27 to 1280,27 #3b3c4f 1
+    circle 18,13.5 r6 #6c7086
+    circle 38,13.5 r6 #6c7086
+    circle 58,13.5 r6 #6c7086
+    text 586.88,5.44 7×16.13 "←" #000000
+    text 614.88,5.44 7×16.13 "→" #475e83
+    box 72,0 28×27 r6 #364a6926
+    box 79,8 5×11 r3,0,0,3 #2a364b
+    box 79,8 14×11 r3 edge #2a364b 1.5 inside
+    line 84,8 to 84,19 #2a364b 1.5
+    text 110.5,5.44 7×16.13 "⇆" #000000
+    text 130,7.75 39.03×12.66 "⌃⇧Space" #354662
+    circle 187.78,13.5 r5.69 edge #000000 1.5
+    line 187.78,13.5 to 187.78,9.51 #000000 1.5
+    line 187.78,13.5 to 190.74,13.5 #000000 1.5
+    text 1203.7,5.44 12.6×16.13 "⌨" #000000
+    text 1180.16,7.75 13.95×12.66 "⌘/" #354662
+    text 1231.7,5.44 12.6×16.13 "⚙" #000000
+    box 1252,0 28×27 r6 #364a6926
+    box 1268,8 5×11 r0,3,3,0 #2a364b
+    box 1259,8 14×11 r3 edge #2a364b 1.5 inside
+    line 1268,8 to 1268,19 #2a364b 1.5
+  within 636.38,0 67.25×27
+    text 636.38,5.88 26.03×14.97 "a.txt" #000000
+    text 665.97,5.88 5.96×14.97 "· " #354662
+    text 672.09,5.88 31.62×14.97 "alpha" #354662
+  within 0,0 1280×800
+    line 0,27.5 to 1280,27.5 #3c3c3c 1
+  within 0,28 180×772
+    box 118.81,32 54.19×18 r6 #323232
+    text 122.81,33.38 45.5×14.97 "+ New ▾" #cdd6f4
+    box 96.31,32 14.5×18 r6 #323232
+    text 100.31,33.38 6.5×14.97 "⋯" #cdd6f4
+    box 73.81,32 14.5×18 r6 #323232
+    text 77.81,33.38 6.5×14.97 "⇅" #cdd6f4
+    text 6,33.38 54.95×14.97 "Session…" #ffffff
+    line 6,60 to 173,60 #3c3c3c 1
+    box 6,66 167×22 r3 #292a3b
+    box 6,66 167×22 r3 edge #3b3c4f 1
+    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
+    box 6,93 167×22 r3 #292a3b
+    box 6,93 167×22 r3 edge #3b3c4f 1
+    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+  within 12,93 145.5×22
+    text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
+  within 6,120 167×26
+    box 6,120 2×26 #89b4fa
+    text 12,127.25 19.26×12.66 "Left" #cdd6f4
+  within 0,120 180×401.81
+    text 157.05,124.94 7.9×16.13 "+" #cdd6f4
+  within 6,149 167×26
+    box 6,149 3×26 r6,0,0,6 #89b4fa
+    text 18,154.38 12.33×14.97 "t1" #a6adc8
+  within 6,178 167×26
+    box 6,178 167×26 r6 #313244
+    box 6,178 3×26 r6,0,0,6 #89b4fa
+  within 0,120 180×401.81
+    box 149,178 24×26 r6 #11050814
+    text 157.05,182.94 7.9×16.13 "×" #e7a1be
+  within 6,178 167×26
+    text 18,183.38 26.03×14.97 "a.txt" #cdd6f4
+  within 6,207 167×26
+    text 12,214.25 26.26×12.66 "Right" #a6adc8
+  within 0,120 180×401.81
+    text 157.05,211.94 7.9×16.13 "+" #a6adc8
+  within 6,236 167×26
+    box 6,236 167×26 r6 #19192280
+    box 6,236 3×26 r6,0,0,6 #89b4fa
+    box 9,236 2×26 #526c9699
+    text 18,241.38 12.33×14.97 "t2" #b8c0e0
+  within 0,28 180×772
+    line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
+    box 6,529.8 167×270.2 #191927
+    text 6,535.19 87.03×14.97 "Workspaces (1)" #ffffff
+    text 156.75,535.19 6.5×14.97 "▼" #cdd6f4
+    box 124.5,533.81 14.5×18 r6 #323232
+    text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
+    box 6,558.81 167×22 r3 #292a3b
+    box 6,558.81 167×22 r3 edge #3b3c4f 1
+    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
+  within 0,585.81 180×214.19
+    box 6,586 167×26 r6 #637fb2
+    box 6,586 167×26 r6 edge #3b3c4f 1
+    box 6,586 3×26 r6,0,0,6 #a6e3a1
+  within 6,586 141×26
+    text 17,591.38 31.62×14.97 "alpha" #000000
+  within 0,585.81 180×214.19
+    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+  within 0,0 1280×800
+    line 179.5,28 to 179.5,800 #3c3c3c 1
+  within 1100,28 180×772
+    box 1101,28 62.06×26 #313244
+  within 1101,28 179×772
+    box 1101,32 62.06×18 r6 #4154788c
+    text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
+    box 1105,48 54.06×2 r1 #89b4fa
+  within 1100,28 180×772
+    line 1101,60 to 1280,60 #3c3c3c 1
+  within 1101,66 179×455.81
+    text 1107,68.25 26.6×12.66 "alpha" #89b4fa
+    text 1141.69,68.25 3.03×12.66 "›" #6c7086
+    text 1152.72,68.28 78.62×12.81 "…/work/alpha" #89b4fa
+    box 1107,87 167×22 r3 #292a3b
+    box 1107,87 167×22 r3 edge #3b3c4f 1
+    text 1113,91.25 11.31×12.66 "🔍" #6c7086
+    text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
+    text 1107,115.88 19.2×14.97 "≡ a." #89b4fa
+    text 1126,115.88 17.03×14.97 "txt" #c0deff
+    fill 1126,116 17.06×15 #4154788c
+    box 1105,115 40.06×17 r3 #04050808
+    text 1107,132.88 37.03×14.97 "≡ b.txt" #c0deff
+    fill 1107,133 37×15 #4154788c
+    text 1107,149.88 35.03×14.97 "≡ c.txt" #c0deff
+    fill 1107,150 35.53×15 #4154788c
+    text 1107,166.88 37.03×14.97 "≡ d.txt" #c0deff
+    fill 1107,167 37×15 #4154788c
+  within 1100,28 180×772
+    line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
+    box 1101,529.8 179×26 #191927
+    box 1101,554.8 179×1 #3b3c4f
+    box 1101,555.8 179×244.2 #1e1e2e
+    text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
+    text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
+    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
+    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+  within 1101,558.81 179×241.19
+    text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
+    text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
+  within 0,0 1280×800
+    line 1100.5,28 to 1100.5,800 #3c3c3c 1
+  within 180,28 920×772
+    box 180,28 457×26 #252634
+    line 180,53.5 to 637,53.5 #3b3c4f 1
+  within 180,32 150×22
+    box 180,32 3×26 #89b4fa
+    line 329.5,32 to 329.5,58 #3b3c4f 1
+    text 191,37.38 12.33×14.97 "t1" #a6adc8
+  within 330,32 200×22
+    box 330,32 200×26 r6,6,0,0 #1e1e2e
+    box 330,32 200×26 r6,6,0,0 edge #3b3c4f 1
+    box 330,32 3×26 #89b4fa
+    line 529.5,32 to 529.5,58 #3b3c4f 1
+  within 180,28 457×26
+    box 506,32 24×26 r6 #11050814
+    text 514.05,36.94 7.9×16.13 "×" #e7a1be
+  within 330,32 200×22
+    text 341,37.38 26.03×14.97 "a.txt" #cdd6f4
+  within 180,28 920×772
+    box 180,52 457×2 #455a7d80
+    box 180,778 457×22 #7ea3e2
+    box 180,778 457×2 #455a7d80
+  within 188,778 331×22
+    text 188,783.25 22.26×12.66 "a.txt" #000000
+    text 212.5,783.25 5.51×12.66 "· " #2a374c
+    text 218.22,783.25 26.6×12.66 "alpha" #2a374c
+  within 180,28 920×772
+    text 526.5,783.19 9×11.47 "⊞" #000000
+    text 544.5,783.19 9×11.47 "⊟" #000000
+    text 564.5,783.19 5×11.47 "⊡" #000000
+    box 577,781 16×16 r6 #11050814
+    text 579.86,782.19 10.28×11.47 "✖" #000000
+    text 600.5,783.19 5×11.47 "▲" #000000
+    text 618.19,783.19 5.64×11.47 "−" #000000
+    box 180,54 457×724 #1e1e2e
+  within 180,54 457×724
+    text 186.84,57.88 7.22×13.97 "1" #6c7086
+    box 198.06,54 1×20 #45475a
+  within 206.06,55 38.13×57.88
+    text 207.06,57.88 36.22×13.97 "a.txt" #cdd6f4
+    line 243.19,54.5 to 243.19,75.5 #c0deff 2
+  within 180,28 920×772
+    box 643,28 457×26 #181825
+    line 643,53.5 to 1100,53.5 #3b3c4f 1
+  within 643,32 200×22
+    box 643,32 200×26 r6,6,0,0 #1e1e2e
+    box 643,32 200×26 r6,6,0,0 edge #3b3c4f 1
+    box 643,32 3×26 #89b4fa
+    line 842.5,32 to 842.5,58 #3b3c4f 1
+  within 643,28 457×26
+    box 819,32 24×26 r6 #11050814
+    text 827.05,36.94 7.9×16.13 "×" #e7a1be
+  within 643,32 200×22
+    text 654,37.38 12.33×14.97 "t2" #cdd6f4
+  within 180,28 920×772
+    box 643,778 457×22 #89b4fa
+  within 651,778 331×22
+    text 651,783.25 10.2×12.66 "t2" #000000
+    text 663.47,783.25 5.51×12.66 "· " #354662
+    text 669.19,783.25 26.6×12.66 "alpha" #354662
+  within 180,28 920×772
+    text 989.5,783.19 9×11.47 "⊞" #000000
+    text 1007.5,783.19 9×11.47 "⊟" #000000
+    text 1027.5,783.19 5×11.47 "⊡" #000000
+    box 1040,781 16×16 r6 #11050814
+    text 1042.86,782.19 10.28×11.47 "✖" #000000
+    text 1063.5,783.19 5×11.47 "▲" #000000
+    text 1081.19,783.19 5.64×11.47 "−" #000000
+  within 643,54 457×724
+    box 643,54 457×724 #1e1e2e
+    text 647,56 25.43×16.31 "ts$" #cdd6f4
+    box 680.71,56 8.43×16.31 edge #d0d0d0a0 1.5
+  within 180,28 920×772
+    line 640,28 to 640,800 #3b3c4f 1
+-- files
+changed data/session.json
+  {
+    "active_group": 1,
+    "active_pane_index": 2,
+    "active_session_index": 1,
+    "group_layout": {
+      "focused_group_id": 1,
+      "groups": [
+        {
+          "active_pane_index": 1,
+          "id": 2,
+          "info_bar": null,
+          "pane_indices": [
+            1
+          ]
+        },
+        {
+          "active_pane_index": 2,
+          "id": 1,
+          "info_bar": null,
+          "pane_indices": [
+            0,
+            2
+          ]
+        }
+      ],
+      "layout": {
+        "Split": {
+          "a": {
+            "Leaf": {
+              "group_id": 1
+            }
+          },
+          "b": {
+            "Leaf": {
+              "group_id": 2
+            }
+          },
+          "dir": "Horizontal",
+          "ratio": 0.5,
+          "split_id": 1
+        }
+      },
+      "next_group_id": 3,
+      "next_split_id": 2
+    },
+    "last_pane_per_group": [
+      [
+        1,
+        1
+      ]
+    ],
+    "left_panel_width": 180.0,
+    "nav_order": [
+      0,
+      1
+    ],
+    "notes_panel_collapsed": false,
+    "notes_panel_preview": false,
+    "notes_panel_ratio": 0.35,
+    "panes": [
+      {
+        "content": {
+          "Terminal": {
+            "session_index": 0
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444801500,
+        "manual_width": null,
+        "workspace_id": null
+      },
+      {
+        "content": {
+          "Terminal": {
+            "session_index": 1
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444803916,
+        "manual_width": null,
+        "workspace_id": 1
+      },
+      {
+        "content": {
+          "FileEditor": {
+            "content": "",
+            "dirty": false,
+            "path": "/private/tmp/ts-scenarios/a_file_onto_everything/work/alpha/a.txt",
+            "untitled": false,
+            "workspace_id": 1
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444807676,
+        "manual_width": null,
+        "workspace_id": 1
+      }
+    ],
+    "right_panel_width": 180.0,
+    "right_tab": "Directory",
+    "session_sort": "splits",
+    "sessions": [
+      {
+        "claude_session_id": null,
+        "command": null,
+        "cwd": "/private/tmp/ts-scenarios/a_file_onto_everything/work/alpha",
+        "scrollback_file": null,
+        "title": "t1",
+        "title_pinned": false
+      },
+      {
+        "claude_session_id": null,
+        "command": null,
+        "cwd": "/private/tmp/ts-scenarios/a_file_onto_everything/work/alpha",
+        "scrollback_file": null,
+        "title": "t2",
+        "title_pinned": false
+      }
+    ],
+    "shown_md_tabs": [],
+    "window_nav_orders": [],
+    "workspace_order": [
+      1
+    ],
+    "workspace_panel_collapsed": false,
+    "workspace_panel_ratio": 0.35,
+    "workspace_sort": "auto"
+  }
+  (no line break at the end)
+-- window
+"a.txt — alpha" 1280×800 at 100,60, focused, pointer Default, drawn without pause
+  Title("a.txt — alpha")
+-- state
+focus: pane 2 in split 1
+splits: (1 | 2 at 0.50)
+split 1: panes [0, 2], shows 2
+split 2: panes [1], shows 1
+pane 0: terminal "t1", session 1, in alpha
+pane 1: terminal "t2", session 2, in alpha
+pane 2: editor "a.txt", in alpha
+session 1: zsh "t1" 52×44 in /private/tmp/ts-scenarios/a_file_onto_everything/work/alpha
+session 2: zsh "t2" 52×44 in /private/tmp/ts-scenarios/a_file_onto_everything/work/alpha
+panels: left shown, right shown with Directory
+workspaces: alpha; active: alpha
+
+== 3. four files, each dropped on something else
+-- drawn
+window 1 "d.txt — alpha"
+  within 0,0 1280×28
+    box 0,0 1280×27 #89b4fa
+    line 0,27 to 1280,27 #3b3c4f 1
+    circle 18,13.5 r6 #6c7086
+    circle 38,13.5 r6 #6c7086
+    circle 58,13.5 r6 #6c7086
+    text 586.39,5.44 7×16.13 "←" #000000
+    text 614.39,5.44 7×16.13 "→" #475e83
+    box 72,0 28×27 r6 #364a6926
+    box 79,8 5×11 r3,0,0,3 #2a364b
+    box 79,8 14×11 r3 edge #2a364b 1.5 inside
+    line 84,8 to 84,19 #2a364b 1.5
+    text 110.5,5.44 7×16.13 "⇆" #000000
+    text 130,7.75 39.03×12.66 "⌃⇧Space" #354662
+    circle 187.78,13.5 r5.69 edge #000000 1.5
+    line 187.78,13.5 to 187.78,9.51 #000000 1.5
+    line 187.78,13.5 to 190.74,13.5 #000000 1.5
+    text 1203.7,5.44 12.6×16.13 "⌨" #000000
+    text 1180.16,7.75 13.95×12.66 "⌘/" #354662
+    text 1231.7,5.44 12.6×16.13 "⚙" #000000
+    box 1252,0 28×27 r6 #364a6926
+    box 1268,8 5×11 r0,3,3,0 #2a364b
+    box 1259,8 14×11 r3 edge #2a364b 1.5 inside
+    line 1268,8 to 1268,19 #2a364b 1.5
+  within 635.89,0 68.22×27
+    text 635.89,5.88 27.03×14.97 "d.txt" #000000
+    text 666.45,5.88 5.96×14.97 "· " #354662
+    text 672.58,5.88 31.62×14.97 "alpha" #354662
+  within 0,0 1280×800
+    line 0,27.5 to 1280,27.5 #3c3c3c 1
+  within 0,28 180×772
+    box 118.81,32 54.19×18 r6 #323232
+    text 122.81,33.38 45.5×14.97 "+ New ▾" #cdd6f4
+    box 96.31,32 14.5×18 r6 #323232
+    text 100.31,33.38 6.5×14.97 "⋯" #cdd6f4
+    box 73.81,32 14.5×18 r6 #323232
+    text 77.81,33.38 6.5×14.97 "⇅" #cdd6f4
+    text 6,33.38 54.95×14.97 "Session…" #ffffff
+    line 6,60 to 173,60 #3c3c3c 1
+    box 6,66 167×22 r3 #292a3b
+    box 6,66 167×22 r3 edge #3b3c4f 1
+    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
+    box 6,93 167×22 r3 #292a3b
+    box 6,93 167×22 r3 edge #3b3c4f 1
+    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+  within 12,93 145.5×22
+    text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
+  within 6,120 167×26
+    box 6,120 2×26 #89b4fa
+    text 12,127.25 30.2×12.66 "Split 1" #cdd6f4
+  within 0,120 180×401.81
+    text 157.05,124.94 7.9×16.13 "+" #cdd6f4
+  within 6,149 167×26
+    box 6,149 3×26 r6,0,0,6 #89b4fa
+    text 18,154.38 12.33×14.97 "t1" #a6adc8
+  within 6,178 167×26
+    box 6,178 3×26 r6,0,0,6 #89b4fa
+    text 18,183.38 26.03×14.97 "a.txt" #a6adc8
+  within 6,207 167×26
+    box 6,207 167×26 r6 #313244
+    box 6,207 3×26 r6,0,0,6 #89b4fa
+  within 0,120 180×401.81
+    box 149,207 24×26 r6 #11050814
+    text 157.05,211.94 7.9×16.13 "×" #e7a1be
+  within 6,207 167×26
+    text 18,212.38 27.03×14.97 "d.txt" #cdd6f4
+  within 6,236 167×26
+    text 12,243.25 30.2×12.66 "Split 2" #a6adc8
+  within 0,120 180×401.81
+    text 157.05,240.94 7.9×16.13 "+" #a6adc8
+  within 6,265 167×26
+    box 6,265 3×26 r6,0,0,6 #89b4fa
+    text 18,270.38 12.33×14.97 "t2" #a6adc8
+  within 6,294 167×26
+    box 6,294 167×26 r6 #19192280
+    box 6,294 3×26 r6,0,0,6 #89b4fa
+    box 9,294 2×26 #526c9699
+    text 18,299.38 26.03×14.97 "c.txt" #b8c0e0
+  within 6,323 167×26
+    text 12,330.25 30.2×12.66 "Split 3" #a6adc8
+  within 0,120 180×401.81
+    text 157.05,327.94 7.9×16.13 "+" #a6adc8
+  within 6,352 167×26
+    box 6,352 167×26 r6 #19192280
+    box 6,352 3×26 r6,0,0,6 #89b4fa
+    box 9,352 2×26 #526c9699
+    text 18,357.38 27.03×14.97 "b.txt" #b8c0e0
+  within 0,28 180×772
+    line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
+    box 6,529.8 167×270.2 #191927
+    text 6,535.19 87.03×14.97 "Workspaces (1)" #ffffff
+    text 156.75,535.19 6.5×14.97 "▼" #cdd6f4
+    box 124.5,533.81 14.5×18 r6 #323232
+    text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
+    box 6,558.81 167×22 r3 #292a3b
+    box 6,558.81 167×22 r3 edge #3b3c4f 1
+    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
+  within 0,585.81 180×214.19
+    box 6,586 167×26 r6 #637fb2
+    box 6,586 167×26 r6 edge #3b3c4f 1
+    box 6,586 3×26 r6,0,0,6 #a6e3a1
+  within 6,586 141×26
+    text 17,591.38 31.62×14.97 "alpha" #000000
+  within 0,585.81 180×214.19
+    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+  within 0,0 1280×800
+    line 179.5,28 to 179.5,800 #3c3c3c 1
+  within 1100,28 180×772
+    box 1101,28 62.06×26 #313244
+  within 1101,28 179×772
+    box 1101,32 62.06×18 r6 #4154788c
+    text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
+    box 1105,48 54.06×2 r1 #89b4fa
+  within 1100,28 180×772
+    line 1101,60 to 1280,60 #3c3c3c 1
+  within 1101,66 179×455.81
+    text 1107,68.25 26.6×12.66 "alpha" #89b4fa
+    text 1141.69,68.25 3.03×12.66 "›" #6c7086
+    text 1152.72,68.28 78.62×12.81 "…/work/alpha" #89b4fa
+    box 1107,87 167×22 r3 #292a3b
+    box 1107,87 167×22 r3 edge #3b3c4f 1
+    text 1113,91.25 11.31×12.66 "🔍" #6c7086
+    text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
+    text 1107,115.88 36.03×14.97 "≡ a.txt" #b8c0e0
+    text 1107,132.88 37.03×14.97 "≡ b.txt" #b8c0e0
+    text 1107,149.88 35.03×14.97 "≡ c.txt" #c0deff
+    fill 1107,150 35.53×15 #4154788c
+    text 1107,166.88 16.58×14.97 "≡ d" #c0deff
+    text 1124,166.88 20.03×14.97 ".txt" #b8c0e0
+    fill 1107,167 17×15 #4154788c
+  within 1100,28 180×772
+    line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
+    box 1101,529.8 179×26 #191927
+    box 1101,554.8 179×1 #3b3c4f
+    box 1101,555.8 179×244.2 #1e1e2e
+    text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
+    text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
+    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
+    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+  within 1101,558.81 179×241.19
+    text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
+    text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
+  within 0,0 1280×800
+    line 1100.5,28 to 1100.5,800 #3c3c3c 1
+  within 180,28 920×772
+    box 180,28 457×26 #252634
+    line 180,53.5 to 637,53.5 #3b3c4f 1
+  within 180,32 107×22
+    line 286.5,32 to 286.5,58 #3b3c4f 1
+  within 287,32 150×22
+    box 287,32 3×26 #89b4fa
+    line 436.5,32 to 436.5,58 #3b3c4f 1
+    text 298,37.38 26.03×14.97 "a.txt" #a6adc8
+  within 437,32 200×22
+    box 437,32 200×26 r6,6,0,0 #1e1e2e
+    box 437,32 200×26 r6,6,0,0 edge #3b3c4f 1
+    box 437,32 3×26 #89b4fa
+    line 636.5,32 to 636.5,58 #3b3c4f 1
+  within 180,28 457×26
+    box 613,32 24×26 r6 #11050814
+    text 621.05,36.94 7.9×16.13 "×" #e7a1be
+  within 437,32 200×22
+    text 448,37.38 27.03×14.97 "d.txt" #cdd6f4
+  within 180,28 920×772
+    box 180,52 457×2 #455a7d80
+    box 180,778 457×22 #7ea3e2
+    box 180,778 457×2 #455a7d80
+  within 188,778 331×22
+    text 188,783.25 23.26×12.66 "d.txt" #000000
+    text 213.31,783.25 5.51×12.66 "· " #2a374c
+    text 219.03,783.25 26.6×12.66 "alpha" #2a374c
+  within 180,28 920×772
+    text 526.5,783.19 9×11.47 "⊞" #000000
+    text 544.5,783.19 9×11.47 "⊟" #000000
+    text 564.5,783.19 5×11.47 "⊡" #000000
+    box 577,781 16×16 r6 #11050814
+    text 579.86,782.19 10.28×11.47 "✖" #000000
+    text 600.5,783.19 5×11.47 "▲" #000000
+    text 618.19,783.19 5.64×11.47 "−" #000000
+    box 180,54 457×724 #1e1e2e
+  within 180,54 457×724
+    text 186.84,57.88 7.22×13.97 "1" #6c7086
+    box 198.06,54 1×20 #45475a
+  within 206.06,55 38.13×57.88
+    text 207.06,57.88 36.22×13.97 "d.txt" #cdd6f4
+    line 243.19,54.5 to 243.19,75.5 #c0deff 2
+  within 180,28 920×772
+    box 643,28 457×26 #181825
+    line 643,53.5 to 1100,53.5 #3b3c4f 1
+  within 643,32 150×22
+    box 643,32 3×26 #89b4fa
+    line 792.5,32 to 792.5,58 #3b3c4f 1
+    text 654,37.38 12.33×14.97 "t2" #a6adc8
+  within 793,32 200×22
+    box 793,32 200×26 r6,6,0,0 #1e1e2e
+    box 793,32 200×26 r6,6,0,0 edge #3b3c4f 1
+    box 793,32 3×26 #89b4fa
+    line 992.5,32 to 992.5,58 #3b3c4f 1
+  within 643,28 457×26
+    box 969,32 24×26 r6 #11050814
+    text 977.05,36.94 7.9×16.13 "×" #e7a1be
+  within 793,32 200×22
+    text 804,37.38 26.03×14.97 "c.txt" #cdd6f4
+  within 180,28 920×772
+    box 643,389 457×22 #89b4fa
+  within 651,389 331×22
+    text 651,394.25 21.26×12.66 "c.txt" #000000
+    text 675.06,394.25 5.51×12.66 "· " #354662
+    text 680.78,394.25 26.6×12.66 "alpha" #354662
+  within 180,28 920×772
+    text 989.5,394.19 9×11.47 "⊞" #000000
+    text 1007.5,394.19 9×11.47 "⊟" #000000
+    text 1027.5,394.19 5×11.47 "⊡" #000000
+    box 1040,392 16×16 r6 #11050814
+    text 1042.86,393.19 10.28×11.47 "✖" #000000
+    text 1063.5,394.19 5×11.47 "▲" #000000
+    text 1081.19,394.19 5.64×11.47 "−" #000000
+    box 643,54 457×335 #1e1e2e
+  within 643,54 457×335
+    text 649.84,57.88 7.22×13.97 "1" #6c7086
+    box 661.06,54 1×20 #45475a
+  within 669.06,55 38.13×57.88
+    text 670.06,57.88 36.22×13.97 "c.txt" #cdd6f4
+  within 180,28 920×772
+    box 643,417 457×26 #181825
+    line 643,442.5 to 1100,442.5 #3b3c4f 1
+  within 643,421 200×22
+    box 643,421 200×26 r6,6,0,0 #1e1e2e
+    box 643,421 200×26 r6,6,0,0 edge #3b3c4f 1
+    box 643,421 3×26 #89b4fa
+    line 842.5,421 to 842.5,447 #3b3c4f 1
+  within 643,417 457×26
+    box 819,421 24×26 r6 #11050814
+    text 827.05,425.94 7.9×16.13 "×" #e7a1be
+  within 643,421 200×22
+    text 654,426.38 27.03×14.97 "b.txt" #cdd6f4
+  within 180,28 920×772
+    box 643,778 457×22 #89b4fa
+  within 651,778 331×22
+    text 651,783.25 23.26×12.66 "b.txt" #000000
+    text 676.31,783.25 5.51×12.66 "· " #354662
+    text 682.03,783.25 26.6×12.66 "alpha" #354662
+  within 180,28 920×772
+    text 989.5,783.19 9×11.47 "⊞" #000000
+    text 1007.5,783.19 9×11.47 "⊟" #000000
+    text 1027.5,783.19 5×11.47 "⊡" #000000
+    box 1040,781 16×16 r6 #11050814
+    text 1042.86,782.19 10.28×11.47 "✖" #000000
+    text 1063.5,783.19 5×11.47 "▲" #000000
+    text 1081.19,783.19 5.64×11.47 "−" #000000
+    box 643,443 457×335 #1e1e2e
+  within 643,443 457×335
+    text 649.84,446.88 7.22×13.97 "1" #6c7086
+    box 661.06,443 1×20 #45475a
+  within 669.06,444 38.13×57.88
+    text 670.06,446.88 36.22×13.97 "b.txt" #cdd6f4
+  within 180,28 920×772
+    line 643,414 to 1100,414 #3b3c4f 1
+    line 640,28 to 640,800 #3b3c4f 1
+-- files
+changed data/session.json
+  {
+    "active_group": 1,
+    "active_pane_index": 5,
+    "active_session_index": 1,
+    "group_layout": {
+      "focused_group_id": 1,
+      "groups": [
+        {
+          "active_pane_index": 3,
+          "id": 3,
+          "info_bar": null,
+          "pane_indices": [
+            3
+          ]
+        },
+        {
+          "active_pane_index": 4,
+          "id": 2,
+          "info_bar": null,
+          "pane_indices": [
+            1,
+            4
+          ]
+        },
+        {
+          "active_pane_index": 5,
+          "id": 1,
+          "info_bar": null,
+          "pane_indices": [
+            0,
+            2,
+            5
+          ]
+        }
+      ],
+      "layout": {
+        "Split": {
+          "a": {
+            "Leaf": {
+              "group_id": 1
+            }
+          },
+          "b": {
+            "Split": {
+              "a": {
+                "Leaf": {
+                  "group_id": 2
+                }
+              },
+              "b": {
+                "Leaf": {
+                  "group_id": 3
+                }
+              },
+              "dir": "Vertical",
+              "ratio": 0.5,
+              "split_id": 2
+            }
+          },
+          "dir": "Horizontal",
+          "ratio": 0.5,
+          "split_id": 1
+        }
+      },
+      "next_group_id": 4,
+      "next_split_id": 3
+    },
+    "last_pane_per_group": [
+      [
+        1,
+        4
+      ]
+    ],
+    "left_panel_width": 180.0,
+    "nav_order": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "notes_panel_collapsed": false,
+    "notes_panel_preview": false,
+    "notes_panel_ratio": 0.35,
+    "panes": [
+      {
+        "content": {
+          "Terminal": {
+            "session_index": 0
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444801500,
+        "manual_width": null,
+        "workspace_id": null
+      },
+      {
+        "content": {
+          "Terminal": {
+            "session_index": 1
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444803916,
+        "manual_width": null,
+        "workspace_id": 1
+      },
+      {
+        "content": {
+          "FileEditor": {
+            "content": "a.txt",
+            "dirty": false,
+            "path": "/private/tmp/ts-scenarios/a_file_onto_everything/work/alpha/a.txt",
+            "untitled": false,
+            "workspace_id": 1
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444807676,
+        "manual_width": null,
+        "workspace_id": 1
+      },
+      {
+        "content": {
+          "FileEditor": {
+            "content": "b.txt",
+            "dirty": false,
+            "path": "/private/tmp/ts-scenarios/a_file_onto_everything/work/alpha/b.txt",
+            "untitled": false,
+            "workspace_id": 1
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444809020,
+        "manual_width": null,
+        "workspace_id": 1
+      },
+      {
+        "content": {
+          "FileEditor": {
+            "content": "c.txt",
+            "dirty": false,
+            "path": "/private/tmp/ts-scenarios/a_file_onto_everything/work/alpha/c.txt",
+            "untitled": false,
+            "workspace_id": 1
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444810664,
+        "manual_width": null,
+        "workspace_id": 1
+      },
+      {
+        "content": {
+          "FileEditor": {
+            "content": "",
+            "dirty": false,
+            "path": "/private/tmp/ts-scenarios/a_file_onto_everything/work/alpha/d.txt",
+            "untitled": false,
+            "workspace_id": 1
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444812008,
+        "manual_width": null,
+        "workspace_id": 1
+      }
+    ],
+    "right_panel_width": 180.0,
+    "right_tab": "Directory",
+    "session_sort": "splits",
+    "sessions": [
+      {
+        "claude_session_id": null,
+        "command": null,
+        "cwd": "/private/tmp/ts-scenarios/a_file_onto_everything/work/alpha",
+        "scrollback_file": null,
+        "title": "t1",
+        "title_pinned": false
+      },
+      {
+        "claude_session_id": null,
+        "command": null,
+        "cwd": "/private/tmp/ts-scenarios/a_file_onto_everything/work/alpha",
+        "scrollback_file": null,
+        "title": "t2",
+        "title_pinned": false
+      }
+    ],
+    "shown_md_tabs": [],
+    "window_nav_orders": [],
+    "workspace_order": [
+      1
+    ],
+    "workspace_panel_collapsed": false,
+    "workspace_panel_ratio": 0.35,
+    "workspace_sort": "auto"
+  }
+  (no line break at the end)
+-- window
+"d.txt — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 492 ms
+  Title("b.txt — alpha")
+  Title("c.txt — alpha")
+  Title("d.txt — alpha")
+-- state
+focus: pane 5 in split 1
+splits: (1 | (2 / 3 at 0.50) at 0.50)
+split 1: panes [0, 2, 5], shows 5
+split 2: panes [1, 4], shows 4
+split 3: panes [3], shows 3
+pane 0: terminal "t1", session 1, in alpha
+pane 1: terminal "t2", session 2, in alpha
+pane 2: editor "a.txt", in alpha
+pane 3: editor "b.txt", in alpha
+pane 4: editor "c.txt", in alpha
+pane 5: editor "d.txt", in alpha
+session 1: zsh "t1" 52×44 in /private/tmp/ts-scenarios/a_file_onto_everything/work/alpha
+session 2: zsh "t2" 52×20 in /private/tmp/ts-scenarios/a_file_onto_everything/work/alpha
+panels: left shown, right shown with Directory
+workspaces: alpha; active: alpha
+
+== 4. an open file dropped on the other split's bar
+-- drawn
+window 1 "a.txt — alpha"
+  within 0,0 1280×28
+    box 0,0 1280×27 #89b4fa
+    line 0,27 to 1280,27 #3b3c4f 1
+    circle 18,13.5 r6 #6c7086
+    circle 38,13.5 r6 #6c7086
+    circle 58,13.5 r6 #6c7086
+    text 586.88,5.44 7×16.13 "←" #000000
+    text 614.88,5.44 7×16.13 "→" #475e83
+    box 72,0 28×27 r6 #364a6926
+    box 79,8 5×11 r3,0,0,3 #2a364b
+    box 79,8 14×11 r3 edge #2a364b 1.5 inside
+    line 84,8 to 84,19 #2a364b 1.5
+    text 110.5,5.44 7×16.13 "⇆" #000000
+    text 130,7.75 39.03×12.66 "⌃⇧Space" #354662
+    circle 187.78,13.5 r5.69 edge #000000 1.5
+    line 187.78,13.5 to 187.78,9.51 #000000 1.5
+    line 187.78,13.5 to 190.74,13.5 #000000 1.5
+    text 1203.7,5.44 12.6×16.13 "⌨" #000000
+    text 1180.16,7.75 13.95×12.66 "⌘/" #354662
+    text 1231.7,5.44 12.6×16.13 "⚙" #000000
+    box 1252,0 28×27 r6 #364a6926
+    box 1268,8 5×11 r0,3,3,0 #2a364b
+    box 1259,8 14×11 r3 edge #2a364b 1.5 inside
+    line 1268,8 to 1268,19 #2a364b 1.5
+  within 636.38,0 67.25×27
+    text 636.38,5.88 26.03×14.97 "a.txt" #000000
+    text 665.97,5.88 5.96×14.97 "· " #354662
+    text 672.09,5.88 31.62×14.97 "alpha" #354662
+  within 0,0 1280×800
+    line 0,27.5 to 1280,27.5 #3c3c3c 1
+  within 0,28 180×772
+    box 118.81,32 54.19×18 r6 #323232
+    text 122.81,33.38 45.5×14.97 "+ New ▾" #cdd6f4
+    box 96.31,32 14.5×18 r6 #323232
+    text 100.31,33.38 6.5×14.97 "⋯" #cdd6f4
+    box 73.81,32 14.5×18 r6 #323232
+    text 77.81,33.38 6.5×14.97 "⇅" #cdd6f4
+    text 6,33.38 54.95×14.97 "Session…" #ffffff
+    line 6,60 to 173,60 #3c3c3c 1
+    box 6,66 167×22 r3 #292a3b
+    box 6,66 167×22 r3 edge #3b3c4f 1
+    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
+    box 6,93 167×22 r3 #292a3b
+    box 6,93 167×22 r3 edge #3b3c4f 1
+    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+  within 12,93 145.5×22
+    text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
+  within 6,120 167×26
+    text 12,127.25 30.2×12.66 "Split 1" #a6adc8
+  within 0,120 180×401.81
+    text 157.05,124.94 7.9×16.13 "+" #a6adc8
+  within 6,149 167×26
+    box 6,149 3×26 r6,0,0,6 #89b4fa
+    text 18,154.38 12.33×14.97 "t1" #a6adc8
+  within 6,178 167×26
+    box 6,178 167×26 r6 #19192280
+    box 6,178 3×26 r6,0,0,6 #89b4fa
+    box 9,178 2×26 #526c9699
+    text 18,183.38 27.03×14.97 "d.txt" #b8c0e0
+  within 6,207 167×26
+    box 6,207 2×26 #89b4fa
+    text 12,214.25 30.2×12.66 "Split 2" #cdd6f4
+  within 0,120 180×401.81
+    text 157.05,211.94 7.9×16.13 "+" #cdd6f4
+  within 6,236 167×26
+    box 6,236 3×26 r6,0,0,6 #89b4fa
+    text 18,241.38 12.33×14.97 "t2" #a6adc8
+  within 6,265 167×26
+    box 6,265 3×26 r6,0,0,6 #89b4fa
+    text 18,270.38 26.03×14.97 "c.txt" #a6adc8
+  within 6,294 167×26
+    box 6,294 167×26 r6 #313244
+    box 6,294 3×26 r6,0,0,6 #89b4fa
+  within 0,120 180×401.81
+    box 149,294 24×26 r6 #11050814
+    text 157.05,298.94 7.9×16.13 "×" #e7a1be
+  within 6,294 167×26
+    text 18,299.38 26.03×14.97 "a.txt" #cdd6f4
+  within 6,323 167×26
+    text 12,330.25 30.2×12.66 "Split 3" #a6adc8
+  within 0,120 180×401.81
+    text 157.05,327.94 7.9×16.13 "+" #a6adc8
+  within 6,352 167×26
+    box 6,352 167×26 r6 #19192280
+    box 6,352 3×26 r6,0,0,6 #89b4fa
+    box 9,352 2×26 #526c9699
+    text 18,357.38 27.03×14.97 "b.txt" #b8c0e0
+  within 0,28 180×772
+    line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
+    box 6,529.8 167×270.2 #191927
+    text 6,535.19 87.03×14.97 "Workspaces (1)" #ffffff
+    text 156.75,535.19 6.5×14.97 "▼" #cdd6f4
+    box 124.5,533.81 14.5×18 r6 #323232
+    text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
+    box 6,558.81 167×22 r3 #292a3b
+    box 6,558.81 167×22 r3 edge #3b3c4f 1
+    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
+  within 0,585.81 180×214.19
+    box 6,586 167×26 r6 #637fb2
+    box 6,586 167×26 r6 edge #3b3c4f 1
+    box 6,586 3×26 r6,0,0,6 #a6e3a1
+  within 6,586 141×26
+    text 17,591.38 31.62×14.97 "alpha" #000000
+  within 0,585.81 180×214.19
+    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+  within 0,0 1280×800
+    line 179.5,28 to 179.5,800 #3c3c3c 1
+  within 1100,28 180×772
+    box 1101,28 62.06×26 #313244
+  within 1101,28 179×772
+    box 1101,32 62.06×18 r6 #4154788c
+    text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
+    box 1105,48 54.06×2 r1 #89b4fa
+  within 1100,28 180×772
+    line 1101,60 to 1280,60 #3c3c3c 1
+  within 1101,66 179×455.81
+    text 1107,68.25 26.6×12.66 "alpha" #c0deff
+    fill 1107,68.5 26.69×13 #4154788c
+    text 1141.69,68.25 3.03×12.66 "›" #c0deff
+    fill 1141.69,68.5 3.03×13 #4154788c
+    text 1152.72,68.28 78.62×12.81 "…/work/alpha" #c0deff
+    fill 1152.72,68.5 79.47×13 #4154788c
+    box 1107,87 167×22 r3 #292a3b
+    box 1107,87 167×22 r3 edge #3b3c4f 1
+    text 1113,91.25 11.31×12.66 "🔍" #c0deff
+    fill 1113,91.5 11.31×13 #4154788c
+    text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
+    text 1107,115.88 19.2×14.97 "≡ a." #c0deff
+    text 1126,115.88 17.03×14.97 "txt" #b8c0e0
+    fill 1107,116 19×15 #4154788c
+    text 1107,132.88 37.03×14.97 "≡ b.txt" #b8c0e0
+    text 1107,149.88 35.03×14.97 "≡ c.txt" #b8c0e0
+    text 1107,166.88 37.03×14.97 "≡ d.txt" #b8c0e0
+  within 1100,28 180×772
+    line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
+    box 1101,529.8 179×26 #191927
+    box 1101,554.8 179×1 #3b3c4f
+    box 1101,555.8 179×244.2 #1e1e2e
+    text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
+    text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
+    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
+    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+  within 1101,558.81 179×241.19
+    text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
+    text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
+  within 0,0 1280×800
+    line 1100.5,28 to 1100.5,800 #3c3c3c 1
+  within 180,28 920×772
+    box 180,28 457×26 #181825
+    line 180,53.5 to 637,53.5 #3b3c4f 1
+  within 180,32 150×22
+    box 180,32 3×26 #89b4fa
+    line 329.5,32 to 329.5,58 #3b3c4f 1
+    text 191,37.38 12.33×14.97 "t1" #a6adc8
+  within 330,32 200×22
+    box 330,32 200×26 r6,6,0,0 #1e1e2e
+    box 330,32 200×26 r6,6,0,0 edge #3b3c4f 1
+    box 330,32 3×26 #89b4fa
+    line 529.5,32 to 529.5,58 #3b3c4f 1
+  within 180,28 457×26
+    box 506,32 24×26 r6 #11050814
+    text 514.05,36.94 7.9×16.13 "×" #e7a1be
+  within 330,32 200×22
+    text 341,37.38 27.03×14.97 "d.txt" #cdd6f4
+  within 180,28 920×772
+    box 180,778 457×22 #89b4fa
+  within 188,778 331×22
+    text 188,783.25 23.26×12.66 "d.txt" #000000
+    text 213.31,783.25 5.51×12.66 "· " #354662
+    text 219.03,783.25 26.6×12.66 "alpha" #354662
+  within 180,28 920×772
+    text 526.5,783.19 9×11.47 "⊞" #000000
+    text 544.5,783.19 9×11.47 "⊟" #000000
+    text 564.5,783.19 5×11.47 "⊡" #000000
+    box 577,781 16×16 r6 #11050814
+    text 579.86,782.19 10.28×11.47 "✖" #000000
+    text 600.5,783.19 5×11.47 "▲" #000000
+    text 618.19,783.19 5.64×11.47 "−" #000000
+    box 180,54 457×724 #1e1e2e
+  within 180,54 457×724
+    text 186.84,57.88 7.22×13.97 "1" #6c7086
+    box 198.06,54 1×20 #45475a
+  within 206.06,55 38.13×57.88
+    text 207.06,57.88 36.22×13.97 "d.txt" #cdd6f4
+  within 180,28 920×772
+    box 643,28 457×26 #252634
+    line 643,53.5 to 1100,53.5 #3b3c4f 1
+  within 643,32 107×22
+    line 749.5,32 to 749.5,58 #3b3c4f 1
+  within 750,32 150×22
+    box 750,32 3×26 #89b4fa
+    line 899.5,32 to 899.5,58 #3b3c4f 1
+    text 761,37.38 26.03×14.97 "c.txt" #a6adc8
+  within 900,32 200×22
+    box 900,32 200×26 r6,6,0,0 #1e1e2e
+    box 900,32 200×26 r6,6,0,0 edge #3b3c4f 1
+    box 900,32 3×26 #89b4fa
+    line 1099.5,32 to 1099.5,58 #3b3c4f 1
+  within 643,28 457×26
+    box 1076,32 24×26 r6 #11050814
+    text 1084.05,36.94 7.9×16.13 "×" #e7a1be
+  within 900,32 200×22
+    text 911,37.38 26.03×14.97 "a.txt" #cdd6f4
+  within 180,28 920×772
+    box 643,52 457×2 #455a7d80
+    box 643,389 457×22 #7ea3e2
+    box 643,389 457×2 #455a7d80
+  within 651,389 331×22
+    text 651,394.25 22.26×12.66 "a.txt" #000000
+    text 675.5,394.25 5.51×12.66 "· " #2a374c
+    text 681.22,394.25 26.6×12.66 "alpha" #2a374c
+  within 180,28 920×772
+    text 989.5,394.19 9×11.47 "⊞" #000000
+    text 1007.5,394.19 9×11.47 "⊟" #000000
+    text 1027.5,394.19 5×11.47 "⊡" #000000
+    box 1040,392 16×16 r6 #11050814
+    text 1042.86,393.19 10.28×11.47 "✖" #000000
+    text 1063.5,394.19 5×11.47 "▲" #000000
+    text 1081.19,394.19 5.64×11.47 "−" #000000
+    box 643,54 457×335 #1e1e2e
+  within 643,54 457×335
+    text 649.84,57.88 7.22×13.97 "1" #6c7086
+    box 661.06,54 1×20 #45475a
+  within 669.06,55 38.13×57.88
+    text 670.06,57.88 36.22×13.97 "a.txt" #cdd6f4
+    line 706.19,54.5 to 706.19,75.5 #c0deff 2
+  within 180,28 920×772
+    box 643,417 457×26 #181825
+    line 643,442.5 to 1100,442.5 #3b3c4f 1
+  within 643,421 200×22
+    box 643,421 200×26 r6,6,0,0 #1e1e2e
+    box 643,421 200×26 r6,6,0,0 edge #3b3c4f 1
+    box 643,421 3×26 #89b4fa
+    line 842.5,421 to 842.5,447 #3b3c4f 1
+  within 643,417 457×26
+    box 819,421 24×26 r6 #11050814
+    text 827.05,425.94 7.9×16.13 "×" #e7a1be
+  within 643,421 200×22
+    text 654,426.38 27.03×14.97 "b.txt" #cdd6f4
+  within 180,28 920×772
+    box 643,778 457×22 #89b4fa
+  within 651,778 331×22
+    text 651,783.25 23.26×12.66 "b.txt" #000000
+    text 676.31,783.25 5.51×12.66 "· " #354662
+    text 682.03,783.25 26.6×12.66 "alpha" #354662
+  within 180,28 920×772
+    text 989.5,783.19 9×11.47 "⊞" #000000
+    text 1007.5,783.19 9×11.47 "⊟" #000000
+    text 1027.5,783.19 5×11.47 "⊡" #000000
+    box 1040,781 16×16 r6 #11050814
+    text 1042.86,782.19 10.28×11.47 "✖" #000000
+    text 1063.5,783.19 5×11.47 "▲" #000000
+    text 1081.19,783.19 5.64×11.47 "−" #000000
+    box 643,443 457×335 #1e1e2e
+  within 643,443 457×335
+    text 649.84,446.88 7.22×13.97 "1" #6c7086
+    box 661.06,443 1×20 #45475a
+  within 669.06,444 38.13×57.88
+    text 670.06,446.88 36.22×13.97 "b.txt" #cdd6f4
+  within 180,28 920×772
+    line 643,414 to 1100,414 #3b3c4f 1
+    line 640,28 to 640,800 #3b3c4f 1
+  within 0,0 1280×800
+    box 700,58 399.94×29 r6 #1e1e2e edge #3c3c3c 1 inside
+    text 707,64.88 386.03×14.97 "/private/tmp/ts-scenarios/a_file_onto_everything/work/alpha/a.txt" #cdd6f4
+-- files
+new data/active_scrollback/
+new data/active_scrollback/4102444814252-1.zst
+  ts$\r
+changed data/session.json
+  {
+    "active_group": 1,
+    "active_pane_index": 2,
+    "active_session_index": 1,
+    "group_layout": {
+      "focused_group_id": 2,
+      "groups": [
+        {
+          "active_pane_index": 2,
+          "id": 2,
+          "info_bar": null,
+          "pane_indices": [
+            1,
+            4,
+            2
+          ]
+        },
+        {
+          "active_pane_index": 3,
+          "id": 3,
+          "info_bar": null,
+          "pane_indices": [
+            3
+          ]
+        },
+        {
+          "active_pane_index": 5,
+          "id": 1,
+          "info_bar": null,
+          "pane_indices": [
+            0,
+            5
+          ]
+        }
+      ],
+      "layout": {
+        "Split": {
+          "a": {
+            "Leaf": {
+              "group_id": 1
+            }
+          },
+          "b": {
+            "Split": {
+              "a": {
+                "Leaf": {
+                  "group_id": 2
+                }
+              },
+              "b": {
+                "Leaf": {
+                  "group_id": 3
+                }
+              },
+              "dir": "Vertical",
+              "ratio": 0.5,
+              "split_id": 2
+            }
+          },
+          "dir": "Horizontal",
+          "ratio": 0.5,
+          "split_id": 1
+        }
+      },
+      "next_group_id": 4,
+      "next_split_id": 3
+    },
+    "last_pane_per_group": [
+      [
+        1,
+        2
+      ]
+    ],
+    "left_panel_width": 180.0,
+    "nav_order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "notes_panel_collapsed": false,
+    "notes_panel_preview": false,
+    "notes_panel_ratio": 0.35,
+    "panes": [
+      {
+        "content": {
+          "Terminal": {
+            "session_index": 0
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444801500,
+        "manual_width": null,
+        "workspace_id": null
+      },
+      {
+        "content": {
+          "Terminal": {
+            "session_index": 1
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444803916,
+        "manual_width": null,
+        "workspace_id": 1
+      },
+      {
+        "content": {
+          "FileEditor": {
+            "content": "a.txt",
+            "dirty": false,
+            "path": "/private/tmp/ts-scenarios/a_file_onto_everything/work/alpha/a.txt",
+            "untitled": false,
+            "workspace_id": 1
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444814996,
+        "manual_width": null,
+        "workspace_id": 1
+      },
+      {
+        "content": {
+          "FileEditor": {
+            "content": "b.txt",
+            "dirty": false,
+            "path": "/private/tmp/ts-scenarios/a_file_onto_everything/work/alpha/b.txt",
+            "untitled": false,
+            "workspace_id": 1
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444809020,
+        "manual_width": null,
+        "workspace_id": 1
+      },
+      {
+        "content": {
+          "FileEditor": {
+            "content": "c.txt",
+            "dirty": false,
+            "path": "/private/tmp/ts-scenarios/a_file_onto_everything/work/alpha/c.txt",
+            "untitled": false,
+            "workspace_id": 1
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444810664,
+        "manual_width": null,
+        "workspace_id": 1
+      },
+      {
+        "content": {
+          "FileEditor": {
+            "content": "d.txt",
+            "dirty": false,
+            "path": "/private/tmp/ts-scenarios/a_file_onto_everything/work/alpha/d.txt",
+            "untitled": false,
+            "workspace_id": 1
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444812008,
+        "manual_width": null,
+        "workspace_id": 1
+      }
+    ],
+    "right_panel_width": 180.0,
+    "right_tab": "Directory",
+    "session_sort": "splits",
+    "sessions": [
+      {
+        "claude_session_id": null,
+        "command": null,
+        "cwd": "/private/tmp/ts-scenarios/a_file_onto_everything/work/alpha",
+        "scrollback_file": "4102444814252-1.zst",
+        "title": "t1",
+        "title_pinned": false
+      },
+      {
+        "claude_session_id": null,
+        "command": null,
+        "cwd": "/private/tmp/ts-scenarios/a_file_onto_everything/work/alpha",
+        "scrollback_file": null,
+        "title": "t2",
+        "title_pinned": false
+      }
+    ],
+    "shown_md_tabs": [],
+    "window_nav_orders": [],
+    "workspace_order": [
+      1
+    ],
+    "workspace_panel_collapsed": false,
+    "workspace_panel_ratio": 0.35,
+    "workspace_sort": "auto"
+  }
+  (no line break at the end)
+-- window
+"a.txt — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 404 ms
+  Title("a.txt — alpha")
+-- state
+focus: pane 2 in split 2
+splits: (1 | (2 / 3 at 0.50) at 0.50)
+split 1: panes [0, 5], shows 5
+split 2: panes [1, 4, 2], shows 2
+split 3: panes [3], shows 3
+pane 0: terminal "t1", session 1, in alpha
+pane 1: terminal "t2", session 2, in alpha
+pane 2: editor "a.txt", in alpha
+pane 3: editor "b.txt", in alpha
+pane 4: editor "c.txt", in alpha
+pane 5: editor "d.txt", in alpha
+session 1: zsh "t1" 52×44 in /private/tmp/ts-scenarios/a_file_onto_everything/work/alpha
+session 2: zsh "t2" 52×20 in /private/tmp/ts-scenarios/a_file_onto_everything/work/alpha
+panels: left shown, right shown with Directory
+workspaces: alpha; active: alpha

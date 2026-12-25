@@ -53,7 +53,14 @@ pub struct Harness {
     pub(super) pointer: Option<Pos2>,
     /// What there is to see, while nothing has happened since it was looked.
     pub(super) at_rest: Option<Seen>,
+    /// What every frame's main window must show ([`Harness::watch_frames`]),
+    /// and how many frames have been asked about it.
+    pub(super) watch: Option<FrameCheck>,
+    pub(super) watched: u32,
 }
+
+/// Whether the texts of one frame of the main window are as they should be.
+pub(super) type FrameCheck = fn(&[DrawnText]) -> bool;
 
 /// One look at the app.
 pub(super) struct Seen {
@@ -106,6 +113,8 @@ impl Harness {
             modifiers: Modifiers::NONE,
             pointer: None,
             at_rest: None,
+            watch: None,
+            watched: 0,
         })
     }
 
@@ -206,7 +215,17 @@ impl Harness {
         if let Some(app) = &self.app {
             probe::follow_sizes(app);
         }
-        let pictures = self.pictures().into_iter().map(|p| p.lines).collect();
+        let pictures = self.pictures();
+        if let (Some(check), Some(main)) = (self.watch, pictures.first()) {
+            self.watched += 1;
+            assert!(
+                check(&main.texts),
+                "frame {} is not as every frame should be:\n{:#?}",
+                self.watched,
+                main.lines
+            );
+        }
+        let pictures = pictures.into_iter().map(|p| p.lines).collect();
         let next = self.next_frames().into_iter().min().unwrap_or_default();
         self.last_frame.follow(&pictures, next);
     }

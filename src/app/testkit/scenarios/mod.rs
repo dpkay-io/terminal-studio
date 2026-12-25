@@ -1,11 +1,26 @@
 //! Every scenario, by the area of the app it is about.
 
+mod drag;
 mod smoke;
+mod splits;
+mod tabs;
+mod terminal;
+mod terminal_heavy;
+mod windows;
 
 use super::Scenario;
 
 pub(super) fn all() -> Vec<Scenario> {
-    smoke::all()
+    [
+        smoke::all(),
+        terminal::all(),
+        terminal_heavy::all(),
+        tabs::all(),
+        splits::all(),
+        drag::all(),
+        windows::all(),
+    ]
+    .concat()
 }
 
 #[cfg(test)]

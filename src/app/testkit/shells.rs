@@ -56,6 +56,14 @@ impl Harness {
         }
     }
 
+    /// Every byte the shell of `session` has received since the last call,
+    /// once at rest. The recording is not affected.
+    pub fn typed(&mut self, session: u32) -> Vec<u8> {
+        self.rest();
+        let pid = self.shell_of(session);
+        self.shells.take_unchecked(pid)
+    }
+
     fn shell_of(&mut self, session: u32) -> u32 {
         self.rest_if_starting(session);
         let app = self.app.as_ref().expect("the app has quit");

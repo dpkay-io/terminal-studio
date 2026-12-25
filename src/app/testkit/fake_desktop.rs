@@ -52,6 +52,10 @@ impl FakeDesktop {
         self.0.lock().asked.push(asked);
     }
 
+    pub(super) fn asked(&self) -> Vec<String> {
+        self.0.lock().asked.clone()
+    }
+
     pub(super) fn take_asked(&self) -> Vec<String> {
         std::mem::take(&mut self.0.lock().asked)
     }
@@ -145,6 +149,7 @@ mod tests {
         let picked = desktop.pick_folders();
         assert_eq!(picked, Some(vec!["/work/a".into(), "/work/b".into()]));
         assert_eq!(desktop.pick_files(Some("/work".into())), None);
+        assert_eq!(desktop.asked().len(), 2, "looking takes nothing away");
         assert_eq!(
             desktop.take_asked(),
             ["pick folders", "pick files in /work"]

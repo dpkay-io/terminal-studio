@@ -129,6 +129,11 @@ impl Harness {
     /// Turns the wheel (lines) or moves two fingers (points) over a place.
     pub fn scroll(&mut self, at: Pos2, delta: Vec2, unit: MouseWheelUnit) {
         self.rest();
+        self.scroll_now(at, delta, unit);
+    }
+
+    /// [`Harness::scroll`] without waiting first.
+    pub fn scroll_now(&mut self, at: Pos2, delta: Vec2, unit: MouseWheelUnit) {
         self.move_to(at);
         self.send(Event::MouseWheel {
             unit,
@@ -166,6 +171,18 @@ impl Harness {
     /// Gives what was held before, for [`Harness::release_key`].
     pub fn press_key(&mut self, modifiers: Modifiers, key: Key) -> Modifiers {
         self.rest();
+        self.press_now(modifiers, key)
+    }
+
+    /// [`Harness::key`] without waiting for anything first: for keys while
+    /// something is under way.
+    pub fn key_now(&mut self, modifiers: Modifiers, key: Key) {
+        let held = self.press_now(modifiers, key);
+        self.frame();
+        self.release_key(held, key);
+    }
+
+    fn press_now(&mut self, modifiers: Modifiers, key: Key) -> Modifiers {
         let held = self.modifiers;
         self.hold(as_pressed(modifiers));
         self.press(key, None);
@@ -182,22 +199,25 @@ impl Harness {
     /// Types `text`, a key and a frame per character.
     pub fn type_text(&mut self, text: &str) {
         self.rest();
-        for char in text.chars() {
-            let typed = char.to_string();
-            let key = match char {
-                ' ' => Some(Key::Space),
-                _ => Key::from_name(&typed.to_uppercase()),
-            };
-            match key {
-                Some(key) => {
-                    self.press(key, Some(typed));
-                    self.frame();
-                    self.release(key);
-                }
-                None => self.send(Event::Text(typed)),
+        text.chars().for_each(|char| self.type_now(char));
+    }
+
+    /// One character of [`Harness::type_text`], without waiting first.
+    pub fn type_now(&mut self, char: char) {
+        let typed = char.to_string();
+        let key = match char {
+            ' ' => Some(Key::Space),
+            _ => Key::from_name(&typed.to_uppercase()),
+        };
+        match key {
+            Some(key) => {
+                self.press(key, Some(typed));
+                self.frame();
+                self.release(key);
             }
-            self.frame();
+            None => self.send(Event::Text(typed)),
         }
+        self.frame();
     }
 
     fn press(&mut self, key: Key, text: Option<String>) {

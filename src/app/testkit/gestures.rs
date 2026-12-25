@@ -1,0 +1,161 @@
+//! What a person does that takes more than one event, what a scenario asks
+//! about the app's answer to it, and watching every frame while it happens.
+
+use egui::{Event, ImeEvent, Modifiers, PointerButton, Pos2};
+
+use super::harness::{FrameCheck, Harness};
+use super::probe::Probe;
+
+/// The session list's place in a window of the usual size.
+const LIST_RIGHT: f32 = 180.0;
+const LIST_BOTTOM: f32 = 500.0;
+
+impl Harness {
+    /// A workspace named `alpha` and the app started on it: one terminal,
+    /// session 1, with the keyboard.
+    pub fn start_in_alpha(&mut self) {
+        self.start_in_alpha_beside(&[]);
+    }
+
+    /// [`Harness::start_in_alpha`] with other workspaces listed after it.
+    pub fn start_in_alpha_beside(&mut self, others: &[&str]) {
+        self.workspace("alpha");
+        for other in others {
+            self.workspace(other);
+        }
+        self.setting("default_workspace_id", 1);
+        self.start();
+    }
+
+    /// [`Harness::start_in_alpha`], and session 1 shows `output` at the top
+    /// of an empty screen.
+    pub fn start_showing(&mut self, output: &str) {
+        self.start_in_alpha();
+        self.show(1, output);
+    }
+
+    /// Clears the screen of `session` and prints `output` from its top.
+    pub fn show(&mut self, session: u32, output: &str) {
+        let cleared = format!("\x1b[H\x1b[2J\x1b[3J{output}");
+        self.shell_prints(session, cleared.as_bytes());
+    }
+
+    // ── Chords that are others on a Mac ──────────────────────────────────
+
+    /// ⌘1–9 on a Mac, Ctrl+Shift+1–9 elsewhere.
+    pub fn numbered_tab_modifiers() -> Modifiers {
+        if cfg!(target_os = "macos") {
+            Modifiers::COMMAND
+        } else {
+            Modifiers::COMMAND | Modifiers::SHIFT
+        }
+    }
+
+    /// ⌘[ / ⌘] on a Mac, Ctrl+Alt+[ / ] elsewhere: Back and Forward.
+    pub fn history_modifiers() -> Modifiers {
+        if cfg!(target_os = "macos") {
+            Modifiers::COMMAND
+        } else {
+            Modifiers::COMMAND | Modifiers::ALT
+        }
+    }
+
+    /// The middle of the `index`th character of the one text on screen that
+    /// is `text`: in a terminal, a cell. `text` begins with no blank.
+    pub fn at_char(&mut self, text: &str, index: usize) -> Pos2 {
+        let rect = self.find_text(text);
+        let each = rect.width() / text.chars().count() as f32;
+        Pos2::new(rect.min.x + each * (index as f32 + 0.5), rect.center().y)
+    }
+
+    /// The name the tab of `session` goes by. Scenarios ask rather than
+    /// say it: it is the shell's title, and that is another on each system.
+    pub fn name_of(&mut self, session: u32) -> String {
+        let p = self.probe();
+        let pane = p.panes.iter().find(|pane| pane.session == Some(session));
+        pane.expect("a tab for the session").label.clone()
+    }
+
+    /// Picks `entry` in the menu of the card of the workspace `name`.
+    pub fn card_menu(&mut self, name: &str, entry: &str) {
+        let card = self.in_cards(name);
+        self.click(card, PointerButton::Secondary);
+        self.click_text(entry);
+    }
+
+    /// The first place `text` stands in the session list.
+    pub fn in_list(&mut self, text: &str) -> Pos2 {
+        let found = self.texts(text);
+        let in_list = found
+            .iter()
+            .find(|r| r.max.x < LIST_RIGHT && r.max.y < LIST_BOTTOM);
+        let rect = in_list.unwrap_or_else(|| panic!("{text:?} is not in the list: {found:#?}"));
+        rect.center()
+    }
+
+    /// [`Harness::in_list`] for a name cut off with …: the row whose text
+    /// begins with `start`.
+    pub fn in_list_starting(&mut self, start: &str) -> Pos2 {
+        self.rest();
+        let window = self.windows().focused_index();
+        let texts = &self.rest().texts[window];
+        let found = texts
+            .iter()
+            .filter(|t| t.text.starts_with(start))
+            .find(|t| t.rect.max.x < LIST_RIGHT && t.rect.max.y < LIST_BOTTOM);
+        match found {
+            Some(row) => row.rect.center(),
+            None => panic!("no row begins with {start:?}: {texts:#?}"),
+        }
+    }
+
+    /// The card of the workspace `name`, under the session list.
+    pub fn in_cards(&mut self, name: &str) -> Pos2 {
+        let found = self.texts(name);
+        let card = found
+            .iter()
+            .find(|r| r.max.x < LIST_RIGHT && r.min.y > LIST_BOTTOM);
+        let card = card.unwrap_or_else(|| panic!("no card {name:?}: {found:#?}"));
+        card.center()
+    }
+
+    /// Three quick clicks: a double click and another.
+    pub fn triple_click(&mut self, at: Pos2) {
+        self.double_click(at);
+        self.button(PointerButton::Primary, true);
+        self.button(PointerButton::Primary, false);
+    }
+
+    /// An input method composes `commit`, showing each of `preedits` on the
+    /// way, a frame each.
+    pub fn compose(&mut self, preedits: &[&str], commit: &str) {
+        self.rest();
+        for preedit in preedits {
+            self.send(Event::Ime(ImeEvent::Preedit {
+                text: (*preedit).into(),
+                active_range_chars: None,
+            }));
+            self.frame();
+        }
+        self.send(Event::Ime(ImeEvent::Commit(commit.into())));
+        self.frame();
+    }
+
+    /// The app as it is, without waiting for anything.
+    pub(super) fn now(&mut self) -> Probe {
+        self.look().probe
+    }
+
+    /// What the app has asked of the desktop since the last recorded step.
+    pub fn asked(&mut self) -> Vec<String> {
+        self.rest();
+        self.desktop.asked()
+    }
+
+    /// From now on every frame of the main window must pass `check`; `None`
+    /// ends it. Gives how many frames were checked since it began.
+    pub(super) fn watch_frames(&mut self, check: Option<FrameCheck>) -> u32 {
+        self.watch = check;
+        std::mem::take(&mut self.watched)
+    }
+}
