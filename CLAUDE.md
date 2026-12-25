@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1571 on macOS)
+cargo test               # all unit tests (1575 on macOS)
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
 RUST_LOG=debug cargo run # enable debug logging
 ```
@@ -76,7 +76,8 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 | `src/app/session_state.rs` | `SessionState`: session list management, find/add/remove operations |
 | `src/app/settings.rs` | `AppSettings`, `CursorStyle` enum; user settings (theme, fonts, cursor, scrollback, `nav_stable_rows` — left nav rows that stay in place, default 7, 0–100; `workspace_stable_rows` — workspace list rows that stay in place, default 5, 0–100; `workspace_color_on_titlebar`, default on; `show_tab_bar`, default off; `info_bar_position`, default Bottom); JSON persistence; `sanitized()` clamps hand-edited values on load |
 | `src/app/input.rs` | `key_to_pty_bytes()`: keyboard→PTY byte translation (Ctrl+A–Z, arrows, function keys, modifiers); `paste_bytes()` (bracketed paste when the program asked), `shell_quote_path()` |
-| `src/app/title.rs` | `effective_title()`: workspace+session title formatting; `session_title()`: a user-given (pinned) name word for word, else `effective_title` — behind `App::session_label()`, the one terminal name for rows, split headers, window title and saved sessions; shell escape helpers; `command_to_run_again()`: a program's command line for restore / duplicate, `None` when its arguments are a guess |
+| `src/app/title.rs` | `effective_title()`: workspace+session title formatting; `session_title()`: a user-given (pinned) name word for word, else `effective_title` — behind `App::session_label()`, the one terminal name for rows, split headers, window title and saved sessions; shell escape helpers |
+| `src/app/run_again.rs` | `command_to_run_again(program, shell)`: the line that starts a terminal's program again (restore, duplicate), quoted for the shell it is typed into (PowerShell or Unix-like). `None` when it can't be right for certain: guessed arguments, ones Windows PowerShell would change, Command Prompt, WSL. Restored terminals start in the configured shell, which the saved line is written for |
 | `src/app/feedback.rs` | `FlashManager`, `FlashTarget`, `FlashKind`: subtle UI flash feedback (copy, paste, error) with auto-fade |
 | `src/app/markdown.rs` | `render_markdown()` / `render_markdown_zoomed()` (every size × the pane's zoom, `RenderCtx::px`): headers, bold, code blocks, lists, blockquotes, links |
 | `src/app/persistence.rs` | `AppSession`, `SavedPane`, `SavedPaneContent`, `SavedSession`; JSON serialization; session restore. A restored session that was never opened keeps its scrollback file across saves (`SavedPaneContent::DeferredTerminal.scrollback_file`); running sessions' files are written under a per-save stamp so they never overwrite it |
@@ -416,7 +417,8 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/ui/info_bar.rs` | 11 | every icon and text at AA on every workspace colour and theme, focused or not, hovered on the hover fill (the purple-workspace bug); the bar takes its workspace colour; position serde, button layout order/overlap (with and without the unsplit button), text never under a button, narrow split, reveal hot zone |
 | `src/app/unsplit.rs` | 17 | tabs join the sibling in order and nothing closes, the unsplit split hides (focused or not) and the split it joins keeps its tab and takes the focus, the space goes to the split it was shared with, down to one split, no splits / unknown split / sibling missing do nothing, unsplit all in screen order into the focused split (its info bar kept, first on screen without a focus, off-layout splits kept, duplicates once, a stale front tab shows the tab used last, also when unsplitting one), fresh ids after, shortcut mapping |
 | `src/app/tab_focus.rs` | 14 | a closed focused tab shows its split's tab used last (not its neighbour), an emptied split goes to the tab used last anywhere (brought to the front of its split), closing an unfocused tab or split moves no focus, several at once, filtered tabs first / hidden ones when nothing else, ties (shown, then newer), everything closed, stale focus, unknown and split-less tabs, leaving a split |
-| `src/app/title.rs` | 23 | title formatting with workspaces, effective title, a pinned name shown as typed (even "zsh"), shell escaping, a command run again keeps its arguments apart and is none when they are a guess |
+| `src/app/title.rs` | 21 | title formatting with workspaces, effective title, a pinned name shown as typed (even "zsh"), shell escaping |
+| `src/app/run_again.rs` | 6 | arguments kept apart per shell, Windows paths, PowerShell's own syntax, no line for guessed arguments or a shell that would change them, a real shell passes them on unchanged (sh; Windows PowerShell and Git Bash on Windows) |
 | `src/pane_tree.rs` | 21 | leaf IDs, split/nested-split, remove (all cases), ratio mutation, split_rect geometry |
 | `src/app/diff_parser.rs` | 20 | unified diff parsing, hunk extraction, line kind classification, a new file as one added hunk (each line once) |
 | `src/app/git_diff.rs` | 4 | change position label, the ↑ ↓ arrows always shown ("No changes" without hunks), ↓ steps and stops at the last, a zoomed diff is taller and as wide as its longest line |
@@ -533,7 +535,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/pty/hangup.rs` | 5 | a closing tab's shell is hung up once, a disarmed handle never kills, clones share state, a failing kill is logged, a real PTY shell ends |
 | `src/macos_hotkeys.rs` | 5 | macOS's own shortcuts read (⇧⌘3, ⌃⌘Space), unknown key codes skipped, unique key codes, the live system list |
 | `src/app/macos_quit.rs` | 2 | a macOS quit request is cancelled and reported once, names NUL-terminated |
-| **Total** | **1571 + 3 ignored (2 macOS, 1 benchmark)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1575 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 

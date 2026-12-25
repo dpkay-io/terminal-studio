@@ -21,47 +21,6 @@ pub(super) fn display_title(title: &str) -> String {
     }
 }
 
-pub(super) fn shell_escape_arg(s: &str) -> String {
-    let safe = !s.is_empty()
-        && s.chars().all(|c| {
-            c.is_alphanumeric()
-                || matches!(c, '-' | '_' | '.' | '/' | ':' | '@' | '=')
-                || (cfg!(target_os = "windows") && c == '\\')
-        });
-    if safe {
-        return s.to_string();
-    }
-    #[cfg(target_os = "windows")]
-    {
-        // Single quotes avoid PowerShell variable expansion
-        format!("'{}'", s.replace('\'', "''"))
-    }
-    #[cfg(not(target_os = "windows"))]
-    {
-        format!("'{}'", s.replace('\'', "'\\''"))
-    }
-}
-
-/// The line that starts `program` again when typed into a shell (PowerShell
-/// on Windows). `None` if its arguments aren't known for certain: a guess
-/// could do something else (`rm "my notes"` is not `rm my notes`).
-pub(super) fn command_to_run_again(program: &ForegroundProcess) -> Option<String> {
-    if !program.args_known {
-        return None;
-    }
-    let words: Vec<String> = program
-        .cmdline
-        .iter()
-        .map(|word| shell_escape_arg(word))
-        .collect();
-    let call = if cfg!(target_os = "windows") {
-        "& "
-    } else {
-        ""
-    };
-    Some(format!("{call}{}", words.join(" ")))
-}
-
 /// A terminal's name in every label: the name the user gave it, word for
 /// word (even one that looks like a shell default, such as "zsh"), or else
 /// what [`effective_title`] makes of the shell's own title.
@@ -376,40 +335,6 @@ mod tests {
         assert_eq!(
             effective_title("bash", cwd, Some(&fg), None, None),
             "ssh user@host"
-        );
-    }
-
-    fn program(cmdline: &[&str], args_known: bool) -> ForegroundProcess {
-        ForegroundProcess {
-            name: cmdline[0].into(),
-            cmdline: cmdline.iter().map(|word| word.to_string()).collect(),
-            args_known,
-            pid: None,
-        }
-    }
-
-    #[test]
-    fn a_program_is_run_again_with_the_same_arguments() {
-        let call = if cfg!(target_os = "windows") {
-            "& "
-        } else {
-            ""
-        };
-        assert_eq!(
-            command_to_run_again(&program(&["git", "log", "-5"], true)),
-            Some(format!("{call}git log -5"))
-        );
-        assert_eq!(
-            command_to_run_again(&program(&["vim", "my notes", "b"], true)),
-            Some(format!("{call}vim 'my notes' b"))
-        );
-    }
-
-    #[test]
-    fn a_program_whose_arguments_are_a_guess_is_not_run_again() {
-        assert_eq!(
-            command_to_run_again(&program(&["sudo", "rm", "my", "notes"], false)),
-            None
         );
     }
 }

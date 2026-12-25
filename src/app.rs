@@ -71,6 +71,7 @@ mod preview_shortcut;
 mod pty_resize;
 mod quit;
 mod restart;
+mod run_again;
 pub(crate) mod scrollback_capture;
 pub(crate) mod scrollback_inject;
 mod scrollback_saver;
