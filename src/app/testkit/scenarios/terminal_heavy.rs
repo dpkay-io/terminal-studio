@@ -88,6 +88,7 @@ fn heavy_output_while_typing_and_splitting(h: &mut Harness) {
     print_flood(h, 1);
     h.key_now(Modifiers::COMMAND | Modifiers::SHIFT, Key::Backslash);
     h.work_once();
+    h.wait_for_shell(2);
     type_into_the_flood(h, "second");
 
     print_flood(h, 2);

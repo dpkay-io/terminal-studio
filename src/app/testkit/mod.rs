@@ -71,6 +71,9 @@ pub enum Area {
     SessionList,
     Files,
     Editor,
+    Notes,
+    Git,
+    Conflicts,
 }
 
 impl Area {
@@ -86,6 +89,9 @@ impl Area {
             Area::SessionList => "session_list",
             Area::Files => "files",
             Area::Editor => "editor",
+            Area::Notes => "notes",
+            Area::Git => "git",
+            Area::Conflicts => "conflicts",
         }
     }
 }

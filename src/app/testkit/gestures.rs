@@ -13,6 +13,8 @@ const LIST_RIGHT: f32 = 180.0;
 const LIST_BOTTOM: f32 = 500.0;
 /// Where the right panel begins in such a window.
 const PANEL_LEFT: f32 = 1100.0;
+/// How far apart the middles of two texts of one line may be.
+const SAME_LINE: f32 = 6.0;
 
 fn in_session_list(r: &Rect) -> bool {
     r.max.x < LIST_RIGHT && r.max.y < LIST_BOTTOM
@@ -208,6 +210,29 @@ impl Harness {
                 self.probe().texts
             ),
         }
+    }
+
+    /// The `symbol` in the right panel on the line that reads `of`: one of
+    /// the buttons of that line.
+    pub fn on_line(&mut self, of: &str, symbol: &str) -> Pos2 {
+        let line = self.in_panel(of);
+        let found = self.texts(symbol);
+        let there = found
+            .iter()
+            .find(|r| in_right_panel(r) && (r.center().y - line.y).abs() < SAME_LINE);
+        let there = there.unwrap_or_else(|| panic!("no {symbol:?} beside {of:?}: {found:#?}"));
+        there.center()
+    }
+
+    /// Before the start: makes `folder` under [`Harness::work`] a repository
+    /// with `files` in its first commit.
+    pub fn repository(&mut self, folder: &str, files: &[(&str, &str)]) {
+        for (name, text) in files {
+            self.write_file(&format!("{folder}/{name}"), text);
+        }
+        self.git(folder, &["init", "-q"]);
+        self.git(folder, &["add", "."]);
+        self.git(folder, &["commit", "-qm", "first"]);
     }
 
     /// Renames the tab whose row is found by `current`.

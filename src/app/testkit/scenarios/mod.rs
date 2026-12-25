@@ -1,8 +1,13 @@
 //! Every scenario, by the area of the app it is about.
 
+mod conflicts;
 mod drag;
 mod editor;
 mod files;
+mod git;
+mod git_history;
+mod git_steps;
+mod notes;
 mod session_list;
 mod smoke;
 mod splits;
@@ -27,6 +32,10 @@ pub(super) fn all() -> Vec<Scenario> {
         session_list::all(),
         files::all(),
         editor::all(),
+        notes::all(),
+        git::all(),
+        git_history::all(),
+        conflicts::all(),
     ]
     .concat()
 }
