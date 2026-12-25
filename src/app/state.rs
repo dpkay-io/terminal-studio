@@ -256,6 +256,7 @@ impl App {
             selection_autoscroll: Default::default(),
             term_selection_sid: None,
             raw_intercepted_keys: Vec::new(),
+            held_text_deleting_keys: Vec::new(),
             parked_focus: None,
             extra_windows: Vec::new(),
             next_window_id: 1,

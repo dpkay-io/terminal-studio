@@ -88,6 +88,7 @@ mod term_selection_drag;
 #[cfg(feature = "testkit")]
 #[expect(clippy::disallowed_methods, reason = "the scenario tests' own threads")]
 pub mod testkit;
+mod text_box_chords;
 mod title;
 mod ui;
 mod unsplit;
@@ -234,6 +235,9 @@ pub struct App {
     // Key events stripped from raw_input by raw_input_hook (Tab, arrows, Escape).
     // Stored here so the terminal input routing can still send them to the PTY.
     raw_intercepted_keys: Vec<egui::Event>,
+    /// This frame's shortcuts kept from the panels' text boxes
+    /// (`text_box_chords`).
+    held_text_deleting_keys: Vec<egui::Event>,
     /// While an extra window's frame holds a Ctrl+Tab: the widget the
     /// keyboard was parked away from (`hold_extra_window_keys`).
     parked_focus: Option<Option<egui::Id>>,
@@ -1615,6 +1619,7 @@ impl App {
         if new_tab_pressed {
             self.deferred_spawn = Some(self.configured_shell());
         }
+        self.hold_text_deleting_shortcuts(ctx);
 
         self.render_titlebar(ui);
 
@@ -3113,6 +3118,8 @@ impl App {
                 self.active_term_ui_id,
             );
             let modal_open = self.any_modal_open();
+
+            self.return_text_deleting_shortcuts(ctx);
 
             // Before the editor's and terminal's keys: it works from both,
             // and from the right panel's notes.
