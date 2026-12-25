@@ -142,7 +142,7 @@ window 1 "conflict: story.txt — alpha"
     text 711.28,30.25 26.03×12.66 "Inline" #cdd6f4
     box 749.97,28 66.13×18 r3 #45475a
     text 753.97,30.25 58.03×12.66 "Side by Side" #a6adc8
-    text 1032,30.25 60.41×12.66 "0/0 resolved" #a6e3a1
+    text 1015,30.25 77.26×12.66 "No conflicts left" #a6e3a1
     text 180,48.75 413.71×12.66 "This file was changed outside the app, so nothing was written. It is shown as it is now." #f9e2af
     line 180,68 to 1100,68 #3c3c3c 1
   within 180,74 920×704
@@ -515,7 +515,7 @@ window 1 "conflict: story.txt — alpha"
     text 711.28,30.25 26.03×12.66 "Inline" #cdd6f4
     box 749.97,28 66.13×18 r3 #45475a
     text 753.97,30.25 58.03×12.66 "Side by Side" #a6adc8
-    text 1032,30.25 60.41×12.66 "0/0 resolved" #a6e3a1
+    text 1015,30.25 77.26×12.66 "No conflicts left" #a6e3a1
     text 180,48.75 413.71×12.66 "This file was changed outside the app, so nothing was written. It is shown as it is now." #f9e2af
     line 180,68 to 1100,68 #3c3c3c 1
   within 180,74 920×704
