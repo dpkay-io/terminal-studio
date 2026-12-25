@@ -643,6 +643,8 @@ changed data/session.json
             "content": "",
             "dirty": false,
             "path": "/private/tmp/ts-scenarios/escape_over_a_file_editor/work/alpha/Untitled-1",
+            "saved_text_hash": 3476900567878811119,
+            "unseen_file_text": false,
             "untitled": true,
             "workspace_id": 1
           }

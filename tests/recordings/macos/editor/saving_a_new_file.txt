@@ -523,6 +523,8 @@ new data/session.json
             "content": "# A title",
             "dirty": false,
             "path": "/private/tmp/ts-scenarios/saving_a_new_file/work/alpha/made.md",
+            "saved_text_hash": 10584560696754794028,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }

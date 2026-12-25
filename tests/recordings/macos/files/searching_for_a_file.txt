@@ -510,6 +510,8 @@ new data/session.json
             "content": "inside\\n",
             "dirty": false,
             "path": "/private/tmp/ts-scenarios/searching_for_a_file/work/alpha/src/deeper/inner.txt",
+            "saved_text_hash": 2294226496713095849,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }

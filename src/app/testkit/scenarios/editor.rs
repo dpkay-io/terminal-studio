@@ -13,6 +13,12 @@ pub(super) fn all() -> Vec<Scenario> {
         &[
             ("editing_and_saving", editing_and_saving),
             ("changed_by_another_program", changed_by_another_program),
+            ("asked_before_replacing", asked_before_replacing),
+            ("asked_when_closing", asked_when_closing),
+            ("not_utf8", not_utf8),
+            ("not_utf8_dropped", not_utf8_dropped),
+            ("the_files_version_gone", the_files_version_gone),
+            ("edits_kept_over_a_restart", edits_kept_over_a_restart),
             ("a_save_that_fails", a_save_that_fails),
             ("saving_a_new_file", saving_a_new_file),
             ("previewing_markdown", previewing_markdown),
@@ -103,11 +109,6 @@ fn changed_by_another_program(h: &mut Harness) {
     assert!(h.probe().shows("as another program left it, and me"));
     assert_eq!(editor(h), ("* shared.txt".to_owned(), true));
     h.record("not read over edits of one's own");
-    save(h);
-    assert_eq!(
-        on_disk(h, "shared.txt"),
-        "as another program left it, and me\n"
-    );
 }
 
 /// A folder put where the file was: the save can't be written.
@@ -224,4 +225,149 @@ fn zooming_a_document(h: &mut Harness) {
     h.click(badge, PointerButton::Primary);
     assert_eq!(height(h), at_first);
     h.record("back to 100 % by a click on it");
+}
+
+const ASKED: &str = "Replace \u{201c}shared.txt\u{201d}?";
+
+fn press(h: &mut Harness, label: &str) {
+    let at = h.find_text(label).center();
+    h.click(at, PointerButton::Primary);
+}
+
+/// shared.txt with an edit, changed by another program behind it.
+fn changed_behind_an_edit(h: &mut Harness) {
+    h.write_file("alpha/shared.txt", "as it was\n");
+    h.start_in_alpha();
+    open(h, "shared.txt", "as it was");
+    end_of(h, "as it was");
+    h.type_text(", mine");
+    h.write_file("alpha/shared.txt", "theirs\n");
+    h.settle("the edit kept", |p| !p.shows("theirs"));
+}
+
+fn asked_before_replacing(h: &mut Harness) {
+    changed_behind_an_edit(h);
+    save(h);
+    assert!(h.probe().shows(ASKED));
+    assert_eq!(on_disk(h, "shared.txt"), "theirs\n");
+    h.record("asked");
+    h.key(Modifiers::NONE, Key::Enter);
+    assert!(h.probe().shows(ASKED), "Enter answers nothing");
+    press(h, "Cancel");
+    assert!(!h.probe().shows(ASKED));
+    assert_eq!(on_disk(h, "shared.txt"), "theirs\n");
+    assert_eq!(editor(h), ("* shared.txt".to_owned(), true));
+
+    save(h);
+    press(h, "Use File's Version");
+    h.settle("the file's text", |p| p.shows("theirs"));
+    assert_eq!(editor(h), ("shared.txt".to_owned(), false));
+    assert_eq!(on_disk(h, "shared.txt"), "theirs\n");
+    h.record("the file's version");
+
+    end_of(h, "theirs");
+    h.type_text(" and mine");
+    save(h);
+    assert!(!h.probe().shows(ASKED), "that version was seen");
+    assert_eq!(on_disk(h, "shared.txt"), "theirs and mine\n");
+
+    h.type_text("!");
+    h.write_file("alpha/shared.txt", "theirs again\n");
+    save(h);
+    press(h, "Replace File");
+    assert_eq!(on_disk(h, "shared.txt"), "theirs and mine!\n");
+    assert_eq!(editor(h), ("shared.txt".to_owned(), false));
+    h.type_text("!");
+    save(h);
+    assert!(!h.probe().shows(ASKED));
+    assert_eq!(on_disk(h, "shared.txt"), "theirs and mine!!\n");
+}
+
+fn asked_when_closing(h: &mut Harness) {
+    changed_behind_an_edit(h);
+    let close = |h: &mut Harness| {
+        h.key(Modifiers::COMMAND.plus(Modifiers::SHIFT), Key::W);
+        h.settle("asked to save", |p| p.shows("Don't Save"));
+        press(h, "Save");
+    };
+    close(h);
+    assert!(h.probe().shows(ASKED));
+    press(h, "Cancel");
+    assert_eq!(h.probe().panes.len(), 2, "still open");
+    assert_eq!(on_disk(h, "shared.txt"), "theirs\n");
+    close(h);
+    press(h, "Replace File");
+    assert_eq!(h.probe().panes.len(), 1, "saved and closed");
+    assert_eq!(on_disk(h, "shared.txt"), "as it was, mine\n");
+    h.record("saved and closed");
+}
+
+fn not_utf8(h: &mut Harness) {
+    let bytes = b"caf\xe9 text\n";
+    let path = h.write_file("alpha/shared.txt", "");
+    std::fs::write(&path, bytes).unwrap();
+    h.start_in_alpha();
+    open(h, "shared.txt", "caf\u{fffd} text");
+    save(h);
+    assert!(!h.probe().shows(ASKED));
+    assert_eq!(std::fs::read(&path).unwrap(), bytes, "nothing to save");
+    end_of(h, "caf\u{fffd} text");
+    h.type_text("!");
+    save(h);
+    assert!(h.probe().shows(ASKED) && !h.probe().shows("Use File's Version"));
+    h.record("asked");
+    press(h, "Cancel");
+    assert_eq!(std::fs::read(&path).unwrap(), bytes);
+    save(h);
+    press(h, "Replace File");
+    assert_eq!(on_disk(h, "shared.txt"), "caf\u{fffd} text!\n");
+}
+
+fn edits_kept_over_a_restart(h: &mut Harness) {
+    h.write_file("alpha/shared.txt", "as it was\n");
+    h.start_in_alpha();
+    open(h, "shared.txt", "as it was");
+    end_of(h, "as it was");
+    h.type_text(", mine");
+    h.restart();
+    h.settle("the edit", |p| p.shows("as it was, mine"));
+    save(h);
+    assert!(!h.probe().shows(ASKED), "nobody changed the file");
+    assert_eq!(on_disk(h, "shared.txt"), "as it was, mine\n");
+
+    end_of(h, "as it was, mine");
+    h.type_text("!");
+    h.restart();
+    h.write_file("alpha/shared.txt", "theirs\n");
+    h.settle("the edit", |p| p.shows("as it was, mine!"));
+    save(h);
+    assert!(h.probe().shows(ASKED));
+    assert_eq!(on_disk(h, "shared.txt"), "theirs\n");
+    h.record("asked after a restart");
+}
+
+fn not_utf8_dropped(h: &mut Harness) {
+    let bytes = b"caf\xe9 text\n";
+    let path = h.write_file("alpha/shared.txt", "");
+    std::fs::write(&path, bytes).unwrap();
+    h.start_in_alpha();
+    let from = h.in_panel("\u{2261} shared.txt");
+    h.drag(from, Pos2::new(600.0, 400.0));
+    h.settle("its text", |p| p.shows("caf\u{fffd} text"));
+    save(h);
+    assert_eq!(std::fs::read(&path).unwrap(), bytes);
+    h.record("dropped on a pane");
+}
+
+fn the_files_version_gone(h: &mut Harness) {
+    changed_behind_an_edit(h);
+    save(h);
+    assert!(h.probe().shows(ASKED));
+    std::fs::remove_file(h.work().join("alpha").join("shared.txt")).unwrap();
+    press(h, "Use File's Version");
+    h.settle("the edits kept", |p| p.shows("as it was, mine"));
+    assert_eq!(editor(h), ("! shared.txt".to_owned(), true));
+    h.record("nothing to use");
+    save(h);
+    assert_eq!(on_disk(h, "shared.txt"), "as it was, mine\n");
 }

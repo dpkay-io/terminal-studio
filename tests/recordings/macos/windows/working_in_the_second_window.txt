@@ -2596,6 +2596,8 @@ changed data/session.json
             "content": "seenedit ",
             "dirty": true,
             "path": "/private/tmp/ts-scenarios/working_in_the_second_window/work/beta/seen.txt",
+            "saved_text_hash": 11936861925530073834,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 2
           }

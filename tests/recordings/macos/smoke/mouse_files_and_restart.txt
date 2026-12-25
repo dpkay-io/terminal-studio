@@ -1052,6 +1052,8 @@ new data/session.json
             "content": "first line\\nsecond line\\n",
             "dirty": false,
             "path": "/private/tmp/ts-scenarios/mouse_files_and_restart/work/alpha/read me.txt",
+            "saved_text_hash": 10902961486303842190,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }
@@ -1357,6 +1359,8 @@ changed data/session.json
             "content": "first line\\nsecond line\\nnew ",
             "dirty": false,
             "path": "/private/tmp/ts-scenarios/mouse_files_and_restart/work/alpha/read me.txt",
+            "saved_text_hash": 6504917252158556396,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }
@@ -1688,6 +1692,8 @@ changed data/session.json
             "content": "first line\\nsecond line\\nnew ",
             "dirty": false,
             "path": "/private/tmp/ts-scenarios/mouse_files_and_restart/work/alpha/read me.txt",
+            "saved_text_hash": 6504917252158556396,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }
@@ -2008,6 +2014,8 @@ changed data/session.json
             "content": "first line\\nsecond line\\nnew ",
             "dirty": false,
             "path": "/private/tmp/ts-scenarios/mouse_files_and_restart/work/alpha/read me.txt",
+            "saved_text_hash": 6504917252158556396,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }

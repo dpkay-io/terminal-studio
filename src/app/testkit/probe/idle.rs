@@ -66,7 +66,7 @@ pub(in crate::app::testkit) fn pending(app: &App, shells: &ShellLink) -> Vec<Str
     }
     for (what, busy) in [
         ("folders in the file tree", !app.subdir_loading.is_empty()),
-        ("loaded files", !app.file_load_results.lock().is_empty()),
+        ("loaded files", !app.file_reads.lock().is_empty()),
         ("loaded Markdown", !app.md_load_results.lock().is_empty()),
         ("a push", app.push_in_progress),
         (
