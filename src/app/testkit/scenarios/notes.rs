@@ -154,6 +154,15 @@ fn each_workspace_its_own(h: &mut Harness) {
         kept(h, "beta.md").as_deref(),
         Some("beta plans, elsewhere\n")
     );
+
+    // Back in alpha, what was typed there can still be taken back.
+    let card = h.in_cards("alpha");
+    h.click(card, PointerButton::Primary);
+    assert!(h.probe().shows("alpha plans now"));
+    end_of_line(h, "alpha plans now");
+    h.key(Modifiers::COMMAND, Key::Z);
+    h.advance(SAVED_AFTER);
+    assert_eq!(kept(h, "alpha.md").as_deref(), Some("alpha plans\n"));
 }
 
 fn linking_and_unlinking(h: &mut Harness) {

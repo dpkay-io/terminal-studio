@@ -434,6 +434,8 @@ pub struct App {
     /// Why git refused the commit whose message the dialog shows again.
     commit_error: Option<String>,
     failed_commits: commit_dialog::FailedCommits,
+    /// The refused commit whose message the dialog shows.
+    refused_commit: Option<commit_dialog::FailedCommit>,
 
     // Git push dialog state
     show_push_dialog: bool,
@@ -1114,6 +1116,7 @@ impl eframe::App for App {
                     }
                 }
             }
+            self.show_refusals_that_stand();
             for result in self.workers.git_worker.take_push_results() {
                 self.push_in_progress = false;
                 match result {

@@ -20,6 +20,7 @@ pub(super) fn all() -> Vec<Scenario> {
             ("the_menu_and_ignoring", the_menu_and_ignoring),
             ("committing_and_amending", committing_and_amending),
             ("a_refused_commit", a_refused_commit),
+            ("an_old_refusal", an_old_refusal),
             ("ignoring_in_a_latin1_file", ignoring_in_a_latin1_file),
             ("pushing", pushing),
             ("the_diff_views", the_diff_views),
@@ -271,7 +272,8 @@ fn the_menu_and_ignoring(h: &mut Harness) {
     record_the_flash(h, "it can't be written");
 }
 
-fn a_refused_commit(h: &mut Harness) {
+/// A repository with a staged change and a hook that refuses every commit.
+fn a_refusing_hook(h: &mut Harness) {
     a_change(h);
     let hook = h.write_file(
         "alpha/.git/hooks/pre-commit",
@@ -285,6 +287,10 @@ fn a_refused_commit(h: &mut Harness) {
     let _ = &hook;
     h.git("alpha", &["config", "core.hooksPath", ".git/hooks"]);
     h.git("alpha", &["add", "."]);
+}
+
+fn a_refused_commit(h: &mut Harness) {
+    a_refusing_hook(h);
     open_git(h);
     h.click_text("Commit");
     h.type_text("typed with care");
@@ -294,9 +300,46 @@ fn a_refused_commit(h: &mut Harness) {
     assert!(h.probe().shows("typed with care"));
     assert!(h.probe().shows("lint: line too long"));
     h.record("the message and the reason");
+    // Closed to go and fix it.
     h.key(Modifiers::NONE, Key::Escape);
+    assert!(!h.probe().dialog("commit"));
+    h.git("alpha", &["config", "core.hooksPath", "no-hooks"]);
     h.click_text("Commit");
-    assert!(!h.probe().shows("typed with care"), "given up by Cancel");
+    assert!(h.probe().shows("typed with care"));
+    h.key(Modifiers::COMMAND, Key::Enter);
+    h.settle("committed", |p| !p.shows("Staged (1)"));
+    assert_eq!(last_commit(h, "alpha"), "typed with care");
+    h.write_file("alpha/kept.txt", "again\n");
+    h.git("alpha", &["add", "."]);
+    h.settle("staged", |p| p.shows("Staged (1)"));
+    h.click_text("Commit");
+    assert!(!h.probe().shows("typed with care"), "it is committed");
+}
+
+/// An amend git refused never amends a commit made since.
+fn an_old_refusal(h: &mut Harness) {
+    a_refusing_hook(h);
+    open_git(h);
+    h.click_text("Commit");
+    h.click_text("Amend last commit");
+    h.settle("the last message", |p| p.dialog("commit"));
+    h.type_text(" better");
+    h.key(Modifiers::COMMAND, Key::Enter);
+    record_the_flash(h, "refused");
+    h.git("alpha", &["config", "core.hooksPath", "no-hooks"]);
+    h.git("alpha", &["commit", "-qm", "made in the terminal"]);
+    h.write_file("alpha/kept.txt", "again\n");
+    h.git("alpha", &["add", "."]);
+    h.settle("staged", |p| p.shows("Staged (1)"));
+    h.click_text("Commit");
+    assert!(h.probe().shows("better"));
+    assert!(!h.probe().shows("lint: line too long"));
+    h.record("the message alone");
+    h.key(Modifiers::COMMAND, Key::Enter);
+    h.settle("committed", |p| !p.shows("Staged (1)"));
+    assert_eq!(h.git("alpha", &["rev-list", "--count", "HEAD"]), "3");
+    let before = h.git("alpha", &["log", "-1", "--format=%s", "HEAD~1"]);
+    assert_eq!(before, "made in the terminal");
 }
 
 fn ignoring_in_a_latin1_file(h: &mut Harness) {

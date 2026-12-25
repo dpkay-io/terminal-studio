@@ -57,10 +57,16 @@ pub fn atomic_write(path: &std::path::Path, content: &str) -> std::io::Result<()
         seq,
     ));
 
-    std::fs::write(&tmp, content)?;
+    if let Err(e) = std::fs::write(&tmp, content) {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(e);
+    }
     #[cfg(unix)]
     if let Ok(meta) = std::fs::metadata(path) {
-        std::fs::set_permissions(&tmp, meta.permissions())?;
+        // Some file systems have none to set; the text matters more.
+        if let Err(e) = std::fs::set_permissions(&tmp, meta.permissions()) {
+            log::warn!("Can't keep the permissions of {}: {e}", path.display());
+        }
     }
 
     #[cfg(target_os = "windows")]

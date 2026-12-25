@@ -152,6 +152,8 @@ enum Job {
         force: bool,
     },
     LastCommitMessage(PathBuf),
+    /// The last commit's id.
+    Head(PathBuf),
     Gitignore {
         cwd: PathBuf,
         pattern: String,
@@ -214,10 +216,17 @@ pub(super) struct WorkerResults {
     pub(super) commit_results: Vec<Result<PathBuf, FailedCommit>>,
     pub(super) push_results: Vec<Result<PathBuf, String>>,
     pub(super) last_commit_msg: HashMap<PathBuf, String>,
+    pub(super) heads: Vec<(PathBuf, Option<String>)>,
     pub(super) gitignore_results: Vec<Result<PathBuf, String>>,
     pub(super) revert_results: Vec<Result<PathBuf, String>>,
     pub(super) delete_results: Vec<Result<PathBuf, String>>,
     pub(super) merge_op_results: Vec<Result<PathBuf, String>>,
+}
+
+/// The id of the last commit; `None` before the first one.
+fn head_commit(cwd: &Path) -> Option<String> {
+    super::git_cmd::git_output(&["rev-parse", "--verify", "-q", "HEAD"], cwd)
+        .map(|id| id.trim().to_string())
 }
 
 pub(super) struct GitWorker {
@@ -240,6 +249,7 @@ impl GitWorker {
             commit_results: Vec::new(),
             push_results: Vec::new(),
             last_commit_msg: HashMap::new(),
+            heads: Vec::new(),
             gitignore_results: Vec::new(),
             revert_results: Vec::new(),
             delete_results: Vec::new(),
@@ -412,6 +422,7 @@ impl GitWorker {
                                 let _ = thread::Builder::new()
                                     .name("git-commit".into())
                                     .spawn_tracked(move || {
+                                        let head = head_commit(&cwd);
                                         let mut args = vec!["commit"];
                                         if amend {
                                             args.push("--amend");
@@ -433,6 +444,7 @@ impl GitWorker {
                                                     folder: super::git_paths::repo_root_or_self(
                                                         &cwd,
                                                     ),
+                                                    head,
                                                     message: message.clone(),
                                                     amend,
                                                     reason,
@@ -470,6 +482,10 @@ impl GitWorker {
                                         .map(|s| s.trim().to_string())
                                         .unwrap_or_default();
                                 results_bg.lock().last_commit_msg.insert(cwd, msg);
+                            }
+                            Job::Head(cwd) => {
+                                let head = head_commit(&cwd);
+                                results_bg.lock().heads.push((cwd, head));
                             }
                             Job::Gitignore { cwd, pattern } => {
                                 // The repository's own `.gitignore`: the
@@ -767,6 +783,14 @@ impl GitWorker {
         self.results.lock().last_commit_msg.remove(path)
     }
 
+    pub(super) fn enqueue_head(&self, cwd: &Path) {
+        let _ = self.tx.send(Job::Head(cwd.to_path_buf()));
+    }
+
+    pub(super) fn take_heads(&self) -> Vec<(PathBuf, Option<String>)> {
+        std::mem::take(&mut self.results.lock().heads)
+    }
+
     pub(super) fn enqueue_gitignore(&self, cwd: &Path, pattern: String) {
         let _ = self.tx.send(Job::Gitignore {
             cwd: cwd.to_path_buf(),
@@ -915,6 +939,38 @@ mod tests {
         assert_eq!(failed.folder, root, "kept for the whole repository");
         assert!(!failed.amend);
         assert!(!failed.reason.trim().is_empty(), "{failed:?}");
+        assert_eq!(failed.head, None, "there is no commit yet");
+    }
+
+    #[test]
+    fn a_refused_commit_names_the_commit_it_was_made_on() {
+        let repo = tempfile::tempdir().unwrap();
+        let root = repo.path().canonicalize().unwrap();
+        let git = |args: &[&str]| {
+            assert!(
+                super::super::git_cmd::git_status_ok(args, &root),
+                "{args:?}"
+            );
+        };
+        git(&["init"]);
+        git(&["config", "user.name", "Test"]);
+        git(&["config", "user.email", "test@example.com"]);
+        git(&["config", "commit.gpgsign", "false"]);
+        git(&["commit", "--allow-empty", "-m", "first"]);
+        let worker = GitWorker::spawn(egui::Context::default());
+        let head = || {
+            worker.enqueue_head(&root);
+            let answer = wait_for(|| worker.take_heads().into_iter().next());
+            answer.expect("an answer")
+        };
+        // Nothing is staged, which git refuses.
+        worker.enqueue_commit(&root, "second".into(), false);
+        let result = wait_for(|| worker.take_commit_results().into_iter().next());
+        let failed = result.expect("an answer").unwrap_err();
+        assert!(failed.head.is_some());
+        assert_eq!(head(), (root.clone(), failed.head.clone()));
+        git(&["commit", "--allow-empty", "-m", "from a terminal"]);
+        assert_ne!(head().1, failed.head);
     }
 
     #[test]

@@ -5,16 +5,16 @@ use std::path::Path;
 
 /// Appends `pattern` as a line of its own unless the file has it. What is in
 /// the file stays, byte for byte: a file that can't be read is an error, not
-/// an empty one, and one that isn't UTF-8 is nothing special.
+/// an empty one, and one that isn't UTF-8 is nothing special. Spaces before a
+/// name are part of it, for git too.
 pub(super) fn add_pattern(gitignore: &Path, pattern: &str) -> io::Result<()> {
     let held = match std::fs::read(gitignore) {
         Err(e) if e.kind() == io::ErrorKind::NotFound => Vec::new(),
         read => read?,
     };
-    let pattern = pattern.trim();
     if held
         .split(|byte| *byte == b'\n')
-        .any(|line| line.trim_ascii() == pattern.as_bytes())
+        .any(|line| line.trim_ascii_end() == pattern.as_bytes())
     {
         return Ok(());
     }
@@ -49,9 +49,15 @@ mod tests {
 
     #[test]
     fn a_pattern_the_file_has_is_not_added_again() {
-        for held in [&b"a.txt\n"[..], b"*.log\r\na.txt\r\n", b"  a.txt  "] {
+        for held in [&b"a.txt\n"[..], b"*.log\r\na.txt\r\n", b"a.txt  "] {
             assert_eq!(added(held, "a.txt"), held);
         }
+    }
+
+    #[test]
+    fn a_name_that_starts_with_a_space_is_another_one() {
+        assert_eq!(added(b"a.txt\n", " a.txt"), b"a.txt\n a.txt\n");
+        assert_eq!(added(b" a.txt\n", "a.txt"), b" a.txt\na.txt\n");
     }
 
     #[test]

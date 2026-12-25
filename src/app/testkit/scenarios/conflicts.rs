@@ -25,6 +25,7 @@ pub(super) fn all() -> Vec<Scenario> {
                 "markers_with_the_base_in_them",
                 markers_with_the_base_in_them,
             ),
+            ("a_heading_like_a_marker", a_heading_like_a_marker),
         ],
     )
 }
@@ -399,6 +400,26 @@ fn files_renamed_on_both_sides(h: &mut Harness) {
 
 /// With `merge.conflictStyle = diff3` the text both sides started from is
 /// marked too, and counts as part of "ours": see docs/restructure/bugs.md.
+/// A heading underlined as git's own separator: no guess drops text.
+fn a_heading_like_a_marker(h: &mut Harness) {
+    let base = story("one", "two");
+    let ours = story("Install\n=======\nrun brew", "two of main");
+    let theirs = story("use the dmg", "two of feature");
+    diverged(h, &[(STORY, base, ours, theirs)]);
+    h.git_stops("alpha", &["merge", "feature"]);
+    open_git(h);
+    resolve(h, STORY);
+    h.record("one conflict to choose, one to resolve by hand");
+    let before = read(h, STORY);
+    take(h, "Ours");
+    let written = read(h, STORY);
+    let (by_hand, _) = before.split_once("two of main").expect("the second one");
+    let by_hand = by_hand.trim_end_matches("<<<<<<< HEAD\n");
+    assert!(written.starts_with(by_hand), "{written}");
+    assert!(written.ends_with("\n\ntwo of main\n\nend\n"), "{written}");
+    h.record("the other one is still there");
+}
+
 fn markers_with_the_base_in_them(h: &mut Harness) {
     let base = story("one", "two");
     let ours = story("one of main", "two");
