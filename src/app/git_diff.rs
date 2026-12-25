@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use super::diff_parser::{DiffLineKind, DiffViewMode};
-use super::ui::failure_box::failure_box;
+use super::ui::failure_box::{failure_box, InView};
 use crate::git::parser::{parse_git_status, FileChangeKind};
 use crate::theme;
 
@@ -360,7 +360,7 @@ pub(super) fn render_git_diff(
         if let Some(err) = push_error {
             ui.scope(|ui| {
                 ui.set_max_width(panel_width);
-                failure_box(ui, "Push failed", err);
+                failure_box(ui, "Push failed", err, InView::Start);
             });
             ui.add_space(theme::SP_3);
         }
