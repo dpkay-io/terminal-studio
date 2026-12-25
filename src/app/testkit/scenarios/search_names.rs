@@ -18,25 +18,15 @@ const LONG: &str = "a tab with a name so long that no row of any list can show a
     whichever list it is looked for in, ending in zebra";
 const LONG_QUERY: &str = "zebra";
 
-fn enter(h: &mut Harness) {
-    h.key(Modifiers::NONE, Key::Enter);
-}
-
-fn front(h: &mut Harness) -> String {
-    let p = h.probe();
-    let pane = p.focused_pane.and_then(|id| p.pane(id));
-    pane.expect("a tab in front").label.clone()
-}
-
 /// Picks from the switcher what its search finds for `query`.
 fn switch_to(h: &mut Harness, query: &str, name: &str) {
     h.press_shortcut(AppAction::OpenQuickSwitcher);
     h.type_text("/");
     h.type_text(query);
     h.record(&format!("the switcher, searched for {query}"));
-    enter(h);
+    h.enter();
     assert!(!h.dialog_open("switcher"));
-    assert_eq!(front(h), name);
+    assert_eq!(h.front(), name);
 }
 
 /// Restores what the closed sessions find for `query`.
@@ -45,9 +35,9 @@ fn restore(h: &mut Harness, query: &str, name: &str) {
     h.press_shortcut(AppAction::ReopenClosedSession);
     h.type_text(query);
     h.record(&format!("the closed sessions, searched for {query}"));
-    enter(h);
+    h.enter();
     h.settle("it again", |p| p.panes.len() == tabs + 1);
-    assert_eq!(front(h), name);
+    assert_eq!(h.front(), name);
 }
 
 /// Opens the file the finder has for `query`.
@@ -58,9 +48,9 @@ fn find_file(h: &mut Harness, query: &str, file: &str, inside: &str) {
         p.texts.iter().any(|t| t.trim() == file)
     });
     h.record(&format!("the finder, searched for {query}"));
-    enter(h);
+    h.enter();
     h.settle("it in an editor", |p| p.shows(inside));
-    assert_eq!(front(h), file);
+    assert_eq!(h.front(), file);
 }
 
 fn names(h: &mut Harness) {
@@ -74,7 +64,10 @@ fn names(h: &mut Harness) {
         h.open_terminal();
         let session = h.probe().sessions.last().expect("one").id;
         let current = h.name_of(session);
-        h.rename_tab(&current, name);
+        // Both of the first two tabs have this name: the new one is listed later.
+        let row = h.last_in_list(&current);
+        h.rename_row(row, name);
+        assert_eq!(h.name_of(session), name, "the tab meant was renamed");
     }
     switch_to(h, CJK_QUERY, CJK);
     switch_to(h, LONG_QUERY, LONG);

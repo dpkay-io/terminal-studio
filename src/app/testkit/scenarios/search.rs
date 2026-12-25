@@ -24,10 +24,6 @@ const SHIFT: Modifiers = Modifiers::SHIFT;
 /// A point of the terminal outside every dialog that is not full screen.
 pub(super) const OUTSIDE: Pos2 = Pos2::new(230.0, 700.0);
 
-pub(super) fn enter(h: &mut Harness) {
-    h.key(Modifiers::NONE, Key::Enter);
-}
-
 pub(super) fn down(h: &mut Harness) {
     h.key(Modifiers::NONE, Key::ArrowDown);
 }
@@ -60,13 +56,13 @@ fn finding_in_a_terminal(h: &mut Harness) {
     assert_eq!(says(h, "1/3"), 1);
     assert!(h.probe().sessions[0].scrolled_back > 0, "up to the first");
     h.record("the first match, scrolled to");
-    enter(h);
+    h.enter();
     assert_eq!(says(h, "2/3"), 1);
     assert_eq!(h.probe().sessions[0].scrolled_back, 0);
     h.record("the second");
     h.key(Modifiers::NONE, Key::F3);
     assert_eq!(says(h, "3/3"), 1);
-    enter(h);
+    h.enter();
     assert_eq!(says(h, "1/3"), 1, "round to the first");
     h.key(SHIFT, Key::Enter);
     assert_eq!(says(h, "3/3"), 1, "and back round");
@@ -114,7 +110,7 @@ fn finding_in_a_file(h: &mut Harness) {
     h.type_text("needle");
     assert_eq!(says(h, "1/3"), 1);
     h.record("the matches of a file");
-    enter(h);
+    h.enter();
     assert_eq!(says(h, "2/3"), 1);
     h.key(SHIFT, Key::Enter);
     assert_eq!(says(h, "1/3"), 1);
@@ -166,14 +162,14 @@ fn finding_a_file_by_name(h: &mut Harness) {
     assert!(h.typed(1).is_empty());
 
     down(h);
-    enter(h);
+    h.enter();
     assert!(!h.dialog_open("palette"));
     h.settle("the second in an editor", |p| p.panes.len() == 2);
     assert_eq!(h.probe().panes[1].label, "grape.txt", "the second found");
 
     h.press_shortcut(AppAction::OpenFileFinder);
     h.record("the file just opened is a recent one");
-    enter(h);
+    h.enter();
     assert_eq!(h.probe().panes.len(), 2, "it is open already");
 
     h.press_shortcut(AppAction::OpenFileFinder);
@@ -201,7 +197,7 @@ fn finding_a_file_by_name(h: &mut Harness) {
     h.type_text("zzz");
     h.settle("nothing", |p| p.shows("No matching files"));
     h.record("no file of that name");
-    enter(h);
+    h.enter();
     assert!(h.dialog_open("palette"), "nothing to open");
     h.escape();
     assert!(!h.dialog_open("palette"));

@@ -3,7 +3,7 @@
 
 use egui::{Key, Modifiers, PointerButton, Pos2};
 
-use super::search::{down, enter, says, OUTSIDE};
+use super::search::{down, says, OUTSIDE};
 use crate::app::testkit::{Area, Harness, Scenario};
 use crate::shortcuts::AppAction;
 
@@ -67,7 +67,7 @@ fn searching_closed_sessions(h: &mut Harness) {
     h.record("by name, in any case");
     h.type_text("x");
     assert_eq!(says(h, NONE_CLOSED), 1);
-    enter(h);
+    h.enter();
     assert!(h.dialog_open("closed sessions"), "nothing to restore");
     h.escape();
     assert!(!h.dialog_open("closed sessions"));
@@ -79,7 +79,7 @@ fn searching_closed_sessions(h: &mut Harness) {
     down(h);
     down(h);
     h.key(Modifiers::NONE, Key::ArrowUp);
-    enter(h);
+    h.enter();
     assert!(!h.dialog_open("closed sessions"));
     h.settle("it again", |p| p.panes.len() == 2);
     assert_eq!(labels(h), ["cherry", "banana"]);
@@ -140,12 +140,6 @@ fn three_tabs(h: &mut Harness) {
     h.rename_tab(&third, "banana");
 }
 
-fn front(h: &mut Harness) -> String {
-    let p = h.probe();
-    let pane = p.focused_pane.and_then(|id| p.pane(id));
-    pane.expect("a tab in front").label.clone()
-}
-
 fn switcher(h: &mut Harness) {
     h.press_shortcut(AppAction::OpenQuickSwitcher);
     assert!(h.dialog_open("switcher"));
@@ -159,33 +153,33 @@ fn the_quick_switcher(h: &mut Harness) {
     h.record("a workspace picked by its number");
     h.type_text("b");
     assert!(!h.dialog_open("switcher"));
-    assert_eq!(front(h), "apple");
+    assert_eq!(h.front(), "apple");
     assert!(h.typed(2).is_empty(), "nothing of it reached the shell");
 
     switcher(h);
     let cherry = h.in_dialog("cherry");
     h.click(cherry, PointerButton::Primary);
     assert!(!h.dialog_open("switcher"));
-    assert_eq!(front(h), "cherry");
+    assert_eq!(h.front(), "cherry");
 
     switcher(h);
     let heading = h.in_dialog("beta");
     h.click(heading, PointerButton::Primary);
     assert!(!h.dialog_open("switcher"));
     assert_eq!(h.probe().active_workspace.as_deref(), Some("beta"));
-    assert_eq!(front(h), "banana");
+    assert_eq!(h.front(), "banana");
 
     switcher(h);
     h.type_text("2");
     h.type_text("a");
-    assert_eq!(front(h), "cherry");
+    assert_eq!(h.front(), "cherry");
     let apple = h.in_list("apple");
     h.click(apple, PointerButton::Primary);
-    assert_eq!(front(h), "apple");
+    assert_eq!(h.front(), "apple");
     switcher(h);
-    enter(h);
+    h.enter();
     assert!(!h.dialog_open("switcher"));
-    assert_eq!(front(h), "cherry", "the first session of the first column");
+    assert_eq!(h.front(), "cherry", "the first session of the first column");
 
     switcher(h);
     let cross = h.in_dialog("\u{d7}");
@@ -214,20 +208,20 @@ fn searching_in_the_switcher(h: &mut Harness) {
     assert!(h.dialog_open("switcher"), "Escape empties the box first");
     assert_eq!(says(h, TYPE_TO_SEARCH), 1);
     h.type_text("appl");
-    enter(h);
+    h.enter();
     assert!(!h.dialog_open("switcher"));
-    assert_eq!(front(h), "apple");
+    assert_eq!(h.front(), "apple");
 
     switcher(h);
     assert_eq!(says(h, TYPE_TO_SEARCH), 0, "it starts over");
     h.type_text("/");
     h.type_text("zzz");
     h.record("no session has it");
-    enter(h);
+    h.enter();
     h.escape();
     h.escape();
     assert!(!h.dialog_open("switcher"));
-    assert_eq!(front(h), "apple");
+    assert_eq!(h.front(), "apple");
     assert!(h.typed(2).is_empty());
     assert_eq!(h.probe().dialogs, Vec::<&str>::new());
     assert_eq!(says(h, SWITCHER), 0);

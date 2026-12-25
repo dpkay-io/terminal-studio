@@ -168,6 +168,26 @@ impl Harness {
         self.key(Modifiers::NONE, Key::Escape);
     }
 
+    pub fn enter(&mut self) {
+        self.key(Modifiers::NONE, Key::Enter);
+    }
+
+    /// The name of the tab in front.
+    pub fn front(&mut self) -> String {
+        let p = self.probe();
+        let pane = p.focused_pane.and_then(|id| p.pane(id));
+        pane.expect("a tab in front").label.clone()
+    }
+
+    /// The last place `text` stands in the session list: of two rows of one
+    /// name, the one listed later.
+    pub fn last_in_list(&mut self, text: &str) -> Pos2 {
+        let found = self.texts(text);
+        let in_list = found.iter().rev().find(|r| in_session_list(r));
+        let rect = in_list.unwrap_or_else(|| panic!("{text:?} is not in the list: {found:#?}"));
+        rect.center()
+    }
+
     /// Whether the dialog `name` is up ([`Probe::dialogs`]).
     pub fn dialog_open(&mut self, name: &str) -> bool {
         self.probe().dialog(name)
@@ -274,6 +294,11 @@ impl Harness {
     /// Renames the tab whose row is found by `current`.
     pub fn rename_tab(&mut self, current: &str, to: &str) {
         let row = self.in_list(current);
+        self.rename_row(row, to);
+    }
+
+    /// Renames the tab of the session list's row at `row`.
+    pub fn rename_row(&mut self, row: Pos2, to: &str) {
         self.click(row, PointerButton::Secondary);
         self.click_text("Rename");
         self.key(Modifiers::COMMAND, Key::A);
