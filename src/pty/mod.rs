@@ -405,7 +405,7 @@ impl SessionManager {
             .spawn_worker(move || {
                 // Here, as it takes a moment and must not hold up the UI.
                 #[cfg(target_os = "windows")]
-                console_job::end_consoles_with_the_app();
+                console_job::end_console_after(shell_pid);
                 let _ = child.wait();
                 hangup_for_reaper.disarm();
                 #[cfg(feature = "testkit")]

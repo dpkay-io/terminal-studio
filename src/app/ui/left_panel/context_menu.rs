@@ -1,5 +1,5 @@
 use super::super::super::pane::{PaneContent, PaneEntry};
-use super::super::super::title::command_to_run_again;
+use super::super::super::run_again::command_to_run_again;
 use super::super::super::workspace_ui::WorkspaceEditDialog;
 use super::super::super::{App, CloseAllTarget};
 use super::{SessionListActions, WorkspaceSectionActions};
@@ -594,7 +594,7 @@ impl App {
                 }
                 return Some("claude".to_string());
             }
-            command_to_run_again(fp)
+            command_to_run_again(fp, &dup_shell)
         });
         if let Some(new_id) = self.spawn_session(&dup_shell, cols, rows, cwd) {
             self.session_state.active_id = Some(new_id);

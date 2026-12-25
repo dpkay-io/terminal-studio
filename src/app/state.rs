@@ -30,9 +30,9 @@ use super::persistence::{
     SavedGroupLayout, SavedPane, SavedPaneContent, SavedRightTab, SavedSession,
     SavedWindowNavOrder,
 };
+use super::run_again::command_to_run_again;
 use super::session_state::SessionState;
 use super::settings::{windows_data_path, AppSettings};
-use super::title::command_to_run_again;
 use super::ui::left_panel::nav_order::NavOrder;
 use super::ui::left_panel::LEFT_PANEL_WIDTH_RANGE;
 use super::ui::right_panel_size::restored_right_panel_width;
@@ -381,7 +381,7 @@ impl App {
                 .default_workspace_id
                 .and_then(|id| app.workspace_store.workspaces.iter().find(|w| w.id == id))
                 .map(|w| w.path.clone());
-            app.spawn_session(&default_shell(), init_cols, init_rows, cwd);
+            app.spawn_session(&app.configured_shell(), init_cols, init_rows, cwd);
             if let Some(ws_id) = app.settings.default_workspace_id {
                 app.active_group = Some(ws_id);
             }
@@ -1189,7 +1189,7 @@ impl App {
                 .find(|w| w.id == ws_id)
                 .map(|w| w.path.clone())
         });
-        if let Some(sid) = self.spawn_session(&default_shell(), cols, rows, cwd) {
+        if let Some(sid) = self.spawn_session(&self.configured_shell(), cols, rows, cwd) {
             self.session_state.active_id = Some(sid);
             if !self
                 .pane_state
@@ -1549,6 +1549,8 @@ impl App {
             .map(|(i, &id)| (id, i))
             .collect();
 
+        // The shell every saved terminal is started in again.
+        let restored_in = self.configured_shell();
         let sessions = self
             .session_state
             .sessions
@@ -1562,7 +1564,7 @@ impl App {
                     .workers
                     .foreground_worker
                     .get(e.id)
-                    .and_then(|program| command_to_run_again(&program));
+                    .and_then(|program| command_to_run_again(&program, &restored_in));
                 // Saved as the row shows it; a user-given name word for word.
                 let title = Some(self.session_label(e));
                 let scrollback_file = scrollback_files.get(&e.id).cloned();
@@ -1838,7 +1840,7 @@ impl App {
                 // (full-screen TUIs like `claude` clear the screen on start).
                 let replay_command = scrollback.is_none() || s.scrollback_file.is_none();
                 if let Some(sid) = self.spawn_session_with_scrollback(
-                    &default_shell(),
+                    &self.configured_shell(),
                     RESTORED_TERMINAL_SIZE.0,
                     RESTORED_TERMINAL_SIZE.1,
                     cwd,
