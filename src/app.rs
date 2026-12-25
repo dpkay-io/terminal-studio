@@ -47,6 +47,7 @@ pub(crate) fn prefetch_fonts() {
     fonts::prefetch();
 }
 mod git_cmd;
+mod git_dialogs;
 mod git_diff;
 mod git_paths;
 mod git_worker;
@@ -107,6 +108,7 @@ mod workspace_ui;
 
 use crate::terminal::selection::GridPoint;
 use file_browser::{render_dir_tree, render_flat_file_list, FileEntry, RevealState, SubdirCache};
+use git_dialogs::FileQuestion;
 use git_diff::{render_git_diff, GitStageAction};
 use input::{key_to_pty_bytes, mouse_event_bytes};
 use labels::LabelRegistry;
@@ -426,31 +428,16 @@ pub struct App {
     // Pane zoom: when set, the zoomed pane fills the entire content area
     zoomed_pane_id: Option<u32>,
 
-    // Git commit dialog state
-    show_commit_dialog: bool,
-    commit_message: String,
-    commit_amend: bool,
-    commit_dialog_focus_requested: bool,
-    /// Why git refused the commit whose message the dialog shows again.
-    commit_error: Option<String>,
+    /// Per window: the git panel's dialogs open in it.
+    git_dialogs: git_dialogs::GitDialogs,
     failed_commits: commit_dialog::FailedCommits,
-    /// The refused commit whose message the dialog shows.
-    refused_commit: Option<commit_dialog::FailedCommit>,
 
-    // Git push dialog state
-    show_push_dialog: bool,
-    push_force: bool,
+    // Git push state
     push_in_progress: bool,
     push_error: Option<String>,
 
     // Git stage-all confirm dialog state
     show_stage_all_confirm: bool,
-
-    // Git revert confirm dialog state — holds the file path to revert
-    revert_confirm_file: Option<String>,
-
-    // Git delete confirm dialog state — holds the untracked file path to delete
-    delete_confirm_file: Option<String>,
 
     // Optimistic overrides for staging/unstaging: path → should_be_staged.
     // Applied when rendering git status to give instant feedback before the
@@ -1116,7 +1103,6 @@ impl eframe::App for App {
                     }
                 }
             }
-            self.show_refusals_that_stand();
             for result in self.workers.git_worker.take_push_results() {
                 self.push_in_progress = false;
                 match result {
@@ -1179,14 +1165,7 @@ impl eframe::App for App {
                 }
             }
 
-            // Drain last commit message result (for amend pre-fill)
-            if let Some(cwd) = self.active_pane_cwd() {
-                if let Some(msg) = self.workers.git_worker.take_last_commit_msg(&cwd) {
-                    if self.show_commit_dialog && self.commit_amend {
-                        self.commit_message = msg;
-                    }
-                }
-            }
+            self.tell_commit_dialog();
         }
 
         // ── Global search debounce: fire after 200ms of stable input ─────
@@ -1336,7 +1315,7 @@ impl eframe::App for App {
         if !closing_indices.is_empty() {
             for &idx in closing_indices.iter().rev() {
                 let ws_id = self.extra_windows[idx].workspace_id;
-                self.extra_windows.remove(idx);
+                self.remove_extra_window(idx);
                 if let Some(ws) = self
                     .workspace_store
                     .workspaces
@@ -1563,11 +1542,8 @@ impl App {
             || self.palette_open
             || self.show_close_all_confirm
             || self.pending_tab_close.is_some()
-            || self.show_commit_dialog
-            || self.show_push_dialog
+            || self.git_dialogs.any_open()
             || self.show_stage_all_confirm
-            || self.revert_confirm_file.is_some()
-            || self.delete_confirm_file.is_some()
             || self.show_quit_confirm
     }
 
@@ -2635,25 +2611,25 @@ impl App {
         }
 
         // Trigger git dialogs from render_git_diff result
-        if git_show_commit_dialog && !self.show_commit_dialog {
-            self.open_commit_dialog();
-        }
-        if git_show_push_dialog && !self.show_push_dialog {
-            self.show_push_dialog = true;
-            self.push_force = false;
-            self.push_error = None;
+        if let Some(cwd) = active_cwd.as_deref() {
+            if git_show_commit_dialog && self.git_dialogs.commit.is_none() {
+                self.open_commit_dialog(cwd);
+            }
+            if git_show_push_dialog && self.git_dialogs.push.is_none() {
+                self.open_push_dialog(cwd);
+            }
+            if let Some(path) = git_revert_file {
+                self.git_dialogs.revert = Some(FileQuestion::new(cwd, path));
+            }
+            if let Some(path) = git_delete_file {
+                self.git_dialogs.delete = Some(FileQuestion::new(cwd, path));
+            }
         }
         // Stage-all is now handled directly via GitStageAction::StageAll
         if let Some(pattern) = git_gitignore_pattern {
             if let Some(cwd) = active_cwd.as_ref() {
                 self.workers.git_worker.enqueue_gitignore(cwd, pattern);
             }
-        }
-        if let Some(path) = git_revert_file {
-            self.revert_confirm_file = Some(path);
-        }
-        if let Some(path) = git_delete_file {
-            self.delete_confirm_file = Some(path);
         }
         if git_request_refresh {
             if let Some(cwd) = active_cwd.as_ref() {
