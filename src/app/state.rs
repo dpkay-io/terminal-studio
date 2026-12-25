@@ -1782,9 +1782,7 @@ impl App {
             return false;
         };
         let loaded = load_session(&path, active_scrollback_dir().as_deref());
-        if loaded.keep_all_output {
-            self.workers.scrollback_saver.keep_all_output();
-        }
+        self.workers.scrollback_saver.set_aside(loaded.stuck_output);
         let Some(state) = loaded.session else {
             return false;
         };

@@ -263,9 +263,10 @@ pub(super) fn session_data_path() -> Option<PathBuf> {
 #[derive(Default)]
 pub(super) struct LoadedSession {
     pub(super) session: Option<AppSession>,
-    /// The folder still holds output that nothing names any more: it must
-    /// not be pruned.
-    pub(super) keep_all_output: bool,
+    /// Files still in the output folder that nothing names any more, since
+    /// it couldn't be set aside: to be kept
+    /// ([`super::scrollback_saver::ScrollbackSaver::set_aside`]).
+    pub(super) stuck_output: Vec<String>,
 }
 
 /// Reads the session saved at `path`. If there is one but it can't be used,
@@ -277,11 +278,13 @@ pub(super) fn load_session(path: &Path, scrollback_dir: Option<&Path>) -> Loaded
     match loaded {
         util::JsonFile::Read(session) => LoadedSession {
             session: Some(session),
-            keep_all_output: false,
+            stuck_output: Vec::new(),
         },
         util::JsonFile::Missing => LoadedSession::default(),
         util::JsonFile::Damaged | util::JsonFile::Unreadable => {
-            let set_aside = scrollback_dir.is_none_or(|dir| set_output_aside(path, dir));
+            let stuck_output = scrollback_dir
+                .map(|dir| set_output_aside(path, dir))
+                .unwrap_or_default();
             // Of a damaged one there is a copy already. Last, so that the
             // next start does the same if this one is cut off.
             if unreadable {
@@ -291,23 +294,28 @@ pub(super) fn load_session(path: &Path, scrollback_dir: Option<&Path>) -> Loaded
             }
             LoadedSession {
                 session: None,
-                keep_all_output: !set_aside,
+                stuck_output,
             }
         }
     }
 }
 
-/// False if the output is still in `dir`.
-fn set_output_aside(session: &Path, dir: &Path) -> bool {
+/// The files that are still in `dir`: none if it could be set aside.
+fn set_output_aside(session: &Path, dir: &Path) -> Vec<String> {
     let list = dir.join(session.file_name().unwrap_or_default());
     if dir.is_dir() {
         if let Err(e) = std::fs::copy(session, list) {
             log::error!("can't keep {} with its output: {e}", session.display());
         }
     }
-    util::set_aside(dir)
-        .inspect_err(|e| log::error!("can't set aside {}: {e}", dir.display()))
-        .is_ok()
+    let Err(e) = util::set_aside(dir) else {
+        return Vec::new();
+    };
+    log::error!("can't set aside {}: {e}", dir.display());
+    let files = std::fs::read_dir(dir).into_iter().flatten().flatten();
+    files
+        .filter_map(|file| file.file_name().into_string().ok())
+        .collect()
 }
 
 const MAX_RECENT_FILES: usize = 20;
@@ -372,7 +380,7 @@ mod tests {
         let cut = &whole[..whole.len() / 2];
         let (dir, path, output) = saved_session(cut);
         let loaded = load_session(&path, Some(&output));
-        assert!(loaded.session.is_none() && !loaded.keep_all_output);
+        assert!(loaded.session.is_none() && loaded.stuck_output.is_empty());
         assert!(!output.exists(), "the next save finds nothing to delete");
         let kept = |name| std::fs::read_to_string(dir.path().join(name)).unwrap();
         assert_eq!(kept("output.bak/10-1.zst"), "old output");
@@ -385,10 +393,10 @@ mod tests {
         let whole = serde_json::to_string(&AppSession::default()).unwrap();
         let (_dir, path, output) = saved_session(&whole);
         let loaded = load_session(&path, Some(&output));
-        assert!(loaded.session.is_some() && !loaded.keep_all_output);
+        assert!(loaded.session.is_some() && loaded.stuck_output.is_empty());
         std::fs::remove_file(&path).unwrap();
         let loaded = load_session(&path, Some(&output));
-        assert!(loaded.session.is_none() && !loaded.keep_all_output);
+        assert!(loaded.session.is_none() && loaded.stuck_output.is_empty());
         assert!(output.join("10-1.zst").exists());
     }
 
@@ -399,7 +407,7 @@ mod tests {
         std::fs::remove_file(&path).unwrap();
         std::fs::create_dir(&path).unwrap();
         let loaded = load_session(&path, Some(&output));
-        assert!(loaded.session.is_none() && !loaded.keep_all_output);
+        assert!(loaded.session.is_none() && loaded.stuck_output.is_empty());
         assert!(!path.exists() && !output.exists());
         assert!(dir.path().join("session.json.bak").is_dir());
         assert!(dir.path().join("output.bak/10-1.zst").exists());
@@ -407,7 +415,7 @@ mod tests {
 
     #[test]
     #[cfg(unix)]
-    fn output_that_cannot_be_set_aside_is_not_to_be_pruned() {
+    fn output_that_cannot_be_set_aside_is_named() {
         use std::os::unix::fs::PermissionsExt;
         let (dir, path, output) = saved_session("cut");
         let allow = |mode| {
@@ -419,7 +427,9 @@ mod tests {
         let loaded = load_session(&path, Some(&output));
         allow(0o700);
         if !as_root {
-            assert!(loaded.keep_all_output);
+            let mut stuck = loaded.stuck_output;
+            stuck.sort_unstable();
+            assert_eq!(stuck, ["10-1.zst", "session.json"]);
             assert!(output.join("10-1.zst").exists());
         }
     }

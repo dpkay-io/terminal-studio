@@ -25,26 +25,31 @@ pub enum JsonFile<T> {
     Unreadable,
 }
 
-/// How often, and how long apart, to try to read a file that is there but
-/// can't be read: another program may hold it for a moment.
-const READ_TRIES: u32 = 5;
-const READ_AGAIN_AFTER: std::time::Duration = std::time::Duration::from_millis(20);
+/// How often, and how long apart, to try what the system refuses: another
+/// program may hold the file for a moment.
+const TRIES: u32 = 5;
+const TRY_AGAIN_AFTER: std::time::Duration = std::time::Duration::from_millis(20);
 
-/// Reads the JSON file at `path`. Only ever adds a copy beside a damaged one,
-/// so any thread may call it at any time.
+/// `action`, tried again for a moment while it fails, unless the error is one
+/// that trying again won't change.
+fn persistently<T>(mut action: impl FnMut() -> std::io::Result<T>) -> std::io::Result<T> {
+    use std::io::ErrorKind::{InvalidData, NotFound};
+    for _ in 1..TRIES {
+        match action() {
+            Err(e) if !matches!(e.kind(), NotFound | InvalidData) => {
+                std::thread::sleep(TRY_AGAIN_AFTER);
+            }
+            done => return done,
+        }
+    }
+    action()
+}
+
+/// Reads the JSON file at `path`. It moves and removes nothing, and writes
+/// only the copy of a damaged one, so any thread may call it at any time.
 pub fn load_json<T: serde::de::DeserializeOwned>(path: &Path) -> JsonFile<T> {
     use std::io::ErrorKind::{InvalidData, NotFound};
-    let mut tries = 1;
-    let read = loop {
-        match std::fs::read_to_string(path) {
-            Err(e) if !matches!(e.kind(), NotFound | InvalidData) && tries < READ_TRIES => {
-                tries += 1;
-                std::thread::sleep(READ_AGAIN_AFTER);
-            }
-            read => break read,
-        }
-    };
-    let why = match read {
+    let why = match persistently(|| std::fs::read_to_string(path)) {
         Ok(text) => match serde_json::from_str(&text) {
             Ok(value) => return JsonFile::Read(value),
             Err(e) => e.to_string(),
@@ -73,22 +78,28 @@ pub fn safe_json_load<T: serde::de::DeserializeOwned>(path: &Path) -> Option<T> 
     }
 }
 
-/// Moves the file or folder at `path` out of the way, beside where it was:
-/// as `<name>.bak`, or `<name>.<time>.bak` if that is taken, so that nothing
-/// set aside before is lost. Where it is now; `None` if there was nothing.
+/// Moves the file or folder at `path` out of the way, to its
+/// [`free_backup_path`]. Where it is now; `None` if there was nothing.
 pub fn set_aside(path: &Path) -> std::io::Result<Option<PathBuf>> {
     if !path.try_exists()? {
         return Ok(None);
     }
+    let kept = free_backup_path(path);
+    persistently(|| std::fs::rename(path, &kept))?;
+    log::warn!("kept {} as {}", path.display(), kept.display());
+    Ok(Some(kept))
+}
+
+/// Where to keep what is at `path`, beside it: `<name>.bak`, or
+/// `<name>.<time>.bak` if that is taken, so that nothing kept before is lost.
+pub fn free_backup_path(path: &Path) -> PathBuf {
     let mut kept = with_suffix(path, ".bak");
     let mut stamp = now_millis();
     while kept.symlink_metadata().is_ok() {
         kept = with_suffix(path, &format!(".{stamp}.bak"));
         stamp += 1;
     }
-    std::fs::rename(path, &kept)?;
-    log::warn!("kept {} as {}", path.display(), kept.display());
-    Ok(Some(kept))
+    kept
 }
 
 fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
