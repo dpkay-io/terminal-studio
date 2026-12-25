@@ -310,6 +310,9 @@ mod platform {
                         current.push('\\');
                     }
                 }
+            } else if in_quotes && ch == '"' && chars.get(i + 1) == Some(&'"') {
+                current.push('"');
+                i += 2;
             } else if ch == '"' {
                 in_quotes = !in_quotes;
                 i += 1;
@@ -759,6 +762,14 @@ mod tests {
         fn empty_string() {
             let result: Vec<String> = parse_cmdline("");
             assert!(result.is_empty());
+        }
+
+        #[test]
+        fn a_doubled_quote_inside_quotes_is_one_quote() {
+            assert_eq!(
+                parse_cmdline(r#"findstr "say ""hi""" f"#),
+                vec!["findstr", r#"say "hi""#, "f"]
+            );
         }
 
         #[test]
