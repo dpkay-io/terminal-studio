@@ -187,10 +187,13 @@ fn linking_and_unlinking(h: &mut Harness) {
 
     file_menu(h);
     h.click_text("Copy Path");
-    assert_eq!(h.clipboard(), page.display().to_string());
+    // The app keeps the file's canonical path, which on Windows begins
+    // with `\\?\`: see docs/restructure/bugs.md.
+    let linked = std::fs::canonicalize(&page).expect("there");
+    assert_eq!(h.clipboard(), linked.display().to_string());
     file_menu(h);
     h.click_text(REVEAL_IN_FILE_MANAGER_LABEL);
-    let asked = format!("show in the file manager {}", page.display());
+    let asked = format!("show in the file manager {}", linked.display());
     assert_eq!(h.asked(), [asked]);
 
     end_of_line(h, "mine");
