@@ -1,40 +1,51 @@
-//! Ending the hidden console behind each terminal with the app (Windows).
+//! No hidden console stays behind when the app ends abruptly (Windows).
 //!
 //! Windows starts a `conhost.exe` for every terminal. The app closes it with
 //! the terminal, but can't when it crashes, is ended from outside or restarts
-//! into an update (which exits at once). The
-//! console then ends the programs in it, but may stay behind itself (seen on
-//! Windows 11 23H2 whenever a program was running). A job object that ends
-//! what is in it when its last handle goes covers that: Windows closes the
-//! handle with the app, however that ends.
+//! into an update (which exits at once). The console then ends the programs
+//! in it, but often stays behind itself: always when a program was running,
+//! on Windows 11 23H2.
 //!
-//! Only the consoles are put in the job, never the shells: what a shell
-//! starts would be in it too, and a window opened from a terminal has to
-//! outlive the app.
+//! So the consoles are put in a job, which ends what is in it when its last
+//! handle is closed, and Windows closes a process's handles with it. Each
+//! shell gets a handle too, not only the app: a console that ended with the
+//! app would leave the programs in it running. The shell is the last one the
+//! console ends; when it is gone, the console has nothing left to do.
+//!
+//! The shells themselves are not in the job: what a shell starts would be in
+//! it too, and a window opened from a terminal has to outlive the app.
 
 use std::sync::OnceLock;
 
-use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
+use windows_sys::Win32::Foundation::{CloseHandle, DuplicateHandle, HANDLE};
 use windows_sys::Win32::System::JobObjects::{
     AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation,
     SetInformationJobObject, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
     JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
 };
-use windows_sys::Win32::System::Threading::{OpenProcess, PROCESS_SET_QUOTA, PROCESS_TERMINATE};
+use windows_sys::Win32::System::Threading::{
+    GetCurrentProcess, OpenProcess, PROCESS_DUP_HANDLE, PROCESS_SET_QUOTA, PROCESS_TERMINATE,
+};
 
 use super::foreground::snapshot_processes;
 
 /// Windows' own console host, and the one Windows Terminal brings along.
 const CONSOLE_HOSTS: &[&str] = &["conhost.exe", "openconsole.exe"];
 
-/// Have every console this process started end with it. Looks at all
-/// processes, so not for the UI thread; one already covered stays so.
-pub(super) fn end_consoles_with_the_app() {
-    // Never closed by the app: Windows does it when the app is gone.
+/// Have the console of a new terminal end once the app and `shell` are gone.
+/// Looks at all processes, so not for the UI thread.
+pub(super) fn end_console_after(shell: u32) {
+    // One for all terminals, as they end together. Never closed by the app:
+    // Windows does it when the app is gone.
     static JOB: OnceLock<Option<Job>> = OnceLock::new();
     let Some(job) = JOB.get_or_init(Job::new) else {
         return;
     };
+    // First, or the job would end the consoles with the app alone.
+    if !job.give_to(shell) {
+        return;
+    }
+    // One that is in the job already just stays in it.
     for console in own_consoles() {
         job.add(console);
     }
@@ -81,6 +92,38 @@ impl Job {
                 return None;
             }
             Some(Self(handle))
+        }
+    }
+
+    /// Gives process `pid` a handle of its own, which keeps the job open
+    /// until that process ends.
+    fn give_to(&self, pid: u32) -> bool {
+        const NO_RIGHTS_ON_THE_JOB_NEEDED: u32 = 0;
+        // SAFETY: the process handle is checked and closed; the new handle
+        // belongs to the other process, so there is none to close here.
+        unsafe {
+            let process = OpenProcess(PROCESS_DUP_HANDLE, 0, pid);
+            if process == 0 {
+                return false;
+            }
+            let mut theirs: HANDLE = 0;
+            let given = DuplicateHandle(
+                GetCurrentProcess(),
+                self.0,
+                process,
+                &mut theirs,
+                NO_RIGHTS_ON_THE_JOB_NEEDED,
+                0,
+                0,
+            ) != 0;
+            if !given {
+                log::warn!(
+                    "shell {pid} got no hold of the consoles' job: {}",
+                    last_error()
+                );
+            }
+            CloseHandle(process);
+            given
         }
     }
 
@@ -140,13 +183,13 @@ mod tests {
         let pty = native_pty_system().openpty(PtySize::default()).unwrap();
         let mut shell = CommandBuilder::new("cmd.exe");
         shell.args(["/c", "ping -n 60 127.0.0.1"]);
-        let _shell = pty.slave.spawn_command(shell).unwrap();
+        let shell = pty.slave.spawn_command(shell).unwrap();
         // The console waits for an answer about its cursor before it goes on.
         let mut output = pty.master.try_clone_reader().unwrap();
         let mut input = pty.master.take_writer().unwrap();
         std::io::Write::write_all(&mut input, b"\x1b[1;1R").unwrap();
         std::thread::spawn(move || std::io::copy(&mut output, &mut std::io::sink()));
-        end_consoles_with_the_app();
+        end_console_after(shell.process_id().unwrap());
         let deadline = Instant::now() + Duration::from_secs(20);
         while !below(std::process::id())
             .iter()
@@ -179,7 +222,8 @@ mod tests {
             );
         }
 
-        let deadline = Instant::now() + Duration::from_secs(10);
+        // The console gives each program a few seconds to end.
+        let deadline = Instant::now() + Duration::from_secs(20);
         loop {
             let left: Vec<(u32, String)> = snapshot_processes()
                 .into_iter()
