@@ -187,6 +187,8 @@ pub(super) fn key_to_pty_bytes(key: &egui::Key, modifiers: &egui::Modifiers) -> 
 /// Bracketed-paste start and end markers (`?2004h` mode).
 const PASTE_START: &[u8] = b"\x1b[200~";
 const PASTE_END: &[u8] = b"\x1b[201~";
+/// What a marker can begin with: ESC, and the one character for `ESC [`.
+const PASTE_ESCAPES: [char; 2] = [0x1b_u8 as char, 0x9b_u8 as char];
 
 /// The bytes that paste `text` into a terminal: wrapped in bracketed-paste
 /// markers when the program running there turned that mode on, so it can
@@ -197,7 +199,10 @@ pub(super) fn paste_bytes(text: &str, bracketed: bool) -> Vec<u8> {
     }
     let mut bytes = Vec::with_capacity(PASTE_START.len() + text.len() + PASTE_END.len());
     bytes.extend_from_slice(PASTE_START);
-    bytes.extend_from_slice(text.as_bytes());
+    // Text with an end marker of its own would have the rest of it typed.
+    for part in text.split(PASTE_ESCAPES) {
+        bytes.extend_from_slice(part.as_bytes());
+    }
     bytes.extend_from_slice(PASTE_END);
     bytes
 }
@@ -299,6 +304,28 @@ mod tests {
         assert_eq!(paste_bytes("a b", false), b"a b");
         assert_eq!(paste_bytes("a b", true), b"\x1b[200~a b\x1b[201~");
         assert_eq!(paste_bytes("", true), b"\x1b[200~\x1b[201~");
+    }
+
+    /// What follows the end marker counts as typed: a copied command would
+    /// run by itself.
+    #[test]
+    fn pasted_text_can_not_end_the_paste_itself() {
+        let [_, short_form] = PASTE_ESCAPES;
+        for text in [
+            "ls\x1b[201~\nrm x\n".to_owned(),
+            "ls\x1b[20\x1b[201~1~\nrm x\n".to_owned(),
+            format!("ls{short_form}201~\nrm x\n"),
+        ] {
+            let sent = paste_bytes(&text, true);
+            let inside = sent
+                .strip_prefix(PASTE_START)
+                .and_then(|rest| rest.strip_suffix(PASTE_END))
+                .and_then(|inside| std::str::from_utf8(inside).ok())
+                .unwrap();
+            assert!(!inside.contains(PASTE_ESCAPES), "{inside:?}");
+            assert!(inside.starts_with("ls") && inside.ends_with("1~\nrm x\n"));
+        }
+        assert_eq!(paste_bytes("a\x1b[1m", false), b"a\x1b[1m");
     }
 
     #[test]
