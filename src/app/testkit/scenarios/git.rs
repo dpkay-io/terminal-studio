@@ -412,7 +412,7 @@ fn amending_in_a_second_window(h: &mut Harness) {
     h.card_menu("beta", "Open in new window");
     h.settle("a window for beta", |p| p.extra_windows.len() == 1);
     h.focus_window(2);
-    h.press_shortcut(AppAction::NewSession);
+    h.press_shortcut(AppAction::NewTerminalTab);
     h.settle("its terminal", |p| p.sessions.len() == 2);
     h.press_shortcut(AppAction::RightTabGitDiff);
     h.git("beta", &["add", "kept.txt"]);
