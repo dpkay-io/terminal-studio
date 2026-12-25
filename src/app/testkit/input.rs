@@ -125,6 +125,17 @@ impl Harness {
         above
     }
 
+    /// The whole of each dialog, menu or the like in front of the main
+    /// window's panels, and of what dims behind it.
+    pub fn areas_in_front(&mut self) -> Vec<Rect> {
+        self.rest();
+        self.ctx().memory(|memory| {
+            let layers = memory.areas().visible_layer_ids();
+            let in_front = layers.iter().filter(|l| l.order >= egui::Order::Foreground);
+            in_front.filter_map(|l| memory.area_rect(l.id)).collect()
+        })
+    }
+
     /// Drags with the left button from one place to another and lets go.
     pub fn drag(&mut self, from: Pos2, to: Pos2) {
         self.drag_and_hold(from, to);

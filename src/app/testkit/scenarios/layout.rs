@@ -67,27 +67,20 @@ fn assert_title_bar(h: &mut Harness, width: f32) -> Vec<String> {
     bar.into_iter().map(|(text, _)| text).collect()
 }
 
-/// The dialogs, open in turn. Those of `cut` reach over the window's edge
+/// The dialogs, open in turn. Those of `cut` reach over the window's sides
 /// today; every other one is whole.
 fn dialogs(h: &mut Harness, width: f32, cut: &[&str]) {
-    for (action, name, last) in [
-        (
-            AppAction::OpenSettings,
-            "settings",
-            "Restore last session on launch",
-        ),
-        (
-            AppAction::ToggleShortcutHelp,
-            "shortcuts",
-            "Keyboard Shortcuts",
-        ),
-        (AppAction::CommandPalette, "palette", "Toggle left sidebar"),
+    for (action, name) in [
+        (AppAction::OpenSettings, "settings"),
+        (AppAction::ToggleShortcutHelp, "shortcuts"),
+        (AppAction::CommandPalette, "palette"),
     ] {
         h.press_shortcut(action);
         assert!(h.dialog_open(name), "{name}");
-        let found = h.find_text(last);
-        let whole = found.min.x >= 0.0 && found.max.x <= width;
-        assert_eq!(whole, !cut.contains(&name), "{name}: {last:?} at {found:?}");
+        let areas = h.areas_in_front();
+        assert!(!areas.is_empty(), "{name}");
+        let whole = areas.iter().all(|a| a.min.x >= 0.0 && a.max.x <= width);
+        assert_eq!(whole, !cut.contains(&name), "{name}: {areas:?}");
         h.record(&format!("{name}, open"));
         h.escape();
     }
@@ -132,8 +125,9 @@ fn narrowest(h: &mut Harness) {
     assert_eq!(h.front(), "plan.txt");
     h.key(Modifiers::NONE, egui::Key::Escape);
     h.record("the file brought to the front");
-    // The shortcut sheet is 400 points wide at least, and its margins.
-    dialogs(h, 427.0, &["shortcuts"]);
+    // Settings is 450 points wide here, the shortcut sheet 400 at least and
+    // its margins.
+    dialogs(h, 427.0, &["settings", "shortcuts"]);
 
     h.resize_window(vec2(1280.0, HEIGHT));
     assert_eq!(assert_title_bar(h, 1280.0).len(), wide.len(), "all back");
