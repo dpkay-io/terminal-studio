@@ -27,3 +27,4 @@ The restructure must not change how the app behaves. Bugs found along the way ar
 | After Close All, Recently Closed lists the tabs in either order from one run to the next: each is saved on its own thread and takes its place when that thread gets there | `closed-session-save` threads in `src/app.rs`, `save_closed_session` in `src/app/closed_sessions.rs` | 4 | Open |
 | "Zoom pane" (⇧⌘Z / Ctrl+Shift+Z, and in the command palette) does nothing: the zoomed pane is noted and never read by any drawing code | `zoomed_pane_id` in `src/app.rs` | 4 | Open |
 | In a split too narrow for its info bar's buttons, they are drawn past its left edge, over the split beside it (five splits side by side) | `info_bar_layout` in `src/app/ui/info_bar.rs` | 4 | Open |
+| Escape doesn't cancel a drag while a terminal has the keyboard: the shell gets it and the drop still happens | `raw_input_hook` / `src/app/key_capture.rs` takes Escape before `harvest_drag_input` can see it | 4 | Open |

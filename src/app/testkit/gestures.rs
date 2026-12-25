@@ -86,6 +86,16 @@ impl Harness {
         }
     }
 
+    /// The card of the workspace `name`, under the session list.
+    pub fn in_cards(&mut self, name: &str) -> Pos2 {
+        let found = self.texts(name);
+        let card = found
+            .iter()
+            .find(|r| r.max.x < LIST_RIGHT && r.min.y > LIST_BOTTOM);
+        let card = card.unwrap_or_else(|| panic!("no card {name:?}: {found:#?}"));
+        card.center()
+    }
+
     /// Three quick clicks: a double click and another.
     pub fn triple_click(&mut self, at: Pos2) {
         self.double_click(at);
