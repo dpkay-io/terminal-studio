@@ -14,6 +14,8 @@ The restructure must not change how the app behaves. Bugs found along the way ar
 | Windows: a saved command is always written for PowerShell, a syntax error in Git Bash | `save_session` in `src/app/state.rs`, `process_spawn_session` | 3 | Fixed in PR #85 (for `master`) |
 | Windows: an app that ends abruptly with a program running leaves a hidden `conhost.exe` | `src/pty/mod.rs` | 3 | Fixed in PR #85 (for `master`) |
 | The first terminal and the focused one of a restored session ignore the "default shell" setting | `src/app/state.rs` | 3 | Fixed in PR #85 (for `master`) |
+| Windows: the terminal's own Git Bash counts as the program running in it (`bin\bash.exe` starts the real one), also at a prompt, and hides what runs below it | `SKIP` in `src/pty/process_tree.rs` | 3 | Fixed in PR #85 (for `master`) |
+| A renamed file keeps its old name in the file list until another change | `process_fs_events` in `src/app/watcher.rs` | 3 | Fixed in PR #85 (for `master`) |
 | A drag in a terminal whose program asked for drag or motion reports (`?1002h`, `?1003h`) reports only the press and the release: once egui calls the movement a drag, every motion report is held back (the check meant for panel resize drags also catches a drag that began in the terminal) | `widget_dragging` in the terminal input routing, `src/app.rs` | 4 | Open |
 | With motion reports on, every pointer move is reported, also several within one cell (xterm reports a cell once) | `egui::Event::PointerMoved` in the terminal input routing, `src/app.rs` | 4 | Open |
 | Arrows, Home and End send the normal sequences (`CSI A`) also when the program turned on application cursor keys (`?1h`), where terminals send `SS3 A` | `key_to_pty_bytes` in `src/app/input.rs` | 4 | Open |

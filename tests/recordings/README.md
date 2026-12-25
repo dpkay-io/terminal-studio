@@ -50,7 +50,7 @@ These are all the rules that change what is written. Add one only for something 
 | A terminal's mesh is read back into text and boxes. A glyph that belongs to no character on a terminal's screen is `U+FFFD` | A mesh holds places in the font texture, which depend on what was drawn before | `terminal_drawing.rs` |
 | A box in a mesh is given without its soft edge, half a pixel all round | That is the part in the full colour | `terminal_drawing.rs` |
 | Any other mesh is given point by point, one of more than 16 points as a checksum of the same | Nobody would read more | `mesh_pieces.rs` |
-| When a window is drawn again is rounded to a millisecond, and `drawn without pause` means it still wants another at once after ten more with the clock standing still | egui computes some of these times in `f32`, and asks for a frame or two by itself after any input | `repaints.rs`, `rest.rs` |
+| When a window is drawn again is rounded to a millisecond, and `drawn without pause` means it still wants another at once however often it is drawn while the clock stands still (`LOOKS_WITHOUT_PAUSE`) | egui computes some of these times in `f32`, and asks for a frame or two by itself after any input | `repaints.rs`, `rest.rs` |
 
 On Windows the harness waits until a terminal shows what its console does (`console_screen.rs`). Two things a console can't know, and they may differ in exactly those: the text the app restored into the terminal, as the terminal wraps it now, only where the console has nothing; and the lines a terminal shows again when it gets taller, which makes it stand that many rows lower than the console. Those must be the lines it held in that place when it was last at rest. Nothing of this changes what is written down.
 

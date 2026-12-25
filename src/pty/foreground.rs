@@ -8,11 +8,39 @@ pub struct ForegroundProcess {
     pub cmdline: Vec<String>,
     /// `cmdline` is exactly what the program was started with. If not (the
     /// system doesn't tell it of a program with other rights, such as `sudo`
-    /// on macOS or one run as administrator on Windows), it is only good for
-    /// showing, never for running it again.
+    /// on macOS or one run as administrator on Windows, or see [`Arguments`]),
+    /// it is only good for showing, never for running it again.
     pub args_known: bool,
     /// OS process ID of the foreground process, if available.
     pub pid: Option<u32>,
+}
+
+/// A program's arguments, as the system gave them.
+#[cfg_attr(
+    not(any(target_os = "windows", target_os = "linux", target_os = "macos")),
+    expect(dead_code, reason = "no arguments are read on other systems")
+)]
+#[derive(Debug, PartialEq)]
+pub(super) struct Arguments {
+    /// Without the empty ones: a program that gives itself a new title
+    /// (`claude` does) leaves those where its arguments were.
+    pub shown: Vec<String>,
+    /// `shown` is what the program was started with: nothing was left out, and
+    /// all of it was text.
+    pub are_all: bool,
+}
+
+impl Arguments {
+    pub fn new(words: impl Iterator<Item = String>) -> Self {
+        let mut are_all = true;
+        let shown = words
+            .filter(|word| {
+                are_all &= !word.is_empty() && !word.contains(char::REPLACEMENT_CHARACTER);
+                !word.is_empty()
+            })
+            .collect();
+        Self { shown, are_all }
+    }
 }
 
 /// Detect the first non-shell foreground child of `shell_pid`.
@@ -30,13 +58,15 @@ pub fn find_descendant_pids(pid: u32) -> Vec<u32> {
 }
 
 #[cfg(target_os = "windows")]
+pub(super) use platform::process_tree;
+#[cfg(all(test, target_os = "windows"))]
 pub(super) use platform::snapshot_processes;
 
 // ── Windows ───────────────────────────────────────────────────────────────────
 
 #[cfg(target_os = "windows")]
 mod platform {
-    use super::ForegroundProcess;
+    use super::{Arguments, ForegroundProcess};
     use crate::pty::process_tree::{ProcessSnap, ProcessTree};
     use windows_sys::Win32::Foundation::{CloseHandle, INVALID_HANDLE_VALUE};
     use windows_sys::Win32::System::Diagnostics::ToolHelp::{
@@ -97,24 +127,29 @@ mod platform {
         known.then(|| (u64::from(started.dwHighDateTime) << 32) | u64::from(started.dwLowDateTime))
     }
 
+    pub fn process_tree() -> ProcessTree<impl Fn(u32) -> Option<u64>> {
+        ProcessTree::new(snapshot_processes(), start_time)
+    }
+
     pub fn detect_child(shell_pid: u32) -> Option<ForegroundProcess> {
-        let tree = ProcessTree::new(snapshot_processes(), start_time);
-        let (child_pid, name) = tree.foreground_of(shell_pid)?;
-        let arguments = get_process_cmdline(child_pid);
-        let args_known = arguments.is_some();
+        let (child_pid, name) = process_tree().foreground_of(shell_pid)?;
+        let arguments = get_process_cmdline(child_pid).unwrap_or_else(|| Arguments {
+            shown: vec![name.clone()],
+            are_all: false,
+        });
         Some(ForegroundProcess {
-            cmdline: arguments.unwrap_or_else(|| vec![name.clone()]),
-            args_known,
+            cmdline: arguments.shown,
+            args_known: arguments.are_all,
             name,
             pid: Some(child_pid),
         })
     }
 
     pub fn find_descendant_pids(pid: u32) -> Vec<u32> {
-        ProcessTree::new(snapshot_processes(), start_time).descendants(pid)
+        process_tree().descendants(pid)
     }
 
-    fn get_process_cmdline(pid: u32) -> Option<Vec<String>> {
+    fn get_process_cmdline(pid: u32) -> Option<Arguments> {
         use std::mem;
         use windows_sys::Win32::System::Diagnostics::Debug::ReadProcessMemory;
         use windows_sys::Win32::System::Threading::{
@@ -167,7 +202,7 @@ mod platform {
                 return None;
             }
 
-            let result = (|| -> Option<Vec<String>> {
+            let result = (|| -> Option<Arguments> {
                 let mut pbi: ProcessBasicInfo = mem::zeroed();
                 if NtQueryInformationProcess(
                     handle,
@@ -229,7 +264,7 @@ mod platform {
                 if raw.is_empty() {
                     return None;
                 }
-                Some(parse_cmdline(raw))
+                Some(Arguments::new(parse_cmdline(raw).into_iter()))
             })();
 
             CloseHandle(handle);
@@ -245,12 +280,15 @@ mod platform {
         let mut args = Vec::new();
         let mut current = String::new();
         let mut in_quotes = false;
+        // `""` is an argument too.
+        let mut has_begun = false;
         let chars: Vec<char> = raw.chars().collect();
         let len = chars.len();
         let mut i = 0;
 
         while i < len {
             let ch = chars[i];
+            has_begun |= ch != ' ';
             if ch == '\\' {
                 let mut num_backslashes = 0;
                 while i < len && chars[i] == '\\' {
@@ -272,11 +310,14 @@ mod platform {
                         current.push('\\');
                     }
                 }
+            } else if in_quotes && ch == '"' && chars.get(i + 1) == Some(&'"') {
+                current.push('"');
+                i += 2;
             } else if ch == '"' {
                 in_quotes = !in_quotes;
                 i += 1;
             } else if ch == ' ' && !in_quotes {
-                if !current.is_empty() {
+                if std::mem::take(&mut has_begun) {
                     args.push(std::mem::take(&mut current));
                 }
                 i += 1;
@@ -285,7 +326,7 @@ mod platform {
                 i += 1;
             }
         }
-        if !current.is_empty() {
+        if has_begun {
             args.push(current);
         }
         args
@@ -301,7 +342,7 @@ mod platform {
 
 #[cfg(target_os = "linux")]
 mod platform {
-    use super::ForegroundProcess;
+    use super::{Arguments, ForegroundProcess};
 
     const SHELL_NAMES: &[&str] = &["bash", "sh", "zsh", "fish", "dash", "ksh", "csh", "tcsh"];
 
@@ -354,19 +395,16 @@ mod platform {
         if cmdline_bytes.is_empty() {
             return None;
         }
-        let args: Vec<String> = cmdline_bytes
-            .split(|&b| b == 0)
-            .filter(|s| !s.is_empty())
-            .map(|s| String::from_utf8_lossy(s).into_owned())
-            .collect();
-        if args.is_empty() {
-            return None;
-        }
-        let name = args[0].rsplit('/').next().unwrap_or(&args[0]).to_string();
+        // Each ends in a zero.
+        let words = cmdline_bytes.strip_suffix(&[0]).unwrap_or(&cmdline_bytes);
+        let words = words.split(|&byte| byte == 0);
+        let arguments = Arguments::new(words.map(|w| String::from_utf8_lossy(w).into_owned()));
+        let program = arguments.shown.first()?;
+        let name = program.rsplit('/').next().unwrap_or(program).to_string();
         Some(ForegroundProcess {
             name,
-            cmdline: args,
-            args_known: true,
+            cmdline: arguments.shown,
+            args_known: arguments.are_all,
             pid: Some(pid),
         })
     }
@@ -461,7 +499,7 @@ mod platform {
         }
         let (pid, line) = child_of(shell_pid, &String::from_utf8_lossy(&out.stdout))?;
         let (cmdline, args_known) = match arguments(pid) {
-            Some(arguments) => (arguments, true),
+            Some(arguments) => (arguments.shown, arguments.are_all),
             None => (line.split_whitespace().map(String::from).collect(), false),
         };
         let program = cmdline.first()?;
@@ -542,6 +580,17 @@ mod tests {
         assert_eq!(cloned.name, original.name);
         assert_eq!(cloned.cmdline, original.cmdline);
         assert_eq!(cloned.pid, original.pid);
+    }
+
+    #[test]
+    fn arguments_that_can_not_be_given_again_are_not_known() {
+        let words = |words: &[&str]| Arguments::new(words.iter().map(|w| w.to_string()));
+        let known = words(&["git", "log", "-5"]);
+        assert_eq!((known.shown.len(), known.are_all), (3, true));
+        let empty = words(&["serve", "--token", "", "8000"]);
+        assert_eq!(empty.shown, ["serve", "--token", "8000"]);
+        assert!(!empty.are_all);
+        assert!(!words(&["cat", "caf\u{fffd}"]).are_all, "not text");
     }
 
     /// Exactly the arguments the shell gave it, whatever is in them.
@@ -634,6 +683,56 @@ mod tests {
         assert!(below.contains(&found.pid.unwrap()));
     }
 
+    /// Git's `bash.exe` starts the real one, which is no program of the user's.
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn git_bash_at_its_prompt_runs_nothing() {
+        use std::io::{BufRead, BufReader, Write};
+        use std::process::{Command, Stdio};
+        use std::time::{Duration, Instant};
+
+        use crate::pty::bash_locator::windows_sys_probe::bash;
+        let Some(git_bash) = bash().filter(|found| found.is_windows_bash()) else {
+            eprintln!("skipped: no Git Bash here");
+            return;
+        };
+        let mut shell = Command::new(&git_bash.path)
+            .args(["--noprofile", "--norc", "-i"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .expect("Git Bash starts");
+        let mut input = shell.stdin.take().unwrap();
+        let output = BufReader::new(shell.stdout.take().unwrap());
+        writeln!(input, "echo ready").unwrap();
+        let is_ready = output
+            .lines()
+            .map_while(Result::ok)
+            .any(|line| line == "ready");
+        let below = find_descendant_pids(shell.id());
+        let at_prompt = detect_child(shell.id());
+
+        writeln!(input, "ping -n 60 127.0.0.1 > /dev/null").unwrap();
+        let deadline = Instant::now() + Duration::from_secs(20);
+        let mut running = None;
+        while running.is_none() && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(50));
+            running = detect_child(shell.id());
+        }
+        // The whole tree: the real bash outlives the one that started it.
+        let _ = Command::new("taskkill")
+            .args(["/f", "/t", "/pid", &shell.id().to_string()])
+            .output();
+        let _ = shell.wait();
+
+        assert!(is_ready);
+        assert!(!below.is_empty(), "there is a second bash");
+        assert!(at_prompt.is_none(), "{at_prompt:?}");
+        let running = running.expect("ping is found below both");
+        assert_eq!(running.name.to_ascii_lowercase(), "ping.exe");
+    }
+
     #[cfg(target_os = "windows")]
     mod windows_cmdline {
         use super::super::platform::parse_cmdline;
@@ -663,6 +762,22 @@ mod tests {
         fn empty_string() {
             let result: Vec<String> = parse_cmdline("");
             assert!(result.is_empty());
+        }
+
+        #[test]
+        fn a_doubled_quote_inside_quotes_is_one_quote() {
+            assert_eq!(
+                parse_cmdline(r#"findstr "say ""hi""" f"#),
+                vec!["findstr", r#"say "hi""#, "f"]
+            );
+        }
+
+        #[test]
+        fn empty_arguments_are_kept() {
+            assert_eq!(
+                parse_cmdline(r#"serve.exe  --token "" 8000 """#),
+                vec!["serve.exe", "--token", "", "8000", ""]
+            );
         }
 
         #[test]

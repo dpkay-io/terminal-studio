@@ -1,7 +1,8 @@
 //! Coming to rest: when a scenario may go on, and what it may record.
 //!
 //! The clock stands still while anything is under way: frames are drawn
-//! until two in a row show the same, then one piece of background work is
+//! until two in a row show the same (three, if the app still wants a frame
+//! at once: its next one may differ), then one piece of background work is
 //! done ([`turns`]), and so on until nothing is pending. Only then does time
 //! go on, always by the same steps. So what is recorded depends on what
 //! happened, never on how fast this machine was.

@@ -2040,13 +2040,11 @@ changed data/workspaces.json
   }
   (no line break at the end)
 -- window
-"powershell.exe — alpha" 1280×800 at 100,60, pointer Default, drawn without pause
-  Title("powershell.exe — alpha")
-"Terminal Studio — beta" 1280×800 at 140,100, focused, pointer Default, drawn without pause
+"powershell.exe — alpha" 1280×800 at 100,60, pointer Default, not drawn again by itself
+"Terminal Studio — beta" 1280×800 at 140,100, focused, pointer Default, not drawn again by itself
   opened with title "beta — Terminal Studio", inner_size [1280.0 800.0], min_inner_size [640.0 400.0], decorations false
   Title("Terminal Studio — beta")
   SetTheme(Dark)
-  Title("Terminal Studio — beta")
 -- state
 focus: pane 1 in split 2
 splits: (1 | 2 at 0.50)
@@ -2355,12 +2353,9 @@ window 2 "Terminal Studio — beta"
     box 493.56,417 48.34×19 r6 edge #3b3c4f 1 inside
     text 498.56,418.88 38.32×14.97 "Cancel" #6c7086
 -- window
-"powershell.exe — alpha" 1280×800 at 100,60, focused, pointer Default, drawn without pause
-  Title("powershell.exe — alpha")
+"powershell.exe — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 568 ms
   CancelClose
-  Title("powershell.exe — alpha")
-"Terminal Studio — beta" 1280×800 at 140,100, pointer Default, drawn without pause
-  Title("Terminal Studio — beta")
+"Terminal Studio — beta" 1280×800 at 140,100, pointer Default, not drawn again by itself
 -- state
 focus: pane 1 in split 2
 splits: (1 | 2 at 0.50)
