@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1551 on macOS)
+cargo test               # all unit tests (1558 on macOS)
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
 RUST_LOG=debug cargo run # enable debug logging
 ```
@@ -413,7 +413,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/ui/info_bar.rs` | 11 | every icon and text at AA on every workspace colour and theme, focused or not, hovered on the hover fill (the purple-workspace bug); the bar takes its workspace colour; position serde, button layout order/overlap (with and without the unsplit button), text never under a button, narrow split, reveal hot zone |
 | `src/app/unsplit.rs` | 17 | tabs join the sibling in order and nothing closes, the unsplit split hides (focused or not) and the split it joins keeps its tab and takes the focus, the space goes to the split it was shared with, down to one split, no splits / unknown split / sibling missing do nothing, unsplit all in screen order into the focused split (its info bar kept, first on screen without a focus, off-layout splits kept, duplicates once, a stale front tab shows the tab used last, also when unsplitting one), fresh ids after, shortcut mapping |
 | `src/app/tab_focus.rs` | 14 | a closed focused tab shows its split's tab used last (not its neighbour), an emptied split goes to the tab used last anywhere (brought to the front of its split), closing an unfocused tab or split moves no focus, several at once, filtered tabs first / hidden ones when nothing else, ties (shown, then newer), everything closed, stale focus, unknown and split-less tabs, leaving a split |
-| `src/app/title.rs` | 21 | title formatting with workspaces, effective title, a pinned name shown as typed (even "zsh"), shell escaping |
+| `src/app/title.rs` | 22 | title formatting with workspaces, a letter before a wide character is no Windows path, effective title, a pinned name shown as typed (even "zsh"), shell escaping |
 | `src/pane_tree.rs` | 21 | leaf IDs, split/nested-split, remove (all cases), ratio mutation, split_rect geometry |
 | `src/app/diff_parser.rs` | 20 | unified diff parsing, hunk extraction, line kind classification, a new file as one added hunk (each line once) |
 | `src/app/git_diff.rs` | 4 | change position label, the ↑ ↓ arrows always shown ("No changes" without hunks), ↓ steps and stops at the last, a zoomed diff is taller and as wide as its longest line |
@@ -451,7 +451,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/main.rs` | 8 | civil dates for log names, the launcher's StartupWMClass is the window class, the .deb declares every library opened at start-up |
 | `src/app/watcher.rs` | 9 | file system watch, git refresh debounce, directory caching |
 | `src/terminal/tests.rs` | 14 | session dims, resize (bumps the content generation only when the size changes), content preservation, OSC title, a user-given (pinned) title outlasting the shell's, cursor, bracketed paste, mouse SGR |
-| `src/search.rs` | 11 | text search, match finding, index navigation |
+| `src/search.rs` | 14 | text search, match finding (also of characters of several bytes, in a terminal and a text, overlapping), index navigation |
 | `src/renderer/terminal_pass.rs` | 24 (+1 ignored benchmark) | terminal geometry, nearest cell inside and outside the grid, cell rendering, scrollbar hit-testing, reverse-video text on default colours stays visible; kept mesh: reused while nothing changed (cells not copied again), rebuilt on new output, on scrolling (no generation bump), when moved, on a scale change and when egui's font atlas fills up and clears, and keeps its glyphs right when the atlas grows later in the same frame; a theme is part of the content key; a busy lock paints the kept mesh (background only before the first draw); every glyph shaped (bold twice, one background run). `frame_cost` (`--ignored`): frame times unchanged vs one new line per frame |
 | `src/app/wheel_scroll.rs` | 4 | trackpad 1:1 whatever lines per tick, wheel notches × lines per tick (0 counts as 1), a page per page, no division by zero |
 | `src/app/claude_session.rs` | 54 | Claude process detection, session id by pid / scan / folder (ids held elsewhere skipped), project folder names (`_` `.` spaces, non-ASCII per UTF-16 unit, Mac folders Claude wrote, too long), unsafe ids, resume found in its folder / any folder / for a long path, resumes in the folder the conversation began in, `--continue` only when allowed, resume command round trip |
@@ -516,6 +516,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/view_toggles.rs` | 1 | toggle list has no duplicates |
 | `src/app/macos_fullscreen.rs` | 2 | only full-screen windows are touched, names NUL-terminated |
 | `src/macos_objc.rs` | 4 | names NUL-terminated, nil receivers ignored, NSString round trip, class definition reused |
+| `src/app/ui/closed_sessions_picker.rs` | 3 | a row's folder path: whole up to 50 bytes, else its end, never cut inside a character |
 | `src/app/closed_sessions.rs` | 12 | manifest default and round trip, push evicts the oldest (and its scrollback file), remove, ids, compressed scrollback round trip, folder size, empty scrollback writes no file |
 | `src/app/conflict_parser.rs` | 21 | conflict blocks (single, several, empty sides, at the start / end), marker labels, malformed markers left as context, empty file |
 | `src/app/cursor_blink.rs` | 11 | blink phases, input and pane switches restart the cycle, stops after the idle timeout (last wake-up on it), resumes on input, steady when not blinking, clock before the start |
@@ -527,7 +528,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/pty/hangup.rs` | 5 | a closing tab's shell is hung up once, a disarmed handle never kills, clones share state, a failing kill is logged, a real PTY shell ends |
 | `src/macos_hotkeys.rs` | 5 | macOS's own shortcuts read (⇧⌘3, ⌃⌘Space), unknown key codes skipped, unique key codes, the live system list |
 | `src/app/macos_quit.rs` | 2 | a macOS quit request is cancelled and reported once, names NUL-terminated |
-| **Total** | **1551 + 3 ignored (2 macOS, 1 benchmark)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1558 + 3 ignored (2 macOS, 1 benchmark)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 
