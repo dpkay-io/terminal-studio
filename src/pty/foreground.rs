@@ -6,6 +6,11 @@ pub struct ForegroundProcess {
     /// Full command-line arguments as parsed from the OS.  May be just [name]
     /// on platforms where arg retrieval is unavailable.
     pub cmdline: Vec<String>,
+    /// `cmdline` is exactly what the program was started with. If not (the
+    /// system doesn't tell it of a program with other rights, such as `sudo`
+    /// on macOS or one run as administrator on Windows), it is only good for
+    /// showing, never for running it again.
+    pub args_known: bool,
     /// OS process ID of the foreground process, if available.
     pub pid: Option<u32>,
 }
@@ -24,6 +29,9 @@ pub fn find_descendant_pids(pid: u32) -> Vec<u32> {
     platform::find_descendant_pids(pid)
 }
 
+#[cfg(target_os = "windows")]
+pub(super) use platform::snapshot_processes;
+
 // ── Windows ───────────────────────────────────────────────────────────────────
 
 #[cfg(target_os = "windows")]
@@ -36,7 +44,8 @@ mod platform {
         TH32CS_SNAPPROCESS,
     };
 
-    fn snapshot_processes() -> Vec<ProcessSnap> {
+    /// Every process there is.
+    pub fn snapshot_processes() -> Vec<ProcessSnap> {
         let mut result = Vec::new();
         unsafe {
             let snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
@@ -91,10 +100,12 @@ mod platform {
     pub fn detect_child(shell_pid: u32) -> Option<ForegroundProcess> {
         let tree = ProcessTree::new(snapshot_processes(), start_time);
         let (child_pid, name) = tree.foreground_of(shell_pid)?;
-        let cmdline = get_process_cmdline(child_pid).unwrap_or_else(|| vec![name.clone()]);
+        let arguments = get_process_cmdline(child_pid);
+        let args_known = arguments.is_some();
         Some(ForegroundProcess {
+            cmdline: arguments.unwrap_or_else(|| vec![name.clone()]),
+            args_known,
             name,
-            cmdline,
             pid: Some(child_pid),
         })
     }
@@ -355,6 +366,7 @@ mod platform {
         Some(ForegroundProcess {
             name,
             cmdline: args,
+            args_known: true,
             pid: Some(pid),
         })
     }
@@ -432,6 +444,7 @@ mod platform {
 #[cfg(target_os = "macos")]
 mod platform {
     use super::ForegroundProcess;
+    use crate::pty::macos_args::arguments;
 
     pub fn find_descendant_pids(_pid: u32) -> Vec<u32> {
         Vec::new()
@@ -446,45 +459,34 @@ mod platform {
             log::warn!("ps exited with status {}", out.status);
             return None;
         }
-        let text = String::from_utf8_lossy(&out.stdout);
-        let shell_pid_str = shell_pid.to_string();
-        for line in text.lines() {
-            let trimmed = line.trim_start();
-            if let Some(rest) = trimmed.strip_prefix(&shell_pid_str) {
-                if rest.starts_with(' ') {
-                    let rest = rest.trim_start();
-                    let Some((pid_str, cmd)) = rest.split_once(' ') else {
-                        continue;
-                    };
-                    let Ok(child_pid) = pid_str.trim().parse::<u32>() else {
-                        continue;
-                    };
-                    let cmd = cmd.trim();
-                    if cmd.is_empty() {
-                        continue;
-                    }
-                    // ps merges argv with spaces — we can't reconstruct
-                    // original boundaries. Split into executable + rest.
-                    let (exe, remainder) = match cmd.split_once(' ') {
-                        Some((e, r)) => (e, Some(r.trim())),
-                        None => (cmd, None),
-                    };
-                    let name = exe.rsplit('/').next().unwrap_or(exe).to_string();
-                    let mut cmdline = vec![exe.to_string()];
-                    if let Some(r) = remainder {
-                        if !r.is_empty() {
-                            cmdline.push(r.to_string());
-                        }
-                    }
-                    return Some(ForegroundProcess {
-                        name,
-                        cmdline,
-                        pid: Some(child_pid),
-                    });
-                }
+        let (pid, line) = child_of(shell_pid, &String::from_utf8_lossy(&out.stdout))?;
+        let (cmdline, args_known) = match arguments(pid) {
+            Some(arguments) => (arguments, true),
+            None => (line.split_whitespace().map(String::from).collect(), false),
+        };
+        let program = cmdline.first()?;
+        let name = program.rsplit('/').next().unwrap_or(program).to_string();
+        Some(ForegroundProcess {
+            name,
+            cmdline,
+            args_known,
+            pid: Some(pid),
+        })
+    }
+
+    /// The first child of `parent` in what `ps` printed: its id, and its
+    /// command line as one text.
+    pub(super) fn child_of(parent: u32, processes: &str) -> Option<(u32, String)> {
+        processes.lines().find_map(|line| {
+            let (parent_pid, rest) = line.trim_start().split_once(' ')?;
+            if parent_pid.parse() != Ok(parent) {
+                return None;
             }
-        }
-        None
+            let (pid, command) = rest.trim_start().split_once(' ')?;
+            let command = command.trim();
+            let pid = pid.parse().ok()?;
+            (!command.is_empty()).then(|| (pid, command.to_string()))
+        })
     }
 }
 
@@ -510,6 +512,7 @@ mod tests {
         let proc = ForegroundProcess {
             name: "claude".into(),
             cmdline: vec!["claude".into()],
+            args_known: true,
             pid: Some(12345),
         };
         assert_eq!(proc.pid, Some(12345));
@@ -521,6 +524,7 @@ mod tests {
         let proc = ForegroundProcess {
             name: "vim".into(),
             cmdline: vec!["vim".into()],
+            args_known: true,
             pid: None,
         };
         assert_eq!(proc.pid, None);
@@ -531,12 +535,68 @@ mod tests {
         let original = ForegroundProcess {
             name: "ssh".into(),
             cmdline: vec!["ssh".into(), "user@host".into()],
+            args_known: true,
             pid: Some(42),
         };
         let cloned = original.clone();
         assert_eq!(cloned.name, original.name);
         assert_eq!(cloned.cmdline, original.cmdline);
         assert_eq!(cloned.pid, original.pid);
+    }
+
+    /// Exactly the arguments the shell gave it, whatever is in them.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn a_programs_arguments_are_kept_apart() {
+        use std::process::Command;
+        use std::time::{Duration, Instant};
+
+        // The inner shell stays a shell: it has a second command to run.
+        let mut shell = Command::new("/bin/sh")
+            .args(["-c", "/bin/sh -c 'sleep 20; :' 'two words' -5; :"])
+            .spawn()
+            .expect("sh starts");
+        let deadline = Instant::now() + Duration::from_secs(10);
+        let found = loop {
+            let found = detect_child(shell.id());
+            // Between fork and exec it is still a copy of the outer shell.
+            let is_inner = found.as_ref().is_some_and(|p| p.cmdline.len() == 5);
+            if is_inner || Instant::now() > deadline {
+                break found;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        };
+        let below = Command::new("pkill")
+            .args([
+                "-P",
+                &found.as_ref().and_then(|p| p.pid).unwrap_or(0).to_string(),
+            ])
+            .status();
+        shell.kill().ok();
+        shell.wait().ok();
+        let found = found.expect("the inner shell is found");
+        assert_eq!(found.name, "sh");
+        assert_eq!(
+            found.cmdline,
+            ["/bin/sh", "-c", "sleep 20; :", "two words", "-5"]
+        );
+        assert!(found.args_known);
+        assert!(below.is_ok_and(|status| status.success()));
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn the_child_is_found_in_what_ps_prints() {
+        let processes = "    1   200 /sbin/launchd x\n  640   641 -zsh\n 6400  9 vim a\n  64 700 git log -5\n   64   701 less\n";
+        assert_eq!(
+            platform::child_of(64, processes),
+            Some((700, "git log -5".to_string()))
+        );
+        assert_eq!(
+            platform::child_of(640, processes),
+            Some((641, "-zsh".to_string()))
+        );
+        assert_eq!(platform::child_of(7, processes), None);
     }
 
     /// Real processes: a program started by a shell is found, with its

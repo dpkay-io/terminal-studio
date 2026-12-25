@@ -1,7 +1,11 @@
 pub(crate) mod bash_locator;
+#[cfg(target_os = "windows")]
+mod console_job;
 pub mod foreground;
 pub mod foreground_worker;
 pub mod hangup;
+#[cfg(target_os = "macos")]
+mod macos_args;
 #[cfg(any(target_os = "windows", test))]
 mod process_tree;
 pub mod reader;
@@ -381,6 +385,9 @@ impl SessionManager {
         thread::Builder::new()
             .name(format!("pty-reaper-{}", id))
             .spawn(move || {
+                // Here, as it takes a moment and must not hold up the UI.
+                #[cfg(target_os = "windows")]
+                console_job::end_consoles_with_the_app();
                 let _ = child.wait();
                 hangup_for_reaper.disarm();
                 alive_for_reaper.store(false, std::sync::atomic::Ordering::SeqCst);

@@ -32,7 +32,7 @@ use super::persistence::{
 };
 use super::session_state::SessionState;
 use super::settings::{windows_data_path, AppSettings};
-use super::title::shell_escape_arg;
+use super::title::command_to_run_again;
 use super::ui::left_panel::nav_order::NavOrder;
 use super::ui::left_panel::LEFT_PANEL_WIDTH_RANGE;
 use super::ui::right_panel_size::restored_right_panel_width;
@@ -921,6 +921,7 @@ impl App {
         swap(&mut self.last_pane_per_group, &mut view.last_pane_per_group);
         swap(&mut self.last_focused_sid, &mut view.last_focused_sid);
         swap(&mut self.focus_history, &mut view.focus_history);
+        swap(&mut self.last_title_sent, &mut view.last_title_sent);
         swap(&mut self.right_tab, &mut view.right_tab);
         swap(&mut self.shown_md_tabs, &mut view.shown_md_tabs);
         swap(
@@ -1555,19 +1556,11 @@ impl App {
                 let cwd = s.cwd.clone();
                 let title_pinned = s.is_title_pinned();
                 drop(s);
-                let command = self.workers.foreground_worker.get(e.id).map(|fp| {
-                    let parts: Vec<String> =
-                        fp.cmdline.iter().map(|a| shell_escape_arg(a)).collect();
-                    let joined = parts.join(" ");
-                    #[cfg(target_os = "windows")]
-                    {
-                        format!("& {}", joined)
-                    }
-                    #[cfg(not(target_os = "windows"))]
-                    {
-                        joined
-                    }
-                });
+                let command = self
+                    .workers
+                    .foreground_worker
+                    .get(e.id)
+                    .and_then(|program| command_to_run_again(&program));
                 // Saved as the row shows it; a user-given name word for word.
                 let title = Some(self.session_label(e));
                 let scrollback_file = scrollback_files.get(&e.id).cloned();
