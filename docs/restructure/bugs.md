@@ -25,3 +25,5 @@ The restructure must not change how the app behaves. Bugs found along the way ar
 | Pasted line breaks reach the shell as line feeds, where terminals send carriage returns | `paste_bytes` in `src/app/input.rs` | 4 | Open |
 | A bracketed paste keeps an end marker (`ESC [201~`) that is in the pasted text, so the rest of the text is read as typed (a pasted command can run itself). Found by reading the code | `paste_bytes` in `src/app/input.rs` | 4 | Open |
 | After Close All, Recently Closed lists the tabs in either order from one run to the next: each is saved on its own thread and takes its place when that thread gets there | `closed-session-save` threads in `src/app.rs`, `save_closed_session` in `src/app/closed_sessions.rs` | 4 | Open |
+| "Zoom pane" (⇧⌘Z / Ctrl+Shift+Z, and in the command palette) does nothing: the zoomed pane is noted and never read by any drawing code | `zoomed_pane_id` in `src/app.rs` | 4 | Open |
+| In a split too narrow for its info bar's buttons, they are drawn past its left edge, over the split beside it (five splits side by side) | `info_bar_layout` in `src/app/ui/info_bar.rs` | 4 | Open |
