@@ -29,6 +29,9 @@ pub fn find_descendant_pids(pid: u32) -> Vec<u32> {
     platform::find_descendant_pids(pid)
 }
 
+#[cfg(target_os = "windows")]
+pub(super) use platform::snapshot_processes;
+
 // ── Windows ───────────────────────────────────────────────────────────────────
 
 #[cfg(target_os = "windows")]
@@ -41,7 +44,8 @@ mod platform {
         TH32CS_SNAPPROCESS,
     };
 
-    fn snapshot_processes() -> Vec<ProcessSnap> {
+    /// Every process there is.
+    pub fn snapshot_processes() -> Vec<ProcessSnap> {
         let mut result = Vec::new();
         unsafe {
             let snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
