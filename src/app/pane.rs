@@ -39,10 +39,20 @@ pub(super) struct FileEditorState {
     /// buffer back to it (undo, retyping) leaves nothing unsaved. None until
     /// that text is known, and then any edit counts as unsaved.
     pub(super) saved_text_hash: Option<u64>,
+    /// The file's text changed behind unsaved edits: the editor never showed
+    /// the version `saved_text_hash` stands for (`save_guard`).
+    pub(super) unseen_file_text: bool,
+    /// The user gave up the edits for the file's text (`use_file_text`).
+    pub(super) drop_edits: bool,
+    /// Number of the last background read begun; a save counts as one, so
+    /// what an earlier read finds is never applied over it.
+    pub(super) read_id: u32,
 }
 
 /// Fingerprint of an editor's text, compared to tell whether the buffer
-/// still matches its file. Computed once per edit, never per frame.
+/// still matches its file. Computed once per edit, never per frame. Also kept
+/// in the saved session: should Rust ever change the algorithm, edits
+/// restored then are asked about once when they are saved (`save_guard`).
 pub(super) fn text_hash(text: &str) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
@@ -51,6 +61,36 @@ pub(super) fn text_hash(text: &str) -> u64 {
 }
 
 impl FileEditorState {
+    /// A tab on `path` whose text is about to be read.
+    pub(super) fn opening(path: PathBuf, workspace_id: Option<u64>) -> Self {
+        Self {
+            path,
+            content: String::new(),
+            dirty: false,
+            save_error: false,
+            workspace_id,
+            show_preview: false,
+            stale: false,
+            loading: true,
+            untitled: false,
+            saved_text_hash: None,
+            unseen_file_text: false,
+            drop_edits: false,
+            read_id: 0,
+        }
+    }
+
+    /// A new, empty buffer; `path` is only its name.
+    pub(super) fn untitled(path: PathBuf, workspace_id: Option<u64>) -> Self {
+        Self {
+            loading: false,
+            untitled: true,
+            // A new buffer's "file" is empty.
+            saved_text_hash: Some(text_hash("")),
+            ..Self::opening(path, workspace_id)
+        }
+    }
+
     /// A Markdown file, which can show its preview.
     pub(super) fn is_markdown(&self) -> bool {
         crate::util::is_markdown_path(&self.path)
@@ -66,6 +106,7 @@ impl FileEditorState {
     /// what the file already holds.
     pub(super) fn apply_edit(&mut self, text: String) {
         self.dirty = self.saved_text_hash != Some(text_hash(&text));
+        self.unseen_file_text &= self.dirty;
         self.content = text;
         self.save_error = false;
     }
@@ -74,23 +115,71 @@ impl FileEditorState {
     /// when nothing in it is unsaved; either way it is what later edits are
     /// compared to.
     pub(super) fn apply_file_text(&mut self, text: String) {
-        self.saved_text_hash = Some(text_hash(&text));
+        let file = Some(text_hash(&text));
+        let changed = self.saved_text_hash != file;
+        self.saved_text_hash = file;
         if !self.dirty {
             self.content = text;
         }
         self.dirty = self.saved_text_hash != Some(text_hash(&self.content));
+        self.unseen_file_text = self.dirty && (self.unseen_file_text || changed);
         self.loading = false;
     }
 
     /// The buffer was just written to its file.
     pub(super) fn mark_saved(&mut self) {
         self.saved_text_hash = Some(text_hash(&self.content));
+        self.unseen_file_text = false;
+        self.drop_edits = false;
+        self.read_id = self.read_id.wrapping_add(1);
+        self.loading = false;
         self.dirty = false;
         self.save_error = false;
     }
 
-    /// Write the buffer to its file. An untitled buffer has none and needs a
-    /// Save As instead, so it is left alone and reported as not saved.
+    /// Give up the edits for the file's text, once that has been read.
+    pub(super) fn use_file_text(&mut self) {
+        self.drop_edits = true;
+        self.stale = true;
+    }
+
+    /// The file is being read again; what any read before this one finds no
+    /// longer counts. Returns this read's number.
+    pub(super) fn begin_read(&mut self) -> u32 {
+        self.stale = false;
+        self.read_id = self.read_id.wrapping_add(1);
+        self.read_id
+    }
+
+    /// What the background read `read_id` found. A file that can't be read
+    /// opens empty; later on, the text shown stays, and so do edits that were
+    /// to be given up for it.
+    pub(super) fn apply_read(&mut self, read_id: u32, text: std::io::Result<String>) {
+        if read_id != self.read_id {
+            return;
+        }
+        let drop_edits = std::mem::take(&mut self.drop_edits);
+        match text {
+            Ok(text) => {
+                if drop_edits {
+                    self.dirty = false;
+                    self.save_error = false;
+                }
+                self.apply_file_text(text);
+            }
+            Err(e) => {
+                log::warn!("Could not read {}: {e}", self.path.display());
+                if self.loading {
+                    self.apply_file_text(String::new());
+                }
+                self.save_error |= drop_edits;
+            }
+        }
+    }
+
+    /// Write the buffer to its file, whatever that holds (`save_guard` looks
+    /// first). An untitled buffer has none and needs a Save As instead, so it
+    /// is left alone and reported as not saved.
     pub(super) fn write_to_disk(&mut self) -> bool {
         if self.untitled {
             return false;
@@ -212,16 +301,11 @@ mod tests {
 
     fn editor(path: PathBuf, untitled: bool) -> FileEditorState {
         FileEditorState {
-            path,
             content: "edited".into(),
             dirty: true,
-            save_error: false,
-            workspace_id: None,
-            show_preview: false,
-            stale: false,
             loading: false,
             untitled,
-            saved_text_hash: None,
+            ..FileEditorState::opening(path, None)
         }
     }
 
@@ -306,16 +390,10 @@ mod tests {
     #[test]
     fn test_file_editor_state_clone() {
         let state = FileEditorState {
-            path: PathBuf::from("/tmp/test.rs"),
             content: "fn main() {}".to_string(),
             dirty: true,
-            save_error: false,
-            workspace_id: Some(42),
-            show_preview: false,
-            stale: false,
             loading: false,
-            untitled: false,
-            saved_text_hash: None,
+            ..FileEditorState::opening(PathBuf::from("/tmp/test.rs"), Some(42))
         };
         let cloned = state.clone();
         assert_eq!(cloned.path, state.path);
@@ -341,16 +419,8 @@ mod tests {
             scrollback_file: None,
         };
         let editor = PaneContent::FileEditor(FileEditorState {
-            path: PathBuf::from("test.txt"),
-            content: String::new(),
-            dirty: false,
-            save_error: false,
-            workspace_id: None,
-            show_preview: false,
-            stale: false,
             loading: false,
-            untitled: false,
-            saved_text_hash: None,
+            ..FileEditorState::opening(PathBuf::from("test.txt"), None)
         });
         let diff = PaneContent::FileDiff(FileDiffState {
             path: PathBuf::from("file.rs"),

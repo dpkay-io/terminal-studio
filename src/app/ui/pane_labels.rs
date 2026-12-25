@@ -358,16 +358,9 @@ mod tests {
 
     fn editor(path: &str, dirty: bool, save_error: bool) -> PaneContent {
         PaneContent::FileEditor(FileEditorState {
-            path: PathBuf::from(path),
-            content: String::new(),
             dirty,
             save_error,
-            workspace_id: None,
-            show_preview: false,
-            stale: false,
-            loading: false,
-            untitled: false,
-            saved_text_hash: None,
+            ..FileEditorState::opening(PathBuf::from(path), None)
         })
     }
 
