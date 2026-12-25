@@ -15,7 +15,10 @@ pub(super) fn all() -> Vec<Scenario> {
             ("each_workspace_its_own", each_workspace_its_own),
             ("linking_and_unlinking", linking_and_unlinking),
             ("a_new_linked_file", a_new_linked_file),
-            ("changed_by_another_program", changed_by_another_program),
+            (
+                "note_changed_by_another_program",
+                changed_by_another_program,
+            ),
             ("saving_that_fails", saving_that_fails),
         ],
     )

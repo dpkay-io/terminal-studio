@@ -156,7 +156,7 @@ focus: pane 0 in split 1
 splits: 1
 split 1: panes [0], shows 0
 pane 0: terminal "alpha", session 1, in alpha
-session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/changed_by_another_program/work/alpha
+session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/note_changed_by_another_program/work/alpha
 panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha
 
@@ -295,7 +295,7 @@ new data/notes/alpha.md.bak
   own, changed outside
 new data/notes/links.json
   {
-    "1": "/private/tmp/ts-scenarios/changed_by_another_program/work/vault/page.md"
+    "1": "/private/tmp/ts-scenarios/note_changed_by_another_program/work/vault/page.md"
   }
   (no line break at the end)
 changed work/vault/page.md
@@ -308,13 +308,13 @@ deleted data/notes/alpha.md
 -- window
 "alpha — alpha" 1280×800 at 100,60, focused, pointer Text, drawn again after 184 ms
 -- desktop
-pick a file "Link Notes to a File" of Markdown or Text (md, markdown, mdown, mkd, txt, text) in /private/tmp/ts-scenarios/changed_by_another_program/work/alpha
+pick a file "Link Notes to a File" of Markdown or Text (md, markdown, mdown, mkd, txt, text) in /private/tmp/ts-scenarios/note_changed_by_another_program/work/alpha
 -- state
 focus: pane 0 in split 1
 splits: 1
 split 1: panes [0], shows 0
 pane 0: terminal "alpha", session 1, in alpha
-session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/changed_by_another_program/work/alpha
+session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/note_changed_by_another_program/work/alpha
 panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha
 
@@ -450,12 +450,12 @@ window 1 "alpha — alpha"
     text 184,30 25.43×16.31 "ts$" #cdd6f4
     box 217.71,30 8.43×16.31 #cececec8
   within 0,0 1280×800
-    box 591,560 600.25×59 r6 #1e1e2e edge #3c3c3c 1 inside
-    text 598,566.88 108.45×14.97 "page.md is missing" #cdd6f4
-    text 598,581.88 586.2×14.97 "/private/tmp/ts-scenarios/changed_by_another_program/work/vault/page.md was moved or deleted." #cdd6f4
-    text 598,596.88 423.03×14.97 "Your text is kept here: typing writes the file again, or choose another file (" #cdd6f4
-    text 1021,597.88 11.7×14.97 "⚙" #cdd6f4
-    text 1032,596.88 7.2×14.97 ")." #cdd6f4
+    box 558,560 633.72×59 r6 #1e1e2e edge #3c3c3c 1 inside
+    text 565,566.88 108.45×14.97 "page.md is missing" #cdd6f4
+    text 565,581.88 619.2×14.97 "/private/tmp/ts-scenarios/note_changed_by_another_program/work/vault/page.md was moved or deleted." #cdd6f4
+    text 565,596.88 423.03×14.97 "Your text is kept here: typing writes the file again, or choose another file (" #cdd6f4
+    text 988,597.88 11.7×14.97 "⚙" #cdd6f4
+    text 999,596.88 7.2×14.97 ")." #cdd6f4
 -- files
 new data/active_scrollback/
 new data/active_scrollback/4102444811836-1.zst
@@ -518,7 +518,7 @@ new data/session.json
       {
         "claude_session_id": null,
         "command": null,
-        "cwd": "/private/tmp/ts-scenarios/changed_by_another_program/work/alpha",
+        "cwd": "/private/tmp/ts-scenarios/note_changed_by_another_program/work/alpha",
         "scrollback_file": "4102444811836-1.zst",
         "title": "alpha",
         "title_pinned": false
@@ -542,7 +542,7 @@ focus: pane 0 in split 1
 splits: 1
 split 1: panes [0], shows 0
 pane 0: terminal "alpha", session 1, in alpha
-session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/changed_by_another_program/work/alpha
+session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/note_changed_by_another_program/work/alpha
 panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha
 
@@ -690,6 +690,6 @@ focus: pane 0 in split 1
 splits: 1
 split 1: panes [0], shows 0
 pane 0: terminal "alpha", session 1, in alpha
-session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/changed_by_another_program/work/alpha
+session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/note_changed_by_another_program/work/alpha
 panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha
