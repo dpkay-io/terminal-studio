@@ -275,6 +275,7 @@ fn markdown_a_terminal_speaks_of(h: &mut Harness) {
 /// The panel shown, hidden and its tree searched by key.
 fn the_panel_by_its_keys(h: &mut Harness) {
     h.write_file("alpha/findme.txt", "");
+    h.write_file("alpha/other.txt", "");
     h.start_in_alpha();
     h.press_shortcut(AppAction::ToggleRightSidebar);
     assert!(!h.probe().right_panel);
@@ -285,22 +286,43 @@ fn the_panel_by_its_keys(h: &mut Harness) {
     h.press_shortcut(AppAction::RightTabGitDiff);
     h.press_shortcut(AppAction::RightTabDirectory);
     assert_eq!(h.probe().right_tab, "Directory");
-    h.type_text("find");
-    assert!(h.probe().shows("find"), "typed into the search");
+    search_finds_only(h, "find", "findme.txt", "other.txt");
     h.record("the tree searched, from the git tab");
     h.escape();
 
     // The file search has no chord of its own: the palette runs it.
+    search_from_the_palette(h);
+    search_finds_only(h, "other", "other.txt", "findme.txt");
+    h.record("the tree searched, from the palette with the panel hidden");
+    h.escape();
+
+    // Today's behaviour: see docs/restructure/bugs.md.
+    search_from_the_palette(h);
+    h.type_text("other");
+    h.settle("the answer", |p| p.shows("No matching files"));
+    h.record("the same search again, after Escape");
+    // Only the Escapes that left the field reached the shell as well: see
+    // docs/restructure/bugs.md.
+    assert_eq!(h.typed(1), b"\x1b\x1b");
+}
+
+/// Hides the right panel and has the palette run the file search, which
+/// shows it again.
+fn search_from_the_palette(h: &mut Harness) {
     h.press_shortcut(AppAction::ToggleRightSidebar);
     h.press_shortcut(AppAction::CommandPalette);
     h.type_text("search files");
     h.enter();
     let p = h.probe();
     assert!(p.right_panel && p.dialogs.is_empty());
-    h.type_text("find");
-    assert!(h.probe().shows("find"), "typed into the search");
-    h.record("the tree searched, from the palette with the panel hidden");
-    // Only the Escape that left the field reached the shell as well: see
-    // docs/restructure/bugs.md.
-    assert_eq!(h.typed(1), b"\x1b");
+}
+
+/// Types `query` into the file search, which then lists `found` and no more
+/// lists `left_out`, both listed by the tree before.
+fn search_finds_only(h: &mut Harness, query: &str, found: &str, left_out: &str) {
+    let entry = |name: &str| format!("\u{2261} {name}");
+    assert!(h.probe().shows(&entry(left_out)), "the tree lists both");
+    h.type_text(query);
+    h.settle("the results", |p| !p.shows(&entry(left_out)));
+    assert!(h.probe().shows(&entry(found)), "{query} finds {found}");
 }
