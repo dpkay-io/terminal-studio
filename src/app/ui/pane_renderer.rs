@@ -184,6 +184,9 @@ fn route_text_focus(ui: &egui::Ui, text_box: &egui::Response, is_active: bool, m
     }
     if !modal_open && ui.memory(|m| m.focused().is_none()) {
         text_box.request_focus();
+        // This frame drew it without its cursor, and nothing else may ask
+        // for the next one: the tab before it can have closed by itself.
+        ui.ctx().request_repaint();
     }
 }
 
@@ -1877,5 +1880,24 @@ mod tests {
                 assert!(rect.contains_rect(half));
             }
         }
+    }
+
+    #[test]
+    fn a_text_box_that_takes_the_keyboard_shows_its_cursor_at_once() {
+        let ctx = egui::Context::default();
+        let mut text = String::from("new");
+        let mut frame = |is_active: bool| {
+            crate::egui_test_frames::run_ui(&ctx, Default::default(), |ui| {
+                let text_box = ui.add(egui::TextEdit::multiline(&mut text));
+                route_text_focus(ui, &text_box, is_active, false);
+            })
+            .viewport_output[&egui::ViewportId::ROOT]
+                .repaint_delay
+                .is_zero()
+        };
+        while frame(false) {}
+        assert!(frame(true), "the cursor is only drawn by the next frame");
+        let another_ten = (0..10).filter(|_| frame(true)).count();
+        assert!(another_ten < 10, "and then it is at rest");
     }
 }
