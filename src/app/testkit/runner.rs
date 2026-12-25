@@ -132,11 +132,11 @@ struct Runner<'a> {
 }
 
 impl Runner<'_> {
-    /// Plays them on half the processors: each also has the app's threads
-    /// and its shells. How many failed.
+    /// Plays them on half the processors, rounded up: each also has the
+    /// app's threads and its shells. How many failed.
     fn play_all(&self, scenarios: &[&Scenario]) -> usize {
         let processors = std::thread::available_parallelism().map_or(1, |n| n.get());
-        let jobs = (processors / 2).clamp(1, scenarios.len().max(1));
+        let jobs = processors.div_ceil(2).clamp(1, scenarios.len().max(1));
         let next = AtomicUsize::new(0);
         let failed = AtomicUsize::new(0);
         let printing = Mutex::new(());

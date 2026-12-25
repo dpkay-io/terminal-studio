@@ -11,7 +11,7 @@ cargo test --features testkit --test scenarios -- --repeat 20        # each 20 t
 
 What a run recorded is in `target/tmp/scenarios/<os>/`, with a `.log` beside it: what the scenario printed, every byte each terminal was fed, and when it was resized. What Windows' console makes of a shell's output is only there. A run also fails when a filter matches nothing, a scenario records nothing or ends before its end, or any thread of the app panics.
 
-CI plays every scenario twice, and those whose recording is new or changed in the pull request 20 times. It uploads that folder when anything fails (`scenarios-<system>`). Look at every line that changed before you copy one here.
+CI plays every scenario twice, and those whose recording is new or changed in the pull request 20 times (5 times on GitHub's Macs, which are slow: play them 20 times on your own). It uploads that folder when anything fails (`scenarios-<system>`). Look at every line that changed before you copy one here.
 
 The harness is in `src/app/testkit`, the scenarios in `src/app/testkit/scenarios`.
 
