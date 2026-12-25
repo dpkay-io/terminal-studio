@@ -33,17 +33,9 @@ pub(super) fn all() -> Vec<Scenario> {
 /// A point of the terminal that no menu reaches.
 const AWAY: Pos2 = Pos2::new(600.0, 600.0);
 
-fn escape(h: &mut Harness) {
-    h.key(Modifiers::NONE, Key::Escape);
-}
-
-fn open(h: &mut Harness, dialog: &str) -> bool {
-    h.probe().dialog(dialog)
-}
-
 fn palette(h: &mut Harness) {
     h.press_shortcut(AppAction::CommandPalette);
-    assert!(open(h, "palette"));
+    assert!(h.dialog_open("palette"));
 }
 
 fn command_palette(h: &mut Harness) {
@@ -56,7 +48,7 @@ fn command_palette(h: &mut Harness) {
     h.key(Modifiers::NONE, Key::ArrowDown);
     h.key(Modifiers::NONE, Key::ArrowUp);
     h.key(Modifiers::NONE, Key::Enter);
-    assert!(!open(h, "palette"));
+    assert!(!h.dialog_open("palette"));
     h.settle("a second split", |p| p.splits.len() == 2);
     assert!(h.probe().layout.contains('/'), "the second command");
     h.record("run by Enter");
@@ -65,7 +57,7 @@ fn command_palette(h: &mut Harness) {
     h.type_text("unsplit all");
     let entry = h.in_dialog(AppAction::UnsplitAll.description());
     h.click(entry, PointerButton::Primary);
-    assert!(!open(h, "palette"));
+    assert!(!h.dialog_open("palette"));
     assert_eq!(h.probe().splits.len(), 1, "run by a click");
 
     palette(h);
@@ -77,15 +69,15 @@ fn command_palette(h: &mut Harness) {
     h.type_text("zzz");
     h.record("no such command");
     h.key(Modifiers::NONE, Key::Enter);
-    assert!(open(h, "palette"), "nothing to run");
-    escape(h);
-    assert!(!open(h, "palette"));
+    assert!(h.dialog_open("palette"), "nothing to run");
+    h.escape();
+    assert!(!h.dialog_open("palette"));
     palette(h);
     h.click(Pos2::new(40.0, 700.0), PointerButton::Primary);
-    assert!(!open(h, "palette"), "a click outside");
+    assert!(!h.dialog_open("palette"), "a click outside");
     palette(h);
     h.press_shortcut(AppAction::CommandPalette);
-    assert!(!open(h, "palette"), "the chord again");
+    assert!(!h.dialog_open("palette"), "the chord again");
     let typed: Vec<Vec<u8>> = [1, 2].map(|session| h.typed(session)).into();
     assert!(typed.iter().all(Vec::is_empty), "{typed:?}");
 }
@@ -100,7 +92,7 @@ fn leave_menu(h: &mut Harness, what: &str, ask: impl Fn(&mut Harness), entry: &s
         assert_eq!(listed(h), before + 1, "{what} is open");
         if escaped {
             h.record(what);
-            escape(h);
+            h.escape();
         } else {
             h.click(AWAY, PointerButton::Primary);
         }
@@ -146,17 +138,15 @@ fn entries_of_their_own(h: &mut Harness) {
     h.open_terminal();
     let prompt = h.find_text("ts$").center();
     h.click(prompt, PointerButton::Secondary);
-    // The chord beside it is drawn in pieces of its own.
-    h.click_text("Search (");
-    assert!(open(h, "find in terminal"));
+    // The chord in it is one piece with the word, or pieces of their own.
+    let search = h.on_screen_starting("Search (");
+    h.click(search, PointerButton::Primary);
+    assert!(h.dialog_open("find in terminal"));
     h.record("find, from the terminal's menu");
-    escape(h);
+    h.escape();
 
     // A workspace deleted leaves its tabs under Other, which has a menu too.
-    let card = h.in_cards("alpha");
-    let gears = h.texts("\u{2699}");
-    let gear = gears.iter().find(|r| (r.center().y - card.y).abs() < 10.0);
-    let gear = gear.expect("a gear on the card").center();
+    let gear = h.gear("alpha");
     h.click(gear, PointerButton::Primary);
     h.click_text("Delete");
     h.click_text("Delete Workspace");
@@ -164,7 +154,7 @@ fn entries_of_their_own(h: &mut Harness) {
     h.click(other, PointerButton::Secondary);
     h.record("the menu of Other");
     h.click_text("Close all sessions");
-    assert!(open(h, "close all"), "asked first, as for two tabs");
+    assert!(h.dialog_open("close all"), "asked first, as for two tabs");
     h.click_text("Close All");
     // Not recorded: the order the closed sessions are kept in differs from
     // run to run, see docs/restructure/bugs.md.
@@ -193,7 +183,7 @@ fn markdown_tabs(h: &mut Harness) {
         "a click elsewhere closes it"
     );
     panel_tab(h, "six.md (3)");
-    escape(h);
+    h.escape();
     assert!(h.texts("Close All (3)").is_empty(), "and so does Escape");
     assert!(h.typed(1).is_empty(), "which the shell does not get");
 
@@ -225,10 +215,8 @@ fn colour_of(h: &mut Harness) -> serde_json::Value {
 
 fn custom_colour(h: &mut Harness) {
     h.start_in_alpha();
-    let card = h.in_cards("alpha");
-    let gears = h.texts("\u{2699}");
-    let gear = gears.iter().find(|r| (r.center().y - card.y).abs() < 10.0);
-    h.click(gear.expect("a gear").center(), PointerButton::Primary);
+    let gear = h.gear("alpha");
+    h.click(gear, PointerButton::Primary);
     let before = colour_of(h);
     // The workspace's colour is none of the presets: its swatch is the
     // chosen custom one.
@@ -270,13 +258,13 @@ fn menu_bar(h: &mut Harness) {
         (ToggleShortcutHelp, "shortcuts"),
     ] {
         h.menu_bar(action);
-        assert!(open(h, dialog), "{dialog}");
+        assert!(h.dialog_open(dialog), "{dialog}");
         h.menu_bar(action);
-        assert!(!open(h, dialog), "{dialog} again closes it");
+        assert!(!h.dialog_open(dialog), "{dialog} again closes it");
     }
     h.menu_bar(OpenSettings);
     h.menu_bar(OpenSettings);
-    assert!(open(h, "settings"), "Settings… stays open");
+    assert!(h.dialog_open("settings"), "Settings… stays open");
     h.record("the settings, from the menu bar");
 }
 
@@ -295,7 +283,7 @@ fn closing_every_tab_of_a_split(h: &mut Harness) {
     h.click(top, PointerButton::Secondary);
     h.record("the menu of the cross");
     h.click_text("Close All Tabs in This Split");
-    assert!(open(h, "close all"), "asked first, for two tabs");
+    assert!(h.dialog_open("close all"), "asked first, for two tabs");
     assert_eq!(h.probe().panes.len(), 3);
     h.click_text("Close All");
     // Not recorded: see docs/restructure/bugs.md, the order of closed

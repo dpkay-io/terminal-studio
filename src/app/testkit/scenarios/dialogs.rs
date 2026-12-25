@@ -37,10 +37,6 @@ enum Way {
     Keyboard(usize),
 }
 
-fn open(h: &mut Harness, dialog: &str) -> bool {
-    h.probe().dialog(dialog)
-}
-
 fn take(h: &mut Harness, way: Way) {
     match way {
         Way::Escape => h.key(Modifiers::NONE, Key::Escape),
@@ -66,12 +62,12 @@ fn leave_every_way(
 ) {
     for (at, &way) in ways.iter().enumerate() {
         ask(h);
-        assert!(open(h, dialog), "{dialog} before {way:?}");
+        assert!(h.dialog_open(dialog), "{dialog} before {way:?}");
         if at == 0 {
             h.record(&format!("the {dialog} dialog"));
         }
         take(h, way);
-        assert!(!open(h, dialog), "{dialog} after {way:?}");
+        assert!(!h.dialog_open(dialog), "{dialog} after {way:?}");
         untouched(h);
     }
 }
@@ -85,14 +81,6 @@ const PLAIN_WAYS: [Way; 4] = [
 
 fn workspace_names(h: &mut Harness) -> Vec<String> {
     h.probe().workspaces
-}
-
-/// The gear on the card of `name`.
-fn gear(h: &mut Harness, name: &str) -> Pos2 {
-    let card = h.in_cards(name);
-    let found = h.texts("\u{2699}");
-    let on_card = found.iter().find(|r| (r.center().y - card.y).abs() < 10.0);
-    on_card.expect("a gear on the card").center()
 }
 
 fn workspace_dialogs(h: &mut Harness) {
@@ -116,14 +104,14 @@ fn workspace_dialogs(h: &mut Harness) {
     // Its Cancel button does nothing: see docs/restructure/bugs.md.
     save(h);
     dialog_button(h, "Cancel");
-    assert!(open(h, "new workspace"), "still open");
+    assert!(h.dialog_open("new workspace"), "still open");
     h.record("Cancel leaves it open");
     take(h, Way::Escape);
-    assert!(!open(h, "new workspace"));
+    assert!(!h.dialog_open("new workspace"));
     named(h);
 
     let edit = |h: &mut Harness| {
-        let at = gear(h, "beta");
+        let at = h.gear("beta");
         h.click(at, PointerButton::Primary);
         h.key(Modifiers::COMMAND, Key::A);
         h.type_text("not this");
@@ -138,14 +126,14 @@ fn workspace_dialogs(h: &mut Harness) {
 
     // The question about deleting is part of the workspace's settings.
     for way in [Way::Escape, Way::ClickOutside] {
-        let at = gear(h, "beta");
+        let at = h.gear("beta");
         h.click(at, PointerButton::Primary);
         h.click_text("Delete");
         take(h, way);
-        assert!(!open(h, "edit workspace"), "{way:?}");
+        assert!(!h.dialog_open("edit workspace"), "{way:?}");
         named(h);
     }
-    let at = gear(h, "beta");
+    let at = h.gear("beta");
     h.click(at, PointerButton::Primary);
     assert!(
         h.probe().shows("Save"),
@@ -192,6 +180,14 @@ fn closing_dialogs(h: &mut Harness) {
     // Not recorded: the order the closed sessions are kept in differs from
     // run to run, see docs/restructure/bugs.md.
     h.settle("all closed", |p| p.panes.is_empty());
+
+    // With no terminal left the window closes without asking.
+    h.key(Modifiers::COMMAND | Modifiers::SHIFT, Key::N);
+    h.settle("a terminal to ask about", |p| p.panes.len() == 1);
+    h.close_window();
+    assert!(h.dialog_open("quit"));
+    h.key(Modifiers::NONE, Key::Enter);
+    h.settle("gone", |p| !p.running);
 }
 
 fn on_disk(h: &mut Harness) -> String {
@@ -209,9 +205,12 @@ fn unsaved_changes(h: &mut Harness) {
     h.click(end, PointerButton::Primary);
     h.type_text("!");
 
+    // By the split's cross: the chord that closes a tab is Ctrl+Shift+W off
+    // a Mac, which also deletes a word in the editor (bugs.md).
     let close = |h: &mut Harness| {
-        let chord = Modifiers::COMMAND.plus(Modifiers::SHIFT);
-        h.key(chord, Key::W);
+        let row = h.in_list("* notes.txt");
+        h.click(row, PointerButton::Secondary);
+        h.click_text("Close");
     };
     let kept = |h: &mut Harness| {
         assert_eq!(on_disk(h), "first\n");
@@ -223,7 +222,7 @@ fn unsaved_changes(h: &mut Harness) {
     // By keyboard, the button before Cancel, then the one before that.
     close(h);
     take(h, Way::Keyboard(2));
-    assert!(!open(h, "save changes"));
+    assert!(!h.dialog_open("save changes"));
     assert_eq!(h.probe().panes.len(), 1, "closed");
     assert_eq!(on_disk(h), "first\n", "without saving");
 
@@ -237,6 +236,19 @@ fn unsaved_changes(h: &mut Harness) {
     take(h, Way::Button("Save"));
     assert_eq!(h.probe().panes.len(), 1, "closed");
     assert_eq!(on_disk(h), "first?\n", "and saved");
+
+    let entry = h.in_panel("\u{2261} notes.txt");
+    h.click(entry, PointerButton::Primary);
+    h.settle("it in an editor", |p| p.shows("first?"));
+    let end = h.find_text("first?").right_center() + egui::vec2(60.0, 0.0);
+    h.click(end, PointerButton::Primary);
+    h.type_text(".");
+    close(h);
+    assert!(h.dialog_open("save changes"));
+    h.key(Modifiers::NONE, Key::Enter);
+    assert!(!h.dialog_open("save changes"));
+    assert_eq!(h.probe().panes.len(), 1, "closed");
+    assert_eq!(on_disk(h), "first?.\n", "Enter saves");
 }
 
 /// What git has of the branch and of what is staged.
@@ -279,7 +291,7 @@ fn commit(h: &mut Harness) {
     h.click_text("Commit");
     dialog_button(h, "Commit");
     h.key(Modifiers::COMMAND, Key::Enter);
-    assert!(open(h, "commit"));
+    assert!(h.dialog_open("commit"));
     as_it_was(h, &before);
     take(h, Way::Escape);
 }
@@ -327,10 +339,10 @@ fn revert(h: &mut Harness) {
     leave_every_way(h, "revert file", ask, &ways, untouched);
     ask(h);
     h.key(Modifiers::NONE, Key::Enter);
-    assert!(open(h, "revert file"), "Enter does not answer it");
+    assert!(h.dialog_open("revert file"), "Enter does not answer it");
     untouched(h);
     take(h, Way::Keyboard(2));
-    assert!(!open(h, "revert file"));
+    assert!(!h.dialog_open("revert file"));
     h.settle("reverted", |p| p.shows("Changes (1)"));
     assert_eq!(read(h, "kept.txt").as_deref(), Some("as committed\n"));
 }
@@ -347,10 +359,10 @@ fn delete(h: &mut Harness) {
     leave_every_way(h, "delete file", ask, &PLAIN_WAYS, kept);
     ask(h);
     h.key(Modifiers::NONE, Key::Enter);
-    assert!(open(h, "delete file"), "Enter does not answer it");
+    assert!(h.dialog_open("delete file"), "Enter does not answer it");
     kept(h);
     take(h, Way::Keyboard(2));
-    assert!(!open(h, "delete file"));
+    assert!(!h.dialog_open("delete file"));
     h.settle("deleted", |p| p.shows("Changes (1)"));
     assert_eq!(read(h, "new.txt"), None);
 }
@@ -365,18 +377,21 @@ fn new_label_window(h: &mut Harness) {
     h.click(row, PointerButton::Secondary);
     h.click_text("Labels");
     h.click_text("+ New label\u{2026}");
-    assert!(open(h, "new label"));
+    assert!(h.dialog_open("new label"));
     h.type_text("x");
     assert_eq!(h.typed(1), b"x", "typed into the shell, not the name");
     h.click(OUTSIDE, PointerButton::Primary);
-    assert!(open(h, "new label"), "a click outside");
+    assert!(h.dialog_open("new label"), "a click outside");
     h.key(Modifiers::NONE, Key::Escape);
-    assert!(open(h, "new label"), "Escape");
+    assert!(h.dialog_open("new label"), "Escape");
     assert_eq!(h.typed(1), b"\x1b", "which the shell got");
     h.record("still open after Escape and a click outside");
     h.click_text("Create");
-    assert!(open(h, "new label"), "nothing to create without a name");
+    assert!(
+        h.dialog_open("new label"),
+        "nothing to create without a name"
+    );
     assert_eq!(h.data_file_text("labels.json"), None);
     h.click_text("Cancel");
-    assert!(!open(h, "new label"));
+    assert!(!h.dialog_open("new label"));
 }

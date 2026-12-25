@@ -4,7 +4,7 @@
 
 use egui::{Key, Modifiers, PointerButton, Pos2};
 
-use crate::app::testkit::{Area, Harness, Scenario};
+use crate::app::testkit::{Area, Harness, Probe, Scenario};
 use crate::shortcuts::AppAction;
 
 pub(super) fn all() -> Vec<Scenario> {
@@ -24,20 +24,12 @@ const SHIFT: Modifiers = Modifiers::SHIFT;
 /// A point of the terminal outside every dialog that is not full screen.
 pub(super) const OUTSIDE: Pos2 = Pos2::new(230.0, 700.0);
 
-pub(super) fn escape(h: &mut Harness) {
-    h.key(Modifiers::NONE, Key::Escape);
-}
-
 pub(super) fn enter(h: &mut Harness) {
     h.key(Modifiers::NONE, Key::Enter);
 }
 
 pub(super) fn down(h: &mut Harness) {
     h.key(Modifiers::NONE, Key::ArrowDown);
-}
-
-pub(super) fn open(h: &mut Harness, dialog: &str) -> bool {
-    h.probe().dialog(dialog)
 }
 
 /// How often `count` is on screen: once, while the search says it.
@@ -62,7 +54,7 @@ fn finding_in_a_terminal(h: &mut Harness) {
         &format!("first needle\r\n{filler}second needle\r\nthird needle \u{1f525}\r\nts$ "),
     );
     h.press_shortcut(AppAction::SearchTerminal);
-    assert!(open(h, "find in terminal"));
+    assert!(h.dialog_open("find in terminal"));
     h.record("the search box");
     h.type_text("needle");
     assert_eq!(says(h, "1/3"), 1);
@@ -92,18 +84,21 @@ fn finding_in_a_terminal(h: &mut Harness) {
     h.record("nothing found");
     assert!(h.typed(1).is_empty(), "the shell heard none of it");
 
-    escape(h);
-    assert!(!open(h, "find in terminal"));
+    h.escape();
+    assert!(!h.dialog_open("find in terminal"));
     assert!(h.typed(1).is_empty(), "nor the Escape");
     h.record("closed");
     h.type_text("ls");
     assert_eq!(h.typed(1), b"ls", "the keyboard is back");
 
     h.press_shortcut(AppAction::SearchTerminal);
-    assert!(open(h, "find in terminal"));
+    assert!(h.dialog_open("find in terminal"));
     assert_eq!(says(h, "0/0"), 0, "an empty box again");
     h.press_shortcut(AppAction::SearchTerminal);
-    assert!(!open(h, "find in terminal"), "the chord closes it too");
+    assert!(
+        !h.dialog_open("find in terminal"),
+        "the chord closes it too"
+    );
 }
 
 fn finding_in_a_file(h: &mut Harness) {
@@ -115,7 +110,7 @@ fn finding_in_a_file(h: &mut Harness) {
     h.settle("it in an editor", |p| p.shows("hay"));
 
     h.press_shortcut(AppAction::SearchTerminal);
-    assert!(open(h, "find in text"));
+    assert!(h.dialog_open("find in text"));
     h.type_text("needle");
     assert_eq!(says(h, "1/3"), 1);
     h.record("the matches of a file");
@@ -132,20 +127,25 @@ fn finding_in_a_file(h: &mut Harness) {
     let editor = |h: &mut Harness| h.probe().panes[1].unsaved;
     assert!(!editor(h), "nothing was typed into the file");
 
-    escape(h);
-    assert!(!open(h, "find in text"));
+    h.escape();
+    assert!(!h.dialog_open("find in text"));
     h.record("closed");
     h.press_shortcut(AppAction::SearchTerminal);
     h.press_shortcut(AppAction::SearchTerminal);
-    assert!(!open(h, "find in text"), "the chord closes it too");
+    assert!(!h.dialog_open("find in text"), "the chord closes it too");
     let saved = std::fs::read_to_string(h.work().join("alpha/stack.txt"));
     assert_eq!(saved.expect("the file"), text);
+}
+
+/// Whether some text on screen is `text` and nothing more.
+fn says_so(p: &Probe, text: &str) -> bool {
+    p.texts.iter().any(|shown| shown.trim() == text)
 }
 
 /// The files of alpha that the finder looks through.
 const FILES: [(&str, &str); 3] = [
     ("alpha/apple.txt", "an apple\n"),
-    ("alpha/apricot.txt", "an apricot\n"),
+    ("alpha/grape.txt", "a grape\n"),
     ("alpha/pear.txt", "a pear\n"),
 ];
 
@@ -155,18 +155,21 @@ fn finding_a_file_by_name(h: &mut Harness) {
     }
     h.start_in_alpha();
     h.press_shortcut(AppAction::OpenFileFinder);
-    assert!(open(h, "palette"));
+    assert!(h.dialog_open("palette"));
     h.record("nothing typed, no recent file");
+    // "apple" begins with it and "grape" only holds it, so their order is
+    // the finder's and not the folder's; "pear" does not match.
     h.type_text("ap");
-    h.settle("the files found", |p| p.shows("apricot.txt"));
+    // The tree says "\u{2261} apple.txt": the name alone is the finder's.
+    h.settle("the files found", |p| says_so(p, "apple.txt"));
     h.record("the files found by name");
     assert!(h.typed(1).is_empty());
 
     down(h);
     enter(h);
-    assert!(!open(h, "palette"));
+    assert!(!h.dialog_open("palette"));
     h.settle("the second in an editor", |p| p.panes.len() == 2);
-    let opened = h.probe().panes[1].label.clone();
+    assert_eq!(h.probe().panes[1].label, "grape.txt", "the second found");
 
     h.press_shortcut(AppAction::OpenFileFinder);
     h.record("the file just opened is a recent one");
@@ -175,40 +178,39 @@ fn finding_a_file_by_name(h: &mut Harness) {
 
     h.press_shortcut(AppAction::OpenFileFinder);
     h.type_text("pear");
-    h.settle("the file found", |p| p.shows("pear.txt"));
+    h.settle("the file found", |p| says_so(p, "pear.txt"));
     let found = h.find_text("pear.txt").center();
     h.click(found, PointerButton::Primary);
-    assert!(!open(h, "palette"));
+    assert!(!h.dialog_open("palette"));
     h.settle("it in an editor", |p| p.panes.len() == 3);
     assert_eq!(h.probe().panes[2].label, "pear.txt");
-    assert_ne!(opened, "pear.txt");
 
     h.press_shortcut(AppAction::OpenFileFinder);
-    h.type_text("apricot");
-    h.settle("the file found", |p| p.shows("apricot.txt"));
+    // One that no tab holds, so that only the finder names it alone.
+    h.type_text("apple");
+    h.settle("the file found", |p| says_so(p, "apple.txt"));
     h.asked();
     h.key(Modifiers::COMMAND, Key::Enter);
     let asked = h.asked();
     assert_eq!(asked.len(), 1, "{asked:?}");
-    assert!(asked[0].ends_with("apricot.txt"), "{asked:?}");
+    assert!(asked[0].ends_with("apple.txt"), "{asked:?}");
     assert_eq!(h.probe().panes.len(), 3, "opened outside the app only");
+    assert!(!h.dialog_open("palette"), "which closes the finder");
 
-    if !open(h, "palette") {
-        h.press_shortcut(AppAction::OpenFileFinder);
-    }
+    h.press_shortcut(AppAction::OpenFileFinder);
     h.type_text("zzz");
     h.settle("nothing", |p| p.shows("No matching files"));
     h.record("no file of that name");
     enter(h);
-    assert!(open(h, "palette"), "nothing to open");
-    escape(h);
-    assert!(!open(h, "palette"));
+    assert!(h.dialog_open("palette"), "nothing to open");
+    h.escape();
+    assert!(!h.dialog_open("palette"));
     h.press_shortcut(AppAction::OpenFileFinder);
     h.click(OUTSIDE, PointerButton::Primary);
-    assert!(!open(h, "palette"), "a click outside closes it");
+    assert!(!h.dialog_open("palette"), "a click outside closes it");
     h.press_shortcut(AppAction::OpenFileFinder);
     h.press_shortcut(AppAction::OpenFileFinder);
-    assert!(!open(h, "palette"), "and so does the chord");
+    assert!(!h.dialog_open("palette"), "and so does the chord");
     assert!(h.typed(1).is_empty());
 }
 
@@ -228,13 +230,13 @@ fn going_to_a_result_by_mouse(h: &mut Harness) {
     h.record("a line of a session that is not in front");
     let line = h.in_list_starting("the needle");
     h.click(line, PointerButton::Primary);
-    assert!(!open(h, "search everywhere"));
+    assert!(!h.dialog_open("search everywhere"));
     let first = h.probe().panes[0].id;
     assert_eq!(h.probe().focused_pane, Some(first));
 
     h.press_shortcut(AppAction::SearchAllSessions);
     assert_eq!(says(h, "1 match"), 0, "it starts over");
     h.press_shortcut(AppAction::SearchAllSessions);
-    assert!(!open(h, "search everywhere"), "the chord closes it");
+    assert!(!h.dialog_open("search everywhere"), "the chord closes it");
     assert!(h.typed(1).is_empty() && h.typed(2).is_empty());
 }

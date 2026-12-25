@@ -45,8 +45,8 @@ impl Harness {
     #[cfg(target_os = "macos")]
     pub fn menu_bar(&mut self, action: crate::shortcuts::AppAction) {
         self.rest();
-        crate::app::macos_menu::choose(action);
-        self.touch();
-        self.frame();
+        let ctx = self.ctx().clone();
+        crate::util::spawn_tracked(move || crate::app::macos_menu::choose(action, &ctx));
+        self.look_again();
     }
 }

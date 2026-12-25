@@ -128,7 +128,7 @@ window 1 "cherry — alpha"
     box 217.71,30 8.43×16.31 #cececec8
   within 0,0 1280×800
     box 0,0 1280×800 #0000008c
-    box 360,80 562×142 r8 #1e1e2e edge #585b70 1 inside
+    box 360,80 562×192 r8 #1e1e2e edge #585b70 1 inside
     box 369,89 544×18 r6 #0a0a0a edge #c0deff 1 inside
     text 373,89.88 138.2×14.97 "Search closed sessions..." #cdd6f4
   within 372,89 140.78×17
@@ -145,6 +145,11 @@ window 1 "cherry — alpha"
     text 830,172.25 26.6×12.66 "alpha" #89b4fa
     text 375,193.25 248.6×12.66 "...-scenarios/searching_closed_sessions/work/alpha" #a6adc8
     text 632.09,193.25 57.71×12.66 "zsh  45 lines" #a6adc8
+    text 375,221.38 45.4×14.97 "damson" #cdd6f4
+    text 865,222.25 41.53×12.66 "just now" #a6adc8
+    text 830,222.25 26.6×12.66 "alpha" #89b4fa
+    text 375,243.25 248.6×12.66 "...-scenarios/searching_closed_sessions/work/alpha" #a6adc8
+    text 632.09,243.25 57.71×12.66 "zsh  45 lines" #a6adc8
 -- files
 new data/active_scrollback/
 new data/active_scrollback/4102444811732-1.zst
@@ -153,12 +158,27 @@ new data/closed_sessions/
 new data/closed_sessions/manifest.json
   {
     "version": 1,
-    "next_id": 3,
+    "next_id": 4,
     "records": [
       {
-        "id": 2,
-        "closed_at": 4102444826,
+        "id": 3,
+        "closed_at": 4102444835,
         "title": "apple",
+        "title_pinned": true,
+        "cwd": "/private/tmp/ts-scenarios/searching_closed_sessions/work/alpha",
+        "shell": "zsh",
+        "workspace_id": 1,
+        "workspace_name": "alpha",
+        "cols": 107,
+        "rows": 45,
+        "line_count": 45,
+        "scrollback_file": "sb_00003.zst",
+        "claude_session_id": null
+      },
+      {
+        "id": 2,
+        "closed_at": 4102444834,
+        "title": "banana",
         "title_pinned": true,
         "cwd": "/private/tmp/ts-scenarios/searching_closed_sessions/work/alpha",
         "shell": "zsh",
@@ -172,8 +192,8 @@ new data/closed_sessions/manifest.json
       },
       {
         "id": 1,
-        "closed_at": 4102444825,
-        "title": "banana",
+        "closed_at": 4102444833,
+        "title": "damson",
         "title_pinned": true,
         "cwd": "/private/tmp/ts-scenarios/searching_closed_sessions/work/alpha",
         "shell": "zsh",
@@ -189,8 +209,10 @@ new data/closed_sessions/manifest.json
   }
   (no line break at the end)
 new data/closed_sessions/sb_00001.zst
-  the banana said this\r
+  the damson said this\r
 new data/closed_sessions/sb_00002.zst
+  the banana said this\r
+new data/closed_sessions/sb_00003.zst
   the apple said this\r
 new data/notes/
 new data/session.json
@@ -239,7 +261,7 @@ new data/session.json
           }
         },
         "labels": [],
-        "last_active_at": 4102444826636,
+        "last_active_at": 4102444835852,
         "manual_width": null,
         "workspace_id": null
       }
@@ -287,13 +309,16 @@ new data/shell-integration/zsh/.zshrc
   }
   precmd_functions+=(_terminal_studio_osc7)
 -- window
-"cherry — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 84 ms
+"cherry — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 384 ms
   Title("alpha — alpha")
   SetTheme(Dark)
   Title("cherry — alpha")
   Title("alpha — alpha")
   Title("apple — alpha")
   Title("alpha — alpha")
+  Title("banana — alpha")
+  Title("alpha — alpha")
+  Title("damson — alpha")
   Title("banana — alpha")
   Title("apple — alpha")
   Title("cherry — alpha")
@@ -463,15 +488,15 @@ open: closed sessions
 
 == 3. restored
 -- drawn
-window 1 "apple — alpha"
+window 1 "banana — alpha"
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
     circle 18,13.5 r6 #6c7086
     circle 38,13.5 r6 #6c7086
     circle 58,13.5 r6 #6c7086
-    text 584.06,5.44 7×16.13 "←" #000000
-    text 612.06,5.44 7×16.13 "→" #475e83
+    text 579.06,5.44 7×16.13 "←" #000000
+    text 607.06,5.44 7×16.13 "→" #475e83
     box 72,0 28×27 r6 #364a6926
     box 79,8 5×11 r3,0,0,3 #2a364b
     box 79,8 14×11 r3 edge #2a364b 1.5 inside
@@ -488,10 +513,10 @@ window 1 "apple — alpha"
     box 1268,8 5×11 r0,3,3,0 #2a364b
     box 1259,8 14×11 r3 edge #2a364b 1.5 inside
     line 1268,8 to 1268,19 #2a364b 1.5
-  within 633.56,0 72.88×27
-    text 633.56,5.88 32.12×14.97 "apple" #000000
-    text 668.78,5.88 5.96×14.97 "· " #354662
-    text 674.91,5.88 31.62×14.97 "alpha" #354662
+  within 628.56,0 82.88×27
+    text 628.56,5.88 41.62×14.97 "banana" #000000
+    text 673.78,5.88 5.96×14.97 "· " #354662
+    text 679.91,5.88 31.62×14.97 "alpha" #354662
   within 0,0 1280×800
     line 0,27.5 to 1280,27.5 #3c3c3c 1
   within 0,28 180×772
@@ -522,7 +547,7 @@ window 1 "apple — alpha"
     box 149,149 24×26 r6 #11050814
     text 157.05,153.94 7.9×16.13 "×" #e7a1be
   within 6,149 167×26
-    text 18,154.38 32.12×14.97 "apple" #cdd6f4
+    text 18,154.38 41.62×14.97 "banana" #cdd6f4
   within 0,28 180×772
     line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
     box 6,529.8 167×270.2 #191927
@@ -579,9 +604,9 @@ window 1 "apple — alpha"
   within 180,28 920×772
     box 180,778 920×22 #89b4fa
   within 188,778 812×22
-    text 188,783.25 27.03×12.66 "apple" #000000
-    text 217.25,783.25 5.51×12.66 "· " #354662
-    text 222.97,783.25 26.6×12.66 "alpha" #354662
+    text 188,783.25 35.6×12.66 "banana" #000000
+    text 225.72,783.25 5.51×12.66 "· " #354662
+    text 231.44,783.25 26.6×12.66 "alpha" #354662
   within 180,28 920×772
     text 1007.5,783.19 9×11.47 "⊞" #000000
     text 1025.5,783.19 9×11.47 "⊟" #000000
@@ -591,7 +616,7 @@ window 1 "apple — alpha"
     text 1081.19,783.19 5.64×11.47 "−" #000000
   within 180,28 920×750
     box 180,28 920×750 #1e1e2e
-    text 184,30 160.43×16.31 "the apple said this" #cdd6f4
+    text 184,30 168.43×16.31 "the banana said this" #cdd6f4
     text 184,46 236.43×16.31 "───── restored session ─────" #6c7086
     text 184,63 25.43×16.31 "ts$" #cdd6f4
     box 217.71,62.63 8.43×16.31 #cececec8
@@ -643,7 +668,7 @@ changed data/session.json
           }
         },
         "labels": [],
-        "last_active_at": 4102444826636,
+        "last_active_at": 4102444835852,
         "manual_width": null,
         "workspace_id": null
       },
@@ -654,7 +679,7 @@ changed data/session.json
           }
         },
         "labels": [],
-        "last_active_at": 4102444839920,
+        "last_active_at": 4102444848836,
         "manual_width": null,
         "workspace_id": 1
       }
@@ -676,7 +701,7 @@ changed data/session.json
         "command": null,
         "cwd": "/private/tmp/ts-scenarios/searching_closed_sessions/work/alpha",
         "scrollback_file": null,
-        "title": "apple",
+        "title": "banana",
         "title_pinned": true
       }
     ],
@@ -691,30 +716,30 @@ changed data/session.json
   }
   (no line break at the end)
 -- window
-"apple — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 600 ms
-  Title("apple — alpha")
+"banana — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 600 ms
+  Title("banana — alpha")
 -- state
-focus: pane 3 in split 1
+focus: pane 4 in split 1
 splits: 1
-split 1: panes [0, 3], shows 3
+split 1: panes [0, 4], shows 4
 pane 0: terminal "cherry", session 1, in alpha
-pane 3: terminal "apple", session 4, in alpha
+pane 4: terminal "banana", session 5, in alpha
 session 1: zsh "cherry" 107×45 in /private/tmp/ts-scenarios/searching_closed_sessions/work/alpha
-session 4: zsh "apple" 107×45 in /private/tmp/ts-scenarios/searching_closed_sessions/work/alpha
+session 5: zsh "banana" 107×45 in /private/tmp/ts-scenarios/searching_closed_sessions/work/alpha
 panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha
 
 == 4. a row's menu, hidden behind the picker
 -- drawn
-window 1 "apple — alpha"
+window 1 "banana — alpha"
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
     circle 18,13.5 r6 #6c7086
     circle 38,13.5 r6 #6c7086
     circle 58,13.5 r6 #6c7086
-    text 584.06,5.44 7×16.13 "←" #000000
-    text 612.06,5.44 7×16.13 "→" #475e83
+    text 579.06,5.44 7×16.13 "←" #000000
+    text 607.06,5.44 7×16.13 "→" #475e83
     box 72,0 28×27 r6 #364a6926
     box 79,8 5×11 r3,0,0,3 #2a364b
     box 79,8 14×11 r3 edge #2a364b 1.5 inside
@@ -732,10 +757,10 @@ window 1 "apple — alpha"
     box 1268,8 5×11 r0,3,3,0 #2a364b
     box 1259,8 14×11 r3 edge #2a364b 1.5 inside
     line 1268,8 to 1268,19 #2a364b 1.5
-  within 633.56,0 72.88×27
-    text 633.56,5.88 32.12×14.97 "apple" #000000
-    text 668.78,5.88 5.96×14.97 "· " #354662
-    text 674.91,5.88 31.62×14.97 "alpha" #354662
+  within 628.56,0 82.88×27
+    text 628.56,5.88 41.62×14.97 "banana" #000000
+    text 673.78,5.88 5.96×14.97 "· " #354662
+    text 679.91,5.88 31.62×14.97 "alpha" #354662
   within 0,0 1280×800
     line 0,27.5 to 1280,27.5 #3c3c3c 1
   within 0,28 180×772
@@ -766,7 +791,7 @@ window 1 "apple — alpha"
     box 149,149 24×26 r6 #11050814
     text 157.05,153.94 7.9×16.13 "×" #e7a1be
   within 6,149 167×26
-    text 18,154.38 32.12×14.97 "apple" #cdd6f4
+    text 18,154.38 41.62×14.97 "banana" #cdd6f4
   within 0,28 180×772
     line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
     box 6,529.8 167×270.2 #191927
@@ -823,9 +848,9 @@ window 1 "apple — alpha"
   within 180,28 920×772
     box 180,778 920×22 #89b4fa
   within 188,778 812×22
-    text 188,783.25 27.03×12.66 "apple" #000000
-    text 217.25,783.25 5.51×12.66 "· " #354662
-    text 222.97,783.25 26.6×12.66 "alpha" #354662
+    text 188,783.25 35.6×12.66 "banana" #000000
+    text 225.72,783.25 5.51×12.66 "· " #354662
+    text 231.44,783.25 26.6×12.66 "alpha" #354662
   within 180,28 920×772
     text 1007.5,783.19 9×11.47 "⊞" #000000
     text 1025.5,783.19 9×11.47 "⊟" #000000
@@ -835,16 +860,16 @@ window 1 "apple — alpha"
     text 1081.19,783.19 5.64×11.47 "−" #000000
   within 180,28 920×750
     box 180,28 920×750 #1e1e2e
-    text 184,30 160.43×16.31 "the apple said this" #cdd6f4
+    text 184,30 168.43×16.31 "the banana said this" #cdd6f4
     text 184,46 236.43×16.31 "───── restored session ─────" #6c7086
     text 184,63 25.43×16.31 "ts$" #cdd6f4
     box 217.71,62.63 8.43×16.31 #cececec8
   within 0,0 1280×800
     box 0,0 1280×800 #0000008c
-    box 396,179 131.25×53 r6 #1e1e2e edge #3c3c3c 1 inside
-    text 405,187.38 45.12×14.97 "Restore" #cdd6f4
-    text 405,208.38 113.16×14.97 "Delete from history" #cdd6f4
-    box 360,80 562×142 r8 #1e1e2e edge #585b70 1 inside
+    box 391,129 131.25×53 r6 #1e1e2e edge #3c3c3c 1 inside
+    text 400,137.38 45.12×14.97 "Restore" #cdd6f4
+    text 400,158.38 113.16×14.97 "Delete from history" #cdd6f4
+    box 360,80 562×192 r8 #1e1e2e edge #585b70 1 inside
     box 369,89 544×18 r6 #0a0a0a edge #c0deff 1 inside
     text 373,89.88 138.2×14.97 "Search closed sessions..." #cdd6f4
   within 372,89 140.78×17
@@ -861,31 +886,36 @@ window 1 "apple — alpha"
     text 830,172.25 26.6×12.66 "alpha" #89b4fa
     text 375,193.25 248.6×12.66 "...-scenarios/searching_closed_sessions/work/alpha" #a6adc8
     text 632.09,193.25 57.71×12.66 "zsh  45 lines" #a6adc8
+    text 375,221.38 45.4×14.97 "damson" #cdd6f4
+    text 865,222.25 41.53×12.66 "just now" #a6adc8
+    text 830,222.25 26.6×12.66 "alpha" #89b4fa
+    text 375,243.25 248.6×12.66 "...-scenarios/searching_closed_sessions/work/alpha" #a6adc8
+    text 632.09,243.25 57.71×12.66 "zsh  45 lines" #a6adc8
 -- window
-"apple — alpha" 1280×800 at 100,60, focused, pointer Text, drawn again after 180 ms
+"banana — alpha" 1280×800 at 100,60, focused, pointer Text, drawn again after 180 ms
 -- state
-focus: pane 3 in split 1
+focus: pane 4 in split 1
 splits: 1
-split 1: panes [0, 3], shows 3
+split 1: panes [0, 4], shows 4
 pane 0: terminal "cherry", session 1, in alpha
-pane 3: terminal "apple", session 4, in alpha
+pane 4: terminal "banana", session 5, in alpha
 session 1: zsh "cherry" 107×45 in /private/tmp/ts-scenarios/searching_closed_sessions/work/alpha
-session 4: zsh "apple" 107×45 in /private/tmp/ts-scenarios/searching_closed_sessions/work/alpha
+session 5: zsh "banana" 107×45 in /private/tmp/ts-scenarios/searching_closed_sessions/work/alpha
 panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha
 open: closed sessions
 
 == 5. deleted from the history, the restored one still in it
 -- drawn
-window 1 "apple — alpha"
+window 1 "banana — alpha"
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
     circle 18,13.5 r6 #6c7086
     circle 38,13.5 r6 #6c7086
     circle 58,13.5 r6 #6c7086
-    text 584.06,5.44 7×16.13 "←" #000000
-    text 612.06,5.44 7×16.13 "→" #475e83
+    text 579.06,5.44 7×16.13 "←" #000000
+    text 607.06,5.44 7×16.13 "→" #475e83
     box 72,0 28×27 r6 #364a6926
     box 79,8 5×11 r3,0,0,3 #2a364b
     box 79,8 14×11 r3 edge #2a364b 1.5 inside
@@ -903,10 +933,10 @@ window 1 "apple — alpha"
     box 1268,8 5×11 r0,3,3,0 #2a364b
     box 1259,8 14×11 r3 edge #2a364b 1.5 inside
     line 1268,8 to 1268,19 #2a364b 1.5
-  within 633.56,0 72.88×27
-    text 633.56,5.88 32.12×14.97 "apple" #000000
-    text 668.78,5.88 5.96×14.97 "· " #354662
-    text 674.91,5.88 31.62×14.97 "alpha" #354662
+  within 628.56,0 82.88×27
+    text 628.56,5.88 41.62×14.97 "banana" #000000
+    text 673.78,5.88 5.96×14.97 "· " #354662
+    text 679.91,5.88 31.62×14.97 "alpha" #354662
   within 0,0 1280×800
     line 0,27.5 to 1280,27.5 #3c3c3c 1
   within 0,28 180×772
@@ -937,7 +967,7 @@ window 1 "apple — alpha"
     box 149,149 24×26 r6 #11050814
     text 157.05,153.94 7.9×16.13 "×" #e7a1be
   within 6,149 167×26
-    text 18,154.38 32.12×14.97 "apple" #cdd6f4
+    text 18,154.38 41.62×14.97 "banana" #cdd6f4
   within 0,28 180×772
     line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
     box 6,529.8 167×270.2 #191927
@@ -994,9 +1024,9 @@ window 1 "apple — alpha"
   within 180,28 920×772
     box 180,778 920×22 #89b4fa
   within 188,778 812×22
-    text 188,783.25 27.03×12.66 "apple" #000000
-    text 217.25,783.25 5.51×12.66 "· " #354662
-    text 222.97,783.25 26.6×12.66 "alpha" #354662
+    text 188,783.25 35.6×12.66 "banana" #000000
+    text 225.72,783.25 5.51×12.66 "· " #354662
+    text 231.44,783.25 26.6×12.66 "alpha" #354662
   within 180,28 920×772
     text 1007.5,783.19 9×11.47 "⊞" #000000
     text 1025.5,783.19 9×11.47 "⊟" #000000
@@ -1006,38 +1036,43 @@ window 1 "apple — alpha"
     text 1081.19,783.19 5.64×11.47 "−" #000000
   within 180,28 920×750
     box 180,28 920×750 #1e1e2e
-    text 184,30 160.43×16.31 "the apple said this" #cdd6f4
+    text 184,30 168.43×16.31 "the banana said this" #cdd6f4
     text 184,46 236.43×16.31 "───── restored session ─────" #6c7086
     text 184,63 25.43×16.31 "ts$" #cdd6f4
     box 217.71,62.63 8.43×16.31 #cececec8
   within 0,0 1280×800
     box 0,0 1280×800 #0000008c
-    box 360,80 562×92 r8 #1e1e2e edge #585b70 1 inside
+    box 360,80 562×142 r8 #1e1e2e edge #585b70 1 inside
     box 369,89 544×18 r6 #0a0a0a edge #c0deff 1 inside
     text 373,89.88 138.2×14.97 "Search closed sessions..." #cdd6f4
   within 372,89 140.78×17
     line 373,88.5 to 373,106.5 #c0deff 2
   within 0,116 1280×420
     box 369,116 544×47 r3 #45475a
-    text 375,121.38 32.12×14.97 "apple" #cdd6f4
+    text 375,121.38 41.62×14.97 "banana" #cdd6f4
     text 865,122.25 41.53×12.66 "just now" #a6adc8
     text 830,122.25 26.6×12.66 "alpha" #89b4fa
     text 375,143.25 248.6×12.66 "...-scenarios/searching_closed_sessions/work/alpha" #a6adc8
     text 632.09,143.25 57.71×12.66 "zsh  45 lines" #a6adc8
+    text 375,171.38 45.4×14.97 "damson" #cdd6f4
+    text 865,172.25 41.53×12.66 "just now" #a6adc8
+    text 830,172.25 26.6×12.66 "alpha" #89b4fa
+    text 375,193.25 248.6×12.66 "...-scenarios/searching_closed_sessions/work/alpha" #a6adc8
+    text 632.09,193.25 57.71×12.66 "zsh  45 lines" #a6adc8
 -- files
-new data/active_scrollback/4102444850028-4.zst
-  the apple said this\r
+new data/active_scrollback/4102444858944-5.zst
+  the banana said this\r
   \e[0;90m───── restored session ─────\e[0m\r
   ts$\r
 changed data/closed_sessions/manifest.json
   {
     "version": 1,
-    "next_id": 3,
+    "next_id": 4,
     "records": [
       {
         "id": 2,
-        "closed_at": 4102444826,
-        "title": "apple",
+        "closed_at": 4102444834,
+        "title": "banana",
         "title_pinned": true,
         "cwd": "/private/tmp/ts-scenarios/searching_closed_sessions/work/alpha",
         "shell": "zsh",
@@ -1047,6 +1082,21 @@ changed data/closed_sessions/manifest.json
         "rows": 45,
         "line_count": 45,
         "scrollback_file": "sb_00002.zst",
+        "claude_session_id": null
+      },
+      {
+        "id": 1,
+        "closed_at": 4102444833,
+        "title": "damson",
+        "title_pinned": true,
+        "cwd": "/private/tmp/ts-scenarios/searching_closed_sessions/work/alpha",
+        "shell": "zsh",
+        "workspace_id": 1,
+        "workspace_name": "alpha",
+        "cols": 107,
+        "rows": 45,
+        "line_count": 45,
+        "scrollback_file": "sb_00001.zst",
         "claude_session_id": null
       }
     ]
@@ -1100,7 +1150,7 @@ changed data/session.json
           }
         },
         "labels": [],
-        "last_active_at": 4102444826636,
+        "last_active_at": 4102444835852,
         "manual_width": null,
         "workspace_id": null
       },
@@ -1111,7 +1161,7 @@ changed data/session.json
           }
         },
         "labels": [],
-        "last_active_at": 4102444839920,
+        "last_active_at": 4102444848836,
         "manual_width": null,
         "workspace_id": 1
       }
@@ -1132,8 +1182,8 @@ changed data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "/private/tmp/ts-scenarios/searching_closed_sessions/work/alpha",
-        "scrollback_file": "4102444850028-4.zst",
-        "title": "apple",
+        "scrollback_file": "4102444858944-5.zst",
+        "title": "banana",
         "title_pinned": true
       }
     ],
@@ -1147,17 +1197,17 @@ changed data/session.json
     "workspace_sort": "auto"
   }
   (no line break at the end)
-deleted data/closed_sessions/sb_00001.zst
+deleted data/closed_sessions/sb_00003.zst
 -- window
-"apple — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 120 ms
+"banana — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 120 ms
 -- state
-focus: pane 3 in split 1
+focus: pane 4 in split 1
 splits: 1
-split 1: panes [0, 3], shows 3
+split 1: panes [0, 4], shows 4
 pane 0: terminal "cherry", session 1, in alpha
-pane 3: terminal "apple", session 4, in alpha
+pane 4: terminal "banana", session 5, in alpha
 session 1: zsh "cherry" 107×45 in /private/tmp/ts-scenarios/searching_closed_sessions/work/alpha
-session 4: zsh "apple" 107×45 in /private/tmp/ts-scenarios/searching_closed_sessions/work/alpha
+session 5: zsh "banana" 107×45 in /private/tmp/ts-scenarios/searching_closed_sessions/work/alpha
 panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha
 open: closed sessions

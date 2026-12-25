@@ -15,6 +15,8 @@ const LIST_BOTTOM: f32 = 500.0;
 const PANEL_LEFT: f32 = 1100.0;
 /// How far apart the middles of two texts of one line may be.
 const SAME_LINE: f32 = 6.0;
+/// How far a card's gear may be from the line of its name.
+const GEAR_REACH: f32 = 10.0;
 
 fn in_session_list(r: &Rect) -> bool {
     r.max.x < LIST_RIGHT && r.max.y < LIST_BOTTOM
@@ -117,6 +119,12 @@ impl Harness {
         self.starting(start, in_right_panel)
     }
 
+    /// The same anywhere on screen: for a text that ends with a chord, which
+    /// is written another way on each system.
+    pub fn on_screen_starting(&mut self, start: &str) -> Pos2 {
+        self.starting(start, |_| true)
+    }
+
     fn starting(&mut self, start: &str, within: fn(&Rect) -> bool) -> Pos2 {
         self.rest();
         let window = self.windows().focused_index();
@@ -154,6 +162,25 @@ impl Harness {
             }
         }
         self.key(modifiers, chord.key);
+    }
+
+    pub fn escape(&mut self) {
+        self.key(Modifiers::NONE, Key::Escape);
+    }
+
+    /// Whether the dialog `name` is up ([`Probe::dialogs`]).
+    pub fn dialog_open(&mut self, name: &str) -> bool {
+        self.probe().dialog(name)
+    }
+
+    /// The gear on the card of the workspace `name`.
+    pub fn gear(&mut self, name: &str) -> Pos2 {
+        let card = self.in_cards(name);
+        let found = self.texts("\u{2699}");
+        let on_card = found
+            .iter()
+            .find(|r| (r.center().y - card.y).abs() < GEAR_REACH);
+        on_card.expect("a gear on the card").center()
     }
 
     /// Where a dialog says `text`: what is behind it says it too, under the

@@ -93,7 +93,7 @@ window 1 "alpha — alpha"
     text 1113,91.25 11.31×12.66 "🔍" #6c7086
     text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
     text 1107,115.88 61.03×14.97 "≡ apple.txt" #b8c0e0
-    text 1107,132.88 70.03×14.97 "≡ apricot.txt" #b8c0e0
+    text 1107,132.88 63.03×14.97 "≡ grape.txt" #b8c0e0
     text 1107,149.88 55.03×14.97 "≡ pear.txt" #b8c0e0
   within 1100,28 180×772
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
@@ -272,7 +272,7 @@ window 1 "alpha — alpha"
     text 1113,91.25 11.31×12.66 "🔍" #6c7086
     text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
     text 1107,115.88 61.03×14.97 "≡ apple.txt" #b8c0e0
-    text 1107,132.88 70.03×14.97 "≡ apricot.txt" #b8c0e0
+    text 1107,132.88 63.03×14.97 "≡ grape.txt" #b8c0e0
     text 1107,149.88 55.03×14.97 "≡ pear.txt" #b8c0e0
   within 1100,28 180×772
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
@@ -320,11 +320,11 @@ window 1 "alpha — alpha"
     box 389,122 504×26 r6 #45475a
     box 395,127.5 27.88×15 r3 #585b70
     text 399,128.28 19.62×12.81 "txt" #333c56
-    text 428.88,129.7 51.26×12.66 "apricot.txt" #cdd6f4
+    text 428.88,129.7 44.26×12.66 "apple.txt" #cdd6f4
     text 583.81,129.25 302.6×12.66 "/private/tmp/ts-scenarios/finding_a_file_by_name/work/alpha" #6c7086
     box 395,156.5 27.88×15 r3 #313244
     text 399,157.28 19.62×12.81 "txt" #333c56
-    text 428.88,158.7 44.26×12.66 "apple.txt" #a6adc8
+    text 428.88,158.7 45.26×12.66 "grape.txt" #a6adc8
     text 583.81,158.25 302.6×12.66 "/private/tmp/ts-scenarios/finding_a_file_by_name/work/alpha" #6c7086
   within 0,0 1280×800
     box 389,489 504×1 #3b3c4f
@@ -345,15 +345,15 @@ open: palette
 
 == 3. the file just opened is a recent one
 -- drawn
-window 1 "apple.txt — alpha"
+window 1 "grape.txt — alpha"
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
     circle 18,13.5 r6 #6c7086
     circle 38,13.5 r6 #6c7086
     circle 58,13.5 r6 #6c7086
-    text 574.08,5.44 7×16.13 "←" #000000
-    text 602.08,5.44 7×16.13 "→" #475e83
+    text 573.38,5.44 7×16.13 "←" #000000
+    text 601.38,5.44 7×16.13 "→" #475e83
     box 72,0 28×27 r6 #364a6926
     box 79,8 5×11 r3,0,0,3 #2a364b
     box 79,8 14×11 r3 edge #2a364b 1.5 inside
@@ -370,10 +370,10 @@ window 1 "apple.txt — alpha"
     box 1268,8 5×11 r0,3,3,0 #2a364b
     box 1259,8 14×11 r3 edge #2a364b 1.5 inside
     line 1268,8 to 1268,19 #2a364b 1.5
-  within 623.58,0 92.84×27
-    text 623.58,5.88 52.03×14.97 "apple.txt" #000000
-    text 678.77,5.88 5.96×14.97 "· " #354662
-    text 684.89,5.88 31.62×14.97 "alpha" #354662
+  within 622.88,0 94.25×27
+    text 622.88,5.88 53.03×14.97 "grape.txt" #000000
+    text 679.47,5.88 5.96×14.97 "· " #354662
+    text 685.59,5.88 31.62×14.97 "alpha" #354662
   within 0,0 1280×800
     line 0,27.5 to 1280,27.5 #3c3c3c 1
   within 0,28 180×772
@@ -404,7 +404,7 @@ window 1 "apple.txt — alpha"
     box 149,149 24×26 r6 #11050814
     text 157.05,153.94 7.9×16.13 "×" #e7a1be
   within 6,149 167×26
-    text 18,154.38 52.03×14.97 "apple.txt" #cdd6f4
+    text 18,154.38 53.03×14.97 "grape.txt" #cdd6f4
   within 0,28 180×772
     line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
     box 6,529.8 167×270.2 #191927
@@ -443,7 +443,7 @@ window 1 "apple.txt — alpha"
     text 1113,91.25 11.31×12.66 "🔍" #6c7086
     text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
     text 1107,115.88 61.03×14.97 "≡ apple.txt" #b8c0e0
-    text 1107,132.88 70.03×14.97 "≡ apricot.txt" #b8c0e0
+    text 1107,132.88 63.03×14.97 "≡ grape.txt" #b8c0e0
     text 1107,149.88 55.03×14.97 "≡ pear.txt" #b8c0e0
   within 1100,28 180×772
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
@@ -463,9 +463,9 @@ window 1 "apple.txt — alpha"
   within 180,28 920×772
     box 180,778 920×22 #89b4fa
   within 188,778 812×22
-    text 188,783.25 44.26×12.66 "apple.txt" #000000
-    text 234.16,783.25 5.51×12.66 "· " #354662
-    text 239.88,783.25 26.6×12.66 "alpha" #354662
+    text 188,783.25 45.26×12.66 "grape.txt" #000000
+    text 235.34,783.25 5.51×12.66 "· " #354662
+    text 241.06,783.25 26.6×12.66 "alpha" #354662
   within 180,28 920×772
     text 1007.5,783.19 9×11.47 "⊞" #000000
     text 1025.5,783.19 9×11.47 "⊟" #000000
@@ -478,8 +478,8 @@ window 1 "apple.txt — alpha"
     text 186.84,31.88 7.22×13.97 "1" #6c7086
     text 186.84,49.88 7.22×13.97 "2" #6c7086
     box 198.06,28 1×38 #45475a
-  within 206.06,29 59.81×57.88
-    text 207.06,31.88 57.22×13.97 "an apple" #cdd6f4
+  within 206.06,29 52.56×57.88
+    text 207.06,31.88 50.22×13.97 "a grape" #cdd6f4
   within 0,0 1280×800
     box 0,0 1280×800 #0000008c
     box 376,80 530×472 r12 blur 16 #0b0b1396
@@ -495,7 +495,7 @@ window 1 "apple.txt — alpha"
     box 389,142 504×26 r6 #45475a
     box 395,147.5 27.88×15 r3 #585b70
     text 399,148.28 19.62×12.81 "txt" #333c56
-    text 428.88,149.7 44.26×12.66 "apple.txt" #cdd6f4
+    text 428.88,149.7 45.26×12.66 "grape.txt" #cdd6f4
     text 583.81,149.25 302.6×12.66 "/private/tmp/ts-scenarios/finding_a_file_by_name/work/alpha" #6c7086
   within 0,0 1280×800
     box 389,509 504×1 #3b3c4f
@@ -505,18 +505,18 @@ window 1 "apple.txt — alpha"
 -- files
 new data/recent_files.json
   [
-    "/private/tmp/ts-scenarios/finding_a_file_by_name/work/alpha/apple.txt"
+    "/private/tmp/ts-scenarios/finding_a_file_by_name/work/alpha/grape.txt"
   ]
   (no line break at the end)
 -- window
-"apple.txt — alpha" 1280×800 at 100,60, focused, pointer Default, drawn without pause
-  Title("apple.txt — alpha")
+"grape.txt — alpha" 1280×800 at 100,60, focused, pointer Default, drawn without pause
+  Title("grape.txt — alpha")
 -- state
 focus: pane 1 in split 1
 splits: 1
 split 1: panes [0, 1], shows 1
 pane 0: terminal "alpha", session 1, in alpha
-pane 1: editor "apple.txt", in alpha
+pane 1: editor "grape.txt", in alpha
 session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/finding_a_file_by_name/work/alpha
 panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha
@@ -578,7 +578,7 @@ window 1 "pear.txt — alpha"
     text 18,125.38 31.62×14.97 "alpha" #a6adc8
   within 6,149 167×26
     box 6,149 3×26 r6,0,0,6 #89b4fa
-    text 18,154.38 52.03×14.97 "apple.txt" #a6adc8
+    text 18,154.38 53.03×14.97 "grape.txt" #a6adc8
   within 6,178 167×26
     box 6,178 167×26 r6 #313244
     box 6,178 3×26 r6,0,0,6 #89b4fa
@@ -625,7 +625,7 @@ window 1 "pear.txt — alpha"
     text 1113,91.25 11.31×12.66 "🔍" #6c7086
     text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
     text 1107,115.88 61.03×14.97 "≡ apple.txt" #b8c0e0
-    text 1107,132.88 70.03×14.97 "≡ apricot.txt" #b8c0e0
+    text 1107,132.88 63.03×14.97 "≡ grape.txt" #b8c0e0
     text 1107,149.88 55.03×14.97 "≡ pear.txt" #b8c0e0
   within 1100,28 180×772
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
@@ -683,9 +683,9 @@ new data/active_scrollback/4102444811656-1.zst
   ts$\r
 changed data/recent_files.json
   [
-    "/private/tmp/ts-scenarios/finding_a_file_by_name/work/alpha/apricot.txt",
+    "/private/tmp/ts-scenarios/finding_a_file_by_name/work/alpha/apple.txt",
     "/private/tmp/ts-scenarios/finding_a_file_by_name/work/alpha/pear.txt",
-    "/private/tmp/ts-scenarios/finding_a_file_by_name/work/alpha/apple.txt"
+    "/private/tmp/ts-scenarios/finding_a_file_by_name/work/alpha/grape.txt"
   ]
   (no line break at the end)
 new data/session.json
@@ -743,9 +743,9 @@ new data/session.json
       {
         "content": {
           "FileEditor": {
-            "content": "an apple\\n",
+            "content": "a grape\\n",
             "dirty": false,
-            "path": "/private/tmp/ts-scenarios/finding_a_file_by_name/work/alpha/apple.txt",
+            "path": "/private/tmp/ts-scenarios/finding_a_file_by_name/work/alpha/grape.txt",
             "untitled": false,
             "workspace_id": 1
           }
@@ -783,13 +783,13 @@ new data/session.json
 "pear.txt — alpha" 1280×800 at 100,60, focused, pointer Text, drawn again after 284 ms
   Title("pear.txt — alpha")
 -- desktop
-open /private/tmp/ts-scenarios/finding_a_file_by_name/work/alpha/apricot.txt
+open /private/tmp/ts-scenarios/finding_a_file_by_name/work/alpha/apple.txt
 -- state
 focus: pane 2 in split 1
 splits: 1
 split 1: panes [0, 1, 2], shows 2
 pane 0: terminal "alpha", session 1, in alpha
-pane 1: editor "apple.txt", in alpha
+pane 1: editor "grape.txt", in alpha
 pane 2: editor "pear.txt", in alpha
 session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/finding_a_file_by_name/work/alpha
 panels: left shown, right shown with Directory

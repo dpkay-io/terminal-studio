@@ -295,12 +295,22 @@ static INSTALLED: Mutex<Option<Installed>> = Mutex::new(None);
 static PENDING: Mutex<Vec<AppAction>> = Mutex::new(Vec::new());
 static REPAINT_CONTEXT: OnceLock<egui::Context> = OnceLock::new();
 
-/// For scenarios: queues `action` as a click on its menu item does.
-#[cfg(feature = "testkit")]
-pub(super) fn choose(action: AppAction) {
+/// Keeps a clicked item's `action` for the focused window's next frame, and
+/// asks for that frame.
+fn queue(action: AppAction, ctx: Option<&egui::Context>) {
     if let Ok(mut pending) = PENDING.lock() {
         pending.push(action);
     }
+    if let Some(ctx) = ctx {
+        ctx.request_repaint();
+    }
+}
+
+/// For scenarios, which have no menu to click: what a click on the item of
+/// `action` does.
+#[cfg(feature = "testkit")]
+pub(super) fn choose(action: AppAction, ctx: &egui::Context) {
+    queue(action, Some(ctx));
 }
 
 // ── Objective-C side ────────────────────────────────────────────────────────
@@ -374,12 +384,7 @@ extern "C" fn perform(_this: Object, _cmd: Selector, sender: Object) {
         return;
     };
     log::debug!("menu bar: {:?} chosen", entry.action);
-    if let Ok(mut pending) = PENDING.lock() {
-        pending.push(entry.action);
-    }
-    if let Some(ctx) = REPAINT_CONTEXT.get() {
-        ctx.request_repaint();
-    }
+    queue(entry.action, REPAINT_CONTEXT.get());
 }
 
 /// Disables an item only while AppKit is matching a key press against its

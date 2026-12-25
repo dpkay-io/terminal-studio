@@ -13,6 +13,7 @@ pub(super) fn all() -> Vec<Scenario> {
         &[
             ("opening_and_closing_folders", opening_and_closing_folders),
             ("changes_by_another_program", changes_by_another_program),
+            ("menus_of_folders_and_matches", menus_of_folders_and_matches),
             ("searching_for_a_file", searching_for_a_file),
             ("opening_files", opening_files),
             ("showing_a_file_in_the_tree", showing_a_file_in_the_tree),
@@ -104,6 +105,39 @@ fn changes_by_another_program(h: &mut Harness) {
         !p.shows(&file("renamed.txt")) && !p.shows(&folder(true, "src"))
     });
     h.record("renamed, then removed with the folder");
+}
+
+/// The menu a file has, on a folder of the tree and on a file the search
+/// found: both entries, on the path of what was right-clicked.
+fn menus_of_folders_and_matches(h: &mut Harness) {
+    a_project(h);
+    h.start_in_alpha();
+    let alpha = h.work().join("alpha");
+    let found = std::path::Path::new("src").join("deeper").join("inner.txt");
+
+    let src = folder(false, "src");
+    menu_of(h, &src, &alpha.join("src"), "the menu of a folder");
+    assert!(!shown(h, &file("main.txt")), "which stayed shut");
+
+    h.click_text("Search files\u{2026}");
+    h.type_text("innr");
+    let row = file(&found.display().to_string());
+    h.settle("the file", |p| p.shows(&row));
+    menu_of(h, &row, &alpha.join(&found), "the menu of a file found");
+    assert_eq!(h.probe().panes.len(), 1, "which was not opened");
+    assert!(h.typed(1).is_empty());
+}
+
+fn menu_of(h: &mut Harness, entry: &str, path: &std::path::Path, step: &str) {
+    let at = h.in_panel(entry);
+    h.click(at, PointerButton::Secondary);
+    h.record(step);
+    h.click_text("Copy path");
+    assert_eq!(h.clipboard(), path.display().to_string());
+    h.click(at, PointerButton::Secondary);
+    h.click_text(crate::util::REVEAL_IN_FILE_MANAGER_LABEL);
+    let asked = format!("show in the file manager {}", path.display());
+    assert_eq!(h.asked(), [asked]);
 }
 
 fn searching_for_a_file(h: &mut Harness) {

@@ -547,7 +547,7 @@ impl App {
                             );
                             ui.add_space(theme::SP_2);
                             ui.horizontal(|ui| {
-                                ui.label(format!("Version {}", env!("CARGO_PKG_VERSION")));
+                                ui.label(format!("Version {}", shown_version()));
                                 ui.with_layout(
                                     egui::Layout::right_to_left(egui::Align::Center),
                                     |ui| {
@@ -771,4 +771,14 @@ impl App {
             }
         }
     }
+}
+
+/// The version the About section gives. Scenarios give a fixed one, so that
+/// a release changes none of their recordings.
+fn shown_version() -> &'static str {
+    #[cfg(feature = "testkit")]
+    if crate::app::testkit::is_running() {
+        return "0.0.0";
+    }
+    env!("CARGO_PKG_VERSION")
 }

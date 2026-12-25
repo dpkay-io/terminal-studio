@@ -66,7 +66,7 @@ new data/shell-integration/zsh/.zshrc
   }
   precmd_functions+=(_terminal_studio_osc7)
 -- window
-"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 568 ms
+"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 600 ms
   Title("alpha — alpha")
   SetTheme(Dark)
 -- state
@@ -247,7 +247,7 @@ changed data/settings.json
   }
   (no line break at the end)
 -- window
-"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 520 ms
+"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 600 ms
 -- state
 focus: pane 0 in split 1
 splits: 1
@@ -570,7 +570,7 @@ window 1 "alpha — alpha"
     text 199.91,637.38 24.33×14.97 "14.0" #cdd6f4
 -- files
 new data/active_scrollback/
-new data/active_scrollback/4102444817758-1.zst
+new data/active_scrollback/4102444817650-1.zst
   ts$\r
 new data/session.json
   {
@@ -631,7 +631,7 @@ new data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "/private/tmp/ts-scenarios/the_menu_bar_of_a_mac/work/alpha",
-        "scrollback_file": "4102444817758-1.zst",
+        "scrollback_file": "4102444817650-1.zst",
         "title": "alpha",
         "title_pinned": false
       }

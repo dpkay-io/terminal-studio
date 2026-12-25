@@ -1128,17 +1128,18 @@ window 1 "alpha — alpha"
 changed data/session.json
   {
     "active_group": 1,
-    "active_pane_index": 0,
-    "active_session_index": 0,
+    "active_pane_index": 1,
+    "active_session_index": 1,
     "group_layout": {
       "focused_group_id": 1,
       "groups": [
         {
-          "active_pane_index": 0,
+          "active_pane_index": 1,
           "id": 1,
           "info_bar": null,
           "pane_indices": [
-            0
+            0,
+            1
           ]
         }
       ],
@@ -1153,12 +1154,13 @@ changed data/session.json
     "last_pane_per_group": [
       [
         1,
-        0
+        1
       ]
     ],
     "left_panel_width": 180.0,
     "nav_order": [
-      0
+      0,
+      1
     ],
     "notes_panel_collapsed": false,
     "notes_panel_preview": false,
@@ -1174,12 +1176,31 @@ changed data/session.json
         "last_active_at": 4102444821052,
         "manual_width": null,
         "workspace_id": null
+      },
+      {
+        "content": {
+          "Terminal": {
+            "session_index": 1
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444828660,
+        "manual_width": null,
+        "workspace_id": 1
       }
     ],
     "right_panel_width": 180.0,
     "right_tab": "Directory",
     "session_sort": "auto",
     "sessions": [
+      {
+        "claude_session_id": null,
+        "command": null,
+        "cwd": "/private/tmp/ts-scenarios/settings_of_the_session/work/alpha",
+        "scrollback_file": null,
+        "title": "alpha",
+        "title_pinned": false
+      },
       {
         "claude_session_id": null,
         "command": null,

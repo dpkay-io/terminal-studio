@@ -33,17 +33,9 @@ const TITLE_BAR: f32 = 28.0;
 /// Longer than "Saved" stays.
 const SAVED_GOES: Duration = Duration::from_secs(3);
 
-pub(super) fn escape(h: &mut Harness) {
-    h.key(Modifiers::NONE, Key::Escape);
-}
-
-pub(super) fn open(h: &mut Harness, dialog: &str) -> bool {
-    h.probe().dialog(dialog)
-}
-
 pub(super) fn settings(h: &mut Harness) {
     h.press_shortcut(AppAction::OpenSettings);
-    assert!(open(h, "settings"));
+    assert!(h.dialog_open("settings"));
 }
 
 /// Brings the lower settings into view.
@@ -85,26 +77,26 @@ fn opening_and_closing(h: &mut Harness) {
     h.start_in_alpha();
     settings(h);
     h.record("the settings, by key");
-    escape(h);
-    assert!(!open(h, "settings"));
+    h.escape();
+    assert!(!h.dialog_open("settings"));
     assert!(h.typed(1).is_empty(), "the shell did not get the Escape");
 
     let gear = h.texts("\u{2699}");
     let gear = gear.iter().find(|r| r.max.y < TITLE_BAR);
     let gear = gear.expect("the button in the title bar").center();
     h.click(gear, PointerButton::Primary);
-    assert!(open(h, "settings"), "its button");
+    assert!(h.dialog_open("settings"), "its button");
     let cross = h.in_dialog("\u{d7}");
     h.click(cross, PointerButton::Primary);
-    assert!(!open(h, "settings"));
+    assert!(!h.dialog_open("settings"));
     h.record("closed by its cross");
 
     settings(h);
     h.click(OUTSIDE, PointerButton::Primary);
-    assert!(!open(h, "settings"), "a click outside");
+    assert!(!h.dialog_open("settings"), "a click outside");
     settings(h);
     h.press_shortcut(AppAction::OpenSettings);
-    assert!(!open(h, "settings"), "the chord again");
+    assert!(!h.dialog_open("settings"), "the chord again");
     assert_eq!(h.data_file_text("settings.json").map(|_| ()), Some(()));
     assert_eq!(saved(h, "theme_id"), Value::Null, "nothing was changed");
 }
@@ -124,7 +116,7 @@ fn of_the_session(h: &mut Harness) {
     h.record("a box unticked, and saved");
     h.advance(SAVED_GOES);
     assert!(!h.probe().shows("Saved"));
-    escape(h);
+    h.escape();
     h.restart();
     h.settle("both tabs again", |p| p.panes.len() == 2);
     assert!(!h.probe().shows("said before"), "but not what they said");
@@ -139,12 +131,12 @@ fn of_the_session(h: &mut Harness) {
         false,
     );
     h.record("unticked");
-    escape(h);
+    h.escape();
     h.press_shortcut(AppAction::CloseCurrentPane);
     h.settle("it closed", |p| p.panes.len() == 1);
     h.press_shortcut(AppAction::ReopenClosedSession);
     assert!(h.probe().shows("No recently closed sessions"));
-    escape(h);
+    h.escape();
 
     settings(h);
     tick(
@@ -153,7 +145,9 @@ fn of_the_session(h: &mut Harness) {
         "restore_last_session",
         false,
     );
-    escape(h);
+    h.escape();
+    // Two tabs now, which a restored session would bring back.
+    h.open_terminal();
     h.restart();
     h.settle("a fresh start", |p| p.panes.len() == 1);
     settings(h);
@@ -171,7 +165,7 @@ fn of_the_window(h: &mut Harness) {
     h.start_in_alpha();
     settings(h);
     tick(h, "Show tabs above each split", "show_tab_bar", true);
-    escape(h);
+    h.escape();
     h.record("a row of tabs above the split");
 
     settings(h);
@@ -181,7 +175,7 @@ fn of_the_window(h: &mut Harness) {
         "workspace_color_on_titlebar",
         false,
     );
-    escape(h);
+    h.escape();
     h.record("a title bar without the workspace's colour");
 
     settings(h);
@@ -196,7 +190,7 @@ fn of_the_window(h: &mut Harness) {
         "show_sys_monitor",
         true,
     );
-    escape(h);
+    h.escape();
     h.system_stats(SystemStats {
         cpu_percent: 42.0,
         ram_percent: 63.0,
@@ -211,7 +205,7 @@ fn of_the_window(h: &mut Harness) {
         "show_sys_monitor",
         false,
     );
-    escape(h);
+    h.escape();
     h.record("and gone again");
 }
 
@@ -233,7 +227,7 @@ fn of_the_terminal(h: &mut Harness) {
     assert_eq!(saved(h, "cursor_style"), json!("Underline"));
     set_number(h, "Lines per scroll tick:", "3", "7");
     assert_eq!(saved(h, "scroll_lines"), json!(7));
-    escape(h);
+    h.escape();
     assert!(h.probe().sessions[0].size.0 < columns, "bigger letters");
     h.record("a larger font and an underline cursor");
 
@@ -256,7 +250,7 @@ fn of_the_terminal(h: &mut Harness) {
     );
     h.click_text("Block");
     h.click_text("Beam");
-    escape(h);
+    h.escape();
     // Nothing reads "Scroll to bottom on new output": the view stays where it
     // is. See docs/restructure/bugs.md.
     h.shell_prints(1, b"and more\r\nts$ ");
@@ -317,8 +311,8 @@ fn by_keyboard(h: &mut Harness) {
     assert_eq!(asked.len(), 2, "{asked:?}");
     assert!(asked[1].ends_with("logs"), "{asked:?}");
     assert!(h.typed(1).is_empty());
-    escape(h);
-    assert!(!open(h, "settings"));
+    h.escape();
+    assert!(!h.dialog_open("settings"));
 
     // Tab goes through the window behind the panel first: see
     // docs/restructure/bugs.md.

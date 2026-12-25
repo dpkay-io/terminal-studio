@@ -310,7 +310,7 @@ window 1 "alpha — alpha"
     box 572.75,596 63.25×1 #3b3c4f
     box 636,596 63.25×1 #3b3c4f
     text 130,607.75 36.03×12.66 "ABOUT" #a6adc8
-    text 130,629.38 81.33×14.97 "Version 0.25.0" #cdd6f4
+    text 130,629.38 74.33×14.97 "Version 0.0.0" #cdd6f4
     box 1029,628 113×18 r6 #282828 edge #ffffff 1 inside
     text 1033,629.38 104.56×14.97 "Check for updates" #cdd6f4
   within 0,0 1280×800
@@ -664,7 +664,7 @@ window 1 "alpha — alpha"
     box 572.75,596 63.25×1 #3b3c4f
     box 636,596 63.25×1 #3b3c4f
     text 130,607.75 36.03×12.66 "ABOUT" #a6adc8
-    text 130,629.38 81.33×14.97 "Version 0.25.0" #cdd6f4
+    text 130,629.38 74.33×14.97 "Version 0.0.0" #cdd6f4
     box 1029,628 113×18 r6 #323232
     text 1033,629.38 104.56×14.97 "Check for updates" #cdd6f4
   within 0,0 1280×800

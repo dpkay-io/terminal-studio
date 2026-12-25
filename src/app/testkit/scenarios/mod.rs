@@ -9,8 +9,10 @@ mod git;
 mod git_history;
 mod git_steps;
 mod menus;
+mod menus_by_keyboard;
 mod notes;
 mod search;
+mod search_names;
 mod search_switching;
 mod session_list;
 mod settings;
@@ -47,9 +49,11 @@ pub(super) fn all() -> Vec<Scenario> {
         settings_beyond::all(),
         themes::all(),
         search::all(),
+        search_names::all(),
         search_switching::all(),
         dialogs::all(),
         menus::all(),
+        menus_by_keyboard::all(),
     ]
     .concat()
 }
