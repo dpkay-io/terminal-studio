@@ -1,14 +1,14 @@
-== 1. the eighth of eight
+== 1. the ninth of nine
 -- drawn
-window 1 "eight — alpha"
+window 1 "nine — alpha"
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
     circle 18,13.5 r6 #6c7086
     circle 38,13.5 r6 #6c7086
     circle 58,13.5 r6 #6c7086
-    text 585.13,5.44 7×16.13 "←" #000000
-    text 613.13,5.44 7×16.13 "→" #475e83
+    text 587.67,5.44 7×16.13 "←" #000000
+    text 615.67,5.44 7×16.13 "→" #475e83
     box 72,0 28×27 r6 #364a6926
     box 79,8 5×11 r3,0,0,3 #2a364b
     box 79,8 14×11 r3 edge #2a364b 1.5 inside
@@ -25,10 +25,10 @@ window 1 "eight — alpha"
     box 1268,8 5×11 r0,3,3,0 #2a364b
     box 1259,8 14×11 r3 edge #2a364b 1.5 inside
     line 1268,8 to 1268,19 #2a364b 1.5
-  within 634.63,0 70.75×27
-    text 634.63,5.88 30.03×14.97 "eight" #000000
-    text 667.72,5.88 5.96×14.97 "· " #354662
-    text 673.84,5.88 31.62×14.97 "alpha" #354662
+  within 637.17,0 65.66×27
+    text 637.17,5.88 25.12×14.97 "nine" #000000
+    text 665.17,5.88 5.96×14.97 "· " #354662
+    text 671.3,5.88 31.62×14.97 "alpha" #354662
   within 0,0 1280×800
     line 0,27.5 to 1280,27.5 #3c3c3c 1
   within 0,28 180×772
@@ -71,13 +71,16 @@ window 1 "eight — alpha"
     box 6,294 3×26 r6,0,0,6 #89b4fa
     text 18,299.38 33.4×14.97 "seven" #a6adc8
   within 6,323 167×26
-    box 6,323 167×26 r6 #313244
     box 6,323 3×26 r6,0,0,6 #89b4fa
+    text 18,328.38 30.03×14.97 "eight" #a6adc8
+  within 6,352 167×26
+    box 6,352 167×26 r6 #313244
+    box 6,352 3×26 r6,0,0,6 #89b4fa
   within 0,120 180×401.81
-    box 149,323 24×26 r6 #11050814
-    text 157.05,327.94 7.9×16.13 "×" #e7a1be
-  within 6,323 167×26
-    text 18,328.38 30.03×14.97 "eight" #cdd6f4
+    box 149,352 24×26 r6 #11050814
+    text 157.05,356.94 7.9×16.13 "×" #e7a1be
+  within 6,352 167×26
+    text 18,357.38 25.12×14.97 "nine" #cdd6f4
   within 0,28 180×772
     line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
     box 6,529.8 167×270.2 #191927
@@ -134,9 +137,9 @@ window 1 "eight — alpha"
   within 180,28 920×772
     box 180,778 920×22 #89b4fa
   within 188,778 812×22
-    text 188,783.25 25.26×12.66 "eight" #000000
-    text 215.47,783.25 5.51×12.66 "· " #354662
-    text 221.19,783.25 26.6×12.66 "alpha" #354662
+    text 188,783.25 21.03×12.66 "nine" #000000
+    text 211.16,783.25 5.51×12.66 "· " #354662
+    text 216.88,783.25 26.6×12.66 "alpha" #354662
   within 180,28 920×772
     text 1007.5,783.19 9×11.47 "⊞" #000000
     text 1025.5,783.19 9×11.47 "⊟" #000000
@@ -164,7 +167,9 @@ new data/active_scrollback/4102444851404-6.zst
   ts$\r
 new data/active_scrollback/4102444859456-7.zst
   ts$\r
-new data/active_scrollback/4102444867592-8.zst
+new data/active_scrollback/4102444867408-8.zst
+  ts$\r
+new data/active_scrollback/4102444875412-9.zst
   ts$\r
 new data/notes/
 new data/session.json
@@ -187,7 +192,8 @@ new data/session.json
             4,
             5,
             6,
-            7
+            7,
+            8
           ]
         }
       ],
@@ -214,7 +220,8 @@ new data/session.json
       4,
       5,
       6,
-      7
+      7,
+      8
     ],
     "notes_panel_collapsed": false,
     "notes_panel_preview": false,
@@ -227,7 +234,7 @@ new data/session.json
           }
         },
         "labels": [],
-        "last_active_at": 4102444865344,
+        "last_active_at": 4102444873364,
         "manual_width": null,
         "workspace_id": null
       },
@@ -260,7 +267,7 @@ new data/session.json
           }
         },
         "labels": [],
-        "last_active_at": 4102444866576,
+        "last_active_at": 4102444874596,
         "manual_width": null,
         "workspace_id": 1
       },
@@ -307,6 +314,17 @@ new data/session.json
         "last_active_at": 4102444857392,
         "manual_width": null,
         "workspace_id": 1
+      },
+      {
+        "content": {
+          "Terminal": {
+            "session_index": 8
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444865344,
+        "manual_width": null,
+        "workspace_id": 1
       }
     ],
     "right_panel_width": 180.0,
@@ -316,7 +334,7 @@ new data/session.json
       {
         "claude_session_id": null,
         "command": null,
-        "cwd": "/private/tmp/ts-scenarios/the_numbered_tabs_up_to_eight/work/alpha",
+        "cwd": "/private/tmp/ts-scenarios/the_numbered_tabs_up_to_nine/work/alpha",
         "scrollback_file": "4102444811836-1.zst",
         "title": "one",
         "title_pinned": true
@@ -324,7 +342,7 @@ new data/session.json
       {
         "claude_session_id": null,
         "command": null,
-        "cwd": "/private/tmp/ts-scenarios/the_numbered_tabs_up_to_eight/work/alpha",
+        "cwd": "/private/tmp/ts-scenarios/the_numbered_tabs_up_to_nine/work/alpha",
         "scrollback_file": "4102444819424-2.zst",
         "title": "two",
         "title_pinned": true
@@ -332,7 +350,7 @@ new data/session.json
       {
         "claude_session_id": null,
         "command": null,
-        "cwd": "/private/tmp/ts-scenarios/the_numbered_tabs_up_to_eight/work/alpha",
+        "cwd": "/private/tmp/ts-scenarios/the_numbered_tabs_up_to_nine/work/alpha",
         "scrollback_file": "4102444827476-3.zst",
         "title": "three",
         "title_pinned": true
@@ -340,7 +358,7 @@ new data/session.json
       {
         "claude_session_id": null,
         "command": null,
-        "cwd": "/private/tmp/ts-scenarios/the_numbered_tabs_up_to_eight/work/alpha",
+        "cwd": "/private/tmp/ts-scenarios/the_numbered_tabs_up_to_nine/work/alpha",
         "scrollback_file": "4102444835596-4.zst",
         "title": "four",
         "title_pinned": true
@@ -348,7 +366,7 @@ new data/session.json
       {
         "claude_session_id": null,
         "command": null,
-        "cwd": "/private/tmp/ts-scenarios/the_numbered_tabs_up_to_eight/work/alpha",
+        "cwd": "/private/tmp/ts-scenarios/the_numbered_tabs_up_to_nine/work/alpha",
         "scrollback_file": "4102444843416-5.zst",
         "title": "five",
         "title_pinned": true
@@ -356,7 +374,7 @@ new data/session.json
       {
         "claude_session_id": null,
         "command": null,
-        "cwd": "/private/tmp/ts-scenarios/the_numbered_tabs_up_to_eight/work/alpha",
+        "cwd": "/private/tmp/ts-scenarios/the_numbered_tabs_up_to_nine/work/alpha",
         "scrollback_file": "4102444851404-6.zst",
         "title": "six",
         "title_pinned": true
@@ -364,7 +382,7 @@ new data/session.json
       {
         "claude_session_id": null,
         "command": null,
-        "cwd": "/private/tmp/ts-scenarios/the_numbered_tabs_up_to_eight/work/alpha",
+        "cwd": "/private/tmp/ts-scenarios/the_numbered_tabs_up_to_nine/work/alpha",
         "scrollback_file": "4102444859456-7.zst",
         "title": "seven",
         "title_pinned": true
@@ -372,9 +390,17 @@ new data/session.json
       {
         "claude_session_id": null,
         "command": null,
-        "cwd": "/private/tmp/ts-scenarios/the_numbered_tabs_up_to_eight/work/alpha",
-        "scrollback_file": "4102444867592-8.zst",
+        "cwd": "/private/tmp/ts-scenarios/the_numbered_tabs_up_to_nine/work/alpha",
+        "scrollback_file": "4102444867408-8.zst",
         "title": "eight",
+        "title_pinned": true
+      },
+      {
+        "claude_session_id": null,
+        "command": null,
+        "cwd": "/private/tmp/ts-scenarios/the_numbered_tabs_up_to_nine/work/alpha",
+        "scrollback_file": "4102444875412-9.zst",
+        "title": "nine",
         "title_pinned": true
       }
     ],
@@ -408,7 +434,7 @@ new data/shell-integration/zsh/.zshrc
   }
   precmd_functions+=(_terminal_studio_osc7)
 -- window
-"eight — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 600 ms
+"nine — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 600 ms
   Title("alpha — alpha")
   SetTheme(Dark)
   Title("one — alpha")
@@ -426,6 +452,8 @@ new data/shell-integration/zsh/.zshrc
   Title("seven — alpha")
   Title("alpha — alpha")
   Title("eight — alpha")
+  Title("alpha — alpha")
+  Title("nine — alpha")
   Title("one — alpha")
   Title("four — alpha")
   Title("one — alpha")
@@ -436,10 +464,12 @@ new data/shell-integration/zsh/.zshrc
   Title("seven — alpha")
   Title("one — alpha")
   Title("eight — alpha")
+  Title("one — alpha")
+  Title("nine — alpha")
 -- state
-focus: pane 7 in split 1
+focus: pane 8 in split 1
 splits: 1
-split 1: panes [0, 1, 2, 3, 4, 5, 6, 7], shows 7
+split 1: panes [0, 1, 2, 3, 4, 5, 6, 7, 8], shows 8
 pane 0: terminal "one", session 1, in alpha
 pane 1: terminal "two", session 2, in alpha
 pane 2: terminal "three", session 3, in alpha
@@ -448,13 +478,15 @@ pane 4: terminal "five", session 5, in alpha
 pane 5: terminal "six", session 6, in alpha
 pane 6: terminal "seven", session 7, in alpha
 pane 7: terminal "eight", session 8, in alpha
-session 1: zsh "one" 107×45 in /private/tmp/ts-scenarios/the_numbered_tabs_up_to_eight/work/alpha
-session 2: zsh "two" 107×45 in /private/tmp/ts-scenarios/the_numbered_tabs_up_to_eight/work/alpha
-session 3: zsh "three" 107×45 in /private/tmp/ts-scenarios/the_numbered_tabs_up_to_eight/work/alpha
-session 4: zsh "four" 107×45 in /private/tmp/ts-scenarios/the_numbered_tabs_up_to_eight/work/alpha
-session 5: zsh "five" 107×45 in /private/tmp/ts-scenarios/the_numbered_tabs_up_to_eight/work/alpha
-session 6: zsh "six" 107×45 in /private/tmp/ts-scenarios/the_numbered_tabs_up_to_eight/work/alpha
-session 7: zsh "seven" 107×45 in /private/tmp/ts-scenarios/the_numbered_tabs_up_to_eight/work/alpha
-session 8: zsh "eight" 107×45 in /private/tmp/ts-scenarios/the_numbered_tabs_up_to_eight/work/alpha
+pane 8: terminal "nine", session 9, in alpha
+session 1: zsh "one" 107×45 in /private/tmp/ts-scenarios/the_numbered_tabs_up_to_nine/work/alpha
+session 2: zsh "two" 107×45 in /private/tmp/ts-scenarios/the_numbered_tabs_up_to_nine/work/alpha
+session 3: zsh "three" 107×45 in /private/tmp/ts-scenarios/the_numbered_tabs_up_to_nine/work/alpha
+session 4: zsh "four" 107×45 in /private/tmp/ts-scenarios/the_numbered_tabs_up_to_nine/work/alpha
+session 5: zsh "five" 107×45 in /private/tmp/ts-scenarios/the_numbered_tabs_up_to_nine/work/alpha
+session 6: zsh "six" 107×45 in /private/tmp/ts-scenarios/the_numbered_tabs_up_to_nine/work/alpha
+session 7: zsh "seven" 107×45 in /private/tmp/ts-scenarios/the_numbered_tabs_up_to_nine/work/alpha
+session 8: zsh "eight" 107×45 in /private/tmp/ts-scenarios/the_numbered_tabs_up_to_nine/work/alpha
+session 9: zsh "nine" 107×45 in /private/tmp/ts-scenarios/the_numbered_tabs_up_to_nine/work/alpha
 panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha

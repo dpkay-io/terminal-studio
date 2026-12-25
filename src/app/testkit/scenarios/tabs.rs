@@ -19,7 +19,7 @@ pub(super) fn all() -> Vec<Scenario> {
                 numbered_and_neighbouring_tabs,
             ),
             ("dragging_to_reorder", dragging_to_reorder),
-            ("the_numbered_tabs_up_to_eight", numbered_up_to_eight),
+            ("the_numbered_tabs_up_to_nine", numbered_up_to_nine),
         ],
     )
 }
@@ -346,11 +346,11 @@ fn dragging_to_reorder(h: &mut Harness) {
 }
 
 /// The numbered chords past the third tab.
-fn numbered_up_to_eight(h: &mut Harness) {
-    // Eight rows that stay where they are.
-    h.setting("nav_stable_rows", 8);
+fn numbered_up_to_nine(h: &mut Harness) {
+    // Nine rows that stay where they are.
+    h.setting("nav_stable_rows", 9);
     three_tabs(h);
-    for name in ["four", "five", "six", "seven", "eight"] {
+    for name in ["four", "five", "six", "seven", "eight", "nine"] {
         h.open_terminal();
         rename(h, name);
     }
@@ -361,11 +361,12 @@ fn numbered_up_to_eight(h: &mut Harness) {
         (Key::Num6, "six"),
         (Key::Num7, "seven"),
         (Key::Num8, "eight"),
+        (Key::Num9, "nine"),
     ] {
         h.key(numbered, Key::Num1);
         assert_eq!(focused(h), "one");
         h.key(numbered, key);
         assert_eq!(focused(h), name);
     }
-    h.record("the eighth of eight");
+    h.record("the ninth of nine");
 }

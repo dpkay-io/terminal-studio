@@ -15,9 +15,9 @@ CI plays every scenario twice, and those whose recording is new or changed in th
 
 The harness is in `src/app/testkit`, the scenarios in `src/app/testkit/scenarios`.
 
-A run of all scenarios (no filter) also fails unless every action, dialog, kind of pane, drag payload and drop target occurred in one of them (`scenarios/coverage_of_features.rs`, which says what counts; each run's `.features` files are beside what it recorded). An action counts when its keys are pressed or the palette runs it, whether or not anything came of it: the recordings are what check that.
+A run of all scenarios (no filter) also fails unless every action, dialog, kind of pane, drag payload and drop target occurred in one of them (`scenarios/coverage_of_features.rs`, which says what counts; each run's `.features` files are beside what it recorded). An action counts when its keys are pressed or the palette runs it, **whether or not anything came of it**: a chord that did nothing is still counted, and a recording of it shows only that nothing changed. So each action a scenario is there for needs its own check of its effect (an assertion, or a recorded step that would differ without it).
 
-`restore/` starts from the config folders in `tests/fixtures/config/`: `0.23`, `0.24` and `0.25` were written by those versions' own code (a test added to a checkout of the tag, driving the app without a window), with their folders replaced by `@WORK@`; `custom-keys/keybindings.json` by 0.25.0's `KeybindingsConfig::save`. Never edit them by hand to make a scenario pass.
+`restore/` starts from the config folders in `tests/fixtures/config/`: `0.23`, `0.24` and `0.25` were written by those versions' own code (a test added to a checkout of the tag, driving the app without a window), with their folders replaced by `@WORK@`, and with values that are not the defaults (window and panel sizes, a folded panel, the split ratio, the workspace order), so that a value that is not read shows; `custom-keys/keybindings.json` by 0.25.0's `KeybindingsConfig::save`. Never edit them by hand to make a scenario pass.
 
 ## How to read one
 
