@@ -414,6 +414,15 @@ mod tests {
     }
 
     #[test]
+    fn what_was_received_is_handed_over_once() {
+        let (shells, _told) = one_shell();
+        shells.shells.lock().get_mut(&PID).unwrap().unchecked = b"ls\r".to_vec();
+        assert_eq!(shells.take_unchecked(PID), b"ls\r");
+        assert!(shells.take_unchecked(PID).is_empty());
+        assert!(shells.take_unchecked(PID + 1).is_empty(), "no such shell");
+    }
+
+    #[test]
     fn long_output_keeps_only_a_short_tail() {
         let mut tail = vec![b'x'; 100_000];
         assert!(take_marks(&mut tail).is_empty());
