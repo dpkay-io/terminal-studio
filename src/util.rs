@@ -332,6 +332,43 @@ pub fn paths_equal(a: &std::path::Path, b: &std::path::Path) -> bool {
     }
 }
 
+/// For tests of what the system refuses.
+#[cfg(all(test, unix))]
+pub mod test_permissions {
+    use std::os::unix::fs::PermissionsExt;
+    use std::path::Path;
+
+    const NOT_WRITABLE: u32 = 0o500;
+    const CLOSED: u32 = 0o000;
+    const OPEN: u32 = 0o700;
+
+    fn with_mode<T>(folder: &Path, mode: u32, action: impl FnOnce() -> T) -> T {
+        let set = |mode| {
+            std::fs::set_permissions(folder, std::fs::Permissions::from_mode(mode)).unwrap();
+        };
+        set(mode);
+        let result = action();
+        set(OPEN);
+        result
+    }
+
+    /// Runs `action` while nothing can be added to or taken from `folder`.
+    pub fn while_not_writable<T>(folder: &Path, action: impl FnOnce() -> T) -> T {
+        with_mode(folder, NOT_WRITABLE, action)
+    }
+
+    /// Runs `action` while `folder` can't even be looked into.
+    pub fn while_closed<T>(folder: &Path, action: impl FnOnce() -> T) -> T {
+        with_mode(folder, CLOSED, action)
+    }
+
+    /// False for root, whom permissions don't stop.
+    pub fn are_enforced() -> bool {
+        let folder = tempfile::tempdir().unwrap();
+        while_closed(folder.path(), || std::fs::read_dir(folder.path()).is_err())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

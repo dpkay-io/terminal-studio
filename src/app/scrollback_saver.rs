@@ -86,10 +86,13 @@ fn move_out(dir: &Path, files: &mut Vec<String>) {
     files.retain(|name| {
         let from = dir.join(name);
         let moved = std::fs::rename(&from, to.join(name));
-        moved.is_err() && from.exists()
+        // One that can't be looked at counts as there.
+        moved.is_err() && from.try_exists().unwrap_or(true)
     });
-    // Only if nothing could be moved there.
-    std::fs::remove_dir(&to).ok();
+    // Works only if nothing could be moved there.
+    if std::fs::remove_dir(&to).is_err() {
+        log::warn!("kept saved output of {} in {}", dir.display(), to.display());
+    }
 }
 
 /// When one session's scrollback is due to be saved.
@@ -487,6 +490,12 @@ impl Worker {
     /// reference and that isn't a session's latest (written after the JSON
     /// was built).
     fn write_session(&self, path: &Path, text: &str, referenced: &HashSet<String>) {
+        // First: once the new file is there, nothing tells the next start of
+        // the output only the old one named.
+        let mut stuck = self.shared.stuck.lock();
+        if let Some(dir) = self.dir.as_deref() {
+            move_out(dir, &mut stuck);
+        }
         if let Err(e) = crate::util::atomic_write(path, text) {
             log::error!("failed to save session state: {e}");
             return;
@@ -495,10 +504,7 @@ impl Worker {
             return;
         };
         let mut keep = referenced.clone();
-        let mut stuck = self.shared.stuck.lock();
-        move_out(dir, &mut stuck);
         keep.extend(stuck.iter().cloned());
-        drop(stuck);
         keep.extend(self.shared.latest.lock().values().cloned());
         prune_scrollback_dir(dir, &keep);
     }
@@ -1000,28 +1006,24 @@ mod tests {
     #[test]
     #[cfg(unix)]
     fn output_that_cannot_be_moved_yet_is_never_pruned() {
-        use std::os::unix::fs::PermissionsExt;
+        use crate::util::test_permissions::{are_enforced, while_closed, while_not_writable};
         let parent = tempfile::tempdir().unwrap();
         let dir = parent.path().join("output");
         std::fs::create_dir(&dir).unwrap();
         std::fs::write(dir.join("old.zst"), "old").unwrap();
-        let allow = |mode| {
-            let mode = std::fs::Permissions::from_mode(mode);
-            std::fs::set_permissions(parent.path(), mode).unwrap();
-        };
         let session_file = temp_dir("stuck_json").join("session.json");
         let w = worker(&dir);
         *w.shared.stuck.lock() = vec!["old.zst".into(), "gone.zst".into()];
+        let save = || w.write_session(&session_file, "{}", &HashSet::new());
 
-        allow(0o500);
-        let as_root = std::fs::write(parent.path().join("probe"), "").is_ok();
+        // Whether it is there can't even be told.
+        while_closed(&dir, save);
         std::fs::write(dir.join("stale.zst"), "").unwrap();
-        w.write_session(&session_file, "{}", &HashSet::new());
-        allow(0o700);
-        if !as_root {
+        while_not_writable(parent.path(), save);
+        if are_enforced() {
             assert_eq!(files_in(&dir), ["old.zst"], "only the stale one is pruned");
         }
-        w.write_session(&session_file, "{}", &HashSet::new());
+        save();
         assert!(files_in(&dir).is_empty() && w.shared.stuck.lock().is_empty());
         assert_eq!(files_in(&parent.path().join("output.bak")), ["old.zst"]);
     }
