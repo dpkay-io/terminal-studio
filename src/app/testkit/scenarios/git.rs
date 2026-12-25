@@ -21,6 +21,8 @@ pub(super) fn all() -> Vec<Scenario> {
             ("committing_and_amending", committing_and_amending),
             ("a_refused_commit", a_refused_commit),
             ("an_old_refusal", an_old_refusal),
+            ("a_question_keeps_its_folder", a_question_keeps_its_folder),
+            ("a_question_keeps_its_window", a_question_keeps_its_window),
             ("ignoring_in_a_latin1_file", ignoring_in_a_latin1_file),
             ("pushing", pushing),
             ("the_diff_views", the_diff_views),
@@ -315,6 +317,90 @@ fn a_refused_commit(h: &mut Harness) {
     h.settle("staged", |p| p.shows("Staged (1)"));
     h.click_text("Commit");
     assert!(!h.probe().shows("typed with care"), "it is committed");
+}
+
+/// Two repositories that hold files of the same names, both changed, and a
+/// terminal in the first.
+fn same_names(h: &mut Harness) {
+    for folder in ["alpha", "beta"] {
+        h.repository(folder, &[("kept.txt", "as committed\n")]);
+        h.write_file(&format!("{folder}/kept.txt"), "changed\n");
+        h.write_file(&format!("{folder}/new.txt"), "new\n");
+    }
+}
+
+/// A shell that moved to the folder `to` of the work folder by itself.
+fn shell_moves(h: &mut Harness, to: &str) {
+    let folder = h.work().join(to).display().to_string().replace('\\', "/");
+    let slash = if folder.starts_with('/') { "" } else { "/" };
+    h.shell_prints(1, format!("\x1b]7;file://{slash}{folder}\x07").as_bytes());
+}
+
+fn text_of(h: &mut Harness, name: &str) -> Option<String> {
+    h.probe();
+    std::fs::read_to_string(h.work().join(name)).ok()
+}
+
+/// What is asked about alpha is done in alpha, though the terminal is in
+/// beta by the time it is answered.
+fn a_question_keeps_its_folder(h: &mut Harness) {
+    same_names(h);
+    let before = h.git("beta", &["log", "--format=%H %s"]);
+    h.git("alpha", &["add", "kept.txt"]);
+    open_git(h);
+    h.click_text("Commit");
+    h.click_text("Amend last commit");
+    let last = last_commit(h, "alpha");
+    h.settle("the last message", |p| p.shows(&last));
+    shell_moves(h, "beta");
+    h.record("asked about alpha, the terminal in beta");
+    h.key(Modifiers::COMMAND, Key::Enter);
+    h.probe();
+    assert_eq!(h.git("beta", &["log", "--format=%H %s"]), before);
+    assert_eq!(h.git("alpha", &["show", "HEAD:kept.txt"]), "changed");
+
+    shell_moves(h, "alpha");
+    h.press_shortcut(AppAction::RightTabGitDiff);
+    h.write_file("alpha/kept.txt", "changed again\n");
+    h.settle("alpha's changes", |p| p.shows("Changes ("));
+    press(h, "new.txt", DELETE);
+    shell_moves(h, "beta");
+    h.click_text("Delete");
+    assert_eq!(text_of(h, "alpha/new.txt"), None);
+    assert_eq!(text_of(h, "beta/new.txt").as_deref(), Some("new\n"));
+
+    shell_moves(h, "alpha");
+    h.press_shortcut(AppAction::RightTabGitDiff);
+    h.settle("alpha's changes", |p| p.shows("Changes ("));
+    press(h, "kept.txt", REVERT);
+    shell_moves(h, "beta");
+    h.click_text("Yes");
+    assert_eq!(text_of(h, "alpha/kept.txt").as_deref(), Some("changed\n"));
+    assert_eq!(text_of(h, "beta/kept.txt").as_deref(), Some("changed\n"));
+}
+
+/// A dialog is open in its own window only.
+fn a_question_keeps_its_window(h: &mut Harness) {
+    same_names(h);
+    h.start_in_alpha_beside(&["beta"]);
+    h.card_menu("beta", "Open in new window");
+    h.settle("a window for beta", |p| p.extra_windows.len() == 1);
+    h.focus_window(1);
+    h.press_shortcut(AppAction::RightTabGitDiff);
+    h.git("alpha", &["add", "."]);
+    h.settle("staged", |p| p.shows("Staged (2)"));
+    h.click_text("Commit");
+    h.type_text("for alpha");
+    assert_eq!(h.texts("Amend last commit").len(), 1);
+    h.focus_window(2);
+    assert_eq!(h.texts("Amend last commit").len(), 0);
+    h.record("asked in the first window");
+    h.key(Modifiers::COMMAND, Key::Enter);
+    h.focus_window(1);
+    assert!(h.probe().shows("for alpha"), "not answered from there");
+    h.key(Modifiers::COMMAND, Key::Enter);
+    h.settle("committed", |p| !p.shows("Staged (2)"));
+    assert_eq!(last_commit(h, "alpha"), "for alpha");
 }
 
 /// An amend git refused never amends a commit made since.
