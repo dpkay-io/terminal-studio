@@ -14,6 +14,7 @@ mod splits;
 mod tabs;
 mod terminal;
 mod terminal_heavy;
+mod unusual_text;
 mod windows;
 mod workspaces;
 
@@ -24,6 +25,7 @@ pub(super) fn all() -> Vec<Scenario> {
         smoke::all(),
         terminal::all(),
         terminal_heavy::all(),
+        unusual_text::all(),
         tabs::all(),
         splits::all(),
         drag::all(),
