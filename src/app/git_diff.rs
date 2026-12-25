@@ -146,11 +146,7 @@ pub(super) fn render_git_diff(
                             format!("Rebasing '{onto}' \u{2014} step {current_step}/{total_steps}"),
                         ),
                         super::git_worker::MergeOperation::CherryPick { commit } => {
-                            let short = if commit.len() >= 7 {
-                                &commit[..7]
-                            } else {
-                                commit.as_str()
-                            };
+                            let short = commit.get(..7).unwrap_or(commit);
                             ("\u{1F352}", format!("Cherry-picking {short}"))
                         }
                         super::git_worker::MergeOperation::None => unreachable!(),

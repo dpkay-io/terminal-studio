@@ -5,12 +5,7 @@ pub(super) fn display_title(title: &str) -> String {
     let t = title.trim();
     let looks_like_path = t.starts_with('/')
         || t.starts_with('~')
-        || (t.len() >= 3
-            && t.chars()
-                .next()
-                .map(|c| c.is_ascii_alphabetic())
-                .unwrap_or(false)
-            && &t[1..3] == ":\\");
+        || (t.starts_with(|c: char| c.is_ascii_alphabetic()) && t.get(1..3) == Some(":\\"));
     if looks_like_path {
         t.split(['/', '\\'])
             .rfind(|s| !s.is_empty())
@@ -137,6 +132,18 @@ mod tests {
     #[test]
     fn display_title_tilde_path_returns_last_segment() {
         assert_eq!(display_title("~/projects/myapp"), "myapp");
+    }
+
+    #[test]
+    fn display_title_of_a_letter_before_a_wide_character() {
+        for title in [
+            "a \u{2192} b",
+            "a\u{65e5}\u{672c}",
+            "x\u{1f600}",
+            "v\u{e9}lo",
+        ] {
+            assert_eq!(display_title(title), title);
+        }
     }
 
     #[test]
