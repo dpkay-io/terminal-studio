@@ -25,8 +25,6 @@ mod harness;
 mod input;
 mod mesh_pieces;
 mod new_window;
-#[cfg(any(windows, test))]
-mod own_programs;
 mod panics;
 mod probe;
 mod recorder;
@@ -49,11 +47,9 @@ use std::process::ExitCode;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 pub use harness::Harness;
-#[cfg(windows)]
-pub(crate) use own_programs::may_be_in_a_terminal;
 pub use probe::{PaneInfo, Probe, SessionInfo, SplitInfo};
 pub use shell_link::output_fed;
-pub(crate) use turns::{asks_for, terminal_closes, terminal_turn, turn, turn_asked_for};
+pub(crate) use turns::{terminal_closes, terminal_turn, turn};
 #[cfg(test)]
 pub(crate) use under_way::count as work_under_way;
 pub(crate) use {

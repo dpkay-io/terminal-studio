@@ -11,7 +11,8 @@ fn main() {
         );
         res.set("OriginalFilename", "terminal-studio.exe");
         if let Err(e) = res.compile() {
-            eprintln!("cargo:warning=Failed to compile Windows resources: {e}");
+            // On stdout, where Cargo reads it.
+            println!("cargo:warning=Failed to compile Windows resources: {e}");
         }
     }
 }

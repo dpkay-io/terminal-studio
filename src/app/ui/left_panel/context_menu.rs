@@ -1,5 +1,5 @@
 use super::super::super::pane::{PaneContent, PaneEntry};
-use super::super::super::title::shell_escape_arg;
+use super::super::super::run_again::command_to_run_again;
 use super::super::super::workspace_ui::WorkspaceEditDialog;
 use super::super::super::{App, CloseAllTarget};
 use super::{SessionListActions, WorkspaceSectionActions};
@@ -586,24 +586,15 @@ impl App {
                     .map(|p| p.last_size)
                     .unwrap_or((80, 24))
             });
-        let cmd_to_run: Option<String> = active_fg.as_ref().map(|fp| {
+        let cmd_to_run: Option<String> = active_fg.as_ref().and_then(|fp| {
             if is_claude_process(&fp.name, &fp.cmdline) {
                 let name_lower = fp.name.to_lowercase();
                 if name_lower == "claude" || name_lower == "claude.exe" {
-                    return fp.name.clone();
+                    return Some(fp.name.clone());
                 }
-                return "claude".to_string();
+                return Some("claude".to_string());
             }
-            let parts: Vec<String> = fp.cmdline.iter().map(|a| shell_escape_arg(a)).collect();
-            let joined = parts.join(" ");
-            #[cfg(target_os = "windows")]
-            {
-                format!("& {}", joined)
-            }
-            #[cfg(not(target_os = "windows"))]
-            {
-                joined
-            }
+            command_to_run_again(fp, &dup_shell)
         });
         if let Some(new_id) = self.spawn_session(&dup_shell, cols, rows, cwd) {
             self.session_state.active_id = Some(new_id);

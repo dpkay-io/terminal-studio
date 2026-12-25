@@ -54,13 +54,11 @@ pub(super) fn starts(id: u32, session: &Session) {
     PAIRS.lock().insert(id, Pair::new(session));
 }
 
-/// Called after every frame, the only time a terminal is resized. Whether
-/// it was.
-pub(super) fn has_size(id: u32, columns: usize, rows: usize) -> bool {
-    let mut pairs = PAIRS.lock();
-    pairs
-        .get_mut(&id)
-        .is_some_and(|pair| pair.has_size(columns, rows))
+/// Called after every frame, the only time a terminal is resized.
+pub(super) fn has_size(id: u32, columns: usize, rows: usize) {
+    if let Some(pair) = PAIRS.lock().get_mut(&id) {
+        pair.has_size(columns, rows);
+    }
 }
 
 /// Called with a terminal at rest: it holds what it should.

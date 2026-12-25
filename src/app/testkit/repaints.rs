@@ -34,7 +34,7 @@ enum Reason {
 #[derive(Default)]
 pub(super) struct LastFrame {
     pictures: Pictures,
-    /// The app wants another one at once, or should: see [`Self::follow`].
+    /// The app wants another one at once.
     goes_on: bool,
     reason: Reason,
     unasked: Option<String>,
@@ -53,11 +53,7 @@ impl LastFrame {
     }
 
     /// A frame was drawn. The app wants the one after it after `next`.
-    ///
-    /// `resized`: it has resized a terminal. The app does so after drawing
-    /// it, and never asks for the frame that shows it: a known bug
-    /// (`docs/restructure/bugs.md`), let through here and nowhere else.
-    pub(super) fn follow(&mut self, pictures: &Pictures, next: Duration, resized: bool) {
+    pub(super) fn follow(&mut self, pictures: &Pictures, next: Duration) {
         if self.pictures != *pictures {
             let nobody = match &self.reason {
                 Reason::Good => None,
@@ -75,7 +71,7 @@ impl LastFrame {
             }
             self.pictures.clone_from(pictures);
         }
-        self.goes_on = next.is_zero() || resized;
+        self.goes_on = next.is_zero();
         if matches!(self.reason, Reason::Good) {
             self.reason = Reason::WantedByTheLast;
         }
@@ -116,7 +112,7 @@ mod tests {
     /// A frame showing "old" that wants the next after `next`.
     fn after_old(next: Duration) -> LastFrame {
         let mut last = LastFrame::default();
-        last.follow(&pictures("old"), next, false);
+        last.follow(&pictures("old"), next);
         assert!(last.unasked().is_none(), "the first has a good reason");
         last
     }
@@ -124,7 +120,7 @@ mod tests {
     #[test]
     fn a_change_in_a_frame_nobody_asked_for_is_told() {
         let mut last = after_old(LATER);
-        last.follow(&pictures("new"), LATER, false);
+        last.follow(&pictures("new"), LATER);
         let told = last.unasked().unwrap();
         assert!(told.contains("the last frame did not ask") && told.contains("new"));
     }
@@ -132,24 +128,12 @@ mod tests {
     #[test]
     fn a_frame_the_last_one_wanted_may_go_on_with_what_it_began() {
         let mut last = after_old(Duration::ZERO);
-        last.follow(&pictures("new"), Duration::ZERO, false);
-        last.follow(&pictures("newer"), LATER, false);
+        last.follow(&pictures("new"), Duration::ZERO);
+        last.follow(&pictures("newer"), LATER);
         assert!(last.unasked().is_none());
         last.excuse();
-        last.follow(&pictures("newest"), LATER, false);
+        last.follow(&pictures("newest"), LATER);
         assert!(last.unasked().is_none());
-    }
-
-    #[test]
-    fn a_terminal_resized_by_the_last_frame_is_a_known_bug() {
-        let mut last = after_old(LATER);
-        last.follow(&pictures("old"), LATER, true);
-        last.follow(&pictures("new"), LATER, false);
-        assert!(last.unasked().is_none());
-        last.nobody_asked("a thread".into());
-        last.follow(&pictures("new"), LATER, true);
-        last.follow(&pictures("newer"), LATER, false);
-        assert!(last.unasked().is_some(), "but no excuse for others");
     }
 
     #[test]
@@ -157,9 +141,9 @@ mod tests {
         let mut last = after_old(Duration::ZERO);
         last.nobody_asked("a file's loader".into());
         // Also not when it shows only a frame later.
-        last.follow(&pictures("old"), Duration::ZERO, false);
+        last.follow(&pictures("old"), Duration::ZERO);
         assert!(last.unasked().is_none());
-        last.follow(&pictures("new"), Duration::ZERO, false);
+        last.follow(&pictures("new"), Duration::ZERO);
         assert!(last.unasked().unwrap().starts_with("a file's loader:"));
     }
 

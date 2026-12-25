@@ -50,7 +50,7 @@ These are all the rules that change what is written. Add one only for something 
 | A terminal's mesh is read back into text and boxes. A glyph that belongs to no character on a terminal's screen is `U+FFFD` | A mesh holds places in the font texture, which depend on what was drawn before | `terminal_drawing.rs` |
 | A box in a mesh is given without its soft edge, half a pixel all round | That is the part in the full colour | `terminal_drawing.rs` |
 | Any other mesh is given point by point, one of more than 16 points as a checksum of the same | Nobody would read more | `mesh_pieces.rs` |
-| When a window is drawn again is rounded to a millisecond, and `drawn without pause` means it still wants another at once after ten more with the clock standing still | egui computes some of these times in `f32`, and asks for a frame or two by itself after any input | `repaints.rs`, `rest.rs` |
+| When a window is drawn again is rounded to a millisecond, and `drawn without pause` means it still wants another at once however often it is drawn while the clock stands still (`LOOKS_WITHOUT_PAUSE`) | egui computes some of these times in `f32`, and asks for a frame or two by itself after any input | `repaints.rs`, `rest.rs` |
 
 On Windows the harness waits until a terminal shows what its console does (`console_screen.rs`). Two things a console can't know, and they may differ in exactly those: the text the app restored into the terminal, as the terminal wraps it now, only where the console has nothing; and the lines a terminal shows again when it gets taller, which makes it stand that many rows lower than the console. Those must be the lines it held in that place when it was last at rest. Nothing of this changes what is written down.
 
@@ -64,13 +64,7 @@ A frame that follows another without input, work, or time going by may show some
 
 New work on a thread needs a turn, from its first change to its request: `spawn_tracked` gives it one, a worker started with `spawn_worker` calls `testkit::turn` itself (both in `util.rs`). **Work without a turn is usually not noticed**: what it changes is drawn along with something else, and the scenario passes. So Clippy refuses every other way to start a thread (`clippy.toml`). It can't see whether a worker takes its turns: check that when you write or move one.
 
-| Let through | Why |
-|-------------|-----|
-| The watcher's changes to files (`FILE_EVENTS`) count as asked for if the thread that hears of a change asks | It asks for a frame 100 ms later, on the watcher's behalf (`asks_for`) |
-| `the folders to watch` never asks | A bug of the app, in `docs/restructure/bugs.md`. Take it out of `NEVER_ASKS` (`rest.rs`) with the fix |
-| The one frame after a terminal was resized | A bug of the app, in `docs/restructure/bugs.md`. Take `resized` out of `LastFrame::follow` (`repaints.rs`) with the fix |
-
-None of the app's regular looks at something (its polls) is an excuse.
+There are no exceptions. None of the app's regular looks at something (its polls) is an excuse either.
 
 An image, or anything the graphics card paints by itself, can't be put into words: the scenario fails.
 

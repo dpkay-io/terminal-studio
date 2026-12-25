@@ -42,6 +42,10 @@ jobs:
           }
       - name: Test
         run: cargo test
+      # Code for one system only is seen only there; the Clippy job does Linux.
+      - name: Clippy for this system
+        if: runner.os != 'Linux'
+        run: cargo clippy --all-targets --features testkit -- -D warnings
 
   # The whole app in recorded scenarios (tests/recordings/README.md).
   scenarios:
