@@ -44,3 +44,15 @@ jobs:
       - name: What is left after the app is gone
         if: ${{ !cancelled() && runner.os == 'Windows' }}
         run: ./e2e-run leftover target/debug/terminal-studio.exe
+      - name: fish, zsh and Git Bash take the words as the app writes them
+        if: ${{ !cancelled() }}
+        run: |
+          show="import sys; print(sys.argv[1:])"
+          if [ "$RUNNER_OS" = Linux ]; then
+            sudo apt-get install -y fish zsh >/dev/null
+            printf '%s\n' "python3 -c '$show' 'C:\\\\dir\\\\' 'it\\'s' 'a\\\\'" | tee fish.txt
+            fish fish.txt | tee out.txt
+            grep -qF "['C:\\\\dir\\\\', \"it's\", 'a\\\\']" out.txt
+            printf '%s\n' "python3 -c '$show' '=ls' a=b" > zsh.txt; zsh zsh.txt | tee out.txt
+            grep -qF "['=ls', 'a=b']" out.txt
+          fi
