@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1551 on macOS)
+cargo test               # all unit tests (1552 on macOS)
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
 RUST_LOG=debug cargo run # enable debug logging
 ```
@@ -72,7 +72,7 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 | `src/app/close_guard.rs` | `request_close_tab()` / `TabClose`: every single-tab close (header ✖, ⇧⌘W, pane menu, session list ✕/middle click/menu) asks "Save changes?" first when the tab has unsaved edits; `has_unsaved_changes()` / `unsaved_count()` |
 | `src/app/session_state.rs` | `SessionState`: session list management, find/add/remove operations |
 | `src/app/settings.rs` | `AppSettings`, `CursorStyle` enum; user settings (theme, fonts, cursor, scrollback, `nav_stable_rows` — left nav rows that stay in place, default 7, 0–100; `workspace_stable_rows` — workspace list rows that stay in place, default 5, 0–100; `workspace_color_on_titlebar`, default on; `show_tab_bar`, default off; `info_bar_position`, default Bottom); JSON persistence; `sanitized()` clamps hand-edited values on load |
-| `src/app/input.rs` | `key_to_pty_bytes()`: keyboard→PTY byte translation (Ctrl+A–Z, arrows, function keys, modifiers); `paste_bytes()` (bracketed paste when the program asked), `shell_quote_path()` |
+| `src/app/input.rs` | `key_to_pty_bytes()`: keyboard→PTY byte translation (Ctrl+A–Z, arrows, function keys, modifiers); `paste_bytes()` (bracketed paste when the program asked, of the control characters only tab and line breaks: any other could end it early), `shell_quote_path()` |
 | `src/app/title.rs` | `effective_title()`: workspace+session title formatting; `session_title()`: a user-given (pinned) name word for word, else `effective_title` — behind `App::session_label()`, the one terminal name for rows, split headers, window title and saved sessions; shell escape helpers |
 | `src/app/feedback.rs` | `FlashManager`, `FlashTarget`, `FlashKind`: subtle UI flash feedback (copy, paste, error) with auto-fade |
 | `src/app/markdown.rs` | `render_markdown()` / `render_markdown_zoomed()` (every size × the pane's zoom, `RenderCtx::px`): headers, bold, code blocks, lists, blockquotes, links |
@@ -394,7 +394,7 @@ Color32::from_rgb(30, 30, 46)
 | File | Tests | Coverage |
 |------|-------|---------|
 | `src/theme.rs` | 33 | no UI text under 11 px, body 13 px, color roundtrip, tinted, short_path, header_bg, text contrast, all-theme validation, sRGB LUT, ensure_term_contrast, translucent colours equal egui 0.28's (every alpha), opaque/clear pass through |
-| `src/app/input.rs` | 32 (+1 Windows) | keyboard→PTY byte translation for all keys and modifier combinations, Ctrl+Tab detection and holding it back from text boxes, bracketed paste bytes |
+| `src/app/input.rs` | 33 (+1 Windows) | keyboard→PTY byte translation for all keys and modifier combinations, Ctrl+Tab detection and holding it back from text boxes, bracketed paste bytes, pasted text can't end the paste itself |
 | `src/app/layout_shortcuts.rs` | 8 | layout keys from an editor apply only from its own text box, the notes box or its preview, or no focus — never a rename or filter field; parked focus is seen where it was and given back unless something took it |
 | `src/app/pane_state.rs` | 98 | a new tab aimed at the split asked for (through the tab it shows, the split itself when it shows none or a stale one, nowhere when gone); each split's shown tab (into a reused buffer) (a tab dragged out or gone leaves the split showing its tab used last), previous active pane (last session), pane CRUD, tree operations (split/nested-split), remove, ratio mutation, size updates, group detach/erase/collapse, orphaned-layout pruning, Ctrl+Tab cycling within a group, per-split info bar position, moving one sets the default for new splits (others keep theirs), each pane's left nav section (a split missing from the layout gives none; one split holds every pane); split changes: a split made, a tab opened in or moved into a split while there are splits (not with one split, not a reorder), taken once; a terminal's pane is the focused one when it shows it; a click focuses its split, but not one the click closed (✖ on its only tab) |
 | `src/app/drag.rs` | 78 | drag payload/target resolution, left nav row placement (tabs only), edge-zone geometry, split-edge drops, tab-bar drops (reorder, move to a gap in another split, open new things there), one-pane-per-session and per-file delegation, per-frame cross-window drop harvesting |
@@ -527,7 +527,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/pty/hangup.rs` | 5 | a closing tab's shell is hung up once, a disarmed handle never kills, clones share state, a failing kill is logged, a real PTY shell ends |
 | `src/macos_hotkeys.rs` | 5 | macOS's own shortcuts read (⇧⌘3, ⌃⌘Space), unknown key codes skipped, unique key codes, the live system list |
 | `src/app/macos_quit.rs` | 2 | a macOS quit request is cancelled and reported once, names NUL-terminated |
-| **Total** | **1551 + 3 ignored (2 macOS, 1 benchmark)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1552 + 3 ignored (2 macOS, 1 benchmark)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 
