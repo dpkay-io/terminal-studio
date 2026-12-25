@@ -28,6 +28,8 @@ struct Shell {
     needs_prompt: bool,
     /// Typed into it before the last mark it read, and since.
     received: Vec<u8>,
+    /// The same, for the scenario's own checks.
+    unchecked: Vec<u8>,
     unmarked: Vec<u8>,
     last_mark: u64,
     /// Prints that have not reached the terminal yet.
@@ -184,6 +186,16 @@ impl ShellLink {
             .map(|shell| std::mem::take(&mut shell.received))
             .unwrap_or_default()
     }
+
+    /// The same for what the scenario has not checked yet: the recording
+    /// still gets all of it.
+    pub(super) fn take_unchecked(&self, pid: u32) -> Vec<u8> {
+        let mut shells = self.shells.lock();
+        shells
+            .get_mut(&pid)
+            .map(|shell| std::mem::take(&mut shell.unchecked))
+            .unwrap_or_default()
+    }
 }
 
 impl Shell {
@@ -219,6 +231,7 @@ fn listen_to(link: TcpStream, shells: &Mutex<Shells>) -> std::io::Result<()> {
             connected: true,
             needs_prompt: true,
             received: Vec::new(),
+            unchecked: Vec::new(),
             unmarked: Vec::new(),
             last_mark: 0,
             unfed: Vec::new(),
@@ -237,6 +250,7 @@ fn listen_to(link: TcpStream, shells: &Mutex<Shells>) -> std::io::Result<()> {
                 FromShell::Received(bytes) => shell.unmarked.extend(bytes),
                 FromShell::Mark(id) => {
                     let typed = std::mem::take(&mut shell.unmarked);
+                    shell.unchecked.extend_from_slice(&typed);
                     shell.received.extend(typed);
                     shell.last_mark = id;
                 }
@@ -328,6 +342,7 @@ mod tests {
             connected: true,
             needs_prompt: true,
             received: Vec::new(),
+            unchecked: Vec::new(),
             unmarked: Vec::new(),
             last_mark: 0,
             unfed: Vec::new(),

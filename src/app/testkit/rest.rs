@@ -157,22 +157,45 @@ impl Harness {
                 Err(why) => self.give_up(what, &why),
             };
             let at_rest = work.is_none();
-            match work {
-                Some(work) if work.asked => self.last_frame.excuse(),
-                Some(work) => self.last_frame.nobody_asked(format!(
-                    "{} was done, and its thread did not ask for a frame",
-                    work.name
-                )),
-                None => self
-                    .last_frame
-                    .nobody_asked("nothing was under way that is known (`testkit::turn`)".into()),
-            }
+            self.heed(work);
             let seen = self.until_unchanging(what, deadline);
             if at_rest && done(&seen.probe) {
                 return seen;
             }
             was_at_rest = at_rest;
         }
+    }
+
+    /// What the frames after `work` may show goes by whether its thread
+    /// asked for one.
+    fn heed(&mut self, work: Option<Done>) {
+        match work {
+            Some(work) if work.asked => self.last_frame.excuse(),
+            Some(work) => self.last_frame.nobody_asked(format!(
+                "{} was done, and its thread did not ask for a frame",
+                work.name
+            )),
+            None => self
+                .last_frame
+                .nobody_asked("nothing was under way that is known (`testkit::turn`)".into()),
+        }
+    }
+
+    /// Has one piece of background work done, if any is left, and draws
+    /// until that shows: for what the app does while output is still coming
+    /// in. False once there is none.
+    pub fn work_once(&mut self) -> bool {
+        const WHAT: &str = "a piece of background work";
+        let deadline = Instant::now() + PATIENCE;
+        self.at_rest = None;
+        self.until_unchanging(WHAT, deadline);
+        let work = self
+            .next_work(deadline)
+            .unwrap_or_else(|why| self.give_up(WHAT, &why));
+        let worked = work.is_some();
+        self.heed(work);
+        self.until_unchanging(WHAT, deadline);
+        worked
     }
 
     /// Draws frames until two in a row show the same: whatever was done by

@@ -21,6 +21,7 @@ mod fake_desktop;
 mod fake_shell;
 mod file_reports;
 mod files;
+mod gestures;
 mod harness;
 mod input;
 mod mesh_pieces;
@@ -61,17 +62,31 @@ pub(crate) use {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Area {
     Smoke,
+    Terminal,
+    Tabs,
+    Splits,
+    Drag,
+    Windows,
 }
 
 impl Area {
     pub fn folder(self) -> &'static str {
         match self {
             Area::Smoke => "smoke",
+            Area::Terminal => "terminal",
+            Area::Tabs => "tabs",
+            Area::Splits => "splits",
+            Area::Drag => "drag",
+            Area::Windows => "windows",
         }
     }
 }
 
+/// A scenario's name and what it does.
+pub(super) type Run = (&'static str, fn(&mut Harness));
+
 /// One recorded run of the app.
+#[derive(Clone, Copy)]
 pub struct Scenario {
     pub name: &'static str,
     pub area: Area,
@@ -83,6 +98,12 @@ impl Scenario {
     /// recording's path without `.txt`.
     pub fn id(&self) -> String {
         format!("{}/{}", self.area.folder(), self.name)
+    }
+
+    /// The scenarios of one area.
+    pub(super) fn list(area: Area, runs: &[Run]) -> Vec<Scenario> {
+        let scenario = |&(name, run)| Scenario { name, area, run };
+        runs.iter().map(scenario).collect()
     }
 }
 

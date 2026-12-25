@@ -52,6 +52,10 @@ impl FakeDesktop {
         self.0.lock().asked.push(asked);
     }
 
+    pub(super) fn asked(&self) -> Vec<String> {
+        self.0.lock().asked.clone()
+    }
+
     pub(super) fn take_asked(&self) -> Vec<String> {
         std::mem::take(&mut self.0.lock().asked)
     }
