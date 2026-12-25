@@ -1,0 +1,55 @@
+//! What the git and the conflict scenarios both do.
+
+use egui::PointerButton;
+
+use crate::app::testkit::Harness;
+use crate::shortcuts::AppAction;
+
+/// Where the right panel begins, at the width it starts with.
+const PANEL: f32 = 1100.0;
+
+/// Starts in alpha with the git tab showing.
+pub(super) fn open_git(h: &mut Harness) {
+    h.start_in_alpha();
+    h.press_shortcut(AppAction::RightTabGitDiff);
+    assert_eq!(h.probe().right_tab, "GitDiff");
+}
+
+/// What git did is drawn now, the clock still standing where it was: the
+/// flash that says how it went has only begun.
+pub(super) fn record_the_flash(h: &mut Harness, step: &str) {
+    h.wait_for("git to be done", |_| true);
+    h.record_frame(step);
+}
+
+/// What is in a file of alpha, once the app has done what was due. `None`
+/// when it can't be read as text.
+pub(super) fn read(h: &mut Harness, name: &str) -> Option<String> {
+    h.probe();
+    std::fs::read_to_string(h.work().join("alpha").join(name)).ok()
+}
+
+/// Commits `text` as the file `name` of alpha, on the branch checked out.
+pub(super) fn commit(h: &mut Harness, name: &str, text: &str, message: &str) {
+    h.write_file(&format!("alpha/{name}"), text);
+    h.git("alpha", &["add", name]);
+    h.git("alpha", &["commit", "-qm", message]);
+}
+
+/// Goes back to the tab that had the keyboard before, and sees it is `pane`.
+pub(super) fn back_to(h: &mut Harness, pane: u32) {
+    h.press_shortcut(AppAction::SwitchToLastSession);
+    assert_eq!(h.probe().focused_pane, Some(pane));
+}
+
+/// Clicks the button `label` of a dialog: the panel behind it has buttons
+/// that read the same, and so may the dialog's title, higher up.
+pub(super) fn dialog_button(h: &mut Harness, label: &str) {
+    let found = h.texts(label);
+    let button = found
+        .iter()
+        .filter(|r| r.max.x < PANEL)
+        .max_by(|a, b| a.min.y.total_cmp(&b.min.y));
+    let button = button.unwrap_or_else(|| panic!("no {label:?} in a dialog: {found:#?}"));
+    h.click(button.center(), PointerButton::Primary);
+}

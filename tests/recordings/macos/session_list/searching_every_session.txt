@@ -126,7 +126,7 @@ window 1 "banana — beta"
     text 184,30 227.43×16.31 "a needle and another needle" #cdd6f4
     box 184,46.31 8.43×16.31 #cececec8
 -- shell
-session 3 zsh received "lost"
+session 3 zsh received "reboot\r"
 -- files
 new data/active_scrollback/
 new data/active_scrollback/4102444811732-1.zst

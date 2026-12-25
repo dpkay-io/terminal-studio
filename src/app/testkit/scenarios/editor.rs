@@ -20,6 +20,7 @@ pub(super) fn all() -> Vec<Scenario> {
             ("the_files_version_gone", the_files_version_gone),
             ("edits_kept_over_a_restart", edits_kept_over_a_restart),
             ("a_save_that_fails", a_save_that_fails),
+            ("a_file_that_is_not_utf8", a_file_that_is_not_utf8),
             ("saving_a_new_file", saving_a_new_file),
             ("previewing_markdown", previewing_markdown),
             ("zooming_a_document", zooming_a_document),
@@ -27,10 +28,12 @@ pub(super) fn all() -> Vec<Scenario> {
     )
 }
 
-const PREVIEW_CHORD: Modifiers = Modifiers::COMMAND.plus(Modifiers::SHIFT);
+const CHORD: Modifiers = Modifiers::COMMAND.plus(Modifiers::SHIFT);
 const NEW_FILE: Modifiers = Modifiers::COMMAND.plus(Modifiers::ALT);
 /// How far right of a short line a click lands after its end.
 const PAST_THE_LINE: f32 = 60.0;
+/// The session list ends left of here.
+const LIST_EDGE: f32 = 180.0;
 
 /// Opens `name` of alpha from the file panel.
 fn open(h: &mut Harness, name: &str, first_line: &str) {
@@ -104,6 +107,8 @@ fn changed_by_another_program(h: &mut Harness) {
 
     end_of(h, "as another program left it");
     h.type_text(", and me");
+    // The other program's text is not read, and saving writes over it without
+    // a word: see docs/restructure/bugs.md.
     h.write_file("alpha/shared.txt", "changed once more\n");
     h.settle("the edit kept", |p| !p.shows("changed once more"));
     assert!(h.probe().shows("as another program left it, and me"));
@@ -131,6 +136,20 @@ fn a_save_that_fails(h: &mut Harness) {
     assert_eq!(editor(h), ("held.txt".to_owned(), false));
     assert_eq!(on_disk(h, "held.txt"), "text kept\n");
     h.record("and worked once it could");
+}
+
+/// Saved without an edit, it is not what it was.
+fn a_file_that_is_not_utf8(h: &mut Harness) {
+    let path = h.write_file("alpha/latin.txt", "");
+    std::fs::write(&path, b"caf\xe9\n").expect("written");
+    h.start_in_alpha();
+    open(h, "latin.txt", "caf\u{fffd}");
+    assert_eq!(editor(h), ("latin.txt".to_owned(), false));
+    h.record("a byte that is not UTF-8, drawn as a mark");
+    end_of(h, "caf\u{fffd}");
+    save(h);
+    // The byte is gone for good: see docs/restructure/bugs.md.
+    assert_eq!(std::fs::read(&path).expect("there"), b"caf\xef\xbf\xbd\n");
 }
 
 /// Asks for Save As, the picker answering `picked` (cancelled with none).
@@ -185,33 +204,38 @@ fn previewing_markdown(h: &mut Harness) {
     toggle(h);
     assert_ne!(shows_source(h), at_first, "the other view");
     h.record("the other view");
-    h.key(PREVIEW_CHORD, Key::M);
+    h.key(CHORD, Key::M);
     assert_eq!(shows_source(h), at_first);
     h.record("and back by key");
 }
 
 /// Turns the wheel with the command key held, over the document.
-fn wheel(h: &mut Harness, notches: f32) {
+fn wheel(h: &mut Harness, at: Pos2, notches: f32) {
     h.hold(Modifiers::COMMAND);
-    h.scroll(
-        Pos2::new(600.0, 400.0),
-        Vec2::new(0.0, notches),
-        MouseWheelUnit::Line,
-    );
+    h.scroll(at, Vec2::new(0.0, notches), MouseWheelUnit::Line);
     h.hold(Modifiers::NONE);
 }
 
 fn zooming_a_document(h: &mut Harness) {
     h.write_file("alpha/big.txt", "read this\n");
     h.start_in_alpha();
+    h.key(CHORD, Key::Backslash);
+    h.settle("two splits", |p| p.splits.len() == 2);
     open(h, "big.txt", "read this");
+    h.show(1, "beside\r\n");
     let height = |h: &mut Harness| h.find_text("read this").height();
-    let at_first = height(h);
-    let terminal = h.probe().sessions[0].size;
-    wheel(h, 3.0);
+    // The one in the pane, not the session list's last line of it.
+    let terminal = |h: &mut Harness| {
+        let found = h.texts("beside");
+        let beside = found.iter().find(|r| r.min.x > LIST_EDGE);
+        beside.expect("the terminal shows it").height()
+    };
+    let (at_first, beside) = (height(h), terminal(h));
+    let document = h.find_text("read this").center();
+    wheel(h, document, 3.0);
     let zoomed = height(h);
     assert!(zoomed > at_first, "larger");
-    assert_eq!(h.probe().sessions[0].size, terminal, "only the document");
+    assert_eq!(terminal(h), beside, "only the document");
     h.record("zoomed in, saying by how much");
 
     // Past the second it takes to be saved.

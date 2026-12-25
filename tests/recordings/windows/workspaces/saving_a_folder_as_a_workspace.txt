@@ -1,0 +1,347 @@
+== 1. asked for a name and a colour
+-- drawn
+window 1 "powershell.exe"
+  within 0,0 1280×28
+    box 0,0 1280×27 #181825
+    line 0,27 to 1280,27 #3b3c4f 1
+    box 1236,0 44×27 r6 #11050814
+    text 1254.33,5.88 7.33×14.97 "×" #b8c0e0
+    text 1210.75,5.88 6.5×14.97 "□" #b8c0e0
+    text 1166.78,5.88 6.45×14.97 "–" #b8c0e0
+    text 568.64,5.44 7×16.13 "←" #63677d
+    text 612.64,5.44 7×16.13 "→" #63677d
+    box 0,0 44×27 r6 #364a6926
+    box 15,8 5×11 r3,0,0,3 #89b4fa
+    box 15,8 14×11 r3 edge #89b4fa 1.5 inside
+    line 20,8 to 20,19 #89b4fa 1.5
+    text 62.5,5.44 7×16.13 "⇆" #b8c0e0
+    text 90,7.75 82.03×12.66 "Ctrl+Shift+Space" #7d829b
+    circle 198.03,13.5 r5.69 edge #b8c0e0 1.5
+    line 198.03,13.5 to 198.03,9.51 #b8c0e0 1.5
+    line 198.03,13.5 to 200.99,13.5 #b8c0e0 1.5
+    text 1031.7,5.44 12.6×16.13 "⌨" #b8c0e0
+    text 956.81,7.75 56.95×12.66 "Ctrl+Shift+/" #7d829b
+    text 1075.7,5.44 12.6×16.13 "⚙" #b8c0e0
+    box 1104,0 44×27 r6 #364a6926
+    box 1128,8 5×11 r0,3,3,0 #89b4fa
+    box 1119,8 14×11 r3 edge #89b4fa 1.5 inside
+    line 1128,8 to 1128,19 #89b4fa 1.5
+  within 642.14,0 87.72×27
+    text 642.14,5.88 87.12×14.97 "powershell.exe" #b8c0e0
+  within 0,0 1280×800
+    line 0,27.5 to 1280,27.5 #3c3c3c 1
+  within 0,28 180×772
+    box 118.81,32 54.19×18 r6 #323232
+    text 122.81,33.38 45.5×14.97 "+ New ▾" #cdd6f4
+    box 96.31,32 14.5×18 r6 #323232
+    text 100.31,33.38 6.5×14.97 "⇅" #cdd6f4
+    text 6,33.38 67.03×14.97 "Sessions (1)" #ffffff
+    line 6,60 to 173,60 #3c3c3c 1
+    box 6,66 167×22 r3 #292a3b
+    box 6,66 167×22 r3 edge #3b3c4f 1
+    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
+    box 6,93 167×22 r3 #292a3b
+    box 6,93 167×22 r3 edge #3b3c4f 1
+    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+  within 12,93 145.5×22
+    text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
+  within 6,120 167×26
+    box 6,120 167×26 r6 #313244
+  within 0,120 180×401.81
+    box 149,120 24×26 r6 #11050814
+    text 157.05,124.94 7.9×16.13 "×" #e7a1be
+  within 6,120 167×26
+    text 18,125.38 87.12×14.97 "powershell.exe" #cdd6f4
+  within 0,28 180×772
+    line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
+    box 6,529.8 167×270.2 #191927
+    text 6,535.19 87.03×14.97 "Workspaces (1)" #ffffff
+    text 156.75,535.19 6.5×14.97 "▼" #cdd6f4
+    box 124.5,533.81 14.5×18 r6 #323232
+    text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
+    box 6,558.81 167×22 r3 #292a3b
+    box 6,558.81 167×22 r3 edge #3b3c4f 1
+    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
+  within 0,585.81 180×214.19
+    box 6,586 167×28 r6 #585b70
+    box 6,586 167×28 r6 edge #cdd6f4 2
+    box 6,586 3×28 r6,0,0,6 #a6e3a1
+    text 14,590.94 17.19×16.13 "▶ " #cdd6f4
+    text 31,591.94 37.24×16.13 "Other" #cdd6f4
+    box 6,618 167×26 r6 #4e6189
+  within 6,618 141×26
+    text 17,623.38 31.62×14.97 "alpha" #ffffff
+  within 0,585.81 180×214.19
+    text 154.16,624.38 11.7×14.97 "⚙" #66666666
+  within 0,0 1280×800
+    line 179.5,28 to 179.5,800 #3c3c3c 1
+  within 1100,28 180×772
+    box 1101,28 62.06×26 #313244
+  within 1101,28 179×772
+    box 1101,32 62.06×18 r6 #4154788c
+    text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
+    box 1105,48 54.06×2 r1 #89b4fa
+  within 1100,28 180×772
+    line 1101,60 to 1280,60 #3c3c3c 1
+  within 1101,66 179×455.81
+    text 1107,68.28 92.62×12.81 "…\\work\\project" #89b4fa
+    box 1207.72,66 14.22×18 r6 #323232
+    text 1211.72,68.25 6.2×12.66 "+" #9dbef8
+    box 1107,87 167×22 r3 #292a3b
+    box 1107,87 167×22 r3 edge #3b3c4f 1
+    text 1113,91.25 11.31×12.66 "🔍" #6c7086
+    text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
+    text 1107,115.88 100.03×14.97 "(empty directory)" #6c7086 italic
+  within 1100,28 180×772
+    line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
+    box 1101,529.8 179×26 #191927
+    box 1101,554.8 179×1 #3b3c4f
+    box 1101,555.8 179×244.2 #1e1e2e
+    text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
+    text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
+    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
+    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+  within 1101,558.81 179×241.19
+    text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
+    text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
+  within 0,0 1280×800
+    line 1100.5,28 to 1100.5,800 #3c3c3c 1
+  within 180,28 920×772
+    box 180,778 920×22 #313244
+  within 188,778 812×22
+    text 188,783.25 74.03×12.66 "powershell.exe" #b8c0e0
+  within 180,28 920×772
+    text 1007.5,783.19 9×11.47 "⊞" #b8c0e0
+    text 1025.5,783.19 9×11.47 "⊟" #b8c0e0
+    box 1040,781 16×16 r6 #11050814
+    text 1042.86,782.19 10.28×11.47 "✖" #b8c0e0
+    text 1063.5,783.19 5×11.47 "▲" #b8c0e0
+    text 1081.19,783.19 5.64×11.47 "−" #b8c0e0
+  within 180,28 920×750
+    box 180,28 920×750 #1e1e2e
+    text 184,30 25.43×16.31 "ts$" #cdd6f4
+    box 217.71,30 8.43×16.31 #cececec8
+  within 0,0 1280×800
+    box 0,0 1280×800 #0000008c
+    box 336,296 608×212 r12 blur 12 #0b0b1396
+    box 340,298 600×204 r8 #1e1e2e edge #585b70 1 inside
+    text 357,314.94 99.67×16.13 "Save Workspace" #cdd6f4
+    text 357,341.88 34.12×14.97 "Name" #cdd6f4
+    box 357,360 566×18 r6 #0a0a0a edge #c0deff 1 inside
+  within 360,360 43.22×17
+    text 361,360.88 41.03×14.97 "project" #cdd6f4
+    line 402.22,359.5 to 402.22,377.5 #c0deff 2
+  within 0,0 1280×800
+    text 357,388.78 92.62×12.81 "…\\work\\project" #89b4fa
+    text 357,412.88 30.86×14.97 "Color" #cdd6f4
+    box 357,431 24×24 r6 #648ce6 edge #6c7086 1 inside
+    box 389,431 24×24 r6 #50c864 edge #6c7086 1 inside
+    box 421,431 24×24 r6 #dc7850 edge #6c7086 1 inside
+    box 453,431 24×24 r6 #c850a0 edge #6c7086 1 inside
+    box 485,431 24×24 r6 #8c64dc edge #6c7086 1 inside
+    box 517,431 24×24 r6 #50c8c8 edge #6c7086 1 inside
+    box 549,431 24×24 r6 #dcc83c edge #6c7086 1 inside
+    box 581,431 24×24 r6 #c85050 edge #cdd6f4 2 inside
+    text 589.5,434.94 7×16.13 "✓" #000000
+    box 613,431 24×24 r6 #c85050 edge #6c7086 1 inside
+    text 621.05,434.94 7.9×16.13 "+" #000000
+    box 357,466 36.69×19 r6 #364a6926 edge #3f547832 1 inside
+    text 362,467.88 26.12×14.97 "Save" #9dbef8
+    box 401.69,466 48.34×19 r6 edge #3b3c4f 1 inside
+    text 406.69,467.88 38.32×14.97 "Cancel" #6c7086
+-- files
+new data/notes/
+-- window
+"powershell.exe" 1280×800 at 100,60, focused, pointer Default, drawn again after 152 ms
+  Title("alpha — alpha")
+  SetTheme(Dark)
+  Title("powershell.exe — alpha")
+  Title("powershell.exe")
+-- state
+focus: pane 0 in split 1
+splits: 1
+split 1: panes [0], shows 0
+pane 0: terminal "powershell.exe", session 1, in no workspace
+session 1: powershell "C:\\ts-scenarios\\saving_a_folder_as_a_workspace\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\saving_a_folder_as_a_workspace\work\project
+panels: left shown, right shown with Directory
+workspaces: alpha; active: alpha
+open: new workspace
+
+== 2. saved, and the terminal is in it
+-- drawn
+window 1 "powershell.exe — project"
+  within 0,0 1280×28
+    box 0,0 1280×27 #c85050
+    line 0,27 to 1280,27 #3b3c4f 1
+    box 1236,0 44×27 r6 #11050814
+    text 1254.33,5.88 7.33×14.97 "×" #000000
+    text 1210.75,5.88 6.5×14.97 "□" #000000
+    text 1166.78,5.88 6.45×14.97 "–" #000000
+    text 543.47,5.44 7×16.13 "←" #4b1e1e
+    text 587.47,5.44 7×16.13 "→" #4b1e1e
+    box 0,0 44×27 r6 #364a6926
+    box 15,8 5×11 r3,0,0,3 #0d1017
+    box 15,8 14×11 r3 edge #0d1017 1.5 inside
+    line 20,8 to 20,19 #0d1017 1.5
+    text 62.5,5.44 7×16.13 "⇆" #000000
+    text 90,7.75 82.03×12.66 "Ctrl+Shift+Space" #0b0404
+    circle 198.03,13.5 r5.69 edge #000000 1.5
+    line 198.03,13.5 to 198.03,9.51 #000000 1.5
+    line 198.03,13.5 to 200.99,13.5 #000000 1.5
+    text 1031.7,5.44 12.6×16.13 "⌨" #000000
+    text 956.81,7.75 56.95×12.66 "Ctrl+Shift+/" #0b0404
+    text 1075.7,5.44 12.6×16.13 "⚙" #000000
+    box 1104,0 44×27 r6 #364a6926
+    box 1128,8 5×11 r0,3,3,0 #0d1017
+    box 1119,8 14×11 r3 edge #0d1017 1.5 inside
+    line 1128,8 to 1128,19 #0d1017 1.5
+  within 616.97,0 138.06×27
+    text 616.97,5.88 87.12×14.97 "powershell.exe" #000000
+    text 707.69,5.88 5.96×14.97 "· " #0b0404
+    text 713.81,5.88 41.03×14.97 "project" #0b0404
+  within 0,0 1280×800
+    line 0,27.5 to 1280,27.5 #3c3c3c 1
+  within 0,28 180×772
+    box 118.81,32 54.19×18 r6 #323232
+    text 122.81,33.38 45.5×14.97 "+ New ▾" #cdd6f4
+    box 96.31,32 14.5×18 r6 #323232
+    text 100.31,33.38 6.5×14.97 "⇅" #cdd6f4
+    text 6,33.38 67.03×14.97 "Sessions (1)" #ffffff
+    line 6,60 to 173,60 #3c3c3c 1
+    box 6,66 167×22 r3 #292a3b
+    box 6,66 167×22 r3 edge #3b3c4f 1
+    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
+    box 6,93 167×22 r3 #292a3b
+    box 6,93 167×22 r3 edge #3b3c4f 1
+    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+  within 12,93 145.5×22
+    text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
+  within 6,120 167×26
+    box 6,120 167×26 r6 #313244
+    box 6,120 3×26 r6,0,0,6 #c85050
+  within 0,120 180×401.81
+    box 149,120 24×26 r6 #11050814
+    text 157.05,124.94 7.9×16.13 "×" #e7a1be
+  within 6,120 167×26
+    text 18,125.38 87.12×14.97 "powershell.exe" #cdd6f4
+  within 0,28 180×772
+    line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
+    box 6,529.8 167×270.2 #191927
+    text 6,535.19 87.03×14.97 "Workspaces (2)" #ffffff
+    text 156.75,535.19 6.5×14.97 "▼" #cdd6f4
+    box 124.5,533.81 14.5×18 r6 #323232
+    text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
+    box 6,558.81 167×22 r3 #292a3b
+    box 6,558.81 167×22 r3 edge #3b3c4f 1
+    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
+  within 0,585.81 180×214.19
+    box 6,586 167×26 r6 #4e6189
+  within 6,586 141×26
+    text 17,591.38 31.62×14.97 "alpha" #ffffff
+  within 0,585.81 180×214.19
+    text 154.16,592.38 11.7×14.97 "⚙" #66666666
+    box 6,616 167×26 r6 #8c3e44
+    box 6,616 167×26 r6 edge #3b3c4f 1
+    box 6,616 3×26 r6,0,0,6 #a6e3a1
+  within 6,616 141×26
+    text 17,621.38 41.03×14.97 "project" #cdd6f4
+  within 0,585.81 180×214.19
+    text 154.16,622.38 11.7×14.97 "⚙" #52566266
+  within 0,0 1280×800
+    line 179.5,28 to 179.5,800 #3c3c3c 1
+  within 1100,28 180×772
+    box 1101,28 62.06×26 #313244
+  within 1101,28 179×772
+    box 1101,32 62.06×18 r6 #4154788c
+    text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
+    box 1105,48 54.06×2 r1 #89b4fa
+  within 1100,28 180×772
+    line 1101,60 to 1280,60 #3c3c3c 1
+  within 1101,66 179×455.81
+    text 1107,68.25 34.26×12.66 "project" #da8a8a
+    text 1149.88,68.25 3.03×12.66 "›" #6c7086
+    text 1160.91,68.28 92.62×12.81 "…\\work\\project" #89b4fa
+    box 1107,87 167×22 r3 #292a3b
+    box 1107,87 167×22 r3 edge #3b3c4f 1
+    text 1113,91.25 11.31×12.66 "🔍" #6c7086
+    text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
+    text 1107,115.88 100.03×14.97 "(empty directory)" #6c7086 italic
+  within 1100,28 180×772
+    line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
+    box 1101,529.8 179×26 #191927
+    box 1101,554.8 179×1 #3b3c4f
+    box 1101,555.8 179×244.2 #1e1e2e
+    text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
+    text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
+    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
+    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+  within 1101,558.81 179×241.19
+    text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
+    text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
+  within 0,0 1280×800
+    line 1100.5,28 to 1100.5,800 #3c3c3c 1
+  within 180,28 920×772
+    box 180,778 920×22 #c85050
+  within 188,778 812×22
+    text 188,783.25 74.03×12.66 "powershell.exe" #000000
+    text 264.22,783.25 5.51×12.66 "· " #0b0404
+    text 269.94,783.25 34.26×12.66 "project" #0b0404
+  within 180,28 920×772
+    text 1007.5,783.19 9×11.47 "⊞" #000000
+    text 1025.5,783.19 9×11.47 "⊟" #000000
+    box 1040,781 16×16 r6 #11050814
+    text 1042.86,782.19 10.28×11.47 "✖" #000000
+    text 1063.5,783.19 5×11.47 "▲" #000000
+    text 1081.19,783.19 5.64×11.47 "−" #000000
+  within 180,28 920×750
+    box 180,28 920×750 #1e1e2e
+    text 184,30 25.43×16.31 "ts$" #cdd6f4
+    box 217.71,30 8.43×16.31 #cececec8
+-- files
+changed data/workspaces.json
+  {
+    "workspaces": [
+      {
+        "id": 1,
+        "name": "alpha",
+        "path": "C:\\\\ts-scenarios\\\\saving_a_folder_as_a_workspace\\\\work\\\\alpha",
+        "color": [
+          137,
+          180,
+          250
+        ],
+        "host_window_id": null,
+        "last_activated": 0
+      },
+      {
+        "id": 2,
+        "name": "project",
+        "path": "C:\\\\ts-scenarios\\\\saving_a_folder_as_a_workspace\\\\work\\\\project",
+        "color": [
+          200,
+          80,
+          80
+        ],
+        "host_window_id": null,
+        "last_activated": 4102444808576
+      }
+    ]
+  }
+  (no line break at the end)
+-- window
+"powershell.exe — project" 1280×800 at 100,60, focused, pointer Default, drawn again after 588 ms
+  Title("powershell.exe — project")
+-- state
+focus: pane 0 in split 1
+splits: 1
+split 1: panes [0], shows 0
+pane 0: terminal "powershell.exe", session 1, in project
+session 1: powershell "C:\\ts-scenarios\\saving_a_folder_as_a_workspace\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\saving_a_folder_as_a_workspace\work\project
+panels: left shown, right shown with Directory
+workspaces: alpha, project; active: project

@@ -5,6 +5,7 @@
 use egui::{Key, Modifiers, PointerButton};
 
 use crate::app::testkit::{Area, Harness, Scenario};
+use crate::shortcuts::AppAction;
 
 pub(super) fn all() -> Vec<Scenario> {
     Scenario::list(
@@ -24,15 +25,6 @@ pub(super) fn all() -> Vec<Scenario> {
 }
 
 const CHORD: Modifiers = Modifiers::COMMAND.plus(Modifiers::SHIFT);
-
-/// The chord that shows the open file in the tree.
-fn reveal_modifiers() -> Modifiers {
-    if cfg!(target_os = "macos") {
-        Modifiers::COMMAND | Modifiers::ALT
-    } else {
-        Modifiers::SHIFT | Modifiers::ALT
-    }
-}
 
 /// The entries of the tree are drawn after their icons.
 fn folder(open: bool, name: &str) -> String {
@@ -95,8 +87,8 @@ fn changes_by_another_program(h: &mut Harness) {
     h.settle("the new file", |p| p.shows(&file("added.txt")));
     h.record("a file added");
     h.write_file("alpha/src/added_below.txt", "new\n");
-    // Only the terminals' folders are watched: what is in an open folder
-    // below is read again at a frame two seconds after it was.
+    // What is in an open folder is kept for two seconds and no frame is
+    // asked for after them: see docs/restructure/bugs.md.
     h.advance(std::time::Duration::from_secs(3));
     h.settle("the new one below", |p| p.shows(&file("added_below.txt")));
     h.record("one added in the open folder");
@@ -131,6 +123,8 @@ fn searching_for_a_file(h: &mut Harness) {
     h.key(Modifiers::NONE, Key::Escape);
     h.settle("the tree again", |p| p.shows(&folder(false, "src")));
     assert!(h.probe().panes.len() == 1);
+    // The terminal gets that Escape too: see docs/restructure/bugs.md.
+    assert_eq!(h.typed(1), b"\x1b");
 
     h.click_text("Search files\u{2026}");
     h.type_text("innr");
@@ -203,7 +197,8 @@ fn showing_a_file_in_the_tree(h: &mut Harness) {
     assert!(!shown(h, &file("inner.txt")));
     h.record("its folders closed over it");
 
-    let row = h.in_list("alpha");
+    let terminal = h.name_of(1);
+    let row = h.in_list(&terminal);
     h.click(row, PointerButton::Primary);
     let row = h.in_list("inner.txt");
     h.click(row, PointerButton::Primary);
@@ -213,7 +208,7 @@ fn showing_a_file_in_the_tree(h: &mut Harness) {
     pick(h, &folder(true, "src"));
     // The chord does nothing while an editor has the keyboard: see
     // docs/restructure/bugs.md.
-    h.key(reveal_modifiers(), Key::R);
+    h.press_shortcut(AppAction::RevealInExplorer);
     assert!(!shown(h, &file("inner.txt")));
     h.key(CHORD, Key::P);
     h.type_text("Reveal file");
@@ -223,9 +218,6 @@ fn showing_a_file_in_the_tree(h: &mut Harness) {
 
 fn markdown_a_terminal_speaks_of(h: &mut Harness) {
     h.start_in_alpha();
-    // A folder only just begun to be watched would not report the file, and
-    // what becomes of it later is then not followed.
-    h.settle("the folder watched", |p| p.running);
     h.write_file("alpha/plan.md", "# The plan\n\nfirst **step**\n");
     h.show(1, "wrote plan.md\r\n");
     h.settle("the file in the panel", |p| p.shows("The plan"));

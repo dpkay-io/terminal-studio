@@ -2,7 +2,7 @@
 //! settings.
 
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Output};
 use std::sync::mpsc;
 use std::time::Duration;
 
@@ -10,6 +10,7 @@ use notify::Watcher;
 use serde_json::{json, Map, Value};
 
 use super::harness::Harness;
+use super::probe;
 
 /// The workspaces' colours, in turn.
 const COLORS: [[u8; 3]; 4] = [
@@ -35,7 +36,16 @@ impl Harness {
     }
 
     /// Writes a file under [`Harness::work`], with the folders it needs.
+    ///
+    /// A folder the app has only begun to watch reports nothing, so while it
+    /// watches none yet (right after a start) it first comes to rest. A
+    /// folder entered later ([`Harness::change_folder`]) is not waited for:
+    /// `settle` on what shows there before writing to it.
     pub fn write_file(&mut self, name: &str, text: &str) -> PathBuf {
+        let app = self.app.as_ref();
+        if app.is_some_and(|app| probe::watched_folders(app).is_empty()) {
+            self.rest();
+        }
         let path = self.work().join(name);
         let folder = path.parent().expect("it is in the work folder");
         std::fs::create_dir_all(folder).expect("the folder can't be made");
@@ -44,17 +54,30 @@ impl Harness {
         path
     }
 
-    /// Runs git in a folder under [`Harness::work`]. Its author, dates and
-    /// settings are the same every time.
-    pub fn git(&mut self, folder: &str, args: &[&str]) {
+    /// Runs git in a folder under [`Harness::work`] and gives what it
+    /// printed. Its author, dates and settings are the same every time.
+    pub fn git(&mut self, folder: &str, args: &[&str]) -> String {
+        let git = self.run_git(folder, args);
+        let said = String::from_utf8_lossy(&git.stderr);
+        assert!(git.status.success(), "git {args:?}: {said}");
+        String::from_utf8_lossy(&git.stdout).trim_end().to_owned()
+    }
+
+    /// [`Harness::git`] for a command that has to stop with an error, such
+    /// as a merge that leaves conflicts.
+    pub fn git_stops(&mut self, folder: &str, args: &[&str]) {
+        let git = self.run_git(folder, args);
+        assert!(!git.status.success(), "git {args:?} went through");
+    }
+
+    fn run_git(&mut self, folder: &str, args: &[&str]) -> Output {
         let git = Command::new("git")
             .args(args)
             .current_dir(self.work().join(folder))
             .output()
             .expect("git can't be started");
-        let said = String::from_utf8_lossy(&git.stderr);
-        assert!(git.status.success(), "git {args:?}: {said}");
         self.look_again();
+        git
     }
 
     /// Before the start: a workspace on a new folder of that name. The first

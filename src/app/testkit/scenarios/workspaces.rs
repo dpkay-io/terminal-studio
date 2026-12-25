@@ -29,6 +29,9 @@ pub(super) fn all() -> Vec<Scenario> {
     )
 }
 
+/// The button of the menu of sorts.
+const SORT: &str = "\u{21c5}";
+
 const CHORD: Modifiers = Modifiers::COMMAND.plus(Modifiers::SHIFT);
 
 /// The workspace new tabs go to.
@@ -80,7 +83,7 @@ fn switching_between_workspaces(h: &mut Harness) {
 
 fn collapsing_the_cards(h: &mut Harness) {
     h.start_in_alpha_beside(&["beta"]);
-    let arrow = in_header(h, "\u{25bc}");
+    let arrow = h.in_cards("\u{25bc}");
     h.click(arrow, PointerButton::Primary);
     assert!(h.texts("beta").is_empty(), "no cards");
     h.record("the cards collapsed");
@@ -89,15 +92,6 @@ fn collapsing_the_cards(h: &mut Harness) {
     let arrow = h.find_text("\u{25b6}").center();
     h.click(arrow, PointerButton::Primary);
     assert_eq!(h.cards_of(&["alpha", "beta"]), ["alpha", "beta"]);
-}
-
-/// The place of `glyph` in the header above the cards.
-fn in_header(h: &mut Harness, glyph: &str) -> Pos2 {
-    let found = h.texts(glyph);
-    let on_it = found.iter().find(|r| r.max.x < 190.0 && r.min.y > 480.0);
-    on_it
-        .unwrap_or_else(|| panic!("no {glyph} there: {found:?}"))
-        .center()
 }
 
 /// With one row kept in place, a card switched to from below moves up, once
@@ -116,12 +110,6 @@ fn cards_that_move_up(h: &mut Harness) {
     h.record("moved once it left");
 }
 
-fn pick_sort(h: &mut Harness, sort: &str) {
-    let menu = in_header(h, "\u{21c5}");
-    h.click(menu, PointerButton::Primary);
-    h.click_text(sort);
-}
-
 /// Two cards stay in place, so the order the app keeps, the order last
 /// used and the order by name all differ.
 fn sorting_and_filtering_cards(h: &mut Harness) {
@@ -134,16 +122,16 @@ fn sorting_and_filtering_cards(h: &mut Harness) {
     h.move_to(Pos2::new(600.0, 400.0));
     assert_eq!(h.cards_of(&names), ["gamma", "alpha", "beta"]);
 
-    let menu = in_header(h, "\u{21c5}");
+    let menu = h.in_cards(SORT);
     h.click(menu, PointerButton::Primary);
     h.record("the menu of sorts");
     h.click_text("Name");
     assert_eq!(h.cards_of(&names), names);
     h.record("by name");
-    pick_sort(h, "Time");
+    h.choose(menu, "Time");
     assert_eq!(h.cards_of(&names), ["alpha", "gamma", "beta"]);
     h.record("by the time last used");
-    pick_sort(h, "Auto");
+    h.choose(menu, "Auto");
     assert_eq!(h.cards_of(&names), ["gamma", "alpha", "beta"]);
 
     h.click_text("Filter workspaces\u{2026}");
@@ -158,6 +146,12 @@ fn sorting_and_filtering_cards(h: &mut Harness) {
     assert_eq!(h.cards_of(&names).len(), 3);
     // The terminal gets that Escape too: see docs/restructure/bugs.md.
     assert_eq!(h.typed(1), b"\x1b");
+
+    let menu = h.in_cards(SORT);
+    h.choose(menu, "Name");
+    h.restart();
+    h.settle("the app again", |p| p.running);
+    assert_eq!(h.cards_of(&names), names, "the sort is kept");
 }
 
 /// The gear on the card of the workspace `name`.

@@ -31,13 +31,16 @@ const NAMES: [&str; 3] = ["apple", "banana", "cherry"];
 /// The terminals "cherry" and "apple" in alpha, then "banana" in beta.
 fn three_tabs(h: &mut Harness) {
     h.start_in_alpha_beside(&["beta"]);
-    h.rename_tab("alpha", "cherry");
+    let first = h.name_of(1);
+    h.rename_tab(&first, "cherry");
     h.open_terminal();
-    h.rename_tab("alpha", "apple");
+    let second = h.name_of(2);
+    h.rename_tab(&second, "apple");
     let card = h.in_cards("beta");
     h.click(card, PointerButton::Primary);
     h.settle("a terminal for beta", |p| p.sessions.len() == 3);
-    h.rename_tab("beta", "banana");
+    let third = h.name_of(3);
+    h.rename_tab(&third, "banana");
     h.move_to(AWAY);
 }
 
@@ -49,8 +52,7 @@ fn rows(h: &mut Harness) -> Vec<String> {
 
 fn pick_sort(h: &mut Harness, sort: &str) {
     let menu = h.in_list("\u{21c5}");
-    h.click(menu, PointerButton::Primary);
-    h.click_text(sort);
+    h.choose(menu, sort);
 }
 
 /// Two rows stay in place, so the order the app keeps, the tabs' order in
@@ -86,6 +88,14 @@ fn sorting_the_rows(h: &mut Harness) {
     h.record("a row used from below is held under the pointer");
     assert_eq!(rows(h), ["apple", "banana", "cherry"]);
     h.record("and moves up once it leaves");
+
+    // By name the rows would stand as Auto has them now.
+    pick_sort(h, "Workspace");
+    let by_workspace = ["apple", "cherry", "banana"];
+    assert_eq!(rows(h), by_workspace);
+    h.restart();
+    h.settle("the app again", |p| p.panes.len() == 3);
+    assert_eq!(rows(h), by_workspace, "the sort is kept");
 }
 
 fn filtering_by_name(h: &mut Harness) {
@@ -192,13 +202,14 @@ fn labelling_tabs(h: &mut Harness) {
     for label in [TODO, IN_PROGRESS, BLOCKED, READ_LATER] {
         h.click_text(label);
     }
-    assert_eq!(labelled(h)[1].len(), 5);
+    let ticked = labelled(h)[1].clone();
+    assert_eq!(ticked.len(), 5);
     h.click(AWAY, PointerButton::Primary);
     h.record("more than fit on the row");
 
     h.restart();
     h.settle("the app again", |p| p.panes.len() == 3);
-    assert_eq!(labelled(h)[1].len(), 5);
+    assert_eq!(labelled(h)[1], ticked, "the same ones");
 }
 
 fn a_label_of_your_own(h: &mut Harness) {
@@ -227,6 +238,17 @@ fn a_label_of_your_own(h: &mut Harness) {
     assert_eq!(last["icon"], "\u{2605}");
     assert!(h.typed(2).is_empty());
     h.record("it is on the row");
+
+    h.restart();
+    h.settle("the app again", |p| p.panes.len() == 3);
+    assert_eq!(labelled(h)[1], [100]);
+    labels_of(h, "apple");
+    let entry = "urgent \u{1f525}";
+    h.settle("its entry", |p| p.shows(entry));
+    let row = h.find_text(entry).center().y;
+    let ticks = h.texts("\u{2713}");
+    let ticked = ticks.iter().any(|r| (r.center().y - row).abs() < 5.0);
+    assert!(ticked, "still ticked: {ticks:?}");
 }
 
 fn sorting_and_filtering_by_label(h: &mut Harness) {
@@ -259,9 +281,12 @@ fn searching_every_session(h: &mut Harness) {
     h.show(3, "a needle and another needle\r\n");
     h.key(CHORD, Key::T);
     // The box does not take the keyboard by itself, so this goes to the
-    // shell: see docs/restructure/bugs.md.
-    h.type_text("lost");
-    assert_eq!(h.typed(3), b"lost");
+    // shell and Enter runs it: see docs/restructure/bugs.md.
+    h.type_text("reboot");
+    h.key(Modifiers::NONE, Key::Enter);
+    assert_eq!(h.typed(3), b"reboot\r");
+    let open = h.texts("Search in all sessions\u{2026}").len();
+    assert_eq!(open, 1, "and the search stays open");
     h.record("the search opened, the terminal still being typed in");
     search_for(h, "needle", "2 matches");
     h.record("a line from each session that has it");
