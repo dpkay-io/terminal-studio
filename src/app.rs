@@ -82,6 +82,7 @@ mod pty_resize;
 mod quit;
 mod restart;
 mod run_again;
+mod save_as;
 mod save_guard;
 pub(crate) mod scrollback_capture;
 pub(crate) mod scrollback_inject;
@@ -134,7 +135,7 @@ use workspace_ui::{OpenFolderDialog, WorkspaceDialog, WorkspaceEditDialog};
 /// The side panel's notes header title.
 const NOTES_PANEL_TITLE: &str = "Notes";
 
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 enum CloseAllTarget {
     #[default]
     ActiveGroup,
@@ -375,6 +376,8 @@ pub struct App {
     /// A single tab with unsaved edits waiting on "Save changes?", and the
     /// close to run once the user answers.
     pending_tab_close: Option<(u32, close_guard::TabClose)>,
+    /// Run once the frame's typing is in the tabs (`run_asked_closes`).
+    asked_closes: Vec<close_guard::AskedClose>,
     /// A save that would destroy text in the file, waiting for an answer.
     pending_replace: Option<save_guard::PendingReplace>,
     /// Which group of sessions to close when the close-all dialog is confirmed.
@@ -3543,6 +3546,12 @@ impl App {
             }
         }
 
+        // What was typed, saved and chosen in this frame first: a tab asked to
+        // close in the same one would drop it, without asking.
+        self.apply_edited_texts(editor_texts);
+        self.save_files(&editor_saves, ctx);
+        self.run_asked_closes();
+
         // 1. Divider drags → freeze manual widths on both adjacent panes
         for (left_idx, right_idx, delta_x, left_w, right_w) in divider_drags {
             self.pane_state.panes[left_idx].manual_width =
@@ -3615,104 +3624,7 @@ impl App {
             }
         }
 
-        // 6. Editor text changes: only what a text box edited this frame
-        for (pane_id, new_text) in editor_texts.into_edited() {
-            if let Some(pane) = self.pane_state.panes.iter_mut().find(|p| p.id == pane_id) {
-                match pane.content {
-                    PaneContent::FileEditor(ref mut ed) => ed.apply_edit(new_text),
-                    PaneContent::NoteEditor(ref ne) => {
-                        self.note_store.set(ne.workspace_id, new_text);
-                    }
-                    _ => {}
-                }
-            }
-        }
-
-        // 7. Editor saves (Ctrl+S)
-        for save_id in &editor_saves {
-            let is_untitled = self
-                .pane_state
-                .panes
-                .iter()
-                .find(|p| p.id == *save_id)
-                .map(|p| matches!(&p.content, PaneContent::FileEditor(ed) if ed.untitled))
-                .unwrap_or(false);
-            if is_untitled {
-                // Untitled buffer: prompt for a filename off-thread; apply next frame.
-                let default_name = self
-                    .pane_state
-                    .panes
-                    .iter()
-                    .find(|p| p.id == *save_id)
-                    .and_then(|p| match &p.content {
-                        PaneContent::FileEditor(ed) => ed
-                            .path
-                            .file_name()
-                            .and_then(|n| n.to_str())
-                            .map(String::from),
-                        _ => None,
-                    })
-                    .unwrap_or_else(|| "untitled.txt".to_string());
-                let start_dir = self.active_pane_cwd().or_else(|| {
-                    self.active_group.and_then(|gid| {
-                        self.workspace_store
-                            .workspaces
-                            .iter()
-                            .find(|w| w.id == gid)
-                            .map(|w| w.path.clone())
-                    })
-                });
-                let pane_id = *save_id;
-                let ctx_clone = ctx.clone();
-                std::thread::Builder::new()
-                    .name("save-as-picker".into())
-                    .spawn(move || {
-                        let mut dlg = rfd::FileDialog::new().set_file_name(default_name);
-                        if let Some(dir) = start_dir {
-                            dlg = dlg.set_directory(dir);
-                        }
-                        if let Some(path) = dlg.save_file() {
-                            ctx_clone.data_mut(|d| {
-                                d.insert_temp(egui::Id::unique("pending_save_as"), (pane_id, path));
-                            });
-                            ctx_clone.request_repaint();
-                        }
-                    })
-                    .ok();
-            } else {
-                self.save_file_pane(*save_id, None);
-            }
-        }
-
-        // 7b. Apply a completed Save-As dialog result (from an untitled buffer).
-        if let Some((pane_id, path)) = ctx.data_mut(|d| {
-            d.remove_temp::<(u32, std::path::PathBuf)>(egui::Id::unique("pending_save_as"))
-        }) {
-            let md_pref = self.md_prefer_preview;
-            let mut saved_ok = false;
-            if let Some(p) = self.pane_state.panes.iter_mut().find(|p| p.id == pane_id) {
-                if let PaneContent::FileEditor(ref mut ed) = p.content {
-                    match std::fs::write(&path, &ed.content) {
-                        Ok(()) => {
-                            ed.show_preview = crate::util::is_markdown_path(&path) && md_pref;
-                            ed.path = path.clone();
-                            ed.untitled = false;
-                            ed.mark_saved();
-                            saved_ok = true;
-                        }
-                        Err(e) => {
-                            log::error!("Failed to save {}: {e}", path.display());
-                            ed.save_error = true;
-                        }
-                    }
-                }
-            }
-            if saved_ok {
-                crate::app::persistence::push_recent_file(&mut self.recent_files, &path);
-                crate::app::persistence::save_recent_files(&self.recent_files);
-                self.save_session();
-            }
-        }
+        self.finish_save_as(ctx);
 
         for toggle_id in editor_preview_toggles {
             self.toggle_pane_preview(toggle_id);

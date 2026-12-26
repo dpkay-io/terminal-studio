@@ -314,6 +314,7 @@ impl App {
             reveal_highlight: None,
             show_close_all_confirm: false,
             pending_tab_close: None,
+            asked_closes: Vec::new(),
             pending_replace: None,
             close_all_frames_open: 0,
             close_all_target: CloseAllTarget::default(),
