@@ -637,7 +637,7 @@ impl eframe::App for App {
                 && !self.any_modal_open()
                 && !self.find_is_open()
             {
-                self.last_egui_gc = Instant::now();
+                self.last_egui_gc = crate::clock::now();
                 ctx.memory_mut(|mem| mem.data.clear());
                 let version_key = egui::Id::unique("__ts_version");
                 ctx.data_mut(|d| {
