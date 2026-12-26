@@ -1805,13 +1805,30 @@ mod tests {
         }
     }
 
+    /// The keys a binding can't name.
+    const UNNAMED: &str = "\
+        Copy Cut Paste Colon Plus OpenCurlyBracket CloseCurlyBracket Pipe  \
+        Questionmark Exclamationmark Quote F13 F14 F15 F16 F17 F18 F19 F20 F21 F22  \
+        F23 F24 F25 F26 F27 F28 F29 F30 F31 F32 F33 F34 F35 BrowserBack  \
+        BrowserForward BrowserRefresh BrowserSearch BrowserHome BrowserFavorites  \
+        BrowserStop MediaPlayPause MediaTrackNext MediaTrackPrevious MediaStop  \
+        AudioVolumeMute AudioVolumeDown AudioVolumeUp LaunchMail LaunchApp1  \
+        LaunchApp2 ShiftLeft ShiftRight ControlLeft ControlRight AltLeft AltRight  \
+        SuperLeft SuperRight IntlBackslash CapsLock NumLock ScrollLock PrintScreen  \
+        Pause Menu Fn Eject Help Power Sleep Clear";
+
     #[test]
     fn every_key_name_reads_back_as_its_key() {
+        let mut unnamed = Vec::new();
         for &key in egui::Key::ALL {
             let name = key_name(key);
             if name != "?" {
                 assert_eq!(key_from_name(name), Some(key), "{name}");
+            } else {
+                unnamed.push(format!("{key:?}"));
             }
         }
+        let expected: Vec<&str> = UNNAMED.split_whitespace().collect();
+        assert_eq!(unnamed, expected, "keys that can't be bound");
     }
 }

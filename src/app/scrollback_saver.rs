@@ -1004,12 +1004,35 @@ mod tests {
 
     #[test]
     fn a_capture_is_not_kept_when_its_folder_cannot_be_made() {
-        let blocked = temp_dir("blocked").join("a file");
+        let dir = temp_dir("blocked");
+        let blocked = dir.join("a file");
         std::fs::write(&blocked, "in the way").unwrap();
         let mut worker = worker(&blocked);
         let session = session_with("something to keep");
         track(&mut worker, 1, &session, Instant::now());
         worker.capture_all_now();
         assert!(worker.shared.latest.lock().is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_thread_saves_a_settled_session_on_its_own_ticks() {
+        let dir = temp_dir("ticks");
+        let mut worker = worker(&dir);
+        let session = session_with("kept by the timer\r\n");
+        let long_ago = Instant::now().checked_sub(SETTLE).expect("up that long");
+        track(&mut worker, 1, &session, long_ago);
+        let shared = Arc::clone(&worker.shared);
+        let (tx, rx) = mpsc::channel();
+        let thread = std::thread::spawn(move || worker.run(rx));
+        let deadline = Instant::now() + FINAL_SAVE_TIMEOUT;
+        while shared.latest.lock().is_empty() && Instant::now() < deadline {
+            std::thread::sleep(SAVER_TICK / 20);
+        }
+        tx.send(Msg::Shutdown).unwrap();
+        thread.join().unwrap();
+        assert!(shared.latest.lock().contains_key(&1));
+        assert_eq!(files_in(&dir).len(), 1);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

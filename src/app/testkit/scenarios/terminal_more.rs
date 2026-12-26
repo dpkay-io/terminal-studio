@@ -144,7 +144,8 @@ fn colours_and_a_beam(h: &mut Harness) {
     h.double_click(first);
     h.key(Modifiers::COMMAND, egui::Key::C);
     // A wide character's second cell is a blank, so the word ends there: see
-    // the row on wide characters in docs/restructure/bugs.md.
+    // the row on a double click on Chinese or Japanese text in
+    // docs/restructure/bugs.md.
     assert_eq!(h.clipboard(), "\u{6f22}");
 }
 

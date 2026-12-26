@@ -1002,6 +1002,24 @@ mod tests {
     }
 
     #[test]
+    fn detect_merge_state_in_a_linked_worktree() {
+        let tmp = std::env::temp_dir().join(format!("merge_op_linked_{}", std::process::id()));
+        let (tree, git_dir) = (tmp.join("tree"), tmp.join("git dir"));
+        std::fs::create_dir_all(&tree).unwrap();
+        std::fs::create_dir_all(&git_dir).unwrap();
+        let points_to = format!("gitdir: {}\n", git_dir.display());
+        std::fs::write(tree.join(".git"), points_to).unwrap();
+        std::fs::write(git_dir.join("MERGE_HEAD"), "abc123\n").unwrap();
+        std::fs::write(git_dir.join("MERGE_MSG"), "Merge branch 'side'\n").unwrap();
+        let op = detect_merge_operation(&tree);
+        assert!(
+            matches!(op, MergeOperation::Merge { ref source_branch } if source_branch == "Merge branch 'side'"),
+            "expected Merge, got {op:?}"
+        );
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
     fn detect_merge_state_merge() {
         let tmp = init_temp_git_repo("merge");
         let dot_git = tmp.join(".git");
@@ -1169,6 +1187,13 @@ mod tests {
         assert_eq!(new, "a\nB\nc\n");
         assert_eq!(hunks.len(), 1);
         let _ = std::fs::remove_dir_all(&repo);
+    }
+
+    #[test]
+    fn a_path_with_no_folder_has_no_diff() {
+        let (old, new, hunks) = file_diff(Path::new("/"));
+        assert_eq!((old.as_str(), new.as_str()), ("", ""));
+        assert!(hunks.is_empty());
     }
 
     #[test]
