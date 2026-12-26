@@ -15,6 +15,7 @@ pub(super) fn all() -> Vec<Scenario> {
         &[
             ("a_note_typed_in_its_pane", a_note_in_its_pane),
             ("a_new_file_of_no_workspace", a_new_file_of_no_workspace),
+            ("a_new_file_with_no_folder", a_new_file_with_no_folder),
             (
                 "a_file_rewritten_as_something_else_than_text",
                 rewritten_as_bytes,
@@ -47,6 +48,25 @@ fn a_note_in_its_pane(h: &mut Harness) {
     let kept = h.data_file_text("notes/alpha.md");
     assert_eq!(kept.as_deref(), Some("from before and in the pane"));
     h.record("typed in the pane, saved, shown in the panel too");
+}
+
+/// A new file made where the terminal reports no folder is nowhere until
+/// saved: the dialog starts in the active workspace's folder.
+fn a_new_file_with_no_folder(h: &mut Harness) {
+    h.start_in_alpha();
+    let filter = h.find_text("All Workspaces").center();
+    h.choose(filter, "Other");
+    h.shell_prints(1, b"\x1b]7;file://\x07");
+    h.key(NEW_FILE, Key::N);
+    h.settle("a new file", |p| p.panes.len() == 2);
+    h.type_text("kept");
+    let target = h.work().join("alpha/named.txt");
+    h.answer_picker(std::slice::from_ref(&target));
+    h.key(Modifiers::COMMAND, Key::S);
+    h.settle("saved", |p| p.panes[1].label == "named.txt");
+    let asked = h.asked();
+    assert!(asked[0].contains("alpha"), "{asked:?}");
+    h.record("saved from the active workspace's folder");
 }
 
 /// A new file made while the list is filtered to "Other" belongs to no

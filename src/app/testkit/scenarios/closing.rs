@@ -49,6 +49,9 @@ fn quitting_with_nothing_open(h: &mut Harness) {
     h.key(CHORD, Key::W);
     h.settle("no tab left", |p| p.panes.is_empty());
     h.record("nothing open");
+    // Nothing to split either.
+    h.key(CHORD, Key::Backslash);
+    assert!(h.probe().panes.is_empty());
     h.close_window();
     // Nothing would be lost, so nothing is asked.
     assert!(!h.probe().running, "it quit at once");

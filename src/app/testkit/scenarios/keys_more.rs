@@ -15,6 +15,10 @@ pub(super) fn all() -> Vec<Scenario> {
         &[
             ("keys_with_a_diff_in_front", keys_with_a_diff),
             ("keys_with_nothing_to_act_on", nothing_to_act_on),
+            (
+                "workspace_chords_in_a_further_window",
+                workspace_chords_elsewhere,
+            ),
             ("keys_to_a_split_with_an_editor", to_a_split_with_an_editor),
             ("several_chords_in_one_frame", several_in_one_frame),
             ("actions_on_arrow_chords_do_nothing", arrow_chords),
@@ -67,9 +71,25 @@ fn nothing_to_act_on(h: &mut Harness) {
     assert_eq!(p.workspaces.len(), 0);
     assert_eq!(all_typed(h), b"");
     h.record("nothing to go to, nothing to send");
+}
 
-    // The same chords from a further window leave its workspace alone.
-    h.restart();
+/// The chords for the next and previous workspace do nothing in a further
+/// window, which has one workspace.
+fn workspace_chords_elsewhere(h: &mut Harness) {
+    h.start_in_alpha_beside(&["beta", "gamma"]);
+    h.card_menu("beta", "Open in new window");
+    h.settle("a window for beta", |p| p.extra_windows.len() == 1);
+    h.focus_window(2);
+    h.key(CHORD, Key::N);
+    h.settle("its terminal", |p| p.sessions.len() == 2);
+    for key in [Key::PageDown, Key::PageUp] {
+        h.key(CHORD, key);
+    }
+    let p = h.probe();
+    assert_eq!(p.sessions.len(), 2, "no workspace gone to");
+    assert_eq!(p.extra_windows[0].0, "beta");
+    assert_eq!(p.active_workspace.as_deref(), Some("alpha"));
+    h.record("nothing happens");
 }
 
 /// Focus goes by chord and by Alt and an arrow to a split whose tab is a new
