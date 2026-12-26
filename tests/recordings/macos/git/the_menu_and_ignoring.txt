@@ -556,6 +556,8 @@ new data/session.json
             "content": "changed\\n",
             "dirty": false,
             "path": "/private/tmp/ts-scenarios/the_menu_and_ignoring/work/alpha/kept.txt",
+            "saved_text_hash": 8251984304659060795,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }
@@ -608,27 +610,7 @@ session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/the_menu_and_ign
 panels: left shown, right shown with GitDiff
 workspaces: alpha; active: alpha
 
-== 4. a name with brackets is not ignored
--- drawn
-window 1 "kept.txt — alpha"
-  as in the last step
--- files
-changed work/alpha/.gitignore
-  secret.env
-  draft[1].txt
--- window
-"kept.txt — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 472 ms
--- state
-focus: pane 1 in split 1
-splits: 1
-split 1: panes [0, 1], shows 1
-pane 0: terminal "alpha", session 1, in alpha
-pane 1: editor "kept.txt", in alpha
-session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/the_menu_and_ignoring/work/alpha
-panels: left shown, right shown with GitDiff
-workspaces: alpha; active: alpha
-
-== 5. it can't be written (one frame)
+== 4. it can't be written (one frame)
 -- drawn
 window 1 "kept.txt — alpha"
   within 0,0 1280×28
@@ -726,23 +708,31 @@ window 1 "kept.txt — alpha"
     line 1101,60 to 1280,60 #3c3c3c 1
   within 1101,66 179×455.81
     text 1258.31,68.38 11.7×14.97 "↻" #cdd6f4
-    text 1107,88.38 67.03×14.97 "Changes (3)" #ffffff
-    text 1257.56,88 8.43×16.31 "+" #a6e3a1
-    box 1107,114 16×14 r6 #3e392c40
-    text 1111.69,114.28 6.62×12.81 "M" #f9e2af
-    text 1131,113.94 61.83×15.13 "kept.txt" #cdd6f4
-    text 1257.56,113 8.43×16.31 "+" #a6e3a1
-    text 1241.13,113 8.43×16.31 "↺" #f38ba8
-    box 1107,135 16×14 r6 #1b1c2240
-    text 1111.69,135.28 6.62×12.81 "?" #9d9fae
-    text 1131,134.94 93.83×15.13 "draft[1].txt" #cdd6f4
-    text 1257.56,134 8.43×16.31 "+" #a6e3a1
-    text 1241.13,134 8.43×16.31 "✕" #f38ba8
-    box 1107,156 16×14 r6 #1b1c2240
-    text 1111.69,156.28 6.62×12.81 "?" #9d9fae
-    text 1131,155.94 77.83×15.13 "secret.env" #cdd6f4
-    text 1257.56,155 8.43×16.31 "+" #a6e3a1
-    text 1241.13,155 8.43×16.31 "✕" #f38ba8
+    box 1107,87 167×63 r6 #24151926
+    text 1262.5,90.75 5.5×12.66 "✕" #cdd6f4
+    text 1113,90.75 114.51×12.66 "Can't add secret.env to " #f38ba8
+    text 1113,103.75 47.03×12.66 ".gitignore" #f38ba8
+  within 1101,120 179×128.13
+    text 1113,119.78 125.62×12.81 "Is a directory (os " #cdd6f4
+    text 1113,132.78 59.62×12.81 "error 21)" #cdd6f4
+  within 1101,66 179×455.81
+    text 1107,160.38 67.03×14.97 "Changes (3)" #ffffff
+    text 1257.56,160 8.43×16.31 "+" #a6e3a1
+    box 1107,186 16×14 r6 #3e392c40
+    text 1111.69,186.28 6.62×12.81 "M" #f9e2af
+    text 1131,185.94 61.83×15.13 "kept.txt" #cdd6f4
+    text 1257.56,185 8.43×16.31 "+" #a6e3a1
+    text 1241.13,185 8.43×16.31 "↺" #f38ba8
+    box 1107,207 16×14 r6 #1b1c2240
+    text 1111.69,207.28 6.62×12.81 "?" #9d9fae
+    text 1131,206.94 93.83×15.13 "draft[1].txt" #cdd6f4
+    text 1257.56,206 8.43×16.31 "+" #a6e3a1
+    text 1241.13,206 8.43×16.31 "✕" #f38ba8
+    box 1107,228 16×14 r6 #1b1c2240
+    text 1111.69,228.28 6.62×12.81 "?" #9d9fae
+    text 1131,227.94 77.83×15.13 "secret.env" #cdd6f4
+    text 1257.56,227 8.43×16.31 "+" #a6e3a1
+    text 1241.13,227 8.43×16.31 "✕" #f38ba8
   within 1100,28 180×772
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
     box 1101,529.8 179×26 #191927
@@ -779,5 +769,6 @@ window 1 "kept.txt — alpha"
     box 198.06,28 1×38 #45475a
   within 206.06,29 52.56×57.88
     text 207.06,31.88 50.22×13.97 "changed" #cdd6f4
+    line 207.06,46.5 to 207.06,67.5 #c0deff 2
   within 180,28 920×772
     box 180,28 920×772 #291e2b77

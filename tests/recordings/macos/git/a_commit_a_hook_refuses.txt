@@ -136,7 +136,7 @@ window 1 "alpha — alpha"
   within 180,28 920×772
     box 180,28 920×772 #291e2b77
 
-== 2. the message is gone
+== 2. the message is back, and what the hook said
 -- drawn
 window 1 "alpha — alpha"
   within 0,0 1280×28
@@ -273,23 +273,28 @@ window 1 "alpha — alpha"
     box 217.71,30 8.43×16.31 #cececec8
   within 0,0 1280×800
     box 0,0 1280×800 #0000008c
-    box 336,315 608×173.94 r12 blur 12 #0b0b1396
-    box 340,317 600×165.94 r8 #1e1e2e edge #585b70 1 inside
-    text 357,333.94 49.42×16.13 "Commit" #cdd6f4
-    text 357,360.88 50.12×14.97 "Message" #a6adc8
-    box 357,379 566×29.94 r6 #0a0a0a edge #c0deff 1 inside
-    text 361,379.88 122.22×13.97 "Commit message..." #cdd6f4
-  within 360,379 124.81×16
-    line 361,378.5 to 361,395.5 #c0deff 2
+    box 336,293 608×217.94 r12 blur 12 #0b0b1396
+    box 340,295 600×209.94 r8 #1e1e2e edge #585b70 1 inside
+    text 357,311.94 49.42×16.13 "Commit" #cdd6f4
+    text 357,338.88 50.12×14.97 "Message" #a6adc8
+    box 357,357 566×29.94 r6 #0a0a0a edge #c0deff 1 inside
+  within 360,357 132.03×29.94
+    text 361,357.88 129.22×13.97 "a long explanation" #cdd6f4
+    line 491.03,356.5 to 491.03,373.5 #c0deff 2
   within 0,0 1280×800
-    text 375,419.31 112.03×14.97 "Amend last commit" #cdd6f4
-    box 357,419.94 14×14 r4 #313244
-    box 357,446.94 56.03×19 r6 #1b253513 edge #202a3c19 1 inside
-    text 362,448.81 46.03×14.97 "Commit" #4f5f7c80
-    box 421.03,446.94 48.34×19 r6 edge #3b3c4f 1 inside
-    text 426.03,448.81 38.32×14.97 "Cancel" #6c7086
-    text 477.38,450.69 9.9×12.66 "⌘" #6c7086
-    text 487.38,449.69 58.26×12.66 "⏎ to commit" #6c7086
+    box 357,393.94 91.47×37 r6 #24151926
+    text 363,397.69 68.41×12.66 "Commit failed" #f38ba8
+  within 0,413.94 1280×94.06
+    text 363,413.78 78.62×12.81 "a test fails" #cdd6f4
+  within 0,0 1280×800
+    text 375,441.31 112.03×14.97 "Amend last commit" #cdd6f4
+    box 357,441.94 14×14 r4 #313244
+    box 357,468.94 56.03×19 r6 #364a6926 edge #3f547832 1 inside
+    text 362,470.81 46.03×14.97 "Commit" #9dbef8
+    box 421.03,468.94 48.34×19 r6 edge #3b3c4f 1 inside
+    text 426.03,470.81 38.32×14.97 "Cancel" #6c7086
+    text 477.38,472.69 9.9×12.66 "⌘" #6c7086
+    text 487.38,471.69 58.26×12.66 "⏎ to commit" #6c7086
 -- files
 new data/notes/
 new data/shell-integration/

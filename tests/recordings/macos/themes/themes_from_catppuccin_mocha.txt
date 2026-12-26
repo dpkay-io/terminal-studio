@@ -342,7 +342,7 @@ new data/session.json
           }
         },
         "labels": [],
-        "last_active_at": 4102444805562,
+        "last_active_at": 4102444805546,
         "manual_width": null,
         "workspace_id": 1
       }

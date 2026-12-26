@@ -94,20 +94,25 @@ window 1 "conflict: story.txt — alpha"
     box 1167.06,48 59.97×2 r1 #89b4fa
   within 1100,28 180×772
     line 1101,60 to 1280,60 #3c3c3c 1
-  within 1101,66 179×447.81
+  within 1101,66 179×455.81
     text 1258.31,68.38 11.7×14.97 "↻" #cdd6f4
-    box 1107,87 269.59×26 r6 #4f4c54
-    text 1113,92.38 249.12×14.97 "🔀 Merging branch 'Merge branch 'feature''" #f9e2af
-    box 1273.56,91 52.78×18 r3 #23242d80
-    text 1277.56,93.25 44.03×12.66 "Continue" #36384380
-    text 1107,121.38 69.03×14.97 "Conflicts (2)" #f9e2af
-    box 1107,147 16×14 r6 #3e392c40
-    text 1111.69,147.28 6.62×12.81 "!" #f9e2af
-    text 1131,146.94 69.83×15.13 "story.txt" #cdd6f4
-    box 1107,168 16×14 r6 #3e392c40
-    text 1111.69,168.28 6.62×12.81 "!" #f9e2af
-    text 1131,167.94 85.83×15.13 "windows.txt" #cdd6f4
-    line 1107,196 to 1376.59,196 #3c3c3c 1
+    box 1107,87 167×59 r6 #4f4c54
+    text 1113,90.88 109.96×14.97 "🔀 Merging branch " #f9e2af
+    text 1113,105.88 49.12×14.97 "'feature'" #f9e2af
+    box 1113,124 52.78×18 r3 #23242d80
+    text 1117,126.25 44.03×12.66 "Continue" #676b7a80
+    box 1173.78,124 36.25×18 r3 #f38ba8
+    text 1177.78,126.25 28.26×12.66 "Abort" #000000
+    text 1107,154.38 69.03×14.97 "Conflicts (2)" #f9e2af
+    box 1107,180 16×14 r6 #3e392c40
+    text 1111.69,180.28 6.62×12.81 "!" #f9e2af
+    text 1131,179.94 69.83×15.13 "story.txt" #cdd6f4
+    text 1257.56,179 8.43×16.31 "+" #a6e3a1
+    box 1107,201 16×14 r6 #3e392c40
+    text 1111.69,201.28 6.62×12.81 "!" #f9e2af
+    text 1131,200.94 85.83×15.13 "windows.txt" #cdd6f4
+    text 1257.56,200 8.43×16.31 "+" #a6e3a1
+    line 1107,229 to 1274,229 #3c3c3c 1
   within 1100,28 180×772
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
     box 1101,529.8 179×26 #191927
@@ -139,43 +144,43 @@ window 1 "conflict: story.txt — alpha"
     text 1063.5,783.19 5×11.47 "▲" #000000
     text 1081.19,783.19 5.64×11.47 "−" #000000
     box 180,28 920×750 #1e1e2e
+    text 1032,30.25 60.41×12.66 "2/2 resolved" #a6e3a1
     text 180,27.94 17.19×16.13 "⚠ " #f9e2af
     text 197,28.94 422.42×16.13 "/private/tmp/ts-scenarios/taking_both_and_all/work/alpha/story.txt" #f9e2af
-    box 636.09,28 34.69×18 r3 #89b4fa
-    text 640.09,30.25 26.03×12.66 "Inline" #cdd6f4
-    box 678.78,28 66.13×18 r3 #45475a
-    text 682.78,30.25 58.03×12.66 "Side by Side" #a6adc8
-    text 1032,30.25 60.41×12.66 "2/2 resolved" #a6e3a1
-    line 180,52 to 1100,52 #3c3c3c 1
-  within 180,58 920×720
-    text 205,59 16.43×16.31 "1 " #6c7086
-    text 230.16,59 41.43×16.31 "title" #cdd6f4
-    text 205,80 16.43×16.31 "2 " #6c7086
-    box 180,100 168.16×64 #353649
-    text 184,104.25 73.26×12.66 "Resolved: Both" #6c7086 italic
-    text 205,124 16.43×16.31 "3 " #6c7086
-    text 230.16,124 92.43×16.31 "one of main" #cdd6f4
-    text 205,145 16.43×16.31 "4 " #6c7086
-    text 230.16,145 117.43×16.31 "one of feature" #cdd6f4
-    text 205,168 16.43×16.31 "5 " #6c7086
-    text 205,189 16.43×16.31 "6 " #6c7086
-    text 230.16,189 8.43×16.31 "a" #cdd6f4
-    text 205,210 16.43×16.31 "7 " #6c7086
-    text 230.16,210 8.43×16.31 "b" #cdd6f4
-    text 205,231 16.43×16.31 "8 " #6c7086
-    text 230.16,231 8.43×16.31 "c" #cdd6f4
-    text 205,252 16.43×16.31 "9 " #6c7086
-    text 230.16,252 8.43×16.31 "d" #cdd6f4
-    text 196,273 25.43×16.31 "10 " #6c7086
-    text 230.16,273 8.43×16.31 "e" #cdd6f4
-    text 196,294 25.43×16.31 "11 " #6c7086
-    box 180,314 168.16×43 #353649
-    text 184,318.25 78.71×12.66 "Resolved: Theirs" #6c7086 italic
-    text 196,338 25.43×16.31 "12 " #6c7086
-    text 230.16,338 117.43×16.31 "two of feature" #cdd6f4
-    text 196,361 25.43×16.31 "13 " #6c7086
-    text 196,382 25.43×16.31 "14 " #6c7086
-    text 230.16,382 24.43×16.31 "end" #cdd6f4
+    box 180,49 34.69×18 r3 #89b4fa
+    text 184,51.25 26.03×12.66 "Inline" #000000
+    box 222.69,49 66.13×18 r3 #45475a
+    text 226.69,51.25 58.03×12.66 "Side by Side" #cdd6f4
+    line 180,73 to 1100,73 #3c3c3c 1
+  within 180,79 920×699
+    text 205,80 16.43×16.31 "1 " #6c7086
+    text 230.16,80 41.43×16.31 "title" #cdd6f4
+    text 205,101 16.43×16.31 "2 " #6c7086
+    box 180,121 168.16×64 #353649
+    text 184,125.25 73.26×12.66 "Resolved: Both" #6c7086 italic
+    text 205,145 16.43×16.31 "3 " #6c7086
+    text 230.16,145 92.43×16.31 "one of main" #cdd6f4
+    text 205,166 16.43×16.31 "4 " #6c7086
+    text 230.16,166 117.43×16.31 "one of feature" #cdd6f4
+    text 205,189 16.43×16.31 "5 " #6c7086
+    text 205,210 16.43×16.31 "6 " #6c7086
+    text 230.16,210 8.43×16.31 "a" #cdd6f4
+    text 205,231 16.43×16.31 "7 " #6c7086
+    text 230.16,231 8.43×16.31 "b" #cdd6f4
+    text 205,252 16.43×16.31 "8 " #6c7086
+    text 230.16,252 8.43×16.31 "c" #cdd6f4
+    text 205,273 16.43×16.31 "9 " #6c7086
+    text 230.16,273 8.43×16.31 "d" #cdd6f4
+    text 196,294 25.43×16.31 "10 " #6c7086
+    text 230.16,294 8.43×16.31 "e" #cdd6f4
+    text 196,315 25.43×16.31 "11 " #6c7086
+    box 180,335 168.16×43 #353649
+    text 184,339.25 78.71×12.66 "Resolved: Theirs" #6c7086 italic
+    text 196,359 25.43×16.31 "12 " #6c7086
+    text 230.16,359 117.43×16.31 "two of feature" #cdd6f4
+    text 196,382 25.43×16.31 "13 " #6c7086
+    text 196,403 25.43×16.31 "14 " #6c7086
+    text 230.16,403 24.43×16.31 "end" #cdd6f4
 -- files
 new data/notes/
 new data/shell-integration/
@@ -213,7 +218,7 @@ changed work/alpha/story.txt
   
   end
 -- window
-"conflict: story.txt — alpha" 1280×800 at 100,60, focused, pointer Text, not drawn again by itself
+"conflict: story.txt — alpha" 1280×800 at 100,60, focused, pointer Default, not drawn again by itself
   Title("alpha — alpha")
   SetTheme(Dark)
   Title("conflict: story.txt — alpha")
@@ -326,20 +331,25 @@ window 1 "conflict: windows.txt — alpha"
     box 1167.06,48 59.97×2 r1 #89b4fa
   within 1100,28 180×772
     line 1101,60 to 1280,60 #3c3c3c 1
-  within 1101,66 179×447.81
+  within 1101,66 179×455.81
     text 1258.31,68.38 11.7×14.97 "↻" #cdd6f4
-    box 1107,87 269.59×26 r6 #4f4c54
-    text 1113,92.38 249.12×14.97 "🔀 Merging branch 'Merge branch 'feature''" #f9e2af
-    box 1273.56,91 52.78×18 r3 #23242d80
-    text 1277.56,93.25 44.03×12.66 "Continue" #36384380
-    text 1107,121.38 69.03×14.97 "Conflicts (2)" #f9e2af
-    box 1107,147 16×14 r6 #3e392c40
-    text 1111.69,147.28 6.62×12.81 "!" #f9e2af
-    text 1131,146.94 69.83×15.13 "story.txt" #cdd6f4
-    box 1107,168 16×14 r6 #3e392c40
-    text 1111.69,168.28 6.62×12.81 "!" #f9e2af
-    text 1131,167.94 85.83×15.13 "windows.txt" #cdd6f4
-    line 1107,196 to 1376.59,196 #3c3c3c 1
+    box 1107,87 167×59 r6 #4f4c54
+    text 1113,90.88 109.96×14.97 "🔀 Merging branch " #f9e2af
+    text 1113,105.88 49.12×14.97 "'feature'" #f9e2af
+    box 1113,124 52.78×18 r3 #23242d80
+    text 1117,126.25 44.03×12.66 "Continue" #676b7a80
+    box 1173.78,124 36.25×18 r3 #f38ba8
+    text 1177.78,126.25 28.26×12.66 "Abort" #000000
+    text 1107,154.38 69.03×14.97 "Conflicts (2)" #f9e2af
+    box 1107,180 16×14 r6 #3e392c40
+    text 1111.69,180.28 6.62×12.81 "!" #f9e2af
+    text 1131,179.94 69.83×15.13 "story.txt" #cdd6f4
+    text 1257.56,179 8.43×16.31 "+" #a6e3a1
+    box 1107,201 16×14 r6 #3e392c40
+    text 1111.69,201.28 6.62×12.81 "!" #f9e2af
+    text 1131,200.94 85.83×15.13 "windows.txt" #cdd6f4
+    text 1257.56,200 8.43×16.31 "+" #a6e3a1
+    line 1107,229 to 1274,229 #3c3c3c 1
   within 1100,28 180×772
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
     box 1101,529.8 179×26 #191927
@@ -371,56 +381,56 @@ window 1 "conflict: windows.txt — alpha"
     text 1063.5,783.19 5×11.47 "▲" #000000
     text 1081.19,783.19 5.64×11.47 "−" #000000
     box 180,28 920×750 #1e1e2e
+    text 1032,30.25 60.41×12.66 "2/2 resolved" #a6e3a1
     text 180,27.94 17.19×16.13 "⚠ " #f9e2af
     text 197,28.94 446.42×16.13 "/private/tmp/ts-scenarios/taking_both_and_all/work/alpha/windows.txt" #f9e2af
-    box 659.81,28 34.69×18 r3 #89b4fa
-    text 663.81,30.25 26.03×12.66 "Inline" #cdd6f4
-    box 702.5,28 66.13×18 r3 #45475a
-    text 706.5,30.25 58.03×12.66 "Side by Side" #a6adc8
-    text 1032,30.25 60.41×12.66 "2/2 resolved" #a6e3a1
-    line 180,52 to 1100,52 #3c3c3c 1
-  within 180,58 920×720
-    text 205,59 16.43×16.31 "1 " #6c7086
-    text 230.16,59 41.43×16.31 "title" #cdd6f4
-    text 205,80 16.43×16.31 "2 " #6c7086
-    box 180,100 142.88×43 #353649
-    text 184,104.25 72.71×12.66 "Resolved: Ours" #6c7086 italic
-    text 205,124 16.43×16.31 "3 " #6c7086
-    text 230.16,124 92.43×16.31 "one of main" #cdd6f4
-    text 205,147 16.43×16.31 "4 " #6c7086
-    text 205,168 16.43×16.31 "5 " #6c7086
-    text 230.16,168 8.43×16.31 "a" #cdd6f4
-    text 205,189 16.43×16.31 "6 " #6c7086
-    text 230.16,189 8.43×16.31 "b" #cdd6f4
-    text 205,210 16.43×16.31 "7 " #6c7086
-    text 230.16,210 8.43×16.31 "c" #cdd6f4
-    text 205,231 16.43×16.31 "8 " #6c7086
-    text 230.16,231 8.43×16.31 "d" #cdd6f4
-    text 205,252 16.43×16.31 "9 " #6c7086
-    text 230.16,252 8.43×16.31 "e" #cdd6f4
-    text 196,273 25.43×16.31 "10 " #6c7086
-    box 180,293 142.88×43 #353649
-    text 184,297.25 72.71×12.66 "Resolved: Ours" #6c7086 italic
-    text 196,317 25.43×16.31 "11 " #6c7086
-    text 230.16,317 92.43×16.31 "two of main" #cdd6f4
-    text 196,340 25.43×16.31 "12 " #6c7086
-    text 196,361 25.43×16.31 "13 " #6c7086
-    text 230.16,361 24.43×16.31 "end" #cdd6f4
+    box 180,49 34.69×18 r3 #89b4fa
+    text 184,51.25 26.03×12.66 "Inline" #000000
+    box 222.69,49 66.13×18 r3 #45475a
+    text 226.69,51.25 58.03×12.66 "Side by Side" #cdd6f4
+    line 180,73 to 1100,73 #3c3c3c 1
+  within 180,79 920×699
+    text 205,80 16.43×16.31 "1 " #6c7086
+    text 230.16,80 41.43×16.31 "title" #cdd6f4
+    text 205,101 16.43×16.31 "2 " #6c7086
+    box 180,121 142.88×43 #353649
+    text 184,125.25 72.71×12.66 "Resolved: Ours" #6c7086 italic
+    text 205,145 16.43×16.31 "3 " #6c7086
+    text 230.16,145 92.43×16.31 "one of main" #cdd6f4
+    text 205,168 16.43×16.31 "4 " #6c7086
+    text 205,189 16.43×16.31 "5 " #6c7086
+    text 230.16,189 8.43×16.31 "a" #cdd6f4
+    text 205,210 16.43×16.31 "6 " #6c7086
+    text 230.16,210 8.43×16.31 "b" #cdd6f4
+    text 205,231 16.43×16.31 "7 " #6c7086
+    text 230.16,231 8.43×16.31 "c" #cdd6f4
+    text 205,252 16.43×16.31 "8 " #6c7086
+    text 230.16,252 8.43×16.31 "d" #cdd6f4
+    text 205,273 16.43×16.31 "9 " #6c7086
+    text 230.16,273 8.43×16.31 "e" #cdd6f4
+    text 196,294 25.43×16.31 "10 " #6c7086
+    box 180,314 142.88×43 #353649
+    text 184,318.25 72.71×12.66 "Resolved: Ours" #6c7086 italic
+    text 196,338 25.43×16.31 "11 " #6c7086
+    text 230.16,338 92.43×16.31 "two of main" #cdd6f4
+    text 196,361 25.43×16.31 "12 " #6c7086
+    text 196,382 25.43×16.31 "13 " #6c7086
+    text 230.16,382 24.43×16.31 "end" #cdd6f4
 -- files
 changed work/alpha/windows.txt
-  title
-  
-  one of main
-  
-  a
-  b
-  c
-  d
-  e
-  
-  two of main
-  
-  end
+  title\r
+  \r
+  one of main\r
+  \r
+  a\r
+  b\r
+  c\r
+  d\r
+  e\r
+  \r
+  two of main\r
+  \r
+  end\r
 -- window
 "conflict: windows.txt — alpha" 1280×800 at 100,60, focused, pointer Default, not drawn again by itself
   Title("conflict: windows.txt — alpha")

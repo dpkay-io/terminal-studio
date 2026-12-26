@@ -531,8 +531,12 @@ window 1 "alpha — alpha"
     line 1101,60 to 1280,60 #3c3c3c 1
   within 1101,66 179×455.81
     text 1258.31,68.38 11.7×14.97 "↻" #cdd6f4
-    text 1154.5,94.94 71.99×16.13 "No changes" #6c7086 italic
-    text 1139.5,113.75 102.26×12.66 "Working tree is clean" #6c7086
+    box 1107,87 138.63×63 r6 #24151926
+    text 1113,90.75 111.41×12.66 "Git status can't be read" #f38ba8
+  within 1101,107 179×128.13
+    text 1113,106.78 125.62×12.81 "fatal: .git/index: " #cdd6f4
+    text 1113,119.78 126.62×12.81 "index file smaller " #cdd6f4
+    text 1113,132.78 86.62×12.81 "than expected" #cdd6f4
   within 1100,28 180×772
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
     box 1101,529.8 179×26 #191927

@@ -252,7 +252,7 @@ window 1 "home — alpha"
     line 180,414 to 1100,414 #343a42 1
 -- files
 new data/active_scrollback/
-new data/active_scrollback/4102444811690-1.zst
+new data/active_scrollback/4102444811674-1.zst
   ts$\r
 new data/notes/
 new data/session.json
@@ -346,7 +346,7 @@ new data/session.json
           }
         },
         "labels": [],
-        "last_active_at": 4102444805562,
+        "last_active_at": 4102444805546,
         "manual_width": null,
         "workspace_id": 1
       }
@@ -359,7 +359,7 @@ new data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "/private/tmp/ts-scenarios/themes_from_github_dark/work/alpha",
-        "scrollback_file": "4102444811690-1.zst",
+        "scrollback_file": "4102444811674-1.zst",
         "title": "alpha",
         "title_pinned": false
       },
