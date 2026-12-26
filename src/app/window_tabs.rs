@@ -30,6 +30,7 @@ impl App {
             .map(|(_, w)| (Some(&w.id), &w.view.splits));
         let others = std::iter::once((None, &main.splits)).chain(others);
         self.pane_state.learn_tabs_elsewhere(others);
+        self.pane_state.leave_rest_to_main();
     }
 
     /// Whether `pane` is in this window and shown by its list's filters.
@@ -42,6 +43,8 @@ impl App {
     /// opened gets the tabs of its workspace, and new tabs are in a split.
     pub(super) fn settle_windows(&mut self) {
         self.pane_state.adopt_new_tabs();
+        // The main window's, before another one's view is in place.
+        self.note_split_change();
         let taken = self.pane_state.tabs_taken();
         self.take_tabs_from_windows(&taken, None);
         for idx in 0..self.extra_windows.len() {
@@ -75,7 +78,8 @@ impl App {
     }
 
     /// Lets the session list's filters show `pane_id`, a tab just asked for:
-    /// a filter that hides it would put another tab back in front.
+    /// a filter that hides it would put another tab back in front. Beside
+    /// other splits all workspaces are shown, or those would go blank.
     pub(super) fn let_filters_show(&mut self, pane_id: u32) {
         let Some(pane) = self.pane_state.find(pane_id) else {
             return;
@@ -84,22 +88,25 @@ impl App {
         let labelled = |label| pane.labels.contains(&label);
         let label_hides = self.session_label_filter.is_some_and(|l| !labelled(l));
         if self.session_workspace_filter.is_some_and(|f| f != group) {
-            self.session_workspace_filter = Some(group);
+            let alone = self.pane_state.groups.len() <= 1;
+            self.session_workspace_filter = alone.then_some(group);
         }
         if label_hides {
             self.session_label_filter = None;
         }
     }
 
-    /// The window that shows workspace `group`: its own, else this one, the
-    /// main one or another that has a tab of it, else the main one.
+    /// The window that shows workspace `group`: of those with a tab of it,
+    /// its own, else this one, the main one or any; without a tab its own,
+    /// else the main one.
     pub(super) fn window_of_workspace(&self, group: Option<u64>) -> Option<WindowId> {
         let own = self
             .extra_windows
             .iter()
-            .find(|w| Some(w.workspace_id) == group);
-        if let Some(own) = own {
-            return Some(own.id.clone());
+            .find(|w| Some(w.workspace_id) == group)
+            .map(|w| &w.id);
+        if own.is_some() && self.tab_in_window(own, group).is_some() {
+            return own.cloned();
         }
         let (sessions, store) = (&self.session_state.sessions, &self.workspace_store);
         let panes = self.pane_state.panes.iter();
@@ -109,7 +116,7 @@ impl App {
         match self.pane_state.where_tabs_are(tabs) {
             Some(TabsAt::Here) => self.current_window_id.clone(),
             Some(TabsAt::Window(window)) => window.cloned(),
-            None => None,
+            None => own.cloned(),
         }
     }
 
@@ -153,7 +160,7 @@ impl App {
 
     /// Takes every tab of the window of workspace `ws_id`, if it has one,
     /// into this window.
-    pub(super) fn take_tabs_of_window(&mut self, ws_id: u64) {
+    fn take_tabs_of_window(&mut self, ws_id: u64) {
         let mut windows = self.extra_windows.iter_mut();
         let Some(window) = windows.find(|w| w.workspace_id == ws_id) else {
             return;
@@ -164,8 +171,10 @@ impl App {
         self.pane_state.adopt_new_tabs();
     }
 
-    /// Shows workspace `ws_id` in this window, with every tab it has.
+    /// Shows workspace `ws_id` in this window, with every tab it has and
+    /// those of its own window, which closes.
     pub(super) fn open_workspace_here(&mut self, ws_id: u64) {
+        self.take_tabs_of_window(ws_id);
         self.close_extra_window_for_workspace(ws_id);
         let group = Some(ws_id);
         let (sessions, store) = (&self.session_state.sessions, &self.workspace_store);

@@ -955,14 +955,6 @@ impl App {
                     .workspaces
                     .retain(|w| w.id != dlg.workspace_id);
                 self.workspace_store.save();
-                if self.active_group == Some(dlg.workspace_id) {
-                    self.active_group = None;
-                }
-                for ew in &mut self.extra_windows {
-                    if ew.view.active_group == Some(dlg.workspace_id) {
-                        ew.view.active_group = None;
-                    }
-                }
             }
         } else if resp.dismissed || cancel_clicked {
             self.workspace_edit_dialog = None;
