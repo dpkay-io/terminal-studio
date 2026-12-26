@@ -1226,6 +1226,22 @@ mod tests {
         let _ = std::fs::remove_dir_all(&repo);
     }
 
+    #[test]
+    fn a_deleted_file_is_coloured_on_its_old_side_alone() {
+        let repo = repo_with_changes("deleted");
+        std::fs::write(repo.join("gone.rs"), "fn main() {}\n").unwrap();
+        git_in(&repo, &["add", "gone.rs"]);
+        git_in(&repo, &["commit", "-q", "-m", "to be deleted"]);
+        std::fs::remove_file(repo.join("gone.rs")).unwrap();
+        let worker = GitWorker::spawn(egui::Context::default());
+        worker.enqueue_diff(repo.join("gone.rs"));
+        let result = wait_for(|| worker.take_diff_results().into_iter().next())
+            .expect("the diff job finished");
+        assert!(result.old_highlights.is_some());
+        assert!(result.new_highlights.is_none());
+        let _ = std::fs::remove_dir_all(&repo);
+    }
+
     /// A folder inside the test repo, and a committed file in it.
     const SUBFOLDER: &str = "sub";
     const DEEP_FILE: &str = "sub/deep.txt";

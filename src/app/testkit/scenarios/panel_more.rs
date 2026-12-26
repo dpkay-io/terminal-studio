@@ -7,12 +7,18 @@ use std::time::{Duration, SystemTime};
 use egui::{vec2, Modifiers, MouseWheelUnit, PointerButton, Pos2};
 
 use crate::app::testkit::{Area, Harness, Probe, Scenario};
+use crate::shortcuts::AppAction;
 
 pub(super) fn all() -> Vec<Scenario> {
     Scenario::list(
         Area::Files,
         &[
             ("markdown_named_in_a_terminal", markdown_named),
+            ("a_folder_that_becomes_a_repository", becomes_a_repository),
+            (
+                "two_terminals_in_one_repository",
+                one_repository_two_folders,
+            ),
             ("links_held_with_the_command_key", links),
             ("tabs_of_the_right_panel", panel_tabs),
             ("the_line_over_the_notes", notes_line),
@@ -82,6 +88,40 @@ fn markdown_named(h: &mut Harness) {
         !has_tab(p, "first.md") && !has_tab(p, "second.md")
     });
     h.record("the other files are deleted");
+}
+
+fn becomes_a_repository(h: &mut Harness) {
+    h.start_in_alpha();
+    assert!(
+        !h.probe().shows("Git Diff"),
+        "no repository, no tab of changes"
+    );
+    h.git("alpha", &["init", "-q"]);
+    h.settle("the tab of changes", |p| p.shows("Git Diff"));
+    h.record("a repository now");
+}
+
+/// The repository is watched for the second folder once the first is left.
+fn one_repository_two_folders(h: &mut Harness) {
+    h.repository("alpha", &[("sub/kept.txt", "kept\n")]);
+    h.start_in_alpha();
+    h.open_terminal();
+    let sub = h.work().join("alpha/sub");
+    h.change_folder(2, &sub);
+    let home = h.work();
+    h.change_folder(1, &home);
+    h.press_shortcut(AppAction::RightTabGitDiff);
+    h.write_file("alpha/sub/new.txt", "new\n");
+    h.settle("the new file", |p| p.shows("new.txt"));
+    assert!(!h.probe().shows("Staged"));
+    // Only git's own folder changes: heard only if it is still watched.
+    h.git("alpha", &["add", "sub/new.txt"]);
+    h.settle("it is staged", |p| p.shows("Staged"));
+    h.record("staged outside, seen from the second folder");
+
+    h.change_folder(2, &home);
+    assert!(!h.probe().shows("Staged"));
+    h.record("out of the repository");
 }
 
 fn links(h: &mut Harness) {

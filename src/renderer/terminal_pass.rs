@@ -756,6 +756,16 @@ mod tests {
     }
 
     #[test]
+    fn a_colour_with_no_slot_of_its_own_is_the_text_or_nothing() {
+        let t = theme::active();
+        assert_eq!(resolve_named(NamedColor::DimForeground, true, t), t.text);
+        assert_eq!(
+            resolve_named(NamedColor::DimForeground, false, t),
+            egui::Color32::TRANSPARENT
+        );
+    }
+
+    #[test]
     fn unchanged_terminal_reuses_its_mesh() {
         let ctx = egui::Context::default();
         let session = session_showing("hello");
