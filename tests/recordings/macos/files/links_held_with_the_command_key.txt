@@ -90,9 +90,8 @@ window 1 "alpha — alpha"
     text 1254.31,71.38 13.37×14.97 "⬜" #cdd6f4
     text 1111,71.38 46.58×14.97 "plan.md" #cdd6f4
     line 1107,98 to 1274,98 #3c3c3c 1
-    text 1111,113.78 73.93×29.84 "Inside " #bccdf5
-    text 1111,146.78 94.16×29.84 "plan.md" #bccdf5
-    box 1111,184 159×1 #3d3e51
+    text 1111,113.78 123.79×29.84 "Inside plan" #bccdf5
+    box 1111,151 159×1 #3d3e51
   within 1100,28 180×772
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
     box 1101,529.8 179×26 #191927
@@ -253,9 +252,8 @@ window 1 "alpha — alpha"
     text 1254.31,71.38 13.37×14.97 "⬜" #cdd6f4
     text 1111,71.38 46.58×14.97 "plan.md" #cdd6f4
     line 1107,98 to 1274,98 #3c3c3c 1
-    text 1111,113.78 73.93×29.84 "Inside " #bccdf5
-    text 1111,146.78 94.16×29.84 "plan.md" #bccdf5
-    box 1111,184 159×1 #3d3e51
+    text 1111,113.78 123.79×29.84 "Inside plan" #bccdf5
+    box 1111,151 159×1 #3d3e51
   within 1100,28 180×772
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
     box 1101,529.8 179×26 #191927
@@ -400,9 +398,8 @@ window 1 "plan.md — alpha"
     text 1254.31,71.38 13.37×14.97 "⬜" #cdd6f4
     text 1111,71.38 46.58×14.97 "plan.md" #cdd6f4
     line 1107,98 to 1274,98 #3c3c3c 1
-    text 1111,113.78 73.93×29.84 "Inside " #bccdf5
-    text 1111,146.78 94.16×29.84 "plan.md" #bccdf5
-    box 1111,184 159×1 #3d3e51
+    text 1111,113.78 123.79×29.84 "Inside plan" #bccdf5
+    box 1111,151 159×1 #3d3e51
   within 1100,28 180×772
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
     box 1101,529.8 179×26 #191927
@@ -437,7 +434,7 @@ window 1 "plan.md — alpha"
     text 245.3,32.09 14.4×18.38 "👁" #cdd6f4
     line 180,60 to 1100,60 #3c3c3c 1
   within 180,66 920×712
-    text 196,75.78 167.16×29.84 "Inside plan.md" #bccdf5
+    text 196,75.78 123.79×29.84 "Inside plan" #bccdf5
     box 196,113 888×1 #3d3e51
 -- files
 new data/recent_files.json
