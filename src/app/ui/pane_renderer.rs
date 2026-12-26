@@ -72,8 +72,7 @@ pub(in crate::app) struct RenderCtx<'a> {
     pub cursor_alpha: f32,
     pub focused_pane_id: Option<u32>,
     pub active_term_geo: &'a mut Option<TerminalGeometry>,
-    /// This frame's geometry of the terminal holding the selection, if it
-    /// is drawn in this window.
+    /// Where each terminal of this window is drawn in this frame.
     pub drawn_terminals: &'a mut Vec<TerminalGeometry>,
     pub active_term_ui_id: &'a mut Option<egui::Id>,
     pub clicked_pane_id: &'a mut Option<u32>,
@@ -255,24 +254,29 @@ fn render_terminal_leaf(
         let this_id = ui.scope_id();
         *rctx.active_term_ui_id = Some(this_id);
         if !rctx.modal_open {
-            let clicked = ui.input(|i| i.pointer.any_pressed())
-                && ui.input(|i| {
-                    i.pointer
-                        .latest_pos()
-                        .map(|p| ui.max_rect().contains(p))
-                        .unwrap_or(false)
-                });
-            if clicked {
-                ui.memory_mut(|m| m.request_focus(this_id));
-            } else {
-                let other_focused =
-                    ui.memory(|m| m.focused().map(|id| id != this_id).unwrap_or(false));
-                if !other_focused {
-                    ui.memory_mut(|m| m.request_focus(this_id));
-                }
-            }
+            hold_keyboard(ui, this_id);
         }
     }
+}
+
+/// Gives the terminal drawn in `ui` egui's keyboard focus: at a press in it,
+/// and whenever nothing else has it.
+///
+/// Asked for only when the terminal lacks it, as each request ends the
+/// composition of an input method. And egui drops the focus of what it did
+/// not see drawn, so the terminal, which is no widget, says that it is.
+fn hold_keyboard(ui: &egui::Ui, id: egui::Id) {
+    let area = ui.max_rect();
+    ui.ctx().check_for_id_clash(id, area, "terminal");
+    let pressed_here = ui.input(|i| {
+        i.pointer.any_pressed() && i.pointer.latest_pos().is_some_and(|p| area.contains(p))
+    });
+    ui.memory_mut(|m| {
+        let focused = m.focused();
+        if focused != Some(id) && (pressed_here || focused.is_none()) {
+            m.request_focus(id);
+        }
+    });
 }
 
 /// Whether this frame's pointer moves the keyboard to the split drawn in
@@ -1808,5 +1812,32 @@ mod tests {
         assert!(frame(true), "the cursor is only drawn by the next frame");
         let another_ten = (0..10).filter(|_| frame(true)).count();
         assert!(another_ten < 10, "and then it is at rest");
+    }
+
+    /// The bug: the terminal asked for the keyboard in every frame, and each
+    /// request ends what an input method is composing.
+    #[test]
+    fn a_terminal_with_the_keyboard_never_ends_a_composition() {
+        let ctx = egui::Context::default();
+        let terminal = egui::Id::unique("terminal");
+        let interrupts: Vec<bool> = (0..6)
+            .map(|_| {
+                let drawn = crate::egui_test_frames::run_ui(&ctx, Default::default(), |ui| {
+                    hold_keyboard(ui, terminal);
+                    ui.output_mut(|out| {
+                        out.ime = Some(egui::output::IMEOutput {
+                            purpose: egui::IMEPurpose::Terminal,
+                            rect: ui.max_rect(),
+                            cursor_rect: egui::Rect::ZERO,
+                            should_interrupt_composition: false,
+                        });
+                    });
+                });
+                assert_eq!(ctx.memory(|m| m.focused()), Some(terminal));
+                let ime = drawn.platform_output.ime.expect("the terminal listens");
+                ime.should_interrupt_composition
+            })
+            .collect();
+        assert_eq!(interrupts, [true, false, false, false, false, false]);
     }
 }

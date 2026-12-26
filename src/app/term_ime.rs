@@ -10,6 +10,8 @@ use crate::theme;
 #[derive(Debug, Default)]
 pub(super) struct TerminalIme {
     composing: Option<(u32, String)>,
+    /// Whether a terminal took part in the input method in this frame.
+    listening: bool,
 }
 
 impl TerminalIme {
@@ -32,6 +34,15 @@ impl TerminalIme {
         self.composing
             .as_ref()
             .is_some_and(|(composing_in, _)| *composing_in != sid)
+    }
+
+    /// At the end of a window's frame. With no terminal listening (a dialog,
+    /// a menu or a text box took the keyboard) the system ends what was being
+    /// composed, and says nothing.
+    pub(super) fn end_frame(&mut self) {
+        if !std::mem::take(&mut self.listening) {
+            self.composing = None;
+        }
     }
 }
 
@@ -64,13 +75,12 @@ impl App {
         let Some(geo) = self.drawn_terminal(sid) else {
             return;
         };
-        let Some(caret) = geo.caret_rect() else {
-            return;
-        };
+        let caret = geo.caret_rect().unwrap_or_else(|| below_the_output(geo));
         let moved_on = self.terminal_ime.is_elsewhere(sid);
         let text = self.terminal_ime.text_in(sid);
         let modifiers = ui.input(|i| i.modifiers);
-        if takes_composed_text(&modifiers, text.is_some()) {
+        let listening = takes_composed_text(&modifiers, text.is_some());
+        if listening {
             ui.output_mut(|out| {
                 out.ime = Some(egui::output::IMEOutput {
                     purpose: egui::IMEPurpose::Terminal,
@@ -86,7 +96,15 @@ impl App {
         if moved_on {
             self.terminal_ime = TerminalIme::default();
         }
+        self.terminal_ime.listening = listening;
     }
+}
+
+/// Where text is composed while the view is scrolled away from the cursor:
+/// its last line. The view goes to the cursor once the text is typed.
+fn below_the_output(geo: &TerminalGeometry) -> egui::Rect {
+    let size = egui::vec2(geo.cell_w, geo.cell_h);
+    egui::Rect::from_min_size(geo.rect.left_bottom() - egui::vec2(0.0, size.y), size)
 }
 
 /// Draws `text` over the terminal from its cursor on, underlined, moved left
@@ -133,6 +151,19 @@ mod tests {
         ime.compose(1, "");
         assert_eq!(ime.text_in(1), None);
         assert!(!ime.is_elsewhere(2));
+    }
+
+    /// The bug: the text stayed painted over the terminal after a dialog
+    /// had taken the keyboard.
+    #[test]
+    fn composed_text_is_given_up_once_no_terminal_listens() {
+        let mut ime = TerminalIme::default();
+        ime.compose(1, "に");
+        ime.listening = true;
+        ime.end_frame();
+        assert_eq!(ime.text_in(1), Some("に"));
+        ime.end_frame();
+        assert_eq!(ime.text_in(1), None);
     }
 
     #[test]

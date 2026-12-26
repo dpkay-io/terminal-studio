@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1760 on macOS)
+cargo test               # all unit tests (1765 on macOS)
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
 RUST_LOG=debug cargo run # enable debug logging
 ```
@@ -86,10 +86,11 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 | `src/app/session_state.rs` | `SessionState`: session list management, find/add/remove operations |
 | `src/app/settings.rs` | `AppSettings`, `CursorStyle` enum; user settings (theme, fonts, cursor, scrollback, `nav_stable_rows` — left nav rows that stay in place, default 7, 0–100; `workspace_stable_rows` — workspace list rows that stay in place, default 5, 0–100; `workspace_color_on_titlebar`, default on; `show_tab_bar`, default off; `info_bar_position`, default Bottom); JSON persistence (`save()`: whether it worked); after a lost file the most closed terminals are kept, as closing one deletes those beyond the number; `sanitized()` clamps hand-edited values on load |
 | `src/app/input.rs` | `key_to_pty_bytes()`: keyboard→PTY byte translation (Ctrl+A–Z, arrows, function keys, modifiers); `paste_bytes()` (bracketed paste when the program asked, of the control characters only tab and line breaks: any other could end it early), `shell_quote_path()`. The arrows, Home and End follow the application cursor mode (`TermMode::APP_CURSOR`); Ctrl+Space, 2, [, \, ], 6, / and - send their control characters; without bracketed paste a line break is pasted as Enter (CR) |
-| `src/app/term_mouse.rs` | Mouse reports to the program in a terminal: `MouseModes` (what it asked for: clicks, drags, every move, the wheel), `MouseReports` (one report per cell moved over; a drag and its release go to the terminal pressed in, also outside it), Shift keeps the mouse for the app, Alt / Ctrl go with the report |
+| `src/app/term_mouse.rs` | Mouse reports to the program in a terminal: `MouseModes` (what it asked for: clicks, drags, every move, the wheel), `MouseReports` (one report per cell moved over; a drag and its release go to the terminal pressed in, also outside it; per window: `WindowView.mouse_reports`), Shift keeps the mouse for the app, Alt / Ctrl go with the report |
 | `src/app/term_typing.rs` | `type_into_terminal()` / `press_terminal_key()`: everything typed or pasted into a terminal goes through here; one that submits a command (`submits_a_command()`) starts its time, so that the finished mark follows |
-| `src/app/term_ime.rs` | Input methods in a terminal (Japanese, Chinese, Korean, dead keys): `TerminalIme`, the text being composed drawn at the terminal's cursor (`TerminalGeometry::caret_rect()`), typed once chosen; off on macOS while Option is held |
-| `src/app/typing_order.rs` | `TypingOrder` (egui plugin): a click that follows typing in the same frame waits for the next one, per window, so the text lands where it was typed |
+| `src/app/term_ime.rs` | Input methods in a terminal (Japanese, Chinese, Korean, dead keys): `TerminalIme`, the text being composed drawn at the terminal's cursor (`TerminalGeometry::caret_rect()`), typed once chosen; off on macOS while Option is held. Per window (`WindowView.terminal_ime`); given up in a frame in which no terminal listens (`end_frame()`). A focused terminal must not call `request_focus` again: each call ends the composition (`pane_renderer::hold_keyboard()`) |
+| `src/app/empty_preedits.rs` | `EmptyPreedits` (egui plugin): drops an input method's empty compositions that say nothing new (under Wayland each can cause the next, a redraw without end) |
+| `src/app/typing_order.rs` | `TypingOrder` (egui plugin): a click that follows typing in the same frame waits for the next one, per window, so the text lands where it was typed. `order_now()` does it early for the main window, before `raw_input_hook` takes the navigation keys out |
 | `src/app/title.rs` | `effective_title()`: workspace+session title formatting; `session_title()`: a user-given (pinned) name word for word, else `effective_title` — behind `App::session_label()`, the one terminal name for rows, split headers, window title and saved sessions |
 | `src/app/run_again.rs` | `command_to_run_again(program, shell)`: the line that starts a terminal's program again (restore, duplicate), quoted for the shell it is typed into (PowerShell or Unix-like). `None` when it can't be right for certain: guessed arguments, a control character (typed, a tab completes a file name), ones Windows PowerShell or Git Bash (Unix-like paths) would change, Command Prompt, WSL. Restored terminals start in the configured shell, which the saved line is written for |
 | `src/app/feedback.rs` | `FlashManager`, `FlashTarget`, `FlashKind`: subtle UI flash feedback (copy, paste, error) with auto-fade |
@@ -436,10 +437,11 @@ Color32::from_rgb(30, 30, 46)
 |------|-------|---------|
 | `src/theme.rs` | 34 | no UI text under 11 px, body 13 px, color roundtrip, tinted, short_path, header_bg, text contrast, all-theme validation, sRGB LUT, ensure_term_contrast, translucent colours equal egui 0.28's (every alpha), opaque/clear pass through, a dialog's error text at AA in every theme |
 | `src/app/input.rs` | 39 (+1 Windows) | keyboard→PTY byte translation for all keys and modifier combinations, Ctrl+Tab detection and holding it back from text boxes, bracketed paste bytes, pasted text can't end the paste itself, application cursor keys, every control character, pasted line breaks |
-| `src/app/term_mouse.rs` | 7 | what each mouse mode reports, one report per cell, drag and release belong to the terminal pressed in, modifiers, wheel, two buttons let go one by one, a program that stopped listening |
+| `src/app/term_mouse.rs` | 8 | what each mouse mode reports, one report per cell, drag and release belong to the terminal pressed in, modifiers, wheel, two buttons let go one by one, also in two terminals, a program that stopped listening |
 | `src/app/term_typing.rs` | 1 | what submits a command |
-| `src/app/term_ime.rs` | 2 | composed text belongs to the terminal it is typed in, Option stays the Meta key on a Mac |
-| `src/app/typing_order.rs` | 5 | a click after typing waits a frame, one before it does not, per window, nothing lost or reordered |
+| `src/app/empty_preedits.rs` | 1 | only the first empty composition after a real one is kept |
+| `src/app/term_ime.rs` | 3 | composed text belongs to the terminal it is typed in, given up once no terminal listens, Option stays the Meta key on a Mac |
+| `src/app/typing_order.rs` | 6 | a click after typing waits a frame, one before it does not, per window, nothing lost or reordered, put in order early only once |
 | `src/app/layout_shortcuts.rs` | 8 | layout keys from an editor apply only from its own text box, the notes box or its preview, or no focus — never a rename or filter field; parked focus is seen where it was and given back unless something took it |
 | `src/app/next_frame.rs` | 1 | only the search box asked for takes the keyboard, once |
 | `src/app/ui/find_bar.rs` | 4 | (real egui frames) takes the keyboard from its tab as it opens, leaves it to another box the user went to, never takes it from a dialog and has it once that is gone; counts from one, fits a narrow tab |
@@ -570,7 +572,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/state.rs` | 15 | pane workspace follows the folder, falls back to the opening workspace, none when deleted; a discard request runs the frame's UI once (egui would run it twice); egui's style follows the app theme, not the OS; the style keeps the app's widget metrics and placeholder colour, a pane of a deleted workspace is under Other |
 | `src/ui_kit/containers.rs` | 1 | popup list items fill a list at least as wide as its anchor |
 | `src/ui_kit/text.rs` | 2 | a placeholder is drawn in its text box's font (font id and text style) |
-| `src/app/ui/pane_renderer.rs` | 12 | drop-preview geometry: join covers the leaf, each edge covers the matching half; the active text box id is read and written without taking egui's context lock twice (no deadlock, also while another thread asks for repaints); a press in another split's content focuses it, outside it or on a popup over it does not; on its bar or edge grab strip only a click does, a drag from its bar never; a text box that takes the keyboard shows its cursor at once |
+| `src/app/ui/pane_renderer.rs` | 13 | drop-preview geometry: join covers the leaf, each edge covers the matching half; the active text box id is read and written without taking egui's context lock twice (no deadlock, also while another thread asks for repaints); a press in another split's content focuses it, outside it or on a popup over it does not; on its bar or edge grab strip only a click does, a drag from its bar never; a text box that takes the keyboard shows its cursor at once; a terminal with the keyboard keeps it without ending a composition |
 | `src/app/ui/pane_labels.rs` | 32 | per-content-kind display text (a note: "Notes · <workspace>"), tooltips (a note: where it is kept), pane directory, workspace colour, untitled buffer numbering, the workspace rule (subfolder, outside every workspace, no folder yet, folder over opened-in, files, notes, deleted) |
 | `src/app/ui/dialogs.rs` | 1 | unsaved-changes note wording |
 | `src/app/macos_menu.rs` | 10 | every titlebar toggle in the menu once, Mac placement and wording (Show/Hide titles, checkmarks, Settings… stays open), shortcut → key equivalent, exact-chord match (Shift not applied), menu state |
@@ -601,7 +603,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/macos_hotkeys.rs` | 5 | macOS's own shortcuts read (⇧⌘3, ⌃⌘Space), unknown key codes skipped, unique key codes, the live system list |
 | `src/macos_key_repeat.rs` | 1 | the accent menu is off once installed |
 | `src/app/macos_quit.rs` | 2 | a macOS quit request is cancelled and reported once, names NUL-terminated |
-| **Total** | **1760 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1765 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 
