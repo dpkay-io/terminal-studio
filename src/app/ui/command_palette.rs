@@ -425,7 +425,7 @@ impl App {
         }
         self.palette_open = true;
         if commands {
-            self.palette_query = COMMAND_PREFIX.to_string();
+            self.palette_query = COMMAND_MARK.to_string();
         }
     }
 

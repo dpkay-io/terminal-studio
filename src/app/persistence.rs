@@ -263,6 +263,67 @@ pub(super) fn session_data_path() -> Option<PathBuf> {
     util::data_file("session.json")
 }
 
+/// The saved session, as [`load_session`] found it.
+#[derive(Default)]
+pub(super) struct LoadedSession {
+    pub(super) session: Option<AppSession>,
+    /// Files still in the output folder that nothing names any more, since
+    /// it couldn't be set aside: to be kept
+    /// ([`super::scrollback_saver::ScrollbackSaver::set_aside`]).
+    pub(super) stuck_output: Vec<String>,
+}
+
+/// Reads the session saved at `path`. If there is one but it can't be used,
+/// the terminals' saved output in `scrollback_dir` is set aside, with a copy
+/// of the file: the next save would delete every output it doesn't name.
+pub(super) fn load_session(path: &Path, scrollback_dir: Option<&Path>) -> LoadedSession {
+    let loaded = util::load_json(path);
+    let unreadable = matches!(loaded, util::JsonFile::Unreadable);
+    match loaded {
+        util::JsonFile::Read(session) => LoadedSession {
+            session: Some(session),
+            stuck_output: Vec::new(),
+        },
+        util::JsonFile::Missing => LoadedSession::default(),
+        util::JsonFile::Damaged | util::JsonFile::Unreadable => {
+            let stuck_output = scrollback_dir
+                .map(|dir| set_output_aside(path, dir))
+                .unwrap_or_default();
+            // Of a damaged one there is a copy already. Last, so that the
+            // next start does the same if this one is cut off.
+            if unreadable {
+                if let Err(e) = util::set_aside(path) {
+                    log::error!("can't set aside {}: {e}", path.display());
+                }
+            }
+            LoadedSession {
+                session: None,
+                stuck_output,
+            }
+        }
+    }
+}
+
+/// The files that are still in `dir`: none if it could be set aside.
+fn set_output_aside(session: &Path, dir: &Path) -> Vec<String> {
+    let list = dir.join(session.file_name().unwrap_or_default());
+    if dir.is_dir() {
+        if let Err(e) = std::fs::copy(session, list) {
+            log::error!("can't keep {} with its output: {e}", session.display());
+        }
+    }
+    let Err(e) = util::set_aside(dir) else {
+        return Vec::new();
+    };
+    log::error!("can't set aside {}: {e}", dir.display());
+    let files = std::fs::read_dir(dir)
+        .inspect_err(|e| log::error!("can't list {} either: {e}", dir.display()));
+    let files = files.into_iter().flatten().flatten();
+    files
+        .filter_map(|file| file.file_name().into_string().ok())
+        .collect()
+}
+
 const MAX_RECENT_FILES: usize = 20;
 
 pub(crate) fn load_recent_files() -> Vec<PathBuf> {
@@ -308,6 +369,69 @@ pub(crate) fn push_recent_file(recents: &mut Vec<PathBuf>, path: &PathBuf) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A folder with a session file and one saved output, and their paths.
+    fn saved_session(text: &str) -> (tempfile::TempDir, PathBuf, PathBuf) {
+        let dir = tempfile::tempdir().unwrap();
+        let (path, output) = (dir.path().join("session.json"), dir.path().join("output"));
+        std::fs::write(&path, text).unwrap();
+        std::fs::create_dir(&output).unwrap();
+        std::fs::write(output.join("10-1.zst"), "old output").unwrap();
+        (dir, path, output)
+    }
+
+    #[test]
+    fn a_damaged_session_file_keeps_the_saved_output() {
+        let whole = serde_json::to_string(&AppSession::default()).unwrap();
+        let cut = &whole[..whole.len() / 2];
+        let (dir, path, output) = saved_session(cut);
+        let loaded = load_session(&path, Some(&output));
+        assert!(loaded.session.is_none() && loaded.stuck_output.is_empty());
+        assert!(!output.exists(), "the next save finds nothing to delete");
+        let kept = |name| std::fs::read_to_string(dir.path().join(name)).unwrap();
+        assert_eq!(kept("output.bak/10-1.zst"), "old output");
+        assert_eq!(kept("output.bak/session.json"), cut, "with its list");
+        assert_eq!(kept("session.json.bak"), cut);
+    }
+
+    #[test]
+    fn a_whole_or_missing_session_file_leaves_the_output_alone() {
+        let whole = serde_json::to_string(&AppSession::default()).unwrap();
+        let (_dir, path, output) = saved_session(&whole);
+        let loaded = load_session(&path, Some(&output));
+        assert!(loaded.session.is_some() && loaded.stuck_output.is_empty());
+        std::fs::remove_file(&path).unwrap();
+        let loaded = load_session(&path, Some(&output));
+        assert!(loaded.session.is_none() && loaded.stuck_output.is_empty());
+        assert!(output.join("10-1.zst").exists());
+    }
+
+    #[test]
+    fn a_session_file_that_cannot_be_read_is_set_aside_too() {
+        let (dir, path, output) = saved_session("");
+        // A folder in its place can't be read on any system.
+        std::fs::remove_file(&path).unwrap();
+        std::fs::create_dir(&path).unwrap();
+        let loaded = load_session(&path, Some(&output));
+        assert!(loaded.session.is_none() && loaded.stuck_output.is_empty());
+        assert!(!path.exists() && !output.exists());
+        assert!(dir.path().join("session.json.bak").is_dir());
+        assert!(dir.path().join("output.bak/10-1.zst").exists());
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn output_that_cannot_be_set_aside_is_named() {
+        use crate::util::test_permissions::{are_enforced, while_not_writable};
+        let (dir, path, output) = saved_session("cut");
+        let loaded = while_not_writable(dir.path(), || load_session(&path, Some(&output)));
+        if are_enforced() {
+            let mut stuck = loaded.stuck_output;
+            stuck.sort_unstable();
+            assert_eq!(stuck, ["10-1.zst", "session.json"]);
+            assert!(output.join("10-1.zst").exists());
+        }
+    }
 
     #[test]
     fn scrollback_files_lists_running_and_restored_sessions_files() {

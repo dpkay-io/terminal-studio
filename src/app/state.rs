@@ -25,8 +25,8 @@ use super::pane::{
 };
 use super::pane_state::PaneState;
 use super::persistence::{
-    saved_nav_indices, session_data_path, AppSession, RestoredPaneIds, SavedPane, SavedPaneContent,
-    SavedRightTab, SavedSession, SavedWindowNavOrder,
+    load_session, saved_nav_indices, session_data_path, AppSession, RestoredPaneIds, SavedPane,
+    SavedPaneContent, SavedRightTab, SavedSession, SavedWindowNavOrder,
 };
 use super::session_state::SessionState;
 use super::settings::{windows_data_path, AppSettings};
@@ -1601,7 +1601,9 @@ impl App {
         let Some(path) = session_data_path() else {
             return false;
         };
-        let Some(state) = crate::util::safe_json_load::<AppSession>(&path) else {
+        let loaded = load_session(&path, active_scrollback_dir().as_deref());
+        self.workers.scrollback_saver.set_aside(loaded.stuck_output);
+        let Some(state) = loaded.session else {
             return false;
         };
         if state.sessions.is_empty() && state.panes.is_empty() {
