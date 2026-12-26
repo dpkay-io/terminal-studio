@@ -22,6 +22,7 @@ use alacritty_terminal::{
 
 // ── Submodules ───────────────────────────────────────────────────────────────
 
+mod actions;
 mod back_navigation;
 pub(crate) mod claude_session;
 mod close_guard;
@@ -35,6 +36,7 @@ mod drag;
 mod editor_texts;
 mod feedback;
 mod file_browser;
+mod find_in_tab;
 mod focus_history;
 mod fonts;
 mod key_capture;
@@ -47,6 +49,8 @@ mod git_cmd;
 mod git_diff;
 mod git_paths;
 mod git_worker;
+mod global_search;
+mod global_shortcuts;
 mod input;
 mod labels;
 mod layout_shortcuts;
@@ -60,6 +64,8 @@ mod markdown;
 mod multi_window;
 mod nav_order_sync;
 mod new_pane_scope;
+mod next_frame;
+mod not_started;
 mod notes_link;
 mod open_paths;
 mod os_drop;
@@ -81,6 +87,7 @@ mod state;
 mod tab_focus;
 mod term_context_menu;
 mod term_selection_drag;
+mod text_box_chords;
 mod title;
 mod ui;
 mod unsplit;
@@ -113,7 +120,6 @@ use session_state::SessionState;
 use settings::AppSettings;
 use ui::note_preview::{render_note_preview, NOTES_PLACEHOLDER};
 
-use view_toggles::VIEW_TOGGLES;
 use watcher::WatchState;
 use worker_manager::WorkerManager;
 use workspace_ui::{OpenFolderDialog, WorkspaceDialog, WorkspaceEditDialog};
@@ -181,7 +187,6 @@ pub struct App {
     palette_selected: usize,
     recent_files: Vec<std::path::PathBuf>,
     palette_debouncer: crate::app::ui::debounce::Debouncer,
-    pending_palette_open_file: Option<std::path::PathBuf>,
     show_closed_sessions: bool,
     closed_sessions_query: String,
     closed_sessions_selected: usize,
@@ -195,6 +200,8 @@ pub struct App {
     last_focused_sid: Option<u32>,
     /// The tabs this window focused, for Back / Forward (swapped per window).
     focus_history: focus_history::FocusHistory,
+    /// The restored sessions on screen that have not started, and why.
+    not_started: not_started::NotStartedTabs,
     active_term_ui_id: Option<egui::Id>,
     // PTY sizes waiting to settle (`pty_resize`): a terminal is resized once
     // its pane keeps a new size for `pty_resize::SETTLE`.
@@ -205,6 +212,9 @@ pub struct App {
     workers: WorkerManager,
     // Used to detect when the window gains focus so we can flush stale GPU frames.
     was_focused: bool,
+    /// The widget that had the keyboard when the last frame ended, unless it
+    /// was the terminal (`remember_keyboard`).
+    widget_with_keyboard: Option<egui::Id>,
     // True on the very first update() frame — used to detect tiny persisted window sizes.
     first_frame: bool,
     // Shells available on this system, computed once at startup.
@@ -227,6 +237,9 @@ pub struct App {
     // Key events stripped from raw_input by raw_input_hook (Tab, arrows, Escape).
     // Stored here so the terminal input routing can still send them to the PTY.
     raw_intercepted_keys: Vec<egui::Event>,
+    /// This frame's shortcuts kept from the panels' text boxes
+    /// (`text_box_chords`).
+    held_text_changing_keys: Vec<egui::Event>,
     /// While an extra window's frame holds a Ctrl+Tab: the widget the
     /// keyboard was parked away from (`hold_extra_window_keys`).
     parked_focus: Option<Option<egui::Id>>,
@@ -260,9 +273,7 @@ pub struct App {
 
     // ── Search state ────────────────────────────────────────────────────
     session_search_query: String,
-    session_search_active: bool,
     dir_search_query: String,
-    dir_search_active: bool,
     dir_search_debouncer: crate::app::ui::debounce::Debouncer,
     dir_search_changed_at: Instant,
 
@@ -334,15 +345,8 @@ pub struct App {
     // Drag-and-drop state (tab reorder, session/file/diff/note/workspace drag)
     drag_state: drag::DragState,
 
-    // Deferred actions (set by keyboard shortcuts in central panel, consumed by left_panel next frame)
-    deferred_spawn: Option<ShellKind>,
-    deferred_new_file: bool,
-    deferred_duplicate: bool,
-    deferred_split: Option<crate::pane_tree::SplitDir>,
-    deferred_close_pane: bool,
-    /// An unsplit asked for by a button or menu, run with the next frame's
-    /// layout changes (`unsplit.rs`).
-    deferred_unsplit: Option<unsplit::Unsplit>,
+    /// Per window, like the view it is asked for in.
+    next_frame: next_frame::NextFrame,
     /// Tab currently being renamed inline, and its edit buffer.
     rename_pane_id: Option<u32>,
     rename_text: String,
@@ -356,13 +360,8 @@ pub struct App {
     /// left-panel render either way — a target that is filtered out or in a
     /// window that is not rendering must not latch here for later activations.
     pub(super) scroll_to_pane: Option<u32>,
-    /// File path to reveal (expand ancestors + highlight + scroll to) in the
-    /// directory tree. Set by auto-reveal on pane switch or explicit shortcut.
-    /// Consumed by `render_dir_tree` once the target entry is rendered.
-    reveal_file_path: Option<PathBuf>,
     /// Persisted highlight after reveal: (path, timestamp). Fades over ~1.5s.
     reveal_highlight: Option<(PathBuf, Instant)>,
-    deferred_open_workspace: Option<u64>,
 
     show_close_all_confirm: bool,
     close_all_frames_open: u32,
@@ -378,10 +377,7 @@ pub struct App {
     session_workspace_filter: Option<Option<u64>>,
     // Label filter for the session list: None = no filter
     session_label_filter: Option<labels::LabelId>,
-    // New-label dialog state: Some(pane_id) when open
-    show_new_label_dialog: Option<u32>,
-    new_label_name: String,
-    new_label_icon_idx: usize,
+    new_label_dialog: Option<ui::NewLabelDialog>,
 
     // Pending cross-window focus request set by sidebar click, processed after viewports render.
     pending_window_focus: Option<PendingWindowFocus>,
@@ -424,7 +420,6 @@ pub struct App {
     show_commit_dialog: bool,
     commit_message: String,
     commit_amend: bool,
-    commit_dialog_focus_requested: bool,
 
     // Git push dialog state
     show_push_dialog: bool,
@@ -487,8 +482,7 @@ impl eframe::App for App {
             || self.term_search.active
             || self.text_search.active
             || self.show_global_search
-            || self.session_search_active
-            || self.dir_search_active;
+            || self.next_frame.search_box.is_some();
         let notes_has_focus = self.notes_has_focus(_ctx);
         let other_widget_focused =
             key_capture::other_widget_focused(self.keyboard_focus(_ctx), self.active_term_ui_id);
@@ -629,10 +623,15 @@ impl eframe::App for App {
 
         // Periodically trim egui's persisted data to prevent unbounded growth
         // from dead widget IDs (session/pane counters never reuse). Clearing
-        // resets panel sizes and scroll positions, so use a long interval.
+        // resets panel sizes and scroll positions, so use a long interval. Not
+        // under an open dialog or find bar: they would seem to have just
+        // opened (`ui_kit::just_shown`) and take the keyboard again.
         {
             const EGUI_GC_INTERVAL: Duration = Duration::from_secs(1800);
-            if self.last_egui_gc.elapsed() >= EGUI_GC_INTERVAL {
+            if self.last_egui_gc.elapsed() >= EGUI_GC_INTERVAL
+                && !self.any_modal_open()
+                && !self.find_is_open()
+            {
                 self.last_egui_gc = Instant::now();
                 ctx.memory_mut(|mem| mem.data.clear());
                 let version_key = egui::Id::unique("__ts_version");
@@ -1207,6 +1206,7 @@ impl eframe::App for App {
         // for each extra window we swap its `WindowView` in/out around the
         // render call.
         self.render_window_body(ui);
+        self.remember_keyboard(ctx);
         self.harvest_drag_input(None, ctx);
         self.note_split_change();
 
@@ -1233,6 +1233,7 @@ impl eframe::App for App {
                     app.render_window_body(vp_ui);
                     app.harvest_drag_input(Some(idx), vp_ctx);
                     app.restore_parked_focus(vp_ctx);
+                    app.remember_keyboard(vp_ctx);
                 });
 
                 // Capture the current inner_size for persistence.
@@ -1546,6 +1547,7 @@ impl App {
     fn any_modal_open(&self) -> bool {
         self.workspace_dialog.is_some()
             || self.workspace_edit_dialog.is_some()
+            || self.new_label_dialog.is_some()
             || self.open_folder_dialog.is_some()
             || self.show_settings
             || self.show_shortcut_help
@@ -1629,16 +1631,18 @@ impl App {
         #[cfg(target_os = "macos")]
         self.sync_macos_menu(ctx);
 
-        // Consume Ctrl+Shift+N before any panels render, so it works even
-        // when no terminal panes exist and the CentralPanel shows a placeholder.
-        let new_tab_pressed = ctx.input_mut(|i| {
-            self.shortcut_registry
-                .consume_where(i, |action| action == AppAction::NewTerminalTab)
-                .is_some()
-        });
-        if new_tab_pressed {
-            self.deferred_spawn = Some(self.configured_shell());
+        // Before the panels, which open it: a new terminal is there in the
+        // same frame.
+        if ctx
+            .input_mut(|i| {
+                self.shortcut_registry
+                    .consume_where(i, |action| action == AppAction::NewTerminalTab)
+            })
+            .is_some()
+        {
+            self.run_action(AppAction::NewTerminalTab, ctx);
         }
+        self.hold_text_changing_shortcuts(ctx);
 
         self.render_titlebar(ui);
 
@@ -2200,7 +2204,7 @@ impl App {
                                             });
                                             // ── Directory search bar (always visible) ──
                                             {
-                                                let focus = self.dir_search_active;
+                                                let focus = self.next_frame.search_box_takes_keyboard(next_frame::SearchBox::Files);
                                                 let dir_search_id = self.vp_id("dir_search_input");
                                                 let sb = crate::app::ui::search_bar::search_bar_persistent(
                                                     ui,
@@ -2210,9 +2214,6 @@ impl App {
                                                     dir_search_id,
                                                     focus,
                                                 );
-                                                if focus {
-                                                    self.dir_search_active = false;
-                                                }
                                                 if sb.escaped {
                                                     self.dir_search_query.clear();
                                                     self.dir_search_debouncer.reset();
@@ -2289,7 +2290,7 @@ impl App {
                                                     ctx: ctx.clone(),
                                                 };
                                                 let mut reveal = RevealState {
-                                                    path: self.reveal_file_path.take(),
+                                                    path: self.next_frame.reveal_file.take(),
                                                     highlight: self.reveal_highlight.take(),
                                                 };
                                                 render_dir_tree(
@@ -2301,7 +2302,7 @@ impl App {
                                                     &mut self.drag_state,
                                                     &mut reveal,
                                                 );
-                                                self.reveal_file_path = reveal.path;
+                                                self.next_frame.reveal_file = reveal.path;
                                                 self.reveal_highlight = reveal.highlight;
                                             }
                                         } else {
@@ -2639,7 +2640,6 @@ impl App {
             self.show_commit_dialog = true;
             self.commit_message.clear();
             self.commit_amend = false;
-            self.commit_dialog_focus_requested = false;
         }
         if git_show_push_dialog && !self.show_push_dialog {
             self.show_push_dialog = true;
@@ -2777,9 +2777,9 @@ impl App {
         let mut resize_cell_w: f32 = 0.0;
         let mut resize_cell_h: f32 = 0.0;
         // Phase D: split / close-split requests collected from key handler
-        let mut split_request: Option<SplitDir> = self.deferred_split.take();
-        let mut close_split_pane: bool = std::mem::take(&mut self.deferred_close_pane);
-        let unsplit_request = self.deferred_unsplit.take();
+        let mut split_request: Option<SplitDir> = self.next_frame.split.take();
+        let mut close_split_pane: bool = std::mem::take(&mut self.next_frame.close_pane);
+        let unsplit_request = self.next_frame.unsplit.take();
         // Tab and split shortcuts pressed this frame (`layout_shortcuts`).
         let mut layout_requests = layout_shortcuts::LayoutRequests::default();
         // Phase D: split divider ratio changes (split_id, new_ratio)
@@ -2821,6 +2821,9 @@ impl App {
                             .color(theme::active().overlay0).size(theme::FONT_TERM)
                     );
                 });
+                self.panels_are_drawn(ctx);
+                self.run_global_shortcuts(ctx);
+                self.run_text_box_shortcuts(ctx);
             } else {
                 self.render_group_content(
                     ui,
@@ -3025,78 +3028,19 @@ impl App {
                     }
 
                     if self.term_search.active {
-                        let t = theme::active();
-                        let bar_w = 320.0_f32;
-                        let bar_h = 30.0_f32;
-                        let bar_rect = egui::Rect::from_min_size(
-                            egui::pos2(geo.rect.max.x - bar_w - 8.0, geo.rect.min.y + 8.0),
-                            egui::vec2(bar_w, bar_h),
-                        );
-                        ui.painter().rect_filled(bar_rect, theme::R_MD, t.surface0);
-                        ui.painter().rect_stroke(bar_rect, theme::R_MD, egui::Stroke::new(1.0_f32, t.overlay0), egui::StrokeKind::Middle);
-
-                        let controls_w = 110.0_f32;
-                        let input_rect = egui::Rect::from_min_max(
-                            egui::pos2(bar_rect.min.x + 6.0, bar_rect.min.y + 4.0),
-                            egui::pos2(bar_rect.max.x - controls_w, bar_rect.max.y - 4.0),
-                        );
-                        let resp = ui.put(
-                            input_rect,
-                            egui::TextEdit::singleline(&mut self.term_search.query)
-                                .desired_width(input_rect.width())
-                                .font_with_hint(egui::FontId::monospace(theme::FONT_UI_MD), "Search\u{2026}"),
-                        );
-                        if resp.changed() {
-                            self.term_search.search(&entry.session);
+                        use crate::app::ui::find_bar::{FindBar, FindStep};
+                        let modal_open = self.any_modal_open();
+                        let search = &mut self.term_search;
+                        let bar = FindBar::show(ui, geo.rect, &mut search.query, None, modal_open);
+                        if bar.changed {
+                            search.search(&entry.session);
                         }
-                        resp.request_focus();
-
-                        let controls_x = bar_rect.max.x - controls_w;
-                        ui.painter().line_segment(
-                            [
-                                egui::pos2(controls_x, bar_rect.min.y + theme::SP_2),
-                                egui::pos2(controls_x, bar_rect.max.y - theme::SP_2),
-                            ],
-                            egui::Stroke::new(theme::STROKE_THIN, t.border_subtle),
-                        );
-
-                        let btn_size = 18.0_f32;
-                        let btn_y = bar_rect.center().y - btn_size / 2.0;
-                        let prev_rect = egui::Rect::from_min_size(
-                            egui::pos2(controls_x + 4.0, btn_y),
-                            egui::vec2(btn_size, btn_size),
-                        );
-                        let next_rect = egui::Rect::from_min_size(
-                            egui::pos2(prev_rect.max.x + 2.0, btn_y),
-                            egui::vec2(btn_size, btn_size),
-                        );
-                        let bar_id = ui.scope_id().with("term_search_bar");
-                        let prev_clicked = crate::ui_kit::icon_button(
-                            ui, bar_id.with("prev"), prev_rect, "\u{25B2}",
-                            theme::FONT_UI_SM, t.subtext0, crate::ui_kit::IconButtonStyle::Default,
-                        ).clicked();
-                        let next_clicked = crate::ui_kit::icon_button(
-                            ui, bar_id.with("next"), next_rect, "\u{25BC}",
-                            theme::FONT_UI_SM, t.subtext0, crate::ui_kit::IconButtonStyle::Default,
-                        ).clicked();
-
-                        let kb_prev = ui.input(|i| {
-                            (i.key_pressed(egui::Key::Enter) || i.key_pressed(egui::Key::F3)) && i.modifiers.shift
-                        });
-                        let kb_next = ui.input(|i| {
-                            (i.key_pressed(egui::Key::Enter) || i.key_pressed(egui::Key::F3)) && !i.modifiers.shift
-                        });
-
-                        let navigated = if prev_clicked || kb_prev {
-                            self.term_search.prev_match();
-                            true
-                        } else if next_clicked || kb_next {
-                            self.term_search.next_match();
-                            true
-                        } else {
-                            false
-                        };
-                        if navigated || resp.changed() {
+                        match bar.step {
+                            Some(FindStep::Previous) => search.prev_match(),
+                            Some(FindStep::Next) => search.next_match(),
+                            None => {}
+                        }
+                        if bar.changed || bar.step.is_some() {
                             if let Some(m) = self.term_search.current_match() {
                                 let match_line = m.line;
                                 let mut session = entry.session.write();
@@ -3112,18 +3056,11 @@ impl App {
                             }
                         }
 
-                        let count_text = if self.term_search.matches.is_empty() {
-                            if self.term_search.query.is_empty() { String::new() } else { "0/0".to_string() }
-                        } else {
-                            format!("{}/{}", self.term_search.current_index.unwrap_or(0) + 1, self.term_search.matches.len())
-                        };
-                        let count_center_x = next_rect.max.x + (bar_rect.max.x - next_rect.max.x) / 2.0;
-                        ui.painter().text(
-                            egui::pos2(count_center_x, bar_rect.center().y),
-                            egui::Align2::CENTER_CENTER,
-                            &count_text,
-                            egui::FontId::monospace(theme::FONT_UI_SM),
-                            t.subtext0,
+                        bar.show_count(
+                            ui,
+                            &self.term_search.query,
+                            self.term_search.current_index,
+                            self.term_search.matches.len(),
                         );
                     }
                 }
@@ -3137,112 +3074,13 @@ impl App {
             );
             let modal_open = self.any_modal_open();
 
+            self.panels_are_drawn(ctx);
+
             // Before the editor's and terminal's keys: it works from both,
             // and from the right panel's notes.
             self.run_preview_shortcut(ctx);
 
-            // Global shortcuts that work even when a modal/dialog is open
-            {
-                let text_box_has_keyboard = self.text_box_has_keyboard(ctx);
-                let consumed = ctx.input_mut(|i| {
-                    if let Some(action) = self.shortcut_registry.consume_global(i, text_box_has_keyboard) {
-                        Some(action)
-                    } else if (self.show_shortcut_help || self.term_search.active || self.text_search.active || self.show_global_search) && i.consume_key(egui::Modifiers::NONE, egui::Key::Escape) {
-                        if self.show_global_search {
-                            Some(AppAction::SearchAllSessions)
-                        } else if self.term_search.active || self.text_search.active {
-                            Some(AppAction::SearchTerminal)
-                        } else {
-                            Some(AppAction::ToggleShortcutHelp)
-                        }
-                    } else {
-                        None
-                    }
-                });
-                let consumed = consumed.filter(|&action| !window_zoom::run(ctx, action));
-                match consumed {
-                    Some(action) if VIEW_TOGGLES.contains(&action) => {
-                        self.toggle_view(action);
-                    }
-                    Some(AppAction::CommandPalette) => {
-                        self.palette_open = !self.palette_open;
-                        if self.palette_open {
-                            self.palette_query = ">".to_string();
-                        } else {
-                            self.palette_query.clear();
-                            self.palette_selected = 0;
-                        }
-                    }
-                    Some(AppAction::OpenFileFinder) => {
-                        self.palette_open = !self.palette_open;
-                        if !self.palette_open {
-                            self.palette_query.clear();
-                            self.palette_selected = 0;
-                        }
-                    }
-                    Some(AppAction::FocusSessionSearch) => {
-                        self.show_left_panel = true;
-                        self.session_search_active = true;
-                    }
-                    Some(AppAction::FocusFileSearch) | Some(AppAction::RightTabDirectory) => {
-                        self.show_right_panel = true;
-                        self.right_tab = RightTab::Directory;
-                        self.dir_search_active = true;
-                    }
-                    Some(AppAction::SearchTerminal) => {
-                        let is_terminal = self.pane_state.active_pane_id.and_then(|pid| {
-                            self.pane_state.panes.iter().find(|p| p.id == pid)
-                        }).map(|p| matches!(p.content, PaneContent::Terminal(_)))
-                        .unwrap_or(true);
-                        if is_terminal {
-                            self.text_search.clear();
-                            self.term_search.active = !self.term_search.active;
-                            if !self.term_search.active {
-                                self.term_search.query.clear();
-                                self.term_search.matches.clear();
-                                self.term_search.current_index = None;
-                            }
-                        } else {
-                            self.term_search.active = false;
-                            self.term_search.query.clear();
-                            self.term_search.matches.clear();
-                            self.term_search.current_index = None;
-                            self.text_search.active = !self.text_search.active;
-                            if !self.text_search.active {
-                                self.text_search.clear();
-                            }
-                        }
-                    }
-                    Some(AppAction::SearchAllSessions) => {
-                        self.show_global_search = !self.show_global_search;
-                        if self.show_global_search {
-                            self.show_left_panel = true;
-                            self.session_search_active = false;
-                            self.session_search_query.clear();
-                        } else {
-                            self.global_search_query.clear();
-                            self.global_search_debouncer.reset();
-                            self.global_search_selected = 0;
-                            self.workers.search_worker.cancel();
-                        }
-                    }
-                    Some(AppAction::ToggleFullscreen) => window_state::toggle_fullscreen(ctx),
-                    Some(AppAction::ZoomPane) => {
-                        if self.zoomed_pane_id.is_some() {
-                            self.zoomed_pane_id = None;
-                        } else {
-                            self.zoomed_pane_id = self.pane_state.active_pane_id;
-                        }
-                    }
-                    Some(AppAction::NewTerminalTab) => {
-                        self.deferred_spawn = Some(self.configured_shell());
-                    }
-                    Some(AppAction::NewFile) => {
-                        self.deferred_new_file = true;
-                    }
-                    _ => {}
-                }
-            }
+            self.run_global_shortcuts(ctx);
 
             // Tab and split chords from an editor, which otherwise keeps every
             // key for typing; the terminal loop below runs the same ones.
@@ -3261,6 +3099,7 @@ impl App {
             if (active_is_editor || self.notes_has_focus(ctx)) && text_box_keys_apply {
                 self.run_held_layout_keys(&mut layout_requests);
             }
+            self.run_text_box_shortcuts(ctx);
 
             if !active_is_editor
                 && !any_other_widget_focused
@@ -3308,6 +3147,12 @@ impl App {
                 let context_menu_open = self.context_menu_pos.is_some();
                 let mut events = ctx.input(|inp| inp.events.clone());
                 events.append(&mut self.raw_intercepted_keys);
+                if self.widget_with_keyboard.is_some() {
+                    // Typed into the box that gave the keyboard up on it:
+                    // the Escape that left a filter, the Enter that ended a
+                    // rename.
+                    events.retain(|event| !key_capture::is_typed(event));
+                }
                 for (event_index, event) in events.iter().enumerate() {
                     match event {
                         egui::Event::Text(text) if !context_menu_open && !input::follows_translated_alt_key(&events, event_index) => {
@@ -3330,120 +3175,9 @@ impl App {
                                     a if a.arranges_layout() => {
                                         self.apply_layout_shortcut(a, &mut layout_requests);
                                     }
-                                    AppAction::FocusTerminal => {
-                                        ctx.memory_mut(|m| m.surrender_focus(egui::Id::NULL));
-                                    }
-                                    AppAction::NewTerminalTab => { /* handled in global shortcuts block above */ }
-                                    AppAction::OpenSettings => { /* handled in global shortcuts block above */ }
-                                    AppAction::ToggleShortcutHelp => { /* handled in global shortcuts block above */ }
-                                    AppAction::OpenQuickSwitcher => { /* handled in global shortcuts block above */ }
-                                    AppAction::CopySelection => {
-                                        // The same copy as ⌘C: the terminal holding the selection.
-                                        use crate::app::term_context_menu::{copy_key_target, CopyKeyTarget};
-                                        if let CopyKeyTarget::Selection(sid) =
-                                            copy_key_target(self.selection_session(), active_session_id)
-                                        {
-                                            self.copy_terminal_selection(ctx, sid);
-                                        }
-                                    }
-                                    AppAction::DuplicateSession => self.deferred_duplicate = true,
-                                    AppAction::FocusSessionSearch => { /* handled in global shortcuts block above */ }
-                                    AppAction::FocusFileSearch => { /* handled in global shortcuts block above */ }
-                                    AppAction::NextWorkspace => {
-                                        if self.current_window_id.is_none() {
-                                            let ws_ids: Vec<u64> = self.workspace_store.workspaces.iter()
-                                                .filter(|w| w.host_window_id.is_none())
-                                                .map(|w| w.id).collect();
-                                            if !ws_ids.is_empty() {
-                                                let cur = self.active_group.and_then(|g| ws_ids.iter().position(|&id| id == g)).unwrap_or(0);
-                                                let next = (cur + 1) % ws_ids.len();
-                                                self.deferred_open_workspace = Some(ws_ids[next]);
-                                            }
-                                        }
-                                    }
-                                    AppAction::PrevWorkspace => {
-                                        if self.current_window_id.is_none() {
-                                            let ws_ids: Vec<u64> = self.workspace_store.workspaces.iter()
-                                                .filter(|w| w.host_window_id.is_none())
-                                                .map(|w| w.id).collect();
-                                            if !ws_ids.is_empty() {
-                                                let cur = self.active_group.and_then(|g| ws_ids.iter().position(|&id| id == g)).unwrap_or(0);
-                                                let prev = if cur == 0 { ws_ids.len() - 1 } else { cur - 1 };
-                                                self.deferred_open_workspace = Some(ws_ids[prev]);
-                                            }
-                                        }
-                                    }
-                                    AppAction::RevealInExplorer => {
-                                        if let Some(path) = self.active_pane_file_path() {
-                                            self.reveal_file_path = Some(path);
-                                            self.show_right_panel = true;
-                                            self.right_tab = RightTab::Directory;
-                                        }
-                                    }
-                                    AppAction::RightTabDirectory => {
-                                        self.show_right_panel = true;
-                                        self.right_tab = RightTab::Directory;
-                                        self.dir_search_active = true;
-                                    }
-                                    AppAction::RightTabGitDiff => {
-                                        self.show_right_panel = true;
-                                        self.right_tab = RightTab::GitDiff;
-                                    }
-                                    AppAction::ToggleNotes => {
-                                        self.notes_panel_collapsed = !self.notes_panel_collapsed;
-                                    }
-                                    AppAction::FocusNextGroup | AppAction::FocusPrevGroup
-                                    | AppAction::FocusGroupUp | AppAction::FocusGroupDown => {
-                                        let nav = match action {
-                                            AppAction::FocusNextGroup => NavigationDir::Right,
-                                            AppAction::FocusPrevGroup => NavigationDir::Left,
-                                            AppAction::FocusGroupUp => NavigationDir::Up,
-                                            AppAction::FocusGroupDown => NavigationDir::Down,
-                                            _ => unreachable!(),
-                                        };
-                                        if let Some(target) = self.pane_state.group_layout.spatial_neighbor(
-                                            self.pane_state.focused_group_id,
-                                            nav,
-                                        ) {
-                                            self.pane_state.focused_group_id = target;
-                                            if let Some(g) = self.pane_state.groups.get(&target) {
-                                                self.pane_state.active_pane_id = g.active_pane_id;
-                                                if let Some(pid) = g.active_pane_id {
-                                                    if let Some(pane) = self.pane_state.find(pid) {
-                                                        if let PaneContent::Terminal(sid) = pane.content {
-                                                            self.session_state.active_id = Some(sid);
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                            self.update_is_active_flags();
-                                            ctx.request_repaint();
-                                        }
-                                    }
-                                    AppAction::MoveTabToNextGroup | AppAction::MoveTabToPrevGroup
-                                    | AppAction::MoveTabToUpGroup | AppAction::MoveTabToDownGroup => {
-                                        let nav = match action {
-                                            AppAction::MoveTabToNextGroup => NavigationDir::Right,
-                                            AppAction::MoveTabToPrevGroup => NavigationDir::Left,
-                                            AppAction::MoveTabToUpGroup => NavigationDir::Up,
-                                            AppAction::MoveTabToDownGroup => NavigationDir::Down,
-                                            _ => unreachable!(),
-                                        };
-                                        if let Some(pid) = self.pane_state.active_pane_id {
-                                            if let Some(target_gid) = self.pane_state.group_layout.spatial_neighbor(
-                                                self.pane_state.focused_group_id,
-                                                nav,
-                                            ) {
-                                                self.pane_state.move_pane_to_group(pid, target_gid, None);
-                                                self.pane_state.focused_group_id = target_gid;
-                                                if let Some(g) = self.pane_state.groups.get(&target_gid) {
-                                                    self.pane_state.active_pane_id = g.active_pane_id;
-                                                }
-                                                ctx.request_repaint();
-                                            }
-                                        }
-                                    }
-                                    _ => {}
+                                    // Also a global one, when its chord is a key held back
+                                    // from egui (`raw_input_hook`).
+                                    other => self.run_action(other, ctx),
                                 }
                             }
                             // Alt+Arrow → move focus between editor groups
@@ -3455,28 +3189,7 @@ impl App {
                                     egui::Key::ArrowDown  => Some(NavigationDir::Down),
                                     _ => None,
                                 };
-                                let mut handled = false;
-                                if let Some(dir) = nav {
-                                    if let Some(target) = self.pane_state.group_layout.spatial_neighbor(
-                                        self.pane_state.focused_group_id,
-                                        dir,
-                                    ) {
-                                        self.pane_state.focused_group_id = target;
-                                        if let Some(g) = self.pane_state.groups.get(&target) {
-                                            self.pane_state.active_pane_id = g.active_pane_id;
-                                            if let Some(pid) = g.active_pane_id {
-                                                if let Some(pane) = self.pane_state.find(pid) {
-                                                    if let PaneContent::Terminal(sid) = pane.content {
-                                                        self.session_state.active_id = Some(sid);
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        self.update_is_active_flags();
-                                        ctx.request_repaint();
-                                        handled = true;
-                                    }
-                                }
+                                let handled = nav.is_some_and(|dir| self.focus_split_towards(dir, ctx));
                                 if !handled {
                                     if let Some(bytes) = key_to_pty_bytes(key, modifiers) {
                                         if let Some(sid) = active_session_id {
@@ -3891,7 +3604,7 @@ impl App {
         // session-list row, except that closing a tab closes it as its
         // split's ✖ does.
         let mut tab_bar_actions = std::mem::take(&mut self.tab_bar_actions);
-        self.deferred_duplicate |= tab_bar_actions.duplicate_session;
+        self.next_frame.duplicate |= tab_bar_actions.duplicate_session;
         self.process_tab_actions(&mut tab_bar_actions, close_guard::TabClose::Pane);
 
         // Phase D-3: Handle pane context menu actions (3-dot menu on split panes)
@@ -3899,6 +3612,9 @@ impl App {
             use ui::PaneContextAction;
             match action {
                 PaneContextAction::MoveToTab(_pid) => {}
+                PaneContextAction::StartAgain(pid) => {
+                    self.not_started.forget(pid);
+                }
                 PaneContextAction::Close(pid) => {
                     self.request_close_tab(pid, close_guard::TabClose::Pane);
                 }
@@ -4252,7 +3968,7 @@ impl App {
         }
 
         // 9b. File opened from palette
-        if let Some(path) = self.pending_palette_open_file.take() {
+        if let Some(path) = self.next_frame.open_file.take() {
             let preview = self.default_editor_preview(&path);
             self.open_file_in_editor(path, preview, ctx);
         }
@@ -4495,6 +4211,7 @@ impl App {
         self.render_workspace_save_dialog(ctx);
 
         self.render_workspace_edit_dialog(ctx);
+        self.render_new_label_dialog(ctx);
 
         self.render_open_folder_dialog(ctx);
 

@@ -28,7 +28,7 @@ impl App {
         }
         self.process_spawn_session(&sess_actions, &active_fg);
         self.process_duplicate_session(sess_actions.duplicate_session, &active_fg);
-        if sess_actions.new_file | std::mem::replace(&mut self.deferred_new_file, false) {
+        if sess_actions.new_file | std::mem::replace(&mut self.next_frame.new_file, false) {
             self.create_new_file_pane();
         }
     }
@@ -60,7 +60,7 @@ impl App {
         }
         self.process_label_toggle(actions.toggle_label);
         if let Some(pane_id) = actions.show_new_label_for_pane {
-            self.show_new_label_dialog = Some(pane_id);
+            self.new_label_dialog = Some(crate::app::ui::NewLabelDialog::for_pane(pane_id));
         }
         self.process_sidebar_click(actions.clicked_sidebar_pane_id);
         self.process_row_path_actions(actions);

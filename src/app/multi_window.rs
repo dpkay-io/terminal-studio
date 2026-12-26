@@ -44,6 +44,8 @@ pub(super) struct WindowView {
     pub(super) active_term_geo: Option<TerminalGeometry>,
     pub(super) active_term_ui_id: Option<egui::Id>,
     pub(super) was_focused: bool,
+    pub(super) next_frame: super::next_frame::NextFrame,
+    pub(super) widget_with_keyboard: Option<egui::Id>,
     pub(super) session_workspace_filter: Option<Option<u64>>,
     pub(super) focused_group_id: Option<crate::editor_group::GroupId>,
     /// Per window: every viewport renders its own session list in the same
@@ -61,6 +63,8 @@ pub(super) struct WindowView {
     pub(super) workspace_time_order: crate::app::ui::left_panel::nav_order::NavOrder<u64>,
     /// Per window: Back walks the tabs focused in this window.
     pub(super) focus_history: crate::app::focus_history::FocusHistory,
+    /// Per window: what it shows is what it starts.
+    pub(super) not_started: crate::app::not_started::NotStartedTabs,
 }
 
 impl WindowView {
@@ -93,6 +97,8 @@ impl WindowView {
             active_term_geo: None,
             active_term_ui_id: None,
             was_focused: true,
+            next_frame: Default::default(),
+            widget_with_keyboard: None,
             session_workspace_filter: None,
             focused_group_id: None,
             nav_order: Default::default(),
@@ -104,6 +110,7 @@ impl WindowView {
             session_time_order: Default::default(),
             workspace_time_order: Default::default(),
             focus_history: Default::default(),
+            not_started: Default::default(),
         }
     }
 }

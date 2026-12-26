@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
-const MAX_SESSIONS: usize = 30;
+pub(super) const MAX_SESSIONS: usize = 30;
 
 use crate::editor_group::EditorGroup;
 use crate::notes::NoteStore;
@@ -213,7 +213,6 @@ impl App {
             palette_debouncer: crate::app::ui::debounce::Debouncer::new(
                 std::time::Duration::from_millis(150),
             ),
-            pending_palette_open_file: None,
             show_closed_sessions: false,
             closed_sessions_query: String::new(),
             closed_sessions_selected: 0,
@@ -223,6 +222,7 @@ impl App {
             active_term_geo: None,
             last_focused_sid: None,
             focus_history: Default::default(),
+            not_started: Default::default(),
             active_term_ui_id: None,
             resize_debounce: Default::default(),
             scroll_accum: HashMap::new(),
@@ -234,6 +234,9 @@ impl App {
                 ),
                 search_worker: crate::search_worker::SearchWorker::spawn(ctx.clone()),
                 file_search_worker: crate::file_search_worker::FileSearchWorker::spawn(ctx.clone()),
+                palette_file_search: crate::file_search_worker::FileSearchWorker::spawn(
+                    ctx.clone(),
+                ),
                 sys_monitor: if show_sys_monitor {
                     SysMonitor::spawn(ctx.clone(), Duration::from_secs(2))
                 } else {
@@ -243,6 +246,7 @@ impl App {
                 scrollback_saver,
             },
             was_focused: true,
+            widget_with_keyboard: None,
             first_frame: true,
             available_shells: available_shells(),
             cursor_alpha: super::cursor_blink::CURSOR_SHOWN,
@@ -254,6 +258,7 @@ impl App {
             selection_autoscroll: Default::default(),
             term_selection_sid: None,
             raw_intercepted_keys: Vec::new(),
+            held_text_changing_keys: Vec::new(),
             parked_focus: None,
             extra_windows: Vec::new(),
             next_window_id: 1,
@@ -266,9 +271,7 @@ impl App {
             subdir_loading: HashSet::new(),
             last_title_sent: None,
             session_search_query: String::new(),
-            session_search_active: false,
             dir_search_query: String::new(),
-            dir_search_active: false,
             dir_search_debouncer: crate::app::ui::debounce::Debouncer::new(Duration::from_millis(
                 150,
             )),
@@ -303,20 +306,13 @@ impl App {
             auto_opened_md: HashSet::new(),
             terminal_md_content: HashMap::new(),
             drag_state: drag::DragState::new(),
-            deferred_spawn: None,
-            deferred_new_file: false,
-            deferred_duplicate: false,
-            deferred_split: None,
-            deferred_close_pane: false,
-            deferred_unsplit: None,
+            next_frame: Default::default(),
             rename_pane_id: None,
             rename_text: String::new(),
             rename_site: Default::default(),
             tab_bar_actions: Default::default(),
             scroll_to_pane: None,
-            reveal_file_path: None,
             reveal_highlight: None,
-            deferred_open_workspace: None,
             show_close_all_confirm: false,
             pending_tab_close: None,
             close_all_frames_open: 0,
@@ -325,9 +321,7 @@ impl App {
             quit_confirmed: false,
             session_workspace_filter: None,
             session_label_filter: None,
-            show_new_label_dialog: None,
-            new_label_name: String::new(),
-            new_label_icon_idx: 0,
+            new_label_dialog: None,
             pending_window_focus: None,
             pending_diff_panes: HashMap::new(),
             pending_diff_click: None,
@@ -344,7 +338,6 @@ impl App {
             show_commit_dialog: false,
             commit_message: String::new(),
             commit_amend: false,
-            commit_dialog_focus_requested: false,
             show_push_dialog: false,
             push_force: false,
             push_in_progress: false,
@@ -921,6 +914,7 @@ impl App {
         swap(&mut self.last_pane_per_group, &mut view.last_pane_per_group);
         swap(&mut self.last_focused_sid, &mut view.last_focused_sid);
         swap(&mut self.focus_history, &mut view.focus_history);
+        swap(&mut self.not_started, &mut view.not_started);
         swap(&mut self.right_tab, &mut view.right_tab);
         swap(&mut self.shown_md_tabs, &mut view.shown_md_tabs);
         swap(
@@ -964,6 +958,11 @@ impl App {
         swap(&mut self.active_term_geo, &mut view.active_term_geo);
         swap(&mut self.active_term_ui_id, &mut view.active_term_ui_id);
         swap(&mut self.was_focused, &mut view.was_focused);
+        swap(&mut self.next_frame, &mut view.next_frame);
+        swap(
+            &mut self.widget_with_keyboard,
+            &mut view.widget_with_keyboard,
+        );
         swap(
             &mut self.session_workspace_filter,
             &mut view.session_workspace_filter,
@@ -1119,13 +1118,13 @@ impl App {
                 // Nothing to reveal for an untitled buffer: it has no file yet.
                 PaneContent::FileEditor(ed) if ed.untitled => {}
                 PaneContent::FileEditor(ed) => {
-                    self.reveal_file_path = Some(ed.path.clone());
+                    self.next_frame.reveal_file = Some(ed.path.clone());
                 }
                 PaneContent::FileDiff(d) => {
-                    self.reveal_file_path = Some(d.path.clone());
+                    self.next_frame.reveal_file = Some(d.path.clone());
                 }
                 PaneContent::ConflictResolver(cr) => {
-                    self.reveal_file_path = Some(cr.path.clone());
+                    self.next_frame.reveal_file = Some(cr.path.clone());
                 }
                 _ => {}
             }
@@ -1849,6 +1848,11 @@ impl App {
                     cwd,
                     scrollback.as_deref(),
                 ) {
+                    // Its file stays until the output is captured again, as
+                    // for the ones started later.
+                    if let (Some(file), Some(_)) = (&s.scrollback_file, &scrollback) {
+                        self.workers.scrollback_saver.adopt(sid, file.clone());
+                    }
                     if let Some(entry) = self.session_state.find_mut(sid) {
                         if replay_command {
                             if let Some(cmd) = s.command.clone() {

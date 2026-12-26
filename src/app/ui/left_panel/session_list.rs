@@ -1,3 +1,4 @@
+use super::super::super::next_frame::SearchBox;
 use super::super::super::open_paths::PathPick;
 use super::super::super::pane::PaneContent;
 use super::super::super::unsplit::{Unsplit, UNSPLIT_ALL_LABEL, UNSPLIT_LABEL};
@@ -7,7 +8,7 @@ use super::list_sort::{
 };
 use super::sort_menu;
 use super::{sections, RenameSite, SessionListActions};
-use crate::app::ui::search_bar::{search_bar, search_bar_persistent};
+use crate::app::ui::search_bar::search_bar_persistent;
 use crate::editor_group::GroupId;
 use crate::pty::foreground::ForegroundProcess;
 use crate::shortcuts::AppAction;
@@ -197,6 +198,9 @@ impl HeaderExtra {
     }
 }
 
+/// The box of the search in all sessions (made per window by `App::vp_id`).
+const GLOBAL_SEARCH_BOX: &str = "global_search_input";
+
 impl App {
     /// The header actions that apply now, in the order they are drawn from
     /// the right: Close All needs more than one tab, Duplicate a program to
@@ -254,7 +258,9 @@ impl App {
 
         // ── Session search bar (always visible) ─────────────────────
         if !self.show_global_search {
-            let focus = self.session_search_active;
+            let focus = self
+                .next_frame
+                .search_box_takes_keyboard(SearchBox::Sessions);
             let search_id = self.vp_id("session_search_input");
             let sb = search_bar_persistent(
                 ui,
@@ -264,9 +270,6 @@ impl App {
                 search_id,
                 focus,
             );
-            if focus {
-                self.session_search_active = false;
-            }
             if sb.escaped {
                 self.session_search_query.clear();
             }
@@ -274,26 +277,27 @@ impl App {
         }
 
         // ── Global search bar (search across all sessions) ──────────
+        let mut box_has_keys = false;
         if self.show_global_search {
-            let search_id = self.vp_id("global_search_input");
-            let sb = search_bar(
+            let search_id = self.vp_id(GLOBAL_SEARCH_BOX);
+            let sb = search_bar_persistent(
                 ui,
                 &mut self.global_search_query,
                 "\u{1f50d}",
                 "Search in all sessions\u{2026}",
                 search_id,
+                self.next_frame
+                    .search_box_takes_keyboard(SearchBox::AllSessions),
             );
+            // Enter also takes the keyboard from its box.
+            box_has_keys = sb.response.has_focus() || sb.response.lost_focus();
             if sb.response.changed() {
                 self.global_search_debouncer
                     .update(&self.global_search_query);
                 self.global_search_selected = 0;
             }
             if sb.escaped {
-                self.show_global_search = false;
-                self.global_search_query.clear();
-                self.global_search_debouncer.reset();
-                self.global_search_selected = 0;
-                self.workers.search_worker.cancel();
+                self.close_global_search();
             }
 
             // Status line
@@ -343,92 +347,9 @@ impl App {
 
         // ── Session content (global search results or normal list) ───
         if self.show_global_search {
-            self.render_global_search_results(ctx, ui, actions);
+            self.render_global_search_results(ctx, ui, box_has_keys, actions);
         } else {
             self.render_normal_session_list(ui, &session_filter, actions);
-        }
-
-        // ── New custom label dialog ──────────────────────────────
-        if let Some(target_pane_id) = self.show_new_label_dialog {
-            // Use egui::Id-keyed booleans to communicate button results out of the closure.
-            let create_id = egui::Id::unique("new_label_dialog_create");
-            let cancel_id = egui::Id::unique("new_label_dialog_cancel");
-
-            egui::Window::new("New Label")
-                .collapsible(false)
-                .resizable(false)
-                .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
-                .show(ctx, |ui| {
-                    ui.horizontal(|ui| {
-                        ui.label("Name:");
-                        ui.text_edit_singleline(&mut self.new_label_name);
-                    });
-                    ui.add_space(theme::SP_2);
-                    ui.label("Icon:");
-                    ui.horizontal_wrapped(|ui| {
-                        for (i, &icon) in crate::app::labels::CUSTOM_ICON_PALETTE.iter().enumerate()
-                        {
-                            let is_selected = self.new_label_icon_idx == i;
-                            let btn = ui.selectable_label(
-                                is_selected,
-                                egui::RichText::new(icon).size(theme::FONT_HEADING_2),
-                            );
-                            if btn.clicked() {
-                                self.new_label_icon_idx = i;
-                            }
-                        }
-                    });
-                    ui.add_space(theme::SP_3);
-                    ui.horizontal(|ui| {
-                        let can_create = !ui
-                            .data(|d| d.get_temp::<String>(create_id))
-                            .as_deref()
-                            .unwrap_or("")
-                            .is_empty();
-                        let _ = can_create;
-                        if ui.button("Create").clicked() && !self.new_label_name.trim().is_empty() {
-                            ui.data_mut(|d| d.insert_temp(create_id, true));
-                        }
-                        if ui.button("Cancel").clicked() {
-                            ui.data_mut(|d| d.insert_temp(cancel_id, true));
-                        }
-                    });
-                });
-
-            let created = ctx
-                .data_mut(|d| d.remove_temp::<bool>(create_id))
-                .unwrap_or(false);
-            let cancelled = ctx
-                .data_mut(|d| d.remove_temp::<bool>(cancel_id))
-                .unwrap_or(false);
-
-            if created {
-                let name = self.new_label_name.trim().to_string();
-                let icon = crate::app::labels::CUSTOM_ICON_PALETTE
-                    .get(self.new_label_icon_idx)
-                    .unwrap_or(&"\u{25CF}")
-                    .to_string();
-                let id = self
-                    .label_registry
-                    .add_custom(name, icon, theme::active().accent);
-                self.label_registry.save();
-                if let Some(pane) = self
-                    .pane_state
-                    .panes
-                    .iter_mut()
-                    .find(|p| p.id == target_pane_id)
-                {
-                    pane.labels.push(id);
-                }
-                self.save_session();
-                self.show_new_label_dialog = None;
-                self.new_label_name.clear();
-                self.new_label_icon_idx = 0;
-            } else if cancelled {
-                self.show_new_label_dialog = None;
-                self.new_label_name.clear();
-                self.new_label_icon_idx = 0;
-            }
         }
     }
 
@@ -790,11 +711,13 @@ impl App {
         self.ensure_active_pane_visible();
     }
 
-    /// Render the global search results list with keyboard navigation.
+    /// Render the global search results list, with keyboard navigation while
+    /// the search's box has the keyboard (`box_has_keys`).
     fn render_global_search_results(
         &mut self,
         ctx: &egui::Context,
         ui: &mut egui::Ui,
+        box_has_keys: bool,
         actions: &mut SessionListActions,
     ) {
         let results = self.workers.search_worker.results();
@@ -802,7 +725,15 @@ impl App {
         drop(results);
 
         // Arrow key nav + Enter
-        if !matches.is_empty() {
+        if box_has_keys && matches.is_empty() {
+            // Nothing to go to: the box keeps the keyboard, or what is typed
+            // next would go to the shell.
+            if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter)) {
+                let search_box = self.vp_id(GLOBAL_SEARCH_BOX);
+                ctx.memory_mut(|m| m.request_focus(search_box));
+            }
+        }
+        if box_has_keys && !matches.is_empty() {
             let (up, down, enter) = ctx.input_mut(|i| {
                 (
                     i.consume_key(egui::Modifiers::NONE, egui::Key::ArrowUp),
@@ -820,11 +751,7 @@ impl App {
                 let sel = self.global_search_selected.min(matches.len() - 1);
                 let m = &matches[sel];
                 actions.clicked_sidebar_pane_id = self.pane_state.terminal_pane_of(m.session_id);
-                self.show_global_search = false;
-                self.global_search_query.clear();
-                self.global_search_debouncer.reset();
-                self.global_search_selected = 0;
-                self.workers.search_worker.cancel();
+                self.close_global_search();
             }
         }
 
