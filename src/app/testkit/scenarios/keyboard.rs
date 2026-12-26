@@ -1,7 +1,7 @@
 //! Shortcuts from everywhere the keyboard can be: an editor, the notes, a
 //! terminal that would take their key, and with no tab open.
 
-use egui::{Key, Modifiers};
+use egui::{Event, Key, Modifiers, PointerButton};
 use serde_json::json;
 
 use crate::app::testkit::{Area, Harness, Scenario};
@@ -15,6 +15,14 @@ pub(super) fn all() -> Vec<Scenario> {
             ("shortcuts_from_the_notes", from_the_notes),
             ("shortcuts_on_arrow_chords", on_arrow_chords),
             ("shortcuts_with_nothing_open", with_nothing_open),
+            (
+                "a_search_box_in_the_second_window",
+                box_in_the_second_window,
+            ),
+            ("other_boxes_over_the_find_bar", boxes_over_the_find_bar),
+            ("typing_on_as_the_keyboard_moves", typing_on),
+            ("a_chord_that_types_its_letter", chord_with_a_letter),
+            ("the_split_beside_from_the_notes", split_from_the_notes),
         ],
     )
 }
@@ -92,6 +100,136 @@ fn on_arrow_chords(h: &mut Harness) {
     assert!(h.typed(1).is_empty() && h.typed(2).is_empty());
 }
 
+/// A second window, a terminal of beta's in it with the keyboard.
+fn beta_in_a_window(h: &mut Harness) {
+    h.start_in_alpha_beside(&["beta"]);
+    h.card_menu("beta", "Open in new window");
+    h.settle("a window for beta", |p| p.extra_windows.len() == 1);
+    h.focus_window(2);
+    h.press_shortcut(AppAction::NewTerminalTab);
+    h.settle("its terminal", |p| p.sessions.len() == 2);
+}
+
+/// Each search box takes the keyboard in the window it was asked in, not in
+/// the first one, which draws before it.
+fn box_in_the_second_window(h: &mut Harness) {
+    beta_in_a_window(h);
+    for (action, typed) in [
+        (AppAction::SearchAllSessions, "needle"),
+        (AppAction::FocusSessionSearch, "beta"),
+    ] {
+        h.press_shortcut(action);
+        h.type_text(typed);
+        assert!(h.typed(2).is_empty(), "{action:?} left it to the shell");
+    }
+    h.record("each typed into its box");
+    // Nothing found: Enter leaves the keyboard in the box.
+    h.press_shortcut(AppAction::SearchAllSessions);
+    h.type_text("zz");
+    h.enter();
+    h.type_text("yy");
+    assert!(h.probe().shows("zzyy"));
+    assert!(h.typed(1).is_empty() && h.typed(2).is_empty());
+}
+
+/// The find bar keeps the keyboard from its terminal, not from a box the
+/// user goes to.
+fn boxes_over_the_find_bar(h: &mut Harness) {
+    h.start_in_alpha();
+    h.show(1, "a needle here\r\n");
+    h.press_shortcut(AppAction::SearchTerminal);
+    h.type_text("needle");
+    let row = h.last_in_list("alpha");
+    h.click(row, PointerButton::Secondary);
+    h.click_text("Labels");
+    h.click_text("+ New label\u{2026}");
+    h.type_text("urgent");
+    h.record("a new label named over an open find bar");
+    h.enter();
+    assert!(!h.dialog_open("new label"), "it had its name");
+
+    h.press_shortcut(AppAction::SearchAllSessions);
+    h.type_text("everywhere");
+    h.record("the search in all sessions, typed into");
+    h.escape();
+    let probe = h.probe();
+    assert!(!probe.dialog("search everywhere") && probe.dialog("find in terminal"));
+    h.type_text("s");
+    assert!(h.probe().shows("needles"), "the find bar has it again");
+
+    h.press_shortcut(AppAction::FocusTerminal);
+    assert!(
+        !h.dialog_open("find in terminal"),
+        "the terminal has the keyboard"
+    );
+    h.type_text("ls");
+    assert_eq!(h.typed(1), b"ls");
+}
+
+/// Keys typed in the frames right after a box closes or a tab is switched.
+fn typing_on(h: &mut Harness) {
+    h.start_in_alpha();
+    h.open_terminal();
+    h.press_shortcut(AppAction::SearchTerminal);
+    h.key_now(Modifiers::NONE, Key::Escape);
+    for typed in "abcdef".chars() {
+        h.type_now(typed);
+    }
+    assert_eq!(h.typed(2), b"abcdef", "after the find bar");
+    h.key_now(Modifiers::CTRL, Key::Tab);
+    for typed in "ghijkl".chars() {
+        h.type_now(typed);
+    }
+    assert_eq!(h.typed(1), b"ghijkl", "after a switch");
+    h.record("nothing typed went missing");
+}
+
+/// Off macOS, Alt+Shift+R types an "R" too: the shortcut takes it along.
+fn chord_with_a_letter(h: &mut Harness) {
+    let bindings = json!([{
+        "action": "reveal_in_explorer",
+        "ctrl": false, "shift": true, "alt": true, "key": "R",
+    }]);
+    h.data_file("keybindings.json", &bindings.to_string());
+    h.repository("alpha", &[("plan.txt", "a plan\n")]);
+    h.start_in_alpha();
+    let entry = h.in_panel("\u{2261} plan.txt");
+    h.double_click(entry);
+    h.settle("the file", |p| p.shows("a plan"));
+    h.click_text("a plan");
+    h.press_shortcut(AppAction::RightTabGitDiff);
+    let modifiers = Modifiers::SHIFT | Modifiers::ALT;
+    let held = h.press_key(modifiers, Key::R);
+    h.send(Event::Text("R".to_owned()));
+    h.release_key(held, Key::R);
+    let probe = h.probe();
+    assert_eq!(probe.right_tab, "Directory");
+    let file = probe.panes.iter().any(|p| p.label == "plan.txt");
+    assert!(file, "the file has no unsaved change");
+    h.record("the file shown in the directory tree");
+}
+
+/// Focus next group takes the keyboard along from the notes; Escape in them
+/// closes nothing else.
+fn split_from_the_notes(h: &mut Harness) {
+    h.start_in_alpha();
+    h.key(Modifiers::COMMAND | Modifiers::SHIFT, Key::Backslash);
+    h.settle("side by side", |p| p.splits.len() == 2);
+    h.press_shortcut(AppAction::SearchAllSessions);
+    h.click_text("Notes for this");
+    h.type_text("kept");
+    h.escape();
+    assert!(h.dialog_open("search everywhere"), "only the notes left");
+    h.escape();
+    assert!(!h.dialog_open("search everywhere"));
+    h.click_text("kept");
+    h.press_shortcut(AppAction::FocusPrevGroup);
+    h.type_text("ls");
+    assert_eq!(h.typed(1), b"ls");
+    assert!(h.probe().shows("kept"));
+    h.record("the split beside has the keyboard");
+}
+
 fn with_nothing_open(h: &mut Harness) {
     h.start_in_alpha();
     h.key(Modifiers::COMMAND | Modifiers::SHIFT, Key::W);
@@ -115,4 +253,12 @@ fn with_nothing_open(h: &mut Harness) {
     h.type_text("ls");
     let session = h.probe().sessions[0].id;
     assert_eq!(h.typed(session), b"\tls");
+    // Nor does a file search with no folder to search, once there is one.
+    h.key(Modifiers::COMMAND | Modifiers::SHIFT, Key::W);
+    h.settle("no tab again", |p| p.panes.is_empty());
+    h.press_shortcut(AppAction::RightTabDirectory);
+    h.open_terminal();
+    h.type_text("ls");
+    let session = h.probe().sessions[0].id;
+    assert_eq!(h.typed(session), b"ls");
 }
