@@ -5,7 +5,9 @@
 use egui::{Key, Modifiers};
 use serde_json::json;
 
-use super::saved_by_hand::{folder, terminal, transcript, KEPT, LOST, RUN};
+#[cfg(unix)]
+use super::saved_by_hand::LOST;
+use super::saved_by_hand::{folder, terminal, transcript, KEPT, RUN};
 #[cfg(unix)]
 use crate::app::testkit::Probe;
 use crate::app::testkit::{Area, Harness, Scenario};
@@ -15,7 +17,7 @@ pub(super) fn all() -> Vec<Scenario> {
     #[cfg(unix)]
     let unix_only = Scenario::list(Area::Restore, &[("claude_at_work", claude_at_work)]);
     #[cfg(not(unix))]
-    let unix_only = Vec::new();
+    let unix_only: Vec<Scenario> = Vec::new();
     let mut all = Scenario::list(
         Area::Restore,
         &[
