@@ -402,4 +402,12 @@ mod tests {
 
         let _ = fs::remove_dir_all(&dir);
     }
+
+    #[test]
+    fn a_cancelled_search_can_be_asked_for_again() {
+        let worker = FileSearchWorker::spawn(egui::Context::default());
+        worker.results.lock().query = "same words".into();
+        worker.cancel();
+        assert!(worker.results().query.is_empty());
+    }
 }

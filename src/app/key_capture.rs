@@ -248,4 +248,18 @@ mod tests {
         assert_eq!(taken, nav.iter().map(|&k| key(k)).collect::<Vec<_>>());
         assert_eq!(events, vec![key(A), egui::Event::Text("a".into())]);
     }
+
+    #[test]
+    fn typing_is_keys_text_and_the_clipboard_but_not_the_pointer() {
+        let typed = [
+            key(egui::Key::Escape),
+            egui::Event::Text("a".into()),
+            egui::Event::Paste("b".into()),
+            egui::Event::Copy,
+            egui::Event::Cut,
+        ];
+        assert!(typed.iter().all(is_typed));
+        assert!(!is_typed(&egui::Event::PointerMoved(egui::Pos2::ZERO)));
+        assert!(!is_typed(&egui::Event::PointerGone));
+    }
 }

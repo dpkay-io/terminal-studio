@@ -1888,4 +1888,18 @@ mod tests {
             assert_eq!(action.tab_index(), Some(i));
         }
     }
+
+    #[test]
+    fn an_action_works_while_writing_under_one_rule_only() {
+        for action in ALL_ACTIONS {
+            let rules = [
+                action.arranges_layout(),
+                action.is_global(),
+                action.works_while_writing(),
+            ];
+            let held = rules.iter().filter(|rule| **rule).count();
+            let copies = *action == AppAction::CopySelection;
+            assert_eq!(held, usize::from(!copies), "{action:?}: {rules:?}");
+        }
+    }
 }

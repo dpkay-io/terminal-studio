@@ -68,6 +68,8 @@ impl App {
             ..Default::default()
         };
         let response = ui_kit::dialog(ctx, id, config, |ui| {
+            // The name box fills the width there is.
+            ui.set_max_width(DIALOG_W);
             ui_kit::dialog_header(ui, "New Label");
             dialog.fields(ui);
             ui_kit::dialog_footer(ui, |ui| {
@@ -80,6 +82,8 @@ impl App {
         // Enter on Cancel, reached by Tab, has already clicked it.
         if !cancel && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter)) {
             create |= dialog.can_create();
+            // Without a name yet: Enter took the keyboard from its box.
+            dialog.focus_requested = false;
         }
 
         if create {
