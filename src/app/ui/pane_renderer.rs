@@ -1,4 +1,3 @@
-use crate::ui_kit::TextEditFontHint as _;
 use std::sync::Arc;
 
 use super::super::content_zoom::{scale_text_styles, PaneZoom, ZoomRequest};

@@ -111,6 +111,7 @@ fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
 /// Write `content` to `path` atomically: writes to a sibling temp file, then
 /// renames over the target. On failure the target file is left untouched (or
 /// absent). This prevents data corruption if the app crashes mid-write.
+/// A file that was there keeps its permissions (a script stays executable).
 pub fn atomic_write(path: &std::path::Path, content: &str) -> std::io::Result<()> {
     let parent = path.parent().ok_or_else(|| {
         std::io::Error::new(std::io::ErrorKind::InvalidInput, "path has no parent")
@@ -126,7 +127,17 @@ pub fn atomic_write(path: &std::path::Path, content: &str) -> std::io::Result<()
         seq,
     ));
 
-    std::fs::write(&tmp, content)?;
+    if let Err(e) = std::fs::write(&tmp, content) {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(e);
+    }
+    #[cfg(unix)]
+    if let Ok(meta) = std::fs::metadata(path) {
+        // Some file systems have none to set; the text matters more.
+        if let Err(e) = std::fs::set_permissions(&tmp, meta.permissions()) {
+            log::warn!("Can't keep the permissions of {}: {e}", path.display());
+        }
+    }
 
     #[cfg(target_os = "windows")]
     {
@@ -426,6 +437,19 @@ mod tests {
         let parent = Path::new("/home/user/project");
         assert!(path_starts_with(child, parent));
         assert!(!path_starts_with(parent, child));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_file_written_again_keeps_its_permissions() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let script = dir.path().join("run.sh");
+        std::fs::write(&script, "old").unwrap();
+        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+        atomic_write(&script, "new").unwrap();
+        let mode = std::fs::metadata(&script).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o755);
     }
 
     #[test]
