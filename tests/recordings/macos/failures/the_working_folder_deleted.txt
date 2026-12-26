@@ -1,4 +1,4 @@
-== 1. its folder deleted, and its files still listed
+== 1. its folder deleted under the running app
 -- drawn
 window 1 "plan.txt — alpha"
   within 0,0 1280×28

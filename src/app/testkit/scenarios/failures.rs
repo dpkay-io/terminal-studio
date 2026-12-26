@@ -153,13 +153,29 @@ fn read_only_folder(h: &mut Harness) {
     drop(locked);
 }
 
+/// Waits until the tree shows what each system makes of the deletion of the
+/// folder that listed `entry`. macOS keeps listing it: the row "The file tree
+/// keeps listing the files of a folder that was deleted" of
+/// docs/restructure/bugs.md. Elsewhere the folder is listed again, as empty.
+fn see_the_deletion(h: &mut Harness, entry: &str) {
+    if cfg!(target_os = "macos") {
+        h.settle("the app at rest", |_| true);
+        assert!(h.probe().shows(entry), "still listed");
+    } else {
+        h.settle("the tree emptied", |p| {
+            !p.shows(entry) && p.shows("(empty directory)")
+        });
+    }
+}
+
 /// The folder a terminal, a workspace and a file are in is deleted, first
 /// under the running app, then before it starts.
 ///
 /// No shell runs inside it: Windows removes no folder that is a process's
 /// current one. The terminals run in beta, and the second says it is in
-/// alpha, as after a `cd`. So beta stays watched, and the deletion is heard
-/// of before anything done in beta after it.
+/// alpha, as after a `cd`. So beta stays watched, and on macOS the deletion is
+/// heard of before anything done in beta after it, which [`see_the_deletion`]
+/// needs there.
 fn deleted_folder(h: &mut Harness) {
     h.write_file("alpha/plan.txt", "a plan\n");
     h.workspace("alpha");
@@ -192,10 +208,8 @@ fn deleted_folder(h: &mut Harness) {
     assert!(h.probe().shows("\u{2261} plan.txt"), "listed");
 
     std::fs::remove_dir_all(&alpha).expect("deleted");
-    h.settle("the app at rest", |_| true);
-    // Today's behaviour: see docs/restructure/bugs.md.
-    assert!(h.probe().shows("\u{2261} plan.txt"), "still listed");
-    h.record("its folder deleted, and its files still listed");
+    see_the_deletion(h, "\u{2261} plan.txt");
+    h.record("its folder deleted under the running app");
 
     h.type_text("still here ");
     h.key(Modifiers::COMMAND, egui::Key::S);
