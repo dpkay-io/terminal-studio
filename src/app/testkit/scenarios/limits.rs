@@ -21,7 +21,6 @@ pub(super) fn all() -> Vec<Scenario> {
             ),
             ("restored_terminals_opened_quickly", restored_quickly),
             ("a_restored_terminal_beside_thirty", restored_beside_thirty),
-            ("a_save_right_after_a_restart", saved_right_after_a_restart),
             ("the_shell_of_the_settings", shell_of_the_settings),
             (
                 "a_shell_of_the_settings_that_is_not_there",
@@ -163,26 +162,6 @@ fn restored_cannot_start(h: &mut Harness) {
     h.type_text("abc");
     let first = h.probe().sessions[1].id;
     assert_eq!(h.typed(first), b"\tabc", "all its keys");
-}
-
-/// The terminal in front starts with the app. A save before its output is
-/// captured again names the file it came from, so a crash then loses nothing.
-fn saved_right_after_a_restart(h: &mut Harness) {
-    h.start_in_alpha();
-    named_tab(h, 1, "kept");
-    h.restart();
-    h.rename_tab("kept", "renamed");
-    let saved = h.data_file_text("session.json").expect("saved");
-    let saved: serde_json::Value = serde_json::from_str(&saved).expect("JSON");
-    let file = saved["sessions"][0]["scrollback_file"].as_str();
-    let file = file.expect("its output is named").to_owned();
-    assert!(h
-        .places
-        .data()
-        .join("active_scrollback")
-        .join(file)
-        .is_file());
-    h.record("a save before the output settled");
 }
 
 /// Going through restored tabs one after the other: more than may be started

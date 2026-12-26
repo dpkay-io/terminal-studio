@@ -1053,7 +1053,7 @@ changed data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "/private/tmp/ts-scenarios/restored_output/work/alpha",
-        "scrollback_file": null,
+        "scrollback_file": "4102444806524-1.zst",
         "title": "alpha",
         "title_pinned": false
       },
@@ -1076,7 +1076,6 @@ changed data/session.json
     "workspace_sort": "auto"
   }
   (no line break at the end)
-deleted data/active_scrollback/4102444806524-1.zst
 -- window
 "alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 600 ms
 -- state
