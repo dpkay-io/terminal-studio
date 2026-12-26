@@ -1004,6 +1004,7 @@ impl App {
         let saved: Vec<SavedExtraWindow> = self
             .extra_windows
             .iter()
+            .filter(|w| !w.close_requested)
             .map(|w| SavedExtraWindow {
                 id: w.id.clone(),
                 workspace_id: w.workspace_id,
@@ -1372,15 +1373,10 @@ impl App {
         self.activate_pane(pane_id);
     }
 
-    /// Close the extra window hosting a workspace and release ownership.
+    /// Close the extra window hosting a workspace, once this frame is over,
+    /// and release ownership.
     pub(super) fn close_extra_window_for_workspace(&mut self, ws_id: u64) {
-        if let Some(idx) = self
-            .extra_windows
-            .iter()
-            .position(|ew| ew.workspace_id == ws_id)
-        {
-            self.extra_windows.remove(idx);
-        }
+        super::multi_window::ask_to_close(&mut self.extra_windows, ws_id);
         if let Some(ws) = self
             .workspace_store
             .workspaces
