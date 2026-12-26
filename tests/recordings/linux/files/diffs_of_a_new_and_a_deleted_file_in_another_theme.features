@@ -1,0 +1,5 @@
+action:OpenSettings
+action:RightTabGitDiff
+dialog:settings
+pane:FileDiff
+pane:Terminal

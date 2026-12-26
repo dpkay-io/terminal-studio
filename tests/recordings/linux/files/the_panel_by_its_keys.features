@@ -1,0 +1,7 @@
+action:CommandPalette
+action:FocusFileSearch
+action:RightTabDirectory
+action:RightTabGitDiff
+action:ToggleRightSidebar
+dialog:palette
+pane:Terminal

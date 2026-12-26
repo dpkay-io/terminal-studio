@@ -101,15 +101,17 @@ fn links_from_elsewhere(h: &mut Harness) {
 /// is nothing to copy.
 fn copy_with_nothing_selected(h: &mut Harness) {
     h.start_in_alpha();
+    // The console of Windows can take the very first key for itself when it is
+    // the one that interrupts.
+    h.type_text("a");
     h.send(Event::Copy);
     h.frame();
-    let interrupt: &[u8] = if cfg!(target_os = "macos") {
-        b""
+    let typed: &[u8] = if cfg!(target_os = "macos") {
+        b"a"
     } else {
-        b"\x03"
+        b"a\x03"
     };
-    h.probe();
-    assert_eq!(h.typed(1), interrupt);
+    assert_eq!(h.typed(1), typed);
     h.record("Copy with nothing selected");
 }
 

@@ -1,0 +1,4 @@
+action:RightTabGitDiff
+dialog:delete file
+dialog:revert file
+pane:Terminal

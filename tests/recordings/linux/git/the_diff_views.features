@@ -1,0 +1,5 @@
+action:RightTabGitDiff
+action:SwitchToLastSession
+pane:FileDiff
+pane:FileEditor
+pane:Terminal

@@ -1,0 +1,5 @@
+action:RevealInExplorer
+action:RightTabGitDiff
+action:ToggleRightSidebar
+pane:FileDiff
+pane:Terminal

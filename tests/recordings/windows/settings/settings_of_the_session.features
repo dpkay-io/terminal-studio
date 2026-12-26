@@ -1,0 +1,8 @@
+action:CloseCurrentPane
+action:NewTerminalTab
+action:OpenSettings
+action:ReopenClosedSession
+dialog:closed sessions
+dialog:settings
+pane:DeferredTerminal
+pane:Terminal

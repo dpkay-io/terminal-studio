@@ -1,0 +1,932 @@
+== 1. six tabs
+-- drawn
+window 1 "powershell.exe — alpha"
+  within 0,0 1280×28
+    box 0,0 1280×27 #89b4fa
+    line 0,27 to 1280,27 #3b3c4f 1
+    box 1236,0 44×27 r6 #11050814
+    text 1254.33,5.88 7.33×14.97 "×" #000000
+    text 1210.75,5.88 6.5×14.97 "□" #000000
+    text 1166.78,5.88 6.45×14.97 "–" #000000
+    text 529.83,5.44 7×16.13 "←" #475e83
+    text 573.83,5.44 7×16.13 "→" #475e83
+    box 0,0 44×27 r6 #364a6926
+    box 15,8 5×11 r3,0,0,3 #2a364b
+    box 15,8 14×11 r3 edge #2a364b 1.5 inside
+    line 20,8 to 20,19 #2a364b 1.5
+    text 62.5,5.44 7×16.13 "⇆" #000000
+    text 90,7.75 82.03×12.66 "Ctrl+Shift+Space" #354662
+    circle 198.03,13.5 r5.69 edge #000000 1.5
+    line 198.03,13.5 to 198.03,9.51 #000000 1.5
+    line 198.03,13.5 to 200.99,13.5 #000000 1.5
+    text 1031.7,5.44 12.6×16.13 "⌨" #000000
+    text 956.81,7.75 56.95×12.66 "Ctrl+Shift+/" #354662
+    text 1075.7,5.44 12.6×16.13 "⚙" #000000
+    box 1104,0 44×27 r6 #364a6926
+    box 1128,8 5×11 r0,3,3,0 #2a364b
+    box 1119,8 14×11 r3 edge #2a364b 1.5 inside
+    line 1128,8 to 1128,19 #2a364b 1.5
+  within 603.33,0 165.34×27
+    text 603.33,5.88 87.12×14.97 "powershell.exe" #000000
+    text 694.05,5.88 5.96×14.97 "· " #354662
+    text 700.17,5.88 31.62×14.97 "alpha" #354662
+    text 736.7,7.75 31.26×12.66 "⎇ main" #32415b
+  within 0,0 1280×800
+    line 0,27.5 to 1280,27.5 #3c3c3c 1
+  within 0,28 180×772
+    box 118.81,32 54.19×18 r6 #323232
+    text 122.81,33.38 45.5×14.97 "+ New ▾" #cdd6f4
+    box 96.31,32 14.5×18 r6 #323232
+    text 100.31,33.38 6.5×14.97 "⇅" #cdd6f4
+    text 6,33.38 67.03×14.97 "Sessions (1)" #ffffff
+    line 6,60 to 173,60 #3c3c3c 1
+    box 6,66 167×22 r3 #292a3b
+    box 6,66 167×22 r3 edge #3b3c4f 1
+    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
+    box 6,93 167×22 r3 #292a3b
+    box 6,93 167×22 r3 edge #3b3c4f 1
+    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+  within 12,93 145.5×22
+    text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
+  within 6,120 167×26
+    box 6,120 167×26 r6 #313244
+    box 6,120 3×26 r6,0,0,6 #89b4fa
+  within 0,120 180×401.81
+    box 149,120 24×26 r6 #11050814
+    text 157.05,124.94 7.9×16.13 "×" #e7a1be
+  within 6,120 167×26
+    text 18,125.38 87.12×14.97 "powershell.exe" #cdd6f4
+  within 0,28 180×772
+    line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
+    box 6,529.8 167×270.2 #191927
+    text 6,535.19 87.03×14.97 "Workspaces (1)" #ffffff
+    text 156.75,535.19 6.5×14.97 "▼" #cdd6f4
+    box 124.5,533.81 14.5×18 r6 #323232
+    text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
+    box 6,558.81 167×22 r3 #292a3b
+    box 6,558.81 167×22 r3 edge #3b3c4f 1
+    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
+  within 0,585.81 180×214.19
+    box 6,586 167×40 r6 #637fb2
+    box 6,586 167×40 r6 edge #3b3c4f 1
+    box 6,586 3×40 r6,0,0,6 #a6e3a1
+  within 6,586 141×26
+    text 17,590.38 31.62×14.97 "alpha" #000000
+  within 0,585.81 180×214.19
+    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+  within 6,586 167×40
+    text 17,610.75 23.26×12.66 "main" #00000099
+  within 0,0 1280×800
+    line 179.5,28 to 179.5,800 #3c3c3c 1
+  within 1100,28 180×772
+    box 1101,28 179×26 #313244
+  within 1101,28 179×772
+    text 1105,33.38 54.16×14.97 "Directory" #6c7086
+    text 1167.06,33.38 60.03×14.97 "Git Diff (6)" #6c7086
+    box 1231.03,32 113.78×18 r6 #4154788c
+    text 1235.03,33.38 105.03×14.97 "zeta-report.md (6)" #cdd6f4
+    box 1235.03,48 105.78×2 r1 #89b4fa
+  within 1100,28 180×772
+    box 1266,28 14×26 #0000003c
+    text 1271.48,35.25 3.03×12.66 "›" #cdd6f4
+    line 1101,60 to 1280,60 #3c3c3c 1
+  within 1101,66 179×455.81
+    text 1254.31,71.38 13.37×14.97 "⬜" #cdd6f4
+    text 1111,71.38 86.58×14.97 "zeta-report.md" #cdd6f4
+    line 1107,98 to 1274,98 #3c3c3c 1
+    text 1111,113.78 73.93×29.84 "Inside " #bccdf5
+    text 1111,146.78 57.33×29.84 "zeta-" #bccdf5
+    text 1111,179.78 118.16×29.84 "report.md" #bccdf5
+    box 1111,217 159×1 #3d3e51
+  within 1100,28 180×772
+    line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
+    box 1101,529.8 179×26 #191927
+    box 1101,554.8 179×1 #3b3c4f
+    box 1101,555.8 179×244.2 #1e1e2e
+    text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
+    text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
+    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
+    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+  within 1101,558.81 179×241.19
+    text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
+    text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
+  within 0,0 1280×800
+    line 1100.5,28 to 1100.5,800 #3c3c3c 1
+  within 180,28 920×772
+    box 180,778 920×22 #89b4fa
+  within 188,778 812×22
+    text 188,783.25 74.03×12.66 "powershell.exe" #000000
+    text 264.22,783.25 5.51×12.66 "· " #354662
+    text 269.94,783.25 26.6×12.66 "alpha" #354662
+    text 301.63,783.25 31.26×12.66 "⎇ main" #32415b
+  within 180,28 920×772
+    text 1007.5,783.19 9×11.47 "⊞" #000000
+    text 1025.5,783.19 9×11.47 "⊟" #000000
+    box 1040,781 16×16 r6 #11050814
+    text 1042.86,782.19 10.28×11.47 "✖" #000000
+    text 1063.5,783.19 5×11.47 "▲" #000000
+    text 1081.19,783.19 5.64×11.47 "−" #000000
+  within 180,28 920×750
+    box 180,28 920×750 #1e1e2e
+    text 184,30 42.43×16.31 "ready" #cdd6f4
+    text 184,46 168.43×16.31 "wrote alpha-notes.md" #cdd6f4
+    text 184,63 168.43×16.31 "wrote beta-design.md" #cdd6f4
+    text 184,79 177.43×16.31 "wrote gamma-review.md" #cdd6f4
+    text 184,95 185.43×16.31 "wrote delta-summary.md" #cdd6f4
+    text 184,112 177.43×16.31 "wrote epsilon-plan.md" #cdd6f4
+    text 184,128 168.43×16.31 "wrote zeta-report.md" #cdd6f4
+    box 184,144.19 8.43×16.31 #cececec8
+-- files
+new data/notes/
+new work/alpha/alpha-notes.md
+  # Inside alpha-notes.md
+new work/alpha/beta-design.md
+  # Inside beta-design.md
+new work/alpha/delta-summary.md
+  # Inside delta-summary.md
+new work/alpha/epsilon-plan.md
+  # Inside epsilon-plan.md
+new work/alpha/gamma-review.md
+  # Inside gamma-review.md
+new work/alpha/zeta-report.md
+  # Inside zeta-report.md
+-- window
+"powershell.exe — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 600 ms
+  Title("alpha — alpha")
+  SetTheme(Dark)
+  Title("powershell.exe — alpha")
+-- state
+focus: pane 0 in split 1
+splits: 1
+split 1: panes [0], shows 0
+pane 0: terminal "powershell.exe", session 1, in alpha
+session 1: powershell "C:\\ts-scenarios\\tabs_of_the_right_panel\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\tabs_of_the_right_panel\work\alpha
+panels: left shown, right shown with Markdown("C:\\ts-scenarios\\tabs_of_the_right_panel\\work\\alpha\\zeta-report.md")
+workspaces: alpha; active: alpha
+
+== 2. scrolled part of the way
+-- drawn
+window 1 "powershell.exe — alpha"
+  within 0,0 1280×28
+    box 0,0 1280×27 #89b4fa
+    line 0,27 to 1280,27 #3b3c4f 1
+    box 1236,0 44×27 r6 #11050814
+    text 1254.33,5.88 7.33×14.97 "×" #000000
+    text 1210.75,5.88 6.5×14.97 "□" #000000
+    text 1166.78,5.88 6.45×14.97 "–" #000000
+    text 529.83,5.44 7×16.13 "←" #475e83
+    text 573.83,5.44 7×16.13 "→" #475e83
+    box 0,0 44×27 r6 #364a6926
+    box 15,8 5×11 r3,0,0,3 #2a364b
+    box 15,8 14×11 r3 edge #2a364b 1.5 inside
+    line 20,8 to 20,19 #2a364b 1.5
+    text 62.5,5.44 7×16.13 "⇆" #000000
+    text 90,7.75 82.03×12.66 "Ctrl+Shift+Space" #354662
+    circle 198.03,13.5 r5.69 edge #000000 1.5
+    line 198.03,13.5 to 198.03,9.51 #000000 1.5
+    line 198.03,13.5 to 200.99,13.5 #000000 1.5
+    text 1031.7,5.44 12.6×16.13 "⌨" #000000
+    text 956.81,7.75 56.95×12.66 "Ctrl+Shift+/" #354662
+    text 1075.7,5.44 12.6×16.13 "⚙" #000000
+    box 1104,0 44×27 r6 #364a6926
+    box 1128,8 5×11 r0,3,3,0 #2a364b
+    box 1119,8 14×11 r3 edge #2a364b 1.5 inside
+    line 1128,8 to 1128,19 #2a364b 1.5
+  within 603.33,0 165.34×27
+    text 603.33,5.88 87.12×14.97 "powershell.exe" #000000
+    text 694.05,5.88 5.96×14.97 "· " #354662
+    text 700.17,5.88 31.62×14.97 "alpha" #354662
+    text 736.7,7.75 31.26×12.66 "⎇ main" #32415b
+  within 0,0 1280×800
+    line 0,27.5 to 1280,27.5 #3c3c3c 1
+  within 0,28 180×772
+    box 118.81,32 54.19×18 r6 #323232
+    text 122.81,33.38 45.5×14.97 "+ New ▾" #cdd6f4
+    box 96.31,32 14.5×18 r6 #323232
+    text 100.31,33.38 6.5×14.97 "⇅" #cdd6f4
+    text 6,33.38 67.03×14.97 "Sessions (1)" #ffffff
+    line 6,60 to 173,60 #3c3c3c 1
+    box 6,66 167×22 r3 #292a3b
+    box 6,66 167×22 r3 edge #3b3c4f 1
+    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
+    box 6,93 167×22 r3 #292a3b
+    box 6,93 167×22 r3 edge #3b3c4f 1
+    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+  within 12,93 145.5×22
+    text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
+  within 6,120 167×26
+    box 6,120 167×26 r6 #313244
+    box 6,120 3×26 r6,0,0,6 #89b4fa
+  within 0,120 180×401.81
+    box 149,120 24×26 r6 #11050814
+    text 157.05,124.94 7.9×16.13 "×" #e7a1be
+  within 6,120 167×26
+    text 18,125.38 87.12×14.97 "powershell.exe" #cdd6f4
+  within 0,28 180×772
+    line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
+    box 6,529.8 167×270.2 #191927
+    text 6,535.19 87.03×14.97 "Workspaces (1)" #ffffff
+    text 156.75,535.19 6.5×14.97 "▼" #cdd6f4
+    box 124.5,533.81 14.5×18 r6 #323232
+    text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
+    box 6,558.81 167×22 r3 #292a3b
+    box 6,558.81 167×22 r3 edge #3b3c4f 1
+    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
+  within 0,585.81 180×214.19
+    box 6,586 167×40 r6 #637fb2
+    box 6,586 167×40 r6 edge #3b3c4f 1
+    box 6,586 3×40 r6,0,0,6 #a6e3a1
+  within 6,586 141×26
+    text 17,590.38 31.62×14.97 "alpha" #000000
+  within 0,585.81 180×214.19
+    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+  within 6,586 167×40
+    text 17,610.75 23.26×12.66 "main" #00000099
+  within 0,0 1280×800
+    line 179.5,28 to 179.5,800 #3c3c3c 1
+  within 1100,28 180×772
+    box 1101,28 179×26 #313244
+  within 1101,28 179×772
+    text 1107.06,33.38 60.03×14.97 "Git Diff (6)" #6c7086
+    box 1171.03,32 113.78×18 r6 #4154788c edge #969696 1 inside
+    text 1175.03,33.38 105.03×14.97 "zeta-report.md (6)" #cdd6f4
+    box 1175.03,48 105.78×2 r1 #89b4fa
+  within 1100,28 180×772
+    box 1101,50 179×4 r6 #060606a0
+    box 1144.08,50 128.52×4 r6 #82889dc8
+    box 1101,28 14×26 #0000003c
+    text 1106.48,35.25 3.03×12.66 "‹" #cdd6f4
+    box 1266,28 14×26 #0000003c
+    text 1271.48,35.25 3.03×12.66 "›" #cdd6f4
+    line 1101,60 to 1280,60 #3c3c3c 1
+  within 1101,66 179×455.81
+    text 1254.31,71.38 13.37×14.97 "⬜" #cdd6f4
+    text 1111,71.38 86.58×14.97 "zeta-report.md" #cdd6f4
+    line 1107,98 to 1274,98 #3c3c3c 1
+    text 1111,113.78 73.93×29.84 "Inside " #bccdf5
+    text 1111,146.78 57.33×29.84 "zeta-" #bccdf5
+    text 1111,179.78 118.16×29.84 "report.md" #bccdf5
+    box 1111,217 159×1 #3d3e51
+  within 1100,28 180×772
+    line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
+    box 1101,529.8 179×26 #191927
+    box 1101,554.8 179×1 #3b3c4f
+    box 1101,555.8 179×244.2 #1e1e2e
+    text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
+    text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
+    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
+    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+  within 1101,558.81 179×241.19
+    text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
+    text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
+  within 0,0 1280×800
+    line 1100.5,28 to 1100.5,800 #3c3c3c 1
+  within 180,28 920×772
+    box 180,778 920×22 #89b4fa
+  within 188,778 812×22
+    text 188,783.25 74.03×12.66 "powershell.exe" #000000
+    text 264.22,783.25 5.51×12.66 "· " #354662
+    text 269.94,783.25 26.6×12.66 "alpha" #354662
+    text 301.63,783.25 31.26×12.66 "⎇ main" #32415b
+  within 180,28 920×772
+    text 1007.5,783.19 9×11.47 "⊞" #000000
+    text 1025.5,783.19 9×11.47 "⊟" #000000
+    box 1040,781 16×16 r6 #11050814
+    text 1042.86,782.19 10.28×11.47 "✖" #000000
+    text 1063.5,783.19 5×11.47 "▲" #000000
+    text 1081.19,783.19 5.64×11.47 "−" #000000
+  within 180,28 920×750
+    box 180,28 920×750 #1e1e2e
+    text 184,30 42.43×16.31 "ready" #cdd6f4
+    text 184,46 168.43×16.31 "wrote alpha-notes.md" #cdd6f4
+    text 184,63 168.43×16.31 "wrote beta-design.md" #cdd6f4
+    text 184,79 177.43×16.31 "wrote gamma-review.md" #cdd6f4
+    text 184,95 185.43×16.31 "wrote delta-summary.md" #cdd6f4
+    text 184,112 177.43×16.31 "wrote epsilon-plan.md" #cdd6f4
+    text 184,128 168.43×16.31 "wrote zeta-report.md" #cdd6f4
+    box 184,144.19 8.43×16.31 #cececec8
+-- window
+"powershell.exe — alpha" 1280×800 at 100,60, focused, pointer Default, not drawn again by itself
+-- state
+focus: pane 0 in split 1
+splits: 1
+split 1: panes [0], shows 0
+pane 0: terminal "powershell.exe", session 1, in alpha
+session 1: powershell "C:\\ts-scenarios\\tabs_of_the_right_panel\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\tabs_of_the_right_panel\work\alpha
+panels: left shown, right shown with Markdown("C:\\ts-scenarios\\tabs_of_the_right_panel\\work\\alpha\\zeta-report.md")
+workspaces: alpha; active: alpha
+
+== 3. the changes
+-- drawn
+window 1 "powershell.exe — alpha"
+  within 0,0 1280×28
+    box 0,0 1280×27 #89b4fa
+    line 0,27 to 1280,27 #3b3c4f 1
+    box 1236,0 44×27 r6 #11050814
+    text 1254.33,5.88 7.33×14.97 "×" #000000
+    text 1210.75,5.88 6.5×14.97 "□" #000000
+    text 1166.78,5.88 6.45×14.97 "–" #000000
+    text 529.83,5.44 7×16.13 "←" #475e83
+    text 573.83,5.44 7×16.13 "→" #475e83
+    box 0,0 44×27 r6 #364a6926
+    box 15,8 5×11 r3,0,0,3 #2a364b
+    box 15,8 14×11 r3 edge #2a364b 1.5 inside
+    line 20,8 to 20,19 #2a364b 1.5
+    text 62.5,5.44 7×16.13 "⇆" #000000
+    text 90,7.75 82.03×12.66 "Ctrl+Shift+Space" #354662
+    circle 198.03,13.5 r5.69 edge #000000 1.5
+    line 198.03,13.5 to 198.03,9.51 #000000 1.5
+    line 198.03,13.5 to 200.99,13.5 #000000 1.5
+    text 1031.7,5.44 12.6×16.13 "⌨" #000000
+    text 956.81,7.75 56.95×12.66 "Ctrl+Shift+/" #354662
+    text 1075.7,5.44 12.6×16.13 "⚙" #000000
+    box 1104,0 44×27 r6 #364a6926
+    box 1128,8 5×11 r0,3,3,0 #2a364b
+    box 1119,8 14×11 r3 edge #2a364b 1.5 inside
+    line 1128,8 to 1128,19 #2a364b 1.5
+  within 603.33,0 165.34×27
+    text 603.33,5.88 87.12×14.97 "powershell.exe" #000000
+    text 694.05,5.88 5.96×14.97 "· " #354662
+    text 700.17,5.88 31.62×14.97 "alpha" #354662
+    text 736.7,7.75 31.26×12.66 "⎇ main" #32415b
+  within 0,0 1280×800
+    line 0,27.5 to 1280,27.5 #3c3c3c 1
+  within 0,28 180×772
+    box 118.81,32 54.19×18 r6 #323232
+    text 122.81,33.38 45.5×14.97 "+ New ▾" #cdd6f4
+    box 96.31,32 14.5×18 r6 #323232
+    text 100.31,33.38 6.5×14.97 "⇅" #cdd6f4
+    text 6,33.38 67.03×14.97 "Sessions (1)" #ffffff
+    line 6,60 to 173,60 #3c3c3c 1
+    box 6,66 167×22 r3 #292a3b
+    box 6,66 167×22 r3 edge #3b3c4f 1
+    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
+    box 6,93 167×22 r3 #292a3b
+    box 6,93 167×22 r3 edge #3b3c4f 1
+    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+  within 12,93 145.5×22
+    text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
+  within 6,120 167×26
+    box 6,120 167×26 r6 #313244
+    box 6,120 3×26 r6,0,0,6 #89b4fa
+  within 0,120 180×401.81
+    box 149,120 24×26 r6 #11050814
+    text 157.05,124.94 7.9×16.13 "×" #e7a1be
+  within 6,120 167×26
+    text 18,125.38 87.12×14.97 "powershell.exe" #cdd6f4
+  within 0,28 180×772
+    line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
+    box 6,529.8 167×270.2 #191927
+    text 6,535.19 87.03×14.97 "Workspaces (1)" #ffffff
+    text 156.75,535.19 6.5×14.97 "▼" #cdd6f4
+    box 124.5,533.81 14.5×18 r6 #323232
+    text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
+    box 6,558.81 167×22 r3 #292a3b
+    box 6,558.81 167×22 r3 edge #3b3c4f 1
+    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
+  within 0,585.81 180×214.19
+    box 6,586 167×40 r6 #637fb2
+    box 6,586 167×40 r6 edge #3b3c4f 1
+    box 6,586 3×40 r6,0,0,6 #a6e3a1
+  within 6,586 141×26
+    text 17,590.38 31.62×14.97 "alpha" #000000
+  within 0,585.81 180×214.19
+    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+  within 6,586 167×40
+    text 17,610.75 23.26×12.66 "main" #00000099
+  within 0,0 1280×800
+    line 179.5,28 to 179.5,800 #3c3c3c 1
+  within 1100,28 180×772
+    box 1101,28 179×26 #313244
+  within 1101,28 179×772
+    text 1105,33.38 54.16×14.97 "Directory" #6c7086
+    box 1163.06,32 67.97×18 r6 #4154788c edge #969696 1 inside
+    text 1167.06,33.38 60.03×14.97 "Git Diff (6)" #cdd6f4
+    box 1167.06,48 59.97×2 r1 #89b4fa
+    text 1235.03,33.38 108.03×14.97 "alpha-notes.md (6)" #6c7086
+  within 1100,28 180×772
+    box 1101,50 179×4 r6 #060606a0
+    box 1101,50 127.27×4 r6 #82889dc8
+    box 1266,28 14×26 #0000003c
+    text 1271.48,35.25 3.03×12.66 "›" #cdd6f4
+    line 1101,60 to 1280,60 #3c3c3c 1
+  within 1101,66 179×455.81
+    text 1258.31,68.38 11.7×14.97 "↻" #cdd6f4
+    text 1107,88.38 67.03×14.97 "Changes (6)" #ffffff
+    text 1257.56,88 8.43×16.31 "+" #a6e3a1
+    box 1107,114 16×14 r6 #1b1c2240
+    text 1111.69,114.28 6.62×12.81 "?" #9d9fae
+    text 1131,113.94 92.83×15.13 "alpha-notes…" #cdd6f4
+    text 1257.56,113 8.43×16.31 "+" #a6e3a1
+    text 1241.13,113 8.43×16.31 "✕" #f38ba8
+    box 1107,135 16×14 r6 #1b1c2240
+    text 1111.69,135.28 6.62×12.81 "?" #9d9fae
+    text 1131,134.94 92.83×15.13 "beta-design…" #cdd6f4
+    text 1257.56,134 8.43×16.31 "+" #a6e3a1
+    text 1241.13,134 8.43×16.31 "✕" #f38ba8
+    box 1107,156 16×14 r6 #1b1c2240
+    text 1111.69,156.28 6.62×12.81 "?" #9d9fae
+    text 1131,155.94 92.83×15.13 "delta-summa…" #cdd6f4
+    text 1257.56,155 8.43×16.31 "+" #a6e3a1
+    text 1241.13,155 8.43×16.31 "✕" #f38ba8
+    box 1107,177 16×14 r6 #1b1c2240
+    text 1111.69,177.28 6.62×12.81 "?" #9d9fae
+    text 1131,176.94 92.83×15.13 "epsilon-pla…" #cdd6f4
+    text 1257.56,176 8.43×16.31 "+" #a6e3a1
+    text 1241.13,176 8.43×16.31 "✕" #f38ba8
+    box 1107,198 16×14 r6 #1b1c2240
+    text 1111.69,198.28 6.62×12.81 "?" #9d9fae
+    text 1131,197.94 92.83×15.13 "gamma-revie…" #cdd6f4
+    text 1257.56,197 8.43×16.31 "+" #a6e3a1
+    text 1241.13,197 8.43×16.31 "✕" #f38ba8
+    box 1107,219 16×14 r6 #1b1c2240
+    text 1111.69,219.28 6.62×12.81 "?" #9d9fae
+    text 1131,218.94 92.83×15.13 "zeta-report…" #cdd6f4
+    text 1257.56,218 8.43×16.31 "+" #a6e3a1
+    text 1241.13,218 8.43×16.31 "✕" #f38ba8
+  within 1100,28 180×772
+    line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
+    box 1101,529.8 179×26 #191927
+    box 1101,554.8 179×1 #3b3c4f
+    box 1101,555.8 179×244.2 #1e1e2e
+    text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
+    text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
+    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
+    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+  within 1101,558.81 179×241.19
+    text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
+    text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
+  within 0,0 1280×800
+    line 1100.5,28 to 1100.5,800 #3c3c3c 1
+  within 180,28 920×772
+    box 180,778 920×22 #89b4fa
+  within 188,778 812×22
+    text 188,783.25 74.03×12.66 "powershell.exe" #000000
+    text 264.22,783.25 5.51×12.66 "· " #354662
+    text 269.94,783.25 26.6×12.66 "alpha" #354662
+    text 301.63,783.25 31.26×12.66 "⎇ main" #32415b
+  within 180,28 920×772
+    text 1007.5,783.19 9×11.47 "⊞" #000000
+    text 1025.5,783.19 9×11.47 "⊟" #000000
+    box 1040,781 16×16 r6 #11050814
+    text 1042.86,782.19 10.28×11.47 "✖" #000000
+    text 1063.5,783.19 5×11.47 "▲" #000000
+    text 1081.19,783.19 5.64×11.47 "−" #000000
+  within 180,28 920×750
+    box 180,28 920×750 #1e1e2e
+    text 184,30 42.43×16.31 "ready" #cdd6f4
+    text 184,46 168.43×16.31 "wrote alpha-notes.md" #cdd6f4
+    text 184,63 168.43×16.31 "wrote beta-design.md" #cdd6f4
+    text 184,79 177.43×16.31 "wrote gamma-review.md" #cdd6f4
+    text 184,95 185.43×16.31 "wrote delta-summary.md" #cdd6f4
+    text 184,112 177.43×16.31 "wrote epsilon-plan.md" #cdd6f4
+    text 184,128 168.43×16.31 "wrote zeta-report.md" #cdd6f4
+    box 184,144.19 8.43×16.31 #cececec8
+-- window
+"powershell.exe — alpha" 1280×800 at 100,60, focused, pointer Default, not drawn again by itself
+-- state
+focus: pane 0 in split 1
+splits: 1
+split 1: panes [0], shows 0
+pane 0: terminal "powershell.exe", session 1, in alpha
+session 1: powershell "C:\\ts-scenarios\\tabs_of_the_right_panel\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\tabs_of_the_right_panel\work\alpha
+panels: left shown, right shown with GitDiff
+workspaces: alpha; active: alpha
+
+== 4. the Markdown tab under the pointer
+-- drawn
+window 1 "powershell.exe — alpha"
+  within 0,0 1280×28
+    box 0,0 1280×27 #89b4fa
+    line 0,27 to 1280,27 #3b3c4f 1
+    box 1236,0 44×27 r6 #11050814
+    text 1254.33,5.88 7.33×14.97 "×" #000000
+    text 1210.75,5.88 6.5×14.97 "□" #000000
+    text 1166.78,5.88 6.45×14.97 "–" #000000
+    text 529.83,5.44 7×16.13 "←" #475e83
+    text 573.83,5.44 7×16.13 "→" #475e83
+    box 0,0 44×27 r6 #364a6926
+    box 15,8 5×11 r3,0,0,3 #2a364b
+    box 15,8 14×11 r3 edge #2a364b 1.5 inside
+    line 20,8 to 20,19 #2a364b 1.5
+    text 62.5,5.44 7×16.13 "⇆" #000000
+    text 90,7.75 82.03×12.66 "Ctrl+Shift+Space" #354662
+    circle 198.03,13.5 r5.69 edge #000000 1.5
+    line 198.03,13.5 to 198.03,9.51 #000000 1.5
+    line 198.03,13.5 to 200.99,13.5 #000000 1.5
+    text 1031.7,5.44 12.6×16.13 "⌨" #000000
+    text 956.81,7.75 56.95×12.66 "Ctrl+Shift+/" #354662
+    text 1075.7,5.44 12.6×16.13 "⚙" #000000
+    box 1104,0 44×27 r6 #364a6926
+    box 1128,8 5×11 r0,3,3,0 #2a364b
+    box 1119,8 14×11 r3 edge #2a364b 1.5 inside
+    line 1128,8 to 1128,19 #2a364b 1.5
+  within 603.33,0 165.34×27
+    text 603.33,5.88 87.12×14.97 "powershell.exe" #000000
+    text 694.05,5.88 5.96×14.97 "· " #354662
+    text 700.17,5.88 31.62×14.97 "alpha" #354662
+    text 736.7,7.75 31.26×12.66 "⎇ main" #32415b
+  within 0,0 1280×800
+    line 0,27.5 to 1280,27.5 #3c3c3c 1
+  within 0,28 180×772
+    box 118.81,32 54.19×18 r6 #323232
+    text 122.81,33.38 45.5×14.97 "+ New ▾" #cdd6f4
+    box 96.31,32 14.5×18 r6 #323232
+    text 100.31,33.38 6.5×14.97 "⇅" #cdd6f4
+    text 6,33.38 67.03×14.97 "Sessions (1)" #ffffff
+    line 6,60 to 173,60 #3c3c3c 1
+    box 6,66 167×22 r3 #292a3b
+    box 6,66 167×22 r3 edge #3b3c4f 1
+    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
+    box 6,93 167×22 r3 #292a3b
+    box 6,93 167×22 r3 edge #3b3c4f 1
+    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+  within 12,93 145.5×22
+    text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
+  within 6,120 167×26
+    box 6,120 167×26 r6 #313244
+    box 6,120 3×26 r6,0,0,6 #89b4fa
+  within 0,120 180×401.81
+    box 149,120 24×26 r6 #11050814
+    text 157.05,124.94 7.9×16.13 "×" #e7a1be
+  within 6,120 167×26
+    text 18,125.38 87.12×14.97 "powershell.exe" #cdd6f4
+  within 0,28 180×772
+    line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
+    box 6,529.8 167×270.2 #191927
+    text 6,535.19 87.03×14.97 "Workspaces (1)" #ffffff
+    text 156.75,535.19 6.5×14.97 "▼" #cdd6f4
+    box 124.5,533.81 14.5×18 r6 #323232
+    text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
+    box 6,558.81 167×22 r3 #292a3b
+    box 6,558.81 167×22 r3 edge #3b3c4f 1
+    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
+  within 0,585.81 180×214.19
+    box 6,586 167×40 r6 #637fb2
+    box 6,586 167×40 r6 edge #3b3c4f 1
+    box 6,586 3×40 r6,0,0,6 #a6e3a1
+  within 6,586 141×26
+    text 17,590.38 31.62×14.97 "alpha" #000000
+  within 0,585.81 180×214.19
+    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+  within 6,586 167×40
+    text 17,610.75 23.26×12.66 "main" #00000099
+  within 0,0 1280×800
+    line 179.5,28 to 179.5,800 #3c3c3c 1
+  within 1100,28 180×772
+    box 1101,28 179×26 #313244
+  within 1101,28 179×772
+    text 1094.06,33.38 60.03×14.97 "Git Diff (6)" #6c7086
+    box 1158.03,32 116.22×18 r6 #404040 edge #969696 1 inside
+    text 1162.03,33.38 108.03×14.97 "alpha-notes.md (6)" #6c7086
+    text 1274.25,34.25 5.5×12.66 "▾" #7f849c
+  within 1100,28 180×772
+    box 1101,50 179×4 r6 #060606a0
+    box 1152.73,50 127.27×4 r6 #82889dc8
+    box 1101,28 14×26 #0000003c
+    text 1106.48,35.25 3.03×12.66 "‹" #cdd6f4
+    line 1101,60 to 1280,60 #3c3c3c 1
+  within 1101,66 179×455.81
+    text 1107,68.25 26.6×12.66 "alpha" #89b4fa
+    text 1141.69,68.25 3.03×12.66 "›" #6c7086
+    text 1152.72,68.28 78.62×12.81 "…\\work\\alpha" #89b4fa
+    box 1107,87 167×22 r3 #292a3b
+    box 1107,87 167×22 r3 edge #3b3c4f 1
+    text 1113,91.25 11.31×12.66 "🔍" #6c7086
+    text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
+    text 1107,115.88 105.58×14.97 "📝 alpha-notes.md" #a6e3a1
+    text 1107,132.88 106.58×14.97 "📝 beta-design.md" #a6e3a1
+    text 1107,149.88 124.58×14.97 "📝 delta-summary.md" #a6e3a1
+    text 1107,166.88 108.58×14.97 "📝 epsilon-plan.md" #a6e3a1
+    text 1107,183.88 122.58×14.97 "📝 gamma-review.md" #a6e3a1
+    text 1107,200.88 55.03×14.97 "≡ kept.txt" #b8c0e0
+    text 1107,217.88 103.58×14.97 "📝 zeta-report.md" #a6e3a1
+  within 1100,28 180×772
+    line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
+    box 1101,529.8 179×26 #191927
+    box 1101,554.8 179×1 #3b3c4f
+    box 1101,555.8 179×244.2 #1e1e2e
+    text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
+    text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
+    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
+    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+  within 1101,558.81 179×241.19
+    text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
+    text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
+  within 0,0 1280×800
+    line 1100.5,28 to 1100.5,800 #3c3c3c 1
+  within 180,28 920×772
+    box 180,778 920×22 #89b4fa
+  within 188,778 812×22
+    text 188,783.25 74.03×12.66 "powershell.exe" #000000
+    text 264.22,783.25 5.51×12.66 "· " #354662
+    text 269.94,783.25 26.6×12.66 "alpha" #354662
+    text 301.63,783.25 31.26×12.66 "⎇ main" #32415b
+  within 180,28 920×772
+    text 1007.5,783.19 9×11.47 "⊞" #000000
+    text 1025.5,783.19 9×11.47 "⊟" #000000
+    box 1040,781 16×16 r6 #11050814
+    text 1042.86,782.19 10.28×11.47 "✖" #000000
+    text 1063.5,783.19 5×11.47 "▲" #000000
+    text 1081.19,783.19 5.64×11.47 "−" #000000
+  within 180,28 920×750
+    box 180,28 920×750 #1e1e2e
+    text 184,30 42.43×16.31 "ready" #cdd6f4
+    text 184,46 168.43×16.31 "wrote alpha-notes.md" #cdd6f4
+    text 184,63 168.43×16.31 "wrote beta-design.md" #cdd6f4
+    text 184,79 177.43×16.31 "wrote gamma-review.md" #cdd6f4
+    text 184,95 185.43×16.31 "wrote delta-summary.md" #cdd6f4
+    text 184,112 177.43×16.31 "wrote epsilon-plan.md" #cdd6f4
+    text 184,128 168.43×16.31 "wrote zeta-report.md" #cdd6f4
+    box 184,144.19 8.43×16.31 #cececec8
+-- files
+new data/active_scrollback/
+new data/active_scrollback/4102444818704-1.zst
+  ready\r
+  wrote alpha-notes.md\r
+  wrote beta-design.md\r
+  wrote gamma-review.md\r
+  wrote delta-summary.md\r
+  wrote epsilon-plan.md\r
+  wrote zeta-report.md\r
+new data/session.json
+  {
+    "active_group": 1,
+    "active_pane_index": 0,
+    "active_session_index": 0,
+    "group_layout": {
+      "focused_group_id": 1,
+      "groups": [
+        {
+          "active_pane_index": 0,
+          "id": 1,
+          "info_bar": null,
+          "pane_indices": [
+            0
+          ]
+        }
+      ],
+      "layout": {
+        "Leaf": {
+          "group_id": 1
+        }
+      },
+      "next_group_id": 2,
+      "next_split_id": 1
+    },
+    "last_pane_per_group": [
+      [
+        1,
+        0
+      ]
+    ],
+    "left_panel_width": 180.0,
+    "nav_order": [
+      0
+    ],
+    "notes_panel_collapsed": false,
+    "notes_panel_preview": false,
+    "notes_panel_ratio": 0.35,
+    "panes": [
+      {
+        "content": {
+          "Terminal": {
+            "session_index": 0
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444801500,
+        "manual_width": null,
+        "workspace_id": null
+      }
+    ],
+    "right_panel_width": 180.0,
+    "right_tab": "Directory",
+    "session_sort": "auto",
+    "sessions": [
+      {
+        "claude_session_id": null,
+        "command": null,
+        "cwd": "C:\\\\ts-scenarios\\\\tabs_of_the_right_panel\\\\work\\\\alpha",
+        "scrollback_file": "4102444818704-1.zst",
+        "title": "powershell.exe",
+        "title_pinned": false
+      }
+    ],
+    "shown_md_tabs": [
+      "C:\\\\ts-scenarios\\\\tabs_of_the_right_panel\\\\work\\\\alpha\\\\alpha-notes.md",
+      "C:\\\\ts-scenarios\\\\tabs_of_the_right_panel\\\\work\\\\alpha\\\\beta-design.md",
+      "C:\\\\ts-scenarios\\\\tabs_of_the_right_panel\\\\work\\\\alpha\\\\delta-summary.md",
+      "C:\\\\ts-scenarios\\\\tabs_of_the_right_panel\\\\work\\\\alpha\\\\epsilon-plan.md",
+      "C:\\\\ts-scenarios\\\\tabs_of_the_right_panel\\\\work\\\\alpha\\\\gamma-review.md",
+      "C:\\\\ts-scenarios\\\\tabs_of_the_right_panel\\\\work\\\\alpha\\\\zeta-report.md"
+    ],
+    "window_nav_orders": [],
+    "workspace_order": [
+      1
+    ],
+    "workspace_panel_collapsed": false,
+    "workspace_panel_ratio": 0.35,
+    "workspace_sort": "auto"
+  }
+  (no line break at the end)
+-- window
+"powershell.exe — alpha" 1280×800 at 100,60, focused, pointer Default, not drawn again by itself
+-- state
+focus: pane 0 in split 1
+splits: 1
+split 1: panes [0], shows 0
+pane 0: terminal "powershell.exe", session 1, in alpha
+session 1: powershell "C:\\ts-scenarios\\tabs_of_the_right_panel\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\tabs_of_the_right_panel\work\alpha
+panels: left shown, right shown with Directory
+workspaces: alpha; active: alpha
+
+== 5. the list of them
+-- drawn
+window 1 "powershell.exe — alpha"
+  within 0,0 1280×28
+    box 0,0 1280×27 #89b4fa
+    line 0,27 to 1280,27 #3b3c4f 1
+    box 1236,0 44×27 r6 #11050814
+    text 1254.33,5.88 7.33×14.97 "×" #000000
+    text 1210.75,5.88 6.5×14.97 "□" #000000
+    text 1166.78,5.88 6.45×14.97 "–" #000000
+    text 529.83,5.44 7×16.13 "←" #475e83
+    text 573.83,5.44 7×16.13 "→" #475e83
+    box 0,0 44×27 r6 #364a6926
+    box 15,8 5×11 r3,0,0,3 #2a364b
+    box 15,8 14×11 r3 edge #2a364b 1.5 inside
+    line 20,8 to 20,19 #2a364b 1.5
+    text 62.5,5.44 7×16.13 "⇆" #000000
+    text 90,7.75 82.03×12.66 "Ctrl+Shift+Space" #354662
+    circle 198.03,13.5 r5.69 edge #000000 1.5
+    line 198.03,13.5 to 198.03,9.51 #000000 1.5
+    line 198.03,13.5 to 200.99,13.5 #000000 1.5
+    text 1031.7,5.44 12.6×16.13 "⌨" #000000
+    text 956.81,7.75 56.95×12.66 "Ctrl+Shift+/" #354662
+    text 1075.7,5.44 12.6×16.13 "⚙" #000000
+    box 1104,0 44×27 r6 #364a6926
+    box 1128,8 5×11 r0,3,3,0 #2a364b
+    box 1119,8 14×11 r3 edge #2a364b 1.5 inside
+    line 1128,8 to 1128,19 #2a364b 1.5
+  within 603.33,0 165.34×27
+    text 603.33,5.88 87.12×14.97 "powershell.exe" #000000
+    text 694.05,5.88 5.96×14.97 "· " #354662
+    text 700.17,5.88 31.62×14.97 "alpha" #354662
+    text 736.7,7.75 31.26×12.66 "⎇ main" #32415b
+  within 0,0 1280×800
+    line 0,27.5 to 1280,27.5 #3c3c3c 1
+  within 0,28 180×772
+    box 118.81,32 54.19×18 r6 #323232
+    text 122.81,33.38 45.5×14.97 "+ New ▾" #cdd6f4
+    box 96.31,32 14.5×18 r6 #323232
+    text 100.31,33.38 6.5×14.97 "⇅" #cdd6f4
+    text 6,33.38 67.03×14.97 "Sessions (1)" #ffffff
+    line 6,60 to 173,60 #3c3c3c 1
+    box 6,66 167×22 r3 #292a3b
+    box 6,66 167×22 r3 edge #3b3c4f 1
+    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
+    box 6,93 167×22 r3 #292a3b
+    box 6,93 167×22 r3 edge #3b3c4f 1
+    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+  within 12,93 145.5×22
+    text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
+  within 6,120 167×26
+    box 6,120 167×26 r6 #313244
+    box 6,120 3×26 r6,0,0,6 #89b4fa
+  within 0,120 180×401.81
+    box 149,120 24×26 r6 #11050814
+    text 157.05,124.94 7.9×16.13 "×" #e7a1be
+  within 6,120 167×26
+    text 18,125.38 87.12×14.97 "powershell.exe" #cdd6f4
+  within 0,28 180×772
+    line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
+    box 6,529.8 167×270.2 #191927
+    text 6,535.19 87.03×14.97 "Workspaces (1)" #ffffff
+    text 156.75,535.19 6.5×14.97 "▼" #cdd6f4
+    box 124.5,533.81 14.5×18 r6 #323232
+    text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
+    box 6,558.81 167×22 r3 #292a3b
+    box 6,558.81 167×22 r3 edge #3b3c4f 1
+    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
+  within 0,585.81 180×214.19
+    box 6,586 167×40 r6 #637fb2
+    box 6,586 167×40 r6 edge #3b3c4f 1
+    box 6,586 3×40 r6,0,0,6 #a6e3a1
+  within 6,586 141×26
+    text 17,590.38 31.62×14.97 "alpha" #000000
+  within 0,585.81 180×214.19
+    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+  within 6,586 167×40
+    text 17,610.75 23.26×12.66 "main" #00000099
+  within 0,0 1280×800
+    line 179.5,28 to 179.5,800 #3c3c3c 1
+  within 1100,28 180×772
+    box 1101,28 179×26 #313244
+  within 1101,28 179×772
+    text 1094.06,33.38 60.03×14.97 "Git Diff (6)" #6c7086
+    box 1158.03,32 116.22×18 r6 #4154788c edge #969696 1 inside
+    text 1162.03,33.38 108.03×14.97 "alpha-notes.md (6)" #cdd6f4
+    text 1274.25,34.25 5.5×12.66 "▴" #7f849c
+  within 1100,28 180×772
+    box 1101,50 179×4 r6 #060606a0
+    box 1152.73,50 127.27×4 r6 #82889dc8
+    box 1101,28 14×26 #0000003c
+    text 1106.48,35.25 3.03×12.66 "‹" #cdd6f4
+    line 1101,60 to 1280,60 #3c3c3c 1
+  within 1101,66 179×455.81
+    text 1107,68.25 26.6×12.66 "alpha" #89b4fa
+    text 1141.69,68.25 3.03×12.66 "›" #6c7086
+    text 1152.72,68.28 78.62×12.81 "…\\work\\alpha" #89b4fa
+    box 1107,87 167×22 r3 #292a3b
+    box 1107,87 167×22 r3 edge #3b3c4f 1
+    text 1113,91.25 11.31×12.66 "🔍" #6c7086
+    text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
+    text 1107,115.88 105.58×14.97 "📝 alpha-notes.md" #a6e3a1
+    text 1107,132.88 106.58×14.97 "📝 beta-design.md" #a6e3a1
+    text 1107,149.88 124.58×14.97 "📝 delta-summary.md" #a6e3a1
+    text 1107,166.88 108.58×14.97 "📝 epsilon-plan.md" #a6e3a1
+    text 1107,183.88 122.58×14.97 "📝 gamma-review.md" #a6e3a1
+    text 1107,200.88 55.03×14.97 "≡ kept.txt" #b8c0e0
+    text 1107,217.88 103.58×14.97 "📝 zeta-report.md" #a6e3a1
+  within 1100,28 180×772
+    line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
+    box 1101,529.8 179×26 #191927
+    box 1101,554.8 179×1 #3b3c4f
+    box 1101,555.8 179×244.2 #1e1e2e
+    text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
+    text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
+    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
+    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+  within 1101,558.81 179×241.19
+    text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
+    text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
+  within 0,0 1280×800
+    line 1100.5,28 to 1100.5,800 #3c3c3c 1
+  within 180,28 920×772
+    box 180,778 920×22 #89b4fa
+  within 188,778 812×22
+    text 188,783.25 74.03×12.66 "powershell.exe" #000000
+    text 264.22,783.25 5.51×12.66 "· " #354662
+    text 269.94,783.25 26.6×12.66 "alpha" #354662
+    text 301.63,783.25 31.26×12.66 "⎇ main" #32415b
+  within 180,28 920×772
+    text 1007.5,783.19 9×11.47 "⊞" #000000
+    text 1025.5,783.19 9×11.47 "⊟" #000000
+    box 1040,781 16×16 r6 #11050814
+    text 1042.86,782.19 10.28×11.47 "✖" #000000
+    text 1063.5,783.19 5×11.47 "▲" #000000
+    text 1081.19,783.19 5.64×11.47 "−" #000000
+  within 180,28 920×750
+    box 180,28 920×750 #1e1e2e
+    text 184,30 42.43×16.31 "ready" #cdd6f4
+    text 184,46 168.43×16.31 "wrote alpha-notes.md" #cdd6f4
+    text 184,63 168.43×16.31 "wrote beta-design.md" #cdd6f4
+    text 184,79 177.43×16.31 "wrote gamma-review.md" #cdd6f4
+    text 184,95 185.43×16.31 "wrote delta-summary.md" #cdd6f4
+    text 184,112 177.43×16.31 "wrote epsilon-plan.md" #cdd6f4
+    text 184,128 168.43×16.31 "wrote zeta-report.md" #cdd6f4
+    box 184,144.19 8.43×16.31 #cececec8
+  within 0,0 1280×800
+    box 1060,50 214×167 r6 #1e1e2e edge #3c3c3c 1 inside
+  within 0,57 1280×153
+    text 1071,59.25 75.41×12.66 "alpha-notes.md" #cdd6f4
+    text 1260.78,59.25 6.2×12.66 "×" #7f849c
+    text 1071,80.25 76.41×12.66 "beta-design.md" #cdd6f4
+    text 1260.78,80.25 6.2×12.66 "×" #7f849c
+    text 1071,101.25 91.41×12.66 "delta-summary.md" #cdd6f4
+    text 1260.78,101.25 6.2×12.66 "×" #7f849c
+    text 1071,122.25 77.41×12.66 "epsilon-plan.md" #cdd6f4
+    text 1260.78,122.25 6.2×12.66 "×" #7f849c
+    text 1071,143.25 90.41×12.66 "gamma-review.md" #cdd6f4
+    text 1260.78,143.25 6.2×12.66 "×" #7f849c
+    text 1071,164.25 73.41×12.66 "zeta-report.md" #cdd6f4
+    text 1260.78,164.25 6.2×12.66 "×" #7f849c
+  within 0,0 1280×800
+    line 1067,186 to 1267,186 #3c3c3c 1
+    text 1071,194.25 57.41×12.66 "Close All (6)" #f38ba8
+-- window
+"powershell.exe — alpha" 1280×800 at 100,60, focused, pointer Default, not drawn again by itself
+-- state
+focus: pane 0 in split 1
+splits: 1
+split 1: panes [0], shows 0
+pane 0: terminal "powershell.exe", session 1, in alpha
+session 1: powershell "C:\\ts-scenarios\\tabs_of_the_right_panel\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\tabs_of_the_right_panel\work\alpha
+panels: left shown, right shown with Directory
+workspaces: alpha; active: alpha

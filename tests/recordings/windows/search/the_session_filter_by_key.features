@@ -1,0 +1,4 @@
+action:FocusSessionSearch
+action:FocusTerminal
+action:ToggleLeftSidebar
+pane:Terminal

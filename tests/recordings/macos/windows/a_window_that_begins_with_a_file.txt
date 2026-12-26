@@ -259,6 +259,9 @@ window 2 "first.txt — beta"
     text 207.06,31.88 79.22×13.97 "begins here" #cdd6f4
     line 207.06,46.5 to 207.06,67.5 #c0deff 2
 -- files
+new data/active_scrollback/
+new data/active_scrollback/4102444811658-1.zst
+  ts$\r
 new data/closed_sessions/
 new data/closed_sessions/manifest.json
   {
@@ -267,9 +270,9 @@ new data/closed_sessions/manifest.json
     "records": [
       {
         "id": 1,
-        "closed_at": 4102444805,
-        "title": "Session 2",
-        "title_pinned": false,
+        "closed_at": 4102444812,
+        "title": "closed next",
+        "title_pinned": true,
         "cwd": "/private/tmp/ts-scenarios/a_window_that_begins_with_a_file/work/beta",
         "shell": "zsh",
         "workspace_id": 2,
@@ -371,7 +374,7 @@ new data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "/private/tmp/ts-scenarios/a_window_that_begins_with_a_file/work/alpha",
-        "scrollback_file": null,
+        "scrollback_file": "4102444811658-1.zst",
         "title": "alpha",
         "title_pinned": false
       }
@@ -462,7 +465,7 @@ changed data/workspaces.json
   Title("beta — beta")
   Title("first.txt — beta")
   Title("Terminal Studio")
-"first.txt — beta" 1280×800 at 140,100, focused, pointer Default, drawn again after 444 ms
+"first.txt — beta" 1280×800 at 140,100, focused, pointer Default, drawn again after 32 ms
   opened with title "beta — Terminal Studio", inner_size [1280.0 800.0], min_inner_size [640.0 400.0], decorations false
   Title("first.txt — beta")
   SetTheme(Dark)

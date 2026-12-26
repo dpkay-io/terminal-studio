@@ -1,0 +1,4 @@
+action:CloseCurrentPane
+action:RightTabGitDiff
+pane:ConflictResolver
+pane:Terminal

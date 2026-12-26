@@ -247,8 +247,11 @@ fn begins_with_a_file(h: &mut Harness) {
     let entry = h.in_panel("\u{2261} first.txt");
     h.click(entry, PointerButton::Primary);
     h.settle("the file", |p| p.shows("begins here"));
+    // A name of its own: on Windows both shells give theirs the same.
     let terminal = h.name_of(2);
-    let row = h.in_list(&terminal);
+    let row = h.last_in_list(&terminal);
+    h.rename_row(row, "closed next");
+    let row = h.in_list("closed next");
     h.click(row, PointerButton::Middle);
     h.settle("only the file is left of beta", |p| p.sessions.len() == 1);
 

@@ -1,0 +1,5 @@
+action:FocusNextGroup
+action:NewFile
+action:SplitHorizontal
+pane:FileEditor
+pane:Terminal

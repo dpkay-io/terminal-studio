@@ -1,0 +1,4 @@
+action:OpenSettings
+dialog:quit
+dialog:settings
+pane:Terminal

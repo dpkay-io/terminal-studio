@@ -1,0 +1,4 @@
+action:CloseCurrentPane
+action:SplitHorizontal
+action:ZoomPane
+pane:Terminal

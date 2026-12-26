@@ -1,0 +1,5 @@
+action:DuplicateSession
+action:NewFile
+action:NewTerminalTab
+pane:FileEditor
+pane:Terminal

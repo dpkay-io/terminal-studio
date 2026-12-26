@@ -1,0 +1,4 @@
+action:NewTerminalTab
+action:OpenQuickSwitcher
+dialog:rename
+pane:Terminal

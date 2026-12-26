@@ -1,0 +1,7 @@
+action:FocusSessionSearch
+action:NewTerminalTab
+action:OpenQuickSwitcher
+action:OpenSettings
+action:ToggleShortcutHelp
+dialog:settings
+pane:Terminal

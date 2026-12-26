@@ -1,0 +1,4 @@
+action:RightTabGitDiff
+action:SwitchToLastSession
+pane:ConflictResolver
+pane:Terminal

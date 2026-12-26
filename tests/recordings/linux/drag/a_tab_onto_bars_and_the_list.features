@@ -1,0 +1,7 @@
+action:NewTerminalTab
+action:SplitHorizontal
+drag:Tab
+drop:GroupArea
+drop:GroupTabBar
+drop:SplitEdge
+pane:Terminal
