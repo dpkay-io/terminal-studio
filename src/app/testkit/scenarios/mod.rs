@@ -24,6 +24,7 @@ mod panel_states;
 mod rebound;
 mod restore;
 mod restore_more;
+mod same_frame;
 mod saved_by_hand;
 mod saving_more;
 mod search;
@@ -52,6 +53,7 @@ pub(super) fn all() -> Vec<Scenario> {
         restore::all(),
         restore_more::all(),
         saved_by_hand::all(),
+        same_frame::all(),
         saving_more::all(),
         failures::all(),
         layout::all(),

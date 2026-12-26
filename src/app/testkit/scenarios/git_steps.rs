@@ -82,3 +82,27 @@ pub(super) fn open_diff(h: &mut Harness, name: &str) {
     h.advance(DOUBLE_CLICK);
     h.frame();
 }
+
+/// The file [`stopped_merge`] leaves in conflict.
+pub(super) const PROBLEM_FILE: &str = "story.txt";
+
+pub(super) fn story(one: &str) -> String {
+    format!("title\n\n{one}\n\nend\n")
+}
+
+/// Alpha in a merge stopped on `story.txt`, the git tab open.
+pub(super) fn stopped_merge(h: &mut Harness) {
+    h.repository("alpha", &[(PROBLEM_FILE, &story("one"))]);
+    h.git("alpha", &["checkout", "-q", "-b", "feature"]);
+    commit_story(h, "one of feature");
+    h.git("alpha", &["checkout", "-q", "main"]);
+    commit_story(h, "one of main");
+    h.git_stops("alpha", &["merge", "feature"]);
+    open_git(h);
+}
+
+fn commit_story(h: &mut Harness, one: &str) {
+    h.write_file("alpha/story.txt", &story(one));
+    h.git("alpha", &["add", PROBLEM_FILE]);
+    h.git("alpha", &["commit", "-qm", one]);
+}

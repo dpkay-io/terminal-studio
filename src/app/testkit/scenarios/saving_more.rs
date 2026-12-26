@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use egui::{Key, Modifiers, PointerButton};
 
-use super::git_steps::{open_git, record_the_flash};
+use super::git_steps::{open_git, record_the_flash, stopped_merge, story, PROBLEM_FILE};
 use crate::app::testkit::{Area, Harness, Scenario};
 
 pub(super) fn all() -> Vec<Scenario> {
@@ -29,7 +29,6 @@ const NEW_FILE: Modifiers = Modifiers::COMMAND.plus(Modifiers::ALT);
 /// Longer than a note waits to be saved after the last key.
 const SAVED_AFTER: Duration = Duration::from_secs(1);
 const OPEN_IN_PANE: &str = "\u{2b1c}";
-const PROBLEM_FILE: &str = "story.txt";
 
 fn a_note_in_its_pane(h: &mut Harness) {
     h.data_file("notes/alpha.md", "from before");
@@ -107,27 +106,6 @@ fn rewritten_as_bytes(h: &mut Harness) {
     std::fs::write(&file, [b'n', b'o', b'w', b' ', 0xff, 0xfe, b'\n']).expect("written");
     h.settle("read again", |p| p.shows("now \u{fffd}\u{fffd}"));
     h.record("what is not text shows as question marks");
-}
-
-fn story(one: &str) -> String {
-    format!("title\n\n{one}\n\nend\n")
-}
-
-/// Alpha in a merge stopped on `story.txt`, the git tab open.
-fn stopped_merge(h: &mut Harness) {
-    h.repository("alpha", &[(PROBLEM_FILE, &story("one"))]);
-    h.git("alpha", &["checkout", "-q", "-b", "feature"]);
-    commit_story(h, "one of feature");
-    h.git("alpha", &["checkout", "-q", "main"]);
-    commit_story(h, "one of main");
-    h.git_stops("alpha", &["merge", "feature"]);
-    open_git(h);
-}
-
-fn commit_story(h: &mut Harness, one: &str) {
-    h.write_file("alpha/story.txt", &story(one));
-    h.git("alpha", &["add", PROBLEM_FILE]);
-    h.git("alpha", &["commit", "-qm", one]);
 }
 
 fn click_listed(h: &mut Harness) {
