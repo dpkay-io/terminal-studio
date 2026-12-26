@@ -152,7 +152,7 @@ const WRITTEN_BY_THE_APP: [&str; 4] = [
 /// Versions up to 0.25 kept one set of splits for every window. Beta's tab
 /// (6) goes from the main window's second split into one of its own window,
 /// and that split shows the tab used last of those it has left.
-const TAB_INTO_ITS_WINDOW: [&str; 11] = [
+const TAB_INTO_ITS_WINDOW: [&str; 12] = [
     "group_layout.groups.1.active_pane_index: 6 -> 3",
     "group_layout.groups.1.pane_indices.3: 6 -> absent",
     "group_layout.next_group_id: 3 -> 4",
@@ -164,6 +164,7 @@ const TAB_INTO_ITS_WINDOW: [&str; 11] = [
     "window_nav_orders.0.group_layout.layout.Leaf.group_id: absent -> 3",
     "window_nav_orders.0.group_layout.next_group_id: absent -> 4",
     "window_nav_orders.0.group_layout.next_split_id: absent -> 2",
+    "window_nav_orders.0.shows.Workspace: absent -> 2",
 ];
 
 /// Checks that what is saved now holds what the old version saved. `new` are
