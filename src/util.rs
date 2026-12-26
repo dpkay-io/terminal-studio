@@ -24,9 +24,9 @@ pub enum JsonFile<T> {
     Read(T),
     /// There is none, as on the first start.
     Missing,
-    /// It makes no sense. A copy is kept as `<name>.bak`: the next save takes
-    /// the file's place.
-    Damaged,
+    /// It makes no sense. The next save takes the file's place: this is its
+    /// copy (`<name>.bak`), if one could be made.
+    Damaged(Option<PathBuf>),
     /// The system would not let it be read, though it may be whole.
     Unreadable,
 }
@@ -69,12 +69,15 @@ pub fn load_json<T: serde::de::DeserializeOwned>(path: &Path) -> JsonFile<T> {
             return JsonFile::Unreadable;
         }
     };
-    let bak = damaged_copy(path);
+    let bak = with_suffix(path, ".bak");
     log::warn!("damaged {}: {why}", path.display());
-    if let Err(e) = std::fs::copy(path, &bak) {
-        log::error!("can't keep a copy as {}: {e}", bak.display());
+    match std::fs::copy(path, &bak) {
+        Ok(_) => JsonFile::Damaged(Some(bak)),
+        Err(e) => {
+            log::error!("can't keep a copy as {}: {e}", bak.display());
+            JsonFile::Damaged(None)
+        }
     }
-    JsonFile::Damaged
 }
 
 /// The value in the JSON file at `path`, if it can be read; otherwise callers
@@ -82,7 +85,7 @@ pub fn load_json<T: serde::de::DeserializeOwned>(path: &Path) -> JsonFile<T> {
 pub fn safe_json_load<T: serde::de::DeserializeOwned>(path: &Path) -> Option<T> {
     match load_json(path) {
         JsonFile::Read(value) => Some(value),
-        JsonFile::Missing | JsonFile::Damaged | JsonFile::Unreadable => None,
+        JsonFile::Missing | JsonFile::Damaged(_) | JsonFile::Unreadable => None,
     }
 }
 
@@ -108,11 +111,6 @@ pub fn free_backup_path(path: &Path) -> PathBuf {
         stamp += 1;
     }
     kept
-}
-
-/// Where [`load_json`] keeps the copy of a damaged file.
-pub fn damaged_copy(path: &Path) -> PathBuf {
-    with_suffix(path, ".bak")
 }
 
 fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
@@ -566,7 +564,10 @@ mod tests {
         // Cut short, not UTF-8, zeros after a power cut.
         for damaged in [&b"[1, 2"[..], b"[1, \xff]", b"\0\0\0\0"] {
             std::fs::write(&file, damaged).unwrap();
-            assert_eq!(load_json::<Vec<u32>>(&file), JsonFile::Damaged);
+            assert_eq!(
+                load_json::<Vec<u32>>(&file),
+                JsonFile::Damaged(Some(bak.clone()))
+            );
             assert_eq!(std::fs::read(&bak).unwrap(), damaged);
         }
     }

@@ -928,6 +928,13 @@ pub fn text_on(bg: [u8; 3]) -> Color32 {
     text_on_with(bg, active().text)
 }
 
+/// The theme's error colour, made readable as small text on a dialog.
+pub fn dialog_error_text() -> Color32 {
+    let t = active();
+    let rgb = |c: Color32| [c.r(), c.g(), c.b()];
+    ensure_readable(rgb(t.error), rgb(t.bg_term))
+}
+
 /// [`text_on`] with the theme's text colour given.
 pub(crate) fn text_on_with(bg: [u8; 3], theme_text: Color32) -> Color32 {
     const WHITE: [u8; 3] = [u8::MAX; 3];

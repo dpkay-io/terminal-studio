@@ -18,6 +18,8 @@ pub(super) fn all() -> Vec<Scenario> {
             ),
             ("a_note_typed_into_as_its_pane_closes", typed_into_a_note),
             ("a_save_asked_as_its_tab_closes", saved_as_it_closes),
+            ("enter_pressed_as_a_tab_closes", enter_as_it_closes),
+            ("a_save_that_asks_as_its_tab_closes", asked_as_it_closes),
             ("a_conflict_settled_as_its_tab_closes", settled_as_it_closes),
         ],
     )
@@ -112,6 +114,35 @@ fn saved_as_it_closes(h: &mut Harness) {
     assert_eq!((p.panes.len(), p.dialogs.len()), (1, 0), "saved, so closed");
     assert_eq!(on_disk(h, "story.txt"), "kept and typed\n");
     h.record("saved and closed");
+}
+
+/// Enter was typed for the text: it is no answer to a question nobody had
+/// seen.
+fn enter_as_it_closes(h: &mut Harness) {
+    editing(h, "story.txt");
+    h.send(Event::Text(" and typed".into()));
+    h.keys_at_once(&[(CHORD, Key::W), (Modifiers::NONE, Key::Enter)]);
+    asked(h, "kept and typed");
+    assert_eq!(on_disk(h, "story.txt"), "kept\n", "not saved yet");
+    h.record("asked, and not answered");
+    h.key(Modifiers::NONE, Key::Enter);
+    assert_eq!(h.probe().panes.len(), 1, "that one is an answer");
+    assert!(on_disk(h, "story.txt").starts_with("kept and typed\n"));
+}
+
+/// The file was changed by another program: one question, and the tab closes
+/// once it is answered.
+fn asked_as_it_closes(h: &mut Harness) {
+    editing(h, "story.txt");
+    h.type_text(" and typed");
+    h.write_file("alpha/story.txt", "changed elsewhere\n");
+    h.keys_at_once(&[(Modifiers::COMMAND, Key::S), (CHORD, Key::W)]);
+    let p = h.probe();
+    assert_eq!((p.panes.len(), p.dialogs.len()), (2, 1), "{:?}", p.dialogs);
+    h.record("asked once");
+    h.click_text("Replace File");
+    assert_eq!(h.probe().panes.len(), 1, "closed");
+    assert_eq!(on_disk(h, "story.txt"), "kept and typed\n");
 }
 
 fn settled_as_it_closes(h: &mut Harness) {

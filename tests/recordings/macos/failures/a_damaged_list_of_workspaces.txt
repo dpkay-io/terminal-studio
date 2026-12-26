@@ -148,6 +148,12 @@ new data/shell-integration/zsh/.zshrc
 new data/windows.json.bak
   [{"id":4,"inner_size":[800.0,600.0],"workspace_id":1}]
   (no line break at the end)
+changed data/workspaces.json
+  {
+    "workspaces": [],
+    "first_id": 4102444801500
+  }
+  (no line break at the end)
 new data/workspaces.json.bak
   { "workspaces": [
   (no line break at the end)
@@ -304,9 +310,11 @@ window 1 "alpha — alpha"
     box 217.71,62.63 8.43×16.31 #cececec8
 -- files
 new data/active_scrollback/
-new data/active_scrollback/4102444806844-1.zst
+new data/active_scrollback/4102444808044-1.zst
   ts$\r
-new data/active_scrollback/4102444806844-2.zst
+  \e[0;90m───── restored session ─────\e[0m\r
+  ts$\r
+new data/active_scrollback/4102444808044-2.zst
   ts$\r
 new data/session.json
   {
@@ -360,7 +368,7 @@ new data/session.json
           }
         },
         "labels": [],
-        "last_active_at": 4102444801500,
+        "last_active_at": 4102444802700,
         "manual_width": null,
         "workspace_id": null
       },
@@ -371,7 +379,7 @@ new data/session.json
           }
         },
         "labels": [],
-        "last_active_at": 4102444805644,
+        "last_active_at": 4102444806844,
         "manual_width": null,
         "workspace_id": null
       }
@@ -384,7 +392,7 @@ new data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "/private/tmp/ts-scenarios/a_damaged_list_of_workspaces/home",
-        "scrollback_file": "4102444806844-1.zst",
+        "scrollback_file": "4102444808044-1.zst",
         "title": "home",
         "title_pinned": false
       },
@@ -392,7 +400,7 @@ new data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "/private/tmp/ts-scenarios/a_damaged_list_of_workspaces/work/alpha",
-        "scrollback_file": "4102444806844-2.zst",
+        "scrollback_file": "4102444808044-2.zst",
         "title": "alpha",
         "title_pinned": false
       }
@@ -423,7 +431,7 @@ changed data/workspaces.json
           230
         ],
         "host_window_id": null,
-        "last_activated": 4102444805644
+        "last_activated": 4102444806844
       }
     ],
     "first_id": 4102444801500

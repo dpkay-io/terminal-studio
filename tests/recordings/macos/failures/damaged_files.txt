@@ -168,10 +168,15 @@ new data/shell-integration/zsh/.zshrc
 new data/windows.json.bak
   { "windows.json" was cut off here
   (no line break at the end)
+changed data/workspaces.json
+  {
+    "workspaces": [],
+    "first_id": 4102444801500
+  }
+  (no line break at the end)
 new data/workspaces.json.bak
   { "workspaces.json" was cut off here
   (no line break at the end)
-deleted data/windows.json
 -- window
 "home" 1280×800 at 100,60, focused, pointer Default, drawn again after 600 ms
   Title("home")

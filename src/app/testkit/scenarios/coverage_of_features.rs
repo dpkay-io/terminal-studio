@@ -114,7 +114,7 @@ kinds!(drop_at, DROPS, "drop", DropTarget, {
 
 /// Every dialog the probe can find open. It takes its names from here, one
 /// for each thing it looks at.
-pub(in crate::app::testkit) const DIALOGS: [&str; 21] = [
+pub(in crate::app::testkit) const DIALOGS: [&str; 22] = [
     "new workspace",
     "edit workspace",
     "open folders",
@@ -129,6 +129,7 @@ pub(in crate::app::testkit) const DIALOGS: [&str; 21] = [
     "find in text",
     "close all",
     "save changes",
+    "replace file",
     "commit",
     "push",
     "stage all",

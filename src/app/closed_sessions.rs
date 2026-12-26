@@ -56,11 +56,11 @@ impl ClosedSessionManifest {
         let Some(path) = manifest_path() else {
             return Self::default();
         };
-        match util::load_json(&path) {
+        match app_files::read(&path) {
             util::JsonFile::Read(manifest) => manifest,
             util::JsonFile::Missing => Self::default(),
-            util::JsonFile::Damaged => {
-                app_files::note_lost(&path, Some(&util::damaged_copy(&path)));
+            util::JsonFile::Damaged(copy) => {
+                app_files::note_lost(&path, copy.as_deref());
                 Self::default()
             }
             util::JsonFile::Unreadable => {
@@ -75,15 +75,17 @@ impl ClosedSessionManifest {
     /// and does not count towards the size cap.
     fn load_to_add(dir: &Path) -> Self {
         let list = dir.join(MANIFEST_FILE);
-        let mut manifest = match util::load_json(&list) {
+        let mut manifest = match app_files::read(&list) {
             util::JsonFile::Read(manifest) => manifest,
             util::JsonFile::Missing if first_free_id(dir) == FIRST_ID => Self::default(),
-            util::JsonFile::Missing | util::JsonFile::Damaged | util::JsonFile::Unreadable => {
-                let kept = util::set_aside(dir).unwrap_or_else(|e| {
-                    log::error!("can't set aside {}: {e}", dir.display());
-                    None
-                });
-                app_files::note_lost(&list, kept.as_deref());
+            util::JsonFile::Missing | util::JsonFile::Damaged(_) | util::JsonFile::Unreadable => {
+                match util::set_aside(dir) {
+                    Ok(kept) => app_files::note_lost(&list, kept.as_deref()),
+                    Err(e) => {
+                        log::error!("can't set aside {}: {e}", dir.display());
+                        app_files::give_up(&list, None);
+                    }
+                }
                 Self::default()
             }
         };
@@ -147,7 +149,11 @@ impl ClosedSessionManifest {
     }
 }
 
+/// What the notice calls the output of closed terminals.
+const OUTPUT_CONTENTS: &str = "closed terminals' output";
+
 /// Saves a closed session's scrollback to disk and updates the manifest.
+/// False when the output could not be stored.
 #[allow(clippy::too_many_arguments)]
 pub fn save_closed_session(
     ansi_bytes: Vec<u8>,
@@ -162,10 +168,10 @@ pub fn save_closed_session(
     line_count: usize,
     max_records: usize,
     claude_session_id: Option<String>,
-) {
+) -> bool {
     let Some(dir) = closed_sessions_dir() else {
         log::warn!("Could not determine closed_sessions directory");
-        return;
+        return false;
     };
 
     // Closing several tabs at once saves each on its own thread. Each one
@@ -180,6 +186,7 @@ pub fn save_closed_session(
     std::fs::create_dir_all(&dir).ok();
     let id = manifest.allocate_id();
 
+    let mut stored = Ok(());
     let scrollback_file = if !ansi_bytes.is_empty() {
         let filename = scrollback_file_name(id);
         let filepath = dir.join(&filename);
@@ -193,6 +200,9 @@ pub fn save_closed_session(
             }
             Err(e) => {
                 log::warn!("Failed to write scrollback for session {}: {}", id, e);
+                // Cut short, if anything.
+                std::fs::remove_file(&filepath).ok();
+                stored = Err(e);
                 None
             }
         }
@@ -219,6 +229,11 @@ pub fn save_closed_session(
     manifest.push(record, max_records);
     manifest.enforce_size_cap();
     manifest.save();
+    let is_stored = stored.is_ok();
+    if !ansi_bytes.is_empty() {
+        app_files::note_save(OUTPUT_CONTENTS.to_owned(), stored);
+    }
+    is_stored
 }
 
 const SCROLLBACK_PREFIX: &str = "sb_";

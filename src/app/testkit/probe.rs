@@ -380,6 +380,7 @@ pub(super) fn open_dialogs(app: &App) -> Vec<&'static str> {
         app.text_search.active,
         app.show_close_all_confirm,
         app.pending_tab_close.is_some(),
+        app.pending_replace.is_some(),
         app.git_dialogs.commit.is_some(),
         app.git_dialogs.push.is_some(),
         app.show_stage_all_confirm,

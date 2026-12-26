@@ -57,13 +57,13 @@ impl App {
                     if ui_kit::dialog_header_with_close(ui, "Settings") {
                         close_settings = true;
                     }
-                    if let Some((false, _)) = self.settings_saved {
+                    if crate::app::settings::AppSettings::are_unsaved() {
                         ui.label(
                             egui::RichText::new("\u{26a0} Not saved")
                                 .size(theme::FONT_UI_SM)
-                                .color(theme::active().error),
+                                .color(theme::dialog_error_text()),
                         );
-                    } else if let Some((true, saved_at)) = self.settings_saved {
+                    } else if let Some(saved_at) = self.settings_saved {
                         if crate::clock::elapsed(saved_at) < std::time::Duration::from_secs(2) {
                             ui.label(
                                 egui::RichText::new("\u{2713} Saved")
@@ -650,7 +650,7 @@ impl App {
             }
 
             if settings_changed {
-                self.settings_saved = Some((self.settings.save(), crate::clock::now()));
+                self.settings_saved = self.settings.save().then(crate::clock::now);
                 crate::app::state::apply_theme_visuals(ctx);
                 self.cached_cell_size = None;
             }

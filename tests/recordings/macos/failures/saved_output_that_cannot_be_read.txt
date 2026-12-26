@@ -35,7 +35,7 @@ window 1 "two — alpha"
     box 0,28 1280×26 #4a4a4b
     text 1261.5,33.38 6.5×14.97 "✕" #d8dee9
     text 1168.53,33.38 84.86×14.97 "Show in Finder" #d8dee9
-    text 12,31.88 428.2×14.97 "⚠ Could not read your saved terminal output, so the app goes on without." #d8dee9
+    text 12,31.88 679.2×14.97 "⚠ Could not read your saved terminal output, so the app goes on without. The old file is kept as active_scrollback.bak." #d8dee9
   within 0,0 1280×800
     line 0,54.5 to 1280,54.5 #3c3c3c 1
   within 0,55 220×745
@@ -282,7 +282,7 @@ window 2 "four — beta"
     box 0,28 1000×26 #4a4a4b
     text 981.5,33.38 6.5×14.97 "✕" #d8dee9
     text 888.53,33.38 84.86×14.97 "Show in Finder" #d8dee9
-    text 12,31.88 428.2×14.97 "⚠ Could not read your saved terminal output, so the app goes on without." #d8dee9
+    text 12,31.88 679.2×14.97 "⚠ Could not read your saved terminal output, so the app goes on without. The old file is kept as active_scrollback.bak." #d8dee9
   within 0,0 1000×700
     line 0,54.5 to 1000,54.5 #3c3c3c 1
   within 0,55 210×645
@@ -383,6 +383,10 @@ window 2 "four — beta"
     text 214,153 27.03×17.47 "ts$" #d8dee9
     box 250.12,152.88 9.03×17.47 #cececec8
 -- files
+new data/active_scrollback.bak/
+new data/active_scrollback.bak/1798239000005-2.zst
+  half of it
+  (no line break at the end)
 new data/shell-integration/
 new data/shell-integration/zsh/
 new data/shell-integration/zsh/.zlogin
@@ -432,6 +436,7 @@ changed data/workspaces.json
     ]
   }
   (no line break at the end)
+deleted data/active_scrollback/1798239000005-2.zst
 -- window
 "two — alpha" 1280×800 at 100,60, pointer Default, not drawn again by itself
   Title("two — alpha")

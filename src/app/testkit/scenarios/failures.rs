@@ -2,6 +2,7 @@
 //! data folder that can't be written, a folder that is gone, no `git`.
 
 use std::collections::BTreeMap;
+use std::time::Duration;
 
 use egui::{Modifiers, PointerButton};
 use serde_json::json;
@@ -42,6 +43,9 @@ const JSON_FILES: [&str; 9] = [
 fn damaged(name: &str) -> String {
     format!("{{ \"{name}\" was cut off here")
 }
+
+/// Longer than the app waits before it tries a failed save again.
+const TRIED_AGAIN_AFTER: Duration = Duration::from_secs(6);
 
 /// Part of the notice about files that could not be read, and one about files
 /// that can't be written.
@@ -149,6 +153,8 @@ fn unreadable_output(h: &mut Harness) {
     h.data_file(&format!("active_scrollback/{name}"), "half of it");
     h.start();
     h.settle("the notice", |p| p.shows(LOST));
+    h.advance(TRIED_AGAIN_AFTER);
+    h.settle("where it is", |p| p.shows("active_scrollback.bak"));
     h.record("started without its output");
     h.focus_window(1);
     h.quit();
@@ -167,6 +173,8 @@ fn damaged_workspaces(h: &mut Harness) {
     h.data_file("notes/links.json", &json!({ "1": old_note }).to_string());
     h.start();
     h.record("without workspaces, and without their windows");
+    h.restart();
+    assert!(!h.probe().shows(LOST), "nothing more is lost");
 
     let new = h.find_text("+ New \u{25be}").center();
     h.click(new, PointerButton::Primary);
@@ -264,8 +272,16 @@ fn read_only_folder(h: &mut Harness) {
     h.open_again();
     h.settle("as before", |p| p.panes.len() == 2);
     assert_eq!(h.front(), "kept name");
-    h.quit();
+    h.open_terminal();
+    h.settle("the notice", |p| p.shows(UNSAVED));
+    // Nothing is done in the app after this: it tries again by itself.
     drop(locked);
+    h.advance(TRIED_AGAIN_AFTER);
+    h.settle("saved", |p| !p.shows(UNSAVED));
+    let saved = h.data_file_text("session.json").expect("it is there");
+    let saved: serde_json::Value = serde_json::from_str(&saved).expect("whole");
+    assert_eq!(saved["panes"].as_array().map(Vec::len), Some(3));
+    h.record("saved once the folder can be written");
 }
 
 /// The folder a terminal, a workspace and a file are in is deleted, first
