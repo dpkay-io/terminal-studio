@@ -29,7 +29,8 @@ pub(super) struct NextFrame {
     pub(super) close_pane: bool,
     pub(super) unsplit: Option<Unsplit>,
     pub(super) open_workspace: Option<u64>,
-    /// The box that takes the keyboard as it is drawn.
+    /// The box that takes the keyboard as it is drawn; only in the next frame
+    /// (`App::panels_are_drawn`).
     pub(super) search_box: Option<SearchBox>,
     /// A file picked in the command palette.
     pub(super) open_file: Option<PathBuf>,

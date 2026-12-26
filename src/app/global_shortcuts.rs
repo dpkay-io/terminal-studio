@@ -8,6 +8,15 @@ use super::{floating_layer_open, App};
 use crate::shortcuts::AppAction;
 
 impl App {
+    /// Between the panels and the shortcuts: gives the shortcuts kept from
+    /// the panels' text boxes back, and forgets a search box that was asked
+    /// for but not drawn (the file search without a folder), or it would take
+    /// the keyboard from a terminal opened later.
+    pub(super) fn panels_are_drawn(&mut self, ctx: &egui::Context) {
+        self.return_text_changing_shortcuts(ctx);
+        self.next_frame.search_box = None;
+    }
+
     /// The global shortcuts (`AppAction::is_global`), and Escape for an open
     /// find bar or search in all sessions.
     pub(super) fn run_global_shortcuts(&mut self, ctx: &egui::Context) {
@@ -17,9 +26,8 @@ impl App {
             self.run_action(action, ctx);
         }
 
-        let find_open = self.term_search.active || self.text_search.active;
         // A dialog or menu over them has the key.
-        if !(find_open || self.show_global_search)
+        if !(self.find_is_open() || self.show_global_search)
             || self.any_modal_open()
             || self.another_box_had_keyboard(ctx)
             || floating_layer_open(ctx)
