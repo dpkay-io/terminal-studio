@@ -1024,6 +1024,7 @@ fn render_leaf_content(
                     let focus = ui.memory(|m| m.focused());
                     let has_keys = is_focused
                         && !rctx.modal_open
+                        && !crate::app::floating_layer_open(ui.ctx())
                         && !other_widget_focused(focus, *rctx.active_term_ui_id);
                     let keeps_output = scrollback_file.is_some();
                     if super::not_started_view::show(ui, why, keeps_output, has_keys) {
