@@ -694,6 +694,75 @@ mod tests {
             .collect()
     }
 
+    /// One frame with `events`, in a pane `height` high: what it says of the
+    /// scrollbar's drag.
+    fn drag_frame(
+        ctx: &egui::Context,
+        session: &Arc<RwLock<Session>>,
+        height: f32,
+        events: Vec<egui::Event>,
+    ) -> Option<usize> {
+        let pane = Rect::from_min_size(PANE.min, vec2(PANE.width(), height));
+        let input = egui::RawInput {
+            screen_rect: Some(SCREEN),
+            events,
+            ..Default::default()
+        };
+        let snapshot = Mutex::new(TerminalSnapshot::default());
+        let mut dragged_to = None;
+        let _ = crate::egui_test_frames::run_ui(ctx, input, |ui| {
+            ui.scope_builder(egui::UiBuilder::new().max_rect(pane), |ui| {
+                let shown = TerminalView::new(Arc::clone(session), &snapshot).show(
+                    ui,
+                    true,
+                    1.0,
+                    None,
+                    theme::FONT_TERM,
+                    CursorStyle::Block,
+                );
+                dragged_to = shown.scrollbar_drag_offset;
+            });
+        });
+        dragged_to
+    }
+
+    fn press_on_the_scrollbar(height: f32) -> Vec<egui::Event> {
+        let pos = pos2(PANE.max.x - 2.0, height / 2.0);
+        vec![
+            egui::Event::PointerMoved(pos),
+            egui::Event::PointerButton {
+                pos,
+                button: egui::PointerButton::Primary,
+                pressed: true,
+                modifiers: egui::Modifiers::NONE,
+            },
+        ]
+    }
+
+    /// Too low for the thumb to move: a drag goes to the oldest line.
+    #[test]
+    fn a_scrollbar_with_no_room_drags_to_the_top() {
+        let session = session_showing(&"line\r\n".repeat(100));
+        let history = session.read().term.grid().history_size();
+        let ctx = egui::Context::default();
+        // A row of text fits, and the smallest thumb does not.
+        let low = theme::SCROLLBAR_MIN_THUMB - 2.0;
+        drag_frame(&ctx, &session, low, Vec::new());
+        let to = drag_frame(&ctx, &session, low, press_on_the_scrollbar(low));
+        assert_eq!(to, Some(history));
+    }
+
+    #[test]
+    fn a_scrollbar_drag_with_the_pointer_gone_scrolls_nothing() {
+        let session = session_showing(&"line\r\n".repeat(100));
+        let ctx = egui::Context::default();
+        drag_frame(&ctx, &session, PANE.height(), Vec::new());
+        let at = press_on_the_scrollbar(PANE.height());
+        assert!(drag_frame(&ctx, &session, PANE.height(), at).is_some());
+        let gone = vec![egui::Event::PointerGone];
+        assert_eq!(drag_frame(&ctx, &session, PANE.height(), gone), None);
+    }
+
     fn draw(
         session: &Arc<RwLock<Session>>,
         snapshot: &Mutex<TerminalSnapshot>,
