@@ -229,6 +229,14 @@ pub struct Theme {
     pub shadow_md: Color32,
 }
 
+impl Theme {
+    /// The error colour, made readable as small text on a dialog.
+    pub fn dialog_error_text(&self) -> Color32 {
+        let rgb = |c: Color32| [c.r(), c.g(), c.b()];
+        ensure_readable(rgb(self.error), rgb(self.bg_term))
+    }
+}
+
 impl ThemeDef {
     fn build(&self) -> Theme {
         let c = |rgb: [u8; 3]| Color32::from_rgb(rgb[0], rgb[1], rgb[2]);
@@ -926,13 +934,6 @@ fn adjust_toward(fg_rgb: [u8; 3], bg_rgb: [u8; 3], lighten: bool) -> Option<Colo
 /// or black, whichever contrasts more (one of them always reaches 4.58:1).
 pub fn text_on(bg: [u8; 3]) -> Color32 {
     text_on_with(bg, active().text)
-}
-
-/// The theme's error colour, made readable as small text on a dialog.
-pub fn dialog_error_text() -> Color32 {
-    let t = active();
-    let rgb = |c: Color32| [c.r(), c.g(), c.b()];
-    ensure_readable(rgb(t.error), rgb(t.bg_term))
 }
 
 /// [`text_on`] with the theme's text colour given.
@@ -1993,6 +1994,15 @@ mod tests {
             }
         }
         set_theme(ThemeId::CatppuccinMocha);
+    }
+
+    #[test]
+    fn an_error_on_a_dialog_reads_in_every_theme() {
+        for theme in all_themes() {
+            let bg = theme.bg_term;
+            let contrast = contrast_between(theme.dialog_error_text(), [bg.r(), bg.g(), bg.b()]);
+            assert!(contrast >= CONTRAST_AA, "{:?}: {contrast}", theme.id);
+        }
     }
 
     #[test]
