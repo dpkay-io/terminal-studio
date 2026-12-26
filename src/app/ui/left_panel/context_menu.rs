@@ -352,12 +352,8 @@ impl App {
         self.save_session();
     }
 
-    /// Handle clicking a session row in the sidebar to activate or switch windows.
-    ///
-    /// Routing: find which window "owns" the pane's workspace.
-    ///  - If an extra window is dedicated to that workspace → switch to it.
-    ///  - Otherwise the main window is the home → switch to it.
-    ///  - If the owning window is already the current window → activate locally.
+    /// Goes to a tab picked in the session list, the quick switcher or a
+    /// search: in the window it is in, which comes forward.
     fn process_sidebar_click(&mut self, clicked_sidebar_pane_id: Option<u32>) {
         let Some(qpid) = clicked_sidebar_pane_id else {
             return;
@@ -378,6 +374,7 @@ impl App {
         };
         let group = Self::pane_group(&self.session_state.sessions, &self.workspace_store, pane);
         self.active_group = group;
+        self.let_filters_show(qpid);
         self.activate_pane(qpid);
         self.last_pane_per_group.insert(group, qpid);
     }

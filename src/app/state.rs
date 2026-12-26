@@ -1081,7 +1081,9 @@ impl App {
         self.focus_tab(pid);
     }
 
+    /// Shows a tab the user asked for, whatever the list was filtered to.
     pub(super) fn activate_and_scroll_to_pane(&mut self, pid: u32) {
+        self.let_filters_show(pid);
         self.activate_pane(pid);
         self.scroll_to_pane = Some(pid);
     }
@@ -1175,10 +1177,8 @@ impl App {
         }
     }
 
-    /// Navigate to a workspace, respecting multi-window ownership.
-    /// If the workspace is hosted in a different extra window, focuses that window.
-    /// If in an extra window and the target isn't this window's workspace, routes
-    /// to the correct window (main or another extra).
+    /// Navigate to a workspace, in the window that shows it
+    /// ([`Self::window_of_workspace`]), which comes forward.
     pub(super) fn navigate_to_workspace(&mut self, ws_id_raw: u64) {
         let group = if ws_id_raw == u64::MAX {
             None
@@ -1218,9 +1218,8 @@ impl App {
     }
 
     /// Close the extra window hosting a workspace, once this frame is over,
-    /// release ownership and take its tabs into this window.
+    /// and release ownership. The tabs still in it go to the main window.
     pub(super) fn close_extra_window_for_workspace(&mut self, ws_id: u64) {
-        self.take_tabs_of_window(ws_id);
         super::multi_window::ask_to_close(&mut self.extra_windows, ws_id);
         if let Some(ws) = self
             .workspace_store
@@ -1332,7 +1331,7 @@ impl App {
                 );
                 self.pane_state
                     .add_pane_to_group(self.pane_state.focused_group_id, pane_id, None);
-                self.activate_pane(pane_id);
+                self.activate_and_scroll_to_pane(pane_id);
             }
             self.update_is_active_flags();
             self.save_session();
@@ -1546,6 +1545,7 @@ impl App {
                         self.pane_state
                             .saved_layout(Some(&w.view.splits), &pane_id_to_index),
                     ),
+                    shows: Some(w.view.session_workspace_filter.into()),
                 })
                 .collect(),
         };
@@ -1881,6 +1881,9 @@ impl App {
             view.workspace_order =
                 restored_workspace_order(&saved.workspace_order, &workspace_items);
             (view.session_sort, view.workspace_sort) = (saved.session_sort, saved.workspace_sort);
+            if let Some(shows) = saved.shows {
+                view.session_workspace_filter = shows.into();
+            }
         }
         // The next frame gives a window without saved splits its tabs, and
         // the main window the tabs no window kept.

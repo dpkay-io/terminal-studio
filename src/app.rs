@@ -1259,6 +1259,9 @@ impl eframe::App for App {
             }
             self.workspace_store.save();
             self.save_windows();
+            // The tabs of a closed window come to the main one at once.
+            self.learn_tabs_elsewhere();
+            self.settle_windows();
             let open: Vec<crate::workspace::WindowId> =
                 self.extra_windows.iter().map(|w| w.id.clone()).collect();
             self.open_queue.forget_windows_except(&open);

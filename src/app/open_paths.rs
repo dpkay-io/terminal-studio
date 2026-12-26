@@ -123,13 +123,15 @@ impl App {
         let Some((ws_id, pane_id)) = first else {
             return;
         };
-        if dialog.entries.len() > 1 {
-            if let Some(pid) = pane_id {
-                self.activate_and_scroll_to_pane(pid);
+        match (pane_id, ws_id) {
+            // The new terminal, in this window, even when the workspace has
+            // tabs in a window of its own.
+            (Some(pane_id), _) => {
+                self.navigate_to_pane(pane_id);
+                self.scroll_to_pane = Some(pane_id);
             }
-        }
-        if let Some(ws_id) = ws_id {
-            self.navigate_to_workspace(ws_id);
+            (None, Some(ws_id)) => self.navigate_to_workspace(ws_id),
+            (None, None) => {}
         }
     }
 
