@@ -19,11 +19,14 @@ pub enum JsonFile<T> {
     /// There is none, as on the first start.
     Missing,
     /// It makes no sense. The next save takes the file's place: this is its
-    /// copy (`<name>.bak`), if one could be made.
+    /// copy, if one could be made.
     Damaged(Option<PathBuf>),
     /// The system would not let it be read, though it may be whole.
     Unreadable,
 }
+
+/// What the names of kept files end in.
+const BACKUP_SUFFIX: &str = ".bak";
 
 /// How often, and how long apart, to try what the system refuses: another
 /// program may hold the file for a moment.
@@ -63,15 +66,41 @@ pub fn load_json<T: serde::de::DeserializeOwned>(path: &Path) -> JsonFile<T> {
             return JsonFile::Unreadable;
         }
     };
-    let bak = with_suffix(path, ".bak");
     log::warn!("damaged {}: {why}", path.display());
-    match std::fs::copy(path, &bak) {
-        Ok(_) => JsonFile::Damaged(Some(bak)),
-        Err(e) => {
-            log::error!("can't keep a copy as {}: {e}", bak.display());
-            JsonFile::Damaged(None)
-        }
+    let copy = keep_a_copy(path);
+    if let Err(e) = &copy {
+        log::error!("can't keep a copy of {}: {e}", path.display());
     }
+    JsonFile::Damaged(copy.ok())
+}
+
+/// A copy of the file at `path` beside it: the one made earlier, if it still
+/// holds the same, else a new one at its [`free_backup_path`].
+fn keep_a_copy(path: &Path) -> std::io::Result<PathBuf> {
+    let bytes = std::fs::read(path)?;
+    let name = with_suffix(path, ".");
+    let is_copy = |other: &PathBuf| {
+        let (Some(name), Some(other_name)) = (name.file_name(), other.file_name()) else {
+            return false;
+        };
+        let other_name = other_name.to_string_lossy();
+        other_name.starts_with(&*name.to_string_lossy())
+            && other_name.ends_with(BACKUP_SUFFIX)
+            && std::fs::read(other).is_ok_and(|other| other == bytes)
+    };
+    let beside = path.parent().map(std::fs::read_dir).transpose()?;
+    let made_earlier = beside
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|entry| entry.path())
+        .find(is_copy);
+    if let Some(copy) = made_earlier {
+        return Ok(copy);
+    }
+    let copy = free_backup_path(path);
+    std::fs::write(&copy, &bytes)?;
+    Ok(copy)
 }
 
 /// The value in the JSON file at `path`, if it can be read; otherwise callers
@@ -98,10 +127,10 @@ pub fn set_aside(path: &Path) -> std::io::Result<Option<PathBuf>> {
 /// Where to keep what is at `path`, beside it: `<name>.bak`, or
 /// `<name>.<time>.bak` if that is taken, so that nothing kept before is lost.
 pub fn free_backup_path(path: &Path) -> PathBuf {
-    let mut kept = with_suffix(path, ".bak");
+    let mut kept = with_suffix(path, BACKUP_SUFFIX);
     let mut stamp = now_millis();
     while kept.symlink_metadata().is_ok() {
-        kept = with_suffix(path, &format!(".{stamp}.bak"));
+        kept = with_suffix(path, &format!(".{stamp}{BACKUP_SUFFIX}"));
         stamp += 1;
     }
     kept
@@ -468,14 +497,18 @@ mod tests {
         assert!(!bak.exists(), "nothing to keep");
 
         // Cut short, not UTF-8, zeros after a power cut.
-        for damaged in [&b"[1, 2"[..], b"[1, \xff]", b"\0\0\0\0"] {
-            std::fs::write(&file, damaged).unwrap();
-            assert_eq!(
-                load_json::<Vec<u32>>(&file),
-                JsonFile::Damaged(Some(bak.clone()))
-            );
-            assert_eq!(std::fs::read(&bak).unwrap(), damaged);
+        let damaged = [&b"[1, 2"[..], b"[1, \xff]", b"\0\0\0\0"];
+        // The second start finds each as it was.
+        for bytes in damaged.into_iter().chain(damaged) {
+            std::fs::write(&file, bytes).unwrap();
+            let JsonFile::Damaged(Some(copy)) = load_json::<Vec<u32>>(&file) else {
+                panic!("not damaged, or no copy: {bytes:?}");
+            };
+            assert_eq!(std::fs::read(copy).unwrap(), bytes);
         }
+        assert_eq!(std::fs::read(&bak).unwrap(), damaged[0], "still the first");
+        let files = std::fs::read_dir(dir.path()).unwrap().count();
+        assert_eq!(files, 1 + damaged.len(), "each kept once");
     }
 
     #[test]

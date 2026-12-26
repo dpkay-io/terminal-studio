@@ -31,17 +31,28 @@ impl AppFilesNotice {
 
     /// Hides it until something else goes wrong, or one is put right.
     fn dismiss(&mut self) {
-        self.revision = app_files::forget_lost();
-        self.lines.clear();
+        if let Some(revision) = app_files::forget_lost(self.revision) {
+            self.revision = revision;
+            self.lines.clear();
+        }
     }
 }
 
 fn lines(problems: &Problems) -> Vec<String> {
-    let Problems { lost, unsaved } = problems;
-    [cannot_save(unsaved), could_not_read(lost)]
+    let Problems {
+        lost,
+        unsaved,
+        dropped_output,
+    } = problems;
+    let output = dropped_output.as_deref().map(could_not_store);
+    [cannot_save(unsaved), output, could_not_read(lost)]
         .into_iter()
         .flatten()
         .collect()
+}
+
+fn could_not_store(why: &str) -> String {
+    format!("Could not keep the output of a terminal you closed: {why}.")
 }
 
 fn cannot_save(unsaved: &[Unsaved]) -> Option<String> {
@@ -177,6 +188,18 @@ mod tests {
                 "Can't save your settings and open tabs: permission denied. \
               What changes now is lost when the app closes."
             ]
+        );
+    }
+
+    #[test]
+    fn says_that_a_closed_terminals_output_is_gone() {
+        let problems = Problems {
+            dropped_output: Some("no storage space".to_owned()),
+            ..Default::default()
+        };
+        assert_eq!(
+            lines(&problems),
+            ["Could not keep the output of a terminal you closed: no storage space."]
         );
     }
 
