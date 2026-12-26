@@ -90,8 +90,7 @@ pub(in crate::app) struct WorkspaceSectionActions {
     pub open_workspace_id: Option<u64>,
     pub edit_workspace_id: Option<u64>,
     pub new_window_workspace_id: Option<u64>,
-    pub focus_extra_window_viewport: Option<egui::ViewportId>,
-    /// Close the extra window hosting this workspace, then open it in the current window.
+    /// Open this workspace in the current window, taking its tabs from the others.
     pub reclaim_workspace_id: Option<u64>,
     /// Close all sessions belonging to this workspace (with confirmation).
     pub close_all_workspace_id: Option<Option<u64>>,
@@ -134,7 +133,6 @@ impl App {
             open_workspace_id: None,
             edit_workspace_id: None,
             new_window_workspace_id: None,
-            focus_extra_window_viewport: None,
             reclaim_workspace_id: None,
             close_all_workspace_id: None,
         };
