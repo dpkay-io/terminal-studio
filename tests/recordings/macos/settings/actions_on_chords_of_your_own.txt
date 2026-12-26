@@ -809,10 +809,14 @@ window 1 "alpha — alpha"
     box 680.71,30 8.43×16.31 edge #d0d0d0a0 1.5
   within 180,28 920×772
     line 640,28 to 640,800 #3b3c4f 1
+-- shell
+session 5 zsh received "\e[1;3A\e[1;3C"
 -- files
-new data/active_scrollback/4102444819044-3.zst
+new data/active_scrollback/4102444819026-3.zst
   ts$\r
-new data/active_scrollback/4102444824136-4.zst
+new data/active_scrollback/4102444824138-4.zst
+  ts$\r
+new data/active_scrollback/4102444825218-5.zst
   ts$\r
 changed data/session.json
   {
@@ -887,7 +891,7 @@ changed data/session.json
           }
         },
         "labels": [],
-        "last_active_at": 4102444822604,
+        "last_active_at": 4102444825068,
         "manual_width": null,
         "workspace_id": null
       },
@@ -960,7 +964,7 @@ changed data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "/private/tmp/ts-scenarios/actions_on_chords_of_your_own/work/alpha",
-        "scrollback_file": "4102444819044-3.zst",
+        "scrollback_file": "4102444819026-3.zst",
         "title": "alpha",
         "title_pinned": false
       },
@@ -968,7 +972,7 @@ changed data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "/private/tmp/ts-scenarios/actions_on_chords_of_your_own/work/alpha",
-        "scrollback_file": "4102444824136-4.zst",
+        "scrollback_file": "4102444824138-4.zst",
         "title": "alpha",
         "title_pinned": false
       },
@@ -976,7 +980,7 @@ changed data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "/private/tmp/ts-scenarios/actions_on_chords_of_your_own/work/alpha",
-        "scrollback_file": null,
+        "scrollback_file": "4102444825218-5.zst",
         "title": "alpha",
         "title_pinned": false
       }
@@ -1194,9 +1198,7 @@ window 1 "alpha — alpha"
   within 180,28 920×772
     line 640,28 to 640,800 #3b3c4f 1
 -- files
-new data/active_scrollback/4102444825216-5.zst
-  ts$\r
-new data/active_scrollback/4102444828996-1.zst
+new data/active_scrollback/4102444831360-1.zst
   copy me\r
 new data/recent_files.json
   [
@@ -1278,7 +1280,7 @@ changed data/session.json
           }
         },
         "labels": [],
-        "last_active_at": 4102444822604,
+        "last_active_at": 4102444825068,
         "manual_width": null,
         "workspace_id": null
       },
@@ -1337,7 +1339,7 @@ changed data/session.json
           }
         },
         "labels": [],
-        "last_active_at": 4102444827796,
+        "last_active_at": 4102444830560,
         "manual_width": null,
         "workspace_id": 1
       }
@@ -1350,7 +1352,7 @@ changed data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "/private/tmp/ts-scenarios/actions_on_chords_of_your_own/work/alpha",
-        "scrollback_file": "4102444828996-1.zst",
+        "scrollback_file": "4102444831360-1.zst",
         "title": "alpha",
         "title_pinned": false
       },
@@ -1366,7 +1368,7 @@ changed data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "/private/tmp/ts-scenarios/actions_on_chords_of_your_own/work/alpha",
-        "scrollback_file": "4102444819044-3.zst",
+        "scrollback_file": "4102444819026-3.zst",
         "title": "alpha",
         "title_pinned": false
       },
@@ -1374,7 +1376,7 @@ changed data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "/private/tmp/ts-scenarios/actions_on_chords_of_your_own/work/alpha",
-        "scrollback_file": "4102444824136-4.zst",
+        "scrollback_file": "4102444824138-4.zst",
         "title": "alpha",
         "title_pinned": false
       },
@@ -1382,7 +1384,7 @@ changed data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "/private/tmp/ts-scenarios/actions_on_chords_of_your_own/work/alpha",
-        "scrollback_file": "4102444825216-5.zst",
+        "scrollback_file": "4102444825218-5.zst",
         "title": "alpha",
         "title_pinned": false
       }

@@ -4,6 +4,7 @@
 use egui::{Key, Modifiers, PointerButton};
 use serde_json::json;
 
+use super::git_steps::open_diff;
 use crate::app::testkit::{Area, Harness, Scenario};
 use crate::shortcuts::AppAction;
 
@@ -13,6 +14,7 @@ pub(super) fn all() -> Vec<Scenario> {
         &[
             ("actions_on_chords_of_your_own", actions),
             ("workspaces_on_chords_of_your_own", workspaces),
+            ("reveal_a_file_by_chord", reveal),
         ],
     )
 }
@@ -101,6 +103,11 @@ fn actions(h: &mut Harness) {
     press(h, "move_tab_to_next_group");
     assert_eq!(h.probe().focused_split, right, "and back");
     h.record("a tab moved to the split before and back");
+    // With no split that way, the chord is the program's.
+    h.key(Modifiers::ALT, Key::ArrowUp);
+    h.key(Modifiers::ALT, Key::ArrowRight);
+    let session = h.probe().sessions.len() as u32;
+    assert_eq!(h.typed(session), b"\x1b[1;3A\x1b[1;3C");
 
     h.show(1, "copy me\r\n");
     press(h, "focus_group_up");
@@ -131,6 +138,28 @@ fn actions(h: &mut Harness) {
     assert_eq!(h.typed(1), b"", "the search has the keyboard");
     h.record("the file search, by its chord");
     h.escape();
+}
+
+/// The file of the tab in front, shown in the tree. From a diff only: while a
+/// file is being edited the chord does nothing (docs/restructure/bugs.md).
+fn reveal(h: &mut Harness) {
+    bind(h);
+    h.repository("alpha", &[("plan.txt", "a plan\n")]);
+    h.write_file("alpha/plan.txt", "a better plan\n");
+    h.start_in_alpha();
+    h.press_shortcut(AppAction::RightTabGitDiff);
+    open_diff(h, "plan.txt");
+    h.settle("the diff", |p| p.shows("a better plan"));
+    h.press_shortcut(AppAction::ToggleRightSidebar);
+    assert!(!h.probe().right_panel);
+    press(h, "reveal_in_explorer");
+    let p = h.probe();
+    assert!(
+        p.right_panel && p.right_tab == "Directory",
+        "{}",
+        p.right_tab
+    );
+    h.record("the panel on the file of the diff");
 }
 
 /// Around the workspaces, in the order of the list: the ones with a window of
