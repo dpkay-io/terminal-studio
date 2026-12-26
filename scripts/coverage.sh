@@ -15,7 +15,7 @@
 # until a source, test or recording is newer (--fresh measures again).
 # Needs: cargo install cargo-llvm-cov --locked
 #        rustup component add llvm-tools
-# Builds into <target>/coverage, so normal builds stay as they are.
+# Builds under <target>/coverage, so normal builds stay as they are.
 set -euo pipefail
 
 usage="usage: coverage.sh [--fresh] <file> [<first>-<last>]"
@@ -49,6 +49,8 @@ esac
 base=${CARGO_TARGET_DIR:-$root/target}
 case $base in /*) ;; *) base=$PWD/$base ;; esac
 target=$base/coverage
+# Cargo's own folder: cargo must create it, or `clean` refuses to touch it.
+build=$target/build
 report=$target/coverage.lcov
 # Dated when its measurement began, so an edit during one counts as newer.
 stamp=$target/measured
@@ -74,22 +76,29 @@ measure() {
   mkdir -p "$target"
   rm -f "$report" "$stamp"
   touch "$stamp.tmp"
+  # Not `( ... ) || ...`: bash ignores `set -e` in there, and a failed step
+  # or test would go unnoticed.
+  set +e
   (
+    set -e
     cd "$root"
-    export CARGO_TARGET_DIR=$target
+    export CARGO_TARGET_DIR=$build
     env_of_llvm_cov=$(cargo llvm-cov show-env --sh)
     eval "$env_of_llvm_cov"
     # A few files all processes add to: a scenario starts many of them.
-    export LLVM_PROFILE_FILE=$target/coverage-%10m.profraw
+    export LLVM_PROFILE_FILE=$build/coverage-%10m.profraw
     # Also old test programs, which would report lines of old sources.
     cargo llvm-cov clean --workspace
     cargo test --features testkit --lib --bins
     cargo test --features testkit --test scenarios
     cargo llvm-cov report --lcov --output-path "$report.tmp"
-  ) >"$target/measure.log" 2>&1 || {
+  ) >"$target/measure.log" 2>&1
+  local status=$?
+  set -e
+  if [ "$status" -ne 0 ]; then
     tail -n 60 "$target/measure.log" >&2
     die "the measurement failed; all of it: $target/measure.log"
-  }
+  fi
   mv "$report.tmp" "$report"
   mv "$stamp.tmp" "$stamp"
 }
