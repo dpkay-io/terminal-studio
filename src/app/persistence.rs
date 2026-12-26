@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use super::pane::FileEditorState;
 use super::settings::InfoBarPosition;
 use super::ui::left_panel::list_sort::{SessionSort, WorkspaceSort};
 use crate::editor_group::GroupNode;
@@ -37,6 +38,64 @@ pub(super) struct SavedSession {
     pub(super) claude_session_id: Option<String>,
 }
 
+/// A file tab, with its text: unsaved edits and never-saved buffers come back.
+#[derive(Serialize, Deserialize)]
+pub(super) struct SavedFileEditor {
+    pub(super) path: PathBuf,
+    pub(super) content: String,
+    pub(super) dirty: bool,
+    pub(super) workspace_id: Option<u64>,
+    /// A new buffer never saved to a file; `path` is only its name.
+    #[serde(default)]
+    pub(super) untitled: bool,
+    /// Which version of the file the text was made from
+    /// (`FileEditorState::saved_text_hash`); not known from older files.
+    #[serde(default)]
+    pub(super) saved_text_hash: Option<u64>,
+    /// `FileEditorState::unseen_file_text`.
+    #[serde(default)]
+    pub(super) unseen_file_text: bool,
+}
+
+impl From<&FileEditorState> for SavedFileEditor {
+    fn from(editor: &FileEditorState) -> Self {
+        Self {
+            path: editor.path.clone(),
+            content: editor.content.clone(),
+            dirty: editor.dirty,
+            workspace_id: editor.workspace_id,
+            untitled: editor.untitled,
+            saved_text_hash: editor.saved_text_hash,
+            unseen_file_text: editor.unseen_file_text,
+        }
+    }
+}
+
+impl From<&SavedFileEditor> for FileEditorState {
+    /// Its file is read again in the background: it may have changed since
+    /// the last run. Unsaved edits are kept.
+    fn from(saved: &SavedFileEditor) -> Self {
+        let (path, workspace_id) = (saved.path.clone(), saved.workspace_id);
+        let editor = if saved.untitled {
+            Self::untitled(path, workspace_id)
+        } else {
+            Self {
+                stale: true,
+                loading: false,
+                saved_text_hash: saved.saved_text_hash,
+                unseen_file_text: saved.unseen_file_text,
+                ..Self::opening(path, workspace_id)
+            }
+        };
+        Self {
+            content: saved.content.clone(),
+            dirty: saved.dirty,
+            show_preview: crate::util::is_markdown_path(&saved.path),
+            ..editor
+        }
+    }
+}
+
 #[derive(Serialize, Deserialize)]
 pub(super) enum SavedPaneContent {
     Terminal {
@@ -55,15 +114,7 @@ pub(super) enum SavedPaneContent {
         #[serde(default)]
         scrollback_file: Option<String>,
     },
-    FileEditor {
-        path: PathBuf,
-        content: String,
-        dirty: bool,
-        workspace_id: Option<u64>,
-        /// A new buffer never saved to a file; `path` is only its name.
-        #[serde(default)]
-        untitled: bool,
-    },
+    FileEditor(SavedFileEditor),
     FileDiff {
         path: PathBuf,
     },
@@ -566,38 +617,60 @@ mod tests {
 
     #[test]
     fn test_saved_pane_content_file_editor_roundtrip() {
-        let original = SavedPaneContent::FileEditor {
+        let original = SavedPaneContent::FileEditor(SavedFileEditor {
             path: PathBuf::from("/tmp/test.rs"),
             content: "fn main() {}".into(),
             dirty: true,
             workspace_id: Some(99),
             untitled: true,
-        };
+            saved_text_hash: Some(u64::MAX),
+            unseen_file_text: true,
+        });
         let json = serde_json::to_string(&original).unwrap();
         let restored: SavedPaneContent = serde_json::from_str(&json).unwrap();
-        match restored {
-            SavedPaneContent::FileEditor {
-                path,
-                content,
-                dirty,
-                workspace_id,
-                untitled,
-            } => {
-                assert_eq!(path, PathBuf::from("/tmp/test.rs"));
-                assert_eq!(content, "fn main() {}");
-                assert!(dirty);
-                assert_eq!(workspace_id, Some(99));
-                assert!(untitled, "an untitled buffer comes back untitled");
-            }
-            _ => panic!("expected FileEditor variant"),
-        }
+        let SavedPaneContent::FileEditor(restored) = restored else {
+            panic!("expected FileEditor variant");
+        };
+        assert_eq!(restored.path, PathBuf::from("/tmp/test.rs"));
+        assert_eq!(restored.content, "fn main() {}");
+        assert!(restored.dirty);
+        assert_eq!(restored.workspace_id, Some(99));
+        assert!(restored.untitled, "an untitled buffer comes back untitled");
+        assert_eq!(restored.saved_text_hash, Some(u64::MAX));
+        assert!(restored.unseen_file_text);
+    }
+
+    #[test]
+    fn a_file_tab_comes_back_as_it_was_and_reads_its_file_again() {
+        let mut editor = FileEditorState::opening("/tmp/a.md".into(), Some(7));
+        editor.apply_file_text("as loaded".into());
+        editor.apply_edit("edited".into());
+        let back = FileEditorState::from(&SavedFileEditor::from(&editor));
+        assert_eq!((&back.path, &back.content), (&editor.path, &editor.content));
+        assert_eq!(back.workspace_id, Some(7));
+        assert_eq!(back.saved_text_hash, editor.saved_text_hash);
+        assert!(back.has_unsaved_changes() && back.show_preview);
+        assert!(back.stale && !back.loading && !back.untitled);
+    }
+
+    #[test]
+    fn a_new_buffer_comes_back_without_a_file_to_read() {
+        let mut editor = FileEditorState::untitled("Untitled-1".into(), None);
+        editor.apply_edit("typed".into());
+        let mut back = FileEditorState::from(&SavedFileEditor::from(&editor));
+        assert!(back.untitled && !back.stale && back.has_unsaved_changes());
+        back.apply_edit(String::new());
+        assert!(!back.has_unsaved_changes());
     }
 
     #[test]
     fn older_file_editor_entries_load_as_files() {
         let json = r#"{"FileEditor":{"path":"/tmp/a.rs","content":"x","dirty":false,"workspace_id":null}}"#;
         match serde_json::from_str::<SavedPaneContent>(json).unwrap() {
-            SavedPaneContent::FileEditor { untitled, .. } => assert!(!untitled),
+            SavedPaneContent::FileEditor(saved) => {
+                assert!(!saved.untitled && !saved.unseen_file_text);
+                assert_eq!(saved.saved_text_hash, None);
+            }
             _ => panic!("expected FileEditor variant"),
         }
     }
@@ -674,13 +747,15 @@ mod tests {
                     zoom: None,
                 },
                 SavedPane {
-                    content: SavedPaneContent::FileEditor {
+                    content: SavedPaneContent::FileEditor(SavedFileEditor {
                         path: PathBuf::from("/tmp/file.txt"),
                         content: "hello".into(),
                         dirty: false,
                         workspace_id: Some(1),
                         untitled: false,
-                    },
+                        saved_text_hash: None,
+                        unseen_file_text: false,
+                    }),
                     manual_width: Some(400.0),
                     labels: vec![],
                     last_active_at: 0,

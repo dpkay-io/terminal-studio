@@ -37,6 +37,7 @@ mod drag;
 mod editor_texts;
 mod feedback;
 mod file_browser;
+mod file_text;
 mod find_in_tab;
 mod focus_history;
 mod fonts;
@@ -81,6 +82,7 @@ mod pty_resize;
 mod quit;
 mod restart;
 mod run_again;
+mod save_guard;
 pub(crate) mod scrollback_capture;
 pub(crate) mod scrollback_inject;
 mod scrollback_saver;
@@ -373,6 +375,8 @@ pub struct App {
     /// A single tab with unsaved edits waiting on "Save changes?", and the
     /// close to run once the user answers.
     pending_tab_close: Option<(u32, close_guard::TabClose)>,
+    /// A save that would destroy text in the file, waiting for an answer.
+    pending_replace: Option<save_guard::PendingReplace>,
     /// Which group of sessions to close when the close-all dialog is confirmed.
     close_all_target: CloseAllTarget,
     show_quit_confirm: bool,
@@ -395,9 +399,8 @@ pub struct App {
     // Consumed after 350ms if no double-click cancels it first.
     pending_diff_click: Option<(String, Instant)>,
 
-    // Async file load results buffer: spawned threads push (pane_id, content) here,
-    // drained at the start of each update() frame.
-    file_load_results: Arc<parking_lot::Mutex<Vec<(u32, String)>>>,
+    /// What background reads of file tabs found, applied at the start of a frame.
+    file_reads: file_text::FileReads,
     // Async md content load results from background threads.
     #[allow(clippy::type_complexity)]
     md_load_results: Arc<parking_lot::Mutex<Vec<(PathBuf, String, Option<u64>)>>>,
@@ -684,17 +687,7 @@ impl eframe::App for App {
             }
         }
 
-        // Drain async file load results from background threads.
-        {
-            let mut results = self.file_load_results.lock();
-            for (pane_id, content) in results.drain(..) {
-                if let Some(pane) = self.pane_state.panes.iter_mut().find(|p| p.id == pane_id) {
-                    if let PaneContent::FileEditor(ref mut ed) = pane.content {
-                        ed.apply_file_text(content);
-                    }
-                }
-            }
-        }
+        self.apply_file_reads();
 
         // Drain async markdown content loads from background threads.
         {
@@ -940,27 +933,7 @@ impl eframe::App for App {
             }
         }
 
-        // ── Reload stale editor files (file was modified on disk) ────────
-        for pane in &mut self.pane_state.panes {
-            if let PaneContent::FileEditor(ref mut ed) = pane.content {
-                if ed.stale {
-                    ed.stale = false;
-                    let pane_id = pane.id;
-                    let path = ed.path.clone();
-                    let results = Arc::clone(&self.file_load_results);
-                    let ctx_clone = ctx.clone();
-                    std::thread::spawn(move || {
-                        if let Ok(bytes) = std::fs::read(&path) {
-                            let content = String::from_utf8(bytes).unwrap_or_else(|e| {
-                                String::from_utf8_lossy(e.as_bytes()).into_owned()
-                            });
-                            results.lock().push((pane_id, content));
-                            ctx_clone.request_repaint();
-                        }
-                    });
-                }
-            }
-        }
+        self.read_stale_files(ctx);
 
         // ── Immediate watcher sync when active pane CWD changes ──────────
         // Without this, switching panes/tabs or `cd`-ing leaves the right
@@ -1501,6 +1474,7 @@ impl App {
             || self.palette_open
             || self.show_close_all_confirm
             || self.pending_tab_close.is_some()
+            || self.pending_replace.is_some()
             || self.git_dialogs.any_open()
             || self.show_stage_all_confirm
             || self.show_quit_confirm
@@ -3705,10 +3679,8 @@ impl App {
                         }
                     })
                     .ok();
-            } else if let Some(p) = self.pane_state.panes.iter_mut().find(|p| p.id == *save_id) {
-                if let PaneContent::FileEditor(ref mut ed) = p.content {
-                    ed.write_to_disk();
-                }
+            } else {
+                self.save_file_pane(*save_id, None);
             }
         }
 
@@ -3996,6 +3968,7 @@ impl App {
 
         self.render_close_all_confirm(ctx);
         self.render_unsaved_close_confirm(ctx);
+        self.render_replace_file_dialog(ctx);
         self.render_quit_confirm(ctx);
         self.render_commit_dialog(ctx);
         self.render_push_dialog(ctx);

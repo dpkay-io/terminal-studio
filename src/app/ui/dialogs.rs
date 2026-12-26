@@ -1290,16 +1290,8 @@ impl App {
         }
 
         if save {
-            let saved = match &mut self.pane_state.panes[idx].content {
-                PaneContent::FileEditor(ed) => ed.write_to_disk(),
-                _ => false,
-            };
             self.pending_tab_close = None;
-            // A failed save keeps the tab open with its edits; the editor
-            // shows the save error.
-            if saved {
-                self.close_tab_now(pane_id, via);
-            }
+            self.save_file_pane(pane_id, Some(via));
         } else if discard {
             self.pending_tab_close = None;
             self.close_tab_now(pane_id, via);
