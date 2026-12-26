@@ -512,6 +512,12 @@ impl Shortcut {
         self.ctrl && TEXT_EDITING_PRIMARY_KEYS.contains(&self.key)
     }
 
+    /// Whether the chord types a character too, on some systems: "R" for
+    /// Alt+Shift+R on Linux, "®" for ⌥R on macOS.
+    fn types_text(&self) -> bool {
+        self.alt && !self.ctrl && !self.control
+    }
+
     /// Whether a focused text box would delete text on this chord.
     fn deletes_text(&self) -> bool {
         let with_ctrl = self.ctrl || self.control;
@@ -1041,14 +1047,18 @@ impl ShortcutRegistry {
         })
     }
 
-    /// Moves every pressed shortcut a text box would delete text on out of
-    /// `events`, in order.
-    pub fn take_text_deleting(&self, events: &mut Vec<egui::Event>) -> Vec<egui::Event> {
-        let deletes = |event: &mut egui::Event| {
-            self.pressed_binding(event)
-                .is_some_and(|(shortcut, _)| shortcut.deletes_text())
+    /// Moves every pressed shortcut that would change a text box (delete text,
+    /// or type its character) out of `events`, in order, with the text typed
+    /// by it.
+    pub fn take_text_changing(&self, events: &mut Vec<egui::Event>) -> Vec<egui::Event> {
+        let mut after_typing_chord = false;
+        let changes = |event: &mut egui::Event| {
+            let typed_by_chord = after_typing_chord && matches!(event, egui::Event::Text(_));
+            let shortcut = self.pressed_binding(event).map(|(shortcut, _)| shortcut);
+            after_typing_chord = shortcut.is_some_and(Shortcut::types_text);
+            typed_by_chord || after_typing_chord || shortcut.is_some_and(Shortcut::deletes_text)
         };
-        events.extract_if(.., deletes).collect()
+        events.extract_if(.., changes).collect()
     }
 
     /// Removes the first pressed key whose chord and action satisfy `wanted`.
@@ -1062,11 +1072,12 @@ impl ShortcutRegistry {
                 .is_some_and(|(shortcut, action)| wanted(shortcut, action))
         })?;
         let event = input.events.remove(index);
-        self.pressed_action(&event)
-    }
-
-    fn pressed_action(&self, event: &egui::Event) -> Option<AppAction> {
-        self.pressed_binding(event).map(|(_, action)| action)
+        let (shortcut, action) = self.pressed_binding(&event)?;
+        // The character the chord types comes right after it.
+        if shortcut.types_text() && matches!(input.events.get(index), Some(egui::Event::Text(_))) {
+            input.events.remove(index);
+        }
+        Some(action)
     }
 
     /// The binding a key press matches.
@@ -1751,10 +1762,42 @@ mod tests {
         events.insert(1, close.clone());
         events.push(duplicate.clone());
         assert_eq!(
-            registry.take_text_deleting(&mut events),
+            registry.take_text_changing(&mut events),
             vec![close, duplicate]
         );
         assert_eq!(events, kept);
+    }
+
+    #[test]
+    fn a_chord_that_types_its_letter_takes_the_letter_with_it() {
+        let registry = ShortcutRegistry::for_tests(standard_default_bindings());
+        let chord = egui::Event::Key {
+            key: egui::Key::R,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: egui::Modifiers::ALT | egui::Modifiers::SHIFT,
+        };
+        let text = |typed: &str| egui::Event::Text(typed.to_owned());
+        let mut events = vec![text("a"), chord.clone(), text("R"), text("b")];
+        let held = registry.take_text_changing(&mut events);
+        assert_eq!(held, vec![chord, text("R")]);
+        assert_eq!(events, vec![text("a"), text("b")]);
+
+        // Given back, the shortcut runs and its letter goes nowhere.
+        events.extend(held);
+        let ctx = egui::Context::default();
+        let input = egui::RawInput {
+            events,
+            ..Default::default()
+        };
+        crate::egui_test_frames::run_pass(&ctx, input, |ctx| {
+            ctx.input_mut(|i| {
+                let action = registry.consume_beside_typing(i, |_| true);
+                assert_eq!(action, Some(AppAction::RevealInExplorer));
+                assert_eq!(i.events, vec![text("a"), text("b")]);
+            });
+        });
     }
 
     #[test]

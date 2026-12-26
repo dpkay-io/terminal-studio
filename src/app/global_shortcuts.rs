@@ -2,6 +2,8 @@
 //! that work everywhere, with a dialog or no tab open too, and those of an
 //! editor, the notes or another box being typed in.
 
+use super::key_capture::text_box_focused;
+use super::ui::{active_text_box_id, find_bar::find_box_id};
 use super::{floating_layer_open, App};
 use crate::shortcuts::AppAction;
 
@@ -19,6 +21,7 @@ impl App {
         // A dialog or menu over them has the key.
         if !(find_open || self.show_global_search)
             || self.any_modal_open()
+            || self.another_box_had_keyboard(ctx)
             || floating_layer_open(ctx)
             || !ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape))
         {
@@ -29,6 +32,15 @@ impl App {
         } else {
             self.close_find();
         }
+    }
+
+    /// Whether Escape was pressed in a box of its own, which it left: a search,
+    /// a rename, the notes. Not the find bar's, nor that of the focused tab.
+    fn another_box_had_keyboard(&self, ctx: &egui::Context) -> bool {
+        let had = self.widget_with_keyboard;
+        had != Some(find_box_id(ctx))
+            && had != active_text_box_id(ctx)
+            && text_box_focused(ctx, had)
     }
 
     /// The other shortcuts while a box has the keyboard. From an editor and

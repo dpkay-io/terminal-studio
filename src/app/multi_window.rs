@@ -45,7 +45,7 @@ pub(super) struct WindowView {
     pub(super) active_term_ui_id: Option<egui::Id>,
     pub(super) was_focused: bool,
     pub(super) next_frame: super::next_frame::NextFrame,
-    pub(super) other_widget_had_keyboard: bool,
+    pub(super) widget_with_keyboard: Option<egui::Id>,
     pub(super) session_workspace_filter: Option<Option<u64>>,
     pub(super) focused_group_id: Option<crate::editor_group::GroupId>,
     /// Per window: every viewport renders its own session list in the same
@@ -98,7 +98,7 @@ impl WindowView {
             active_term_ui_id: None,
             was_focused: true,
             next_frame: Default::default(),
-            other_widget_had_keyboard: false,
+            widget_with_keyboard: None,
             session_workspace_filter: None,
             focused_group_id: None,
             nav_order: Default::default(),
