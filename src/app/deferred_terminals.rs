@@ -13,6 +13,7 @@ use std::time::Instant;
 
 use super::not_started::NotStarted;
 use super::pane::PaneContent;
+use super::saved_output::HeldOutput;
 use super::spawn_guard::NextSpawn;
 use super::state;
 use super::App;
@@ -102,8 +103,9 @@ impl App {
         let title_pinned = *title_pinned;
         let scrollback_file = scrollback_file.clone();
         let scrollback = scrollback_file
-            .as_deref()
-            .and_then(state::read_active_scrollback);
+            .clone()
+            .and_then(|file| self.workers.scrollback_saver.hold(file))
+            .and_then(HeldOutput::read);
         let shell = self.configured_shell();
         let (cols, rows) = state::RESTORED_TERMINAL_SIZE;
 

@@ -305,6 +305,7 @@ mod tests {
                     last_activated: 0,
                 })
                 .collect(),
+            ..Default::default()
         }
     }
 

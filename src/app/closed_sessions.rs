@@ -3,6 +3,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
+use crate::app_files;
 use crate::util;
 
 const MANIFEST_VERSION: u32 = 1;
@@ -52,22 +53,37 @@ impl Default for ClosedSessionManifest {
 impl ClosedSessionManifest {
     /// To look at: the closed sessions, none if their list can't be used.
     pub fn load() -> Self {
-        manifest_path()
-            .and_then(|path| util::safe_json_load(&path))
-            .unwrap_or_default()
+        let Some(path) = manifest_path() else {
+            return Self::default();
+        };
+        match util::load_json(&path) {
+            util::JsonFile::Read(manifest) => manifest,
+            util::JsonFile::Missing => Self::default(),
+            util::JsonFile::Damaged => {
+                app_files::note_lost(&path, Some(&util::damaged_copy(&path)));
+                Self::default()
+            }
+            util::JsonFile::Unreadable => {
+                app_files::note_lost(&path, None);
+                Self::default()
+            }
+        }
     }
 
     /// To add to it, in `dir`; one caller at a time. If `dir` holds output but
     /// no list that can be used, it is set aside, so that the output is kept
     /// and does not count towards the size cap.
     fn load_to_add(dir: &Path) -> Self {
-        let mut manifest = match util::load_json(&dir.join(MANIFEST_FILE)) {
+        let list = dir.join(MANIFEST_FILE);
+        let mut manifest = match util::load_json(&list) {
             util::JsonFile::Read(manifest) => manifest,
             util::JsonFile::Missing if first_free_id(dir) == FIRST_ID => Self::default(),
             util::JsonFile::Missing | util::JsonFile::Damaged | util::JsonFile::Unreadable => {
-                if let Err(e) = util::set_aside(dir) {
+                let kept = util::set_aside(dir).unwrap_or_else(|e| {
                     log::error!("can't set aside {}: {e}", dir.display());
-                }
+                    None
+                });
+                app_files::note_lost(&list, kept.as_deref());
                 Self::default()
             }
         };
@@ -80,13 +96,7 @@ impl ClosedSessionManifest {
         let Some(path) = manifest_path() else {
             return;
         };
-        let Ok(json) = serde_json::to_string_pretty(self) else {
-            log::warn!("Failed to serialize closed sessions manifest");
-            return;
-        };
-        if let Err(e) = util::atomic_write(&path, &json) {
-            log::warn!("Failed to save closed sessions manifest: {}", e);
-        }
+        app_files::save_to(&path, self);
     }
 
     pub fn push(&mut self, record: ClosedSessionRecord, max_records: usize) {

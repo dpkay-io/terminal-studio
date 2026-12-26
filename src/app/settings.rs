@@ -1,11 +1,12 @@
-use std::path::PathBuf;
-
 use serde::{Deserialize, Serialize};
 
 use super::diff_parser::DiffViewMode;
+use crate::app_files;
 use crate::logging::LogLevel;
 use crate::theme;
-use crate::util;
+use crate::util::JsonFile;
+
+const FILE: &str = "settings.json";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum CursorStyle {
@@ -28,6 +29,9 @@ pub enum InfoBarPosition {
 pub(super) const NAV_STABLE_ROWS_DEFAULT: usize = 7;
 /// Workspace list rows that never move on their own (0 = most recent first).
 pub(super) const WORKSPACE_STABLE_ROWS_DEFAULT: usize = 5;
+/// The fewest and the most closed terminals that can be kept.
+pub(super) const CLOSED_SESSIONS_MIN: usize = 5;
+pub(super) const CLOSED_SESSIONS_MAX: usize = 100;
 /// The most rows either list may keep in place.
 pub(super) const STABLE_ROWS_MAX: usize = 100;
 
@@ -100,16 +104,22 @@ impl Default for AppSettings {
 
 impl AppSettings {
     pub(super) fn load() -> Self {
-        let Some(path) = settings_data_path() else {
-            let s = Self::default();
-            theme::set_theme(s.theme_id);
-            return s;
-        };
-        let s = crate::util::safe_json_load::<Self>(&path)
-            .unwrap_or_default()
-            .sanitized();
-        theme::set_theme(s.theme_id);
-        s
+        let settings = Self::from_file(app_files::load(FILE));
+        theme::set_theme(settings.theme_id);
+        settings
+    }
+
+    fn from_file(file: JsonFile<Self>) -> Self {
+        match file {
+            JsonFile::Read(settings) => settings.sanitized(),
+            JsonFile::Missing => Self::default(),
+            // How many closed terminals were to be kept isn't known: closing
+            // one deletes those beyond it.
+            JsonFile::Damaged | JsonFile::Unreadable => Self {
+                max_closed_sessions: CLOSED_SESSIONS_MAX,
+                ..Self::default()
+            },
+        }
     }
 
     /// Values a hand-edited file may hold out of range, brought back in.
@@ -119,24 +129,10 @@ impl AppSettings {
         self
     }
 
-    pub(super) fn save(&self) {
-        let Some(path) = settings_data_path() else {
-            return;
-        };
-        if let Ok(text) = serde_json::to_string_pretty(self) {
-            if let Err(e) = util::atomic_write(&path, &text) {
-                log::error!("failed to save settings: {e}");
-            }
-        }
+    /// False when they could not be written (`app_files` says why).
+    pub(super) fn save(&self) -> bool {
+        app_files::save(FILE, self)
     }
-}
-
-pub(super) fn windows_data_path() -> Option<PathBuf> {
-    util::data_file("windows.json")
-}
-
-fn settings_data_path() -> Option<PathBuf> {
-    util::data_file("settings.json")
 }
 
 #[cfg(test)]
@@ -289,17 +285,5 @@ mod tests {
         assert_eq!(s.cursor_style, CursorStyle::Block);
         assert!(s.restore_last_session);
         assert_eq!(s.theme_id, theme::ThemeId::CatppuccinMocha);
-    }
-
-    #[test]
-    fn test_windows_data_path_returns_some() {
-        let path = windows_data_path();
-        assert!(path.is_some(), "windows_data_path() should return Some");
-        let p = path.unwrap();
-        assert!(
-            p.ends_with("windows.json"),
-            "path should end with windows.json, got: {:?}",
-            p
-        );
     }
 }

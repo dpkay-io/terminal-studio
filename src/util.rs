@@ -32,7 +32,9 @@ const TRY_AGAIN_AFTER: std::time::Duration = std::time::Duration::from_millis(20
 
 /// `action`, tried again for a moment while it fails, unless the error is one
 /// that trying again won't change.
-fn persistently<T>(mut action: impl FnMut() -> std::io::Result<T>) -> std::io::Result<T> {
+pub(crate) fn persistently<T>(
+    mut action: impl FnMut() -> std::io::Result<T>,
+) -> std::io::Result<T> {
     use std::io::ErrorKind::{InvalidData, NotFound};
     for _ in 1..TRIES {
         match action() {
@@ -61,7 +63,7 @@ pub fn load_json<T: serde::de::DeserializeOwned>(path: &Path) -> JsonFile<T> {
             return JsonFile::Unreadable;
         }
     };
-    let bak = with_suffix(path, ".bak");
+    let bak = damaged_copy(path);
     log::warn!("damaged {}: {why}", path.display());
     if let Err(e) = std::fs::copy(path, &bak) {
         log::error!("can't keep a copy as {}: {e}", bak.display());
@@ -100,6 +102,11 @@ pub fn free_backup_path(path: &Path) -> PathBuf {
         stamp += 1;
     }
     kept
+}
+
+/// Where [`load_json`] keeps the copy of a damaged file.
+pub fn damaged_copy(path: &Path) -> PathBuf {
+    with_suffix(path, ".bak")
 }
 
 fn with_suffix(path: &Path, suffix: &str) -> PathBuf {

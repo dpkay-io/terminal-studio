@@ -18,7 +18,9 @@ use std::time::{Duration, Instant};
 use alacritty_terminal::Term;
 use parking_lot::{Mutex, RwLock};
 
+use super::saved_output::{HeldOutput, KeptOutput};
 use super::scrollback_capture::{extract_grid_as_ansi, AnsiCapture};
+use crate::app_files;
 use crate::terminal::{EventProxy, Session};
 
 /// How often the worker looks for sessions to save.
@@ -72,10 +74,11 @@ pub(super) fn prune_scrollback_dir(dir: &Path, keep: &HashSet<String>) {
     }
 }
 
-/// Moves `files` from `dir` to a folder beside it; those that can't be moved
-/// now stay in the list.
-fn move_out(dir: &Path, files: &mut Vec<String>) {
-    if files.is_empty() {
+/// Moves the files of `kept` that are stuck from `dir` to a folder beside it;
+/// those that can't be moved now, or are still to be read, stay in the list.
+fn move_out(dir: &Path, kept: &KeptOutput) {
+    let mut files = kept.stuck.lock();
+    if files.iter().all(|name| kept.is_held(name)) {
         return;
     }
     let to = crate::util::free_backup_path(dir);
@@ -84,6 +87,9 @@ fn move_out(dir: &Path, files: &mut Vec<String>) {
         return;
     }
     files.retain(|name| {
+        if kept.is_held(name) {
+            return true;
+        }
         let from = dir.join(name);
         let moved = std::fs::rename(&from, to.join(name));
         // One that can't be looked at counts as there.
@@ -204,8 +210,9 @@ struct Shared {
     enabled: AtomicBool,
     /// A new file was written: `session.json` should point at it.
     session_save_wanted: AtomicBool,
-    /// Files to move out of the folder ([`ScrollbackSaver::set_aside`]).
-    stuck: Mutex<Vec<String>>,
+    /// Files that stay though no session names them; the stuck ones are
+    /// moved out of the folder ([`ScrollbackSaver::set_aside`]).
+    kept: Arc<KeptOutput>,
 }
 
 enum Msg {
@@ -492,19 +499,23 @@ impl Worker {
     fn write_session(&self, path: &Path, text: &str, referenced: &HashSet<String>) {
         // First: once the new file is there, nothing tells the next start of
         // the output only the old one named.
-        let mut stuck = self.shared.stuck.lock();
         if let Some(dir) = self.dir.as_deref() {
-            move_out(dir, &mut stuck);
+            move_out(dir, &self.shared.kept);
         }
-        if let Err(e) = crate::util::atomic_write(path, text) {
-            log::error!("failed to save session state: {e}");
+        let known = app_files::revision();
+        let saved = app_files::save_text(path, text);
+        if app_files::revision() != known {
+            // The window says so.
+            self.ctx.request_repaint();
+        }
+        if !saved {
             return;
         }
         let Some(dir) = self.dir.as_deref() else {
             return;
         };
         let mut keep = referenced.clone();
-        keep.extend(stuck.iter().cloned());
+        keep.extend(self.shared.kept.files());
         keep.extend(self.shared.latest.lock().values().cloned());
         prune_scrollback_dir(dir, &keep);
     }
@@ -590,7 +601,14 @@ impl ScrollbackSaver {
     /// names. Every session write first tries to move them to a folder of
     /// their own, and never removes one that it can't move.
     pub(super) fn set_aside(&self, files: Vec<String>) {
-        *self.shared.stuck.lock() = files;
+        *self.shared.kept.stuck.lock() = files;
+    }
+
+    /// Keeps `file` of the output folder until it is read: call it before
+    /// the tab it belongs to is gone.
+    pub(super) fn hold(&self, file: String) -> Option<HeldOutput> {
+        let dir = super::state::active_scrollback_dir()?;
+        Some(HeldOutput::new(dir, file, Arc::clone(&self.shared.kept)))
     }
 
     /// True once after the saver wrote a file `session.json` doesn't name.
@@ -1013,7 +1031,7 @@ mod tests {
         std::fs::write(dir.join("old.zst"), "old").unwrap();
         let session_file = temp_dir("stuck_json").join("session.json");
         let w = worker(&dir);
-        *w.shared.stuck.lock() = vec!["old.zst".into(), "gone.zst".into()];
+        *w.shared.kept.stuck.lock() = vec!["old.zst".into(), "gone.zst".into()];
         let save = || w.write_session(&session_file, "{}", &HashSet::new());
 
         // Whether it is there can't even be told.
@@ -1024,7 +1042,7 @@ mod tests {
             assert_eq!(files_in(&dir), ["old.zst"], "only the stale one is pruned");
         }
         save();
-        assert!(files_in(&dir).is_empty() && w.shared.stuck.lock().is_empty());
+        assert!(files_in(&dir).is_empty() && w.shared.kept.stuck.lock().is_empty());
         assert_eq!(files_in(&parent.path().join("output.bak")), ["old.zst"]);
     }
 

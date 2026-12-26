@@ -5,6 +5,7 @@ use std::time::{Duration, Instant};
 
 pub(super) const MAX_SESSIONS: usize = 30;
 
+use crate::app_files;
 use crate::notes::NoteStore;
 use crate::pane_tree::{PaneNode, RemoveResult};
 use crate::pty::foreground_worker::ForegroundWorker;
@@ -13,6 +14,7 @@ use crate::shortcuts::ShortcutRegistry;
 use crate::sys_monitor::SysMonitor;
 use crate::theme;
 use crate::updater::UpdateChecker;
+use crate::util::JsonFile;
 use crate::workspace::{WindowId, Workspace, WorkspaceStore};
 
 use super::drag;
@@ -29,8 +31,9 @@ use super::persistence::{
     SavedPaneContent, SavedRightTab, SavedSession, SavedWindowNavOrder,
 };
 use super::run_again::command_to_run_again;
+use super::saved_output::HeldOutput;
 use super::session_state::SessionState;
-use super::settings::{windows_data_path, AppSettings};
+use super::settings::AppSettings;
 use super::ui::left_panel::nav_order::NavOrder;
 use super::ui::left_panel::LEFT_PANEL_WIDTH_RANGE;
 use super::ui::right_panel_size::restored_right_panel_width;
@@ -60,12 +63,8 @@ const ACTIVE_SCROLLBACK_DIR_NAME: &str = "active_scrollback";
 /// layout gives it its real size.
 pub(super) const RESTORED_TERMINAL_SIZE: (u16, u16) = (80, 24);
 
-/// Read and decompress one saved scrollback file. None when it is missing or
-/// unreadable; the session then starts without its old output.
-pub(super) fn read_active_scrollback(file: &str) -> Option<Vec<u8>> {
-    let compressed = std::fs::read(active_scrollback_dir()?.join(file)).ok()?;
-    zstd::decode_all(compressed.as_slice()).ok()
-}
+/// The extra windows that were open.
+const WINDOWS_FILE: &str = "windows.json";
 
 /// UI passes egui may run for one frame. egui (0.29+) runs a frame's UI
 /// again when a widget asks to discard the first pass (`request_discard`),
@@ -199,7 +198,8 @@ impl App {
             show_left_panel: true,
             show_right_panel: true,
             show_settings: false,
-            settings_saved_at: None,
+            settings_saved: None,
+            app_files_notice: Default::default(),
             show_shortcut_help: false,
             show_quick_switcher: false,
             quick_switcher_query: String::new(),
@@ -966,9 +966,6 @@ impl App {
         {
             return;
         }
-        let Some(path) = windows_data_path() else {
-            return;
-        };
         let saved: Vec<SavedExtraWindow> = self
             .extra_windows
             .iter()
@@ -986,18 +983,17 @@ impl App {
                 right_panel_width: Some(w.view.right_panel_width),
             })
             .collect();
-        if let Ok(text) = serde_json::to_string_pretty(&saved) {
-            if let Err(e) = crate::util::atomic_write(&path, &text) {
-                log::error!("failed to save windows data: {e}");
-            }
-        }
+        app_files::save(WINDOWS_FILE, &saved);
     }
 
     pub(super) fn load_windows(&mut self) {
-        let Some(path) = windows_data_path() else {
+        if self.workspace_store.lost {
+            // Whose windows they were is lost: kept, for the next save would
+            // write over them.
+            app_files::set_aside(WINDOWS_FILE);
             return;
-        };
-        let Some(saved) = crate::util::safe_json_load::<Vec<SavedExtraWindow>>(&path) else {
+        }
+        let JsonFile::Read(saved) = app_files::load::<Vec<SavedExtraWindow>>(WINDOWS_FILE) else {
             return;
         };
         let mut max_id: u64 = self.next_window_id.saturating_sub(1);
@@ -1644,8 +1640,9 @@ impl App {
                     .or_else(|| (!s.cwd.as_os_str().is_empty()).then(|| s.cwd.clone()));
                 let scrollback = s
                     .scrollback_file
-                    .as_deref()
-                    .and_then(read_active_scrollback);
+                    .clone()
+                    .and_then(|file| self.workers.scrollback_saver.hold(file))
+                    .and_then(HeldOutput::read);
                 // Only replay the command if there's no scrollback to restore.
                 // When scrollback exists, the user sees the old session output
                 // above the new prompt — replaying the command would wipe it
@@ -2700,6 +2697,7 @@ mod tests {
                 workspace(STALE_WS, "/projects/alpha"),
                 workspace(CWD_WS, "/projects/beta"),
             ],
+            ..Default::default()
         }
     }
 
@@ -2772,6 +2770,7 @@ mod tests {
     fn store_with_42() -> WorkspaceStore {
         WorkspaceStore {
             workspaces: vec![workspace(42, "/projects/forty-two")],
+            ..Default::default()
         }
     }
 

@@ -361,6 +361,7 @@ mod tests {
                 host_window_id: None,
                 last_activated: 0,
             }],
+            ..Default::default()
         };
         let mut dlg = OpenFolderDialog::new(
             vec![

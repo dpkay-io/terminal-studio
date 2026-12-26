@@ -1,4 +1,4 @@
-use super::super::settings::{CursorStyle, STABLE_ROWS_MAX};
+use super::super::settings::{self, CursorStyle, STABLE_ROWS_MAX};
 use super::super::App;
 use crate::shortcuts::AppAction;
 use crate::theme;
@@ -57,7 +57,13 @@ impl App {
                     if ui_kit::dialog_header_with_close(ui, "Settings") {
                         close_settings = true;
                     }
-                    if let Some(saved_at) = self.settings_saved_at {
+                    if let Some((false, _)) = self.settings_saved {
+                        ui.label(
+                            egui::RichText::new("\u{26a0} Not saved")
+                                .size(theme::FONT_UI_SM)
+                                .color(theme::active().error),
+                        );
+                    } else if let Some((true, saved_at)) = self.settings_saved {
                         if saved_at.elapsed() < std::time::Duration::from_secs(2) {
                             ui.label(
                                 egui::RichText::new("\u{2713} Saved")
@@ -134,7 +140,7 @@ impl App {
                                 ui.label("Max closed sessions to remember:");
                                 let mut max = self.settings.max_closed_sessions;
                                 if ui
-                                    .add(egui::DragValue::new(&mut max).range(5..=100).speed(1.0))
+                                    .add(egui::DragValue::new(&mut max).range(settings::CLOSED_SESSIONS_MIN..=settings::CLOSED_SESSIONS_MAX).speed(1.0))
                                     .changed()
                                 {
                                     self.settings.max_closed_sessions = max;
@@ -644,8 +650,7 @@ impl App {
             }
 
             if settings_changed {
-                self.settings.save();
-                self.settings_saved_at = Some(std::time::Instant::now());
+                self.settings_saved = Some((self.settings.save(), std::time::Instant::now()));
                 crate::app::state::apply_theme_visuals(ctx);
                 self.cached_cell_size = None;
             }
