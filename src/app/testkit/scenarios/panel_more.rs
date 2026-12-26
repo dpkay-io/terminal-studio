@@ -31,11 +31,16 @@ const LONG_AGO: Duration = Duration::from_secs(3600);
 
 /// A program writes `name` and says so: the panel opens a tab for it.
 fn names(h: &mut Harness, name: &str) {
-    h.write_file(&format!("alpha/{name}"), &format!("# Inside {name}\n"));
-    h.shell_prints(1, format!("wrote {name}\r\n").as_bytes());
+    names_in(h, 1, "alpha", name);
 }
 
-fn tab_shows(h: &mut Harness, name: &str) {
+/// The same for the program in the terminal of `session`, in `folder`.
+pub(super) fn names_in(h: &mut Harness, session: u32, folder: &str, name: &str) {
+    h.write_file(&format!("{folder}/{name}"), &format!("# Inside {name}\n"));
+    h.shell_prints(session, format!("wrote {name}\r\n").as_bytes());
+}
+
+pub(super) fn tab_shows(h: &mut Harness, name: &str) {
     let end = format!("{name}\")");
     h.settle("the Markdown tab", |p| {
         p.right_tab.ends_with(&end) && p.shows("Inside")

@@ -20,6 +20,7 @@ mod menus_by_keyboard;
 mod mouse_more;
 mod notes;
 mod panel_more;
+mod panel_states;
 mod rebound;
 mod restore;
 mod restore_more;
@@ -60,6 +61,7 @@ pub(super) fn all() -> Vec<Scenario> {
         terminal_more::all(),
         keys_more::all(),
         mouse_more::all(),
+        panel_states::all(),
         window_more::all(),
         tabs::all(),
         splits::all(),
