@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1580 on macOS)
+cargo test               # all unit tests (1587 on macOS)
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
 RUST_LOG=debug cargo run # enable debug logging
 ```
@@ -80,6 +80,8 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 | `src/app/markdown.rs` | `render_markdown()` / `render_markdown_zoomed()` (every size × the pane's zoom, `RenderCtx::px`): headers, bold, code blocks, lists, blockquotes, links |
 | `src/app/persistence.rs` | `AppSession`, `SavedPane`, `SavedPaneContent`, `SavedSession`; JSON serialization; session restore. A restored session that was never opened keeps its scrollback file across saves (`SavedPaneContent::DeferredTerminal.scrollback_file`); running sessions' files are written under a per-save stamp so they never overwrite it |
 | `src/app/multi_window.rs` | `ExtraWindow`, `WindowState`, `WindowView`; egui multi-viewport for workspaces. `ask_to_close()` / `take_closing()`: a window leaves `extra_windows` only when the frame is over, as a frame goes through the windows by their position (one that shut itself or another in mid-frame crashed the app). `DeferredSaves`: a save asked for during an extra window's frame (its view is swapped into `App` by `App::with_window_view`) waits until the view is swapped back, so it never writes one window's state as another's |
+| `src/app/window_splits.rs` | `WindowSplits`: each window's own splits. The list of tabs is the app's, which splits there are and which tabs each holds is a window's, and a tab is in one window at a time. `PaneState` holds the splits of the window being drawn (`swap_splits()`); `PaneState.elsewhere` says which tabs the others hold (`learn_tabs_elsewhere()`, `other_window_of()`, `where_tabs_are()`), `adopt_new_tabs()` puts a tab no window has into the focused split (new tabs, a closed window's), `tabs_taken()` / `take_tabs_from()` let the window a tab was in go of it, `focus_to_repair()`; saved per window (`saved_layout()`, `restored()`, `keep_ids_new()`: split ids are never shared between windows). Pure |
+| `src/app/window_tabs.rs` | The app's side of it: `settle_windows()` between two windows' frames, a tab or workspace asked for elsewhere brings that window forward with it focused (`focus_in_its_window()`, `window_of_workspace()`, `focus_asked_window()`), `open_workspace_here()` ("Open here": every tab the workspace has), `let_filters_show()` (the session list's filters never hide what was just asked for), no window stays on a deleted workspace |
 | `src/app/window_state.rs` | OS window state: minimized/fullscreen reads that are right per platform, maximize/fullscreen toggles, `minimize()`. On macOS, minimize and zoom go through AppKit (`macos_objc`): `ViewportCommand::Minimized(true)` sets egui's cached flag, nothing clears it there, and eframe 0.37 then never draws the restored window again |
 | `src/app/quit.rs` | `App::quit_app()` / `close_main_window()`: every quit (the quit dialog, the main window's close button, macOS ⌘Q) closes the main window, which ends the app, from whichever window it is asked in. The quit dialog is drawn in every open window |
 | `src/app/restart.rs` | Restarting into an installed update: the Restart pill / Settings button only ask for it (`request_restart`), and the main window's frame saves and restarts (`restart_if_due`), since a restart exits at once and a save from an extra window's frame would wait |
@@ -429,6 +431,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/ui/right_panel_size.rs` | 5 | up to 80 % beside the left panel, the middle keeps its share, tiny/unknown space stays valid, wide saved width kept, minimum / not-a-number restore |
 | `src/app/ui/info_bar.rs` | 11 | every icon and text at AA on every workspace colour and theme, focused or not, hovered on the hover fill (the purple-workspace bug); the bar takes its workspace colour; position serde, button layout order/overlap (with and without the unsplit button), text never under a button, narrow split, reveal hot zone |
 | `src/app/unsplit.rs` | 17 | tabs join the sibling in order and nothing closes, the unsplit split hides (focused or not) and the split it joins keeps its tab and takes the focus, the space goes to the split it was shared with, down to one split, no splits / unknown split / sibling missing do nothing, unsplit all in screen order into the focused split (its info bar kept, first on screen without a focus, off-layout splits kept, duplicates once, a stale front tab shows the tab used last, also when unsplitting one), fresh ids after, shortcut mapping |
+| `src/app/window_splits.rs` | 7 | new tabs join this window, never another's; a closed window's tabs come here; a tab taken leaves the window it was in (which shows what it has left); where a workspace's tabs are (this window, the main one, another); the focus goes to a tab of this window; saved in one order, restored with each tab in one window; split ids never shared with another window's, also with nothing saved of the main one |
 | `src/app/tab_focus.rs` | 14 | a closed focused tab shows its split's tab used last (not its neighbour), an emptied split goes to the tab used last anywhere (brought to the front of its split), closing an unfocused tab or split moves no focus, several at once, filtered tabs first / hidden ones when nothing else, ties (shown, then newer), everything closed, stale focus, unknown and split-less tabs, leaving a split |
 | `src/app/title.rs` | 21 | title formatting with workspaces, effective title, a pinned name shown as typed (even "zsh"), shell escaping |
 | `src/pane_tree.rs` | 21 | leaf IDs, split/nested-split, remove (all cases), ratio mutation, split_rect geometry |
@@ -549,7 +552,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/pty/hangup.rs` | 5 | a closing tab's shell is hung up once, a disarmed handle never kills, clones share state, a failing kill is logged, a real PTY shell ends |
 | `src/macos_hotkeys.rs` | 5 | macOS's own shortcuts read (⇧⌘3, ⌃⌘Space), unknown key codes skipped, unique key codes, the live system list |
 | `src/app/macos_quit.rs` | 2 | a macOS quit request is cancelled and reported once, names NUL-terminated |
-| **Total** | **1580 + 3 ignored (2 macOS, 1 benchmark)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1587 + 3 ignored (2 macOS, 1 benchmark)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 

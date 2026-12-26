@@ -1870,8 +1870,7 @@ impl App {
         if let Some(saved_gl) = &state.group_layout {
             let mut splits = WindowSplits::restored(saved_gl, &pane_ids, &mut placed);
             self.pane_state.swap_splits(&mut splits);
-            self.pane_state.next_group_id = saved_gl.next_group_id;
-            self.pane_state.next_split_id = saved_gl.next_split_id;
+            self.pane_state.keep_ids_new(saved_gl);
 
             // Fix corrupted data: deduplicate split_ids in the layout tree
             self.pane_state.dedup_split_ids();
@@ -1895,6 +1894,9 @@ impl App {
             let Some(idx) = windows.position(|w| w.id == saved.window) else {
                 continue;
             };
+            if let Some(layout) = &saved.group_layout {
+                self.pane_state.keep_ids_new(layout);
+            }
             let mut splits = saved
                 .group_layout
                 .as_ref()
