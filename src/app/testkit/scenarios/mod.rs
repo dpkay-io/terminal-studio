@@ -1,6 +1,7 @@
 //! Every scenario, by the area of the app it is about.
 
 mod across_windows;
+mod closing;
 mod conflicts;
 pub(super) mod coverage_of_features;
 mod dialogs;
@@ -42,6 +43,7 @@ use super::Scenario;
 pub(super) fn all() -> Vec<Scenario> {
     [
         smoke::all(),
+        closing::all(),
         restore::all(),
         restore_more::all(),
         saved_by_hand::all(),

@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::time::Duration;
 
 use eframe::App as _;
-use egui::{Modifiers, Pos2, ViewportId};
+use egui::{Modifiers, Pos2, Vec2, ViewportId};
 
 use super::carets;
 use super::drawing::{DrawnText, Picture};
@@ -37,6 +37,8 @@ pub struct Harness {
     pub(super) set_up: SetUp,
     /// Pixels to a point, on the one screen there is.
     pub(super) screen_scale: f32,
+    /// The main window's size when it opens, if not its usual one.
+    pub(super) opening_size: Option<Vec2>,
     pub(super) places: Places,
     storage: MemoryStorage,
     windows: Option<SharedWindows>,
@@ -101,6 +103,7 @@ impl Harness {
             app: None,
             set_up: SetUp::default(),
             screen_scale: 1.0,
+            opening_size: None,
             places,
             storage: MemoryStorage::default(),
             windows: None,
@@ -154,7 +157,12 @@ impl Harness {
         repaints::listen(&ctx);
         turns::begin();
         self.last_frame = LastFrame::default();
-        let windows = Windows::open_main(&ctx, self.desktop.clone(), self.screen_scale);
+        let windows = Windows::open_main(
+            &ctx,
+            self.desktop.clone(),
+            self.screen_scale,
+            self.opening_size,
+        );
         self.windows = Some(windows);
         let mut start = eframe::CreationContext::_new_kittest(ctx.clone());
         start.storage = Some(&self.storage);

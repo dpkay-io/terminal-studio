@@ -223,6 +223,41 @@ impl Harness {
         self.frame();
     }
 
+    /// Presses several chords before one frame, so that it gets them all, and
+    /// lets go of them.
+    pub fn keys_at_once(&mut self, chords: &[(Modifiers, Key)]) {
+        self.rest();
+        for &(modifiers, key) in chords {
+            let held = self.press_now(modifiers, key);
+            self.release(key);
+            self.hold(held);
+        }
+        self.frame();
+    }
+
+    /// A press of `key` for the window `number` (1 is the main one), whichever
+    /// has the focus, given with that window's next frame: what another window
+    /// gets in the same frame as the focused one.
+    pub fn press_in_window(&mut self, number: usize, modifiers: Modifiers, key: Key) {
+        let modifiers = as_pressed(modifiers);
+        self.windows().open[number - 1].events.push(Event::Key {
+            key,
+            physical_key: Some(key),
+            pressed: true,
+            repeat: false,
+            modifiers,
+        });
+        self.touch();
+    }
+
+    /// Minimizes the focused window, or brings it back.
+    pub fn minimize(&mut self, minimized: bool) {
+        self.rest();
+        self.windows().focused().info.minimized = Some(minimized);
+        self.touch();
+        self.frame();
+    }
+
     /// Types `text`, a key and a frame per character.
     pub fn type_text(&mut self, text: &str) {
         self.rest();
