@@ -11,7 +11,7 @@ pub(super) enum DragPayload {
     Session(u32),
     Workspace(u64),
     File(PathBuf),
-    Diff(String),
+    Diff(PathBuf),
     Note(u64),
 }
 
@@ -64,7 +64,7 @@ pub(super) enum DragAction {
         at_index: Option<usize>,
     },
     InsertDiffPane {
-        rel_path: String,
+        path: PathBuf,
         at_index: Option<usize>,
     },
     InsertNotePane {
@@ -102,7 +102,7 @@ pub(super) enum DragAction {
         at_index: Option<usize>,
     },
     InsertDiffInGroup {
-        rel_path: String,
+        path: PathBuf,
         target_group_id: GroupId,
         at_index: Option<usize>,
     },
@@ -486,9 +486,9 @@ pub(super) fn resolve_group(
             },
             (None, _) => DragAction::Noop,
         },
-        (DragPayload::Diff(rel_path), DropTarget::GroupTabBar { group_id, position }) => {
+        (DragPayload::Diff(path), DropTarget::GroupTabBar { group_id, position }) => {
             DragAction::InsertDiffInGroup {
-                rel_path,
+                path,
                 target_group_id: group_id,
                 at_index: Some(position),
             }
@@ -544,9 +544,9 @@ pub(super) fn resolve_group(
         }
 
         // Diff → GroupArea
-        (DragPayload::Diff(rel_path), DropTarget::GroupArea(group_id)) => {
+        (DragPayload::Diff(path), DropTarget::GroupArea(group_id)) => {
             DragAction::InsertDiffInGroup {
-                rel_path,
+                path,
                 target_group_id: group_id,
                 at_index: None,
             }
@@ -721,12 +721,12 @@ fn resolve(
         }
         (DragPayload::File(_), _) => DragAction::Noop,
 
-        (DragPayload::Diff(rel_path), DropTarget::TabBar(idx)) => DragAction::InsertDiffPane {
-            rel_path,
+        (DragPayload::Diff(path), DropTarget::TabBar(idx)) => DragAction::InsertDiffPane {
+            path,
             at_index: Some(idx),
         },
-        (DragPayload::Diff(rel_path), DropTarget::PaneArea) => DragAction::InsertDiffPane {
-            rel_path,
+        (DragPayload::Diff(path), DropTarget::PaneArea) => DragAction::InsertDiffPane {
+            path,
             at_index: None,
         },
         (DragPayload::Diff(_), _) => DragAction::Noop,
@@ -783,6 +783,7 @@ mod tests {
             group_layout: crate::editor_group::GroupNode::Leaf { group_id: 0 },
             focused_group_id: 0,
             next_group_id: 1,
+            elsewhere: Default::default(),
             zoom: Default::default(),
             split_changed: false,
         };
@@ -994,18 +995,10 @@ mod tests {
     fn file_already_open_focuses_existing() {
         let ps = make_pane_state(vec![(
             1,
-            PaneContent::FileEditor(FileEditorState {
-                path: PathBuf::from("/tmp/test.rs"),
-                content: String::new(),
-                dirty: false,
-                save_error: false,
-                workspace_id: None,
-                show_preview: false,
-                stale: false,
-                loading: false,
-                untitled: false,
-                saved_text_hash: None,
-            }),
+            PaneContent::FileEditor(FileEditorState::opening(
+                PathBuf::from("/tmp/test.rs"),
+                None,
+            )),
         )]);
         let mut state = DragState::new();
         state.set_payload(
@@ -1028,7 +1021,7 @@ mod tests {
         let ps = make_pane_state(vec![(1, PaneContent::Terminal(10))]);
         let mut state = DragState::new();
         state.set_payload(
-            DragPayload::Diff("src/main.rs".to_string()),
+            DragPayload::Diff("src/main.rs".into()),
             egui::pos2(0.0, 0.0),
             "",
         );
@@ -1135,6 +1128,7 @@ mod tests {
             group_layout: crate::editor_group::GroupNode::Leaf { group_id: 0 },
             focused_group_id: 0,
             next_group_id: 1,
+            elsewhere: Default::default(),
             zoom: Default::default(),
             split_changed: false,
         };
@@ -1399,18 +1393,10 @@ mod tests {
     fn group_file_existing_focuses() {
         let mut ps = make_grouped_pane_state(vec![(
             1,
-            PaneContent::FileEditor(FileEditorState {
-                path: PathBuf::from("/tmp/test.rs"),
-                content: String::new(),
-                dirty: false,
-                save_error: false,
-                workspace_id: None,
-                show_preview: false,
-                stale: false,
-                loading: false,
-                untitled: false,
-                saved_text_hash: None,
-            }),
+            PaneContent::FileEditor(FileEditorState::opening(
+                PathBuf::from("/tmp/test.rs"),
+                None,
+            )),
         )]);
         let g1 = ps.focused_group_id;
         // Create a second group for the drop target
@@ -1440,7 +1426,7 @@ mod tests {
     fn group_diff_to_area() {
         let (ps, _g1, g2) = make_two_group_state();
         let action = resolve_group(
-            DragPayload::Diff("src/lib.rs".to_string()),
+            DragPayload::Diff("src/lib.rs".into()),
             DropTarget::GroupArea(g2),
             &ps,
         );
@@ -1638,7 +1624,7 @@ mod tests {
         ]);
         let g1 = ps.focused_group_id;
         let action = resolve_group(
-            DragPayload::Diff("src/main.rs".to_string()),
+            DragPayload::Diff("src/main.rs".into()),
             DropTarget::SplitEdge {
                 group_id: g1,
                 dir: SplitDir::Horizontal,
@@ -1865,18 +1851,7 @@ mod tests {
     }
 
     fn editor(path: &str) -> PaneContent {
-        PaneContent::FileEditor(FileEditorState {
-            path: PathBuf::from(path),
-            content: String::new(),
-            dirty: false,
-            save_error: false,
-            workspace_id: None,
-            show_preview: false,
-            stale: false,
-            loading: false,
-            untitled: false,
-            saved_text_hash: None,
-        })
+        PaneContent::FileEditor(FileEditorState::opening(PathBuf::from(path), None))
     }
 
     #[test]
