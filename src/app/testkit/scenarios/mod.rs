@@ -21,6 +21,7 @@ mod panel_more;
 mod rebound;
 mod restore;
 mod restore_more;
+mod same_frame;
 mod saved_by_hand;
 mod search;
 mod search_names;
@@ -55,6 +56,7 @@ pub(super) fn all() -> Vec<Scenario> {
         terminal_more::all(),
         unusual_text::all(),
         tabs::all(),
+        same_frame::all(),
         splits::all(),
         drag::all(),
         windows::all(),
