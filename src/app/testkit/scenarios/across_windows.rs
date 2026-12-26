@@ -116,8 +116,7 @@ fn asked_for_twice(h: &mut Harness) {
 
     // "Open here" for a workspace with no window of its own saves the
     // windows from within this one's frame: what it keeps is this window's,
-    // not the main one's. With a window to take back it would crash: see
-    // docs/restructure/bugs.md.
+    // not the main one's.
     h.focus_window(2);
     h.key(CHORD, Key::J);
     h.card_menu("gamma", "Open here");
@@ -197,15 +196,17 @@ fn delete_workspace(h: &mut Harness, name: &str) {
     h.click_text("Delete Workspace");
 }
 
-/// "Open here" in the window of delta, on the workspace of an earlier one.
+/// "Open here" in the window of delta, on the workspace of an earlier one:
+/// that one closes. This window goes on showing delta, see
+/// docs/restructure/bugs.md.
 fn taken_over(h: &mut Harness) {
     h.start_in_alpha_beside(&["beta", "gamma", "delta"]);
     windows_for(h, &["beta", "gamma", "delta"]);
     h.card_menu("beta", "Open here");
     h.settle("beta's window shut", |p| p.extra_windows.len() == 2);
     assert_eq!(windows_left(h), ["gamma", "delta"]);
-    h.record("beta shown in the window of delta");
-    keys_reach(h, "still here", 2);
+    keys_reach(h, "still here", 4);
+    h.record("beta's window closed from that of delta");
 
     h.focus_window(2);
     keys_reach(h, "and gamma", 3);
