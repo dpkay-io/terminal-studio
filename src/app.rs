@@ -522,8 +522,9 @@ impl eframe::App for App {
     }
 
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
-        self.save_session_final();
         self.save_windows();
+        // Last: it tries what failed once more.
+        self.save_session_final();
         for entry in &self.session_state.sessions {
             entry
                 .alive
@@ -1388,7 +1389,7 @@ impl App {
                 )
             };
             drop(session_arc);
-            closed_sessions::save_closed_session(
+            let recorded = closed_sessions::save_closed_session(
                 ansi_bytes,
                 cwd,
                 title,
@@ -1402,6 +1403,9 @@ impl App {
                 max_sessions,
                 claude_session_id,
             );
+            if let closed_sessions::Recorded::WithoutOutput(e) = recorded {
+                crate::app_files::note_dropped_output(&e);
+            }
         });
     }
 
@@ -1451,7 +1455,7 @@ impl App {
             let output = held.as_ref().and_then(HeldOutput::read);
             let ansi_bytes = output.unwrap_or_default();
             let line_count = ansi_bytes.iter().filter(|&&b| b == b'\n').count();
-            let stored = closed_sessions::save_closed_session(
+            let recorded = closed_sessions::save_closed_session(
                 ansi_bytes,
                 cwd,
                 title,
@@ -1465,7 +1469,8 @@ impl App {
                 max_sessions,
                 claude_session_id,
             );
-            if let Some(held) = held.filter(|_| !stored) {
+            let is_whole = matches!(recorded, closed_sessions::Recorded::Whole);
+            if let Some(held) = held.filter(|_| !is_whole) {
                 held.keep();
             }
         });

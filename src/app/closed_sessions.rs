@@ -94,11 +94,8 @@ impl ClosedSessionManifest {
         manifest
     }
 
-    pub fn save(&self) {
-        let Some(path) = manifest_path() else {
-            return;
-        };
-        app_files::save_to(&path, self);
+    pub fn save(&self) -> bool {
+        manifest_path().is_some_and(|path| app_files::save_to(&path, self))
     }
 
     pub fn push(&mut self, record: ClosedSessionRecord, max_records: usize) {
@@ -149,11 +146,16 @@ impl ClosedSessionManifest {
     }
 }
 
-/// What the notice calls the output of closed terminals.
-const OUTPUT_CONTENTS: &str = "closed terminals' output";
+/// How a closed session was recorded.
+#[derive(Debug)]
+pub enum Recorded {
+    Whole,
+    /// Its output is stored, but the list that names it can't be saved yet.
+    NotListed,
+    WithoutOutput(std::io::Error),
+}
 
 /// Saves a closed session's scrollback to disk and updates the manifest.
-/// False when the output could not be stored.
 #[allow(clippy::too_many_arguments)]
 pub fn save_closed_session(
     ansi_bytes: Vec<u8>,
@@ -168,10 +170,10 @@ pub fn save_closed_session(
     line_count: usize,
     max_records: usize,
     claude_session_id: Option<String>,
-) -> bool {
+) -> Recorded {
     let Some(dir) = closed_sessions_dir() else {
         log::warn!("Could not determine closed_sessions directory");
-        return false;
+        return Recorded::WithoutOutput(std::io::Error::other(app_files::NO_HOME));
     };
 
     // Closing several tabs at once saves each on its own thread. Each one
@@ -228,12 +230,12 @@ pub fn save_closed_session(
 
     manifest.push(record, max_records);
     manifest.enforce_size_cap();
-    manifest.save();
-    let is_stored = stored.is_ok();
-    if !ansi_bytes.is_empty() {
-        app_files::note_save(OUTPUT_CONTENTS.to_owned(), stored);
+    let listed = manifest.save();
+    match stored {
+        Err(e) => Recorded::WithoutOutput(e),
+        Ok(()) if !listed => Recorded::NotListed,
+        Ok(()) => Recorded::Whole,
     }
-    is_stored
 }
 
 const SCROLLBACK_PREFIX: &str = "sb_";

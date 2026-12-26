@@ -17,7 +17,7 @@ use serde::{de::DeserializeOwned, Serialize};
 use crate::util::{self, JsonFile};
 
 /// Why nothing can be saved without a home folder.
-const NO_HOME: &str = "there is no home folder";
+pub const NO_HOME: &str = "there is no home folder";
 
 /// What the files hold, as the notice names it.
 const CONTENTS: [(&str, &str); 9] = [
@@ -51,6 +51,8 @@ pub struct Unsaved {
 pub struct Problems {
     pub lost: Vec<Lost>,
     pub unsaved: Vec<Unsaved>,
+    /// Why the output of a closed terminal is gone, the latest that is.
+    pub dropped_output: Option<String>,
 }
 
 impl Problems {
@@ -58,6 +60,7 @@ impl Problems {
         Self {
             lost: Vec::new(),
             unsaved: Vec::new(),
+            dropped_output: None,
         }
     }
 
@@ -105,10 +108,19 @@ pub fn problems() -> Problems {
     PROBLEMS.lock().clone()
 }
 
-/// The user has read which files were lost. A save that fails is still true.
-/// The [`revision`] this makes, to tell what goes wrong after it.
-pub fn forget_lost() -> u64 {
-    change(|problems| problems.lost.clear())
+/// The user has read what was lost up to the [`revision`] `seen`. A save that
+/// fails is still true. The revision this makes; `None`, and nothing is
+/// forgotten, when something else went wrong meanwhile.
+pub fn forget_lost(seen: u64) -> Option<u64> {
+    let mut is_all_seen = false;
+    let revision = change(|problems| {
+        is_all_seen = revision() == seen;
+        if is_all_seen {
+            problems.lost.clear();
+            problems.dropped_output = None;
+        }
+    });
+    is_all_seen.then_some(revision)
 }
 
 /// The app starts anew in the same process.
@@ -210,7 +222,8 @@ pub fn give_up(path: &Path, copy: Option<PathBuf>) {
 /// Writes `text` to `path`, or keeps it to try again.
 fn write(path: &Path, file: &mut FileState, text: &str) -> bool {
     let result = make_way(path, file).and_then(|()| util::atomic_write(path, text));
-    if let Err(e) = &result {
+    if let (Err(e), None) = (&result, &file.unsaved) {
+        // Not each time it is tried again.
         log::error!("can't save {}: {e}", path.display());
     }
     file.unsaved = result.is_err().then(|| text.to_owned());
@@ -229,8 +242,8 @@ fn make_way(path: &Path, file: &mut FileState) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Tries the saves that failed once more. Not on the UI thread, but at the
-/// end.
+/// Tries the saves that failed once more, but none that is under way. Not on
+/// the UI thread, except at the end.
 pub fn save_again() {
     let files: Vec<_> = FILES
         .lock()
@@ -238,8 +251,10 @@ pub fn save_again() {
         .map(|(path, file)| (path.clone(), Arc::clone(file)))
         .collect();
     for (path, file) in files {
-        let mut file = file.lock();
-        if let Some(text) = file.unsaved.take() {
+        let Some(mut file) = file.try_lock() else {
+            continue;
+        };
+        if let Some(text) = file.unsaved.clone() {
             write(&path, &mut file, &text);
         }
     }
@@ -321,8 +336,14 @@ fn reason(e: &std::io::Error) -> String {
     }
 }
 
+/// Notes that the output of a terminal that was closed could not be stored.
+pub fn note_dropped_output(e: &std::io::Error) {
+    log::error!("a closed terminal's output is lost: {e}");
+    change(|problems| problems.dropped_output = Some(reason(e)));
+}
+
 /// Notes how the latest save of `what` went.
-pub fn note_save(what: String, result: std::io::Result<()>) {
+fn note_save(what: String, result: std::io::Result<()>) {
     let result = result.map_err(|e| reason(&e));
     change(|problems| problems.saved(&what, result));
 }
@@ -381,6 +402,14 @@ mod tests {
     }
 
     #[test]
+    fn only_what_was_seen_is_forgotten() {
+        let named = || problems().lost.iter().any(|l| l.what == "seen-test");
+        note_lost_contents("seen-test".to_owned(), None);
+        assert_eq!(forget_lost(revision() - 1), None);
+        assert!(named());
+    }
+
+    #[test]
     fn a_failed_save_is_tried_again_and_read_meanwhile() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("again-test.json");
@@ -413,12 +442,13 @@ mod tests {
             if are_enforced() {
                 assert_eq!(loaded, JsonFile::Damaged(None));
                 assert!(!save_to(&path, &1));
+                save_again();
+                assert_eq!(std::fs::read_to_string(&path).unwrap(), "{");
             }
         });
         if !are_enforced() {
             return;
         }
-        assert_eq!(std::fs::read_to_string(&path).unwrap(), "{");
         save_again();
         assert_eq!(util::load_json(&path), JsonFile::Read(1));
         let kept = dir.path().join("in-the-way-test.json.bak");
