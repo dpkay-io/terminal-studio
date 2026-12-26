@@ -17,6 +17,9 @@ pub(super) fn all() -> Vec<Scenario> {
             ("a_window_asked_for_twice", asked_for_twice),
             ("a_window_that_begins_with_a_file", begins_with_a_file),
             ("a_saved_window_of_a_workspace_that_is_gone", workspace_gone),
+            ("taking_the_workspace_of_another_window", taken_over),
+            ("deleting_the_workspace_of_ones_own_window", own_deleted),
+            ("deleting_the_workspace_of_another_window", other_deleted),
         ],
     )
 }
@@ -166,4 +169,65 @@ fn workspace_gone(h: &mut Harness) {
     assert_eq!(p.extra_windows[0].0, "beta");
     assert_eq!(p.windows.len(), 2);
     h.record("the other window stays shut");
+}
+
+/// Windows of their own for `names`, each with a terminal of that name.
+fn windows_for(h: &mut Harness, names: &[&str]) {
+    for (i, name) in names.iter().enumerate() {
+        h.focus_window(1);
+        h.card_menu(name, "Open in new window");
+        h.settle("its window", |p| p.extra_windows.len() == i + 1);
+        h.focus_window(i + 2);
+        h.key(CHORD, Key::N);
+        h.settle("its terminal", |p| p.sessions.len() == i + 2);
+        let session = u32::try_from(i + 2).expect("few");
+        h.shell_prints(session, format!("\x1b]0;in {name}\x07").as_bytes());
+        h.settle("its name", |p| p.shows(&format!("in {name}")));
+    }
+}
+
+fn windows_left(h: &mut Harness) -> Vec<String> {
+    let windows = h.probe().extra_windows;
+    windows.into_iter().map(|(name, _)| name).collect()
+}
+
+fn delete_workspace(h: &mut Harness, name: &str) {
+    h.card_menu(name, "Edit workspace\u{2026}");
+    h.click_text("Delete");
+    h.click_text("Delete Workspace");
+}
+
+/// "Open here" in the window of delta, on the workspace of an earlier one.
+fn taken_over(h: &mut Harness) {
+    h.start_in_alpha_beside(&["beta", "gamma", "delta"]);
+    windows_for(h, &["beta", "gamma", "delta"]);
+    h.card_menu("beta", "Open here");
+    h.settle("beta's window shut", |p| p.extra_windows.len() == 2);
+    assert_eq!(windows_left(h), ["gamma", "delta"]);
+    h.record("beta shown in the window of delta");
+    keys_reach(h, "still here", 2);
+
+    h.focus_window(2);
+    keys_reach(h, "and gamma", 3);
+    h.record("the window of gamma is as it was");
+}
+
+fn own_deleted(h: &mut Harness) {
+    h.start_in_alpha_beside(&["beta"]);
+    windows_for(h, &["beta"]);
+    delete_workspace(h, "beta");
+    h.settle("its window shut", |p| p.extra_windows.is_empty());
+    h.focus_window(1);
+    keys_reach(h, "still here", 1);
+    h.record("the main window goes on, beta's terminal in no workspace");
+}
+
+fn other_deleted(h: &mut Harness) {
+    h.start_in_alpha_beside(&["beta", "gamma"]);
+    windows_for(h, &["beta", "gamma"]);
+    delete_workspace(h, "beta");
+    h.settle("beta's window shut", |p| p.extra_windows.len() == 1);
+    assert_eq!(windows_left(h), ["gamma"]);
+    keys_reach(h, "still here", 3);
+    h.record("the window of gamma goes on");
 }
