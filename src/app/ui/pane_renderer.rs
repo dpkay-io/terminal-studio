@@ -1143,6 +1143,10 @@ fn apply_info_bar_action(app: &mut App, action: InfoBarAction, ctx: &egui::Conte
             ctx.request_repaint();
         }
         InfoBarAction::Unsplit(request) => app.request_unsplit(request, ctx),
+        InfoBarAction::ShowAllSplits => {
+            app.pane_state.toggle_zoomed_split();
+            ctx.request_repaint();
+        }
         InfoBarAction::CloseTab(pane_id) => {
             app.request_close_tab(pane_id, crate::app::close_guard::TabClose::Pane)
         }
@@ -1562,7 +1566,8 @@ impl App {
         self.active_term_geo = None;
         self.drawn_terminals.clear();
 
-        let layout = self.pane_state.group_layout.clone();
+        self.pane_state.settle_zoomed_split();
+        let layout = self.pane_state.drawn_layout();
         render_group_node(
             self,
             ui,

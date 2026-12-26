@@ -286,13 +286,6 @@ impl App {
             vec![qpid]
         };
 
-        // Clear zoomed state if the zoomed pane is among those being closed (H8).
-        if let Some(zpid) = self.zoomed_pane_id {
-            if panes_to_close.contains(&zpid) {
-                self.zoomed_pane_id = None;
-            }
-        }
-
         for &pid in &panes_to_close {
             self.capture_closed_unstarted_session(pid);
         }

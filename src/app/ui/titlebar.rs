@@ -402,11 +402,8 @@ impl App {
         {
             let keep = match &self.right_tab {
                 RightTab::Directory => true,
-                RightTab::GitDiff => self
-                    .active_pane_cwd()
-                    .and_then(|cwd| self.watch_state.as_ref()?.dir_data.get(&cwd))
-                    .map(|d| d.is_git())
-                    .unwrap_or(false),
+                // Kept until the folder was read: after a restart, or a `cd`.
+                RightTab::GitDiff => self.is_in_repository() != Some(false),
                 RightTab::Markdown(p) => self
                     .shown_md_tabs
                     .get(&self.active_group)

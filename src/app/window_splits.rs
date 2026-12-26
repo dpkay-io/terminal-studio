@@ -20,6 +20,7 @@ pub(super) struct WindowSplits {
     pub(super) groups: HashMap<GroupId, EditorGroup>,
     pub(super) group_layout: GroupNode,
     pub(super) focused_group_id: GroupId,
+    pub(super) zoomed_group_id: Option<GroupId>,
 }
 
 impl Default for WindowSplits {
@@ -28,6 +29,7 @@ impl Default for WindowSplits {
             groups: HashMap::new(),
             group_layout: GroupNode::Leaf { group_id: NO_GROUP },
             focused_group_id: NO_GROUP,
+            zoomed_group_id: None,
         }
     }
 }
@@ -72,6 +74,7 @@ impl WindowSplits {
             groups,
             group_layout: saved.layout.clone(),
             focused_group_id: saved.focused_group_id,
+            zoomed_group_id: None,
         }
     }
 
@@ -92,6 +95,7 @@ impl PaneState {
         swap(&mut self.groups, &mut other.groups);
         swap(&mut self.group_layout, &mut other.group_layout);
         swap(&mut self.focused_group_id, &mut other.focused_group_id);
+        swap(&mut self.zoomed_group_id, &mut other.zoomed_group_id);
     }
 
     /// The splits of the window being drawn, or `other`'s when given, as

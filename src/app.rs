@@ -9,7 +9,7 @@ use egui::FontId;
 use crate::editor_group::NavigationDir;
 use crate::notes::NoteStore;
 use crate::pane_tree::{PaneNode, SplitDir};
-use crate::pty::{default_shell, SessionManager, ShellKind};
+use crate::pty::{SessionManager, ShellKind};
 use crate::renderer::terminal_pass::TerminalGeometry;
 use crate::shortcuts::{AppAction, ShortcutRegistry};
 use crate::theme;
@@ -43,6 +43,7 @@ mod file_browser;
 mod file_text;
 mod find_in_tab;
 mod focus_history;
+mod folders_on_show;
 mod fonts;
 mod key_capture;
 
@@ -75,6 +76,7 @@ mod macos_menu;
 #[cfg(target_os = "macos")]
 mod macos_quit;
 mod markdown;
+mod markdown_loads;
 mod multi_window;
 mod nav_order_sync;
 mod new_pane_scope;
@@ -101,6 +103,7 @@ mod scrollback_saver;
 mod session_state;
 pub(crate) mod settings;
 mod spawn_guard;
+mod split_terminal;
 mod state;
 mod tab_focus;
 mod term_context_menu;
@@ -125,6 +128,7 @@ mod workspace_colors;
 mod workspace_git_worker;
 mod workspace_order_sync;
 mod workspace_ui;
+mod zoomed_split;
 
 // ── Re-imports from submodules ───────────────────────────────────────────────
 
@@ -417,7 +421,7 @@ pub struct App {
     file_reads: file_text::FileReads,
     // Async md content load results from background threads.
     #[allow(clippy::type_complexity)]
-    md_load_results: Arc<parking_lot::Mutex<Vec<(PathBuf, String, Option<u64>)>>>,
+    markdown_loads: markdown_loads::MarkdownLoads,
 
     // Flash feedback manager for subtle UI feedback
     flash: feedback::FlashManager,
@@ -434,9 +438,6 @@ pub struct App {
     command_start_times: HashMap<u32, Instant>,
     // Sessions with completed long-running commands (badge shown on tab)
     completed_badges: std::collections::HashSet<u32>,
-
-    // Pane zoom: when set, the zoomed pane fills the entire content area
-    zoomed_pane_id: Option<u32>,
 
     /// Per window: the git panel's dialogs open in it.
     git_dialogs: git_dialogs::GitDialogs,
@@ -463,6 +464,15 @@ pub struct App {
     restart_attempted: bool,
     /// The Restart pill was clicked; the main window's frame restarts.
     restart_requested: bool,
+}
+
+/// What the Directory tab says without a folder to list.
+fn no_folder_text(has_tab: bool) -> &'static str {
+    if has_tab {
+        "(this tab has no folder yet)"
+    } else {
+        "(no active session)"
+    }
 }
 
 /// Whether a menu, dropdown or popup is open (egui draws them, like the
@@ -704,21 +714,6 @@ impl eframe::App for App {
 
         self.apply_file_reads();
 
-        // Drain async markdown content loads from background threads.
-        {
-            let mut results = self.md_load_results.lock();
-            for (path, content, ws_id) in results.drain(..) {
-                self.terminal_md_content
-                    .insert(path.clone(), (Arc::new(content), ws_id));
-                self.shown_md_tabs
-                    .entry(ws_id)
-                    .or_default()
-                    .insert(path.clone());
-                self.show_right_panel = true;
-                self.right_tab = RightTab::Markdown(path);
-            }
-        }
-
         // Cap markdown content cache to prevent unbounded growth
         {
             const MAX_MD_CONTENT: usize = 64;
@@ -760,7 +755,8 @@ impl eframe::App for App {
                     session_count != ws.last_session_count
                         || now.duration_since(ws.last_sync) >= Duration::from_secs(3)
                 })
-                .unwrap_or(false);
+                .unwrap_or(false)
+                || self.a_folder_on_show_is_not_asked_for();
             let needs_uninit = !self.session_state.uninit_sessions.is_empty();
             let collect_cwds = needs_cwd_sync || needs_uninit;
 
@@ -891,12 +887,12 @@ impl eframe::App for App {
             }
 
             if needs_cwd_sync {
-                let pane_cwd = self.active_pane_cwd();
+                let on_show = self.folders_on_show();
                 if let Some(ws) = &mut self.watch_state {
                     let mut cwd_paths: Vec<PathBuf> = cwds.into_iter().map(|(_, c)| c).collect();
-                    if let Some(pc) = pane_cwd {
-                        if !cwd_paths.contains(&pc) {
-                            cwd_paths.push(pc);
+                    for folder in on_show {
+                        if !cwd_paths.contains(&folder) {
+                            cwd_paths.push(folder);
                         }
                     }
                     ws.request_sync(cwd_paths);
@@ -951,40 +947,12 @@ impl eframe::App for App {
 
         self.read_stale_files(ctx);
 
-        // ── Immediate watcher sync when active pane CWD changes ──────────
-        // Without this, switching panes/tabs or `cd`-ing leaves the right
-        // panel blank until the 3-second periodic sync picks up the new CWD.
+        // The git state of the folder the right panel goes to.
         {
             let current_cwd = self.active_pane_cwd();
             if current_cwd != self.last_right_panel_cwd {
                 self.last_right_panel_cwd = current_cwd.clone();
                 if let Some(ref new_cwd) = current_cwd {
-                    let missing = self
-                        .watch_state
-                        .as_ref()
-                        .map(|ws| !ws.dir_data.contains_key(new_cwd))
-                        .unwrap_or(false);
-                    if missing {
-                        let mut cwd_paths: Vec<PathBuf> = self
-                            .session_state
-                            .sessions
-                            .iter()
-                            .filter_map(|e| {
-                                let cwd = e.session.read().cwd.clone();
-                                if cwd.as_os_str().is_empty() {
-                                    None
-                                } else {
-                                    Some(cwd)
-                                }
-                            })
-                            .collect();
-                        if !cwd_paths.contains(new_cwd) {
-                            cwd_paths.push(new_cwd.clone());
-                        }
-                        if let Some(ref ws) = self.watch_state {
-                            ws.request_sync(cwd_paths);
-                        }
-                    }
                     self.workers.git_worker.read(new_cwd);
                 }
             }
@@ -1131,6 +1099,10 @@ impl eframe::App for App {
         // Drops and focus actions run above with the main window's view in
         // place; a split change they made is the main window's.
         self.note_split_change();
+        // Asked for by the next frame, which nothing else may bring.
+        if self.a_folder_on_show_is_not_asked_for() {
+            ctx.request_repaint();
+        }
     }
 }
 impl App {
@@ -1169,9 +1141,6 @@ impl App {
             self.remove_session_and_cleanup(sid);
         }
 
-        if self.zoomed_pane_id == Some(pid) {
-            self.zoomed_pane_id = None;
-        }
         self.focus_after_tabs_closed(next);
         self.save_session();
     }
@@ -1218,7 +1187,7 @@ impl App {
             .flatten()
             .collect();
 
-        self.closed_session_saves.start(move || {
+        self.closed_session_saves.start(move |turn| {
             // First, before the capture: the terminal's Claude, closing
             // with it, deletes its session file as it exits.
             let claude_session_id = claude_session::pick_claude_session_id(
@@ -1242,6 +1211,7 @@ impl App {
                 )
             };
             drop(session_arc);
+            turn.wait();
             let recorded = closed_sessions::save_closed_session(
                 ansi_bytes,
                 cwd,
@@ -1304,10 +1274,11 @@ impl App {
         let (cols, rows) = state::RESTORED_TERMINAL_SIZE;
         let max_sessions = self.settings.max_closed_sessions;
 
-        self.closed_session_saves.start(move || {
+        self.closed_session_saves.start(move |turn| {
             let output = held.as_ref().and_then(HeldOutput::read);
             let ansi_bytes = output.unwrap_or_default();
             let line_count = ansi_bytes.iter().filter(|&&b| b == b'\n').count();
+            turn.wait();
             let recorded = closed_sessions::save_closed_session(
                 ansi_bytes,
                 cwd,
@@ -1410,6 +1381,7 @@ impl App {
         self.track_focus_history(ctx);
         self.hold_extra_window_keys(ctx);
         self.process_open_requests(ctx);
+        self.show_named_markdown();
 
         #[cfg(target_os = "macos")]
         self.sync_macos_menu(ctx);
@@ -1437,7 +1409,7 @@ impl App {
         // non-terminal panes (FileEditor, FileDiff, NoteEditor, etc.).
         let active_cwd = self.active_pane_cwd();
         let git_place = self.active_git_place();
-        let active_tab = self.right_tab.clone();
+        let active_tab = self.drawn_right_tab();
 
         // Snapshot data from the watch state. Heavy fields (dir_entries,
         // markdown contents) are held behind Arc so the per-frame snapshot is
@@ -2062,7 +2034,7 @@ impl App {
                                             }
                                         } else {
                                             ui.label(
-                                                egui::RichText::new("(no active session)")
+                                                egui::RichText::new(no_folder_text(self.pane_state.active_pane_id.is_some()))
                                                     .italics()
                                                     .color(theme::active().overlay0)
                                                     .size(theme::FONT_UI_MD),
@@ -2373,7 +2345,10 @@ impl App {
 
             let active_is_editor = self.active_pane_is_text_editor();
             let active_session_id: Option<u32> = self.pane_state.active_pane_id
-                .and_then(|pid| self.pane_state.panes.iter().find(|p| p.id == pid))
+                .and_then(|pid| self.pane_state.find(pid))
+                // Never into a terminal the list's filters hide: "No sessions
+                // match the current filter" is on screen instead.
+                .filter(|p| self.pane_passes_tab_filter(p))
                 .and_then(|p| match &p.content { PaneContent::Terminal(sid) => Some(*sid), _ => None });
 
             // ── Render group layout ─────────────────────────────────
@@ -2468,15 +2443,7 @@ impl App {
                                     self.auto_opened_md.clear();
                                 }
                                 self.auto_opened_md.insert(md.path.clone());
-                                let path = md.path.clone();
-                                let ws_id = self.active_group;
-                                let results = Arc::clone(&self.md_load_results);
-                                let ctx_clone = ctx.clone();
-                                std::thread::spawn(move || {
-                                    let content = std::fs::read_to_string(&path).unwrap_or_default();
-                                    results.lock().push((path, content, ws_id));
-                                    ctx_clone.request_repaint();
-                                });
+                                self.load_named_markdown(md.path.clone(), ctx);
                                 break;
                             }
                         }
@@ -2989,72 +2956,8 @@ impl App {
             clicked_pane_id = layout_requests.activate_pane;
         }
         if let Some(dir) = split_request {
-            if let Some(active_pid) = self.pane_state.active_pane_id {
-                // Get current size for the new pane
-                let (cols, rows) = self
-                    .pane_state
-                    .panes
-                    .iter()
-                    .find(|p| p.id == active_pid)
-                    .map(|p| p.last_size)
-                    .unwrap_or((80, 24));
-                // Get cwd and shell from active session
-                let (cwd, shell) = {
-                    let active_session_entry = self
-                        .pane_state
-                        .panes
-                        .iter()
-                        .find(|p| p.id == active_pid)
-                        .and_then(|p| {
-                            if let PaneContent::Terminal(sid) = &p.content {
-                                Some(*sid)
-                            } else {
-                                None
-                            }
-                        })
-                        .and_then(|sid| self.session_state.find(sid));
-                    let cwd = active_session_entry
-                        .map(|e| e.session.read().cwd.clone())
-                        .filter(|p| !p.as_os_str().is_empty());
-                    let shell = active_session_entry
-                        .map(|e| e.shell.clone())
-                        .unwrap_or_else(default_shell);
-                    (cwd, shell)
-                };
-                // Spawn a new session
-                if let Some(new_sid) = self.spawn_session_no_pane(&shell, cols, rows, cwd) {
-                    let new_pane_id = self.pane_state.next_pane_id;
-                    self.pane_state.next_pane_id += 1;
-                    // Add pane entry
-                    self.pane_state.panes.push(PaneEntry {
-                        id: new_pane_id,
-                        content: PaneContent::Terminal(new_sid),
-                        manual_width: None,
-                        last_size: (cols, rows),
-                        labels: vec![],
-                        last_active_at: crate::util::now_millis(),
-                        workspace_id: self.active_group,
-                    });
-                    // Split the focused group (new system)
-                    self.pane_state.split_focused_group(new_pane_id, dir, false);
-                    // Also maintain pane_trees for backward compat during migration
-                    self.pane_state.pane_trees.insert(
-                        new_pane_id,
-                        PaneNode::Leaf {
-                            pane_id: new_pane_id,
-                            last_size: (cols, rows),
-                        },
-                    );
-                    // Focus the new pane
-                    self.pane_state.active_pane_id = Some(new_pane_id);
-                    self.session_state.active_id = Some(new_sid);
-                    self.update_is_active_flags();
-                    self.flash.trigger(
-                        feedback::FlashTarget::Pane(new_pane_id),
-                        feedback::FlashKind::Success,
-                    );
-                    ctx.request_repaint();
-                }
+            if let Some(beside) = self.pane_state.active_pane_id {
+                self.split_beside(beside, dir, ctx);
             }
         }
 
@@ -3095,63 +2998,7 @@ impl App {
                     } else {
                         SplitDir::Vertical
                     };
-                    let (cols, rows) = self
-                        .pane_state
-                        .panes
-                        .iter()
-                        .find(|p| p.id == pid)
-                        .map(|p| p.last_size)
-                        .unwrap_or((80, 24));
-                    let (cwd, shell) = {
-                        let entry = self
-                            .pane_state
-                            .panes
-                            .iter()
-                            .find(|p| p.id == pid)
-                            .and_then(|p| {
-                                if let PaneContent::Terminal(sid) = &p.content {
-                                    Some(*sid)
-                                } else {
-                                    None
-                                }
-                            })
-                            .and_then(|sid| self.session_state.find(sid));
-                        let cwd = entry
-                            .map(|e| e.session.read().cwd.clone())
-                            .filter(|p| !p.as_os_str().is_empty());
-                        let shell = entry.map(|e| e.shell.clone()).unwrap_or_else(default_shell);
-                        (cwd, shell)
-                    };
-                    if let Some(new_sid) = self.spawn_session_no_pane(&shell, cols, rows, cwd) {
-                        let new_pane_id = self.pane_state.next_pane_id;
-                        self.pane_state.next_pane_id += 1;
-                        self.pane_state.panes.push(PaneEntry {
-                            id: new_pane_id,
-                            content: PaneContent::Terminal(new_sid),
-                            manual_width: None,
-                            last_size: (cols, rows),
-                            labels: vec![],
-                            last_active_at: crate::util::now_millis(),
-                            workspace_id: self.active_group,
-                        });
-                        // Focus the group containing `pid`, then split
-                        if let Some(gid) = self.pane_state.group_of(pid) {
-                            self.pane_state.focused_group_id = gid;
-                        }
-                        self.pane_state.split_focused_group(new_pane_id, dir, false);
-                        // Also maintain pane_trees
-                        self.pane_state.pane_trees.insert(
-                            new_pane_id,
-                            PaneNode::Leaf {
-                                pane_id: new_pane_id,
-                                last_size: (cols, rows),
-                            },
-                        );
-                        self.pane_state.active_pane_id = Some(new_pane_id);
-                        self.session_state.active_id = Some(new_sid);
-                        self.update_is_active_flags();
-                        ctx.request_repaint();
-                    }
+                    self.split_beside(pid, dir, ctx);
                 }
                 PaneContextAction::ConflictResolve { pane_id, action } => {
                     self.resolve_conflict(pane_id, action);

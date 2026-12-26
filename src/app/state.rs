@@ -332,7 +332,7 @@ impl App {
             new_label_dialog: None,
             pending_window_focus: None,
             file_reads: Default::default(),
-            md_load_results: std::sync::Arc::new(parking_lot::Mutex::new(Vec::new())),
+            markdown_loads: Default::default(),
             flash: super::feedback::FlashManager::new(),
             last_synced_editor_paths: std::collections::HashSet::new(),
             last_click_time: Instant::now(),
@@ -340,7 +340,6 @@ impl App {
             click_count: 0,
             command_start_times: HashMap::new(),
             completed_badges: std::collections::HashSet::new(),
-            zoomed_pane_id: None,
             git_dialogs: Default::default(),
             failed_commits: Default::default(),
             git_problems: HashMap::new(),
@@ -572,10 +571,13 @@ impl App {
     }
 
     pub(super) fn active_pane_cwd(&self) -> Option<PathBuf> {
-        let pane = self
-            .pane_state
-            .active_pane_id
-            .and_then(|id| self.pane_state.find(id))?;
+        let focused = self.pane_state.active_pane_id?;
+        self.pane_folder(self.pane_state.find(focused)?)
+    }
+
+    /// The folder a tab is at work in: a terminal's own, a file's workspace's
+    /// or, outside every workspace, the one it is in.
+    pub(super) fn pane_folder(&self, pane: &PaneEntry) -> Option<PathBuf> {
         match &pane.content {
             PaneContent::Terminal(sid) => self
                 .session_state
@@ -591,8 +593,13 @@ impl App {
                     }
                 }),
             PaneContent::DeferredTerminal { cwd, .. } => cwd.clone(),
+            // The one its row, tab and header name.
             PaneContent::FileEditor(ed) => self
-                .workspace_path(ed.workspace_id)
+                .workspace_path(Self::pane_group(
+                    &self.session_state.sessions,
+                    &self.workspace_store,
+                    pane,
+                ))
                 .or_else(|| crate::util::parent_dir(&ed.path)),
             PaneContent::FileDiff(d) => {
                 let ws = self.workspace_store.find_for_cwd(&d.path);
@@ -617,7 +624,7 @@ impl App {
         }
     }
 
-    fn workspace_path(&self, ws_id: Option<u64>) -> Option<PathBuf> {
+    pub(super) fn workspace_path(&self, ws_id: Option<u64>) -> Option<PathBuf> {
         ws_id.and_then(|wid| {
             self.workspace_store
                 .workspaces
@@ -731,6 +738,21 @@ impl App {
             self.session_label_filter,
             self.active_group,
         )
+    }
+
+    /// The workspace a file opened now belongs to: that of its folder, else
+    /// the active one.
+    pub(super) fn workspace_of_file(&self, path: &Path) -> Option<u64> {
+        let of_folder = self.workspace_store.find_for_cwd(path);
+        of_folder.map(|ws| ws.id).or(self.active_group)
+    }
+
+    /// The workspace what is dragged is looked for in: a file's own.
+    fn dragged_to_group(&self) -> Option<u64> {
+        match &self.drag_state.payload {
+            Some(super::drag::DragPayload::File(path)) => self.workspace_of_file(path),
+            _ => self.active_group,
+        }
     }
 
     pub(super) fn has_active_tab_filter(&self) -> bool {
@@ -1080,9 +1102,11 @@ impl App {
         if self.focus_in_its_window(pid) {
             return;
         }
-        if let Some(pane) = self.pane_state.find_mut(pid) {
-            pane.last_active_at = crate::util::now_millis();
-        }
+        // Closed in the frame it was picked in: the close moved the focus.
+        let Some(pane) = self.pane_state.find_mut(pid) else {
+            return;
+        };
+        pane.last_active_at = crate::util::now_millis();
         self.focus_tab(pid);
     }
 
@@ -1116,9 +1140,8 @@ impl App {
     }
 
     /// Goes to the tab of workspace `group` used last, or a new terminal.
+    /// When that terminal can't be started, everything stays as it is.
     pub(super) fn switch_group(&mut self, group: Option<u64>, cols: u16, rows: u16) {
-        self.enter_group(group);
-
         let panes_in_group: Vec<u32> = self
             .pane_state
             .panes
@@ -1133,6 +1156,7 @@ impl App {
 
         if let Some(&last_pid) = self.last_pane_per_group.get(&group) {
             if panes_in_group.contains(&last_pid) {
+                self.enter_group(group);
                 self.let_filters_show(last_pid);
                 self.activate_pane(last_pid);
                 return;
@@ -1140,6 +1164,7 @@ impl App {
         }
 
         if let Some(&first_pid) = panes_in_group.first() {
+            self.enter_group(group);
             self.let_filters_show(first_pid);
             self.activate_pane(first_pid);
             return;
@@ -1153,6 +1178,7 @@ impl App {
                 .map(|w| w.path.clone())
         });
         if let Some(sid) = self.spawn_session(&self.configured_shell(), cols, rows, cwd) {
+            self.enter_group(group);
             self.session_state.active_id = Some(sid);
             if !self
                 .pane_state
@@ -1706,9 +1732,17 @@ impl App {
         self.pane_state.next_pane_id = 0;
 
         let mut pane_ids = RestoredPaneIds::default();
+        let mut restored_sessions = std::collections::HashSet::new();
         for saved in &state.panes {
             let content = match &saved.content {
                 SavedPaneContent::Terminal { session_index } => {
+                    if !restored_sessions.insert(*session_index) {
+                        log::warn!(
+                            "the saved session has two tabs on one terminal: one is left out"
+                        );
+                        pane_ids.skip();
+                        continue;
+                    }
                     if let Some(&sid) = eagerly_spawned.get(session_index) {
                         PaneContent::Terminal(sid)
                     } else {
@@ -2057,8 +2091,8 @@ impl App {
         ctx: &egui::Context,
     ) {
         let Some(idx) = window_idx else {
-            let action =
-                drag::resolve_drag(&mut self.drag_state, &self.pane_state, self.active_group);
+            let group = self.dragged_to_group();
+            let action = drag::resolve_drag(&mut self.drag_state, &self.pane_state, group);
             self.execute_drag_action(action, ctx);
             return;
         };
@@ -2071,7 +2105,8 @@ impl App {
         }
 
         self.with_window_view(idx, |app| {
-            let action = drag::resolve_drag(&mut app.drag_state, &app.pane_state, app.active_group);
+            let group = app.dragged_to_group();
+            let action = drag::resolve_drag(&mut app.drag_state, &app.pane_state, group);
             app.execute_drag_action(action, ctx);
         });
     }
@@ -2206,17 +2241,18 @@ impl App {
                 let pane_id = self.pane_state.next_pane_id;
                 self.pane_state.next_pane_id += 1;
                 let is_md = crate::util::is_markdown_path(&path);
+                let workspace_id = self.workspace_of_file(&path);
                 let entry = PaneEntry {
                     id: pane_id,
                     content: PaneContent::FileEditor(FileEditorState {
                         show_preview: is_md && self.md_prefer_preview,
-                        ..FileEditorState::opening(path.clone(), self.active_group)
+                        ..FileEditorState::opening(path, workspace_id)
                     }),
                     manual_width: None,
                     last_size: (0, 0),
                     labels: vec![],
                     last_active_at: crate::util::now_millis(),
-                    workspace_id: self.active_group,
+                    workspace_id,
                 };
                 self.insert_pane_entry(entry, at_index);
                 self.pane_state
@@ -2236,11 +2272,7 @@ impl App {
                 workspace_id,
                 at_index,
             } => {
-                let ws_id = if workspace_id == 0 {
-                    None
-                } else {
-                    Some(workspace_id)
-                };
+                let ws_id = Some(workspace_id);
                 let existing = self
                     .pane_state
                     .panes
@@ -2443,31 +2475,28 @@ impl App {
         let pane_id = self.pane_state.next_pane_id;
         self.pane_state.next_pane_id += 1;
         let is_md = crate::util::is_markdown_path(&path);
+        let workspace_id = self.workspace_of_file(&path);
         self.pane_state.panes.push(PaneEntry {
             id: pane_id,
             content: PaneContent::FileEditor(FileEditorState {
                 show_preview: is_md && self.md_prefer_preview,
-                ..FileEditorState::opening(path.clone(), self.active_group)
+                ..FileEditorState::opening(path, workspace_id)
             }),
             manual_width: None,
             last_size: (0, 0),
             labels: vec![],
             last_active_at: crate::util::now_millis(),
-            workspace_id: self.active_group,
+            workspace_id,
         });
         self.read_file_pane(pane_id, ctx);
         Some(pane_id)
     }
 
-    /// Create a note pane for `workspace_id` (0 meaning "no workspace"). Notes
+    /// Create a note pane for `workspace_id`. Notes
     /// are unique per workspace: if one is already open it is activated in
     /// place and `None` is returned so the caller does not move it.
     fn create_note_pane(&mut self, workspace_id: u64) -> Option<u32> {
-        let ws_id = if workspace_id == 0 {
-            None
-        } else {
-            Some(workspace_id)
-        };
+        let ws_id = Some(workspace_id);
         let existing = self
             .pane_state
             .panes

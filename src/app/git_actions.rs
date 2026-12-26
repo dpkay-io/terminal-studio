@@ -7,7 +7,7 @@ use super::feedback::{FlashKind, FlashTarget};
 use super::git_change::{Change, Outcome};
 use super::git_dialogs::{FileQuestion, RevertQuestion};
 use super::git_worker::{Changed, GitPlace};
-use super::pane::{FileDiffState, PaneContent, PaneEntry};
+use super::pane::{FileDiffState, PaneContent, PaneEntry, RightTab};
 use super::ui::git_panel::{GitPanel, GitProblem, PanelAction};
 use super::App;
 use crate::pane_tree::PaneNode;
@@ -23,6 +23,25 @@ impl App {
             cwd: self.active_pane_cwd()?,
             root: self.active_git_base()?,
         })
+    }
+
+    /// Whether the active tab's folder is in a repository; `None` while the
+    /// watcher has not read it.
+    pub(super) fn is_in_repository(&self) -> Option<bool> {
+        let Some(cwd) = self.active_pane_cwd() else {
+            return Some(false);
+        };
+        let watched = self.watch_state.as_ref()?;
+        watched.dir_data.get(&cwd).map(|data| data.is_git())
+    }
+
+    /// The right panel's tab to draw: the files for as long as it is not
+    /// known whether there are git changes to show.
+    pub(super) fn drawn_right_tab(&self) -> RightTab {
+        match &self.right_tab {
+            RightTab::GitDiff if self.is_in_repository().is_none() => RightTab::Directory,
+            tab => tab.clone(),
+        }
     }
 
     pub(super) fn show_git_panel(
