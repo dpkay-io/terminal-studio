@@ -611,6 +611,7 @@ mod tests {
                 ws(NESTED, "/ws/project/packages/app"),
                 ws(OPENED_IN, "/ws/other"),
             ],
+            ..Default::default()
         }
     }
 

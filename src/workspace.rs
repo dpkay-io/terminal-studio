@@ -1,7 +1,11 @@
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
-use crate::util;
+use crate::app_files;
+use crate::util::{self, JsonFile};
+
+const FILE: &str = "workspaces.json";
+const FIRST_ID: u64 = 1;
 
 /// Opaque identifier for an extra OS window (viewport).
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -25,25 +29,46 @@ pub struct Workspace {
 #[derive(Default, Serialize, Deserialize)]
 pub struct WorkspaceStore {
     pub workspaces: Vec<Workspace>,
+    /// Ids below this one were given to workspaces that are lost: notes,
+    /// windows and tabs may still name them. Absent when none are.
+    #[serde(default, skip_serializing_if = "is_first")]
+    pub first_id: u64,
+    /// The file could not be used at this start.
+    #[serde(skip)]
+    pub lost: bool,
+}
+
+fn is_first(id: &u64) -> bool {
+    *id <= FIRST_ID
 }
 
 impl WorkspaceStore {
     pub fn load() -> Self {
-        let Some(path) = Self::data_path() else {
-            return Self::default();
-        };
-        util::safe_json_load(&path).unwrap_or_default()
+        match app_files::load(FILE) {
+            JsonFile::Read(store) => store,
+            JsonFile::Missing => Self::default(),
+            JsonFile::Damaged => Self::after_a_loss(),
+            JsonFile::Unreadable => {
+                // The file is moved away: the next start must not begin at 1.
+                let store = Self::after_a_loss();
+                store.save();
+                store
+            }
+        }
+    }
+
+    /// Which ids were in use isn't known. They were counted up from 1, or
+    /// from the time of an earlier loss: the time now is beyond them all.
+    fn after_a_loss() -> Self {
+        Self {
+            workspaces: Vec::new(),
+            first_id: util::now_millis(),
+            lost: true,
+        }
     }
 
     pub fn save(&self) {
-        let Some(path) = Self::data_path() else {
-            return;
-        };
-        if let Ok(text) = serde_json::to_string_pretty(self) {
-            if let Err(e) = util::atomic_write(&path, &text) {
-                log::error!("failed to save data: {e}");
-            }
-        }
+        app_files::save(FILE, self);
     }
 
     /// The workspace with this id, if it still exists.
@@ -66,7 +91,9 @@ impl WorkspaceStore {
     }
 
     pub fn next_id(&self) -> u64 {
-        self.workspaces.iter().map(|w| w.id).max().unwrap_or(0) + 1
+        let highest = self.workspaces.iter().map(|w| w.id).max();
+        let next = highest.map_or(FIRST_ID, |id| id + 1);
+        next.max(self.first_id)
     }
 
     pub fn is_name_taken(&self, name: &str, exclude_id: Option<u64>) -> bool {
@@ -94,10 +121,6 @@ impl WorkspaceStore {
             .iter()
             .any(|w| w.color == color && (exclude_id != Some(w.id)))
     }
-
-    fn data_path() -> Option<PathBuf> {
-        util::data_file("workspaces.json")
-    }
 }
 
 #[cfg(test)]
@@ -118,7 +141,10 @@ mod tests {
                 last_activated: 0,
             })
             .collect();
-        WorkspaceStore { workspaces }
+        WorkspaceStore {
+            workspaces,
+            ..Default::default()
+        }
     }
 
     #[test]
@@ -236,5 +262,26 @@ mod tests {
         assert!(store.is_color_taken([100, 140, 230], None));
         assert!(!store.is_color_taken([0, 0, 0], None));
         assert!(!store.is_color_taken([100, 140, 230], Some(1)));
+    }
+
+    #[test]
+    fn after_a_loss_no_id_is_given_twice() {
+        let mut store = WorkspaceStore::after_a_loss();
+        assert!(store.lost && store.workspaces.is_empty());
+        let next = store.next_id();
+        assert!(next > 1_000_000_000_000, "beyond any counted up from 1");
+        let text = serde_json::to_string(&store).unwrap();
+        let again: WorkspaceStore = serde_json::from_str(&text).unwrap();
+        assert!(!again.lost, "only at that start");
+        assert_eq!(again.next_id(), next, "also when none was made before");
+        store.workspaces = make_store(vec![("a", "/a")]).workspaces;
+        store.workspaces[0].id = next;
+        assert_eq!(store.next_id(), next + 1);
+    }
+
+    #[test]
+    fn without_a_loss_the_file_is_as_it_was() {
+        let text = serde_json::to_string(&WorkspaceStore::default()).unwrap();
+        assert_eq!(text, r#"{"workspaces":[]}"#);
     }
 }

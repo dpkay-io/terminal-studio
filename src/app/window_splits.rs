@@ -151,6 +151,17 @@ impl PaneState {
         }
     }
 
+    /// Leaves the tabs that are in no window to the main one, from another:
+    /// it opened none of them, a window that closed held them.
+    pub(super) fn leave_rest_to_main(&mut self) {
+        for at in 0..self.panes.len() {
+            let pane_id = self.panes[at].id;
+            if self.group_of(pane_id).is_none() {
+                self.elsewhere.entry(pane_id).or_insert(None);
+            }
+        }
+    }
+
     /// The other window `pane_id` is in: `Some(None)` is the main window,
     /// `None` when it is in this one (or in none yet).
     pub(super) fn other_window_of(&self, pane_id: u32) -> Option<Option<&WindowId>> {
@@ -330,6 +341,20 @@ mod tests {
         learn(&mut state, &[]);
         state.adopt_new_tabs();
         assert_eq!(here(&state), [1, 2]);
+    }
+
+    #[test]
+    fn a_further_window_leaves_them_to_the_main_one() {
+        let mut state = app_with_tabs(&[(1, 0), (2, 0), (3, 0)]);
+        let main = window(&mut state, &[1]);
+        // 2 was in a window that closed.
+        learn(&mut state, &[(None, &main)]);
+        state.leave_rest_to_main();
+        state.panes.push(pane(4, 0));
+        state.adopt_new_tabs();
+        assert_eq!(here(&state), [4], "only the one opened here");
+        assert_eq!(state.other_window_of(2), Some(None));
+        assert_eq!(state.other_window_of(1), Some(None));
     }
 
     #[test]

@@ -1,4 +1,5 @@
 mod app;
+mod app_files;
 mod clock;
 mod desktop;
 mod editor_group;

@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use super::pane::FileEditorState;
 use super::settings::InfoBarPosition;
 use super::ui::left_panel::list_sort::{SessionSort, WorkspaceSort};
+use crate::app_files;
 use crate::editor_group::GroupNode;
 use crate::util;
 use crate::workspace::WindowId;
@@ -244,6 +245,39 @@ pub(super) struct SavedWindowNavOrder {
     /// shared the main window's.
     #[serde(default)]
     pub(super) group_layout: Option<SavedGroupLayout>,
+    /// What its session list was filtered to, so that its splits come back
+    /// showing their tabs; absent in older files: its own workspace.
+    #[serde(default)]
+    pub(super) shows: Option<SavedWorkspaceFilter>,
+}
+
+/// The workspace a session list is filtered to (`session_workspace_filter`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub(super) enum SavedWorkspaceFilter {
+    All,
+    /// The tabs of no workspace.
+    Other,
+    Workspace(u64),
+}
+
+impl From<Option<Option<u64>>> for SavedWorkspaceFilter {
+    fn from(filter: Option<Option<u64>>) -> Self {
+        match filter {
+            None => Self::All,
+            Some(None) => Self::Other,
+            Some(Some(id)) => Self::Workspace(id),
+        }
+    }
+}
+
+impl From<SavedWorkspaceFilter> for Option<Option<u64>> {
+    fn from(saved: SavedWorkspaceFilter) -> Self {
+        match saved {
+            SavedWorkspaceFilter::All => None,
+            SavedWorkspaceFilter::Other => Some(None),
+            SavedWorkspaceFilter::Workspace(id) => Some(Some(id)),
+        }
+    }
 }
 
 /// A left nav order as indices into the saved panes; panes not saved
@@ -330,6 +364,7 @@ pub(super) struct LoadedSession {
 pub(super) fn load_session(path: &Path, scrollback_dir: Option<&Path>) -> LoadedSession {
     let loaded = util::load_json(path);
     let unreadable = matches!(loaded, util::JsonFile::Unreadable);
+    let copy = util::damaged_copy(path);
     match loaded {
         util::JsonFile::Read(session) => LoadedSession {
             session: Some(session),
@@ -342,11 +377,15 @@ pub(super) fn load_session(path: &Path, scrollback_dir: Option<&Path>) -> Loaded
                 .unwrap_or_default();
             // Of a damaged one there is a copy already. Last, so that the
             // next start does the same if this one is cut off.
-            if unreadable {
-                if let Err(e) = util::set_aside(path) {
+            let kept = if unreadable {
+                util::set_aside(path).unwrap_or_else(|e| {
                     log::error!("can't set aside {}: {e}", path.display());
-                }
-            }
+                    None
+                })
+            } else {
+                Some(copy)
+            };
+            app_files::note_lost(path, kept.as_deref());
             LoadedSession {
                 session: None,
                 stuck_output,
@@ -375,25 +414,24 @@ fn set_output_aside(session: &Path, dir: &Path) -> Vec<String> {
         .collect()
 }
 
+const RECENT_FILES: &str = "recent_files.json";
 const MAX_RECENT_FILES: usize = 20;
 
 pub(crate) fn load_recent_files() -> Vec<PathBuf> {
-    let Some(path) = util::data_file("recent_files.json") else {
-        return Vec::new();
-    };
-    load_recent_files_from_path(&path)
+    util::data_file(RECENT_FILES)
+        .map(|path| load_recent_files_from_path(&path))
+        .unwrap_or_default()
 }
 
 fn load_recent_files_from_path(path: &Path) -> Vec<PathBuf> {
-    util::safe_json_load::<Vec<String>>(path)
-        .unwrap_or_default()
-        .into_iter()
-        .map(PathBuf::from)
-        .collect()
+    match app_files::load_from::<Vec<PathBuf>>(path) {
+        util::JsonFile::Read(files) => files,
+        _ => Vec::new(),
+    }
 }
 
 pub(crate) fn save_recent_files(files: &[PathBuf]) {
-    let Some(path) = util::data_file("recent_files.json") else {
+    let Some(path) = util::data_file(RECENT_FILES) else {
         return;
     };
     save_recent_files_to_path(files, &path);
@@ -404,11 +442,7 @@ fn save_recent_files_to_path(files: &[PathBuf], path: &Path) {
         .iter()
         .map(|p| p.to_string_lossy().into_owned())
         .collect();
-    if let Ok(text) = serde_json::to_string_pretty(&strings) {
-        if let Err(e) = util::atomic_write(path, &text) {
-            log::warn!("failed to save recent_files.json: {e}");
-        }
-    }
+    app_files::save_to(path, &strings);
 }
 
 pub(crate) fn push_recent_file(recents: &mut Vec<PathBuf>, path: &PathBuf) {
@@ -1042,6 +1076,18 @@ mod tests {
     fn old_session_file_has_empty_workspace_order() {
         let restored: AppSession = serde_json::from_str(r#"{"sessions":[]}"#).unwrap();
         assert!(restored.workspace_order.is_empty());
+    }
+
+    #[test]
+    fn a_windows_filter_comes_back_and_old_files_have_none() {
+        for filter in [None, Some(None), Some(Some(7))] {
+            let saved = SavedWorkspaceFilter::from(filter);
+            let text = serde_json::to_string(&saved).unwrap();
+            let read: SavedWorkspaceFilter = serde_json::from_str(&text).unwrap();
+            assert_eq!(Option::<Option<u64>>::from(read), filter, "{text}");
+        }
+        let old: SavedWindowNavOrder = serde_json::from_str(r#"{"window":3,"order":[]}"#).unwrap();
+        assert_eq!(old.shows, None);
     }
 
     #[test]

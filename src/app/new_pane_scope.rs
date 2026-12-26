@@ -76,6 +76,7 @@ mod tests {
         };
         WorkspaceStore {
             workspaces: vec![ws(ALPHA, "/projects/alpha"), ws(BETA, "/projects/beta")],
+            ..Default::default()
         }
     }
 

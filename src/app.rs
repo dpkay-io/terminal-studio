@@ -19,6 +19,7 @@ use alacritty_terminal::{
     grid::{Dimensions, Scroll},
     term::TermMode,
 };
+use saved_output::HeldOutput;
 
 // ── Submodules ───────────────────────────────────────────────────────────────
 
@@ -85,6 +86,7 @@ mod restart;
 mod run_again;
 mod save_as;
 mod save_guard;
+mod saved_output;
 pub(crate) mod scrollback_capture;
 pub(crate) mod scrollback_inject;
 mod scrollback_saver;
@@ -188,7 +190,9 @@ pub struct App {
     show_left_panel: bool,
     show_right_panel: bool,
     show_settings: bool,
-    settings_saved_at: Option<Instant>,
+    /// Whether the settings changed last were saved, and when.
+    settings_saved: Option<(bool, Instant)>,
+    app_files_notice: ui::app_files_notice::AppFilesNotice,
     show_shortcut_help: bool,
     show_quick_switcher: bool,
     quick_switcher_query: String,
@@ -1259,6 +1263,9 @@ impl eframe::App for App {
             }
             self.workspace_store.save();
             self.save_windows();
+            // The tabs of a closed window come to the main one at once.
+            self.learn_tabs_elsewhere();
+            self.settle_windows();
             let open: Vec<crate::workspace::WindowId> =
                 self.extra_windows.iter().map(|w| w.id.clone()).collect();
             self.open_queue.forget_windows_except(&open);
@@ -1426,7 +1433,11 @@ impl App {
         let cwd = cwd.clone().unwrap_or_default();
         let title = self.tab_display_text(idx);
         let title_pinned = *title_pinned;
-        let scrollback_file = scrollback_file.clone();
+        // Before the tab goes: the next session write deletes what no tab
+        // names.
+        let output = scrollback_file
+            .clone()
+            .and_then(|file| self.workers.scrollback_saver.hold(file));
         let claude_session_id = pending_command
             .as_deref()
             .and_then(claude_session::resumed_session_id);
@@ -1441,10 +1452,7 @@ impl App {
         std::thread::Builder::new()
             .name("closed-session-save".into())
             .spawn_tracked(move || {
-                let ansi_bytes = scrollback_file
-                    .as_deref()
-                    .and_then(state::read_active_scrollback)
-                    .unwrap_or_default();
+                let ansi_bytes = output.and_then(HeldOutput::read).unwrap_or_default();
                 let line_count = ansi_bytes.iter().filter(|&&b| b == b'\n').count();
                 closed_sessions::save_closed_session(
                     ansi_bytes,
@@ -1564,6 +1572,7 @@ impl App {
         self.hold_text_changing_shortcuts(ctx);
 
         self.render_titlebar(ui);
+        self.render_app_files_notice(ui);
 
         self.render_left_panel(ui);
 

@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 
 use egui::{Modifiers, PointerButton};
+use serde_json::json;
 
 use super::git_steps::{open_git, record_the_flash, widen};
 use crate::app::testkit::shell_link::folder_report;
@@ -16,6 +17,8 @@ pub(super) fn all() -> Vec<Scenario> {
         &[
             ("damaged_files", damaged_files),
             ("saved_output_outlives_its_list", damaged_lists),
+            ("saved_output_that_cannot_be_read", unreadable_output),
+            ("a_damaged_list_of_workspaces", damaged_workspaces),
             ("a_data_folder_that_cannot_be_written", read_only_folder),
             ("the_working_folder_deleted", deleted_folder),
             ("no_git", no_git),
@@ -40,6 +43,13 @@ fn damaged(name: &str) -> String {
     format!("{{ \"{name}\" was cut off here")
 }
 
+/// Part of the notice about files that could not be read, and one about files
+/// that can't be written.
+const LOST: &str = "Could not read your";
+const UNSAVED: &str = "Can't save your";
+/// The notice's button.
+const DISMISS: &str = "\u{2715}";
+
 /// The damaged files' copies are there, whole.
 fn assert_backed_up(h: &Harness) {
     for name in JSON_FILES {
@@ -52,8 +62,8 @@ fn assert_backed_up(h: &Harness) {
     }
 }
 
-/// With every JSON file damaged the app starts as new and says nothing, and
-/// each file it replaces is kept beside it. No output of earlier terminals is
+/// With every JSON file damaged the app starts as new and says so, and each
+/// file it replaces is kept beside it. No output of earlier terminals is
 /// saved here: the app deletes it when session.json is damaged, which is a
 /// loss and not to be recorded as behaviour (docs/restructure/bugs.md).
 fn damaged_files(h: &mut Harness) {
@@ -69,6 +79,9 @@ fn damaged_files(h: &mut Harness) {
     assert!(p.dialogs.is_empty());
     h.settle("the note", |p| p.shows("kept beside the"));
     h.record("started as new");
+    let dismiss = h.find_text(DISMISS).center();
+    h.click(dismiss, PointerButton::Primary);
+    assert!(!h.probe().shows(LOST));
 
     // The default chords, the keybindings file being no help.
     h.open_terminal();
@@ -80,10 +93,10 @@ fn damaged_files(h: &mut Harness) {
 
 /// The output of the terminals open at the last quit, as 0.25 left it.
 const SAVED_OUTPUT: [&str; 4] = [
-    "1798231682306-1.zst",
-    "1798231687341-2.zst",
-    "1798231687600-3.zst",
-    "1798231687600-4.zst",
+    "1798238991221-1.zst",
+    "1798239000005-2.zst",
+    "1798238997278-3.zst",
+    "1798239000005-4.zst",
 ];
 
 /// With the lists of open and of closed terminals damaged, the output they
@@ -122,6 +135,58 @@ fn damaged_lists(h: &mut Harness) {
     assert!(new.contains("said before it was closed"), "{new}");
 }
 
+/// The output of the tab opened first can't be unpacked: it starts without,
+/// the app says so, and the file is kept for whoever can read it.
+fn unreadable_output(h: &mut Harness) {
+    h.config_fixture("0.25");
+    let saved = h.fixture_json("0.25", "session.json");
+    let front = saved["active_pane_index"].as_u64().expect("a number");
+    let front = usize::try_from(front).expect("small");
+    let session = saved["panes"][front]["content"]["Terminal"]["session_index"].as_u64();
+    let session = usize::try_from(session.expect("a terminal")).expect("small");
+    let name = saved["sessions"][session]["scrollback_file"].as_str();
+    let name = name.expect("its output");
+    h.data_file(&format!("active_scrollback/{name}"), "half of it");
+    h.start();
+    h.settle("the notice", |p| p.shows(LOST));
+    h.record("started without its output");
+    h.focus_window(1);
+    h.quit();
+    let kept = h.data_file_text(&format!("active_scrollback.bak/{name}"));
+    assert_eq!(kept.as_deref(), Some("half of it"));
+}
+
+/// With the workspaces lost, a new one never gets the number of an old one,
+/// whose window and note are still there.
+fn damaged_workspaces(h: &mut Harness) {
+    h.write_file("alpha/seen.txt", "seen\n");
+    h.data_file("workspaces.json", "{ \"workspaces\": [");
+    let windows = json!([{ "id": 4, "workspace_id": 1, "inner_size": [800.0, 600.0] }]);
+    h.data_file("windows.json", &windows.to_string());
+    let old_note = h.write_file("old plans.md", "of the first workspace\n");
+    h.data_file("notes/links.json", &json!({ "1": old_note }).to_string());
+    h.start();
+    h.record("without workspaces, and without their windows");
+
+    let new = h.find_text("+ New \u{25be}").center();
+    h.click(new, PointerButton::Primary);
+    let alpha = h.work().join("alpha");
+    h.answer_picker(&[alpha]);
+    h.click_text("Open Folder\u{2026}");
+    h.settle("the dialog", |p| p.dialog("open folders"));
+    h.click_text("Open");
+    h.settle("a workspace", |p| p.workspaces == ["alpha"]);
+    let p = h.probe();
+    assert!(!p.shows("of the first workspace"), "not its note");
+    h.restart();
+    let p = h.probe();
+    assert!(p.extra_windows.is_empty(), "not its window");
+    assert!(!p.shows(LOST), "nothing is lost any more");
+    let kept = h.data_file_text("windows.json.bak");
+    assert_eq!(kept, Some(windows.to_string()));
+    h.record("started again");
+}
+
 /// Every file of the data folder, with what it holds.
 fn data_folder(h: &Harness, names: &[&str]) -> BTreeMap<String, Option<String>> {
     names
@@ -137,8 +202,8 @@ const KEPT: [&str; 4] = [
     "notes/alpha.md",
 ];
 
-/// The app starts from a data folder it can't write, and keeps working. Only
-/// the notes say so.
+/// The app starts from a data folder it can't write, and keeps working. It
+/// says so at once.
 fn read_only_folder(h: &mut Harness) {
     h.write_file("alpha/seen.txt", "seen\n");
     h.start_in_alpha();
@@ -153,6 +218,7 @@ fn read_only_folder(h: &mut Harness) {
     h.open_again();
     h.settle("both tabs", |p| p.panes.len() == 2);
     assert_eq!(h.front(), "kept name", "it reads what it can't write");
+    h.settle("the notice", |p| p.shows(UNSAVED));
     h.record("opened from a folder that can't be written");
 
     let notes = h.find_text("Notes for this").center();
@@ -171,9 +237,9 @@ fn read_only_folder(h: &mut Harness) {
         .center();
     assert!(!h.probe().shows("Saved"), "nothing has been changed yet");
     h.click(tick, PointerButton::Primary);
-    // Though nothing could be written: see docs/restructure/bugs.md.
-    assert!(h.probe().shows("Saved"));
-    h.record("a setting that says it is saved");
+    let p = h.probe();
+    assert!(p.shows("Not saved") && !p.shows("Saved"));
+    h.record("a setting that is not saved");
     h.escape();
 
     let entry = h.in_panel("\u{2261} seen.txt");

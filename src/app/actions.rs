@@ -161,8 +161,8 @@ impl App {
         self.right_tab = tab;
     }
 
-    /// Switches the main window to the workspace beside the active one, of
-    /// those no other window shows.
+    /// Switches the main window to the workspace beside the active one,
+    /// passing those another window shows.
     fn step_workspace(&mut self, step: Step) {
         if self.current_window_id.is_some() {
             return;
@@ -171,8 +171,8 @@ impl App {
             .workspace_store
             .workspaces
             .iter()
-            .filter(|w| w.host_window_id.is_none())
             .map(|w| w.id)
+            .filter(|&id| self.window_of_workspace(Some(id)).is_none())
             .collect();
         if let Some(id) = neighbour(&ids, self.active_group, step) {
             self.next_frame.open_workspace = Some(id);
