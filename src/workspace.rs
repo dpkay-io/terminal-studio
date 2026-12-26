@@ -47,7 +47,13 @@ impl WorkspaceStore {
         match app_files::load(FILE) {
             JsonFile::Read(store) => store,
             JsonFile::Missing => Self::default(),
-            JsonFile::Damaged | JsonFile::Unreadable => Self::after_a_loss(),
+            JsonFile::Damaged => Self::after_a_loss(),
+            JsonFile::Unreadable => {
+                // The file is moved away: the next start must not begin at 1.
+                let store = Self::after_a_loss();
+                store.save();
+                store
+            }
         }
     }
 

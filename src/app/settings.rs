@@ -104,7 +104,13 @@ impl Default for AppSettings {
 
 impl AppSettings {
     pub(super) fn load() -> Self {
-        let settings = Self::from_file(app_files::load(FILE));
+        let file = app_files::load(FILE);
+        let moved = matches!(file, JsonFile::Unreadable);
+        let settings = Self::from_file(file);
+        if moved {
+            // Or the next start takes the usual defaults.
+            settings.save();
+        }
         theme::set_theme(settings.theme_id);
         settings
     }
@@ -138,6 +144,21 @@ impl AppSettings {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn settings_that_are_lost_keep_every_closed_terminal() {
+        let kept = |file| AppSettings::from_file(file).max_closed_sessions;
+        let usual = AppSettings::default().max_closed_sessions;
+        assert!(usual < CLOSED_SESSIONS_MAX);
+        assert_eq!(kept(JsonFile::Missing), usual);
+        assert_eq!(kept(JsonFile::Damaged), CLOSED_SESSIONS_MAX);
+        assert_eq!(kept(JsonFile::Unreadable), CLOSED_SESSIONS_MAX);
+        let saved = AppSettings {
+            max_closed_sessions: CLOSED_SESSIONS_MIN,
+            ..Default::default()
+        };
+        assert_eq!(kept(JsonFile::Read(saved)), CLOSED_SESSIONS_MIN);
+    }
 
     #[test]
     fn test_default_settings_values() {
