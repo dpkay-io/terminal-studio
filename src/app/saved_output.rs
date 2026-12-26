@@ -20,7 +20,7 @@ pub(super) struct KeptOutput {
     /// To be read by a thread; a file is in it once for each.
     held: Mutex<Vec<String>>,
     /// To be moved out of the folder with the next session write.
-    pub(super) stuck: Mutex<Vec<String>>,
+    stuck: Mutex<Vec<String>>,
 }
 
 impl KeptOutput {
@@ -29,6 +29,45 @@ impl KeptOutput {
         let mut files = self.held.lock().clone();
         files.extend(self.stuck.lock().iter().cloned());
         files
+    }
+
+    /// `files` stay until they can be moved out of the folder.
+    pub(super) fn stick(&self, files: Vec<String>) {
+        let mut stuck = self.stuck.lock();
+        for file in files {
+            if !stuck.contains(&file) {
+                stuck.push(file);
+            }
+        }
+    }
+
+    /// Moves the files that are stuck from `dir` to a folder beside it, and
+    /// says so; those that can't be moved now, or are still to be read, stay
+    /// in the list.
+    pub(super) fn move_out(&self, dir: &Path) {
+        let mut files = self.stuck.lock();
+        if files.iter().all(|name| self.is_held(name)) {
+            return;
+        }
+        let to = util::free_backup_path(dir);
+        if let Err(e) = std::fs::create_dir_all(&to) {
+            log::error!("can't make {}: {e}", to.display());
+            return;
+        }
+        files.retain(|name| {
+            if self.is_held(name) {
+                return true;
+            }
+            let from = dir.join(name);
+            let moved = std::fs::rename(&from, to.join(name));
+            // One that can't be looked at counts as there.
+            moved.is_err() && from.try_exists().unwrap_or(true)
+        });
+        // Works only if nothing could be moved there.
+        if std::fs::remove_dir(&to).is_err() {
+            log::warn!("kept saved output of {} in {}", dir.display(), to.display());
+            app_files::note_lost_contents(CONTENTS.to_owned(), Some(&to));
+        }
     }
 
     /// Whether a thread is still to read `file`.
@@ -51,21 +90,23 @@ impl HeldOutput {
     }
 
     /// The output, or `None` when there is none, or it can't be read.
-    pub(super) fn read(self) -> Option<Vec<u8>> {
+    pub(super) fn read(&self) -> Option<Vec<u8>> {
         let path = self.dir.join(&self.file);
         match unpack(&path) {
             Ok(output) => Some(output),
             Err(e) if e.kind() == ErrorKind::NotFound => None,
             Err(e) => {
                 log::error!("can't read the output in {}: {e}", path.display());
-                let mut stuck = self.kept.stuck.lock();
-                if !stuck.contains(&self.file) {
-                    stuck.push(self.file.clone());
-                }
+                self.kept.stick(vec![self.file.clone()]);
                 app_files::note_lost_contents(CONTENTS.to_owned(), None);
                 None
             }
         }
+    }
+
+    /// It was read, but nothing else holds the output now: the file stays.
+    pub(super) fn keep(self) {
+        self.kept.stick(vec![self.file.clone()]);
     }
 }
 
@@ -102,6 +143,7 @@ mod tests {
             held(dir.path(), &kept, "a.zst"),
         );
         assert_eq!(first.read().as_deref(), Some(&b"hello"[..]));
+        drop(first);
         assert!(kept.is_held("a.zst"), "the other is still to read it");
         assert_eq!(kept.files(), ["a.zst"]);
         drop(second);
@@ -119,6 +161,23 @@ mod tests {
             assert_eq!(held(dir.path(), &kept, file).read(), None);
         }
         assert_eq!(kept.files(), ["odd.zst", "folder.zst"], "each once");
+    }
+
+    #[test]
+    fn output_nothing_else_holds_is_moved_out_once_nobody_reads_it() {
+        let parent = tempfile::tempdir().unwrap();
+        let dir = parent.path().join("output");
+        std::fs::create_dir(&dir).unwrap();
+        std::fs::write(dir.join("a.zst"), "").unwrap();
+        let kept = Arc::new(KeptOutput::default());
+        let reading = held(&dir, &kept, "a.zst");
+        held(&dir, &kept, "a.zst").keep();
+        kept.move_out(&dir);
+        assert!(dir.join("a.zst").exists(), "still read");
+        drop(reading);
+        kept.move_out(&dir);
+        assert!(parent.path().join("output.bak/a.zst").exists());
+        assert!(kept.files().is_empty());
     }
 
     #[test]

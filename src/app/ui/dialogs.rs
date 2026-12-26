@@ -751,7 +751,8 @@ impl App {
         });
 
         // Enter shortcut (outside dialog closure)
-        if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter))
+        let enter = ui_kit::enter_answers(ctx, self.vp_id("ws_dialog"));
+        if enter
             && self.workspace_dialog.as_ref().is_some_and(|d| {
                 let trimmed = d.name.trim();
                 !trimmed.is_empty() && !self.workspace_store.is_name_taken(trimmed, None)
@@ -908,7 +909,8 @@ impl App {
         });
 
         // Enter shortcut (outside dialog closure)
-        if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter)) {
+        let enter = ui_kit::enter_answers(ctx, self.vp_id("ws_edit"));
+        if enter {
             let in_confirm = self
                 .workspace_edit_dialog
                 .as_ref()
@@ -995,7 +997,6 @@ impl App {
             log::debug!("close: asking before closing {} tabs", pane_ids.len());
             self.close_all_target = target;
             self.show_close_all_confirm = true;
-            self.close_all_frames_open = 0;
         } else if !pane_ids.is_empty() {
             self.close_panes(&pane_ids);
         }
@@ -1191,18 +1192,12 @@ impl App {
             });
         });
 
-        // Enter shortcut — require at least one repaint cycle so the user
-        // has time to read the dialog before a stale Enter key fires.
-        self.close_all_frames_open = self.close_all_frames_open.saturating_add(1);
-        if self.close_all_frames_open >= 2
-            && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter))
-        {
+        if ui_kit::enter_answers(ctx, self.vp_id("close_all")) {
             do_close = true;
         }
 
         if do_close {
             self.show_close_all_confirm = false;
-            self.close_all_frames_open = 0;
 
             let target = std::mem::take(&mut self.close_all_target);
 
@@ -1210,7 +1205,6 @@ impl App {
             self.close_panes(&pane_ids);
         } else if resp.dismissed || cancel_clicked {
             self.show_close_all_confirm = false;
-            self.close_all_frames_open = 0;
             self.close_all_target = CloseAllTarget::default();
         }
     }
@@ -1275,7 +1269,8 @@ impl App {
         });
         // Enter saves a file, the safe default; for an untitled buffer it does
         // nothing, so a stray Enter can never throw the text away.
-        if !untitled && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter)) {
+        let enter = ui_kit::enter_answers(ctx, self.vp_id("unsaved_close"));
+        if !untitled && enter {
             save = true;
         }
 
@@ -1402,7 +1397,8 @@ impl App {
         });
 
         // Enter shortcut
-        if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter)) {
+        let enter = ui_kit::enter_answers(ctx, self.vp_id("quit"));
+        if enter {
             do_quit = true;
         }
 
@@ -1559,7 +1555,8 @@ impl App {
         });
 
         // Enter shortcut
-        if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter)) {
+        let enter = ui_kit::enter_answers(ctx, self.vp_id("push"));
+        if enter {
             do_push = true;
         }
 
@@ -1607,7 +1604,8 @@ impl App {
         });
 
         // Enter shortcut
-        if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter)) {
+        let enter = ui_kit::enter_answers(ctx, self.vp_id("stage_all"));
+        if enter {
             do_stage = true;
         }
 

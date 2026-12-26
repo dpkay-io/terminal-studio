@@ -64,6 +64,9 @@ impl App {
             match close {
                 // Closed by the one before it.
                 AskedClose::Tab(pane_id, _) if self.pane_state.find(pane_id).is_none() => {}
+                // Saved in this frame too, which asks something first: it
+                // closes once that is answered.
+                AskedClose::Tab(pane_id, via) if self.close_once_replaced(pane_id, via) => {}
                 AskedClose::Tab(pane_id, via) if self.has_unsaved_changes(pane_id) => {
                     log::debug!("close: asking before closing unsaved tab (pane {pane_id})");
                     self.pending_tab_close = Some((pane_id, via));

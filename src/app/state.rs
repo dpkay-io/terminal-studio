@@ -31,7 +31,6 @@ use super::persistence::{
     SavedPaneContent, SavedRightTab, SavedSession, SavedWindowNavOrder,
 };
 use super::run_again::command_to_run_again;
-use super::saved_output::HeldOutput;
 use super::session_state::SessionState;
 use super::settings::AppSettings;
 use super::ui::left_panel::nav_order::NavOrder;
@@ -203,6 +202,7 @@ impl App {
             show_right_panel: true,
             show_settings: false,
             settings_saved: None,
+            closed_session_saves: Default::default(),
             app_files_notice: Default::default(),
             show_shortcut_help: false,
             show_quick_switcher: false,
@@ -322,7 +322,6 @@ impl App {
             pending_tab_close: None,
             asked_closes: Vec::new(),
             pending_replace: None,
-            close_all_frames_open: 0,
             close_all_target: CloseAllTarget::default(),
             show_quit_confirm: false,
             quit_confirmed: false,
@@ -995,8 +994,12 @@ impl App {
     pub(super) fn load_windows(&mut self) {
         if self.workspace_store.lost {
             // Whose windows they were is lost: kept, for the next save would
-            // write over them.
-            app_files::set_aside(WINDOWS_FILE);
+            // write over them. An empty list says nothing.
+            if let JsonFile::Read(saved) = app_files::load::<Vec<SavedExtraWindow>>(WINDOWS_FILE) {
+                if !saved.is_empty() {
+                    app_files::set_aside(WINDOWS_FILE);
+                }
+            }
             return;
         }
         let JsonFile::Read(saved) = app_files::load::<Vec<SavedExtraWindow>>(WINDOWS_FILE) else {
@@ -1574,6 +1577,7 @@ impl App {
     /// edited in the last moment (up to `notes::FLUSH_TIMEOUT`).
     pub(super) fn save_session_final(&self) {
         use super::scrollback_saver::FINAL_SAVE_TIMEOUT;
+        self.closed_session_saves.finish(FINAL_SAVE_TIMEOUT);
         let saver = &self.workers.scrollback_saver;
         if self.settings.save_scrollback_on_exit {
             saver.capture_all_now(FINAL_SAVE_TIMEOUT);
@@ -1581,6 +1585,7 @@ impl App {
         self.save_session();
         saver.flush(FINAL_SAVE_TIMEOUT);
         self.note_store.flush(crate::notes::FLUSH_TIMEOUT);
+        app_files::save_again();
     }
 
     /// The scrollback saver wrote a file the session file doesn't name yet.
@@ -1653,7 +1658,7 @@ impl App {
                     .scrollback_file
                     .clone()
                     .and_then(|file| self.workers.scrollback_saver.hold(file))
-                    .and_then(HeldOutput::read);
+                    .and_then(|output| output.read());
                 // Only replay the command if there's no scrollback to restore.
                 // When scrollback exists, the user sees the old session output
                 // above the new prompt — replaying the command would wipe it

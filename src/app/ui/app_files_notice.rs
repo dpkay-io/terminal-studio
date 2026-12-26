@@ -31,8 +31,7 @@ impl AppFilesNotice {
 
     /// Hides it until something else goes wrong, or one is put right.
     fn dismiss(&mut self) {
-        app_files::forget_lost();
-        self.revision = app_files::revision();
+        self.revision = app_files::forget_lost();
         self.lines.clear();
     }
 }

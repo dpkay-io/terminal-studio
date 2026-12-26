@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1718 on macOS)
+cargo test               # all unit tests (1725 on macOS)
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
 RUST_LOG=debug cargo run # enable debug logging
 ```
@@ -36,7 +36,7 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 | `src/pane_tree.rs` | `PaneNode` tree (Leaf/Split), `SplitDir`, `split_rect()` — recursive pane splitting within tabs |
 | `src/logging.rs` | `LogLevel` enum, `LogGuard`; non-blocking daily-rotated file logging via tracing-appender; 7-day retention cleanup; `load_configured_level()` partial settings parse |
 | `src/single_instance.rs` | `SingleInstanceGuard`: Windows `CreateMutexW` / Unix `flock`; bypass with `--no-singleton` |
-| `src/app_files.rs` | The app's own JSON files: every one is read (`load()` / `load_from()`: a damaged or unreadable one is kept under another name) and written (`save()` / `save_to()` / `save_text()`) here, so a problem is never only a line in the log. `problems()`: what was lost at the start (`Lost`) and whose latest save failed (`Unsaved`, gone once a save works); `revision()` changes with them and asks the window (`show_in()`) for a frame. Shown by `ui/app_files_notice.rs` |
+| `src/app_files.rs` | The app's own JSON files: every one is read (`load()` / `load_from()`: a damaged or unreadable one is kept under another name) and written (`save()` / `save_to()` / `save_text()`) here, so a problem is never only a line in the log. `problems()`: what was lost at the start (`Lost`) and whose latest save failed (`Unsaved`, gone once a save works); `revision()` changes with them and asks the window (`show_in()`) for a frame. Shown by `ui/app_files_notice.rs`. A failed save's text is kept and tried again (`save_again()`: the scrollback saver every 5 s, and at the end); `read()` returns it meanwhile. `give_up()`: a file that can't be used is kept under another name; when that fails, before the first save, which fails too until it works, so nothing is ever written over a file that could be neither read nor kept |
 | `src/util.rs` | `load_json()` (`JsonFile`: read, missing, damaged — a copy is kept as `<name>.bak` — or unreadable, after a few tries; it never moves or removes anything), `safe_json_load()`, `set_aside()` (moves a file or folder to its `free_backup_path()`: `<name>.bak`, or `<name>.<time>.bak` when that is taken, so nothing set aside is ever replaced), `atomic_write()` (keeps the file's permissions), directory expansion, panic handler, `is_markdown_path()` / `MARKDOWN_EXTENSIONS` / `PLAIN_TEXT_EXTENSIONS`, `reveal_in_file_manager()` (a file not written yet is shown by its folder) |
 | `src/egui_test_frames.rs` | Tests only: `run_ui()` / `run_pass()` run one headless egui frame and clear its texture uploads (epaint asserts they are never dropped unapplied) |
 | `src/x11_probe.rs` | `default_display_has_present()`: asks `$DISPLAY`'s X server (`XQueryExtension`, libX11 loaded at runtime, its own connection closed at once) whether it has Present, before wgpu picks a backend; `None` without libX11 or a server, and off Linux |
@@ -77,7 +77,8 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 | `src/app/tab_focus.rs` | What is shown after a tab leaves a split, one rule for every close (split ✖, ⇧⌘W, tab bar, session list, close all, an exited shell) and for a tab dragged out: a split that loses the tab it showed shows its tab used last (`last_active_at`); the focus moves only when the focused tab closed — to its split's new tab, or, when that split is gone, the tab used last anywhere. Ties: a tab already shown, then the newer one; tabs the list's filters show first. `PaneState::most_recent_of()` / `leave_group()` / `remove_tabs()` (pure), `App::remove_closing_tabs()` / `focus_after_tabs_closed()` |
 | `src/app/close_guard.rs` | `request_close_tab()` / `TabClose`: every single-tab close (header ✖, ⇧⌘W, pane menu, session list ✕/middle click/menu) asks "Save changes?" first when the tab has unsaved edits; a close only asks (`AskedClose`): `run_asked_closes()` does it at the end of the window's frame, once what was typed in that frame is in the tabs; `has_unsaved_changes()` / `unsaved_count()` |
 | `src/app/save_as.rs` | `save_files()`: saves the tabs asked for in this frame, a new file through the system's Save As picker (`ask_for_file()`, on its own thread), `finish_save_as()`: what was picked |
-| `src/app/saved_output.rs` | `HeldOutput`: a file of saved terminal output that the saver doesn't delete until it is read (a closed tab's, read on a thread); one that can't be read is moved out of the folder instead of deleted (`KeptOutput`) |
+| `src/app/saved_output.rs` | `HeldOutput`: a file of saved terminal output that the saver doesn't delete until it is read (a closed tab's, read on a thread); one that can't be read, or that nothing else could store, is moved out of the folder instead of deleted (`KeptOutput::move_out()`, which the saver tries every 5 s and with each session write) |
+| `src/app/closed_session_saves.rs` | `ClosedSessionSaves`: the threads that record closed terminals for Recently Closed; the app's end waits for them |
 | `src/app/save_guard.rs` | `save_file_pane()`: the one way a tab is saved to its own file (⌘S, "Save" when closing). It reads the file first and asks (`PendingReplace`) before a save that would destroy something: another version than the edits began from (`FileEditorState::saved_text_hash`, `unseen_file_text`; both kept over a restart), text that isn't UTF-8, or a file that can't be read. Without unsaved edits a changed file is loaded instead of written |
 | `src/app/file_text.rs` | Every read of a file tab's text, on its own thread: `read_file_pane()` (opened, dropped, changed on disk, "Use File's Version"), `apply_file_reads()`, `read_stale_files()`; `shown_text()` (`�` for what isn't UTF-8). An earlier read never replaces what a later one, or a save, has set |
 | `src/app/session_state.rs` | `SessionState`: session list management, find/add/remove operations |
@@ -206,6 +207,7 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 | `src/ui_kit/lists.rs` | Scrollable list rendering with selection tracking |
 | `src/ui_kit/overlay_keys.rs` | `escape_closes(ctx, id)`: Escape closes the overlay opened last; every dialog, the palette and the pickers ask it |
 | `src/ui_kit/just_shown.rs` | `just_shown(ctx, id)`: the first frame something is open, per window: when a dialog's text box takes the keyboard (never a flag the windows share) |
+| `src/ui_kit/dialog_enter.rs` | `enter_answers(ctx, id)`: Enter as a dialog's answer, never in the frame that opens it (that Enter was typed before the question was there) |
 | `src/ui_kit/text.rs` | Rich text formatting, emphasis, code inline styling; `one_line_elided()` (one line ending in …) and `full_hover_text()` (a tooltip that never wraps, so it grows when its text does); `TextEditFontHint::font_with_hint()` (a text box's font and its placeholder in that same font) |
 
 ### Utilities & Infrastructure
@@ -426,12 +428,13 @@ Color32::from_rgb(30, 30, 46)
 
 | File | Tests | Coverage |
 |------|-------|---------|
-| `src/theme.rs` | 33 | no UI text under 11 px, body 13 px, color roundtrip, tinted, short_path, header_bg, text contrast, all-theme validation, sRGB LUT, ensure_term_contrast, translucent colours equal egui 0.28's (every alpha), opaque/clear pass through |
+| `src/theme.rs` | 34 | no UI text under 11 px, body 13 px, color roundtrip, tinted, short_path, header_bg, text contrast, all-theme validation, sRGB LUT, ensure_term_contrast, translucent colours equal egui 0.28's (every alpha), opaque/clear pass through, a dialog's error text at AA in every theme |
 | `src/app/input.rs` | 33 (+1 Windows) | keyboard→PTY byte translation for all keys and modifier combinations, Ctrl+Tab detection and holding it back from text boxes, bracketed paste bytes, pasted text can't end the paste itself |
 | `src/app/layout_shortcuts.rs` | 8 | layout keys from an editor apply only from its own text box, the notes box or its preview, or no focus — never a rename or filter field; parked focus is seen where it was and given back unless something took it |
 | `src/app/next_frame.rs` | 1 | only the search box asked for takes the keyboard, once |
 | `src/app/ui/find_bar.rs` | 4 | (real egui frames) takes the keyboard from its tab as it opens, leaves it to another box the user went to, never takes it from a dialog and has it once that is gone; counts from one, fits a narrow tab |
 | `src/ui_kit/just_shown.rs` | 2 | the first frame of each opening, per window |
+| `src/ui_kit/dialog_enter.rs` | 1 | an Enter from before the dialog is no answer, the next one is |
 | `src/app/text_box_chords.rs` | 3 | real egui frames: the close shortcut deletes a word unless it is held (the bug), held it deletes nothing and still closes, Ctrl+W without a shortcut still deletes a word |
 | `src/app/pane_state.rs` | 94 | a new tab aimed at the split asked for (through the tab it shows, the split itself when it shows none or a stale one, nowhere when gone); each split's shown tab (into a reused buffer) (a tab dragged out or gone leaves the split showing its tab used last), previous active pane (last session), pane CRUD, tree operations (split/nested-split), remove, ratio mutation, size updates, group detach/erase/collapse, orphaned-layout pruning, Ctrl+Tab cycling within a group, per-split info bar position, moving one sets the default for new splits (others keep theirs), each pane's left nav section (a split missing from the layout gives none; one split holds every pane); split changes: a split made, a tab opened in or moved into a split while there are splits (not with one split, not a reorder), taken once; a terminal's pane is the focused one when it shows it; a click focuses its split, but not one the click closed (✖ on its only tab) |
 | `src/app/drag.rs` | 78 | drag payload/target resolution, left nav row placement (tabs only), edge-zone geometry, split-edge drops, tab-bar drops (reorder, move to a gap in another split, open new things there), one-pane-per-session and per-file delegation, per-frame cross-window drop harvesting |
@@ -461,8 +464,9 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/ui/zoom_badge.rs` | 5 | a Ctrl/⌘ wheel notch zooms at 60, 144 and 240 Hz (real egui frames), a pinch over the pane asks for zoom, elsewhere nothing, badge only while zoomed and a click resets, hover text says how |
 | `src/app/ui/preview_header.rs` | 3 | title keeps its room before a badge, toggle hover text with the shortcut, a file header's 👁 beside its name (a click on the name does nothing) |
 | `src/git/parser.rs` | 22 | git status --porcelain parsing, C-style unquoting, file status kinds |
-| `src/app_files.rs` | 4 | a save that works again clears only its own problem, a lost file named once, a damaged file noted with its copy and a failed save until it works, plain names and reasons |
-| `src/app/saved_output.rs` | 3 | read back and held until then (by several), kept when it can't be read, nothing to keep when it isn't there |
+| `src/app_files.rs` | 7 | a save that works again clears only its own problem, a lost file named once, a damaged file noted with its copy and a failed save until it works, plain names and reasons, kept where it was last, a loss noted again changes nothing, a failed save is read meanwhile and tried again, a file that can't be moved is never written over (Unix) |
+| `src/app/saved_output.rs` | 4 | read back and held until then (by several), kept when it can't be read, nothing to keep when it isn't there, output nothing else holds is moved out once nobody reads it |
+| `src/app/closed_session_saves.rs` | 1 | the end waits for every save, but not for ever |
 | `src/app/ui/app_files_notice.rs` | 3 | what is not saved and why, what was lost and where it is kept, the text wraps beside its buttons and they answer |
 | `src/workspace.rs` | 16 | after a loss no id is given twice (the file is unchanged without one), store CRUD, find_for_cwd, find_for_path, unique name, find by id |
 | `src/notes/worker.rs` | 27 | load on watch, verbatim save on the latest version, merge when racing an outside edit or built on an old version, poll sends changes once (touch without change sends nothing), missing linked file kept + rewritten, unreadable files never written over, failed write reported and cleared, link merges file + note + unsaved edits and sets the own file aside, new linked file created, identical file untouched, unlink, failed link keeps the old file, a watch never undoes a relink, status recovery after re-tracking, rename moves / merges the own file, unwatched notes, emptied own note, links file + flush, real thread, deleted own file / deleted notes folder written again, a folder in a file's place fails until it is gone, a deleted linked file can still be unlinked |
@@ -585,7 +589,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/pty/hangup.rs` | 5 | a closing tab's shell is hung up once, a disarmed handle never kills, clones share state, a failing kill is logged, a real PTY shell ends |
 | `src/macos_hotkeys.rs` | 5 | macOS's own shortcuts read (⇧⌘3, ⌃⌘Space), unknown key codes skipped, unique key codes, the live system list |
 | `src/app/macos_quit.rs` | 2 | a macOS quit request is cancelled and reported once, names NUL-terminated |
-| **Total** | **1718 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1725 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 

@@ -25,6 +25,9 @@ use crate::terminal::{EventProxy, Session};
 
 /// How often the worker looks for sessions to save.
 pub(super) const SAVER_TICK: Duration = Duration::from_secs(1);
+/// How often what failed is tried again: saves of the app's own files, and
+/// moving output nothing names out of the folder.
+const TRY_AGAIN_EVERY: Duration = Duration::from_secs(5);
 /// Output quiet this long: the session is saved.
 pub(super) const SETTLE: Duration = Duration::from_secs(10);
 /// Output changing for this long without a save: saved anyway, so a crash
@@ -71,33 +74,6 @@ pub(super) fn prune_scrollback_dir(dir: &Path, keep: &HashSet<String>) {
         if !kept {
             std::fs::remove_file(entry.path()).ok();
         }
-    }
-}
-
-/// Moves the files of `kept` that are stuck from `dir` to a folder beside it;
-/// those that can't be moved now, or are still to be read, stay in the list.
-fn move_out(dir: &Path, kept: &KeptOutput) {
-    let mut files = kept.stuck.lock();
-    if files.iter().all(|name| kept.is_held(name)) {
-        return;
-    }
-    let to = crate::util::free_backup_path(dir);
-    if let Err(e) = std::fs::create_dir_all(&to) {
-        log::error!("can't make {}: {e}", to.display());
-        return;
-    }
-    files.retain(|name| {
-        if kept.is_held(name) {
-            return true;
-        }
-        let from = dir.join(name);
-        let moved = std::fs::rename(&from, to.join(name));
-        // One that can't be looked at counts as there.
-        moved.is_err() && from.try_exists().unwrap_or(true)
-    });
-    // Works only if nothing could be moved there.
-    if std::fs::remove_dir(&to).is_err() {
-        log::warn!("kept saved output of {} in {}", dir.display(), to.display());
     }
 }
 
@@ -250,6 +226,7 @@ struct Worker {
     shared: Arc<Shared>,
     ctx: egui::Context,
     tracked: HashMap<u32, Tracked>,
+    try_again_at: Instant,
 }
 
 impl Worker {
@@ -259,6 +236,7 @@ impl Worker {
             shared,
             ctx,
             tracked: HashMap::new(),
+            try_again_at: Instant::now() + TRY_AGAIN_EVERY,
         }
     }
 
@@ -376,6 +354,13 @@ impl Worker {
 
     /// Save every session that is due, a slice at a time.
     fn pass(&mut self, now: Instant) {
+        if now >= self.try_again_at {
+            app_files::save_again();
+            if let Some(dir) = &self.dir {
+                self.shared.kept.move_out(dir);
+            }
+            self.try_again_at = now + TRY_AGAIN_EVERY;
+        }
         self.observe_all(now);
         if !self.enabled() || self.dir.is_none() {
             return;
@@ -500,7 +485,7 @@ impl Worker {
         // First: once the new file is there, nothing tells the next start of
         // the output only the old one named.
         if let Some(dir) = self.dir.as_deref() {
-            move_out(dir, &self.shared.kept);
+            self.shared.kept.move_out(dir);
         }
         if !app_files::save_text(path, text) {
             return;
@@ -595,7 +580,7 @@ impl ScrollbackSaver {
     /// names. Every session write first tries to move them to a folder of
     /// their own, and never removes one that it can't move.
     pub(super) fn set_aside(&self, files: Vec<String>) {
-        *self.shared.kept.stuck.lock() = files;
+        self.shared.kept.stick(files);
     }
 
     /// Keeps `file` of the output folder until it is read: call it before
@@ -1016,10 +1001,13 @@ mod tests {
         assert_eq!(files_in(&dir), ["odd.zst", "whole.zst"]);
 
         assert_eq!(odd.read(), None);
+        drop(odd);
         write();
         assert_eq!(files_in(&dir).len(), 2, "another is still to read it");
         assert_eq!(whole.read().as_deref(), Some(&b"whole"[..]));
-        drop(odd_again);
+        write();
+        assert_eq!(files_in(&dir).len(), 2, "nothing else holds it yet");
+        drop((whole, odd_again));
         write();
         assert!(files_in(&dir).is_empty());
         let kept = parent.join("output.bak").join("odd.zst");
@@ -1059,7 +1047,9 @@ mod tests {
         std::fs::write(dir.join("old.zst"), "old").unwrap();
         let session_file = temp_dir("stuck_json").join("session.json");
         let w = worker(&dir);
-        *w.shared.kept.stuck.lock() = vec!["old.zst".into(), "gone.zst".into()];
+        w.shared
+            .kept
+            .stick(vec!["old.zst".into(), "gone.zst".into()]);
         let save = || w.write_session(&session_file, "{}", &HashSet::new());
 
         // Whether it is there can't even be told.
@@ -1070,7 +1060,7 @@ mod tests {
             assert_eq!(files_in(&dir), ["old.zst"], "only the stale one is pruned");
         }
         save();
-        assert!(files_in(&dir).is_empty() && w.shared.kept.stuck.lock().is_empty());
+        assert!(files_in(&dir).is_empty() && w.shared.kept.files().is_empty());
         assert_eq!(files_in(&parent.path().join("output.bak")), ["old.zst"]);
     }
 

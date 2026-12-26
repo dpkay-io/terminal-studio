@@ -121,7 +121,7 @@ impl AppSettings {
             JsonFile::Missing => Self::default(),
             // How many closed terminals were to be kept isn't known: closing
             // one deletes those beyond it.
-            JsonFile::Damaged | JsonFile::Unreadable => Self {
+            JsonFile::Damaged(_) | JsonFile::Unreadable => Self {
                 max_closed_sessions: CLOSED_SESSIONS_MAX,
                 ..Self::default()
             },
@@ -139,6 +139,11 @@ impl AppSettings {
     pub(super) fn save(&self) -> bool {
         app_files::save(FILE, self)
     }
+
+    /// Whether the latest save failed.
+    pub(super) fn are_unsaved() -> bool {
+        app_files::is_unsaved(FILE)
+    }
 }
 
 #[cfg(test)]
@@ -151,7 +156,7 @@ mod tests {
         let usual = AppSettings::default().max_closed_sessions;
         assert!(usual < CLOSED_SESSIONS_MAX);
         assert_eq!(kept(JsonFile::Missing), usual);
-        assert_eq!(kept(JsonFile::Damaged), CLOSED_SESSIONS_MAX);
+        assert_eq!(kept(JsonFile::Damaged(None)), CLOSED_SESSIONS_MAX);
         assert_eq!(kept(JsonFile::Unreadable), CLOSED_SESSIONS_MAX);
         let saved = AppSettings {
             max_closed_sessions: CLOSED_SESSIONS_MIN,
