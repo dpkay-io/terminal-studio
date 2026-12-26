@@ -1,0 +1,5 @@
+action:ReopenClosedSession
+dialog:closed sessions
+pane:DeferredTerminal
+pane:FileDiff
+pane:Terminal

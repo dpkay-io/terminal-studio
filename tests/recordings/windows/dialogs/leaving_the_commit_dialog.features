@@ -1,0 +1,3 @@
+action:RightTabGitDiff
+dialog:commit
+pane:Terminal

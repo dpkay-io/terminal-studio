@@ -1,0 +1,7 @@
+action:SplitHorizontal
+drag:Note
+drop:GroupArea
+drop:GroupTabBar
+drop:SplitEdge
+pane:NoteEditor
+pane:Terminal

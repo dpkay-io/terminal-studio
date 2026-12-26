@@ -1,0 +1,4 @@
+action:NewTerminalTab
+action:OpenQuickSwitcher
+dialog:switcher
+pane:Terminal

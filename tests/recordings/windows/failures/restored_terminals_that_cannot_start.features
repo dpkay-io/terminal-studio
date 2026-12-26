@@ -1,0 +1,3 @@
+action:NewTerminalTab
+pane:DeferredTerminal
+pane:Terminal

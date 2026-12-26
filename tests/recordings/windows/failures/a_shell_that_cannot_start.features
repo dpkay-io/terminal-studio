@@ -1,0 +1,7 @@
+action:CloseCurrentPane
+action:NewTerminalTab
+action:ReopenClosedSession
+action:SplitHorizontal
+dialog:closed sessions
+dialog:rename
+pane:Terminal

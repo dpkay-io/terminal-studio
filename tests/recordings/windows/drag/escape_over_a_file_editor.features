@@ -1,0 +1,5 @@
+action:NewFile
+action:NewTerminalTab
+action:SplitHorizontal
+pane:FileEditor
+pane:Terminal

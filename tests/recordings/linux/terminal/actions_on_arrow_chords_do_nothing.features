@@ -1,0 +1,10 @@
+action:FocusFileSearch
+action:FocusSessionSearch
+action:NewTerminalTab
+action:OpenQuickSwitcher
+action:OpenSettings
+action:RightTabDirectory
+action:SearchTerminal
+action:ToggleRightSidebar
+action:ToggleShortcutHelp
+pane:Terminal

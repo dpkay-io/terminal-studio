@@ -1,7 +1,6 @@
 //! What can be wrong on the machine: no `git`, a data folder that can't be
 //! written, shells that can't be run.
 
-use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};

@@ -125,6 +125,8 @@ window 1 "alpha — alpha"
     box 180,28 920×750 #1e1e2e
     text 184,30 25.43×16.31 "ts$" #cdd6f4
     box 217.71,30 8.43×16.31 #cececec8
+-- shell
+session 1 zsh received "a"
 -- files
 new data/notes/
 new data/shell-integration/
@@ -147,7 +149,7 @@ new data/shell-integration/zsh/.zshrc
   }
   precmd_functions+=(_terminal_studio_osc7)
 -- window
-"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 600 ms
+"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 568 ms
   Title("alpha — alpha")
   SetTheme(Dark)
 -- state

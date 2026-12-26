@@ -1,0 +1,9 @@
+action:CloseCurrentPane
+action:FocusGroupUp
+action:MoveTabToDownGroup
+action:MoveTabToNextGroup
+action:MoveTabToPrevGroup
+action:MoveTabToUpGroup
+action:SplitHorizontal
+action:SplitVertical
+pane:Terminal

@@ -134,6 +134,7 @@ fn run_git(
 
 /// Reads a pipe on a thread of its own, so that git never waits for it.
 fn read_apart(pipe: Option<impl Read + Send + 'static>) -> std::thread::JoinHandle<Vec<u8>> {
+    #[expect(clippy::disallowed_methods, reason = "the caller waits for it")]
     std::thread::spawn(move || {
         let mut read = Vec::new();
         if let Some(mut pipe) = pipe {

@@ -1,0 +1,7 @@
+action:FocusGroupDown
+action:FocusGroupUp
+action:FocusNextGroup
+action:FocusPrevGroup
+action:SplitHorizontal
+action:SplitVertical
+pane:Terminal

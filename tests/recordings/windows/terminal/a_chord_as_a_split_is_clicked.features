@@ -1,0 +1,5 @@
+action:NewTerminalTab
+action:NextTab
+action:SplitHorizontal
+dialog:rename
+pane:Terminal

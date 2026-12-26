@@ -1,0 +1,4 @@
+action:SearchAllSessions
+action:ToggleLeftSidebar
+dialog:search everywhere
+pane:Terminal

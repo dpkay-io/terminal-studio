@@ -1,0 +1,7 @@
+action:SplitHorizontal
+drag:File
+drop:GroupArea
+drop:GroupTabBar
+drop:SplitEdge
+pane:FileEditor
+pane:Terminal
