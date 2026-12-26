@@ -3,6 +3,7 @@
 //! so an action does the same from everywhere.
 
 use super::layout_shortcuts::LayoutRequests;
+use super::next_frame::SearchBox;
 use super::pane::{PaneContent, RightTab};
 use super::{window_state, window_zoom, App};
 use crate::editor_group::NavigationDir;
@@ -55,7 +56,16 @@ impl App {
             return;
         }
         match action {
-            AppAction::FocusTerminal => Self::release_keyboard(ctx),
+            AppAction::FocusTerminal => {
+                // Its box would take the keyboard back.
+                self.close_find();
+                Self::release_keyboard(ctx);
+            }
+            AppAction::CopySelection => {
+                if let Some(session_id) = self.selection_session() {
+                    self.copy_terminal_selection(ctx, session_id);
+                }
+            }
             AppAction::NewTerminalTab => self.next_frame.spawn = Some(self.configured_shell()),
             AppAction::NewFile => self.next_frame.new_file = true,
             AppAction::ZoomPane => {
@@ -71,11 +81,11 @@ impl App {
                 // Its box is not drawn while the search in all sessions is.
                 self.close_global_search();
                 self.show_left_panel = true;
-                self.session_search_active = true;
+                self.next_frame.search_box = Some(SearchBox::Sessions);
             }
             AppAction::FocusFileSearch | AppAction::RightTabDirectory => {
                 self.show_right_tab(RightTab::Directory);
-                self.dir_search_active = true;
+                self.next_frame.search_box = Some(SearchBox::Files);
             }
             AppAction::RightTabGitDiff => self.show_right_tab(RightTab::GitDiff),
             AppAction::RevealInExplorer => {
@@ -187,6 +197,8 @@ impl App {
             self.session_state.active_id = Some(*sid);
         }
         self.update_is_active_flags();
+        // From the notes or a file it goes to the split as well.
+        Self::release_keyboard(ctx);
         ctx.request_repaint();
         true
     }

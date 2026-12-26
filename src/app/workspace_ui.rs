@@ -86,7 +86,6 @@ pub(super) struct WorkspaceDialog {
     pub(super) name: String,
     pub(super) path: PathBuf,
     pub(super) color: ColorChoice,
-    pub(super) focus_requested: bool,
 }
 
 impl WorkspaceDialog {
@@ -95,7 +94,6 @@ impl WorkspaceDialog {
             name: store.unique_name(&folder_name(&path)),
             path,
             color: ColorChoice::new(next_unused_color(store, None)),
-            focus_requested: false,
         }
     }
 }
@@ -105,7 +103,6 @@ pub(super) struct WorkspaceEditDialog {
     pub(super) name: String,
     pub(super) color: ColorChoice,
     pub(super) confirm_delete: bool,
-    pub(super) focus_requested: bool,
 }
 
 impl WorkspaceEditDialog {
@@ -115,7 +112,6 @@ impl WorkspaceEditDialog {
             name,
             color: ColorChoice::new(color),
             confirm_delete: false,
-            focus_requested: false,
         }
     }
 }
@@ -153,7 +149,6 @@ pub(super) struct OpenFolderDialog {
     pub(super) entries: Vec<FolderEntry>,
     pub(super) selected_shell: ShellKind,
     pub(super) available_shells: Vec<ShellKind>,
-    pub(super) focus_requested: bool,
 }
 
 impl OpenFolderDialog {
@@ -168,7 +163,6 @@ impl OpenFolderDialog {
             entries: Vec::new(),
             selected_shell: preferred_shell,
             available_shells: shells,
-            focus_requested: false,
         };
         dialog.add_folders(paths, store);
         (!dialog.entries.is_empty()).then_some(dialog)

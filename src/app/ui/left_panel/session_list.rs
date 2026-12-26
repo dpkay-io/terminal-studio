@@ -1,3 +1,4 @@
+use super::super::super::next_frame::SearchBox;
 use super::super::super::open_paths::PathPick;
 use super::super::super::pane::PaneContent;
 use super::super::super::unsplit::{Unsplit, UNSPLIT_ALL_LABEL, UNSPLIT_LABEL};
@@ -254,7 +255,9 @@ impl App {
 
         // ── Session search bar (always visible) ─────────────────────
         if !self.show_global_search {
-            let focus = self.session_search_active;
+            let focus = self
+                .next_frame
+                .search_box_takes_keyboard(SearchBox::Sessions);
             let search_id = self.vp_id("session_search_input");
             let sb = search_bar_persistent(
                 ui,
@@ -264,9 +267,6 @@ impl App {
                 search_id,
                 focus,
             );
-            if focus {
-                self.session_search_active = false;
-            }
             if sb.escaped {
                 self.session_search_query.clear();
             }
@@ -283,7 +283,8 @@ impl App {
                 "\u{1f50d}",
                 "Search in all sessions\u{2026}",
                 search_id,
-                std::mem::take(&mut self.global_search_takes_keyboard),
+                self.next_frame
+                    .search_box_takes_keyboard(SearchBox::AllSessions),
             );
             // Enter also takes the keyboard from its box.
             box_has_keys = sb.response.has_focus() || sb.response.lost_focus();
@@ -725,7 +726,7 @@ impl App {
             // Nothing to go to: the box keeps the keyboard, or what is typed
             // next would go to the shell.
             if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter)) {
-                self.global_search_takes_keyboard = true;
+                self.next_frame.search_box = Some(SearchBox::AllSessions);
             }
         }
         if box_has_keys && !matches.is_empty() {
