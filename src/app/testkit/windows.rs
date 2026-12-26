@@ -14,6 +14,7 @@ use egui::{
 use parking_lot::Mutex;
 
 use super::fake_desktop::FakeDesktop;
+use super::input_method::InputMethod;
 use super::{carets, new_window};
 use crate::os_cursor::ScreenUnit;
 
@@ -52,6 +53,7 @@ pub(super) struct Window {
     pub(super) hovered_files: Vec<egui::HoveredFile>,
     pub(super) dropped_files: Vec<std::sync::Arc<dyn egui::DroppedFile + Send + Sync>>,
     pub(super) drawn: Drawn,
+    pub(super) input_method: InputMethod,
     /// How the text box with the keyboard draws its cursor, in this frame.
     text_box_cursor: Option<Stroke>,
     /// How long after the last frame the app wants the next one.
@@ -94,6 +96,7 @@ impl Window {
             hovered_files: Vec::new(),
             dropped_files: Vec::new(),
             drawn: Drawn::default(),
+            input_method: InputMethod::default(),
             text_box_cursor: None,
             next_frame: Duration::MAX,
             commands: Vec::new(),
@@ -261,6 +264,9 @@ impl Windows {
         }
         if let Some(window) = self.find(id) {
             window.info.events.clear();
+            window
+                .input_method
+                .after_frame(platform_output.ime.as_ref());
             let cursor = window.text_box_cursor.take();
             window.drawn = Drawn {
                 text_box_cursor: cursor.map(|cursor| carets::find(&shapes, cursor)),

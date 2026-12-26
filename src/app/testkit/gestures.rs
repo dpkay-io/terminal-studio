@@ -1,7 +1,7 @@
 //! What a person does that takes more than one event, what a scenario asks
 //! about the app's answer to it, and watching every frame while it happens.
 
-use egui::{Event, ImeEvent, Key, Modifiers, PointerButton, Pos2, Rect};
+use egui::{Key, Modifiers, PointerButton, Pos2, Rect};
 
 use super::harness::{FrameCheck, Harness};
 use super::probe::Probe;
@@ -325,21 +325,6 @@ impl Harness {
         self.double_click(at);
         self.button(PointerButton::Primary, true);
         self.button(PointerButton::Primary, false);
-    }
-
-    /// An input method composes `commit`, showing each of `preedits` on the
-    /// way, a frame each.
-    pub fn compose(&mut self, preedits: &[&str], commit: &str) {
-        self.rest();
-        for preedit in preedits {
-            self.send(Event::Ime(ImeEvent::Preedit {
-                text: (*preedit).into(),
-                active_range_chars: None,
-            }));
-            self.frame();
-        }
-        self.send(Event::Ime(ImeEvent::Commit(commit.into())));
-        self.frame();
     }
 
     /// The app as it is, without waiting for anything.

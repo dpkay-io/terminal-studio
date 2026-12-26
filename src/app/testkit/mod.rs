@@ -29,6 +29,7 @@ mod files;
 mod gestures;
 mod harness;
 mod input;
+mod input_method;
 mod mesh_pieces;
 mod new_window;
 mod panics;
