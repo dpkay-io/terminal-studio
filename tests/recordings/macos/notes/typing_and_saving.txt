@@ -289,9 +289,86 @@ window 1 "alpha — alpha"
     text 184,30 25.43×16.31 "ts$" #cdd6f4
     box 217.71,30 8.43×16.31 #cececec8
 -- files
+new data/active_scrollback/
+new data/active_scrollback/4102444811692-1.zst
+  ts$\r
 new data/notes/alpha.md
   # Plan
   tea 🍵 茶 é 日本
+  (no line break at the end)
+new data/session.json
+  {
+    "active_group": 1,
+    "active_pane_index": 0,
+    "active_session_index": 0,
+    "group_layout": {
+      "focused_group_id": 1,
+      "groups": [
+        {
+          "active_pane_index": 0,
+          "id": 1,
+          "info_bar": null,
+          "pane_indices": [
+            0
+          ]
+        }
+      ],
+      "layout": {
+        "Leaf": {
+          "group_id": 1
+        }
+      },
+      "next_group_id": 2,
+      "next_split_id": 1
+    },
+    "last_pane_per_group": [
+      [
+        1,
+        0
+      ]
+    ],
+    "left_panel_width": 180.0,
+    "nav_order": [
+      0
+    ],
+    "notes_panel_collapsed": false,
+    "notes_panel_preview": false,
+    "notes_panel_ratio": 0.35,
+    "panes": [
+      {
+        "content": {
+          "Terminal": {
+            "session_index": 0
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444801500,
+        "manual_width": null,
+        "workspace_id": null
+      }
+    ],
+    "right_panel_width": 180.0,
+    "right_tab": "Directory",
+    "session_sort": "auto",
+    "sessions": [
+      {
+        "claude_session_id": null,
+        "command": null,
+        "cwd": "/private/tmp/ts-scenarios/typing_and_saving/work/alpha",
+        "scrollback_file": "4102444811692-1.zst",
+        "title": "alpha",
+        "title_pinned": false
+      }
+    ],
+    "shown_md_tabs": [],
+    "window_nav_orders": [],
+    "workspace_order": [
+      1
+    ],
+    "workspace_panel_collapsed": false,
+    "workspace_panel_ratio": 0.35,
+    "workspace_sort": "auto"
+  }
   (no line break at the end)
 -- window
 "alpha — alpha" 1280×800 at 100,60, focused, pointer Text, drawn again after 100 ms
@@ -436,84 +513,6 @@ window 1 "alpha — alpha"
     box 180,28 920×750 #1e1e2e
     text 184,30 25.43×16.31 "ts$" #cdd6f4
     box 217.71,30 8.43×16.31 #cececec8
--- files
-new data/active_scrollback/
-new data/active_scrollback/4102444811756-1.zst
-  ts$\r
-new data/session.json
-  {
-    "active_group": 1,
-    "active_pane_index": 0,
-    "active_session_index": 0,
-    "group_layout": {
-      "focused_group_id": 1,
-      "groups": [
-        {
-          "active_pane_index": 0,
-          "id": 1,
-          "info_bar": null,
-          "pane_indices": [
-            0
-          ]
-        }
-      ],
-      "layout": {
-        "Leaf": {
-          "group_id": 1
-        }
-      },
-      "next_group_id": 2,
-      "next_split_id": 1
-    },
-    "last_pane_per_group": [
-      [
-        1,
-        0
-      ]
-    ],
-    "left_panel_width": 180.0,
-    "nav_order": [
-      0
-    ],
-    "notes_panel_collapsed": false,
-    "notes_panel_preview": true,
-    "notes_panel_ratio": 0.35,
-    "panes": [
-      {
-        "content": {
-          "Terminal": {
-            "session_index": 0
-          }
-        },
-        "labels": [],
-        "last_active_at": 4102444801500,
-        "manual_width": null,
-        "workspace_id": null
-      }
-    ],
-    "right_panel_width": 180.0,
-    "right_tab": "Directory",
-    "session_sort": "auto",
-    "sessions": [
-      {
-        "claude_session_id": null,
-        "command": null,
-        "cwd": "/private/tmp/ts-scenarios/typing_and_saving/work/alpha",
-        "scrollback_file": "4102444811756-1.zst",
-        "title": "alpha",
-        "title_pinned": false
-      }
-    ],
-    "shown_md_tabs": [],
-    "window_nav_orders": [],
-    "workspace_order": [
-      1
-    ],
-    "workspace_panel_collapsed": false,
-    "workspace_panel_ratio": 0.35,
-    "workspace_sort": "auto"
-  }
-  (no line break at the end)
 -- window
 "alpha — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 552 ms
 -- state
@@ -659,80 +658,6 @@ window 1 "alpha — alpha"
 changed data/notes/alpha.md
   # Plan
   tea 🍵 茶 é 日本.
-  (no line break at the end)
-changed data/session.json
-  {
-    "active_group": 1,
-    "active_pane_index": 0,
-    "active_session_index": 0,
-    "group_layout": {
-      "focused_group_id": 1,
-      "groups": [
-        {
-          "active_pane_index": 0,
-          "id": 1,
-          "info_bar": null,
-          "pane_indices": [
-            0
-          ]
-        }
-      ],
-      "layout": {
-        "Leaf": {
-          "group_id": 1
-        }
-      },
-      "next_group_id": 2,
-      "next_split_id": 1
-    },
-    "last_pane_per_group": [
-      [
-        1,
-        0
-      ]
-    ],
-    "left_panel_width": 180.0,
-    "nav_order": [
-      0
-    ],
-    "notes_panel_collapsed": false,
-    "notes_panel_preview": false,
-    "notes_panel_ratio": 0.35,
-    "panes": [
-      {
-        "content": {
-          "Terminal": {
-            "session_index": 0
-          }
-        },
-        "labels": [],
-        "last_active_at": 4102444801500,
-        "manual_width": null,
-        "workspace_id": null
-      }
-    ],
-    "right_panel_width": 180.0,
-    "right_tab": "Directory",
-    "session_sort": "auto",
-    "sessions": [
-      {
-        "claude_session_id": null,
-        "command": null,
-        "cwd": "/private/tmp/ts-scenarios/typing_and_saving/work/alpha",
-        "scrollback_file": "4102444811756-1.zst",
-        "title": "alpha",
-        "title_pinned": false
-      }
-    ],
-    "shown_md_tabs": [],
-    "window_nav_orders": [],
-    "workspace_order": [
-      1
-    ],
-    "workspace_panel_collapsed": false,
-    "workspace_panel_ratio": 0.35,
-    "workspace_sort": "auto"
-  }
   (no line break at the end)
 new data/windows.json
   []
