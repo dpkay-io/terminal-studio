@@ -60,11 +60,9 @@ window 1 "ay — alpha"
   within 6,149 167×26
     text 18,154.38 12.16×14.97 "ay" #cdd6f4
   within 6,178 167×26
-    box 6,178 167×26 r6 #19192280
     box 6,178 3×26 r6,0,0,6 #a6e3a1
-    box 9,178 2×26 #526c9699
     text 159.34,184.25 11.31×12.66 "↗" #89b4fa
-    text 18,183.38 21.12×14.97 "bee" #b8c0e0
+    text 18,183.38 21.12×14.97 "bee" #a6adc8
   within 0,28 180×772
     line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
     box 6,529.8 167×270.2 #191927
@@ -129,11 +127,11 @@ window 1 "ay — alpha"
   within 0,0 1280×800
     line 1100.5,28 to 1100.5,800 #3c3c3c 1
   within 180,28 920×772
-    box 180,778 920×22 #a6e3a1
+    box 180,778 920×22 #89b4fa
   within 188,778 812×22
-    text 188,783.25 18.03×12.66 "bee" #000000
-    text 208.47,783.25 5.51×12.66 "· " #465f43
-    text 214.19,783.25 21.6×12.66 "beta" #465f43
+    text 188,783.25 10.21×12.66 "ay" #000000
+    text 200.81,783.25 5.51×12.66 "· " #354662
+    text 206.53,783.25 26.6×12.66 "alpha" #354662
   within 180,28 920×772
     text 1007.5,783.19 9×11.47 "⊞" #000000
     text 1025.5,783.19 9×11.47 "⊟" #000000
@@ -378,6 +376,17 @@ new data/session.json
     "shown_md_tabs": [],
     "window_nav_orders": [
       {
+        "group_layout": {
+          "focused_group_id": 0,
+          "groups": [],
+          "layout": {
+            "Leaf": {
+              "group_id": 0
+            }
+          },
+          "next_group_id": 2,
+          "next_split_id": 1
+        },
         "order": [
           1,
           0
@@ -486,7 +495,7 @@ changed data/workspaces.json
 -- state
 focus: pane 1 in split 1
 splits: 1
-split 1: panes [0, 1, 2], shows 2
+split 1: panes [0, 1], shows 1
 pane 0: terminal "loose", session 1, in no workspace
 pane 1: terminal "ay", session 2, in alpha
 pane 2: terminal "bee", session 3, in beta
@@ -557,11 +566,9 @@ window 1 "loose"
     box 6,149 3×26 r6,0,0,6 #89b4fa
     text 18,154.38 12.16×14.97 "ay" #a6adc8
   within 6,178 167×26
-    box 6,178 167×26 r6 #19192280
     box 6,178 3×26 r6,0,0,6 #a6e3a1
-    box 9,178 2×26 #526c9699
     text 159.34,184.25 11.31×12.66 "↗" #89b4fa
-    text 18,183.38 21.12×14.97 "bee" #b8c0e0
+    text 18,183.38 21.12×14.97 "bee" #a6adc8
   within 0,28 180×772
     line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
     box 6,529.8 167×270.2 #191927
@@ -626,18 +633,16 @@ window 1 "loose"
   within 0,0 1280×800
     line 1100.5,28 to 1100.5,800 #3c3c3c 1
   within 180,28 920×772
-    box 180,778 920×22 #a6e3a1
+    box 180,778 920×22 #313244
   within 188,778 812×22
-    text 188,783.25 18.03×12.66 "bee" #000000
-    text 208.47,783.25 5.51×12.66 "· " #465f43
-    text 214.19,783.25 21.6×12.66 "beta" #465f43
+    text 188,783.25 26.03×12.66 "loose" #b8c0e0
   within 180,28 920×772
-    text 1007.5,783.19 9×11.47 "⊞" #000000
-    text 1025.5,783.19 9×11.47 "⊟" #000000
+    text 1007.5,783.19 9×11.47 "⊞" #b8c0e0
+    text 1025.5,783.19 9×11.47 "⊟" #b8c0e0
     box 1040,781 16×16 r6 #11050814
-    text 1042.86,782.19 10.28×11.47 "✖" #000000
-    text 1063.5,783.19 5×11.47 "▲" #000000
-    text 1081.19,783.19 5.64×11.47 "−" #000000
+    text 1042.86,782.19 10.28×11.47 "✖" #b8c0e0
+    text 1063.5,783.19 5×11.47 "▲" #b8c0e0
+    text 1081.19,783.19 5.64×11.47 "−" #b8c0e0
   within 180,28 920×750
     box 180,28 920×750 #1e1e2e
     text 184,30 25.43×16.31 "ts$" #cdd6f4
@@ -660,13 +665,12 @@ changed data/session.json
       "focused_group_id": 1,
       "groups": [
         {
-          "active_pane_index": 2,
+          "active_pane_index": 1,
           "id": 1,
           "info_bar": null,
           "pane_indices": [
             0,
-            1,
-            2
+            1
           ]
         }
       ],
@@ -675,7 +679,7 @@ changed data/session.json
           "group_id": 1
         }
       },
-      "next_group_id": 2,
+      "next_group_id": 3,
       "next_split_id": 1
     },
     "last_pane_per_group": [
@@ -727,7 +731,7 @@ changed data/session.json
           }
         },
         "labels": [],
-        "last_active_at": 4102444821020,
+        "last_active_at": 4102444825932,
         "manual_width": null,
         "workspace_id": 2
       }
@@ -764,10 +768,30 @@ changed data/session.json
     "shown_md_tabs": [],
     "window_nav_orders": [
       {
+        "group_layout": {
+          "focused_group_id": 2,
+          "groups": [
+            {
+              "active_pane_index": 2,
+              "id": 2,
+              "info_bar": null,
+              "pane_indices": [
+                2
+              ]
+            }
+          ],
+          "layout": {
+            "Leaf": {
+              "group_id": 2
+            }
+          },
+          "next_group_id": 3,
+          "next_split_id": 1
+        },
         "order": [
+          2,
           1,
-          0,
-          2
+          0
         ],
         "session_sort": "auto",
         "window": 1,
@@ -829,7 +853,7 @@ changed data/workspaces.json
 -- state
 focus: pane 0 in split 1
 splits: 1
-split 1: panes [0, 1, 2], shows 2
+split 1: panes [0, 1], shows 0
 pane 0: terminal "loose", session 1, in no workspace
 pane 1: terminal "ay", session 2, in alpha
 pane 2: terminal "bee", session 3, in beta
@@ -900,11 +924,9 @@ window 1 "loose"
     box 6,149 3×26 r6,0,0,6 #89b4fa
     text 18,154.38 12.16×14.97 "ay" #6c7086
   within 6,178 167×26
-    box 6,178 167×26 r6 #19192280
     box 6,178 3×26 r6,0,0,6 #a6e3a1
-    box 9,178 2×26 #526c9699
     text 159.34,184.25 11.31×12.66 "↗" #89b4fa
-    text 18,183.38 21.12×14.97 "bee" #b8c0e0
+    text 18,183.38 21.12×14.97 "bee" #a6adc8
   within 0,28 180×772
     line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
     box 6,529.8 167×270.2 #191927
@@ -969,18 +991,16 @@ window 1 "loose"
   within 0,0 1280×800
     line 1100.5,28 to 1100.5,800 #3c3c3c 1
   within 180,28 920×772
-    box 180,778 920×22 #a6e3a1
+    box 180,778 920×22 #313244
   within 188,778 812×22
-    text 188,783.25 18.03×12.66 "bee" #000000
-    text 208.47,783.25 5.51×12.66 "· " #465f43
-    text 214.19,783.25 21.6×12.66 "beta" #465f43
+    text 188,783.25 26.03×12.66 "loose" #b8c0e0
   within 180,28 920×772
-    text 1007.5,783.19 9×11.47 "⊞" #000000
-    text 1025.5,783.19 9×11.47 "⊟" #000000
+    text 1007.5,783.19 9×11.47 "⊞" #b8c0e0
+    text 1025.5,783.19 9×11.47 "⊟" #b8c0e0
     box 1040,781 16×16 r6 #11050814
-    text 1042.86,782.19 10.28×11.47 "✖" #000000
-    text 1063.5,783.19 5×11.47 "▲" #000000
-    text 1081.19,783.19 5.64×11.47 "−" #000000
+    text 1042.86,782.19 10.28×11.47 "✖" #b8c0e0
+    text 1063.5,783.19 5×11.47 "▲" #b8c0e0
+    text 1081.19,783.19 5.64×11.47 "−" #b8c0e0
   within 180,28 920×750
     box 180,28 920×750 #1e1e2e
     text 184,30 25.43×16.31 "ts$" #cdd6f4
@@ -1130,13 +1150,12 @@ changed data/session.json
       "focused_group_id": 1,
       "groups": [
         {
-          "active_pane_index": 2,
+          "active_pane_index": 0,
           "id": 1,
           "info_bar": null,
           "pane_indices": [
             0,
-            1,
-            2
+            1
           ]
         }
       ],
@@ -1145,7 +1164,7 @@ changed data/session.json
           "group_id": 1
         }
       },
-      "next_group_id": 2,
+      "next_group_id": 3,
       "next_split_id": 1
     },
     "last_pane_per_group": [
@@ -1234,10 +1253,30 @@ changed data/session.json
     "shown_md_tabs": [],
     "window_nav_orders": [
       {
+        "group_layout": {
+          "focused_group_id": 2,
+          "groups": [
+            {
+              "active_pane_index": 2,
+              "id": 2,
+              "info_bar": null,
+              "pane_indices": [
+                2
+              ]
+            }
+          ],
+          "layout": {
+            "Leaf": {
+              "group_id": 2
+            }
+          },
+          "next_group_id": 3,
+          "next_split_id": 1
+        },
         "order": [
+          2,
           1,
-          0,
-          2
+          0
         ],
         "session_sort": "auto",
         "window": 1,
@@ -1265,16 +1304,16 @@ changed data/session.json
   opened with title "beta — Terminal Studio", inner_size [1280.0 800.0], min_inner_size [640.0 400.0], decorations false
   Title("Terminal Studio — beta")
   SetTheme(Dark)
-  Focus
   Title("bee — beta")
+  Focus
 -- state
 focus: pane 0 in split 1
 splits: 1
-split 1: panes [0, 1, 2], shows 2
+split 1: panes [0, 1], shows 0
 pane 0: terminal "loose", session 1, in no workspace
 pane 1: waiting terminal "ay", in alpha
 pane 2: terminal "bee", session 2, in beta
-session 1: zsh "loose" 80×24 in /private/tmp/ts-scenarios/switching_across_windows/home
+session 1: zsh "loose" 107×45 in /private/tmp/ts-scenarios/switching_across_windows/home
 session 2: zsh "bee" 107×45 in /private/tmp/ts-scenarios/switching_across_windows/work/beta
 panels: left shown, right shown with Directory
 workspaces: alpha, beta; active: none
