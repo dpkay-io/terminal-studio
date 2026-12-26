@@ -49,7 +49,72 @@ impl App {
             }
         }
         self.learn_tabs_elsewhere();
+        self.forget_deleted_workspaces();
         self.repair_focus();
+    }
+
+    /// No window stays on a workspace that was deleted, from whichever window
+    /// that was: a workspace made later may get its id.
+    fn forget_deleted_workspaces(&mut self) {
+        let store = &self.workspace_store;
+        let forget = |active: &mut Option<u64>, filter: &mut Option<Option<u64>>| {
+            let gone = |id: u64| store.find(id).is_none();
+            if active.is_some_and(gone) {
+                *active = None;
+            }
+            if filter.flatten().is_some_and(gone) {
+                *filter = None;
+            }
+        };
+        forget(&mut self.active_group, &mut self.session_workspace_filter);
+        for window in &mut self.extra_windows {
+            let view = &mut window.view;
+            forget(&mut view.active_group, &mut view.session_workspace_filter);
+        }
+    }
+
+    /// Lets the session list's filters show `pane_id`, a tab just asked for:
+    /// a filter that hides it would put another tab back in front.
+    pub(super) fn let_filters_show(&mut self, pane_id: u32) {
+        let Some(pane) = self.pane_state.find(pane_id) else {
+            return;
+        };
+        let group = Self::pane_group(&self.session_state.sessions, &self.workspace_store, pane);
+        let labelled = |label| pane.labels.contains(&label);
+        let label_hides = self.session_label_filter.is_some_and(|l| !labelled(l));
+        if self.session_workspace_filter.is_some_and(|f| f != group) {
+            self.session_workspace_filter = Some(group);
+        }
+        if label_hides {
+            self.session_label_filter = None;
+        }
+    }
+
+    /// The window that shows workspace `group`: its own, else this one, the
+    /// main one or another that has a tab of it, else the main one.
+    pub(super) fn window_of_workspace(&self, group: Option<u64>) -> Option<WindowId> {
+        let own = self
+            .extra_windows
+            .iter()
+            .find(|w| Some(w.workspace_id) == group);
+        if let Some(own) = own {
+            return Some(own.id.clone());
+        }
+        let (sessions, store) = (&self.session_state.sessions, &self.workspace_store);
+        let tabs = self
+            .pane_state
+            .panes
+            .iter()
+            .filter(|p| Self::pane_group(sessions, store, p) == group);
+        let mut elsewhere = None;
+        for pane in tabs {
+            match self.pane_state.other_window_of(pane.id) {
+                None => return self.current_window_id.clone(),
+                Some(None) => elsewhere = Some(None),
+                Some(window) => elsewhere = elsewhere.or(Some(window)),
+            }
+        }
+        elsewhere.flatten().cloned()
     }
 
     /// Takes `gone` out of every extra window but `keep`.
@@ -173,6 +238,7 @@ impl App {
         match tab {
             Some(pane_id) => {
                 self.active_group = request.group;
+                self.let_filters_show(pane_id);
                 self.activate_pane(pane_id);
                 self.last_pane_per_group.insert(request.group, pane_id);
             }
