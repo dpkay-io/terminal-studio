@@ -38,6 +38,19 @@ Found with `scripts/coverage.sh` in the files over 600 lines that are not under 
 | `src/app.rs` | `render_window_body` (both `unreachable!()` arms of the split chords) | the enclosing match allows no other action |
 | `src/app/state.rs` | `App::new` (AppKit set-up) | needs the real AppKit app; the menu bar and window checks above cover it |
 | `src/app/state.rs` | `App::new` (starting the system monitor's polling) | scenarios give it fixed figures; hand check above |
+| `src/app/state.rs` | `spawn_session_inner` (the first pane joining a split that has none) | `erase_group` removes a split when its last pane goes, so with no panes there is no split |
+| `src/app/state.rs` | `open_workspace_in_new_window` (a workspace that is gone; a first pane that is not found) | the id comes from a card drawn from the store, the pane id from the list searched |
+| `src/app/state.rs` | `save_windows`, `load_windows`, `save_session`, `restore_session` (no data folder; serialising fails) | `session_data_path` and the rest give a folder whenever there is a home; plain structs serialise |
+| `src/app/state.rs` | `activate_pane` (no such pane) | every caller passes an id it has just read from the panes |
+| `src/app/state.rs` | `navigate_to_workspace` (a workspace in a window with no pane) | the quick switcher lists only workspaces that have panes |
+| `src/app/state.rs` | `restore_closed_session`, `restore_session` (the session just spawned not found) | `spawn_session_inner` has pushed it |
+| `src/app/state.rs` | `restore_session` (no active session though one was spawned ahead) | the spawn makes it the active one when there is none |
+| `src/app/state.rs` | `track_active_pane_group` (an active pane id naming no pane) | closing a pane moves or clears the active id |
+| `src/app/state.rs` | `extract_selected_text` (no selection) | its one caller asks `has_selection_in` first |
+| `src/app/state.rs` | `resolve_drag_in_window` (a window index past the end) | a drop is resolved in the frame it was found in; windows close afterwards |
+| `src/app/state.rs` | `create_note_pane` (workspace id 0) | `WorkspaceStore::next_id` starts at 1 |
+| `src/app/scrollback_saver.rs` | `Worker::handle` (`Msg::Shutdown`) | `run` leaves its loop on it before `handle` |
+| `src/app/scrollback_saver.rs` | `Worker::pass` (a session gone, or no longer tracked, between being found due and captured) | `observe_all` drops dead ones first; only the UI dropping one in that instant |
 | `src/app/git_worker.rs` | `GitWorker::spawn` (a job that panics, a thread that cannot start) | no job panics on purpose, and the OS does not refuse the thread |
 | `src/app/git_worker.rs` | `GitWorker::spawn` (the scenarios' answering arm) | exists only for the harness |
 | `src/app/watcher.rs` | `watcher_thread` (the watcher or its channel failing) | needs the OS to refuse a watcher |
@@ -62,11 +75,11 @@ Nothing in the app reaches these. Left as they are; removing them is a change of
 
 ## Reachable, not covered yet
 
-`scripts/coverage.sh` still lists these, and a scenario or a unit test could reach them.
+`scripts/coverage.sh` still lists these. Not looked into one by one, unless a reason is given: some may turn out to be unreachable or dead.
 
-- `src/app.rs`: most of what it lists in `logic`, `ui`, `handle_frameless_resize` and `render_window_body` beyond the rows above, among them: trimming egui's memory after 30 minutes, more than 64 Markdown files, a second window's Markdown tabs and focus requests, orphaned tabs, the Save As of an untitled buffer that fails, a conflicted file without markers
-- `src/app/state.rs`: the limit of 30 terminals, the spawn rate limit, a shell that fails to start, a configured default shell, going to a workspace or tab shown in another window, and the guards of saving and restoring extra windows
-- `src/app/watcher.rs`: a folder that becomes a repository while watched, and unwatching as tabs close or change folder
-- `src/renderer/terminal_pass.rs`: a selection ending on a wide character's second cell at the edge, a scrollbar with no room, and the fallback colour
-- `src/app/scrollback_saver.rs`: the guards against a session or folder going away during a pass
-
+- `src/app.rs`, in `logic` and `ui`: a quit asked by macOS, the minimum size at start, a session without a tab, memory trimmed after 30 minutes, more than 64 Markdown files, a second window's Markdown tabs, a finished long command before a shell's first prompt, a reload of a file that is not UTF-8, a diff arriving after its tab closed, diffs re-coloured on a theme change, an emptied global search, a drag resolved after its pane went
+- `src/app.rs`, in `close_pane_full`, `capture_closed_session`, `capture_closed_unstarted_session`, `handle_frameless_resize` (off macOS only)
+- `src/app.rs`, in `render_window_body`: what `coverage.sh` lists beyond the rows above, among them custom chords on arrow keys (a terminal takes the arrows first), a minimised window, "Searching…", the Markdown tab header, restored panes with no split layout, links with the pointer off the text, Save As of an untitled buffer that fails, conflicted files without markers or unreadable
+- `src/app/state.rs`: `ensure_active_pane_visible` (a split with panes and none shown)
+- `src/app/watcher.rs`: `sync_cwds` (an empty folder path, a watch the system refuses), `process_fs_events` (an event with no path to walk up, a new Markdown file over 1 MiB, other event kinds); `watcher_thread` (a `.git` watch that is refused)
+- `src/renderer/terminal_pass.rs`: a selection ending on a wide character at the bottom edge, a scrollbar with no room or dragged with no pointer
