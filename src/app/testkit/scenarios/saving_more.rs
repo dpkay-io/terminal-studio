@@ -2,11 +2,12 @@
 //! note typed into in a pane of its own, a new file of no workspace, a file
 //! that stops being text, and conflicts whose file can't be read or written.
 
+use super::NO_FOLDER;
 use std::time::Duration;
 
 use egui::{Key, Modifiers, PointerButton};
 
-use super::git_steps::{open_git, record_the_flash, stopped_merge, story, PROBLEM_FILE};
+use super::git_steps::{record_the_flash, stopped_merge, story, PROBLEM_FILE};
 use crate::app::testkit::{Area, Harness, Scenario};
 
 pub(super) fn all() -> Vec<Scenario> {
@@ -25,14 +26,14 @@ pub(super) fn all() -> Vec<Scenario> {
     )
 }
 
-const NEW_FILE: Modifiers = Modifiers::COMMAND.plus(Modifiers::ALT);
+pub(super) const NEW_FILE: Modifiers = Modifiers::COMMAND.plus(Modifiers::ALT);
 /// Longer than a note waits to be saved after the last key.
-const SAVED_AFTER: Duration = Duration::from_secs(1);
-const OPEN_IN_PANE: &str = "\u{2b1c}";
+pub(super) const SAVED_AFTER: Duration = Duration::from_secs(1);
+pub(super) const OPEN_IN_PANE: &str = "\u{2b1c}";
 
-fn a_note_in_its_pane(h: &mut Harness) {
-    h.data_file("notes/alpha.md", "from before");
-    h.start_in_alpha();
+/// Opens the note of the panel, "from before", in a pane of its own, and
+/// clicks behind its text.
+pub(super) fn click_into_note_pane(h: &mut Harness) {
     let open = h.in_panel(OPEN_IN_PANE);
     h.click(open, PointerButton::Primary);
     assert_eq!(h.probe().panes[1].label, "Notes \u{b7} alpha");
@@ -41,6 +42,12 @@ fn a_note_in_its_pane(h: &mut Harness) {
     let in_pane = line.iter().min_by(|a, b| a.min.x.total_cmp(&b.min.x));
     let in_pane = in_pane.expect("the note is shown").right_center();
     h.click(in_pane + egui::vec2(20.0, 0.0), PointerButton::Primary);
+}
+
+fn a_note_in_its_pane(h: &mut Harness) {
+    h.data_file("notes/alpha.md", "from before");
+    h.start_in_alpha();
+    click_into_note_pane(h);
     h.type_text(" and in the pane");
     h.advance(SAVED_AFTER);
     h.probe();
@@ -55,7 +62,7 @@ fn a_new_file_with_no_folder(h: &mut Harness) {
     h.start_in_alpha();
     let filter = h.find_text("All Workspaces").center();
     h.choose(filter, "Other");
-    h.shell_prints(1, b"\x1b]7;file://\x07");
+    h.shell_prints(1, NO_FOLDER);
     h.key(NEW_FILE, Key::N);
     h.settle("a new file", |p| p.panes.len() == 2);
     h.type_text("kept");

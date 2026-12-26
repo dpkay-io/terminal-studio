@@ -147,7 +147,7 @@ new data/shell-integration/zsh/.zshrc
   }
   precmd_functions+=(_terminal_studio_osc7)
 -- window
-"alpha — alpha" 1280×800 at 100,60, focused, pointer ResizeHorizontal, drawn again after 488 ms
+"alpha — alpha" 1280×800 at 100,60, focused, pointer ResizeHorizontal, drawn again after 520 ms
   Title("alpha — alpha")
   SetTheme(Dark)
 -- clipboard
@@ -289,7 +289,7 @@ window 1 "alpha — alpha"
     text 184,30 84.43×16.31 "words here" #cdd6f4
     box 268.29,30 8.43×16.31 #cececec8
 -- window
-"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 376 ms
+"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 408 ms
 -- state
 focus: pane 0 in split 1
 splits: 1

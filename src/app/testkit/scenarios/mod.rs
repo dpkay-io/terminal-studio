@@ -46,6 +46,9 @@ mod workspaces;
 
 use super::Scenario;
 
+/// A terminal that says it is in no folder.
+const NO_FOLDER: &[u8] = b"\x1b]7;file://\x07";
+
 pub(super) fn all() -> Vec<Scenario> {
     [
         smoke::all(),

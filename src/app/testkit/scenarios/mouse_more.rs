@@ -49,13 +49,15 @@ fn left_over(h: &mut Harness) {
     let area = h.probe().panes[0].rect.expect("one window");
     h.copy("as it was");
     for (at, step) in [
-        (pos2(area.right() - 1.5, INSIDE.y), "past the last column"),
+        // Inside the text area, right of its last whole cell.
+        (pos2(area.right() - 9.5, INSIDE.y), "past the last column"),
         (pos2(INSIDE.x, 776.0), "below the last row"),
     ] {
         h.double_click(at);
+        // Before copying, which clears a selection.
+        h.record(step);
         h.key(Modifiers::COMMAND, egui::Key::C);
         assert_eq!(h.clipboard(), "as it was", "nothing was selected {step}");
-        h.record(step);
     }
     // A word is selected by the same two clicks on it.
     let word = h.find_text("words here").left_center() + egui::vec2(10.0, 0.0);

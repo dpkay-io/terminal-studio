@@ -1,11 +1,10 @@
 //! Two things done before one frame, as after a slow one: a tab closed in the
 //! frame that types in it, saves it, chooses in it or goes to it.
 
-use std::time::Duration;
-
 use egui::{Event, Key, Modifiers, PointerButton};
 
 use super::git_steps::{stopped_merge, PROBLEM_FILE};
+use super::saving_more::{click_into_note_pane, NEW_FILE, SAVED_AFTER};
 use crate::app::testkit::{Area, Harness, Scenario};
 use crate::shortcuts::AppAction;
 
@@ -38,11 +37,6 @@ pub(super) fn all() -> Vec<Scenario> {
 }
 
 const CHORD: Modifiers = Modifiers::COMMAND.plus(Modifiers::SHIFT);
-const NEW_FILE: Modifiers = Modifiers::COMMAND.plus(Modifiers::ALT);
-/// Longer than a note waits to be saved after the last key.
-const SAVED_AFTER: Duration = Duration::from_secs(1);
-const OPEN_IN_PANE: &str = "\u{2b1c}";
-
 /// Closes the focused tab in the frame that brings whatever was sent.
 fn close_at_once(h: &mut Harness) {
     h.keys_at_once(&[(CHORD, Key::W)]);
@@ -109,13 +103,7 @@ fn pasted_into_a_new_file(h: &mut Harness) {
 fn typed_into_a_note(h: &mut Harness) {
     h.data_file("notes/alpha.md", "from before");
     h.start_in_alpha();
-    let open = h.in_panel(OPEN_IN_PANE);
-    h.click(open, PointerButton::Primary);
-    // The pane's text stands left of the panel's.
-    let line = h.texts("from before");
-    let in_pane = line.iter().min_by(|a, b| a.min.x.total_cmp(&b.min.x));
-    let in_pane = in_pane.expect("the note is shown").right_center();
-    h.click(in_pane + egui::vec2(20.0, 0.0), PointerButton::Primary);
+    click_into_note_pane(h);
     h.send(Event::Text(" LOST WORK".into()));
     close_at_once(h);
     assert_eq!(h.probe().panes.len(), 1, "closed");

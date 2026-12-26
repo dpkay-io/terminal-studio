@@ -2,6 +2,7 @@
 //! can't simply be given: one that is already there, or a workspace that is
 //! gone.
 
+use super::NO_FOLDER;
 use egui::{Key, Modifiers, PointerButton};
 use serde_json::json;
 
@@ -152,7 +153,7 @@ fn workspace_without_its_tab(h: &mut Harness) {
 /// A shell that reports an empty folder: the panel has none to show.
 fn no_folder(h: &mut Harness) {
     h.start_in_alpha();
-    h.shell_prints(1, b"\x1b]7;file://\x07");
+    h.shell_prints(1, NO_FOLDER);
     let p = h.probe();
     assert!(p.session(1).expect("there").cwd.is_empty());
     h.record("no folder to show");

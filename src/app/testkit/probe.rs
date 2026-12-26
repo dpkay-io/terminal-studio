@@ -304,7 +304,6 @@ fn session_info(entry: &SessionEntry) -> SessionInfo {
     }
 }
 
-/// Tells the consoles behind the terminals how large those are now.
 fn markdown_files(app: &App) -> Vec<String> {
     let name = |path: &std::path::PathBuf| {
         let name = path.file_name().unwrap_or_default();
@@ -315,6 +314,7 @@ fn markdown_files(app: &App) -> Vec<String> {
     names
 }
 
+/// Tells the consoles behind the terminals how large those are now.
 pub(super) fn follow_sizes(app: &App) {
     for entry in &app.session_state.sessions {
         let term = &entry.session.read().term;

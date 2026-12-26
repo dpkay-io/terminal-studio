@@ -70,7 +70,7 @@ pub(super) fn dialog_button(h: &mut Harness, label: &str) {
 }
 
 /// How long after a click the diff of a file opens.
-const DOUBLE_CLICK: Duration = Duration::from_millis(350);
+pub(super) const DOUBLE_CLICK: Duration = Duration::from_millis(350);
 
 /// Clicks a changed file and waits out the pause in which a second click
 /// would open the file itself. The pane that then opens is named in the

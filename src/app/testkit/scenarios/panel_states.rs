@@ -1,6 +1,7 @@
 //! States of the right panel and the session list that last a moment or take
 //! many files to reach.
 
+use super::NO_FOLDER;
 use std::time::Duration;
 
 use egui::{Key, Modifiers};
@@ -41,9 +42,6 @@ pub(super) fn all() -> Vec<Scenario> {
     )
 }
 
-/// A terminal that says it is in no folder.
-const NO_FOLDER: &[u8] = b"\x1b]7;file://\x07";
-
 fn markdown_tab(h: &mut Harness) {
     h.start_in_alpha();
     names_in(h, 1, "alpha", "first.md");
@@ -77,6 +75,11 @@ fn named_elsewhere(h: &mut Harness) {
     std::fs::remove_file(h.work().join("beta/there.md")).expect("it is there");
     h.settle("forgotten", |p| p.panes.len() == 2);
     h.record("deleted");
+    // The tab the main window took it into is gone too: what is saved says so.
+    h.focus_window(1);
+    h.quit();
+    let saved = h.data_file_text("session.json").expect("saved");
+    assert!(!saved.contains("there.md"), "{saved}");
 }
 
 fn still_searching(h: &mut Harness) {
@@ -104,6 +107,8 @@ fn diffs_recoloured(h: &mut Harness) {
     h.click_text(ThemeId::ALL[1].name());
     h.key(Modifiers::NONE, Key::Escape);
     h.record("the deleted file in another");
+    open_diff(h, "new.rs");
+    h.record("the new file in another");
 }
 
 const BOX: &str = "Search in all sessions\u{2026}";

@@ -1,11 +1,10 @@
 //! Closing and quitting at awkward moments: with nothing open, while a tab's
 //! text, diff or picker answer is still on its way, and across windows.
 
-use std::time::Duration;
-
 use egui::{Key, Modifiers, PointerButton};
 
 use super::git_steps::open_git;
+use super::git_steps::DOUBLE_CLICK;
 use crate::app::testkit::{Area, Harness, Scenario};
 use crate::shortcuts::AppAction;
 
@@ -37,8 +36,6 @@ pub(super) fn all() -> Vec<Scenario> {
 
 const CHORD: Modifiers = Modifiers::COMMAND.plus(Modifiers::SHIFT);
 const NEW_FILE: Modifiers = Modifiers::COMMAND.plus(Modifiers::ALT);
-/// Longer than the wait for a second click on a changed file.
-const DOUBLE_CLICK: Duration = Duration::from_millis(350);
 
 /// Clicks without waiting for anything, so what the click starts is still
 /// under way afterwards.
