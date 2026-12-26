@@ -32,6 +32,14 @@ impl Default for WindowSplits {
     }
 }
 
+/// Where some tabs are, from the window being drawn.
+#[derive(Debug, PartialEq, Eq)]
+pub(super) enum TabsAt<'a> {
+    Here,
+    /// `None` is the main window.
+    Window(Option<&'a WindowId>),
+}
+
 impl WindowSplits {
     /// The splits of a saved layout, with the tabs that came back. A tab in
     /// `taken` is in a window already and left out; the others join it.
@@ -118,6 +126,17 @@ impl PaneState {
         }
     }
 
+    /// Splits made from now on get ids `saved`, of any window, doesn't have:
+    /// ids are never shared between windows.
+    pub(super) fn keep_ids_new(&mut self, saved: &SavedGroupLayout) {
+        let past_groups = saved.groups.iter().map(|g| g.id.saturating_add(1)).max();
+        self.next_group_id = self
+            .next_group_id
+            .max(saved.next_group_id)
+            .max(past_groups.unwrap_or(NO_GROUP));
+        self.next_split_id = self.next_split_id.max(saved.next_split_id);
+    }
+
     /// Learns which tabs the other windows hold: `None` is the main window.
     /// Asked every frame, so the map is reused.
     pub(super) fn learn_tabs_elsewhere<'a>(
@@ -139,6 +158,22 @@ impl PaneState {
             return None;
         }
         self.elsewhere.get(&pane_id).map(Option::as_ref)
+    }
+
+    /// The window to go to for `tabs`: this one when it has any of them, else
+    /// the main one, else any other. `None` when no window has one.
+    pub(super) fn where_tabs_are(&self, tabs: impl Iterator<Item = u32>) -> Option<TabsAt<'_>> {
+        let mut found = None;
+        for pane_id in tabs {
+            if self.group_of(pane_id).is_some() {
+                return Some(TabsAt::Here);
+            }
+            let window = self.elsewhere.get(&pane_id).map(Option::as_ref);
+            if window == Some(None) || found.is_none() {
+                found = window.map(TabsAt::Window).or(found);
+            }
+        }
+        found
     }
 
     pub(super) fn is_elsewhere(&self, pane_id: u32) -> bool {
@@ -215,5 +250,193 @@ impl PaneState {
             (None, None) => Ok(()),
             _ => Err(next),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::app::pane::{PaneContent, PaneEntry};
+    use crate::pane_tree::SplitDir;
+
+    const FIRST: WindowId = WindowId(1);
+    const SECOND: WindowId = WindowId(2);
+
+    fn pane(id: u32, last_active_at: u64) -> PaneEntry {
+        PaneEntry {
+            id,
+            content: PaneContent::Terminal(id),
+            manual_width: None,
+            last_size: (80, 24),
+            labels: vec![],
+            last_active_at,
+            workspace_id: None,
+        }
+    }
+
+    fn app_with_tabs(tabs: &[(u32, u64)]) -> PaneState {
+        let mut state = PaneState::new();
+        state.panes = tabs.iter().map(|&(id, t)| pane(id, t)).collect();
+        state
+    }
+
+    /// A window with one split of `tabs`, the first in front, and its id.
+    fn window(state: &mut PaneState, tabs: &[u32]) -> WindowSplits {
+        let mut splits = WindowSplits::default();
+        state.swap_splits(&mut splits);
+        for &pane_id in tabs {
+            state.join_focused_split(pane_id);
+        }
+        state.groups.values_mut().for_each(|g| g.activate(tabs[0]));
+        state.swap_splits(&mut splits);
+        splits
+    }
+
+    fn learn(state: &mut PaneState, others: &[(Option<&WindowId>, &WindowSplits)]) {
+        state.learn_tabs_elsewhere(others.iter().copied());
+    }
+
+    fn sorted(mut tabs: Vec<u32>) -> Vec<u32> {
+        tabs.sort_unstable();
+        tabs
+    }
+
+    fn here(state: &PaneState) -> Vec<u32> {
+        let tabs = state.groups.values().flat_map(|g| g.pane_ids.clone());
+        sorted(tabs.collect())
+    }
+
+    #[test]
+    fn a_new_tab_joins_this_window_and_never_one_of_another() {
+        let mut state = app_with_tabs(&[(1, 0), (2, 0), (3, 0)]);
+        let other = window(&mut state, &[2]);
+        learn(&mut state, &[(Some(&FIRST), &other)]);
+        state.adopt_new_tabs();
+        assert_eq!(here(&state), [1, 3]);
+        assert_eq!(state.groups.len(), 1, "both in one split");
+        assert_eq!(state.other_window_of(2), Some(Some(&FIRST)));
+        assert_eq!(state.other_window_of(1), None);
+        assert!(state.is_elsewhere(2) && !state.is_elsewhere(3));
+        state.adopt_new_tabs();
+        assert_eq!(here(&state), [1, 3], "only once");
+    }
+
+    #[test]
+    fn the_tabs_of_a_closed_window_come_to_this_one() {
+        let mut state = app_with_tabs(&[(1, 0), (2, 0)]);
+        let other = window(&mut state, &[2]);
+        learn(&mut state, &[(Some(&FIRST), &other)]);
+        state.adopt_new_tabs();
+        learn(&mut state, &[]);
+        state.adopt_new_tabs();
+        assert_eq!(here(&state), [1, 2]);
+    }
+
+    #[test]
+    fn a_tab_taken_leaves_the_window_it_was_in() {
+        let mut state = app_with_tabs(&[(1, 0), (2, 10), (3, 20)]);
+        let mut other = window(&mut state, &[2, 3]);
+        learn(&mut state, &[(Some(&FIRST), &other)]);
+        assert!(state.tabs_taken().is_empty());
+        state.adopt_new_tabs();
+        state.join_focused_split(2);
+        let taken = state.tabs_taken();
+        assert_eq!(taken, [2]);
+        assert_eq!(state.other_window_of(2), None, "in this one from now on");
+
+        state.take_tabs_from(&mut other, &taken);
+        assert!(!other.holds(2) && other.holds(3));
+        let left = other.groups.values().next().expect("its split");
+        assert_eq!(left.active_pane_id, Some(3), "it shows what it has left");
+        assert_eq!(here(&state), [1, 2], "this window's splits are in place");
+
+        state.take_tabs_from(&mut other, &[3]);
+        assert!(other.groups.is_empty(), "a split without tabs goes");
+        state.take_tabs_from(&mut other, &[1]);
+        assert_eq!(here(&state), [1, 2], "a tab it never had changes nothing");
+    }
+
+    #[test]
+    fn a_window_to_go_to_for_some_tabs() {
+        let mut state = app_with_tabs(&[(1, 0), (2, 0), (3, 0), (4, 0)]);
+        let main = window(&mut state, &[1]);
+        let second = window(&mut state, &[2, 3]);
+        learn(&mut state, &[(None, &main), (Some(&SECOND), &second)]);
+        state.adopt_new_tabs();
+        let find = |tabs: &[u32]| state.where_tabs_are(tabs.iter().copied());
+        assert_eq!(find(&[1, 2, 4]), Some(TabsAt::Here), "this one first");
+        assert_eq!(find(&[2, 1]), Some(TabsAt::Window(None)), "then the main");
+        assert_eq!(find(&[1, 2]), Some(TabsAt::Window(None)));
+        assert_eq!(find(&[2, 3]), Some(TabsAt::Window(Some(&SECOND))));
+        assert_eq!(find(&[9]), None);
+        assert_eq!(find(&[]), None);
+    }
+
+    #[test]
+    fn the_focus_goes_to_a_tab_of_this_window() {
+        let mut state = app_with_tabs(&[(1, 5), (2, 10), (3, 20)]);
+        assert_eq!(state.focus_to_repair(), Ok(()), "no tab, no focus");
+        let other = window(&mut state, &[3]);
+        learn(&mut state, &[(Some(&FIRST), &other)]);
+        state.adopt_new_tabs();
+        assert_eq!(state.focus_to_repair(), Err(Some(1)), "the tab in front");
+        state.active_pane_id = Some(3);
+        assert_eq!(state.focus_to_repair(), Err(Some(1)), "it is elsewhere");
+        state.active_pane_id = Some(1);
+        assert_eq!(state.focus_to_repair(), Ok(()));
+        state.focused_group_id = 99;
+        state.active_pane_id = None;
+        assert_eq!(state.focus_to_repair(), Err(Some(1)), "a split's front tab");
+        state.groups.clear();
+        state.active_pane_id = Some(1);
+        assert_eq!(state.focus_to_repair(), Err(None), "nothing left to focus");
+    }
+
+    #[test]
+    fn splits_come_back_with_each_tab_in_one_window() {
+        let mut state = app_with_tabs(&[(1, 0), (2, 0), (3, 0)]);
+        state.join_focused_split(1);
+        state.split_focused_group(2, SplitDir::Horizontal, false);
+        state.join_focused_split(3);
+        let index: HashMap<u32, usize> = [(1, 0), (2, 1), (3, 2)].into();
+        let saved = state.saved_layout(None, &index);
+        let ids: Vec<GroupId> = saved.groups.iter().map(|g| g.id).collect();
+        assert_eq!(ids, [1, 2], "always in this order");
+
+        // Tab 2 did not come back, and 1 is in a window already.
+        let mut pane_ids = RestoredPaneIds::default();
+        pane_ids.push(11);
+        pane_ids.skip();
+        pane_ids.push(13);
+        let mut taken = HashSet::from([11]);
+        let splits = WindowSplits::restored(&saved, &pane_ids, &mut taken);
+        assert_eq!(splits.tabs().collect::<Vec<_>>(), [13]);
+        assert_eq!(splits.groups[&2].active_pane_id, Some(13));
+        assert!(taken.contains(&13), "in no other window either");
+        let again = WindowSplits::restored(&saved, &pane_ids, &mut taken);
+        assert!(again.groups.is_empty());
+    }
+
+    #[test]
+    fn a_split_made_after_a_restart_never_takes_the_id_of_another_windows() {
+        let mut before = app_with_tabs(&[(1, 0), (2, 0)]);
+        before.join_focused_split(1);
+        before.split_focused_group(2, SplitDir::Vertical, false);
+        let index: HashMap<u32, usize> = [(1, 0), (2, 1)].into();
+        let mut saved = before.saved_layout(None, &index);
+
+        // The main window had no tab, so nothing was saved of it.
+        let mut state = PaneState::new();
+        state.keep_ids_new(&saved);
+        assert_eq!(state.next_group_id, before.next_group_id);
+        assert_eq!(state.next_split_id, before.next_split_id);
+
+        saved.next_group_id = 0;
+        let mut state = PaneState::new();
+        state.keep_ids_new(&saved);
+        assert!(state.next_group_id > 2, "a broken count is made good");
+        state.next_group_id = 50;
+        state.keep_ids_new(&saved);
+        assert_eq!(state.next_group_id, 50, "never goes back");
     }
 }

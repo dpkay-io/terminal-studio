@@ -4,6 +4,7 @@
 
 use super::multi_window::{PendingWindowFocus, WindowView};
 use super::pane::PaneContent;
+use super::window_splits::TabsAt;
 use super::App;
 use crate::workspace::WindowId;
 
@@ -101,20 +102,15 @@ impl App {
             return Some(own.id.clone());
         }
         let (sessions, store) = (&self.session_state.sessions, &self.workspace_store);
-        let tabs = self
-            .pane_state
-            .panes
-            .iter()
-            .filter(|p| Self::pane_group(sessions, store, p) == group);
-        let mut elsewhere = None;
-        for pane in tabs {
-            match self.pane_state.other_window_of(pane.id) {
-                None => return self.current_window_id.clone(),
-                Some(None) => elsewhere = Some(None),
-                Some(window) => elsewhere = elsewhere.or(Some(window)),
-            }
+        let panes = self.pane_state.panes.iter();
+        let tabs = panes
+            .filter(|p| Self::pane_group(sessions, store, p) == group)
+            .map(|p| p.id);
+        match self.pane_state.where_tabs_are(tabs) {
+            Some(TabsAt::Here) => self.current_window_id.clone(),
+            Some(TabsAt::Window(window)) => window.cloned(),
+            None => None,
         }
-        elsewhere.flatten().cloned()
     }
 
     /// Takes `gone` out of every extra window but `keep`.
