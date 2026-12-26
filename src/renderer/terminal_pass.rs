@@ -608,7 +608,7 @@ impl<'a> TerminalView<'a> {
             scrollbar_drag_offset,
             scrollbar_hovered,
             session_id: None,
-            caret: None,
+            caret,
         }
     }
 }
@@ -697,36 +697,47 @@ mod tests {
 
     /// One frame drawing the terminal in `pane`; the meshes it painted (the
     /// terminal's cells: one mesh, or none before anything was read).
-    fn frame(
+    fn frame_and_place(
         ctx: &egui::Context,
         session: &Arc<RwLock<Session>>,
         snapshot: &Mutex<TerminalSnapshot>,
         pane: Rect,
-    ) -> Vec<Arc<egui::Mesh>> {
+    ) -> (Vec<Arc<egui::Mesh>>, TerminalGeometry) {
         let input = egui::RawInput {
             screen_rect: Some(SCREEN),
             ..Default::default()
         };
+        let mut place = None;
         let output = crate::egui_test_frames::run_ui(ctx, input, |ui| {
             ui.scope_builder(egui::UiBuilder::new().max_rect(pane), |ui| {
-                TerminalView::new(Arc::clone(session), snapshot).show(
+                place = Some(TerminalView::new(Arc::clone(session), snapshot).show(
                     ui,
                     true,
                     1.0,
                     None,
                     theme::FONT_TERM,
                     CursorStyle::Block,
-                );
+                ));
             });
         });
-        output
+        let meshes = output
             .shapes
             .into_iter()
             .filter_map(|clipped| match clipped.shape {
                 egui::Shape::Mesh(mesh) => Some(mesh),
                 _ => None,
             })
-            .collect()
+            .collect();
+        (meshes, place.expect("it was drawn"))
+    }
+
+    fn frame(
+        ctx: &egui::Context,
+        session: &Arc<RwLock<Session>>,
+        snapshot: &Mutex<TerminalSnapshot>,
+        pane: Rect,
+    ) -> Vec<Arc<egui::Mesh>> {
+        frame_and_place(ctx, session, snapshot, pane).0
     }
 
     fn draw(
@@ -1068,6 +1079,14 @@ mod tests {
         let caret = geo.caret_rect().expect("in view");
         assert_eq!(caret.min, pos2(130.0, 90.0));
         assert_eq!(caret.size(), vec2(10.0, 20.0));
+    }
+
+    #[test]
+    fn a_drawn_terminal_says_where_its_cursor_is() {
+        let snapshot = Mutex::new(TerminalSnapshot::default());
+        let session = session_showing("write: ");
+        let (_, place) = frame_and_place(&egui::Context::default(), &session, &snapshot, PANE);
+        assert_eq!(place.caret, Some((7, 0)));
     }
 
     // ── TerminalGeometry::to_cell ──────────────────────────────────────────
