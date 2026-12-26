@@ -14,6 +14,11 @@ pub(super) fn all() -> Vec<Scenario> {
         Area::Windows,
         &[
             ("switching_across_windows", switching_across_windows),
+            (
+                "a_workspace_left_without_its_tab",
+                workspace_without_its_tab,
+            ),
+            ("a_shell_that_reports_no_folder", no_folder),
             ("a_window_asked_for_twice", asked_for_twice),
             ("a_window_that_begins_with_a_file", begins_with_a_file),
             ("a_saved_window_of_a_workspace_that_is_gone", workspace_gone),
@@ -84,11 +89,58 @@ fn switching_across_windows(h: &mut Harness) {
     switch_to(h, "Other");
     keys_reach(h, "6", 1);
 
+    // From a window to a tab of its own, and from the main one to a tab in
+    // no workspace.
+    h.focus_window(2);
+    switch_to(h, "bee");
+    keys_reach(h, "9", 3);
+    h.focus_window(1);
+    switch_to(h, "loose");
+    keys_reach(h, "a", 1);
     switch_to(h, "ay");
     keys_reach(h, "7", 2);
     switch_to(h, "Other");
     keys_reach(h, "8", 1);
     h.record("the tabs in no workspace, by their heading");
+
+    // After a restart the second window has no focused terminal (see
+    // docs/restructure/bugs.md): going to it by its name picks its first.
+    h.restart();
+    h.settle("both windows again", |p| p.extra_windows.len() == 1);
+    h.focus_window(1);
+    switch_to(h, "beta");
+    assert_eq!(h.probe().extra_windows.len(), 1);
+    h.record("to the restored window by the workspace's name");
+}
+
+/// A workspace gone back to after the tab it showed was closed shows its
+/// first.
+fn workspace_without_its_tab(h: &mut Harness) {
+    h.start_in_alpha_beside(&["beta"]);
+    h.open_terminal();
+    let second = h.name_of(2);
+    let row = h.last_in_list(&second);
+    h.rename_row(row, "used last");
+    let card = h.in_cards("beta");
+    h.click(card, PointerButton::Primary);
+    h.settle("beta's terminal", |p| p.sessions.len() == 3);
+    let row = h.in_list("used last");
+    h.click(row, PointerButton::Middle);
+    h.settle("it is gone", |p| p.sessions.len() == 2);
+    let card = h.in_cards("alpha");
+    h.click(card, PointerButton::Primary);
+    keys_reach(h, "first", 1);
+    h.record("back to alpha, on its first tab");
+}
+
+/// A shell that reports an empty folder: the panel has none to show, and a new
+/// file is saved from the workspace's.
+fn no_folder(h: &mut Harness) {
+    h.start_in_alpha();
+    h.shell_prints(1, b"\x1b]7;file://\x07");
+    let p = h.probe();
+    assert!(p.session(1).expect("there").cwd.is_empty());
+    h.record("no folder to show");
 }
 
 /// A window already open is brought forward, not opened again, and a second
