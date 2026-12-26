@@ -1,0 +1,108 @@
+//! The pointer at and past a terminal's edges: outside it while its program
+//! asks for the mouse, double clicks on the part of a cell left over at the
+//! right and the bottom, and links pointed at from elsewhere.
+
+use egui::{pos2, Event, Modifiers, PointerButton, Pos2};
+
+use crate::app::testkit::{Area, Harness, Scenario};
+
+pub(super) fn all() -> Vec<Scenario> {
+    Scenario::list(
+        Area::Terminal,
+        &[
+            ("the_mouse_outside_a_program_that_asks_for_it", outside),
+            ("double_clicks_on_what_is_left_over", left_over),
+            ("links_pointed_at_from_elsewhere", links_from_elsewhere),
+            ("copy_with_nothing_selected", copy_with_nothing_selected),
+        ],
+    )
+}
+
+/// In the session list, under its rows.
+const OUTSIDE: Pos2 = Pos2::new(90.0, 400.0);
+/// In the terminal, on its first line.
+const INSIDE: Pos2 = Pos2::new(300.0, 38.0);
+
+fn outside(h: &mut Harness) {
+    h.start_in_alpha();
+    // Clicks, and movement with or without a button, in the SGR form.
+    h.shell_prints(1, b"\x1b[?1000h\x1b[?1003h\x1b[?1006h");
+    h.move_to(INSIDE);
+    h.probe();
+    h.typed(1);
+    h.move_to(OUTSIDE);
+    h.button(PointerButton::Primary, true);
+    h.move_to(OUTSIDE + egui::vec2(5.0, 5.0));
+    h.button(PointerButton::Primary, false);
+    h.probe();
+    assert_eq!(h.typed(1), b"", "nothing outside is reported");
+    h.record("moved and clicked outside");
+    h.click(INSIDE, PointerButton::Primary);
+    h.probe();
+    assert!(h.typed(1).starts_with(b"\x1b[<"), "inside it is");
+}
+
+/// The text area is not a whole number of cells: its last strip at the right
+/// and at the bottom belongs to no cell of the screen.
+fn left_over(h: &mut Harness) {
+    h.start_showing("words here");
+    let area = h.probe().panes[0].rect.expect("one window");
+    h.copy("as it was");
+    for (at, step) in [
+        (pos2(area.right() - 1.5, INSIDE.y), "past the last column"),
+        (pos2(INSIDE.x, 776.0), "below the last row"),
+    ] {
+        h.double_click(at);
+        h.key(Modifiers::COMMAND, egui::Key::C);
+        assert_eq!(h.clipboard(), "as it was", "nothing was selected {step}");
+        h.record(step);
+    }
+    // A word is selected by the same two clicks on it.
+    let word = h.find_text("words here").left_center() + egui::vec2(10.0, 0.0);
+    h.double_click(word);
+    h.key(Modifiers::COMMAND, egui::Key::C);
+    assert_eq!(h.clipboard(), "words");
+}
+
+fn links_from_elsewhere(h: &mut Harness) {
+    h.write_file("alpha/notes.md", "read me\n");
+    h.start_showing("see https://example.com/page and notes.md\r\n");
+    h.settle("the file in the panel", |p| p.shows("read me"));
+    let line = "see https://example.com/page and notes.md";
+    let url = h.at_char(line, 10);
+    h.asked();
+    h.hold(Modifiers::COMMAND);
+    h.move_to(url);
+    h.record("over the link: underlined");
+    h.move_to(OUTSIDE);
+    h.record("elsewhere: not");
+    h.click(OUTSIDE, PointerButton::Primary);
+    // The pointer leaves in the frame that brings the release.
+    h.move_to(url);
+    h.button(PointerButton::Primary, true);
+    h.send_button(PointerButton::Primary, false);
+    h.send(Event::PointerGone);
+    h.frame();
+    h.hold(Modifiers::NONE);
+    assert_eq!(h.asked(), [""; 0], "nothing was opened");
+    assert_eq!(h.probe().panes.len(), 1);
+    h.hold(Modifiers::COMMAND);
+    h.click(url, PointerButton::Primary);
+    assert_eq!(h.asked().len(), 1, "on the link it opens");
+}
+
+/// Off macOS the key that copies is also the one that interrupts, when there
+/// is nothing to copy.
+fn copy_with_nothing_selected(h: &mut Harness) {
+    h.start_in_alpha();
+    h.send(Event::Copy);
+    h.frame();
+    let interrupt: &[u8] = if cfg!(target_os = "macos") {
+        b""
+    } else {
+        b"\x03"
+    };
+    h.probe();
+    assert_eq!(h.typed(1), interrupt);
+    h.record("Copy with nothing selected");
+}

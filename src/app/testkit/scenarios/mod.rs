@@ -17,6 +17,7 @@ mod layout;
 mod limits;
 mod menus;
 mod menus_by_keyboard;
+mod mouse_more;
 mod notes;
 mod panel_more;
 mod rebound;
@@ -57,6 +58,7 @@ pub(super) fn all() -> Vec<Scenario> {
         terminal_heavy::all(),
         terminal_more::all(),
         keys_more::all(),
+        mouse_more::all(),
         tabs::all(),
         splits::all(),
         drag::all(),
