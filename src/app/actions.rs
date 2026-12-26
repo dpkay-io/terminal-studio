@@ -68,12 +68,7 @@ impl App {
             }
             AppAction::NewTerminalTab => self.next_frame.spawn = Some(self.configured_shell()),
             AppAction::NewFile => self.next_frame.new_file = true,
-            AppAction::ZoomPane => {
-                self.zoomed_pane_id = match self.zoomed_pane_id {
-                    Some(_) => None,
-                    None => self.pane_state.active_pane_id,
-                };
-            }
+            AppAction::ZoomPane => self.pane_state.toggle_zoomed_split(),
             AppAction::CommandPalette | AppAction::OpenFileFinder => {
                 self.toggle_palette(action == AppAction::CommandPalette);
             }

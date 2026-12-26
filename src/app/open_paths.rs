@@ -194,7 +194,8 @@ impl App {
         show_preview: bool,
         ctx: &egui::Context,
     ) -> u32 {
-        if let Some(pid) = self.pane_state.find_file_editor(&path, self.active_group) {
+        let workspace_id = self.workspace_of_file(&path);
+        if let Some(pid) = self.pane_state.find_file_editor(&path, workspace_id) {
             self.activate_and_scroll_to_pane(pid);
             return pid;
         }
@@ -204,13 +205,13 @@ impl App {
             id: pane_id,
             content: PaneContent::FileEditor(FileEditorState {
                 show_preview,
-                ..FileEditorState::opening(path.clone(), self.active_group)
+                ..FileEditorState::opening(path, workspace_id)
             }),
             manual_width: None,
             last_size: (0, 0),
             labels: vec![],
             last_active_at: crate::util::now_millis(),
-            workspace_id: self.active_group,
+            workspace_id,
         });
         self.pane_state.pane_trees.insert(
             pane_id,

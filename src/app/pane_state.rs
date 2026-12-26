@@ -39,6 +39,8 @@ pub(super) struct PaneState {
     pub(super) groups: HashMap<GroupId, EditorGroup>,
     pub(super) group_layout: GroupNode,
     pub(super) focused_group_id: GroupId,
+    /// The split that fills the window; read through `zoomed_split.rs`.
+    pub(super) zoomed_group_id: Option<GroupId>,
     pub(super) next_group_id: u32,
     /// The tabs other windows hold, and which (`None` = the main window);
     /// `window_splits.rs`.
@@ -61,6 +63,7 @@ impl PaneState {
             groups: HashMap::new(),
             group_layout: GroupNode::Leaf { group_id: 0 },
             focused_group_id: 0,
+            zoomed_group_id: None,
             next_group_id: 1,
             elsewhere: HashMap::new(),
             zoom: super::content_zoom::PaneZoom::default(),
@@ -202,13 +205,18 @@ impl PaneState {
 
     // ── Editor-group methods ────────────────────────────────────
 
-    /// The tab each split on screen shows, in layout order. A group that is
-    /// in no split (left over while the layout catches up) shows nothing.
+    /// The tab each split on screen shows, in layout order: just the zoomed
+    /// one's while there is one. A group that is in no split (left over while
+    /// the layout catches up) shows nothing.
     /// Written into `out`, which is cleared first and reused (this runs
     /// every frame).
     pub(super) fn shown_pane_ids_into(&self, out: &mut Vec<u32>) {
         out.clear();
+        let zoomed = self.zoomed_split();
         self.group_layout.for_each_group_id(&mut |gid| {
+            if zoomed.is_some_and(|zoomed| zoomed != gid) {
+                return;
+            }
             if let Some(pid) = self.groups.get(&gid).and_then(|g| g.active_pane_id) {
                 out.push(pid);
             }

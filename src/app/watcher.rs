@@ -91,6 +91,8 @@ pub(super) struct WatchState {
     pub(super) dir_data: HashMap<PathBuf, DirData>,
     pub(super) last_sync: Instant,
     pub(super) last_session_count: usize,
+    /// What the worker was last told to watch.
+    asked: HashSet<PathBuf>,
 }
 
 impl Drop for WatchState {
@@ -124,13 +126,21 @@ impl WatchState {
             dir_data: HashMap::new(),
             last_sync: crate::clock::now(),
             last_session_count: 0,
+            asked: HashSet::new(),
         })
     }
 
     /// Send the current session CWDs to the worker for sync.
     /// This is cheap — just sends a Vec over a channel.
-    pub(super) fn request_sync(&self, cwds: Vec<PathBuf>) {
+    pub(super) fn request_sync(&mut self, cwds: Vec<PathBuf>) {
+        self.asked = cwds.iter().cloned().collect();
         let _ = self.cmd_tx.send(WatchCommand::SyncCwds(cwds));
+    }
+
+    /// Whether `folder` was in the last sync; one that is gone is not read,
+    /// but was asked for.
+    pub(super) fn was_asked_for(&self, folder: &Path) -> bool {
+        self.asked.contains(folder)
     }
 
     pub(super) fn sync_editor_files(&self, paths: HashSet<PathBuf>) {
@@ -248,6 +258,7 @@ impl WatchState {
             dir_data: HashMap::new(),
             last_sync: crate::clock::now(),
             last_session_count: 0,
+            asked: HashSet::new(),
         };
         (ws, result_tx)
     }
@@ -407,6 +418,31 @@ fn watcher_thread(
     }
 }
 
+/// Stops watching `gone`, already out of `state`'s lists. On Linux that also
+/// ends the watch of every folder below it, whoever asked for it (`notify`'s
+/// inotify watches are one per folder), so those still needed are watched
+/// again: what is below `gone`, and what it is in.
+fn unwatch(state: &mut WorkerState, gone: &Path) {
+    let _ = state.watcher.unwatch(gone);
+    if !cfg!(target_os = "linux") {
+        return;
+    }
+    for dir in still_needed(state.watched.iter(), gone) {
+        let _ = state.watcher.watch(dir, RecursiveMode::Recursive);
+    }
+    for git_dir in still_needed(state.git_dirs.keys(), gone) {
+        let _ = state.watcher.watch(git_dir, RecursiveMode::NonRecursive);
+    }
+}
+
+/// Of `watched`, the folders whose watch ended with that of `gone`.
+fn still_needed<'a>(
+    watched: impl Iterator<Item = &'a PathBuf>,
+    gone: &'a Path,
+) -> impl Iterator<Item = &'a PathBuf> {
+    watched.filter(move |dir| dir.starts_with(gone) || gone.starts_with(dir))
+}
+
 fn sync_cwds(
     state: &mut WorkerState,
     results: &ResultSender,
@@ -436,7 +472,8 @@ fn sync_cwds(
         .cloned()
         .collect();
     for dir in to_remove {
-        let _ = state.watcher.unwatch(&dir);
+        state.watched.remove(&dir);
+        unwatch(state, &dir);
         if let Some(gd) = state
             .git_dirs
             .iter()
@@ -454,11 +491,10 @@ fn sync_cwds(
             if let Some(reassign_to) = other {
                 state.git_dirs.insert(gd, reassign_to.clone());
             } else {
-                let _ = state.watcher.unwatch(&gd);
                 state.git_dirs.remove(&gd);
+                unwatch(state, &gd);
             }
         }
-        state.watched.remove(&dir);
         is_git.remove(&dir);
         git_root_cache.remove(&dir);
         known_md.remove(&dir);
@@ -665,6 +701,71 @@ fn process_fs_events(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_folder_is_asked_for_until_the_next_sync_leaves_it_out() {
+        let (mut watched, _results) = WatchState::new_for_test();
+        assert!(!watched.was_asked_for(Path::new("/a")));
+        watched.request_sync(vec!["/a".into(), "/b".into()]);
+        assert!(watched.was_asked_for(Path::new("/a")));
+        watched.request_sync(vec!["/b".into()]);
+        assert!(!watched.was_asked_for(Path::new("/a")));
+    }
+
+    /// Linux: the watch of a folder above or below the one let go ends with
+    /// it, that of one beside it does not.
+    #[test]
+    fn folders_that_lost_their_watch_with_another_are_found() {
+        let watched = ["/w/repo", "/w/repo/src/deep", "/w/repo-two", "/x"].map(PathBuf::from);
+        let after = |gone: &'static str| -> Vec<&Path> {
+            still_needed(watched.iter(), Path::new(gone))
+                .map(PathBuf::as_path)
+                .collect()
+        };
+        assert_eq!(
+            after("/w/repo/src"),
+            [Path::new("/w/repo"), Path::new("/w/repo/src/deep")]
+        );
+        assert_eq!(after("/w"), watched[..3].iter().collect::<Vec<_>>());
+        assert!(after("/y").is_empty());
+    }
+
+    /// One of two terminals leaves a repository; the other, in a folder
+    /// below, still sees what other programs change.
+    #[test]
+    fn letting_go_of_a_folder_keeps_the_watch_of_one_below() {
+        let dir = std::env::temp_dir().join(format!("ts-watch-below-{}", std::process::id()));
+        let below = dir.join("below");
+        std::fs::create_dir_all(&below).unwrap();
+        let (dir, below) = (dir.canonicalize().unwrap(), below.canonicalize().unwrap());
+        let (seen, sees) = mpsc::channel();
+        let watcher = notify::recommended_watcher(move |event: notify::Result<Event>| {
+            let _ = seen.send(event);
+        })
+        .unwrap();
+        let mut state = WorkerState {
+            watcher,
+            watched: HashSet::from([dir.clone(), below.clone()]),
+            git_dirs: HashMap::new(),
+            events: Arc::default(),
+        };
+        for watched in [&dir, &below] {
+            let recursive = RecursiveMode::Recursive;
+            state.watcher.watch(watched, recursive).unwrap();
+        }
+        state.watched.remove(&dir);
+        unwatch(&mut state, &dir);
+        let changed = below.join("changed.txt");
+        std::fs::write(&changed, "by another program").unwrap();
+        let until = Instant::now() + Duration::from_secs(10);
+        let seen = std::iter::from_fn(|| {
+            let left = until.checked_duration_since(Instant::now())?;
+            sees.recv_timeout(left).ok()
+        })
+        .any(|event| event.is_ok_and(|event| event.paths.contains(&changed)));
+        std::fs::remove_dir_all(&dir).ok();
+        assert!(seen, "the change was not reported");
+    }
     use crate::app::git_state::Operation;
     use crate::git::parser::parse_git_status;
 
@@ -1001,7 +1102,7 @@ mod tests {
         const LONG: Duration = Duration::from_secs(20);
         let folder = tempfile::tempdir().unwrap();
         let ctx = egui::Context::default();
-        let watch = WatchState::new(ctx.clone()).unwrap();
+        let mut watch = WatchState::new(ctx.clone()).unwrap();
 
         rest(&ctx);
         watch.request_sync(vec![folder.path().to_path_buf()]);

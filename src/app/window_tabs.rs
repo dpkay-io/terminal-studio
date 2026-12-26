@@ -209,6 +209,8 @@ impl App {
             Err(None) => {
                 self.pane_state.active_pane_id = None;
                 self.session_state.active_id = None;
+                // There is nothing left to find in.
+                self.close_find();
                 if self.workspace_has_other_window(self.active_group) {
                     self.active_group = None;
                 }
@@ -244,9 +246,13 @@ impl App {
     /// Brings the window a click or a shortcut asked for forward
     /// (`pending_window_focus`), with the main window's view in place.
     pub(super) fn focus_asked_window(&mut self, ctx: &egui::Context) {
-        let Some(request) = self.pending_window_focus.take() else {
+        let Some(mut request) = self.pending_window_focus.take() else {
             return;
         };
+        // It closed in the frame it was asked for: its tabs are in the main
+        // window.
+        let is_open = |id: &WindowId| self.extra_windows.iter().any(|w| w.id == *id);
+        request.window = request.window.filter(is_open);
         let Some(window) = &request.window else {
             self.show_in_window(&request);
             ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, egui::ViewportCommand::Focus);
@@ -274,7 +280,7 @@ impl App {
             }
             // The workspace has no tab there yet: it gets one, in the main
             // window. A window of its own opens empty and stays so.
-            None if request.window.is_none() => {
+            None if request.window.is_none() && request.pane_id.is_none() => {
                 let (cols, rows) = self.new_tab_size();
                 self.switch_group(request.group, cols, rows);
             }
