@@ -35,6 +35,7 @@ mod drag;
 mod editor_texts;
 mod feedback;
 mod file_browser;
+mod find_in_tab;
 mod focus_history;
 mod fonts;
 mod key_capture;
@@ -60,6 +61,7 @@ mod markdown;
 mod multi_window;
 mod nav_order_sync;
 mod new_pane_scope;
+mod not_started;
 mod notes_link;
 mod open_paths;
 mod os_drop;
@@ -196,6 +198,8 @@ pub struct App {
     last_focused_sid: Option<u32>,
     /// The tabs this window focused, for Back / Forward (swapped per window).
     focus_history: focus_history::FocusHistory,
+    /// The restored sessions on screen that have not started, and why.
+    not_started: not_started::NotStartedTabs,
     active_term_ui_id: Option<egui::Id>,
     // PTY sizes waiting to settle (`pty_resize`): a terminal is resized once
     // its pane keeps a new size for `pty_resize::SETTLE`.
@@ -3197,30 +3201,7 @@ impl App {
                         self.right_tab = RightTab::Directory;
                         self.dir_search_active = true;
                     }
-                    Some(AppAction::SearchTerminal) => {
-                        let is_terminal = self.pane_state.active_pane_id.and_then(|pid| {
-                            self.pane_state.panes.iter().find(|p| p.id == pid)
-                        }).map(|p| matches!(p.content, PaneContent::Terminal(_)))
-                        .unwrap_or(true);
-                        if is_terminal {
-                            self.text_search.clear();
-                            self.term_search.active = !self.term_search.active;
-                            if !self.term_search.active {
-                                self.term_search.query.clear();
-                                self.term_search.matches.clear();
-                                self.term_search.current_index = None;
-                            }
-                        } else {
-                            self.term_search.active = false;
-                            self.term_search.query.clear();
-                            self.term_search.matches.clear();
-                            self.term_search.current_index = None;
-                            self.text_search.active = !self.text_search.active;
-                            if !self.text_search.active {
-                                self.text_search.clear();
-                            }
-                        }
-                    }
+                    Some(AppAction::SearchTerminal) => self.toggle_find(),
                     Some(AppAction::SearchAllSessions) => {
                         self.show_global_search = !self.show_global_search;
                         if self.show_global_search {
@@ -3907,6 +3888,9 @@ impl App {
             use ui::PaneContextAction;
             match action {
                 PaneContextAction::MoveToTab(_pid) => {}
+                PaneContextAction::StartAgain(pid) => {
+                    self.not_started.forget(pid);
+                }
                 PaneContextAction::Close(pid) => {
                     self.request_close_tab(pid, close_guard::TabClose::Pane);
                 }

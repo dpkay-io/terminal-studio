@@ -61,6 +61,8 @@ pub(super) struct WindowView {
     pub(super) workspace_time_order: crate::app::ui::left_panel::nav_order::NavOrder<u64>,
     /// Per window: Back walks the tabs focused in this window.
     pub(super) focus_history: crate::app::focus_history::FocusHistory,
+    /// Per window: what it shows is what it starts.
+    pub(super) not_started: crate::app::not_started::NotStartedTabs,
 }
 
 impl WindowView {
@@ -104,6 +106,7 @@ impl WindowView {
             session_time_order: Default::default(),
             workspace_time_order: Default::default(),
             focus_history: Default::default(),
+            not_started: Default::default(),
         }
     }
 }

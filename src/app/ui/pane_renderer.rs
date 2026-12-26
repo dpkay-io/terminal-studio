@@ -5,7 +5,9 @@ use super::super::content_zoom::{scale_text_styles, PaneZoom, ZoomRequest};
 use super::super::editor_texts::{pane_text, EditorTexts};
 use super::super::feedback;
 use super::super::file_browser;
+use super::super::key_capture::other_widget_focused;
 use super::super::markdown::render_markdown_zoomed;
+use super::super::not_started::NotStartedTabs;
 use super::super::pane::{PaneContent, PaneEntry, SessionEntry, TermSelection};
 use super::super::settings::{CursorStyle, InfoBarPosition};
 use super::super::{App, CloseAllTarget};
@@ -44,6 +46,8 @@ const GUTTER_PAD_CHARS: f32 = 1.5;
 pub(in crate::app) enum PaneContextAction {
     MoveToTab(u32),
     Close(u32),
+    /// Try a restored terminal again whose shell could not be started.
+    StartAgain(u32),
     SplitHorizontal(u32),
     SplitVertical(u32),
     ConflictResolve {
@@ -104,6 +108,8 @@ pub(in crate::app) struct RenderCtx<'a> {
     pub pane_zoom: &'a PaneZoom,
     /// Zoom asked for over a pane this frame, applied after it is drawn.
     pub zoom_requests: &'a mut Vec<(u32, ZoomRequest)>,
+    /// Why restored terminals on screen have not started.
+    pub not_started: &'a NotStartedTabs,
 }
 
 /// A document pane's zoom this frame. A zoom asked for with the pointer
@@ -1009,9 +1015,23 @@ fn render_leaf_content(
             PaneContent::Terminal(sid) => {
                 render_terminal_leaf(ui, *sid, pane_id, is_focused, rctx);
             }
-            PaneContent::DeferredTerminal { .. } => {
+            PaneContent::DeferredTerminal {
+                scrollback_file, ..
+            } => {
                 ui.painter()
                     .rect_filled(ui.max_rect(), 0.0, theme::active().bg_term);
+                if let Some(why) = rctx.not_started.get(pane_id) {
+                    let focus = ui.memory(|m| m.focused());
+                    let has_keys = is_focused
+                        && !rctx.modal_open
+                        && !crate::app::floating_layer_open(ui.ctx())
+                        && !other_widget_focused(focus, *rctx.active_term_ui_id);
+                    let keeps_output = scrollback_file.is_some();
+                    if super::not_started_view::show(ui, why, keeps_output, has_keys) {
+                        rctx.pane_context_actions
+                            .push(PaneContextAction::StartAgain(pane_id));
+                    }
+                }
             }
             PaneContent::FileEditor(ed) => {
                 render_file_editor_leaf(ui, ed, pane_id, rctx);
@@ -1433,6 +1453,7 @@ fn render_group_node(
                         preview_tips,
                         pane_zoom: &app.pane_state.zoom,
                         zoom_requests: &mut zoom_requests,
+                        not_started: &app.not_started,
                     };
                     render_leaf_content(&mut leaf_ui, pid, is_focused, content_rect, &mut rctx);
                 }
