@@ -127,28 +127,28 @@ window 1 "alpha — alpha"
     box 217.71,30 8.43×16.31 #cececec8
   within 0,0 1280×800
     box 0,0 1280×800 #0000008c
-    box 336,309 608×187 r12 blur 12 #0b0b1396
-    box 340,311 600×179 r8 #1e1e2e edge #585b70 1 inside
-    text 357,327.94 64.57×16.13 "New Label" #cdd6f4
-    text 357,354.88 34.12×14.97 "Name" #cdd6f4
-    box 357,373 566×18 r6 #0a0a0a edge #c0deff 1 inside
-  within 360,373 2×17
-    line 361,372.5 to 361,390.5 #c0deff 2
+    box 449,309 382×187 r12 blur 12 #0b0b1396
+    box 453,311 374×179 r8 #1e1e2e edge #585b70 1 inside
+    text 470,327.94 64.57×16.13 "New Label" #cdd6f4
+    text 470,354.88 34.12×14.97 "Name" #cdd6f4
+    box 470,373 340×18 r6 #0a0a0a edge #c0deff 1 inside
+  within 473,373 2×17
+    line 474,372.5 to 474,390.5 #c0deff 2
   within 0,0 1280×800
-    text 357,401.88 23.4×14.97 "Icon" #cdd6f4
-    box 357,420 17×23 r6 #4154788c
-    text 361,421.22 9×20.69 "●" #cdd6f4
-    text 386,422.22 16.2×20.69 "■" #cdd6f4
-    text 418.19,421.22 9×20.69 "▲" #cdd6f4
-    text 443.19,422.22 16.2×20.69 "★" #cdd6f4
-    text 475.38,420.22 18.51×20.69 "❤" #cdd6f4
-    text 509.88,420.22 18.51×20.69 "⚡" #cdd6f4
-    text 544.38,420.22 18.51×20.69 "📌" #cdd6f4
-    text 578.88,420.22 18.51×20.69 "🔖" #cdd6f4
-    box 357,454 48.69×19 r6 #1b253513 edge #202a3c19 1 inside
-    text 362,455.88 38.12×14.97 "Create" #4f5f7c80
-    box 413.69,454 48.34×19 r6 edge #3b3c4f 1 inside
-    text 418.69,455.88 38.32×14.97 "Cancel" #6c7086
+    text 470,401.88 23.4×14.97 "Icon" #cdd6f4
+    box 470,420 17×23 r6 #4154788c
+    text 474,421.22 9×20.69 "●" #cdd6f4
+    text 499,422.22 16.2×20.69 "■" #cdd6f4
+    text 531.19,421.22 9×20.69 "▲" #cdd6f4
+    text 556.19,422.22 16.2×20.69 "★" #cdd6f4
+    text 588.38,420.22 18.51×20.69 "❤" #cdd6f4
+    text 622.88,420.22 18.51×20.69 "⚡" #cdd6f4
+    text 657.38,420.22 18.51×20.69 "📌" #cdd6f4
+    text 691.88,420.22 18.51×20.69 "🔖" #cdd6f4
+    box 470,454 48.69×19 r6 #1b253513 edge #202a3c19 1 inside
+    text 475,455.88 38.12×14.97 "Create" #4f5f7c80
+    box 526.69,454 48.34×19 r6 edge #3b3c4f 1 inside
+    text 531.69,455.88 38.32×14.97 "Cancel" #6c7086
 -- files
 new data/notes/
 new data/shell-integration/
@@ -313,29 +313,29 @@ window 1 "alpha — alpha"
     box 217.71,30 8.43×16.31 #cececec8
   within 0,0 1280×800
     box 0,0 1280×800 #0000008c
-    box 336,309 608×187 r12 blur 12 #0b0b1396
-    box 340,311 600×179 r8 #1e1e2e edge #585b70 1 inside
-    text 357,327.94 64.57×16.13 "New Label" #cdd6f4
-    text 357,354.88 34.12×14.97 "Name" #cdd6f4
-    box 357,373 566×18 r6 #0a0a0a edge #c0deff 1 inside
-  within 360,373 30.09×17
-    text 361,373.88 27.4×14.97 "soon" #cdd6f4
-    line 389.09,372.5 to 389.09,390.5 #c0deff 2
+    box 449,309 382×187 r12 blur 12 #0b0b1396
+    box 453,311 374×179 r8 #1e1e2e edge #585b70 1 inside
+    text 470,327.94 64.57×16.13 "New Label" #cdd6f4
+    text 470,354.88 34.12×14.97 "Name" #cdd6f4
+    box 470,373 340×18 r6 #0a0a0a edge #c0deff 1 inside
+  within 473,373 30.09×17
+    text 474,373.88 27.4×14.97 "soon" #cdd6f4
+    line 502.09,372.5 to 502.09,390.5 #c0deff 2
   within 0,0 1280×800
-    text 357,401.88 23.4×14.97 "Icon" #cdd6f4
-    box 357,420 17×23 r6 #4154788c
-    text 361,421.22 9×20.69 "●" #cdd6f4
-    text 386,422.22 16.2×20.69 "■" #cdd6f4
-    text 418.19,421.22 9×20.69 "▲" #cdd6f4
-    text 443.19,422.22 16.2×20.69 "★" #cdd6f4
-    text 475.38,420.22 18.51×20.69 "❤" #cdd6f4
-    text 509.88,420.22 18.51×20.69 "⚡" #cdd6f4
-    text 544.38,420.22 18.51×20.69 "📌" #cdd6f4
-    text 578.88,420.22 18.51×20.69 "🔖" #cdd6f4
-    box 357,454 48.69×19 r6 #364a6926 edge #3f547832 1 inside
-    text 362,455.88 38.12×14.97 "Create" #9dbef8
-    box 413.69,454 48.34×19 r6 edge #3b3c4f 1 inside
-    text 418.69,455.88 38.32×14.97 "Cancel" #6c7086
+    text 470,401.88 23.4×14.97 "Icon" #cdd6f4
+    box 470,420 17×23 r6 #4154788c
+    text 474,421.22 9×20.69 "●" #cdd6f4
+    text 499,422.22 16.2×20.69 "■" #cdd6f4
+    text 531.19,421.22 9×20.69 "▲" #cdd6f4
+    text 556.19,422.22 16.2×20.69 "★" #cdd6f4
+    text 588.38,420.22 18.51×20.69 "❤" #cdd6f4
+    text 622.88,420.22 18.51×20.69 "⚡" #cdd6f4
+    text 657.38,420.22 18.51×20.69 "📌" #cdd6f4
+    text 691.88,420.22 18.51×20.69 "🔖" #cdd6f4
+    box 470,454 48.69×19 r6 #364a6926 edge #3f547832 1 inside
+    text 475,455.88 38.12×14.97 "Create" #9dbef8
+    box 526.69,454 48.34×19 r6 edge #3b3c4f 1 inside
+    text 531.69,455.88 38.32×14.97 "Cancel" #6c7086
 -- files
 new data/active_scrollback/
 new data/active_scrollback/4102444811668-1.zst

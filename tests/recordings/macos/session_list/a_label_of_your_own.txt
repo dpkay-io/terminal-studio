@@ -141,28 +141,28 @@ window 1 "banana — beta"
     box 217.71,30 8.43×16.31 #cececec8
   within 0,0 1280×800
     box 0,0 1280×800 #0000008c
-    box 336,309 608×187 r12 blur 12 #0b0b1396
-    box 340,311 600×179 r8 #1e1e2e edge #585b70 1 inside
-    text 357,327.94 64.57×16.13 "New Label" #cdd6f4
-    text 357,354.88 34.12×14.97 "Name" #cdd6f4
-    box 357,373 566×18 r6 #0a0a0a
-  within 360,373 57.59×17
-    text 361,373.88 55.37×14.97 "urgent 🔥" #cdd6f4
+    box 449,309 382×187 r12 blur 12 #0b0b1396
+    box 453,311 374×179 r8 #1e1e2e edge #585b70 1 inside
+    text 470,327.94 64.57×16.13 "New Label" #cdd6f4
+    text 470,354.88 34.12×14.97 "Name" #cdd6f4
+    box 470,373 340×18 r6 #0a0a0a
+  within 473,373 57.59×17
+    text 474,373.88 55.37×14.97 "urgent 🔥" #cdd6f4
   within 0,0 1280×800
-    text 357,401.88 23.4×14.97 "Icon" #cdd6f4
-    text 361,421.22 9×20.69 "●" #cdd6f4
-    text 386,422.22 16.2×20.69 "■" #cdd6f4
-    text 418.19,421.22 9×20.69 "▲" #cdd6f4
-    box 439.19,420 24.19×23 r6 #4154788c edge #969696 1 inside
-    text 443.19,422.22 16.2×20.69 "★" #cdd6f4
-    text 475.38,420.22 18.51×20.69 "❤" #cdd6f4
-    text 509.88,420.22 18.51×20.69 "⚡" #cdd6f4
-    text 544.38,420.22 18.51×20.69 "📌" #cdd6f4
-    text 578.88,420.22 18.51×20.69 "🔖" #cdd6f4
-    box 357,454 48.69×19 r6 #364a6926 edge #3f547832 1 inside
-    text 362,455.88 38.12×14.97 "Create" #9dbef8
-    box 413.69,454 48.34×19 r6 edge #3b3c4f 1 inside
-    text 418.69,455.88 38.32×14.97 "Cancel" #6c7086
+    text 470,401.88 23.4×14.97 "Icon" #cdd6f4
+    text 474,421.22 9×20.69 "●" #cdd6f4
+    text 499,422.22 16.2×20.69 "■" #cdd6f4
+    text 531.19,421.22 9×20.69 "▲" #cdd6f4
+    box 552.19,420 24.19×23 r6 #4154788c edge #969696 1 inside
+    text 556.19,422.22 16.2×20.69 "★" #cdd6f4
+    text 588.38,420.22 18.51×20.69 "❤" #cdd6f4
+    text 622.88,420.22 18.51×20.69 "⚡" #cdd6f4
+    text 657.38,420.22 18.51×20.69 "📌" #cdd6f4
+    text 691.88,420.22 18.51×20.69 "🔖" #cdd6f4
+    box 470,454 48.69×19 r6 #364a6926 edge #3f547832 1 inside
+    text 475,455.88 38.12×14.97 "Create" #9dbef8
+    box 526.69,454 48.34×19 r6 edge #3b3c4f 1 inside
+    text 531.69,455.88 38.32×14.97 "Cancel" #6c7086
 -- files
 new data/active_scrollback/
 new data/active_scrollback/4102444811732-1.zst

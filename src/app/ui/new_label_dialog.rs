@@ -68,6 +68,8 @@ impl App {
             ..Default::default()
         };
         let response = ui_kit::dialog(ctx, id, config, |ui| {
+            // The name box fills the width there is.
+            ui.set_max_width(DIALOG_W);
             ui_kit::dialog_header(ui, "New Label");
             dialog.fields(ui);
             ui_kit::dialog_footer(ui, |ui| {
