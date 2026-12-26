@@ -99,6 +99,13 @@ impl ShellLink {
         shell.send(ToShell::Exit(code)).expect("the shell is gone");
     }
 
+    /// Has the shell with process id `pid` run a program, or stop it.
+    pub(super) fn tell(&self, pid: u32, message: ToShell) {
+        let mut shells = self.shells.lock();
+        let shell = shells.get_mut(&pid).expect("no such shell");
+        shell.send(message).expect("the shell is gone");
+    }
+
     /// The prompt of the shell with process id `pid`, as it prints it.
     pub(super) fn prompt(&self, pid: u32) -> Vec<u8> {
         let shells = self.shells.lock();

@@ -97,6 +97,8 @@ pub struct SessionInfo {
     pub scrolled_back: usize,
     /// The rows on screen, without trailing blanks.
     pub screen: Vec<String>,
+    /// The Claude conversation the app notes for this terminal.
+    pub conversation: Option<String>,
 }
 
 impl Probe {
@@ -290,6 +292,7 @@ fn session_info(entry: &SessionEntry) -> SessionInfo {
         history: screen.history,
         scrolled_back: session.term.grid().display_offset(),
         screen: screen.rows,
+        conversation: entry.claude_session_id.clone(),
     }
 }
 

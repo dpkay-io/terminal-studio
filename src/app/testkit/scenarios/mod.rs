@@ -19,6 +19,7 @@ mod notes;
 mod panel_more;
 mod rebound;
 mod restore;
+mod restore_more;
 mod saved_by_hand;
 mod search;
 mod search_names;
@@ -42,6 +43,7 @@ pub(super) fn all() -> Vec<Scenario> {
     [
         smoke::all(),
         restore::all(),
+        restore_more::all(),
         saved_by_hand::all(),
         failures::all(),
         layout::all(),

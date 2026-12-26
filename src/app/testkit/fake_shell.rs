@@ -46,6 +46,10 @@ pub(super) enum ToShell {
         bytes: Vec<u8>,
     },
     Exit(i32),
+    /// Run a program of this name as the shell's child, one that does
+    /// nothing, until [`ToShell::Stop`]. Unix only.
+    Run(String),
+    Stop,
 }
 
 /// Bytes as one base64 string.
@@ -201,8 +205,32 @@ fn serve() -> std::io::Result<()> {
     Ok(())
 }
 
+/// Sleeps under `name`: what the app sees as the program running.
+#[cfg(unix)]
+fn idle_program(name: &str) -> std::io::Result<std::process::Child> {
+    use std::os::unix::process::CommandExt as _;
+    /// Longer than any scenario; it is stopped before.
+    const SECONDS: &str = "600";
+    std::process::Command::new("/bin/sleep")
+        .arg0(name)
+        .arg(SECONDS)
+        .spawn()
+}
+
+#[cfg(not(unix))]
+fn idle_program(_name: &str) -> std::io::Result<std::process::Child> {
+    Err(std::io::ErrorKind::Unsupported.into())
+}
+
+fn stop(running: &mut Option<std::process::Child>) {
+    if let Some(mut child) = running.take() {
+        child.kill().and_then(|()| child.wait()).ok();
+    }
+}
+
 /// Runs until told to exit or the scenario is gone; the exit code.
 fn print_what_is_sent(link: TcpStream, screens: &mpsc::Sender<FromShell>) -> std::io::Result<i32> {
+    let mut running: Option<std::process::Child> = None;
     for line in BufReader::new(link).lines() {
         match serde_json::from_str(&line?)? {
             ToShell::Print { id, bytes } => {
@@ -211,9 +239,15 @@ fn print_what_is_sent(link: TcpStream, screens: &mpsc::Sender<FromShell>) -> std
                     screens.send(FromShell::Screen { after: id, screen }).ok();
                 }
             }
-            ToShell::Exit(code) => return Ok(code),
+            ToShell::Exit(code) => {
+                stop(&mut running);
+                return Ok(code);
+            }
+            ToShell::Run(name) => running = Some(idle_program(&name)?),
+            ToShell::Stop => stop(&mut running),
         }
     }
+    stop(&mut running);
     Ok(0)
 }
 
