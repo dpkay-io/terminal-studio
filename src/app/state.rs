@@ -25,8 +25,8 @@ use super::pane::{
 };
 use super::pane_state::PaneState;
 use super::persistence::{
-    saved_nav_indices, session_data_path, AppSession, RestoredPaneIds, SavedPane, SavedPaneContent,
-    SavedRightTab, SavedSession, SavedWindowNavOrder,
+    load_session, saved_nav_indices, session_data_path, AppSession, RestoredPaneIds, SavedPane,
+    SavedPaneContent, SavedRightTab, SavedSession, SavedWindowNavOrder,
 };
 use super::run_again::command_to_run_again;
 use super::session_state::SessionState;
@@ -316,6 +316,7 @@ impl App {
             reveal_highlight: None,
             show_close_all_confirm: false,
             pending_tab_close: None,
+            pending_replace: None,
             close_all_frames_open: 0,
             close_all_target: CloseAllTarget::default(),
             show_quit_confirm: false,
@@ -326,7 +327,7 @@ impl App {
             pending_window_focus: None,
             pending_diff_panes: HashMap::new(),
             pending_diff_click: None,
-            file_load_results: std::sync::Arc::new(parking_lot::Mutex::new(Vec::new())),
+            file_reads: Default::default(),
             md_load_results: std::sync::Arc::new(parking_lot::Mutex::new(Vec::new())),
             flash: super::feedback::FlashManager::new(),
             last_synced_editor_paths: std::collections::HashSet::new(),
@@ -336,16 +337,11 @@ impl App {
             command_start_times: HashMap::new(),
             completed_badges: std::collections::HashSet::new(),
             zoomed_pane_id: None,
-            show_commit_dialog: false,
-            commit_message: String::new(),
-            commit_amend: false,
-            show_push_dialog: false,
-            push_force: false,
+            git_dialogs: Default::default(),
+            failed_commits: Default::default(),
             push_in_progress: false,
             push_error: None,
             show_stage_all_confirm: false,
-            revert_confirm_file: None,
-            delete_confirm_file: None,
             optimistic_git_overrides: std::collections::HashMap::new(),
             context_menu_pos: None,
             last_right_panel_cwd: None,
@@ -892,8 +888,8 @@ impl App {
         swap(&mut self.last_pane_per_group, &mut view.last_pane_per_group);
         swap(&mut self.last_focused_sid, &mut view.last_focused_sid);
         swap(&mut self.focus_history, &mut view.focus_history);
-        swap(&mut self.last_title_sent, &mut view.last_title_sent);
         swap(&mut self.not_started, &mut view.not_started);
+        swap(&mut self.last_title_sent, &mut view.last_title_sent);
         swap(&mut self.right_tab, &mut view.right_tab);
         swap(&mut self.shown_md_tabs, &mut view.shown_md_tabs);
         swap(
@@ -946,6 +942,7 @@ impl App {
             &mut self.session_workspace_filter,
             &mut view.session_workspace_filter,
         );
+        swap(&mut self.git_dialogs, &mut view.git_dialogs);
         swap(&mut self.nav_order, &mut view.nav_order);
         swap(&mut self.nav_list_hovered, &mut view.nav_list_hovered);
         swap(&mut self.workspace_order, &mut view.workspace_order);
@@ -1464,13 +1461,7 @@ impl App {
                     },
                     // Untitled buffers are kept with their text, the same as an
                     // edited file, so quitting never throws away typing.
-                    PaneContent::FileEditor(ed) => SavedPaneContent::FileEditor {
-                        path: ed.path.clone(),
-                        content: ed.content.clone(),
-                        dirty: ed.dirty,
-                        workspace_id: ed.workspace_id,
-                        untitled: ed.untitled,
-                    },
+                    PaneContent::FileEditor(ed) => SavedPaneContent::FileEditor(ed.into()),
                     PaneContent::FileDiff(d) => SavedPaneContent::FileDiff {
                         path: d.path.clone(),
                     },
@@ -1598,7 +1589,9 @@ impl App {
         let Some(path) = session_data_path() else {
             return false;
         };
-        let Some(state) = crate::util::safe_json_load::<AppSession>(&path) else {
+        let loaded = load_session(&path, active_scrollback_dir().as_deref());
+        self.workers.scrollback_saver.set_aside(loaded.stuck_output);
+        let Some(state) = loaded.session else {
             return false;
         };
         if state.sessions.is_empty() && state.panes.is_empty() {
@@ -1756,32 +1749,7 @@ impl App {
                     title_pinned: *title_pinned,
                     scrollback_file: scrollback_file.clone(),
                 },
-                SavedPaneContent::FileEditor {
-                    path,
-                    content,
-                    dirty,
-                    workspace_id,
-                    untitled,
-                } => {
-                    let is_md = crate::util::is_markdown_path(path);
-                    PaneContent::FileEditor(FileEditorState {
-                        path: path.clone(),
-                        content: content.clone(),
-                        dirty: *dirty,
-                        save_error: false,
-                        workspace_id: *workspace_id,
-                        show_preview: is_md,
-                        // Read the file again in the background: it may have
-                        // changed since the last run, and its text is what
-                        // tells an edit apart from the saved version. Unsaved
-                        // edits in the buffer are kept.
-                        stale: !*untitled,
-                        loading: false,
-                        untitled: *untitled,
-                        // A new buffer's "file" is empty.
-                        saved_text_hash: untitled.then(|| super::pane::text_hash("")),
-                    })
-                }
+                SavedPaneContent::FileEditor(ed) => PaneContent::FileEditor(ed.into()),
                 SavedPaneContent::FileDiff { path } => {
                     if !path.exists() {
                         pane_ids.skip();
@@ -2242,16 +2210,8 @@ impl App {
                 let entry = PaneEntry {
                     id: pane_id,
                     content: PaneContent::FileEditor(FileEditorState {
-                        path: path.clone(),
-                        content: String::new(),
-                        dirty: false,
-                        save_error: false,
-                        workspace_id: self.active_group,
                         show_preview: is_md && self.md_prefer_preview,
-                        stale: false,
-                        loading: true,
-                        untitled: false,
-                        saved_text_hash: None,
+                        ..FileEditorState::opening(path.clone(), self.active_group)
                     }),
                     manual_width: None,
                     last_size: (0, 0),
@@ -2263,13 +2223,7 @@ impl App {
                 self.pane_state
                     .add_pane_to_group(self.pane_state.focused_group_id, pane_id, None);
                 self.activate_pane(pane_id);
-                let results = std::sync::Arc::clone(&self.file_load_results);
-                let ctx_clone = ctx.clone();
-                crate::util::spawn_tracked(move || {
-                    let content = std::fs::read_to_string(&path).unwrap_or_default();
-                    results.lock().push((pane_id, content));
-                    ctx_clone.request_repaint();
-                });
+                self.read_file_pane(pane_id, ctx);
             }
             DragAction::InsertDiffPane { rel_path, at_index } => {
                 if let Some(base) = self.active_git_base() {
@@ -2524,16 +2478,8 @@ impl App {
         self.pane_state.panes.push(PaneEntry {
             id: pane_id,
             content: PaneContent::FileEditor(FileEditorState {
-                path: path.clone(),
-                content: String::new(),
-                dirty: false,
-                save_error: false,
-                workspace_id: self.active_group,
                 show_preview: is_md && self.md_prefer_preview,
-                stale: false,
-                loading: true,
-                untitled: false,
-                saved_text_hash: None,
+                ..FileEditorState::opening(path.clone(), self.active_group)
             }),
             manual_width: None,
             last_size: (0, 0),
@@ -2541,13 +2487,7 @@ impl App {
             last_active_at: crate::util::now_millis(),
             workspace_id: self.active_group,
         });
-        let results = std::sync::Arc::clone(&self.file_load_results);
-        let ctx_clone = ctx.clone();
-        crate::util::spawn_tracked(move || {
-            let content = std::fs::read_to_string(&path).unwrap_or_default();
-            results.lock().push((pane_id, content));
-            ctx_clone.request_repaint();
-        });
+        self.read_file_pane(pane_id, ctx);
         Some(pane_id)
     }
 

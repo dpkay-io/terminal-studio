@@ -946,18 +946,10 @@ mod tests {
     fn make_file_editor_pane(id: u32, path: &str, workspace_id: Option<u64>) -> PaneEntry {
         PaneEntry {
             id,
-            content: PaneContent::FileEditor(super::super::pane::FileEditorState {
-                path: std::path::PathBuf::from(path),
-                content: String::new(),
-                dirty: false,
-                save_error: false,
+            content: PaneContent::FileEditor(super::super::pane::FileEditorState::opening(
+                std::path::PathBuf::from(path),
                 workspace_id,
-                show_preview: false,
-                stale: false,
-                loading: false,
-                untitled: false,
-                saved_text_hash: None,
-            }),
+            )),
             manual_width: None,
             last_size: (0, 0),
             labels: vec![],

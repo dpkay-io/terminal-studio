@@ -40,6 +40,7 @@ pub(super) struct WindowView {
 
     pub(super) workspace_dialog: Option<WorkspaceDialog>,
     pub(super) workspace_edit_dialog: Option<WorkspaceEditDialog>,
+    pub(super) git_dialogs: crate::app::git_dialogs::GitDialogs,
 
     pub(super) active_term_geo: Option<TerminalGeometry>,
     pub(super) active_term_ui_id: Option<egui::Id>,
@@ -64,12 +65,12 @@ pub(super) struct WindowView {
     pub(super) workspace_time_order: crate::app::ui::left_panel::nav_order::NavOrder<u64>,
     /// Per window: Back walks the tabs focused in this window.
     pub(super) focus_history: crate::app::focus_history::FocusHistory,
+    /// Per window: what it shows is what it starts.
+    pub(super) not_started: crate::app::not_started::NotStartedTabs,
     /// Per window: with one for all, two windows with different titles would
     /// each find the other's here, send their own again in every frame, and
     /// with it ask for the next frame.
     pub(super) last_title_sent: Option<String>,
-    /// Per window: what it shows is what it starts.
-    pub(super) not_started: crate::app::not_started::NotStartedTabs,
 }
 
 impl WindowView {
@@ -99,6 +100,7 @@ impl WindowView {
             quick_switcher_search_active: false,
             workspace_dialog: None,
             workspace_edit_dialog: None,
+            git_dialogs: Default::default(),
             active_term_geo: None,
             active_term_ui_id: None,
             was_focused: true,
@@ -115,8 +117,8 @@ impl WindowView {
             session_time_order: Default::default(),
             workspace_time_order: Default::default(),
             focus_history: Default::default(),
-            last_title_sent: None,
             not_started: Default::default(),
+            last_title_sent: None,
         }
     }
 }
@@ -179,13 +181,9 @@ pub(super) fn ask_to_close(windows: &mut [ExtraWindow], ws_id: u64) {
     }
 }
 
-/// Takes the windows asked to close out of the list, between two frames, and
-/// returns their workspaces.
-pub(super) fn take_closing(windows: &mut Vec<ExtraWindow>) -> Vec<u64> {
-    windows
-        .extract_if(.., |w| w.close_requested)
-        .map(|w| w.workspace_id)
-        .collect()
+/// Takes the windows asked to close out of the list, between two frames.
+pub(super) fn take_closing(windows: &mut Vec<ExtraWindow>) -> Vec<ExtraWindow> {
+    windows.extract_if(.., |w| w.close_requested).collect()
 }
 
 /// Which file a save writes.
@@ -265,7 +263,7 @@ mod tests {
         let asked: Vec<bool> = windows.iter().map(|w| w.close_requested).collect();
         assert_eq!(asked, [true, false, false]);
 
-        assert_eq!(take_closing(&mut windows), [1]);
+        assert_eq!(workspaces(&take_closing(&mut windows)), [1]);
         assert_eq!(workspaces(&windows), [2, 3]);
         assert!(take_closing(&mut windows).is_empty());
     }
@@ -275,7 +273,7 @@ mod tests {
         let mut windows = windows_of(&[1, 2, 3]);
         ask_to_close(&mut windows, 3);
         ask_to_close(&mut windows, 1);
-        assert_eq!(take_closing(&mut windows), [1, 3]);
+        assert_eq!(workspaces(&take_closing(&mut windows)), [1, 3]);
         assert_eq!(workspaces(&windows), [2]);
     }
 

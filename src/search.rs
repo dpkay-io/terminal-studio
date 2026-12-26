@@ -1,3 +1,4 @@
+use std::ops::Range;
 use std::sync::Arc;
 
 use alacritty_terminal::grid::Dimensions;
@@ -6,6 +7,18 @@ use alacritty_terminal::term::cell::Flags;
 use parking_lot::RwLock;
 
 use crate::terminal::Session;
+
+/// Where `query` stands in `text`, in bytes; matches may overlap. The next one
+/// is looked for a character further on, which may be several bytes.
+fn occurrences<'a>(text: &'a str, query: &'a str) -> impl Iterator<Item = Range<usize>> + 'a {
+    let step = query.chars().next().map_or(1, char::len_utf8);
+    let mut from = 0;
+    std::iter::from_fn(move || {
+        let start = from + text.get(from..)?.find(query)?;
+        from = start + step;
+        Some(start..start + query.len())
+    })
+}
 
 pub struct SearchMatch {
     pub line: i32,
@@ -59,12 +72,9 @@ impl SearchState {
             }
 
             let line_lower = line_text.to_lowercase();
-            let mut search_from = 0;
-            while let Some(byte_pos) = line_lower[search_from..].find(&query_lower) {
-                let match_byte_start = search_from + byte_pos;
-                let match_byte_end = match_byte_start + query_lower.len();
-                let char_start = line_lower[..match_byte_start].chars().count();
-                let char_len = line_lower[match_byte_start..match_byte_end].chars().count();
+            for found in occurrences(&line_lower, &query_lower) {
+                let char_start = line_lower[..found.start].chars().count();
+                let char_len = line_lower[found].chars().count();
                 let start_col = char_to_col.get(char_start).copied().unwrap_or(char_start);
                 let end_col = char_to_col
                     .get(char_start + char_len)
@@ -75,7 +85,6 @@ impl SearchState {
                     start_col,
                     end_col,
                 });
-                search_from = match_byte_start + 1;
             }
         }
 
@@ -146,18 +155,14 @@ impl TextSearchState {
 
         for (line_idx, line) in content.lines().enumerate() {
             let line_lower = line.to_lowercase();
-            let mut search_from = 0;
-            while let Some(byte_pos) = line_lower[search_from..].find(&query_lower) {
-                let abs_start = search_from + byte_pos;
-                let abs_end = abs_start + query_lower.len();
-                let col_start = line_lower[..abs_start].chars().count();
-                let col_end = col_start + line_lower[abs_start..abs_end].chars().count();
+            for found in occurrences(&line_lower, &query_lower) {
+                let col_start = line_lower[..found.start].chars().count();
+                let col_end = col_start + line_lower[found].chars().count();
                 self.matches.push(TextSearchMatch {
                     line: line_idx,
                     col_start,
                     col_end,
                 });
-                search_from = abs_start + 1;
             }
         }
 
@@ -316,5 +321,43 @@ mod text_search_tests {
         s.query = "test".to_string();
         s.search("");
         assert!(s.matches.is_empty());
+    }
+
+    const WIDE: &str = "\u{65e5}\u{672c} \u{e9}t\u{e9} \u{65e5}\u{672c}";
+
+    #[test]
+    fn a_match_that_begins_with_a_character_of_several_bytes() {
+        let mut s = TextSearchState::new();
+        for (query, starts) in [
+            ("\u{65e5}", vec![0, 7]),
+            ("\u{672c}", vec![1, 8]),
+            ("\u{c9}", vec![3, 5]),
+        ] {
+            s.query = query.to_string();
+            s.search(WIDE);
+            let found: Vec<usize> = s.matches.iter().map(|m| m.col_start).collect();
+            assert_eq!(found, starts, "{query}");
+        }
+    }
+
+    #[test]
+    fn matches_may_overlap() {
+        let mut s = TextSearchState::new();
+        s.query = "\u{65e5}\u{65e5}".to_string();
+        s.search("\u{65e5}\u{65e5}\u{65e5}");
+        assert_eq!(s.matches.len(), 2);
+    }
+
+    #[test]
+    fn a_wide_match_in_a_terminal() {
+        use alacritty_terminal::vte::ansi::{Processor, StdSyncHandler};
+        let mut session = Session::new_for_test(1, 40, 4);
+        let mut parser: Processor<StdSyncHandler> = Processor::new();
+        parser.advance(&mut session.term, WIDE.as_bytes());
+        let mut s = SearchState::new();
+        s.query = "\u{65e5}".to_string();
+        s.search(&Arc::new(RwLock::new(session)));
+        let found: Vec<_> = s.matches.iter().map(|m| (m.start_col, m.end_col)).collect();
+        assert_eq!(found, [(0, 2), (9, 11)]);
     }
 }

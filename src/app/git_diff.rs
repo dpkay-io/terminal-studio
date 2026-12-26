@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
 use super::diff_parser::{DiffLineKind, DiffViewMode};
+use super::ui::failure_box::{failure_box, InView};
 use crate::git::parser::{parse_git_status, FileChangeKind};
 use crate::theme;
 
@@ -146,11 +147,7 @@ pub(super) fn render_git_diff(
                             format!("Rebasing '{onto}' \u{2014} step {current_step}/{total_steps}"),
                         ),
                         super::git_worker::MergeOperation::CherryPick { commit } => {
-                            let short = if commit.len() >= 7 {
-                                &commit[..7]
-                            } else {
-                                commit.as_str()
-                            };
+                            let short = commit.get(..7).unwrap_or(commit);
                             ("\u{1F352}", format!("Cherry-picking {short}"))
                         }
                         super::git_worker::MergeOperation::None => unreachable!(),
@@ -357,28 +354,10 @@ pub(super) fn render_git_diff(
 
         // ── Push error display ─────────────────────────────────────
         if let Some(err) = push_error {
-            let t = theme::active();
-            egui::Frame::NONE
-                .fill(t.error.gamma_multiply(0.15))
-                .corner_radius(theme::R_MD)
-                .inner_margin(theme::margin_xy(theme::SP_3, theme::SP_2))
-                .show(ui, |ui| {
-                    ui.set_max_width(panel_width);
-                    ui.label(
-                        egui::RichText::new("Push failed")
-                            .strong()
-                            .size(theme::FONT_UI_SM)
-                            .color(t.error),
-                    );
-                    let lines: Vec<&str> = err.lines().take(5).collect();
-                    let display = lines.join("\n");
-                    ui.label(
-                        egui::RichText::new(display)
-                            .monospace()
-                            .size(theme::FONT_UI_SM)
-                            .color(t.text),
-                    );
-                });
+            ui.scope(|ui| {
+                ui.set_max_width(panel_width);
+                failure_box(ui, "Push failed", err, InView::Start);
+            });
             ui.add_space(theme::SP_3);
         }
 
