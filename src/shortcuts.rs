@@ -352,6 +352,13 @@ impl AppAction {
         ) || self.tab_index().is_some()
     }
 
+    /// Actions that also work while a file or note is being edited, besides
+    /// those that arrange the layout and the global ones, which have their
+    /// own rules. Copying is the text box's own.
+    pub fn works_while_writing(self) -> bool {
+        !self.arranges_layout() && !self.is_global() && self != Self::CopySelection
+    }
+
     /// Actions that stay available while a modal or dialog is open, and
     /// regardless of which widget has keyboard focus.
     pub fn is_global(self) -> bool {
@@ -389,6 +396,13 @@ pub const TEXT_EDITING_PRIMARY_KEYS: [egui::Key; 6] = [
     egui::Key::Y,
     egui::Key::Z,
 ];
+
+/// The keys egui's text box deletes text on with Ctrl held, whatever else is.
+const TEXT_DELETING_CTRL_KEYS: [egui::Key; 4] =
+    [egui::Key::H, egui::Key::K, egui::Key::U, egui::Key::W];
+
+/// The keys egui's text box deletes text on with any modifier.
+const TEXT_DELETING_KEYS: [egui::Key; 2] = [egui::Key::Backspace, egui::Key::Delete];
 
 const IS_MAC: bool = cfg!(target_os = "macos");
 
@@ -501,6 +515,13 @@ impl Shortcut {
     /// copy…), so a shortcut on it would take that from the text box.
     pub fn is_text_editing(&self) -> bool {
         self.ctrl && TEXT_EDITING_PRIMARY_KEYS.contains(&self.key)
+    }
+
+    /// Whether a focused text box would delete text on this chord.
+    fn deletes_text(&self) -> bool {
+        let with_ctrl = self.ctrl || self.control;
+        (with_ctrl && TEXT_DELETING_CTRL_KEYS.contains(&self.key))
+            || ((with_ctrl || self.alt || self.shift) && TEXT_DELETING_KEYS.contains(&self.key))
     }
 
     fn label_on(&self, is_mac: bool) -> String {
@@ -1011,6 +1032,28 @@ impl ShortcutRegistry {
         self.consume_binding(input, |shortcut, action| {
             action.is_global() && !(text_box_has_keyboard && shortcut.is_text_editing())
         })
+    }
+
+    /// Removes the first pressed key whose action satisfies `wanted`, leaving
+    /// the chords a text box edits with to the one being typed in.
+    pub fn consume_beside_typing(
+        &self,
+        input: &mut egui::InputState,
+        wanted: impl Fn(AppAction) -> bool,
+    ) -> Option<AppAction> {
+        self.consume_binding(input, |shortcut, action| {
+            wanted(action) && !shortcut.is_text_editing()
+        })
+    }
+
+    /// Moves every pressed shortcut a text box would delete text on out of
+    /// `events`, in order.
+    pub fn take_text_deleting(&self, events: &mut Vec<egui::Event>) -> Vec<egui::Event> {
+        let deletes = |event: &mut egui::Event| {
+            self.pressed_binding(event)
+                .is_some_and(|(shortcut, _)| shortcut.deletes_text())
+        };
+        events.extract_if(.., deletes).collect()
     }
 
     /// Removes the first pressed key whose chord and action satisfy `wanted`.
@@ -1680,6 +1723,62 @@ mod tests {
     fn action_names_round_trip() {
         for action in ALL_ACTIONS {
             assert_eq!(AppAction::from_name(action.name()), Some(*action));
+        }
+    }
+
+    #[test]
+    fn only_shortcuts_a_text_box_deletes_on_are_taken() {
+        let registry = ShortcutRegistry::for_tests(standard_default_bindings());
+        // The modifier `Shortcut::primary` stands for on this system.
+        let primary = egui::Modifiers {
+            ctrl: !IS_MAC,
+            mac_cmd: IS_MAC,
+            command: true,
+            ..Default::default()
+        };
+        let press = |key, modifiers, pressed| egui::Event::Key {
+            key,
+            physical_key: None,
+            pressed,
+            repeat: false,
+            modifiers,
+        };
+        let with_shift = primary | egui::Modifiers::SHIFT;
+        let close = press(egui::Key::W, with_shift, true);
+        let duplicate = press(egui::Key::K, with_shift, true);
+        let kept = vec![
+            press(egui::Key::W, with_shift, false),
+            press(egui::Key::W, primary, true),
+            press(egui::Key::Backslash, with_shift, true),
+            egui::Event::Text("w".into()),
+        ];
+        let mut events = kept.clone();
+        events.insert(1, close.clone());
+        events.push(duplicate.clone());
+        assert_eq!(
+            registry.take_text_deleting(&mut events),
+            vec![close, duplicate]
+        );
+        assert_eq!(events, kept);
+    }
+
+    #[test]
+    fn shortcuts_that_delete_text() {
+        use egui::Key::*;
+        for shortcut in [
+            Shortcut::primary(U),
+            Shortcut::key(H).with_control(),
+            Shortcut::key(Backspace).with_alt(),
+            Shortcut::primary(Delete),
+        ] {
+            assert!(shortcut.deletes_text(), "{}", shortcut.label());
+        }
+        for shortcut in [
+            Shortcut::key(Backspace),
+            Shortcut::key(W).with_alt(),
+            Shortcut::primary(D).with_shift(),
+        ] {
+            assert!(!shortcut.deletes_text(), "{}", shortcut.label());
         }
     }
 

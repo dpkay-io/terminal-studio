@@ -369,7 +369,7 @@ pub(super) fn open_dialogs(app: &App) -> Vec<&'static str> {
         app.workspace_dialog.is_some(),
         app.workspace_edit_dialog.is_some(),
         app.open_folder_dialog.is_some(),
-        app.show_new_label_dialog.is_some(),
+        app.new_label_dialog.is_some(),
         app.show_settings,
         app.show_shortcut_help,
         app.show_quick_switcher,

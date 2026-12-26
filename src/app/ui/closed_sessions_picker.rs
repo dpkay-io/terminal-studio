@@ -63,9 +63,8 @@ impl App {
                         ui.set_max_height(dialog_h);
 
                         // Escape to close
-                        let esc = ctx.input_mut(|i| {
-                            i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)
-                        });
+                        let esc =
+                            crate::ui_kit::escape_closes(ctx, self.vp_id("closed_sessions_dialog"));
                         if esc {
                             self.close_closed_sessions_picker();
                             return;

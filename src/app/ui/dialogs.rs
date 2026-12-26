@@ -134,8 +134,7 @@ impl App {
                         ui.set_max_height(dialog_h);
 
                         // ── Consume keys BEFORE TextEdit ─────────────────
-                        let esc = ctx
-                            .input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
+                        let esc = ui_kit::escape_closes(ctx, self.vp_id("quick_switcher_dialog"));
                         if esc {
                             if self.quick_switcher_search_active
                                 && !self.quick_switcher_query.is_empty()

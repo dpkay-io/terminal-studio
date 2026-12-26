@@ -60,7 +60,7 @@ impl App {
         }
         self.process_label_toggle(actions.toggle_label);
         if let Some(pane_id) = actions.show_new_label_for_pane {
-            self.show_new_label_dialog = Some(pane_id);
+            self.new_label_dialog = Some(crate::app::ui::NewLabelDialog::for_pane(pane_id));
         }
         self.process_sidebar_click(actions.clicked_sidebar_pane_id);
         self.process_row_path_actions(actions);

@@ -237,6 +237,9 @@ impl App {
                 ),
                 search_worker: crate::search_worker::SearchWorker::spawn(ctx.clone()),
                 file_search_worker: crate::file_search_worker::FileSearchWorker::spawn(ctx.clone()),
+                palette_file_search: crate::file_search_worker::FileSearchWorker::spawn(
+                    ctx.clone(),
+                ),
                 sys_monitor: if show_sys_monitor {
                     SysMonitor::spawn(ctx.clone(), Duration::from_secs(2))
                 } else {
@@ -246,6 +249,7 @@ impl App {
                 scrollback_saver,
             },
             was_focused: true,
+            other_widget_had_keyboard: false,
             first_frame: true,
             available_shells: available_shells(),
             cursor_alpha: super::cursor_blink::CURSOR_SHOWN,
@@ -257,6 +261,7 @@ impl App {
             selection_autoscroll: Default::default(),
             term_selection_sid: None,
             raw_intercepted_keys: Vec::new(),
+            held_text_deleting_keys: Vec::new(),
             parked_focus: None,
             extra_windows: Vec::new(),
             next_window_id: 1,
@@ -285,6 +290,7 @@ impl App {
                 Duration::from_millis(200),
             ),
             global_search_selected: 0,
+            global_search_takes_keyboard: false,
             nav_order: Default::default(),
             nav_list_hovered: false,
             nav_panes_buf: Vec::new(),
@@ -328,9 +334,7 @@ impl App {
             quit_confirmed: false,
             session_workspace_filter: None,
             session_label_filter: None,
-            show_new_label_dialog: None,
-            new_label_name: String::new(),
-            new_label_icon_idx: 0,
+            new_label_dialog: None,
             pending_window_focus: None,
             pending_diff_panes: HashMap::new(),
             pending_diff_click: None,
@@ -969,6 +973,10 @@ impl App {
         swap(&mut self.active_term_geo, &mut view.active_term_geo);
         swap(&mut self.active_term_ui_id, &mut view.active_term_ui_id);
         swap(&mut self.was_focused, &mut view.was_focused);
+        swap(
+            &mut self.other_widget_had_keyboard,
+            &mut view.other_widget_had_keyboard,
+        );
         swap(
             &mut self.session_workspace_filter,
             &mut view.session_workspace_filter,
