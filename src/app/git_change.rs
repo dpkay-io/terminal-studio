@@ -7,14 +7,14 @@ use super::conflict_parser::{has_conflicts, MARKER_LEN};
 use super::git_cmd::{by_name, git, in_parts, Patience};
 use super::git_state::{changed_files, is_conflicted, marker_lens, names_of, Operation};
 use super::gitignore_file;
+use crate::git::parser::GitFileStatus;
 
 /// The ignore file "Add to .gitignore" writes to.
 const GITIGNORE_FILE: &str = ".gitignore";
 /// A file that can't be read holds up no other.
 const STAGE: &[&str] = &["add", "-A", "--ignore-errors", "--"];
 const UNSTAGE: &[&str] = &["reset", "-q", "--"];
-/// Once git refused this many names, it is not about the names.
-const MAX_REFUSED: usize = 10;
+const STILL_STAGED: &str = "These are still staged:";
 
 const STILL_IN_CONFLICT: &str =
     "It still holds git's conflict markers. Choose a side of each conflict first.";
@@ -189,42 +189,45 @@ fn move_all(root: &Path, args: &[&str], from_staged: bool) -> Result<(), String>
         // that names nothing would end it.
         return git(&[args, &["."]].concat(), root, Patience::Change).map(drop);
     }
-    let names = names_of(&files, |file| file.staged == from_staged);
+    let to_move = |file: &GitFileStatus| file.staged == from_staged;
+    let names = names_of(&files, to_move);
     let mut refused = Vec::new();
-    run_apart(root, args, &names, &mut refused);
-    if refused.is_empty() {
-        return Ok(());
-    }
-    // A file that is gone meanwhile has nothing left to stage.
+    run_apart(root, args, &names, &mut refused)?;
     let files = changed_files(root)?;
-    let left = names_of(&files, |file| file.staged == from_staged);
-    let reasons = refused.into_iter().filter(|(name, _)| left.contains(name));
-    let mut reasons: Vec<String> = reasons.map(|(_, why)| why.trim().to_string()).collect();
-    reasons.dedup();
-    if reasons.is_empty() {
-        return Ok(());
+    let left = names_of(&files, to_move);
+    // A file that is gone meanwhile has nothing left to stage.
+    refused.retain(|(name, _)| left.contains(name));
+    if !refused.is_empty() {
+        let reasons: Vec<&str> = refused.iter().map(|(_, why)| why.trim()).collect();
+        return Err(reasons.join("\n"));
     }
-    Err(reasons.join("\n"))
+    if from_staged && !left.is_empty() {
+        // Names git doesn't know, which a reset passes over in silence.
+        return Err(format!("{STILL_STAGED}\n{}", left.join("\n")));
+    }
+    Ok(())
 }
 
 /// [`run`], but one name that git refuses holds up no other: it is put into
-/// `refused` with the reason.
+/// `refused` with the reason. A reason that is not about a name ends it.
 fn run_apart<'a>(
     root: &Path,
     args: &[&str],
     names: &[&'a str],
     refused: &mut Vec<(&'a str, String)>,
-) {
-    if refused.len() >= MAX_REFUSED {
-        return;
-    }
+) -> Result<(), String> {
     match (run(root, args, names), names) {
-        (Ok(()), _) => {}
-        (Err(why), [name]) => refused.push((name, why)),
+        (Ok(()), _) => Ok(()),
+        // The same for two names: a locked index, say.
+        (Err(why), [_]) if refused.last().is_some_and(|(_, last)| *last == why) => Err(why),
+        (Err(why), [name]) => {
+            refused.push((name, why));
+            Ok(())
+        }
         (Err(_), _) => {
             let (some, others) = names.split_at(names.len() / 2);
-            run_apart(root, args, some, refused);
-            run_apart(root, args, others, refused);
+            run_apart(root, args, some, refused)?;
+            run_apart(root, args, others, refused)
         }
     }
 }
@@ -360,29 +363,42 @@ mod tests {
             merging(),
         ] {
             repo.write("new.txt", "new\n");
-            repo.write("secret.txt", "s\n");
-            let secret = repo.root().join("secret.txt");
-            std::fs::set_permissions(&secret, std::fs::Permissions::from_mode(0o000)).unwrap();
-            if std::fs::read(&secret).is_ok() {
-                return; // Run as root, who may read everything.
+            let secrets: Vec<String> = (10..30).map(|n| format!("a{n}.txt")).collect();
+            for secret in &secrets {
+                repo.write(secret, "s\n");
+                let secret = repo.root().join(secret);
+                std::fs::set_permissions(&secret, std::fs::Permissions::from_mode(0o000)).unwrap();
+                if std::fs::read(&secret).is_ok() {
+                    return; // Run as root, who may read everything.
+                }
             }
             let why = Change::StageAll.make(repo.root()).unwrap_err();
-            assert!(why.contains("secret.txt"), "{why}");
-            assert!(repo.status().contains("A  new.txt\n?? secret.txt\n"));
+            let status = repo.status();
+            for secret in &secrets {
+                assert!(why.contains(secret), "{secret}: {why}");
+                assert!(status.contains(&format!("?? {secret}\n")), "{status}");
+            }
+            assert!(status.contains("A  new.txt\n"), "{status}");
         }
     }
 
     /// With the index locked git refuses every name, which needs no asking for
     /// each of them.
     #[test]
-    fn what_is_not_about_a_name_is_given_up_soon() {
+    fn a_reason_that_is_about_no_name_is_said_once() {
         let repo = merging();
-        for n in 0..4 * MAX_REFUSED {
+        for n in 0..40 {
             repo.write(&format!("{n}.txt"), "");
         }
         repo.write(".git/index.lock", "");
         let why = Change::StageAll.make(repo.root()).unwrap_err();
         assert_eq!(why.matches("index.lock': File exists").count(), 1, "{why}");
+
+        let names: Vec<String> = (0..40).map(|n| format!("{n}.txt")).collect();
+        let names: Vec<&str> = names.iter().map(String::as_str).collect();
+        let mut refused = Vec::new();
+        run_apart(repo.root(), STAGE, &names, &mut refused).unwrap_err();
+        assert_eq!(refused.len(), 1, "the second says the same");
     }
 
     /// The bug: hooks inherited that names are no patterns, and one that looks

@@ -18,6 +18,7 @@ use super::commit_dialog::{Amend, FailedCommit, LastCommit};
 use super::git_change::{Change, Outcome};
 use super::git_commits::{commit, last_commit, unpushed, CommitLine};
 use super::git_file_diff::FileDiff;
+use super::git_paths::repo_root_or_self;
 use super::git_state::GitState;
 
 /// How often the thread looks whether the app is gone.
@@ -76,10 +77,28 @@ pub(super) struct Changed {
 #[derive(Default)]
 pub(super) struct GitResults {
     /// In the order they were read.
-    pub(super) states: Vec<(PathBuf, Result<GitState, String>)>,
+    pub(super) states: Vec<StateRead>,
     pub(super) unpushed: HashMap<PathBuf, Vec<CommitLine>>,
     pub(super) changes: Vec<Changed>,
     pub(super) commits: Vec<Result<(), FailedCommit>>,
+}
+
+/// What a repository's state was, asked for a folder in it.
+pub(super) struct StateRead {
+    pub(super) place: GitPlace,
+    pub(super) state: Result<GitState, String>,
+}
+
+impl StateRead {
+    fn read(cwd: PathBuf) -> Self {
+        Self {
+            state: GitState::read(&cwd),
+            place: GitPlace {
+                root: repo_root_or_self(&cwd),
+                cwd,
+            },
+        }
+    }
 }
 
 struct Shared {
@@ -111,8 +130,8 @@ impl Shared {
         self.queued.lock().remove(read);
         match read {
             Read::State(cwd) => {
-                let state = GitState::read(cwd);
-                self.results.lock().states.push((cwd.clone(), state));
+                let state = StateRead::read(cwd.clone());
+                self.results.lock().states.push(state);
                 self.refreshing.lock().remove(cwd);
             }
             Read::Unpushed(cwd) => {
@@ -163,11 +182,11 @@ impl Shared {
                     .is_staging()
                     .then(|| Staged(self, place.root.clone()));
                 self.make(place, change);
-                let state = GitState::read(&cwd);
+                let state = StateRead::read(cwd.clone());
                 // In one: the app takes this state and asks right after
                 // whether more stagings are to come.
                 let mut results = self.results.lock();
-                results.states.push((cwd.clone(), state));
+                results.states.push(state);
                 drop(staged);
                 drop(results);
                 self.refreshing.lock().remove(&cwd);
@@ -181,10 +200,10 @@ impl Shared {
                 self.apart(move || shared.commit(&cwd, message, amend));
             }
             Job::Made(cwd, under_way) => {
-                let state = GitState::read(&cwd);
+                let state = StateRead::read(cwd);
                 // In one: the change is under way until its result shows.
                 let mut results = self.results.lock();
-                results.states.push((cwd, state));
+                results.states.push(state);
                 drop(under_way);
                 drop(results);
             }
@@ -440,7 +459,9 @@ mod tests {
     /// The one read last.
     fn state_of<'a>(results: &'a GitResults, cwd: &Path) -> Option<&'a Result<GitState, String>> {
         let mut states = results.states.iter().rev();
-        states.find(|(of, _)| of == cwd).map(|(_, state)| state)
+        states
+            .find(|read| read.place.cwd == cwd)
+            .map(|read| &read.state)
     }
 
     fn files_of(results: &GitResults, cwd: &Path) -> Vec<(String, bool)> {
