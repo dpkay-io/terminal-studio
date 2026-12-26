@@ -1809,12 +1809,6 @@ impl App {
             self.label_registry.strip_orphans(&mut pane.labels);
         }
 
-        for pane in &self.pane_state.panes {
-            if let PaneContent::FileDiff(d) = &pane.content {
-                self.workers.git_worker.diff(&d.path);
-            }
-        }
-
         if let Some(idx) = state.active_pane_index {
             if let Some(pid) = pane_ids.get(idx) {
                 self.activate_pane(pid);

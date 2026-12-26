@@ -676,7 +676,11 @@ mod tests {
         let path = std::path::PathBuf::from("/repo/conflicted.txt");
         ConflictResolverState {
             side_by_side,
-            ..ConflictResolverState::showing(path, CONFLICTED)
+            ..ConflictResolverState::showing(
+                path,
+                CONFLICTED,
+                crate::app::conflict_parser::MARKER_LEN,
+            )
         }
     }
 
@@ -801,7 +805,11 @@ mod tests {
         for side_by_side in [false, true] {
             let state = ConflictResolverState {
                 side_by_side,
-                ..ConflictResolverState::showing(path.clone(), &text)
+                ..ConflictResolverState::showing(
+                    path.clone(),
+                    &text,
+                    crate::app::conflict_parser::MARKER_LEN,
+                )
             };
             let texts = texts_at(NARROW, &state);
             for label in [

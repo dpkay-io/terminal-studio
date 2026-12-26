@@ -57,15 +57,15 @@ pub struct ConflictFile {
 }
 
 /// How many times git repeats a marker's character, unless the file's
-/// `conflict-marker-size` attribute says more. A conflict inside a `diff3`
+/// `conflict-marker-size` attribute says otherwise. A conflict inside a `diff3`
 /// base repeats it more often: that one is text of the base.
-const MARKER_LEN: usize = 7;
+pub const MARKER_LEN: usize = 7;
 const OPEN: char = '<';
 const BASE: char = '|';
 const SEPARATOR: char = '=';
 const CLOSE: char = '>';
 
-/// Parse a file's content for git conflict markers, returning a structured
+/// Parse a file's content for git conflict markers of `marker_len` characters, returning a structured
 /// `ConflictFile` with alternating `Context` and `Conflict` blocks.
 ///
 /// Marker format:
@@ -84,13 +84,11 @@ const CLOSE: char = '>';
 /// in which it is unclear which line is the `|||||||`, the `=======` or the
 /// `>>>>>>>` (a heading underlined with seven `=`): a wrong guess would drop text of the
 /// side that was chosen. They are counted in `unclear`.
-pub fn parse_conflict_file(content: &str) -> ConflictFile {
+pub fn parse_conflict_file(content: &str, marker_len: usize) -> ConflictFile {
     let lines: Vec<Line> = content
         .split_inclusive('\n')
         .map(|line| Line(line.to_string()))
         .collect();
-
-    let marker_len = marker_len_of(&lines);
 
     let mut blocks: Vec<ConflictBlock> = Vec::new();
     let mut total_conflicts: usize = 0;
@@ -125,27 +123,12 @@ pub fn parse_conflict_file(content: &str) -> ConflictFile {
 }
 
 /// Whether `content` still has conflicts in it, clear or not.
-pub fn has_conflicts(content: &str) -> bool {
-    let file = parse_conflict_file(content);
+pub fn has_conflicts(content: &str, marker_len: usize) -> bool {
+    let file = parse_conflict_file(content, marker_len);
     file.total_conflicts + file.unclear > 0
 }
 
 // ── helpers ──────────────────────────────────────────────────────────────────
-
-/// How long this file's markers are: the usual length if a conflict has it,
-/// else that of the first conflict with longer ones.
-fn marker_len_of(lines: &[Line]) -> usize {
-    let conflict_lens = || {
-        lines.iter().enumerate().filter_map(|(i, line)| {
-            let len = repeats(line, OPEN);
-            (len >= MARKER_LEN && parse_conflict(lines, i, 0, len).is_some()).then_some(len)
-        })
-    };
-    conflict_lens()
-        .find(|len| *len == MARKER_LEN)
-        .or_else(|| conflict_lens().next())
-        .unwrap_or(MARKER_LEN)
-}
 
 /// How many times `line` repeats `mark` at its start.
 fn repeats(line: &Line, mark: char) -> usize {
@@ -369,7 +352,7 @@ mod tests {
     #[test]
     fn no_conflicts_returns_single_context_block() {
         let content = "line one\nline two\nline three";
-        let cf = parse_conflict_file(content);
+        let cf = parse_conflict_file(content, MARKER_LEN);
 
         assert_eq!(cf.total_conflicts, 0);
         assert_eq!(cf.blocks.len(), 1);
@@ -389,7 +372,7 @@ ours line
 theirs line
 >>>>>>> branch
 after";
-        let cf = parse_conflict_file(content);
+        let cf = parse_conflict_file(content, MARKER_LEN);
 
         assert_eq!(cf.total_conflicts, 1);
         // blocks: context, conflict, context
@@ -424,7 +407,7 @@ a2
 b2
 >>>>>>> br2
 ctx3";
-        let cf = parse_conflict_file(content);
+        let cf = parse_conflict_file(content, MARKER_LEN);
 
         assert_eq!(cf.total_conflicts, 2);
         // context, conflict0, context, conflict1, context
@@ -448,7 +431,7 @@ ctx3";
 =======
 theirs
 >>>>>>> br";
-        let cf = parse_conflict_file(content);
+        let cf = parse_conflict_file(content, MARKER_LEN);
 
         assert_eq!(cf.total_conflicts, 1);
         let (_, ours, theirs, _, _, _) = conflict_fields(&cf.blocks[0]);
@@ -463,7 +446,7 @@ theirs
 ours
 =======
 >>>>>>> br";
-        let cf = parse_conflict_file(content);
+        let cf = parse_conflict_file(content, MARKER_LEN);
 
         assert_eq!(cf.total_conflicts, 1);
         let (_, ours, theirs, _, _, _) = conflict_fields(&cf.blocks[0]);
@@ -474,7 +457,7 @@ ours
     #[test]
     fn labels_extracted_from_markers() {
         let content = "<<<<<<< my-branch\nours\n=======\ntheirs\n>>>>>>> their-branch";
-        let cf = parse_conflict_file(content);
+        let cf = parse_conflict_file(content, MARKER_LEN);
 
         let (_, _, _, ol, tl, _) = conflict_fields(&cf.blocks[0]);
         assert_eq!(ol, "my-branch");
@@ -485,7 +468,7 @@ ours
     fn malformed_missing_separator_treated_as_context() {
         // <<<<<<< with no ======= at all → treat the <<<<<<< line as context
         let content = "<<<<<<< HEAD\nsome line\nno separator here";
-        let cf = parse_conflict_file(content);
+        let cf = parse_conflict_file(content, MARKER_LEN);
 
         assert_eq!(cf.total_conflicts, 0);
         // All lines end up in context
@@ -498,7 +481,7 @@ ours
     fn malformed_missing_end_marker_treated_as_context() {
         // <<<<<<< and ======= but no >>>>>>>
         let content = "<<<<<<< HEAD\nours\n=======\ntheirs";
-        let cf = parse_conflict_file(content);
+        let cf = parse_conflict_file(content, MARKER_LEN);
 
         assert_eq!(cf.total_conflicts, 0);
         let lines = context_lines(&cf.blocks[0]);
@@ -507,7 +490,7 @@ ours
 
     #[test]
     fn empty_file() {
-        let cf = parse_conflict_file("");
+        let cf = parse_conflict_file("", MARKER_LEN);
         assert_eq!(cf.total_conflicts, 0);
         assert!(cf.blocks.is_empty());
     }
@@ -515,7 +498,7 @@ ours
     #[test]
     fn conflict_at_start_of_file() {
         let content = "<<<<<<< HEAD\nours\n=======\ntheirs\n>>>>>>> br\nafter";
-        let cf = parse_conflict_file(content);
+        let cf = parse_conflict_file(content, MARKER_LEN);
 
         assert_eq!(cf.total_conflicts, 1);
         assert_eq!(cf.blocks.len(), 2);
@@ -528,7 +511,7 @@ ours
     #[test]
     fn conflict_at_end_of_file() {
         let content = "before\n<<<<<<< HEAD\nours\n=======\ntheirs\n>>>>>>> br";
-        let cf = parse_conflict_file(content);
+        let cf = parse_conflict_file(content, MARKER_LEN);
 
         assert_eq!(cf.total_conflicts, 1);
         assert_eq!(cf.blocks.len(), 2);
@@ -542,7 +525,7 @@ ours
 
     /// `content` with its conflicts resolved as said, the rest left open.
     fn resolved(content: &str, choices: &[(usize, Resolution)]) -> String {
-        let mut file = parse_conflict_file(content);
+        let mut file = parse_conflict_file(content, MARKER_LEN);
         for (index, resolution) in choices {
             resolve_block(&mut file, *index, resolution.clone());
         }
@@ -608,7 +591,7 @@ ours
             resolved(unended, &[(0, Resolution::Theirs)]),
             "before\ntheirs\nafter"
         );
-        let file = parse_conflict_file(&crlf);
+        let file = parse_conflict_file(&crlf, MARKER_LEN);
         assert_eq!(context_lines(&file.blocks[0]), ["before"], "none is shown");
         assert_eq!(conflict_fields(&file.blocks[1]).4, "br");
     }
@@ -616,7 +599,7 @@ ours
     #[test]
     fn the_common_text_of_a_diff3_conflict_is_on_neither_side() {
         let content = "<<<<<<< HEAD\nours\n||||||| 1234567\nbase\n=======\ntheirs\n>>>>>>> br\n";
-        let file = parse_conflict_file(content);
+        let file = parse_conflict_file(content, MARKER_LEN);
         let (_, ours, theirs, ..) = conflict_fields(&file.blocks[0]);
         assert_eq!((ours, theirs), (vec!["ours"], vec!["theirs"]));
         assert_eq!(resolved(content, &[(0, Resolution::Ours)]), "ours\n");
@@ -643,7 +626,7 @@ two
 theirs
 >>>>>>> br
 ";
-        let file = parse_conflict_file(content);
+        let file = parse_conflict_file(content, MARKER_LEN);
         assert_eq!(file.total_conflicts, 1);
         assert_eq!(resolved(content, &[]), content);
         assert_eq!(resolved(content, &[(0, Resolution::Ours)]), "ours\n");
@@ -654,7 +637,7 @@ theirs
     fn text_that_only_looks_like_a_marker_is_text() {
         let content =
             "<<<<<<< HEAD\n<<<<<<<<\n|||||||x\n======= x\n=======\n>>>>>>>>\n>>>>>>> br\n";
-        let file = parse_conflict_file(content);
+        let file = parse_conflict_file(content, MARKER_LEN);
         let (_, ours, theirs, ..) = conflict_fields(&file.blocks[0]);
         assert_eq!(ours, ["<<<<<<<<", "|||||||x", "======= x"]);
         assert_eq!(theirs, [">>>>>>>>"]);
@@ -667,7 +650,7 @@ theirs
         let in_the_base = "<<<<<<< HEAD\na\n||||||| 123\nold\n=======\nb\n=======\nc\n>>>>>>> br\n";
         for unclear in [heading, in_the_base] {
             let content = format!("{unclear}{ONE}");
-            let mut file = parse_conflict_file(&content);
+            let mut file = parse_conflict_file(&content, MARKER_LEN);
             assert_eq!((file.unclear, file.total_conflicts), (1, 1), "{unclear}");
             resolve_all(&mut file, Resolution::Theirs);
             let expected = format!("{unclear}before\ntheirs\nafter\n");
@@ -679,7 +662,7 @@ theirs
     fn a_line_that_may_not_be_the_base_is_not_dropped() {
         for ours in ["a\n|||||||\nkeep", "a\n||||||| x\nkeep\n||||||| 123\nold"] {
             let content = format!("<<<<<<< HEAD\n{ours}\n=======\nb\n>>>>>>> br\n");
-            let file = parse_conflict_file(&content);
+            let file = parse_conflict_file(&content, MARKER_LEN);
             assert_eq!((file.unclear, file.total_conflicts), (1, 0), "{ours}");
             assert_eq!(reconstruct_content(&file.blocks), content);
         }
@@ -688,7 +671,7 @@ theirs
     #[test]
     fn a_conflict_with_two_possible_ends_is_not_offered() {
         let content = "<<<<<<< HEAD\na\n=======\n>>>>>>> quoted\nb\n>>>>>>> br\nafter\n";
-        let file = parse_conflict_file(content);
+        let file = parse_conflict_file(content, MARKER_LEN);
         assert_eq!((file.unclear, file.total_conflicts), (1, 0));
         assert_eq!(reconstruct_content(&file.blocks), content);
     }
@@ -696,7 +679,7 @@ theirs
     #[test]
     fn resolve_block_updates_state() {
         let content = "<<<<<<< HEAD\nours\n=======\ntheirs\n>>>>>>> br";
-        let mut file = parse_conflict_file(content);
+        let mut file = parse_conflict_file(content, MARKER_LEN);
         let count = resolve_block(&mut file, 0, Resolution::Theirs);
         assert_eq!(count, 1);
         if let ConflictBlock::Conflict { resolved, .. } = &file.blocks[0] {
@@ -719,39 +702,23 @@ a2
 =======
 b2
 >>>>>>> br2";
-        let mut file = parse_conflict_file(content);
+        let mut file = parse_conflict_file(content, MARKER_LEN);
         let count = resolve_all(&mut file, Resolution::Ours);
         assert_eq!(count, 2);
     }
 
-    /// The bug: with the `conflict-marker-size` attribute a conflicted file
-    /// was said to have no conflicts.
+    /// Such a file shows markers of the usual length as an example.
     #[test]
-    fn longer_markers_are_found_too() {
+    fn markers_of_another_length_are_text() {
         let (open, middle, close) = ("<".repeat(12), "=".repeat(12), ">".repeat(12));
-        let heading = "Title\n=======\n";
-        let text = format!("{heading}{open} HEAD\nours\n{middle}\n{heading}{close} topic\n");
-        let mut file = parse_conflict_file(&text);
+        let example = "<<<<<<< a\nx\n=======\ny\n>>>>>>> b\n";
+        let text = format!("{example}{open} HEAD\nours\n{middle}\n{example}{close} topic\n");
+        let mut file = parse_conflict_file(&text, 12);
         assert_eq!((file.total_conflicts, file.unclear), (1, 0));
         assert_eq!(reconstruct_content(&file.blocks), text);
         resolve_all(&mut file, Resolution::Theirs);
         let resolved = reconstruct_content(&file.blocks);
-        assert_eq!(resolved, format!("{heading}{heading}"));
-        assert!(has_conflicts(&text) && !has_conflicts(&resolved));
-    }
-
-    /// Longer ones are text beside a conflict with the usual markers.
-    #[test]
-    fn the_usual_length_goes_first() {
-        let (open, middle, close) = ("<".repeat(9), "=".repeat(9), ">".repeat(9));
-        let example = format!("{open} a\n{middle}\n{close} b\n");
-        let text = format!("{example}<<<<<<< HEAD\nours\n=======\ntheirs\n>>>>>>> topic\n");
-        let mut file = parse_conflict_file(&text);
-        assert_eq!(file.total_conflicts, 1);
-        resolve_all(&mut file, Resolution::Ours);
-        assert_eq!(
-            reconstruct_content(&file.blocks),
-            format!("{example}ours\n")
-        );
+        assert_eq!(resolved, format!("{example}{example}"));
+        assert!(has_conflicts(&text, 12) && !has_conflicts(&resolved, 12));
     }
 }

@@ -188,10 +188,20 @@ impl WatchState {
         dirs
     }
 
-    pub(super) fn apply_git_state(&mut self, dir: &Path, state: Result<GitState, String>) {
-        if let Some(data) = self.dir_data.get_mut(dir) {
-            data.git = Some(state);
+    /// The state read for `dir` is that of every folder of its repository.
+    /// Returns the repository's top folder.
+    pub(super) fn apply_git_state(
+        &mut self,
+        dir: &Path,
+        state: Result<GitState, String>,
+    ) -> Option<PathBuf> {
+        let root = self.dir_data.get(dir)?.git_root.clone();
+        for (other, data) in &mut self.dir_data {
+            if other == dir || (root.is_some() && data.git_root == root) {
+                data.git = Some(state.clone());
+            }
         }
+        root
     }
 
     pub(super) fn apply_unpushed(&mut self, dir: &Path, commits: Vec<CommitLine>) {
@@ -627,6 +637,7 @@ mod tests {
 
     fn git_state(status: &str) -> Result<GitState, String> {
         Ok(GitState {
+            marker_lens: Default::default(),
             files: Arc::new(parse_git_status(status)),
             operation: Operation::None,
         })
@@ -723,6 +734,25 @@ mod tests {
         ws.apply_git_state(&path, git_state(" M file.rs"));
 
         assert_eq!(ws.dir_data[&path].git, Some(git_state(" M file.rs")));
+    }
+
+    /// The bug: after a change made in one folder, a terminal in another of
+    /// the same repository showed what was there before.
+    #[test]
+    fn a_state_is_that_of_every_folder_of_the_repository() {
+        let (mut ws, _tx) = WatchState::new_for_test();
+        let root = PathBuf::from("/repo");
+        let dirs = [root.clone(), root.join("sub"), PathBuf::from("/other")];
+        for dir in &dirs {
+            let mut data = empty_dir_data();
+            data.git_root = dir.starts_with(&root).then(|| root.clone());
+            ws.dir_data.insert(dir.clone(), data);
+        }
+        let state = git_state(" M file.rs");
+        assert_eq!(ws.apply_git_state(&dirs[1], state.clone()), Some(root));
+        assert_eq!(ws.dir_data[&dirs[0]].git, Some(state.clone()));
+        assert_eq!(ws.dir_data[&dirs[1]].git, Some(state));
+        assert_eq!(ws.dir_data[&dirs[2]].git, None);
     }
 
     #[test]

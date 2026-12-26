@@ -3358,6 +3358,7 @@ impl App {
             }
         }
         self.open_clicked_diff(ctx);
+        self.read_shown_diffs();
 
         // 9c. Folder double-clicked in directory → open new terminal pane at that path
         if let Some(dir_path) = open_terminal_at {

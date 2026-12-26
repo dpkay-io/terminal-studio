@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use super::failure_box::{failure_box, failure_box_to_dismiss, InView};
+use super::failure_box::{failure_box, failure_box_to_answer, Answer, InView};
 use crate::app::drag::{DragPayload, DragState};
 use crate::app::git_change::Change;
 use crate::app::git_commits::CommitLine;
@@ -31,12 +31,25 @@ const REFRESH_ICON: &str = "\u{21BB}";
 const UNREADABLE: &str = "Git status can't be read";
 const RESOLVE_FIRST: &str = "Resolve all conflicts first";
 const MARK_AS_RESOLVED: &str = "Mark as resolved";
+const RESOLVED_ANYWAY: &str = "Mark as Resolved Anyway";
 
 /// What git refused, until the next change in that repository.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(in crate::app) struct GitProblem {
     pub(in crate::app) title: String,
     pub(in crate::app) reason: String,
+    /// What does it all the same.
+    pub(in crate::app) anyway: Option<Change>,
+}
+
+impl GitProblem {
+    pub(in crate::app) fn new(title: String, reason: String) -> Self {
+        Self {
+            title,
+            reason,
+            anyway: None,
+        }
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -103,8 +116,15 @@ impl GitPanel<'_> {
         );
         // Above the lists: below long ones nobody would see it.
         if let Some(problem) = self.problem {
-            if failure_box_to_dismiss(ui, &problem.title, &problem.reason) {
-                actions.push(PanelAction::DismissProblem);
+            let anyway = problem.anyway.as_ref();
+            let label = anyway.map(|_| RESOLVED_ANYWAY);
+            let answer = failure_box_to_answer(ui, &problem.title, &problem.reason, label);
+            match (answer, anyway) {
+                (Some(Answer::Anyway), Some(change)) => {
+                    actions.push(PanelAction::Change(change.clone()));
+                }
+                (Some(_), _) => actions.push(PanelAction::DismissProblem),
+                (None, _) => {}
             }
             ui.add_space(theme::SP_3);
         }
@@ -592,6 +612,7 @@ mod tests {
         Ok(GitState {
             files: Arc::new(parse_git_status(status)),
             operation,
+            marker_lens: Default::default(),
         })
     }
 
@@ -749,9 +770,10 @@ mod tests {
     #[test]
     fn a_problem_is_shown_until_it_is_dismissed() {
         let clean = state("", Operation::None);
+        let anyway = Change::MarkResolved("a.txt".into());
         let problem = GitProblem {
-            title: "Can't stage a.txt".into(),
-            reason: "fatal: locked".into(),
+            anyway: Some(anyway.clone()),
+            ..GitProblem::new("Can't stage a.txt".into(), "fatal: locked".into())
         };
         let mut panel = panel(&clean);
         panel.problem = Some(&problem);
@@ -761,6 +783,8 @@ mod tests {
         }
         let dismiss = [PanelAction::DismissProblem];
         assert_eq!(click(&panel, DELETE_ICON, 0), dismiss);
+        let all_the_same = [PanelAction::Change(anyway)];
+        assert_eq!(click(&panel, RESOLVED_ANYWAY, 0), all_the_same);
     }
 
     #[test]

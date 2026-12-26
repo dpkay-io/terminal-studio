@@ -1,11 +1,12 @@
 //! What changed in one file since the last commit, for its diff pane. Runs
 //! git and reads files: worker threads only.
 
+use std::hash::{Hash as _, Hasher as _};
 use std::io::ErrorKind;
 use std::path::Path;
 
 use super::diff_parser::{new_file_hunks, parse_diff, DiffHunk};
-use super::git_cmd::{git, git_text, Patience, BY_NAME};
+use super::git_cmd::{by_name, git, git_text, Patience};
 use super::git_paths::locate;
 use crate::theme::ThemeId;
 use crate::util::MAX_TEXT_FILE_BYTES;
@@ -29,21 +30,31 @@ pub(super) struct FileDiff {
     pub(super) highlight_theme: ThemeId,
     /// Why there is nothing to show.
     pub(super) notice: Option<String>,
+    /// Stands for the two texts, the notice and the theme.
+    pub(super) fingerprint: u64,
 }
 
 impl FileDiff {
-    pub(super) fn read(file: &Path) -> Self {
+    /// Reads it, unless it is still the one with the fingerprint `known`:
+    /// colouring a long file takes seconds.
+    pub(super) fn read(file: &Path, known: Option<u64>) -> Option<Self> {
         let highlight_theme = crate::theme::active().id;
         let (contents, notice) = match changes(file) {
             Ok(contents) => (contents, None),
             Err(why) => (Contents::default(), Some(why)),
         };
+        let mut hasher = std::hash::DefaultHasher::new();
+        (&contents.old, &contents.new, &notice, highlight_theme).hash(&mut hasher);
+        let fingerprint = hasher.finish();
+        if known == Some(fingerprint) {
+            return None;
+        }
         let syntax = crate::syntax::find_syntax_for_file(file);
         let highlighted = |text: &str| {
             let syntax = syntax.filter(|_| !text.is_empty())?;
             Some(crate::syntax::highlighted_lines(text, syntax))
         };
-        Self {
+        Some(Self {
             old_highlights: highlighted(&contents.old),
             new_highlights: highlighted(&contents.new),
             old_content: contents.old,
@@ -51,7 +62,8 @@ impl FileDiff {
             hunks: contents.hunks,
             highlight_theme,
             notice,
-        }
+            fingerprint,
+        })
     }
 }
 
@@ -79,7 +91,6 @@ fn changes(file: &Path) -> Result<Contents, String> {
     };
     let old = as_text(old)?;
     let diff = [
-        BY_NAME,
         "diff",
         "--no-color",
         "--no-ext-diff",
@@ -87,7 +98,7 @@ fn changes(file: &Path) -> Result<Contents, String> {
         "--text",
         "HEAD",
         "--",
-        &path,
+        &by_name(&path),
     ];
     let hunks = parse_diff(&git_text(&diff, &root)?);
     Ok(Contents { old, new, hunks })
@@ -130,7 +141,7 @@ mod tests {
     use crate::app::git_test_repo::TestRepo;
 
     fn diff_of(repo: &TestRepo, name: &str) -> FileDiff {
-        FileDiff::read(&repo.root().join(name))
+        FileDiff::read(&repo.root().join(name), None).unwrap()
     }
 
     /// `tracked.txt` and `sub/deep.txt` ("a b c") edited (b → B), and
