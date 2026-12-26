@@ -253,4 +253,12 @@ fn with_nothing_open(h: &mut Harness) {
     h.type_text("ls");
     let session = h.probe().sessions[0].id;
     assert_eq!(h.typed(session), b"\tls");
+    // Nor does a file search with no folder to search, once there is one.
+    h.key(Modifiers::COMMAND | Modifiers::SHIFT, Key::W);
+    h.settle("no tab again", |p| p.panes.is_empty());
+    h.press_shortcut(AppAction::RightTabDirectory);
+    h.open_terminal();
+    h.type_text("ls");
+    let session = h.probe().sessions[0].id;
+    assert_eq!(h.typed(session), b"ls");
 }
