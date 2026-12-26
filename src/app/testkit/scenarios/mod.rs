@@ -38,6 +38,7 @@ mod terminal;
 mod terminal_heavy;
 mod terminal_more;
 mod themes;
+mod window_more;
 mod windows;
 mod workspaces;
 
@@ -59,6 +60,7 @@ pub(super) fn all() -> Vec<Scenario> {
         terminal_more::all(),
         keys_more::all(),
         mouse_more::all(),
+        window_more::all(),
         tabs::all(),
         splits::all(),
         drag::all(),
