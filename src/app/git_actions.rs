@@ -110,10 +110,11 @@ impl App {
     /// Takes in what the git threads found out and did.
     pub(super) fn apply_git_results(&mut self) {
         let results = self.workers.git_worker.take_results();
-        for (cwd, state) in results.states {
-            let watched = self.watch_state.as_mut();
-            let root = watched.and_then(|watched| watched.apply_git_state(&cwd, state));
-            let root = root.unwrap_or(cwd);
+        for read in results.states {
+            if let Some(watched) = &mut self.watch_state {
+                watched.apply_git_state(&read.place, &read.state);
+            }
+            let root = read.place.root;
             // Asked after the results are taken: a state read later is still
             // to come then.
             if !self.workers.git_worker.is_staging(&root) {
@@ -221,7 +222,13 @@ impl App {
             |pane| matches!(&pane.content, PaneContent::FileDiff(state) if state.path == file),
         );
         let pane_id = match open.map(|pane| pane.id) {
-            Some(pane_id) => pane_id,
+            Some(pane_id) => {
+                // The file may have changed where nobody watches.
+                self.diffs_mut()
+                    .filter(|diff| diff.path == file)
+                    .for_each(|diff| diff.to_read = true);
+                pane_id
+            }
             None => {
                 let pane_id = self.create_diff_pane(file);
                 self.pane_state.pane_trees.insert(
