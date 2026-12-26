@@ -46,7 +46,11 @@ pub(in crate::app) enum PanelAction {
     /// Opens the dialog for it.
     Commit,
     Push,
-    Revert(String),
+    Revert {
+        path: String,
+        /// Its staged changes too.
+        staged: bool,
+    },
     Delete(String),
     /// A file clicked: its diff, unless it is clicked twice.
     ShowDiff(PathBuf),
@@ -375,7 +379,7 @@ impl Rows<'_> {
                 self.actions.push(PanelAction::Delete(file.path.clone()));
             }
         } else if can_revert(file) && row_button(ui, REVERT_ICON, t.error, "Revert changes") {
-            self.actions.push(PanelAction::Revert(file.path.clone()));
+            self.actions.push(revert(file));
         }
     }
 
@@ -420,7 +424,7 @@ impl Rows<'_> {
         } else if can_revert(file) {
             ui.separator();
             if ui.button(red("Revert changes")).clicked() {
-                self.actions.push(PanelAction::Revert(file.path.clone()));
+                self.actions.push(revert(file));
             }
         }
         if list != List::Conflicts {
@@ -442,6 +446,13 @@ fn unstage(file: &GitFileStatus) -> PanelAction {
         path: file.path.clone(),
         original: file.original_path.clone(),
     })
+}
+
+fn revert(file: &GitFileStatus) -> PanelAction {
+    PanelAction::Revert {
+        path: file.path.clone(),
+        staged: file.staged,
+    }
 }
 
 fn rgb(colour: egui::Color32) -> [u8; 3] {
@@ -709,7 +720,10 @@ mod tests {
         let stage_all = [PanelAction::Change(Change::StageAll)];
         assert_eq!(click(&panel, STAGE_ICON, 1), stage_all);
         assert_eq!(click(&panel, STAGE_ICON, 2), stage("c.txt"));
-        let revert = [PanelAction::Revert("c.txt".into())];
+        let revert = [PanelAction::Revert {
+            path: "c.txt".into(),
+            staged: false,
+        }];
         assert_eq!(click(&panel, REVERT_ICON, 0), revert);
         let diff = [PanelAction::ShowDiff("/repo/c.txt".into())];
         assert_eq!(click(&panel, "c.txt", 0), diff);

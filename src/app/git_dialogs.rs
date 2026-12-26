@@ -13,6 +13,13 @@ pub(super) struct PushDialog {
     pub(super) force: bool,
 }
 
+/// "Discard all changes to this file?"
+pub(super) struct RevertQuestion {
+    pub(super) file: FileQuestion,
+    /// The staged ones too.
+    pub(super) staged: bool,
+}
+
 /// A question about one file of a repository.
 pub(super) struct FileQuestion {
     pub(super) place: GitPlace,
@@ -25,7 +32,7 @@ pub(super) struct FileQuestion {
 pub(super) struct GitDialogs {
     pub(super) commit: Option<CommitDialog>,
     pub(super) push: Option<PushDialog>,
-    pub(super) revert: Option<FileQuestion>,
+    pub(super) revert: Option<RevertQuestion>,
     pub(super) delete: Option<FileQuestion>,
 }
 

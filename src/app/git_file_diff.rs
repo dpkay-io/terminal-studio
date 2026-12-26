@@ -5,7 +5,7 @@ use std::io::ErrorKind;
 use std::path::Path;
 
 use super::diff_parser::{new_file_hunks, parse_diff, DiffHunk};
-use super::git_cmd::{git, git_text, Patience};
+use super::git_cmd::{git, git_text, Patience, BY_NAME};
 use super::git_paths::locate;
 use crate::theme::ThemeId;
 use crate::util::MAX_TEXT_FILE_BYTES;
@@ -79,6 +79,7 @@ fn changes(file: &Path) -> Result<Contents, String> {
     };
     let old = as_text(old)?;
     let diff = [
+        BY_NAME,
         "diff",
         "--no-color",
         "--no-ext-diff",

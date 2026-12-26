@@ -1,4 +1,5 @@
 use super::super::git_change::Change;
+use super::super::git_dialogs::RevertQuestion;
 use super::super::pane::{PaneContent, PaneEntry};
 use super::super::{App, CloseAllTarget};
 use super::color_choice::color_choices;
@@ -1585,8 +1586,14 @@ impl App {
         let resp = ui_kit::dialog(ctx, self.vp_id("revert_confirm"), config, |ui| {
             ui_kit::dialog_header(ui, "Revert Changes");
 
+            let path = &question.file.path;
+            let staged = if question.staged {
+                ", the staged ones too"
+            } else {
+                ""
+            };
             ui.label(
-                egui::RichText::new(format!("Discard all changes to \"{}\"?", question.path))
+                egui::RichText::new(format!("Discard all changes to \"{path}\"{staged}?"))
                     .size(crate::theme::FONT_UI_MD),
             );
             ui.add_space(crate::theme::SP_1);
@@ -1611,7 +1618,9 @@ impl App {
         });
 
         if do_revert {
-            self.change_repository(question.place, Change::Revert(question.path));
+            let RevertQuestion { file, staged } = question;
+            let path = file.path;
+            self.change_repository(file.place, Change::Revert { path, staged });
         } else if !resp.dismissed && !cancel_clicked {
             self.git_dialogs.revert = Some(question);
         }

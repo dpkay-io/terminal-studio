@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use super::conflict_parser::has_conflicts;
-use super::git_cmd::{git, git_output, Patience};
+use super::git_cmd::{git, Patience, BY_NAME};
 use super::git_state::{changed_files, names_of, Operation};
 use super::gitignore_file;
 
@@ -31,8 +31,12 @@ pub(super) enum Change {
         original: Option<String>,
     },
     UnstageAll,
-    /// Discard a file's changes.
-    Revert(String),
+    /// Discard a file's changes: back to what is staged of it, or with
+    /// `staged` to the last commit.
+    Revert {
+        path: String,
+        staged: bool,
+    },
     Delete(String),
     Ignore(String),
     /// Go on with the merge, rebase or cherry-pick under way.
@@ -78,7 +82,7 @@ impl Change {
             Self::StageAll => "Can't stage everything".into(),
             Self::Unstage { path, .. } => format!("Can't unstage {path}"),
             Self::UnstageAll => "Can't unstage everything".into(),
-            Self::Revert(path) => format!("Can't revert {path}"),
+            Self::Revert { path, .. } => format!("Can't revert {path}"),
             Self::Delete(path) => format!("Can't delete {path}"),
             Self::Ignore(path) => format!("Can't add {path} to {GITIGNORE_FILE}"),
             Self::Continue => "Can't continue".into(),
@@ -97,7 +101,14 @@ impl Change {
                 run(root, &["reset", "-q", "--"], &names)?;
             }
             Self::UnstageAll => unstage_all(root)?,
-            Self::Revert(path) => revert(root, path)?,
+            Self::Revert { path, staged } => {
+                let last_commit: &[&str] = if *staged { &["HEAD"] } else { &[] };
+                run(
+                    root,
+                    &[&["checkout"], last_commit, &["--"]].concat(),
+                    &[path],
+                )?;
+            }
             Self::Delete(path) => delete(&root.join(path)).map_err(|e| e.to_string())?,
             Self::Ignore(path) => gitignore_file::add_pattern(
                 &root.join(GITIGNORE_FILE),
@@ -132,14 +143,18 @@ fn run(root: &Path, args: &[&str], names: &[&str]) -> Result<(), String> {
             })
             .count();
         let (now, later) = rest.split_at(fitting.max(1));
-        git(&[args, now].concat(), root, Patience::Change)?;
+        git(&[&[BY_NAME], args, now].concat(), root, Patience::Change)?;
         rest = later;
     }
     Ok(())
 }
 
 fn stage(root: &Path, path: &str) -> Result<(), String> {
-    let unmerged = git(&["ls-files", "-u", "--", path], root, Patience::Read)?;
+    let unmerged = git(
+        &[BY_NAME, "ls-files", "-u", "--", path],
+        root,
+        Patience::Read,
+    )?;
     let in_conflict = !unmerged.is_empty()
         && std::fs::read(root.join(path))
             .is_ok_and(|bytes| has_conflicts(&String::from_utf8_lossy(&bytes)));
@@ -161,19 +176,6 @@ fn unstage_all(root: &Path) -> Result<(), String> {
     let files = changed_files(root)?;
     let staged = names_of(&files, |f| f.staged);
     run(root, &["reset", "-q", "--"], &staged)
-}
-
-/// Back to the last commit, or for a file that is not in it to what is
-/// staged.
-fn revert(root: &Path, path: &str) -> Result<(), String> {
-    let committed = git_output(&["ls-tree", "--name-only", "HEAD", "--", path], root)
-        .is_some_and(|name| !name.is_empty());
-    let from: &[&str] = if committed {
-        &["checkout", "HEAD", "--"]
-    } else {
-        &["checkout", "--"]
-    };
-    run(root, from, &[path])
 }
 
 fn delete(path: &Path) -> std::io::Result<()> {
@@ -316,23 +318,52 @@ mod tests {
         assert_eq!(repo.status(), "?? a.txt\n");
     }
 
+    fn revert(path: &str, staged: bool) -> Change {
+        let path = path.into();
+        Change::Revert { path, staged }
+    }
+
+    /// The bug: with the changes to a file its staged version went too.
     #[test]
-    fn a_reverted_file_is_as_committed_or_else_as_staged() {
+    fn a_reverted_file_is_as_staged_or_as_committed() {
         let repo = TestRepo::with(&[("a.txt", "a\n")]);
-        repo.write("a.txt", "b\n");
-        made(&repo, Change::Revert("a.txt".into()));
+        repo.write("a.txt", "staged\n");
+        made(&repo, stage("a.txt"));
+        repo.write("a.txt", "changed\n");
+        made(&repo, revert("a.txt", false));
+        assert_eq!(repo.read("a.txt"), "staged\n");
+        assert_eq!(repo.status(), "M  a.txt\n");
+        made(&repo, revert("a.txt", true));
+        assert_eq!(repo.read("a.txt"), "a\n");
         assert_eq!(repo.status(), "");
-        repo.write("new.txt", "staged\n");
-        made(&repo, stage("new.txt"));
-        repo.write("new.txt", "changed\n");
-        made(&repo, Change::Revert("new.txt".into()));
-        assert_eq!(repo.status(), "A  new.txt\n");
+
+        std::fs::remove_file(repo.root().join("a.txt")).unwrap();
+        made(&repo, revert("a.txt", false));
+        assert_eq!(repo.status(), "");
+    }
+
+    /// The bug: git took the name for a pattern, and changed every file it
+    /// matches.
+    #[cfg(unix)]
+    #[test]
+    fn a_name_that_reads_as_a_pattern_is_that_file_alone() {
+        let repo = TestRepo::with(&[("a*.txt", "a\n"), ("ab.txt", "a\n")]);
+        for name in ["a*.txt", "ab.txt"] {
+            repo.write(name, "b\n");
+        }
+        made(&repo, stage("a*.txt"));
+        assert_eq!(repo.status(), "M  a*.txt\n M ab.txt\n");
+        made(&repo, revert("a*.txt", true));
+        assert_eq!(repo.status(), " M ab.txt\n");
+        repo.write(":new.txt", "new\n");
+        made(&repo, stage(":new.txt"));
+        assert_eq!(repo.status(), "A  :new.txt\n M ab.txt\n");
     }
 
     #[test]
     fn a_change_git_refuses_says_why() {
         let repo = TestRepo::with(&[("a.txt", "a\n")]);
-        for change in [stage("gone.txt"), Change::Revert("gone.txt".into())] {
+        for change in [stage("gone.txt"), revert("gone.txt", false)] {
             let why = change.make(repo.root()).unwrap_err();
             assert!(why.contains("gone.txt"), "{why}");
         }
