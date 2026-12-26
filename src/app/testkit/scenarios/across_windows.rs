@@ -131,6 +131,17 @@ fn workspace_without_its_tab(h: &mut Harness) {
     h.click(card, PointerButton::Primary);
     keys_reach(h, "first", 1);
     h.record("back to alpha, on its first tab");
+
+    // With no tab left anywhere, a workspace gone to gets a terminal.
+    for left in [1, 0] {
+        h.key(CHORD, Key::W);
+        h.settle("one tab fewer", |p| p.panes.len() == left);
+    }
+    let card = h.in_cards("beta");
+    h.click(card, PointerButton::Primary);
+    h.settle("a terminal for beta", |p| p.panes.len() == 1);
+    assert_eq!(h.probe().active_workspace.as_deref(), Some("beta"));
+    h.record("a workspace gone to with nothing open");
 }
 
 /// A shell that reports an empty folder: the panel has none to show, and a new
