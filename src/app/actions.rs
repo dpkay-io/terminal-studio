@@ -56,8 +56,8 @@ impl App {
         }
         match action {
             AppAction::FocusTerminal => Self::release_keyboard(ctx),
-            AppAction::NewTerminalTab => self.deferred_spawn = Some(self.configured_shell()),
-            AppAction::NewFile => self.deferred_new_file = true,
+            AppAction::NewTerminalTab => self.next_frame.spawn = Some(self.configured_shell()),
+            AppAction::NewFile => self.next_frame.new_file = true,
             AppAction::ZoomPane => {
                 self.zoomed_pane_id = match self.zoomed_pane_id {
                     Some(_) => None,
@@ -80,7 +80,7 @@ impl App {
             AppAction::RightTabGitDiff => self.show_right_tab(RightTab::GitDiff),
             AppAction::RevealInExplorer => {
                 if let Some(path) = self.active_pane_file_path() {
-                    self.reveal_file_path = Some(path);
+                    self.next_frame.reveal_file = Some(path);
                     self.show_right_tab(RightTab::Directory);
                 }
             }
@@ -91,7 +91,7 @@ impl App {
             AppAction::SearchTerminal => self.toggle_find(),
             AppAction::SearchAllSessions => self.toggle_global_search(),
             AppAction::ToggleFullscreen => window_state::toggle_fullscreen(ctx),
-            AppAction::DuplicateSession => self.deferred_duplicate = true,
+            AppAction::DuplicateSession => self.next_frame.duplicate = true,
             AppAction::NextWorkspace => self.step_workspace(Step::Next),
             AppAction::PrevWorkspace => self.step_workspace(Step::Previous),
             AppAction::FocusNextGroup
@@ -124,9 +124,9 @@ impl App {
             activate_pane,
         } = requests;
         if split.is_some() {
-            self.deferred_split = split;
+            self.next_frame.split = split;
         }
-        self.deferred_close_pane |= close_pane;
+        self.next_frame.close_pane |= close_pane;
         if let Some(request) = unsplit {
             self.request_unsplit(request, ctx);
         }
@@ -165,7 +165,7 @@ impl App {
             .map(|w| w.id)
             .collect();
         if let Some(id) = neighbour(&ids, self.active_group, step) {
-            self.deferred_open_workspace = Some(id);
+            self.next_frame.open_workspace = Some(id);
         }
     }
 
