@@ -337,6 +337,21 @@ fn from_the_main_window(h: &mut Harness) {
     h.key(CHORD, Key::N);
     h.settle("a terminal in it", |p| p.sessions.len() == 3);
     keys_reach(h, "new", 3);
+
+    // Quit with the main window empty: its next splits are still its own.
+    h.key(CHORD, Key::W);
+    h.settle("empty again", |p| p.panes.len() == 2);
+    h.restart();
+    h.settle("both windows", |p| p.extra_windows.len() == 1);
+    assert_eq!(h.probe().splits.len(), 0);
+    h.focus_window(1);
+    for sessions in [2, 3, 4] {
+        h.key(CHORD, Key::N);
+        h.key(CHORD, Key::Backslash);
+        h.settle("a split", |p| p.splits.len() == sessions);
+    }
+    h.focus_window(2);
+    h.record("the other window has its tabs still");
 }
 
 /// Splitting, moving and closing in one window leaves the other's splits as
