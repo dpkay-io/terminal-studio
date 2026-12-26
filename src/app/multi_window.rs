@@ -149,7 +149,26 @@ pub(super) struct ExtraWindow {
     pub(super) title: String,
     pub(super) inner_size: [f32; 2],
     pub(super) view: WindowView,
+    /// Not drawn any more, and gone once the frame is over ([`take_closing`]).
     pub(super) close_requested: bool,
+}
+
+/// Asks the window of workspace `ws_id`, if it has one, to close. It stays in
+/// the list until the frame is over, also when it is the one being drawn:
+/// a frame goes through the windows by their place in the list.
+pub(super) fn ask_to_close(windows: &mut [ExtraWindow], ws_id: u64) {
+    for window in windows.iter_mut().filter(|w| w.workspace_id == ws_id) {
+        window.close_requested = true;
+    }
+}
+
+/// Takes the windows asked to close out of the list, between two frames, and
+/// returns their workspaces.
+pub(super) fn take_closing(windows: &mut Vec<ExtraWindow>) -> Vec<u64> {
+    windows
+        .extract_if(.., |w| w.close_requested)
+        .map(|w| w.workspace_id)
+        .collect()
 }
 
 /// Which file a save writes.
@@ -201,6 +220,46 @@ impl DeferredSaves {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn windows_of(workspaces: &[u64]) -> Vec<ExtraWindow> {
+        let window = |&workspace_id| ExtraWindow {
+            id: WindowId(workspace_id),
+            workspace_id,
+            viewport_id: egui::ViewportId::from_hash_of(workspace_id),
+            title: String::new(),
+            inner_size: default_inner_size(),
+            view: WindowView::new_for_workspace(workspace_id),
+            close_requested: false,
+        };
+        workspaces.iter().map(window).collect()
+    }
+
+    fn workspaces(windows: &[ExtraWindow]) -> Vec<u64> {
+        windows.iter().map(|w| w.workspace_id).collect()
+    }
+
+    #[test]
+    fn a_window_asked_to_close_keeps_its_place_until_the_frame_is_over() {
+        let mut windows = windows_of(&[1, 2, 3]);
+        ask_to_close(&mut windows, 1);
+        ask_to_close(&mut windows, 9);
+        assert_eq!(workspaces(&windows), [1, 2, 3]);
+        let asked: Vec<bool> = windows.iter().map(|w| w.close_requested).collect();
+        assert_eq!(asked, [true, false, false]);
+
+        assert_eq!(take_closing(&mut windows), [1]);
+        assert_eq!(workspaces(&windows), [2, 3]);
+        assert!(take_closing(&mut windows).is_empty());
+    }
+
+    #[test]
+    fn several_windows_close_after_one_frame() {
+        let mut windows = windows_of(&[1, 2, 3]);
+        ask_to_close(&mut windows, 3);
+        ask_to_close(&mut windows, 1);
+        assert_eq!(take_closing(&mut windows), [1, 3]);
+        assert_eq!(workspaces(&windows), [2]);
+    }
 
     #[test]
     fn a_save_outside_a_window_frame_runs_now() {

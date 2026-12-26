@@ -1222,6 +1222,9 @@ impl eframe::App for App {
             .map(|(i, w)| (i, w.viewport_id, w.title.clone(), w.inner_size))
             .collect();
         for (idx, viewport_id, title, inner_size) in extras_info {
+            if self.extra_windows[idx].close_requested {
+                continue;
+            }
             let builder = egui::ViewportBuilder::default()
                 .with_title(&title)
                 .with_inner_size(inner_size)
@@ -1316,18 +1319,12 @@ impl eframe::App for App {
             }
         }
 
-        // Process pending close requests collected from the viewport callbacks.
-        let closing_indices: Vec<usize> = self
-            .extra_windows
-            .iter()
-            .enumerate()
-            .filter(|(_, w)| w.close_requested)
-            .map(|(i, _)| i)
-            .collect();
-        if !closing_indices.is_empty() {
-            for &idx in closing_indices.iter().rev() {
-                let ws_id = self.extra_windows[idx].workspace_id;
-                self.extra_windows.remove(idx);
+        // Close the windows asked to, now that none of them is being drawn.
+        // The only place a window leaves the list: until here, positions in it
+        // (`idx` above, a drop's or a focus action's window) stay valid.
+        let closed = multi_window::take_closing(&mut self.extra_windows);
+        if !closed.is_empty() {
+            for ws_id in closed {
                 if let Some(ws) = self
                     .workspace_store
                     .workspaces
@@ -1342,6 +1339,8 @@ impl eframe::App for App {
             let open: Vec<crate::workspace::WindowId> =
                 self.extra_windows.iter().map(|w| w.id.clone()).collect();
             self.open_queue.forget_windows_except(&open);
+            // One that closed itself was still drawn in this frame.
+            ctx.request_repaint();
         }
         // Drops and focus actions run above with the main window's view in
         // place; a split change they made is the main window's.
