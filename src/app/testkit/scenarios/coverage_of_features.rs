@@ -132,7 +132,6 @@ pub(in crate::app::testkit) const DIALOGS: [&str; 22] = [
     "replace file",
     "commit",
     "push",
-    "stage all",
     "revert file",
     "delete file",
     "quit",
@@ -145,10 +144,7 @@ const UNREACHABLE: [(&str, &str); 4] = [
     ("drag:Session", "nothing starts such a drag"),
     ("drop:TabBar", "nothing names it as where a drag is"),
     ("drop:PaneArea", "nothing names it as where a drag is"),
-    (
-        "dialog:stage all",
-        "nothing asks for it: docs/restructure/bugs.md",
-    ),
+    ("nothing asks for it: docs/restructure/bugs.md",),
 ];
 
 fn listed() -> Vec<String> {

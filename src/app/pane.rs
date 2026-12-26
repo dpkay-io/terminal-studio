@@ -6,7 +6,8 @@ use std::sync::Arc;
 use parking_lot::RwLock;
 
 use super::conflict_pane::ConflictResolverState;
-use super::diff_parser::{DiffHunk, DiffViewMode};
+use super::diff_parser::DiffViewMode;
+use super::git_file_diff::FileDiff;
 use crate::pty::ShellKind;
 use crate::terminal::Session;
 
@@ -208,19 +209,42 @@ impl FileEditorState {
 #[derive(Clone, Debug)]
 pub(super) struct FileDiffState {
     pub(super) path: PathBuf,
-    pub(super) old_content: String,
-    pub(super) new_content: String,
-    pub(super) hunks: Vec<DiffHunk>,
+    /// None while it is being read.
+    pub(super) diff: Option<FileDiff>,
     pub(super) diff_mode: DiffViewMode,
     pub(super) current_hunk: usize,
-    pub(super) old_highlights: Option<Vec<Vec<(egui::Color32, String)>>>,
-    pub(super) new_highlights: Option<Vec<Vec<(egui::Color32, String)>>>,
-    pub(super) highlight_theme: crate::theme::ThemeId,
-    /// Diff content is being loaded from the git worker thread.
-    pub(super) loading: bool,
     pub(super) workspace_id: Option<u64>,
     /// When true, scroll to the first hunk on next render then clear.
     pub(super) scroll_to_first_hunk: bool,
+}
+
+impl FileDiffState {
+    pub(super) fn loading(
+        path: PathBuf,
+        diff_mode: DiffViewMode,
+        workspace_id: Option<u64>,
+    ) -> Self {
+        Self {
+            path,
+            diff: None,
+            diff_mode,
+            current_hunk: 0,
+            workspace_id,
+            scroll_to_first_hunk: false,
+        }
+    }
+
+    /// Shows what the file's changes are now: the first of them at first,
+    /// later on what was in view.
+    pub(super) fn show(&mut self, diff: &FileDiff) {
+        if self.diff.as_ref() == Some(diff) {
+            return;
+        }
+        let last_hunk = diff.hunks.len().saturating_sub(1);
+        self.current_hunk = self.current_hunk.min(last_hunk);
+        self.scroll_to_first_hunk |= self.diff.is_none() && !diff.hunks.is_empty();
+        self.diff = Some(diff.clone());
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -421,20 +445,11 @@ mod tests {
             loading: false,
             ..FileEditorState::opening(PathBuf::from("test.txt"), None)
         });
-        let diff = PaneContent::FileDiff(FileDiffState {
-            path: PathBuf::from("file.rs"),
-            old_content: String::new(),
-            new_content: "+added line".to_string(),
-            hunks: Vec::new(),
-            diff_mode: DiffViewMode::Inline,
-            current_hunk: 0,
-            old_highlights: None,
-            new_highlights: None,
-            highlight_theme: crate::theme::active().id,
-            loading: false,
-            workspace_id: None,
-            scroll_to_first_hunk: false,
-        });
+        let diff = PaneContent::FileDiff(FileDiffState::loading(
+            PathBuf::from("file.rs"),
+            DiffViewMode::Inline,
+            None,
+        ));
         let note = PaneContent::NoteEditor(NoteEditorState {
             workspace_id: Some(99),
             show_preview: false,
@@ -474,5 +489,26 @@ mod tests {
             RightTab::Directory,
             RightTab::Markdown(PathBuf::from("x.md"))
         );
+    }
+
+    /// The bug: a diff kept what the file held when it was opened.
+    #[test]
+    fn a_diff_read_again_shows_the_file_as_it_is_and_keeps_its_place() {
+        use crate::app::git_test_repo::TestRepo;
+        let before = "1\n2\n3\n4\n5\n6\n7\n8\n9\n";
+        let repo = TestRepo::with(&[("a.txt", before)]);
+        let file = repo.root().join("a.txt");
+        let mut state = FileDiffState::loading(file.clone(), DiffViewMode::Inline, None);
+        repo.write("a.txt", "one\n2\n3\n4\n5\n6\n7\n8\nnine\n");
+        state.show(&FileDiff::read(&file));
+        assert_eq!(state.diff.as_ref().unwrap().hunks.len(), 2);
+        assert!(std::mem::take(&mut state.scroll_to_first_hunk));
+
+        state.current_hunk = 1;
+        repo.write("a.txt", "one\n2\n3\n4\n5\n6\n7\n8\n9\n");
+        state.show(&FileDiff::read(&file));
+        assert_eq!(state.diff.as_ref().unwrap().hunks.len(), 1);
+        assert_eq!(state.current_hunk, 0, "the last one there is");
+        assert!(!state.scroll_to_first_hunk, "what was in view stays");
     }
 }

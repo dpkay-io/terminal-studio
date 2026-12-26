@@ -56,8 +56,9 @@ pub struct ConflictFile {
     pub unclear: usize,
 }
 
-/// How many times git repeats a marker's character. A conflict inside a
-/// `diff3` base repeats it more often: that one is text of the base.
+/// How many times git repeats a marker's character, unless the file's
+/// `conflict-marker-size` attribute says more. A conflict inside a `diff3`
+/// base repeats it more often: that one is text of the base.
 const MARKER_LEN: usize = 7;
 const OPEN: char = '<';
 const BASE: char = '|';
@@ -89,12 +90,14 @@ pub fn parse_conflict_file(content: &str) -> ConflictFile {
         .map(|line| Line(line.to_string()))
         .collect();
 
+    let marker_len = marker_len_of(&lines);
+
     let mut blocks: Vec<ConflictBlock> = Vec::new();
     let mut total_conflicts: usize = 0;
     let mut unclear: usize = 0;
     let mut i = 0;
     while i < lines.len() {
-        match parse_conflict(&lines, i, total_conflicts) {
+        match parse_conflict(&lines, i, total_conflicts, marker_len) {
             Some((Some(conflict), next)) => {
                 blocks.push(conflict);
                 total_conflicts += 1;
@@ -121,7 +124,34 @@ pub fn parse_conflict_file(content: &str) -> ConflictFile {
     }
 }
 
+/// Whether `content` still has conflicts in it, clear or not.
+pub fn has_conflicts(content: &str) -> bool {
+    let file = parse_conflict_file(content);
+    file.total_conflicts + file.unclear > 0
+}
+
 // ── helpers ──────────────────────────────────────────────────────────────────
+
+/// How long this file's markers are: the usual length if a conflict has it,
+/// else that of the first conflict with longer ones.
+fn marker_len_of(lines: &[Line]) -> usize {
+    let conflict_lens = || {
+        lines.iter().enumerate().filter_map(|(i, line)| {
+            let len = repeats(line, OPEN);
+            (len >= MARKER_LEN && parse_conflict(lines, i, 0, len).is_some()).then_some(len)
+        })
+    };
+    conflict_lens()
+        .find(|len| *len == MARKER_LEN)
+        .or_else(|| conflict_lens().next())
+        .unwrap_or(MARKER_LEN)
+}
+
+/// How many times `line` repeats `mark` at its start.
+fn repeats(line: &Line, mark: char) -> usize {
+    let text = line.text();
+    (text.len() - text.trim_start_matches(mark).len()) / mark.len_utf8()
+}
 
 /// The conflict whose opening marker is line `open` (no block when its sides
 /// can't be told apart), and the line after it. `None` when no well-formed
@@ -130,19 +160,21 @@ fn parse_conflict(
     lines: &[Line],
     open: usize,
     index: usize,
+    len: usize,
 ) -> Option<(Option<ConflictBlock>, usize)> {
-    let ours_label = marker_label(&lines[open], OPEN)?;
-    let separator = find_marker(lines, open + 1, SEPARATOR)?;
-    let close = find_marker(lines, separator + 1, CLOSE)?;
-    let second_separator = find_marker(&lines[..close], separator + 1, SEPARATOR);
-    let last_close = std::iter::successors(Some(close), |at| find_marker(lines, at + 1, CLOSE))
-        .last()
-        .unwrap_or(close);
-    let base = find_marker(&lines[..separator], open + 1, BASE);
+    let ours_label = marker_label(&lines[open], OPEN, len)?;
+    let separator = find_marker(lines, open + 1, SEPARATOR, len)?;
+    let close = find_marker(lines, separator + 1, CLOSE, len)?;
+    let second_separator = find_marker(&lines[..close], separator + 1, SEPARATOR, len);
+    let last_close =
+        std::iter::successors(Some(close), |at| find_marker(lines, at + 1, CLOSE, len))
+            .last()
+            .unwrap_or(close);
+    let base = find_marker(&lines[..separator], open + 1, BASE, len);
     // Git names what the base is; a second or a bare one is text.
     let unclear_base = base.is_some_and(|at| {
-        marker_label(&lines[at], BASE) == Some("")
-            || find_marker(&lines[..separator], at + 1, BASE).is_some()
+        marker_label(&lines[at], BASE, len) == Some("")
+            || find_marker(&lines[..separator], at + 1, BASE, len).is_some()
     });
     if second_separator.is_some() || unclear_base || last_close != close {
         return Some((None, last_close + 1));
@@ -153,7 +185,7 @@ fn parse_conflict(
         ours_lines: lines[open + 1..base].to_vec(),
         theirs_lines: lines[separator + 1..close].to_vec(),
         ours_label: ours_label.to_string(),
-        theirs_label: marker_label(&lines[close], CLOSE)?.to_string(),
+        theirs_label: marker_label(&lines[close], CLOSE, len)?.to_string(),
         markers: Markers {
             open: lines[open].clone(),
             base: lines[base..separator].to_vec(),
@@ -167,23 +199,21 @@ fn parse_conflict(
 
 /// What follows the marker of `mark` on this line; `None` when the line is
 /// not that marker.
-fn marker_label(line: &Line, mark: char) -> Option<&str> {
-    let text = line.text();
-    let label = text.trim_start_matches(mark);
-    let repeated = (text.len() - label.len()) / mark.len_utf8();
+fn marker_label(line: &Line, mark: char, len: usize) -> Option<&str> {
+    let label = line.text().trim_start_matches(mark);
     let ends_there = label.is_empty() || label.starts_with(char::is_whitespace);
-    (repeated == MARKER_LEN && ends_there).then(|| label.trim())
+    (repeats(line, mark) == len && ends_there).then(|| label.trim())
 }
 
 /// The first marker of `mark` from line `start` on. `None` when another
 /// conflict opens first: then the one being read is malformed.
-fn find_marker(lines: &[Line], start: usize, mark: char) -> Option<usize> {
+fn find_marker(lines: &[Line], start: usize, mark: char, len: usize) -> Option<usize> {
     for (i, line) in lines.iter().enumerate().skip(start) {
-        if marker_label(line, OPEN).is_some() {
+        if marker_label(line, OPEN, len).is_some() {
             return None;
         }
         // Git writes nothing after a separator: with words it is text.
-        let found = marker_label(line, mark);
+        let found = marker_label(line, mark, len);
         if found.is_some_and(|label| mark != SEPARATOR || label.is_empty()) {
             return Some(i);
         }
@@ -692,5 +722,36 @@ b2
         let mut file = parse_conflict_file(content);
         let count = resolve_all(&mut file, Resolution::Ours);
         assert_eq!(count, 2);
+    }
+
+    /// The bug: with the `conflict-marker-size` attribute a conflicted file
+    /// was said to have no conflicts.
+    #[test]
+    fn longer_markers_are_found_too() {
+        let (open, middle, close) = ("<".repeat(12), "=".repeat(12), ">".repeat(12));
+        let heading = "Title\n=======\n";
+        let text = format!("{heading}{open} HEAD\nours\n{middle}\n{heading}{close} topic\n");
+        let mut file = parse_conflict_file(&text);
+        assert_eq!((file.total_conflicts, file.unclear), (1, 0));
+        assert_eq!(reconstruct_content(&file.blocks), text);
+        resolve_all(&mut file, Resolution::Theirs);
+        let resolved = reconstruct_content(&file.blocks);
+        assert_eq!(resolved, format!("{heading}{heading}"));
+        assert!(has_conflicts(&text) && !has_conflicts(&resolved));
+    }
+
+    /// Longer ones are text beside a conflict with the usual markers.
+    #[test]
+    fn the_usual_length_goes_first() {
+        let (open, middle, close) = ("<".repeat(9), "=".repeat(9), ">".repeat(9));
+        let example = format!("{open} a\n{middle}\n{close} b\n");
+        let text = format!("{example}<<<<<<< HEAD\nours\n=======\ntheirs\n>>>>>>> topic\n");
+        let mut file = parse_conflict_file(&text);
+        assert_eq!(file.total_conflicts, 1);
+        resolve_all(&mut file, Resolution::Ours);
+        assert_eq!(
+            reconstruct_content(&file.blocks),
+            format!("{example}ours\n")
+        );
     }
 }

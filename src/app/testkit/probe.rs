@@ -383,7 +383,6 @@ pub(super) fn open_dialogs(app: &App) -> Vec<&'static str> {
         app.pending_replace.is_some(),
         app.git_dialogs.commit.is_some(),
         app.git_dialogs.push.is_some(),
-        app.show_stage_all_confirm,
         app.git_dialogs.revert.is_some(),
         app.git_dialogs.delete.is_some(),
         app.show_quit_confirm,

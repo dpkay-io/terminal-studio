@@ -52,7 +52,7 @@ pub(in crate::app::testkit) fn pending(app: &App, shells: &ShellLink) -> Vec<Str
     for pane in &app.pane_state.panes {
         let loading = match &pane.content {
             PaneContent::FileEditor(editor) => editor.loading || editor.stale,
-            PaneContent::FileDiff(diff) => diff.loading,
+            PaneContent::FileDiff(diff) => diff.diff.is_none(),
             _ => false,
         };
         if loading {
@@ -68,7 +68,7 @@ pub(in crate::app::testkit) fn pending(app: &App, shells: &ShellLink) -> Vec<Str
         ("folders in the file tree", !app.subdir_loading.is_empty()),
         ("loaded files", !app.file_reads.lock().is_empty()),
         ("loaded Markdown", !app.md_load_results.lock().is_empty()),
-        ("a push", app.push_in_progress),
+        ("a push", app.workers.git_worker.is_at_a_long_change()),
         (
             "the search through sessions",
             !app.workers.search_worker.results().completed,
@@ -145,12 +145,11 @@ pub(in crate::app::testkit) fn hidden_state(app: &App) -> String {
         .flat_map(|watch| &watch.dir_data)
         .map(|(dir, data)| {
             format!(
-                "{} {} {:?} {:?} {}",
+                "{} {} {:?} {:?}",
                 dir.display(),
                 data.dir_entries.len(),
-                data.git_status,
+                data.git,
                 data.git_unpushed,
-                data.git_diff.len()
             )
         })
         .collect();

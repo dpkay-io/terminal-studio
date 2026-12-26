@@ -14,6 +14,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::Receiver;
 
+use super::git_worker::GitPlace;
 use super::App;
 
 /// Why the worker did not amend a commit the dialog never saw.
@@ -201,14 +202,12 @@ impl CommitDialog {
 }
 
 impl App {
-    /// Opens the commit dialog for the folder `cwd` of the active tab: empty,
-    /// or with the message git refused last time in this repository.
-    pub(super) fn open_commit_dialog(&mut self, cwd: &Path) {
-        let refused = self
-            .active_git_base()
-            .and_then(|folder| self.failed_commits.take(&folder));
-        let answer = self.workers.git_worker.ask_last_commit(cwd);
-        self.git_dialogs.commit = Some(CommitDialog::new(cwd.to_path_buf(), refused, answer));
+    /// Opens the commit dialog for `place`: empty, or with the message git
+    /// refused last time in this repository.
+    pub(super) fn open_commit_dialog(&mut self, place: &GitPlace) {
+        let refused = self.failed_commits.take(&place.root);
+        let answer = self.workers.git_worker.ask_last_commit(&place.cwd);
+        self.git_dialogs.commit = Some(CommitDialog::new(place.cwd.clone(), refused, answer));
     }
 
     /// Commits what the closed `dialog` says. Refused again, its message
@@ -218,9 +217,7 @@ impl App {
             return;
         };
         let message = dialog.message.trim().to_string();
-        self.workers
-            .git_worker
-            .enqueue_commit(&dialog.cwd, message, amend);
+        self.workers.git_worker.commit(&dialog.cwd, message, amend);
     }
 
     /// Keeps the refused message of a `dialog` that was closed.

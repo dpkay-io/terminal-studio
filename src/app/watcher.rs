@@ -12,6 +12,8 @@ use notify::event::ModifyKind;
 use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 
 use super::file_browser::{list_dir_entries, DirData};
+use super::git_commits::CommitLine;
+use super::git_state::GitState;
 
 /// Results produced by the watcher worker thread, consumed by the UI thread.
 pub(super) enum WatchResult {
@@ -58,16 +60,6 @@ impl ResultSender {
 enum WatchCommand {
     /// Update the set of CWDs to watch.
     SyncCwds(Vec<PathBuf>),
-    /// Apply git results back (so worker's local state stays consistent for git_refresh_at).
-    ApplyGitResult {
-        dir: PathBuf,
-        diff: String,
-        status: String,
-    },
-    ApplyUnpushedResult {
-        dir: PathBuf,
-        commits: Vec<(String, String)>,
-    },
     SyncEditorFiles(HashSet<PathBuf>),
     /// Answer once all before it, and the file events so far, are done.
     #[cfg(feature = "testkit")]
@@ -164,10 +156,8 @@ impl WatchState {
             match result {
                 WatchResult::DirAdded { path, mut data } => {
                     if let Some(existing) = self.dir_data.get(&path) {
-                        data.git_diff = existing.git_diff.clone();
-                        data.git_status = existing.git_status.clone();
+                        data.git = existing.git.clone();
                         data.git_unpushed = existing.git_unpushed.clone();
-                        data.merge_operation = existing.merge_operation.clone();
                     }
                     self.dir_data.insert(path, data);
                 }
@@ -226,33 +216,16 @@ impl WatchState {
         dirs
     }
 
-    pub(super) fn apply_git_result(
-        &mut self,
-        dir: &Path,
-        diff: String,
-        status: String,
-        merge_op: super::git_worker::MergeOperation,
-    ) {
+    pub(super) fn apply_git_state(&mut self, dir: &Path, state: Result<GitState, String>) {
         if let Some(data) = self.dir_data.get_mut(dir) {
-            data.git_diff = diff.clone();
-            data.git_status = status.clone();
-            data.merge_operation = merge_op;
+            data.git = Some(state);
         }
-        let _ = self.cmd_tx.send(WatchCommand::ApplyGitResult {
-            dir: dir.to_path_buf(),
-            diff,
-            status,
-        });
     }
 
-    pub(super) fn apply_unpushed_result(&mut self, dir: &Path, commits: Vec<(String, String)>) {
+    pub(super) fn apply_unpushed(&mut self, dir: &Path, commits: Vec<CommitLine>) {
         if let Some(data) = self.dir_data.get_mut(dir) {
-            data.git_unpushed = commits.clone();
+            data.git_unpushed = commits;
         }
-        let _ = self.cmd_tx.send(WatchCommand::ApplyUnpushedResult {
-            dir: dir.to_path_buf(),
-            commits,
-        });
     }
 }
 
@@ -351,12 +324,6 @@ fn watcher_thread(
                         &mut known_md,
                         &mut git_root_cache,
                     );
-                }
-                Ok(WatchCommand::ApplyGitResult { dir, diff, status }) => {
-                    let _ = (&dir, &diff, &status);
-                }
-                Ok(WatchCommand::ApplyUnpushedResult { dir, commits }) => {
-                    let _ = (&dir, &commits);
                 }
                 Ok(WatchCommand::SyncEditorFiles(paths)) => {
                     editor_files = paths;
@@ -692,19 +659,25 @@ fn process_fs_events(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::app::git_worker::MergeOperation;
+    use crate::app::git_state::Operation;
+    use crate::git::parser::parse_git_status;
 
     fn empty_dir_data() -> DirData {
         DirData {
             git_root: Some(PathBuf::from("/test/project")),
-            git_diff: String::new(),
-            git_status: String::new(),
+            git: None,
             git_unpushed: Vec::new(),
             git_refresh_at: None,
-            merge_operation: MergeOperation::None,
             md_files: HashMap::new(),
             dir_entries: Arc::new(Vec::new()),
         }
+    }
+
+    fn git_state(status: &str) -> Result<GitState, String> {
+        Ok(GitState {
+            files: Arc::new(parse_git_status(status)),
+            operation: Operation::None,
+        })
     }
 
     #[test]
@@ -712,14 +685,14 @@ mod tests {
         let (mut ws, tx) = WatchState::new_for_test();
         let path = PathBuf::from("/test/project");
         let mut data = empty_dir_data();
-        data.git_status = "M file.rs".to_string();
+        data.git = Some(git_state(" M file.rs"));
         tx.send(WatchResult::DirAdded {
             path: path.clone(),
             data,
         })
         .unwrap();
         ws.drain_results();
-        assert_eq!(ws.dir_data[&path].git_status, "M file.rs");
+        assert_eq!(ws.dir_data[&path].git, Some(git_state(" M file.rs")));
     }
 
     #[test]
@@ -728,13 +701,12 @@ mod tests {
         let path = PathBuf::from("/test/project");
 
         let mut existing = empty_dir_data();
-        existing.git_status = "M src/main.rs".to_string();
-        existing.git_diff = "diff --git a/src/main.rs".to_string();
+        existing.git = Some(git_state(" M src/main.rs"));
         existing.git_unpushed = vec![("abc123".into(), "fix bug".into())];
         ws.dir_data.insert(path.clone(), existing);
 
         let fresh = empty_dir_data();
-        assert!(fresh.git_status.is_empty());
+        assert!(fresh.git.is_none());
         tx.send(WatchResult::DirAdded {
             path: path.clone(),
             data: fresh,
@@ -742,8 +714,7 @@ mod tests {
         .unwrap();
         ws.drain_results();
 
-        assert_eq!(ws.dir_data[&path].git_status, "M src/main.rs");
-        assert_eq!(ws.dir_data[&path].git_diff, "diff --git a/src/main.rs");
+        assert_eq!(ws.dir_data[&path].git, Some(git_state(" M src/main.rs")));
         assert_eq!(ws.dir_data[&path].git_unpushed.len(), 1);
     }
 
@@ -753,7 +724,7 @@ mod tests {
         let path = PathBuf::from("/test/project");
 
         let mut existing = empty_dir_data();
-        existing.git_status = "M old.rs".to_string();
+        existing.git = Some(git_state(" M old.rs"));
         existing.git_root = None;
         ws.dir_data.insert(path.clone(), existing);
 
@@ -767,7 +738,7 @@ mod tests {
         ws.drain_results();
 
         assert!(ws.dir_data[&path].is_git());
-        assert_eq!(ws.dir_data[&path].git_status, "M old.rs");
+        assert_eq!(ws.dir_data[&path].git, Some(git_state(" M old.rs")));
     }
 
     #[test]
@@ -776,7 +747,7 @@ mod tests {
         let path = PathBuf::from("/test/project");
 
         let mut existing = empty_dir_data();
-        existing.git_status = "M old.rs".to_string();
+        existing.git = Some(git_state(" M old.rs"));
         ws.dir_data.insert(path.clone(), existing);
 
         tx.send(WatchResult::DirRemoved(path.clone())).unwrap();
@@ -788,31 +759,25 @@ mod tests {
         .unwrap();
         ws.drain_results();
 
-        assert!(ws.dir_data[&path].git_status.is_empty());
+        assert!(ws.dir_data[&path].git.is_none());
     }
 
     #[test]
-    fn apply_git_result_populates_data() {
+    fn apply_git_state_populates_data() {
         let (mut ws, _tx) = WatchState::new_for_test();
         let path = PathBuf::from("/test/project");
         ws.dir_data.insert(path.clone(), empty_dir_data());
 
-        ws.apply_git_result(
-            &path,
-            "staged diff".into(),
-            "M file.rs".into(),
-            MergeOperation::None,
-        );
+        ws.apply_git_state(&path, git_state(" M file.rs"));
 
-        assert_eq!(ws.dir_data[&path].git_status, "M file.rs");
-        assert_eq!(ws.dir_data[&path].git_diff, "staged diff");
+        assert_eq!(ws.dir_data[&path].git, Some(git_state(" M file.rs")));
     }
 
     #[test]
-    fn apply_git_result_ignores_missing_dir() {
+    fn apply_git_state_ignores_missing_dir() {
         let (mut ws, _tx) = WatchState::new_for_test();
         let path = PathBuf::from("/nonexistent");
-        ws.apply_git_result(&path, "diff".into(), "status".into(), MergeOperation::None);
+        ws.apply_git_state(&path, git_state(" status"));
         assert!(!ws.dir_data.contains_key(&path));
     }
 
@@ -837,13 +802,8 @@ mod tests {
         let path = PathBuf::from("/test/project");
         ws.dir_data.insert(path.clone(), empty_dir_data());
 
-        ws.apply_git_result(
-            &path,
-            "real diff".into(),
-            "M real.rs".into(),
-            MergeOperation::None,
-        );
-        assert_eq!(ws.dir_data[&path].git_status, "M real.rs");
+        ws.apply_git_state(&path, git_state(" M real.rs"));
+        assert_eq!(ws.dir_data[&path].git, Some(git_state(" M real.rs")));
 
         let fresh = empty_dir_data();
         tx.send(WatchResult::DirAdded {
@@ -853,8 +813,7 @@ mod tests {
         .unwrap();
         ws.drain_results();
 
-        assert_eq!(ws.dir_data[&path].git_status, "M real.rs");
-        assert_eq!(ws.dir_data[&path].git_diff, "real diff");
+        assert_eq!(ws.dir_data[&path].git, Some(git_state(" M real.rs")));
     }
 
     /// What the watcher knows of one folder, and what it sends about it.

@@ -774,10 +774,10 @@ fn render_file_diff_leaf(
     let pane_rect = ui.max_rect();
     ui.painter()
         .rect_filled(pane_rect, 0.0, theme::active().bg_term);
-    if d.loading {
+    let Some(diff) = &d.diff else {
         render_loading_indicator(ui, &d.path);
         return DiffLeafResult::default();
-    }
+    };
     ui.horizontal(|ui| {
         ui.label(
             egui::RichText::new(format!("\u{21c4} {}", d.path.display()))
@@ -788,14 +788,29 @@ fn render_file_diff_leaf(
     });
     ui.separator();
 
-    let toolbar =
-        super::super::git_diff::render_diff_toolbar(ui, d.diff_mode, d.hunks.len(), d.current_hunk);
+    let toolbar = super::super::git_diff::render_diff_toolbar(
+        ui,
+        d.diff_mode,
+        diff.hunks.len(),
+        d.current_hunk,
+    );
     ui.separator();
+    if let Some(notice) = &diff.notice {
+        ui.label(
+            egui::RichText::new(notice.trim())
+                .size(theme::FONT_UI_MD)
+                .color(theme::active().warning),
+        );
+        return DiffLeafResult {
+            mode_change: toolbar.mode_change,
+            ..Default::default()
+        };
+    }
 
     let is_focused = rctx.focused_pane_id == Some(pane_id);
     let zoom = document_zoom(ui, pane_id, pane_rect, rctx);
 
-    let scroll_target = if d.scroll_to_first_hunk && !d.hunks.is_empty() {
+    let scroll_target = if d.scroll_to_first_hunk && !diff.hunks.is_empty() {
         Some(0_usize)
     } else {
         toolbar.scroll_to_hunk
@@ -807,11 +822,11 @@ fn render_file_diff_leaf(
         .show(ui, |ui| {
             scale_text_styles(ui.style_mut(), zoom);
             let content = super::super::git_diff::DiffContent {
-                old_content: &d.old_content,
-                new_content: &d.new_content,
-                hunks: &d.hunks,
-                old_highlights: d.old_highlights.as_deref(),
-                new_highlights: d.new_highlights.as_deref(),
+                old_content: &diff.old_content,
+                new_content: &diff.new_content,
+                hunks: &diff.hunks,
+                old_highlights: diff.old_highlights.as_deref(),
+                new_highlights: diff.new_highlights.as_deref(),
             };
             match d.diff_mode {
                 super::super::diff_parser::DiffViewMode::Inline => {
@@ -849,7 +864,7 @@ fn render_file_diff_leaf(
         render_text_find_bar(
             ui,
             pane_rect,
-            &d.new_content,
+            &diff.new_content,
             rctx.text_search,
             rctx.modal_open,
         );
