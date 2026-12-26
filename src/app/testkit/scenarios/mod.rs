@@ -22,6 +22,7 @@ mod rebound;
 mod restore;
 mod restore_more;
 mod saved_by_hand;
+mod saving_more;
 mod search;
 mod search_names;
 mod search_switching;
@@ -47,6 +48,7 @@ pub(super) fn all() -> Vec<Scenario> {
         restore::all(),
         restore_more::all(),
         saved_by_hand::all(),
+        saving_more::all(),
         failures::all(),
         layout::all(),
         limits::all(),
