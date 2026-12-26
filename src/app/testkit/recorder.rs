@@ -54,6 +54,20 @@ impl Recorder {
         self.drawn = drawn;
     }
 
+    /// A step with one section of its own. What is drawn counts as written:
+    /// the next step says only what differs from it.
+    pub(super) fn add_lines(
+        &mut self,
+        name: &str,
+        section: &str,
+        lines: Vec<String>,
+        drawn: Vec<Vec<String>>,
+    ) {
+        self.start_step(name);
+        self.section(section, lines);
+        self.drawn = drawn;
+    }
+
     fn start_step(&mut self, name: &str) {
         self.steps += 1;
         if self.steps > 1 {

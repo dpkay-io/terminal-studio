@@ -25,7 +25,7 @@ pub(super) fn all() -> Vec<Scenario> {
 
 /// A shell of the system that is not the one tabs open by default, as the
 /// menu and the app name it.
-const OTHER_SHELL: (&str, &str) = if cfg!(target_os = "windows") {
+pub(super) const OTHER_SHELL: (&str, &str) = if cfg!(target_os = "windows") {
     ("Command Prompt", "cmd")
 } else {
     ("Sh", "sh")

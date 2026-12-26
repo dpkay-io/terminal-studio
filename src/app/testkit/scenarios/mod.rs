@@ -1,19 +1,28 @@
 //! Every scenario, by the area of the app it is about.
 
 mod conflicts;
+mod dialogs;
 mod drag;
 mod editor;
 mod files;
 mod git;
 mod git_history;
 mod git_steps;
+mod menus;
+mod menus_by_keyboard;
 mod notes;
+mod search;
+mod search_names;
+mod search_switching;
 mod session_list;
+mod settings;
+mod settings_beyond;
 mod smoke;
 mod splits;
 mod tabs;
 mod terminal;
 mod terminal_heavy;
+mod themes;
 mod windows;
 mod workspaces;
 
@@ -36,6 +45,15 @@ pub(super) fn all() -> Vec<Scenario> {
         git::all(),
         git_history::all(),
         conflicts::all(),
+        settings::all(),
+        settings_beyond::all(),
+        themes::all(),
+        search::all(),
+        search_names::all(),
+        search_switching::all(),
+        dialogs::all(),
+        menus::all(),
+        menus_by_keyboard::all(),
     ]
     .concat()
 }

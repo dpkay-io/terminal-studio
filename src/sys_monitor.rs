@@ -29,9 +29,19 @@ impl SysMonitor {
         let alive = Arc::new(AtomicBool::new(true));
         let alive_bg = alive.clone();
 
+        // A scenario says what there is to read (`pretend`): no polling.
+        #[cfg(feature = "testkit")]
+        if crate::app::testkit::is_running() {
+            return Some(Self {
+                stats,
+                alive,
+                thread: None,
+            });
+        }
+
         #[expect(
             clippy::disallowed_methods,
-            reason = "scenarios leave the system monitor off"
+            reason = "scenarios never start it: they say what there is to read"
         )]
         let handle = match std::thread::Builder::new()
             .name("sys-monitor".into())
@@ -53,6 +63,13 @@ impl SysMonitor {
 
     pub fn stats(&self) -> SystemStats {
         self.stats.lock().clone()
+    }
+
+    /// For scenarios: reads `stats` as the worker does.
+    #[cfg(feature = "testkit")]
+    pub(crate) fn pretend(&self, ctx: egui::Context, stats: SystemStats) {
+        let shared = self.stats.clone();
+        crate::util::spawn_tracked(move || publish(&shared, &ctx, stats));
     }
 }
 
@@ -103,19 +120,26 @@ fn poll_loop(
             0.0
         };
 
-        {
-            let mut s = shared.lock();
-            s.cpu_percent = cpu;
-            s.ram_percent = ram;
-            s.net_rx_per_sec = rx_per_sec;
-            s.net_tx_per_sec = tx_per_sec;
-        }
-
-        ctx.request_repaint_after(std::time::Duration::from_millis(100));
+        publish(
+            &shared,
+            &ctx,
+            SystemStats {
+                cpu_percent: cpu,
+                ram_percent: ram,
+                net_rx_per_sec: rx_per_sec,
+                net_tx_per_sec: tx_per_sec,
+            },
+        );
         if !sleep_interruptible(interval, &alive) {
             break;
         }
     }
+}
+
+/// Hands new figures to the UI and asks for them to be drawn.
+fn publish(shared: &Mutex<SystemStats>, ctx: &egui::Context, stats: SystemStats) {
+    *shared.lock() = stats;
+    ctx.request_repaint_after(Duration::from_millis(100));
 }
 
 fn sleep_interruptible(duration: Duration, alive: &AtomicBool) -> bool {

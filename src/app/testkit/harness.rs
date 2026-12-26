@@ -66,7 +66,7 @@ pub(super) type FrameCheck = fn(&[DrawnText]) -> bool;
 pub(super) struct Seen {
     pub(super) probe: Probe,
     /// By window: its lines for the recording, and the texts in it.
-    drawn: Vec<Vec<String>>,
+    pub(super) drawn: Vec<Vec<String>>,
     pub(super) texts: Vec<Vec<DrawnText>>,
     /// How long after its last frame each window wants the next one.
     pub(super) next_frames: Vec<Duration>,
@@ -331,6 +331,16 @@ impl Harness {
         self.at_rest = None;
     }
 
+    /// A step that is `lines` under the heading `section`, once at rest.
+    pub(super) fn record_lines(&mut self, step: &str, section: &str, lines: Vec<String>) {
+        self.rest();
+        let drawn = self.at_rest.as_ref().expect("just looked").drawn.clone();
+        self.recorder
+            .as_mut()
+            .expect("the app was never started")
+            .add_lines(step, section, lines, drawn);
+    }
+
     fn write_down(&mut self, step: &str, seen: &Seen) {
         let shells = &self.shells;
         let typed = self
@@ -365,6 +375,10 @@ impl Harness {
             .as_ref()
             .expect("the app has quit")
             .borrow_mut()
+    }
+
+    pub(super) fn ctx(&self) -> &egui::Context {
+        &self.ctx
     }
 
     pub(super) fn zoom(&self) -> f32 {

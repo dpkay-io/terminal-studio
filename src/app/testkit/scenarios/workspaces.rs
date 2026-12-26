@@ -154,20 +154,12 @@ fn sorting_and_filtering_cards(h: &mut Harness) {
     assert_eq!(h.cards_of(&names), names, "the sort is kept");
 }
 
-/// The gear on the card of the workspace `name`.
-fn gear(h: &mut Harness, name: &str) -> Pos2 {
-    let card = h.in_cards(name);
-    let found = h.texts("\u{2699}");
-    let on_card = found.iter().find(|r| (r.center().y - card.y).abs() < 10.0);
-    on_card.expect("a gear on the card").center()
-}
-
 const EMOJI_NAME: &str = "caf\u{e9} \u{1f680} \u{65e5}\u{672c}";
 
 fn editing_a_workspace(h: &mut Harness) {
     h.data_file("notes/alpha.md", "# todo\n");
     h.start_in_alpha_beside(&["beta"]);
-    let at = gear(h, "alpha");
+    let at = h.gear("alpha");
     h.click(at, PointerButton::Primary);
     assert!(h.probe().dialog("edit workspace"));
     h.record("a card's settings");
@@ -240,7 +232,7 @@ fn deleting_a_workspace(h: &mut Harness) {
     switch_to(h, "beta");
     h.settle("a terminal for beta", |p| p.sessions.len() == 2);
 
-    let at = gear(h, "beta");
+    let at = h.gear("beta");
     h.click(at, PointerButton::Primary);
     h.click_text("Delete");
     h.record("asked whether to delete");

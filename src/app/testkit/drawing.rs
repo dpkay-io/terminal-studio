@@ -243,8 +243,14 @@ fn rect_line(shape: &RectShape) -> Option<String> {
         ref brush,
         angle,
     } = shape;
-    assert!(brush.is_none(), "a box with an image can't be recorded");
     let mut line = format!("box {}", area(rect));
+    // A picture egui made itself (a gradient of its colour picker; the app
+    // loads none): that it is one and where, not what is in it.
+    if let Some(brush) = brush {
+        let egui_made = matches!(brush.fill_texture_id, egui::TextureId::Managed(_));
+        assert!(egui_made, "a box with an image can't be recorded");
+        line += " picture";
+    }
     if corner_radius != CornerRadius::ZERO {
         let CornerRadius { nw, ne, sw, se } = corner_radius;
         if [ne, sw, se] == [nw; 3] {
@@ -370,6 +376,19 @@ mod tests {
                 .text(place, egui::Align2::LEFT_TOP, text, font, color);
         });
         Picture::of(&output.shapes, &Characters::default()).lines
+    }
+
+    #[test]
+    fn a_box_with_a_picture_says_so() {
+        let area = Rect::from_min_size(pos2(1.0, 2.0), vec2(3.0, 4.0));
+        let plain = RectShape::filled(area, 0.0, Color32::WHITE);
+        let uv = Rect::from_min_max(Pos2::ZERO, pos2(1.0, 1.0));
+        let picture = plain.clone().with_texture(egui::TextureId::Managed(1), uv);
+        assert_eq!(rect_line(&plain).as_deref(), Some("box 1,2 3×4 #ffffff"));
+        assert_eq!(
+            rect_line(&picture).as_deref(),
+            Some("box 1,2 3×4 picture #ffffff")
+        );
     }
 
     #[test]

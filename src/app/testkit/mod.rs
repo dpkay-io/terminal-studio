@@ -12,8 +12,10 @@
 //! says when). [`Probe`] is the one place that reads the app's private state.
 //! [`recorder`] writes down each step.
 
+mod background;
 mod carets;
 mod child;
+mod colours;
 mod console_screen;
 mod diff;
 mod drawing;
@@ -47,6 +49,8 @@ use std::path::Path;
 use std::process::ExitCode;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+pub(crate) use background::updater_asked;
+pub use colours::{Readability, Shown};
 pub use harness::Harness;
 pub use probe::{PaneInfo, Probe, SessionInfo, SplitInfo};
 pub use shell_link::output_fed;
@@ -74,6 +78,11 @@ pub enum Area {
     Notes,
     Git,
     Conflicts,
+    Search,
+    Dialogs,
+    Menus,
+    Settings,
+    Themes,
 }
 
 impl Area {
@@ -92,6 +101,11 @@ impl Area {
             Area::Notes => "notes",
             Area::Git => "git",
             Area::Conflicts => "conflicts",
+            Area::Search => "search",
+            Area::Dialogs => "dialogs",
+            Area::Menus => "menus",
+            Area::Settings => "settings",
+            Area::Themes => "themes",
         }
     }
 }

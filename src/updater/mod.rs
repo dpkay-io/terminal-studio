@@ -96,11 +96,29 @@ impl UpdateChecker {
     }
 
     pub fn trigger_check(&self) {
-        let _ = self.cmd_tx.send(Command::Check);
+        self.command(Command::Check, "check for updates");
     }
 
     pub fn start_update(&self) {
-        let _ = self.cmd_tx.send(Command::StartUpdate);
+        self.command(Command::StartUpdate, "start the update");
+    }
+
+    /// Hands `command` to the worker. A scenario has no network: there it is
+    /// only written down, as `_what`.
+    fn command(&self, command: Command, _what: &str) {
+        #[cfg(feature = "testkit")]
+        if crate::app::testkit::is_running() {
+            crate::app::testkit::updater_asked(_what);
+            return;
+        }
+        let _ = self.cmd_tx.send(command);
+    }
+
+    /// For scenarios: reports `status` as the worker does.
+    #[cfg(feature = "testkit")]
+    pub(crate) fn pretend(&self, ctx: egui::Context, status: UpdateStatus) {
+        let shared = self.state.clone();
+        crate::util::spawn_tracked(move || set_status(&shared, &ctx, status));
     }
 }
 
@@ -326,6 +344,12 @@ fn set_error(shared: &Arc<Mutex<UpdateState>>, ctx: &egui::Context, msg: &str) {
 /// succeeded (the process is about to exit) or `false` on failure. Callers
 /// must stop retrying after a failure to avoid spawning processes every frame.
 pub fn restart_app() -> bool {
+    // A scenario must not start the test program again and exit.
+    #[cfg(feature = "testkit")]
+    if crate::app::testkit::is_running() {
+        crate::app::testkit::updater_asked("restart into the update");
+        return false;
+    }
     let exe = match std::env::current_exe() {
         Ok(p) => p,
         Err(e) => {

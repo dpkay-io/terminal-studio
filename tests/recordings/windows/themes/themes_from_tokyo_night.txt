@@ -1,0 +1,1234 @@
+== 1. Tokyo Night: a terminal and a diff
+-- drawn
+window 1 "powershell.exe — alpha"
+  within 0,0 1280×28
+    box 0,0 1280×27 #89b4fa
+    line 0,27 to 1280,27 #3a405b 1
+    box 1236,0 44×27 r6 #11040514
+    text 1254.33,5.88 7.33×14.97 "×" #000000
+    text 1210.75,5.88 6.5×14.97 "□" #000000
+    text 1166.78,5.88 6.45×14.97 "–" #000000
+    text 529.83,5.44 7×16.13 "←" #000000
+    text 573.83,5.44 7×16.13 "→" #475e83
+    box 0,0 44×27 r6 #30426826
+    box 15,8 5×11 r3,0,0,3 #25304a
+    box 15,8 14×11 r3 edge #25304a 1.5 inside
+    line 20,8 to 20,19 #25304a 1.5
+    text 62.5,5.44 7×16.13 "⇆" #000000
+    text 90,7.75 82.03×12.66 "Ctrl+Shift+Space" #354662
+    circle 198.03,13.5 r5.69 edge #000000 1.5
+    line 198.03,13.5 to 198.03,9.51 #000000 1.5
+    line 198.03,13.5 to 200.99,13.5 #000000 1.5
+    text 1031.7,5.44 12.6×16.13 "⌨" #000000
+    text 956.81,7.75 56.95×12.66 "Ctrl+Shift+/" #354662
+    text 1075.7,5.44 12.6×16.13 "⚙" #000000
+    box 1104,0 44×27 r6 #30426826
+    box 1128,8 5×11 r0,3,3,0 #25304a
+    box 1119,8 14×11 r3 edge #25304a 1.5 inside
+    line 1128,8 to 1128,19 #25304a 1.5
+  within 603.33,0 165.34×27
+    text 603.33,5.88 87.12×14.97 "powershell.exe" #000000
+    text 694.05,5.88 5.96×14.97 "· " #354662
+    text 700.17,5.88 31.62×14.97 "alpha" #354662
+    text 736.7,7.75 31.26×12.66 "⎇ main" #32415b
+  within 0,0 1280×800
+    line 0,27.5 to 1280,27.5 #3c3c3c 1
+  within 0,28 180×772
+    box 118.81,32 54.19×18 r6 #323232
+    text 122.81,33.38 45.5×14.97 "+ New ▾" #c0caf5
+    box 96.31,32 14.5×18 r6 #323232
+    text 100.31,33.38 6.5×14.97 "⋯" #c0caf5
+    box 73.81,32 14.5×18 r6 #323232
+    text 77.81,33.38 6.5×14.97 "⇅" #c0caf5
+    text 6,33.38 54.95×14.97 "Session…" #ffffff
+    line 6,60 to 173,60 #3c3c3c 1
+    box 6,66 167×22 r3 #2d3146
+    box 6,66 167×22 r3 edge #3a405b 1
+    text 12,70.25 11.31×12.66 "🔍" #6e789b
+    text 31.31,69.75 78.96×12.66 "Filter sessions…" #c0caf5
+    box 6,93 167×22 r3 #2d3146
+    box 6,93 167×22 r3 edge #3a405b 1
+    text 161.5,98.25 5.5×12.66 "▾" #6e789b
+  within 12,93 145.5×22
+    text 12,96.38 86.56×14.97 "All Workspaces" #c0caf5
+  within 6,120 167×26
+    text 12,127.25 18.41×12.66 "Top" #a0aac3
+  within 0,120 180×401.81
+    text 157.05,124.94 7.9×16.13 "+" #a0aac3
+  within 6,149 167×26
+    box 6,149 3×26 r6,0,0,6 #89b4fa
+    text 18,154.38 87.12×14.97 "powershell.exe" #a0aac3
+  within 6,178 167×26
+    box 6,178 167×26 r6 #1a1c2780
+    box 6,178 3×26 r6,0,0,6 #89b4fa
+    box 9,178 2×26 #49619499
+    text 18,183.38 55.03×14.97 "⇄ kept.txt" #b4bed2
+  within 6,207 167×26
+    box 6,207 2×26 #7aa2f7
+    text 12,214.25 37.49×12.66 "Bottom" #c0caf5
+  within 0,120 180×401.81
+    text 157.05,211.94 7.9×16.13 "+" #c0caf5
+  within 6,236 167×26
+    box 6,236 167×26 r6 #34384e
+    box 6,236 3×26 r6,0,0,6 #89b4fa
+  within 0,120 180×401.81
+    box 149,236 24×26 r6 #11040514
+    text 157.05,240.94 7.9×16.13 "×" #e68fac
+  within 6,236 167×26
+    text 18,241.38 87.12×14.97 "powershell.exe" #c0caf5
+  within 0,28 180×772
+    line 39.4,525.8 to 139.6,525.8 #3a405b 1
+    box 6,529.8 167×270.2 #1d1e2c
+    text 6,535.19 87.03×14.97 "Workspaces (1)" #ffffff
+    text 156.75,535.19 6.5×14.97 "▼" #c0caf5
+    box 124.5,533.81 14.5×18 r6 #323232
+    text 128.5,535.19 6.5×14.97 "⇅" #c0caf5
+    box 6,558.81 167×22 r3 #2d3146
+    box 6,558.81 167×22 r3 edge #3a405b 1
+    text 12,563.06 11.31×12.66 "🔍" #6e789b
+    text 31.31,562.56 95.96×12.66 "Filter workspaces…" #c0caf5
+  within 0,585.81 180×214.19
+    box 6,586 167×40 r6 #6583b7
+    box 6,586 167×40 r6 edge #3a405b 1
+    box 6,586 3×40 r6,0,0,6 #9ece6a
+  within 6,586 141×26
+    text 17,590.38 31.62×14.97 "alpha" #000000
+  within 0,585.81 180×214.19
+    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+  within 6,586 167×40
+    text 17,610.75 31.51×12.66 "main · " #00000099
+    text 48,610.75 51.41×12.66 "1 changed" #e0af68
+  within 0,0 1280×800
+    line 179.5,28 to 179.5,800 #3c3c3c 1
+  within 1100,28 180×772
+    box 1101,28 62.06×26 #34384e
+  within 1101,28 179×772
+    box 1101,32 62.06×18 r6 #3e507b8c
+    text 1105,33.38 54.16×14.97 "Directory" #c0caf5
+    box 1105,48 54.06×2 r1 #7aa2f7
+  within 1100,28 180×772
+    line 1101,60 to 1280,60 #3c3c3c 1
+  within 1101,66 179×455.81
+    text 1107,68.28 137.62×12.81 "…\\themes_from_tokyo_…" #7aa2f7
+    box 1252.63,66 14.22×18 r6 #323232
+    text 1256.63,68.25 6.2×12.66 "+" #8faef6
+    box 1107,87 167×22 r3 #2d3146
+    box 1107,87 167×22 r3 edge #3a405b 1
+    text 1113,91.25 11.31×12.66 "🔍" #6e789b
+    text 1132.31,90.75 65.96×12.66 "Search files…" #c0caf5
+    text 1107,115.88 100.03×14.97 "(empty directory)" #6e789b italic
+  within 1100,28 180×772
+    line 1136.8,525.8 to 1244.2,525.8 #3a405b 1
+    box 1101,529.8 179×26 #1d1e2c
+    box 1101,554.8 179×1 #3a405b
+    box 1101,555.8 179×244.2 #24283b
+    text 1263.75,535.19 6.5×14.97 "▼" #c0caf5
+    text 1232.31,535.19 13.37×14.97 "⬜" #c0caf5
+    text 1205.16,536.19 11.7×14.97 "⚙" #6e789b
+    text 1105,535.19 34.56×14.97 "Notes" #c0caf5
+    text 1150.3,533.91 14.4×18.38 "👁" #6e789b
+  within 1101,558.81 179×241.19
+    text 1105,560.88 108.22×13.97 "Notes for this " #c0caf5
+    text 1105,574.88 72.22×13.97 "workspace…" #c0caf5
+  within 0,0 1280×800
+    line 1100.5,28 to 1100.5,800 #3c3c3c 1
+  within 180,28 920×772
+    box 180,389 920×22 #89b4fa
+  within 188,389 794×22
+    text 188,394.25 46.26×12.66 "⇄ kept.txt" #000000
+    text 237,394.25 5.51×12.66 "· " #354662
+    text 242.72,394.25 26.6×12.66 "alpha" #354662
+    text 274.41,394.25 31.26×12.66 "⎇ main" #32415b
+  within 180,28 920×772
+    text 989.5,394.19 9×11.47 "⊞" #000000
+    text 1007.5,394.19 9×11.47 "⊟" #000000
+    text 1027.5,394.19 5×11.47 "⊡" #000000
+    box 1040,392 16×16 r6 #11040514
+    text 1042.86,393.19 10.28×11.47 "✖" #000000
+    text 1063.5,394.19 5×11.47 "▲" #000000
+    text 1081.19,394.19 5.64×11.47 "−" #000000
+    box 180,28 920×361 #24283b
+    text 180,28.94 401.42×16.13 "⇄ C:\\ts-scenarios\\themes_from_tokyo_night\\work\\alpha\\kept.txt" #85a7ef
+    line 180,52 to 1100,52 #3c3c3c 1
+    box 184,58 34.69×18 r3 #7aa2f7
+    text 188,60.25 26.03×12.66 "Inline" #c0caf5
+    box 226.69,58 66.13×18 r3 #414868
+    text 230.69,60.25 58.03×12.66 "Side by Side" #a0aac3
+    line 310.81,58 to 310.81,76 #3c3c3c 1
+    text 324.81,59.38 6.5×14.97 "↑" #373c4e80
+    text 339.31,60.25 16.2×12.66 "1/1" #a0aac3
+    text 363.66,59.38 6.5×14.97 "↓" #373c4e80
+    line 180,82 to 1100,82 #3c3c3c 1
+  within 180,88 920×301
+    text 205.38,90.3 6.62×12.81 "1" #6e789b
+    text 249.38,90.3 6.62×12.81 "1" #6e789b
+  within 292,90.03 808×13.97
+    text 296,90.3 19.62×12.81 "one" #c0caf5
+  within 180,88 920×301
+    text 205.38,111.3 6.62×12.81 "2" #6e789b
+    box 268,111.03 16×13.97 #1e0e111f
+    text 272.69,111.3 6.62×12.81 "−" #f7768e
+    box 292,111.03 808×13.97 #1e0e111f
+  within 292,111.03 808×13.97
+    text 296,111.3 19.62×12.81 "two" #c0caf5
+  within 180,88 920×301
+    text 249.38,132.3 6.62×12.81 "2" #6e789b
+    box 268,132.03 16×13.97 #13190d1f
+    text 272.69,132.3 6.62×12.81 "+" #9ece6a
+    box 292,132.03 808×13.97 #13190d1f
+  within 292,132.03 808×13.97
+    text 296,132.3 6.62×12.81 "2" #c0caf5
+  within 180,88 920×301
+    text 205.38,153.3 6.62×12.81 "3" #6e789b
+    text 249.38,153.3 6.62×12.81 "3" #6e789b
+  within 292,153.03 808×13.97
+    text 296,153.3 32.62×12.81 "three" #c0caf5
+  within 180,28 920×772
+    box 180,778 920×22 #7ea3e4
+    box 180,778 920×2 #3d517c80
+  within 188,778 794×22
+    text 188,783.25 74.03×12.66 "powershell.exe" #000000
+    text 264.22,783.25 5.51×12.66 "· " #2a374c
+    text 269.94,783.25 26.6×12.66 "alpha" #2a374c
+    text 301.63,783.25 31.26×12.66 "⎇ main" #28344a
+  within 180,28 920×772
+    text 989.5,783.19 9×11.47 "⊞" #000000
+    text 1007.5,783.19 9×11.47 "⊟" #000000
+    text 1027.5,783.19 5×11.47 "⊡" #000000
+    box 1040,781 16×16 r6 #11040514
+    text 1042.86,782.19 10.28×11.47 "✖" #000000
+    text 1063.5,783.19 5×11.47 "▲" #000000
+    text 1081.19,783.19 5.64×11.47 "−" #000000
+  within 180,417 920×361
+    box 180,417 920×361 #24283b
+    text 201,419 16.43×16.31 "30" #70758d
+    text 243,419 16.43×16.31 "31" #f7768e
+    text 285,419 17.43×16.31 "32" #9ece6a
+    text 327,419 17.43×16.31 "33" #e0af68
+    text 369,419 17.43×16.31 "34" #7aa2f7
+    text 412,419 16.43×16.31 "35" #bb9af7
+    text 454,419 16.43×16.31 "36" #73daca
+    text 496,419 16.43×16.31 "37" #c0caf5
+    text 201,435 16.43×16.31 "90" #8087a6
+    text 243,435 16.43×16.31 "91" #ff94a8
+    text 285,435 17.43×16.31 "92" #b2e27e
+    text 327,435 17.43×16.31 "93" #f4c37c
+    text 369,435 17.43×16.31 "94" #8eb6ff
+    text 412,435 16.43×16.31 "95" #cfaeff
+    text 454,435 16.43×16.31 "96" #87eede
+    text 496,435 16.43×16.31 "97" #dee8ff
+    fill 184.5,452.5 41×15 #414868
+    fill 226.5,452.5 41×15 #f7768e
+    fill 268.5,452.5 41×15 #9ece6a
+    fill 310.5,452.5 42×15 #e0af68
+    fill 353.5,452.5 41×15 #7aa2f7
+    fill 395.5,452.5 41×15 #bb9af7
+    fill 437.5,452.5 41×15 #73daca
+    fill 479.5,452.5 41×15 #c0caf5
+    text 201,452 16.43×16.31 "40" #c0caf5
+    text 243,452 16.43×16.31 "41" #3d414e
+    text 285,452 59.43×16.31 "42   43" #515668
+    text 369,452 17.43×16.31 "44" #3d414e
+    text 412,452 100.43×16.31 "45   46   47" #515668
+    fill 184.5,468.5 41×15 #565f89
+    fill 226.5,468.5 41×15 #ff94a8
+    fill 268.5,468.5 41×15 #b2e27e
+    fill 310.5,468.5 42×15 #f4c37c
+    fill 353.5,468.5 41×15 #8eb6ff
+    fill 395.5,468.5 41×15 #cfaeff
+    fill 437.5,468.5 41×15 #87eede
+    fill 479.5,468.5 41×15 #dee8ff
+    text 192,468 25.43×16.31 "100" #c0caf5
+    text 235,468 24.43×16.31 "101" #515668
+    text 277,468 25.43×16.31 "102" #6c728a
+    text 319,468 109.43×16.31 "103  104  105" #515668
+    text 445,468 67.43×16.31 "106  107" #6c728a
+    fill 277.5,484.5 66×16 #c0caf5
+    text 184,484 33.43×16.31 "bold" #c0caf5 bold
+    text 226,484 42.43×16.31 "faint" #727998
+    text 277,484 67.43×16.31 "reversed" #24283b
+    text 184,501 25.43×16.31 "ts$" #c0caf5
+    box 217.71,500.56 8.43×16.31 #cececec8
+  within 180,28 920×772
+    line 180,414 to 1100,414 #3a405b 1
+-- files
+new data/active_scrollback/
+new data/active_scrollback/4102444811690-1.zst
+  ts$\r
+new data/notes/
+new data/session.json
+  {
+    "active_group": 1,
+    "active_pane_index": 2,
+    "active_session_index": 1,
+    "group_layout": {
+      "focused_group_id": 2,
+      "groups": [
+        {
+          "active_pane_index": 1,
+          "id": 1,
+          "info_bar": null,
+          "pane_indices": [
+            0,
+            1
+          ]
+        },
+        {
+          "active_pane_index": 2,
+          "id": 2,
+          "info_bar": null,
+          "pane_indices": [
+            2
+          ]
+        }
+      ],
+      "layout": {
+        "Split": {
+          "a": {
+            "Leaf": {
+              "group_id": 1
+            }
+          },
+          "b": {
+            "Leaf": {
+              "group_id": 2
+            }
+          },
+          "dir": "Vertical",
+          "ratio": 0.5,
+          "split_id": 1
+        }
+      },
+      "next_group_id": 3,
+      "next_split_id": 2
+    },
+    "last_pane_per_group": [
+      [
+        1,
+        2
+      ]
+    ],
+    "left_panel_width": 180.0,
+    "nav_order": [
+      0,
+      1,
+      2
+    ],
+    "notes_panel_collapsed": false,
+    "notes_panel_preview": false,
+    "notes_panel_ratio": 0.35,
+    "panes": [
+      {
+        "content": {
+          "Terminal": {
+            "session_index": 0
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444801500,
+        "manual_width": null,
+        "workspace_id": null
+      },
+      {
+        "content": {
+          "FileDiff": {
+            "path": "C:\\\\ts-scenarios\\\\themes_from_tokyo_night\\\\work\\\\alpha\\\\kept.txt"
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444804330,
+        "manual_width": null,
+        "workspace_id": 1
+      },
+      {
+        "content": {
+          "Terminal": {
+            "session_index": 1
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444805562,
+        "manual_width": null,
+        "workspace_id": 1
+      }
+    ],
+    "right_panel_width": 180.0,
+    "right_tab": "Directory",
+    "session_sort": "splits",
+    "sessions": [
+      {
+        "claude_session_id": null,
+        "command": null,
+        "cwd": "C:\\\\ts-scenarios\\\\themes_from_tokyo_night\\\\work\\\\alpha",
+        "scrollback_file": "4102444811690-1.zst",
+        "title": "powershell.exe",
+        "title_pinned": false
+      },
+      {
+        "claude_session_id": null,
+        "command": null,
+        "cwd": "C:\\\\ts-scenarios\\\\themes_from_tokyo_night\\\\home",
+        "scrollback_file": null,
+        "title": "powershell.exe",
+        "title_pinned": false
+      }
+    ],
+    "shown_md_tabs": [],
+    "window_nav_orders": [],
+    "workspace_order": [
+      1
+    ],
+    "workspace_panel_collapsed": false,
+    "workspace_panel_ratio": 0.35,
+    "workspace_sort": "auto"
+  }
+  (no line break at the end)
+changed data/settings.json
+  {
+    "default_workspace_id": 1,
+    "restore_last_session": true,
+    "theme_id": "TokyoNight",
+    "last_update_check": 4102444801,
+    "skip_version": null,
+    "font_size": 14.0,
+    "scrollback_lines": 100000,
+    "cursor_style": "Block",
+    "cursor_blink": true,
+    "scroll_on_output": false,
+    "scroll_lines": 3,
+    "default_shell": null,
+    "show_sys_monitor": false,
+    "diff_view_mode": "Inline",
+    "max_closed_sessions": 50,
+    "save_scrollback_on_close": true,
+    "save_scrollback_on_exit": true,
+    "log_level": "Warn",
+    "info_bar_position": "Bottom",
+    "show_tab_bar": false,
+    "workspace_color_on_titlebar": true,
+    "nav_stable_rows": 7,
+    "workspace_stable_rows": 5
+  }
+  (no line break at the end)
+-- window
+"powershell.exe — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 584 ms
+  Title("alpha — alpha")
+  SetTheme(Dark)
+  Title("powershell.exe — alpha")
+  Title("diff: kept.txt — alpha")
+  Title("home — alpha")
+  Title("powershell.exe — alpha")
+-- state
+focus: pane 2 in split 2
+splits: (1 / 2 at 0.50)
+split 1: panes [0, 1], shows 1
+split 2: panes [2], shows 2
+pane 0: terminal "powershell.exe", session 1, in alpha
+pane 1: diff "⇄ kept.txt", in alpha
+pane 2: terminal "powershell.exe", session 2, in alpha
+session 1: powershell "C:\\ts-scenarios\\themes_from_tokyo_night\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\themes_from_tokyo_night\work\alpha
+session 2: powershell "C:\\ts-scenarios\\themes_from_tokyo_night\\bin\\powershell.exe" 107×21 in C:\ts-scenarios\themes_from_tokyo_night\home
+panels: left shown, right shown with Directory
+workspaces: alpha; active: alpha
+
+== 2. Tokyo Night: a dialog
+-- drawn
+window 1 "powershell.exe — alpha"
+  within 0,0 1280×28
+    box 0,0 1280×27 #89b4fa
+    line 0,27 to 1280,27 #3a405b 1
+    box 1236,0 44×27 r6 #11040514
+    text 1254.33,5.88 7.33×14.97 "×" #000000
+    text 1210.75,5.88 6.5×14.97 "□" #000000
+    text 1166.78,5.88 6.45×14.97 "–" #000000
+    text 529.83,5.44 7×16.13 "←" #000000
+    text 573.83,5.44 7×16.13 "→" #475e83
+    box 0,0 44×27 r6 #30426826
+    box 15,8 5×11 r3,0,0,3 #25304a
+    box 15,8 14×11 r3 edge #25304a 1.5 inside
+    line 20,8 to 20,19 #25304a 1.5
+    text 62.5,5.44 7×16.13 "⇆" #000000
+    text 90,7.75 82.03×12.66 "Ctrl+Shift+Space" #354662
+    circle 198.03,13.5 r5.69 edge #000000 1.5
+    line 198.03,13.5 to 198.03,9.51 #000000 1.5
+    line 198.03,13.5 to 200.99,13.5 #000000 1.5
+    text 1031.7,5.44 12.6×16.13 "⌨" #000000
+    text 956.81,7.75 56.95×12.66 "Ctrl+Shift+/" #354662
+    text 1075.7,5.44 12.6×16.13 "⚙" #000000
+    box 1104,0 44×27 r6 #30426826
+    box 1128,8 5×11 r0,3,3,0 #25304a
+    box 1119,8 14×11 r3 edge #25304a 1.5 inside
+    line 1128,8 to 1128,19 #25304a 1.5
+  within 603.33,0 165.34×27
+    text 603.33,5.88 87.12×14.97 "powershell.exe" #000000
+    text 694.05,5.88 5.96×14.97 "· " #354662
+    text 700.17,5.88 31.62×14.97 "alpha" #354662
+    text 736.7,7.75 31.26×12.66 "⎇ main" #32415b
+  within 0,0 1280×800
+    line 0,27.5 to 1280,27.5 #3c3c3c 1
+  within 0,28 180×772
+    box 118.81,32 54.19×18 r6 #323232
+    text 122.81,33.38 45.5×14.97 "+ New ▾" #c0caf5
+    box 96.31,32 14.5×18 r6 #323232
+    text 100.31,33.38 6.5×14.97 "⋯" #c0caf5
+    box 73.81,32 14.5×18 r6 #323232
+    text 77.81,33.38 6.5×14.97 "⇅" #c0caf5
+    text 6,33.38 54.95×14.97 "Session…" #ffffff
+    line 6,60 to 173,60 #3c3c3c 1
+    box 6,66 167×22 r3 #2d3146
+    box 6,66 167×22 r3 edge #3a405b 1
+    text 12,70.25 11.31×12.66 "🔍" #6e789b
+    text 31.31,69.75 78.96×12.66 "Filter sessions…" #c0caf5
+    box 6,93 167×22 r3 #2d3146
+    box 6,93 167×22 r3 edge #3a405b 1
+    text 161.5,98.25 5.5×12.66 "▾" #6e789b
+  within 12,93 145.5×22
+    text 12,96.38 86.56×14.97 "All Workspaces" #c0caf5
+  within 6,120 167×26
+    text 12,127.25 18.41×12.66 "Top" #a0aac3
+  within 0,120 180×401.81
+    text 157.05,124.94 7.9×16.13 "+" #a0aac3
+  within 6,149 167×26
+    box 6,149 3×26 r6,0,0,6 #89b4fa
+    text 18,154.38 87.12×14.97 "powershell.exe" #a0aac3
+  within 6,178 167×26
+    box 6,178 167×26 r6 #1a1c2780
+    box 6,178 3×26 r6,0,0,6 #89b4fa
+    box 9,178 2×26 #49619499
+    text 18,183.38 55.03×14.97 "⇄ kept.txt" #b4bed2
+  within 6,207 167×26
+    box 6,207 2×26 #7aa2f7
+    text 12,214.25 37.49×12.66 "Bottom" #c0caf5
+  within 0,120 180×401.81
+    text 157.05,211.94 7.9×16.13 "+" #c0caf5
+  within 6,236 167×26
+    box 6,236 167×26 r6 #34384e
+    box 6,236 3×26 r6,0,0,6 #89b4fa
+  within 0,120 180×401.81
+    box 149,236 24×26 r6 #11040514
+    text 157.05,240.94 7.9×16.13 "×" #e68fac
+  within 6,236 167×26
+    text 18,241.38 87.12×14.97 "powershell.exe" #c0caf5
+  within 0,28 180×772
+    line 39.4,525.8 to 139.6,525.8 #3a405b 1
+    box 6,529.8 167×270.2 #1d1e2c
+    text 6,535.19 87.03×14.97 "Workspaces (1)" #ffffff
+    text 156.75,535.19 6.5×14.97 "▼" #c0caf5
+    box 124.5,533.81 14.5×18 r6 #323232
+    text 128.5,535.19 6.5×14.97 "⇅" #c0caf5
+    box 6,558.81 167×22 r3 #2d3146
+    box 6,558.81 167×22 r3 edge #3a405b 1
+    text 12,563.06 11.31×12.66 "🔍" #6e789b
+    text 31.31,562.56 95.96×12.66 "Filter workspaces…" #c0caf5
+  within 0,585.81 180×214.19
+    box 6,586 167×40 r6 #6583b7
+    box 6,586 167×40 r6 edge #3a405b 1
+    box 6,586 3×40 r6,0,0,6 #9ece6a
+  within 6,586 141×26
+    text 17,590.38 31.62×14.97 "alpha" #000000
+  within 0,585.81 180×214.19
+    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+  within 6,586 167×40
+    text 17,610.75 31.51×12.66 "main · " #00000099
+    text 48,610.75 51.41×12.66 "1 changed" #e0af68
+  within 0,0 1280×800
+    line 179.5,28 to 179.5,800 #3c3c3c 1
+  within 1100,28 180×772
+    box 1101,28 62.06×26 #34384e
+  within 1101,28 179×772
+    box 1101,32 62.06×18 r6 #3e507b8c
+    text 1105,33.38 54.16×14.97 "Directory" #c0caf5
+    box 1105,48 54.06×2 r1 #7aa2f7
+  within 1100,28 180×772
+    line 1101,60 to 1280,60 #3c3c3c 1
+  within 1101,66 179×455.81
+    text 1107,68.28 137.62×12.81 "…\\themes_from_tokyo_…" #7aa2f7
+    box 1252.63,66 14.22×18 r6 #323232
+    text 1256.63,68.25 6.2×12.66 "+" #8faef6
+    box 1107,87 167×22 r3 #2d3146
+    box 1107,87 167×22 r3 edge #3a405b 1
+    text 1113,91.25 11.31×12.66 "🔍" #6e789b
+    text 1132.31,90.75 65.96×12.66 "Search files…" #c0caf5
+    text 1107,115.88 100.03×14.97 "(empty directory)" #6e789b italic
+  within 1100,28 180×772
+    line 1136.8,525.8 to 1244.2,525.8 #3a405b 1
+    box 1101,529.8 179×26 #1d1e2c
+    box 1101,554.8 179×1 #3a405b
+    box 1101,555.8 179×244.2 #24283b
+    text 1263.75,535.19 6.5×14.97 "▼" #c0caf5
+    text 1232.31,535.19 13.37×14.97 "⬜" #c0caf5
+    text 1205.16,536.19 11.7×14.97 "⚙" #6e789b
+    text 1105,535.19 34.56×14.97 "Notes" #c0caf5
+    text 1150.3,533.91 14.4×18.38 "👁" #6e789b
+  within 1101,558.81 179×241.19
+    text 1105,560.88 108.22×13.97 "Notes for this " #c0caf5
+    text 1105,574.88 72.22×13.97 "workspace…" #c0caf5
+  within 0,0 1280×800
+    line 1100.5,28 to 1100.5,800 #3c3c3c 1
+  within 180,28 920×772
+    box 180,389 920×22 #89b4fa
+  within 188,389 794×22
+    text 188,394.25 46.26×12.66 "⇄ kept.txt" #000000
+    text 237,394.25 5.51×12.66 "· " #354662
+    text 242.72,394.25 26.6×12.66 "alpha" #354662
+    text 274.41,394.25 31.26×12.66 "⎇ main" #32415b
+  within 180,28 920×772
+    text 989.5,394.19 9×11.47 "⊞" #000000
+    text 1007.5,394.19 9×11.47 "⊟" #000000
+    text 1027.5,394.19 5×11.47 "⊡" #000000
+    box 1040,392 16×16 r6 #11040514
+    text 1042.86,393.19 10.28×11.47 "✖" #000000
+    text 1063.5,394.19 5×11.47 "▲" #000000
+    text 1081.19,394.19 5.64×11.47 "−" #000000
+    box 180,28 920×361 #24283b
+    text 180,28.94 401.42×16.13 "⇄ C:\\ts-scenarios\\themes_from_tokyo_night\\work\\alpha\\kept.txt" #85a7ef
+    line 180,52 to 1100,52 #3c3c3c 1
+    box 184,58 34.69×18 r3 #7aa2f7
+    text 188,60.25 26.03×12.66 "Inline" #c0caf5
+    box 226.69,58 66.13×18 r3 #414868
+    text 230.69,60.25 58.03×12.66 "Side by Side" #a0aac3
+    line 310.81,58 to 310.81,76 #3c3c3c 1
+    text 324.81,59.38 6.5×14.97 "↑" #373c4e80
+    text 339.31,60.25 16.2×12.66 "1/1" #a0aac3
+    text 363.66,59.38 6.5×14.97 "↓" #373c4e80
+    line 180,82 to 1100,82 #3c3c3c 1
+  within 180,88 920×301
+    text 205.38,90.3 6.62×12.81 "1" #6e789b
+    text 249.38,90.3 6.62×12.81 "1" #6e789b
+  within 292,90.03 808×13.97
+    text 296,90.3 19.62×12.81 "one" #c0caf5
+  within 180,88 920×301
+    text 205.38,111.3 6.62×12.81 "2" #6e789b
+    box 268,111.03 16×13.97 #1e0e111f
+    text 272.69,111.3 6.62×12.81 "−" #f7768e
+    box 292,111.03 808×13.97 #1e0e111f
+  within 292,111.03 808×13.97
+    text 296,111.3 19.62×12.81 "two" #c0caf5
+  within 180,88 920×301
+    text 249.38,132.3 6.62×12.81 "2" #6e789b
+    box 268,132.03 16×13.97 #13190d1f
+    text 272.69,132.3 6.62×12.81 "+" #9ece6a
+    box 292,132.03 808×13.97 #13190d1f
+  within 292,132.03 808×13.97
+    text 296,132.3 6.62×12.81 "2" #c0caf5
+  within 180,88 920×301
+    text 205.38,153.3 6.62×12.81 "3" #6e789b
+    text 249.38,153.3 6.62×12.81 "3" #6e789b
+  within 292,153.03 808×13.97
+    text 296,153.3 32.62×12.81 "three" #c0caf5
+  within 180,28 920×772
+    box 180,778 920×22 #7ea3e4
+    box 180,778 920×2 #3d517c80
+  within 188,778 794×22
+    text 188,783.25 74.03×12.66 "powershell.exe" #000000
+    text 264.22,783.25 5.51×12.66 "· " #2a374c
+    text 269.94,783.25 26.6×12.66 "alpha" #2a374c
+    text 301.63,783.25 31.26×12.66 "⎇ main" #28344a
+  within 180,28 920×772
+    text 989.5,783.19 9×11.47 "⊞" #000000
+    text 1007.5,783.19 9×11.47 "⊟" #000000
+    text 1027.5,783.19 5×11.47 "⊡" #000000
+    box 1040,781 16×16 r6 #11040514
+    text 1042.86,782.19 10.28×11.47 "✖" #000000
+    text 1063.5,783.19 5×11.47 "▲" #000000
+    text 1081.19,783.19 5.64×11.47 "−" #000000
+  within 180,417 920×361
+    box 180,417 920×361 #24283b
+    text 201,419 16.43×16.31 "30" #70758d
+    text 243,419 16.43×16.31 "31" #f7768e
+    text 285,419 17.43×16.31 "32" #9ece6a
+    text 327,419 17.43×16.31 "33" #e0af68
+    text 369,419 17.43×16.31 "34" #7aa2f7
+    text 412,419 16.43×16.31 "35" #bb9af7
+    text 454,419 16.43×16.31 "36" #73daca
+    text 496,419 16.43×16.31 "37" #c0caf5
+    text 201,435 16.43×16.31 "90" #8087a6
+    text 243,435 16.43×16.31 "91" #ff94a8
+    text 285,435 17.43×16.31 "92" #b2e27e
+    text 327,435 17.43×16.31 "93" #f4c37c
+    text 369,435 17.43×16.31 "94" #8eb6ff
+    text 412,435 16.43×16.31 "95" #cfaeff
+    text 454,435 16.43×16.31 "96" #87eede
+    text 496,435 16.43×16.31 "97" #dee8ff
+    fill 184.5,452.5 41×15 #414868
+    fill 226.5,452.5 41×15 #f7768e
+    fill 268.5,452.5 41×15 #9ece6a
+    fill 310.5,452.5 42×15 #e0af68
+    fill 353.5,452.5 41×15 #7aa2f7
+    fill 395.5,452.5 41×15 #bb9af7
+    fill 437.5,452.5 41×15 #73daca
+    fill 479.5,452.5 41×15 #c0caf5
+    text 201,452 16.43×16.31 "40" #c0caf5
+    text 243,452 16.43×16.31 "41" #3d414e
+    text 285,452 59.43×16.31 "42   43" #515668
+    text 369,452 17.43×16.31 "44" #3d414e
+    text 412,452 100.43×16.31 "45   46   47" #515668
+    fill 184.5,468.5 41×15 #565f89
+    fill 226.5,468.5 41×15 #ff94a8
+    fill 268.5,468.5 41×15 #b2e27e
+    fill 310.5,468.5 42×15 #f4c37c
+    fill 353.5,468.5 41×15 #8eb6ff
+    fill 395.5,468.5 41×15 #cfaeff
+    fill 437.5,468.5 41×15 #87eede
+    fill 479.5,468.5 41×15 #dee8ff
+    text 192,468 25.43×16.31 "100" #c0caf5
+    text 235,468 24.43×16.31 "101" #515668
+    text 277,468 25.43×16.31 "102" #6c728a
+    text 319,468 109.43×16.31 "103  104  105" #515668
+    text 445,468 67.43×16.31 "106  107" #6c728a
+    fill 277.5,484.5 66×16 #c0caf5
+    text 184,484 33.43×16.31 "bold" #c0caf5 bold
+    text 226,484 42.43×16.31 "faint" #727998
+    text 277,484 67.43×16.31 "reversed" #24283b
+    text 184,501 25.43×16.31 "ts$" #c0caf5
+    box 217.71,500.56 8.43×16.31 #cececec8
+  within 180,28 920×772
+    line 180,414 to 1100,414 #3a405b 1
+  within 0,0 1280×800
+    box 0,0 1280×800 #0000008c
+    box 411,345 459×114 r12 blur 12 #0f0f1596
+    box 415,347 451×106 r8 #24283b edge #565f89 1 inside
+    text 432,363.94 133.32×16.13 "Quit Terminal Studio?" #c0caf5
+    text 432,390.88 416.94×14.97 "You have 3 open tabs (2 terminals, 1 diff). Are you sure you want to quit?" #c0caf5
+    box 432,417 35.56×19 r6 #682e3926 edge #76354132 1 inside
+    text 437,418.88 25.03×14.97 "Quit" #f7768e
+    box 475.56,417 48.34×19 r6 edge #3a405b 1 inside
+    text 480.56,418.88 38.32×14.97 "Cancel" #6e789b
+-- window
+"powershell.exe — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 568 ms
+  CancelClose
+-- state
+focus: pane 2 in split 2
+splits: (1 / 2 at 0.50)
+split 1: panes [0, 1], shows 1
+split 2: panes [2], shows 2
+pane 0: terminal "powershell.exe", session 1, in alpha
+pane 1: diff "⇄ kept.txt", in alpha
+pane 2: terminal "powershell.exe", session 2, in alpha
+session 1: powershell "C:\\ts-scenarios\\themes_from_tokyo_night\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\themes_from_tokyo_night\work\alpha
+session 2: powershell "C:\\ts-scenarios\\themes_from_tokyo_night\\bin\\powershell.exe" 107×21 in C:\ts-scenarios\themes_from_tokyo_night\home
+panels: left shown, right shown with Directory
+workspaces: alpha; active: alpha
+open: quit
+
+== 3. Rosé Pine
+-- colours
+#3a405b → #312e48 on 10, first: line 0,27 to 1280,27 # 1
+#11040514 → #10030614 on 4, first: box 1236,0 44×27 r6 #
+#30426826 → #3f565a26 on 2, first: box 0,0 44×27 r6 #
+#25304a → #2f3e40 on 6, first: box 15,8 5×11 r3,0,0,3 #
+#c0caf5 → #e0def4 on 30, first: text 122.81,33.38 45.5×14.97 "+ New ▾" #
+#2d3146 → #27243b on 4, first: box 6,66 167×22 r3 #
+#6e789b → #6e6a86 on 13, first: text 12,70.25 11.31×12.66 "🔍" #
+#a0aac3 → #a5a0be on 5, first: text 12,127.25 18.41×12.66 "Top" #
+#1a1c2780 → #15142080 on 1, first: box 6,178 167×26 r6 #
+#49619499 → #5e7c8299 on 1, first: box 9,178 2×26 #
+#b4bed2 → #bebad2 on 1, first: text 18,183.38 55.03×14.97 "⇄ kept.txt" #
+#7aa2f7 → #9ccfd8 on 6, first: box 6,207 2×26 #
+#34384e → #2a273f on 2, first: box 6,236 167×26 r6 #
+#e68fac → #e790af on 1, first: text 157.05,240.94 7.9×16.13 "×" #
+#1d1e2c → #1c1a29 on 2, first: box 6,529.8 167×270.2 #
+#6583b7 → #6580b5 on 1, first: box 6,586 167×40 r6 #
+#9ece6a → #31748f on 3, first: box 6,586 3×40 r6,0,0,6 #
+#e0af68 → #f6c177 on 3, first: text 48,610.75 51.41×12.66 "1 changed" #
+#3e507b8c → #4c616c8c on 1, first: box 1101,32 62.06×18 r6 #
+#8faef6 → #b0d3e0 on 1, first: text 1256.63,68.25 6.2×12.66 "+" #
+#24283b → #232136 on 4, first: box 1101,555.8 179×244.2 #
+#85a7ef → #a2cad6 on 1, first: text 180,28.94 401.42×16.13 "⇄ C:\\ts-scenarios\\themes_from_tokyo_night\\work\\alpha\\kept.txt" #
+#414868 → #393552 on 1, first: box 226.69,58 66.13×18 r3 #
+#373c4e80 → #37354380 on 2, first: text 324.81,59.38 6.5×14.97 "↑" #
+#1e0e111f → #1c0d121f on 2, first: box 268,111.03 16×13.97 #
+#f7768e → #eb6f92 on 3, first: text 272.69,111.3 6.62×12.81 "−" #
+#13190d1f → #060e111f on 2, first: box 268,132.03 16×13.97 #
+#7ea3e4 → #7da0e0 on 1, first: box 180,778 920×22 #
+#3d517c80 → #4e686c80 on 1, first: box 180,778 920×2 #
+#2a374c → #2a354b on 2, first: text 264.22,783.25 5.51×12.66 "· " #
+#28344a → #283448 on 1, first: text 301.63,783.25 31.26×12.66 "⎇ main" #
+#70758d → #848390 on 1, first: text 201,419 16.43×16.31 "30" #
+#9ece6a → #6496ab on 1, first: text 285,419 17.43×16.31 "32" #
+#bb9af7 → #c4a7e7 on 2, first: text 412,419 16.43×16.31 "35" #
+#73daca → #9ccfd8 on 2, first: text 454,419 16.43×16.31 "36" #
+#8087a6 → #6e6a86 on 1, first: text 201,435 16.43×16.31 "90" #
+#ff94a8 → #ff83a6 on 2, first: text 243,435 16.43×16.31 "91" #
+#b2e27e → #4588a3 on 2, first: text 285,435 17.43×16.31 "92" #
+#f4c37c → #ffd58b on 2, first: text 327,435 17.43×16.31 "93" #
+#8eb6ff → #b0e3ec on 2, first: text 369,435 17.43×16.31 "94" #
+#cfaeff → #d8bbfb on 2, first: text 412,435 16.43×16.31 "95" #
+#87eede → #b0e3ec on 2, first: text 454,435 16.43×16.31 "96" #
+#dee8ff → #f4f2ff on 2, first: text 496,435 16.43×16.31 "97" #
+#414868 → #26233a on 1, first: fill 184.5,452.5 41×15 #
+#3d414e → #48484e on 1, first: text 243,452 16.43×16.31 "41" #
+#565f89 → #6e6a86 on 1, first: fill 184.5,468.5 41×15 #
+#515668 → #48484e on 1, first: text 235,468 24.43×16.31 "101" #
+#6c728a → #e0def4 on 1, first: text 277,468 25.43×16.31 "102" #
+#727998 → #817f95 on 1, first: text 226,484 42.43×16.31 "faint" #
+only the first has: text 285,452 59.43×16.31 "42   43" #515668
+only the first has: text 369,452 17.43×16.31 "44" #3d414e
+only the first has: text 412,452 100.43×16.31 "45   46   47" #515668
+only this has: text 285,452 17.43×16.31 "42" #e0def4
+only this has: text 327,452 143.43×16.31 "43   44   45   46" #5f5f68
+only this has: text 496,452 16.43×16.31 "47" #7e7e8a
+only the first has: text 319,468 109.43×16.31 "103  104  105" #515668
+only the first has: text 445,468 67.43×16.31 "106  107" #6c728a
+only this has: text 319,468 151.43×16.31 "103  104  105  106" #5f5f68
+only this has: text 487,468 25.43×16.31 "107" #7e7e8a
+
+== 4. Rosé Pine: a dialog
+-- colours
+#3a405b → #312e48 on 11, first: line 0,27 to 1280,27 # 1
+#11040514 → #10030614 on 4, first: box 1236,0 44×27 r6 #
+#30426826 → #3f565a26 on 2, first: box 0,0 44×27 r6 #
+#25304a → #2f3e40 on 6, first: box 15,8 5×11 r3,0,0,3 #
+#c0caf5 → #e0def4 on 32, first: text 122.81,33.38 45.5×14.97 "+ New ▾" #
+#2d3146 → #27243b on 4, first: box 6,66 167×22 r3 #
+#6e789b → #6e6a86 on 14, first: text 12,70.25 11.31×12.66 "🔍" #
+#a0aac3 → #a5a0be on 5, first: text 12,127.25 18.41×12.66 "Top" #
+#1a1c2780 → #15142080 on 1, first: box 6,178 167×26 r6 #
+#49619499 → #5e7c8299 on 1, first: box 9,178 2×26 #
+#b4bed2 → #bebad2 on 1, first: text 18,183.38 55.03×14.97 "⇄ kept.txt" #
+#7aa2f7 → #9ccfd8 on 6, first: box 6,207 2×26 #
+#34384e → #2a273f on 2, first: box 6,236 167×26 r6 #
+#e68fac → #e790af on 1, first: text 157.05,240.94 7.9×16.13 "×" #
+#1d1e2c → #1c1a29 on 2, first: box 6,529.8 167×270.2 #
+#6583b7 → #6580b5 on 1, first: box 6,586 167×40 r6 #
+#9ece6a → #31748f on 3, first: box 6,586 3×40 r6,0,0,6 #
+#e0af68 → #f6c177 on 3, first: text 48,610.75 51.41×12.66 "1 changed" #
+#3e507b8c → #4c616c8c on 1, first: box 1101,32 62.06×18 r6 #
+#8faef6 → #b0d3e0 on 1, first: text 1256.63,68.25 6.2×12.66 "+" #
+#24283b → #232136 on 5, first: box 1101,555.8 179×244.2 #
+#85a7ef → #a2cad6 on 1, first: text 180,28.94 401.42×16.13 "⇄ C:\\ts-scenarios\\themes_from_tokyo_night\\work\\alpha\\kept.txt" #
+#414868 → #393552 on 1, first: box 226.69,58 66.13×18 r3 #
+#373c4e80 → #37354380 on 2, first: text 324.81,59.38 6.5×14.97 "↑" #
+#1e0e111f → #1c0d121f on 2, first: box 268,111.03 16×13.97 #
+#f7768e → #eb6f92 on 4, first: text 272.69,111.3 6.62×12.81 "−" #
+#13190d1f → #060e111f on 2, first: box 268,132.03 16×13.97 #
+#7ea3e4 → #7da0e0 on 1, first: box 180,778 920×22 #
+#3d517c80 → #4e686c80 on 1, first: box 180,778 920×2 #
+#2a374c → #2a354b on 2, first: text 264.22,783.25 5.51×12.66 "· " #
+#28344a → #283448 on 1, first: text 301.63,783.25 31.26×12.66 "⎇ main" #
+#70758d → #848390 on 1, first: text 201,419 16.43×16.31 "30" #
+#9ece6a → #6496ab on 1, first: text 285,419 17.43×16.31 "32" #
+#bb9af7 → #c4a7e7 on 2, first: text 412,419 16.43×16.31 "35" #
+#73daca → #9ccfd8 on 2, first: text 454,419 16.43×16.31 "36" #
+#8087a6 → #6e6a86 on 1, first: text 201,435 16.43×16.31 "90" #
+#ff94a8 → #ff83a6 on 2, first: text 243,435 16.43×16.31 "91" #
+#b2e27e → #4588a3 on 2, first: text 285,435 17.43×16.31 "92" #
+#f4c37c → #ffd58b on 2, first: text 327,435 17.43×16.31 "93" #
+#8eb6ff → #b0e3ec on 2, first: text 369,435 17.43×16.31 "94" #
+#cfaeff → #d8bbfb on 2, first: text 412,435 16.43×16.31 "95" #
+#87eede → #b0e3ec on 2, first: text 454,435 16.43×16.31 "96" #
+#dee8ff → #f4f2ff on 2, first: text 496,435 16.43×16.31 "97" #
+#414868 → #26233a on 1, first: fill 184.5,452.5 41×15 #
+#3d414e → #48484e on 1, first: text 243,452 16.43×16.31 "41" #
+#565f89 → #6e6a86 on 1, first: fill 184.5,468.5 41×15 #
+#515668 → #48484e on 1, first: text 235,468 24.43×16.31 "101" #
+#6c728a → #e0def4 on 1, first: text 277,468 25.43×16.31 "102" #
+#727998 → #817f95 on 1, first: text 226,484 42.43×16.31 "faint" #
+#0f0f1596 → #0f0d1496 on 1, first: box 411,345 459×114 r12 blur 12 #
+#565f89 → #484464 on 1, first: box 415,347 451×106 r8 # edge # 1 inside
+#682e3926 → #632b3a26 on 1, first: box 432,417 35.56×19 r6 # edge # 1 inside
+#76354132 → #70314332 on 1, first: box 432,417 35.56×19 r6 # edge # 1 inside
+only the first has: text 285,452 59.43×16.31 "42   43" #515668
+only the first has: text 369,452 17.43×16.31 "44" #3d414e
+only the first has: text 412,452 100.43×16.31 "45   46   47" #515668
+only this has: text 285,452 17.43×16.31 "42" #e0def4
+only this has: text 327,452 143.43×16.31 "43   44   45   46" #5f5f68
+only this has: text 496,452 16.43×16.31 "47" #7e7e8a
+only the first has: text 319,468 109.43×16.31 "103  104  105" #515668
+only the first has: text 445,468 67.43×16.31 "106  107" #6c728a
+only this has: text 319,468 151.43×16.31 "103  104  105  106" #5f5f68
+only this has: text 487,468 25.43×16.31 "107" #7e7e8a
+
+== 5. One Dark
+-- colours
+#3a405b → #393e49 on 10, first: line 0,27 to 1280,27 # 1
+#11040514 → #0e030414 on 4, first: box 1236,0 44×27 r6 #
+#30426826 → #24476426 on 2, first: box 0,0 44×27 r6 #
+#25304a → #1e3448 on 6, first: box 15,8 5×11 r3,0,0,3 #
+#c0caf5 → #abb2bf on 29, first: text 122.81,33.38 45.5×14.97 "+ New ▾" #
+#2d3146 → #2f333b on 4, first: box 6,66 167×22 r3 #
+#6e789b → #5c6370 on 13, first: text 12,70.25 11.31×12.66 "🔍" #
+#a0aac3 → #8b919d on 5, first: text 12,127.25 18.41×12.66 "Top" #
+#1a1c2780 → #1b1d2180 on 1, first: box 6,178 167×26 r6 #
+#49619499 → #3a698f99 on 1, first: box 9,178 2×26 #
+#b4bed2 → #a3a9b4 on 1, first: text 18,183.38 55.03×14.97 "⇄ kept.txt" #
+#7aa2f7 → #61afef on 6, first: box 6,207 2×26 #
+#34384e → #353941 on 2, first: box 6,236 167×26 r6 #
+#e68fac → #d0818b on 1, first: text 157.05,240.94 7.9×16.13 "×" #
+#1d1e2c → #23272d on 2, first: box 6,529.8 167×270.2 #
+#6583b7 → #6784b4 on 1, first: box 6,586 167×40 r6 #
+#9ece6a → #98c379 on 4, first: box 6,586 3×40 r6,0,0,6 #
+#e0af68 → #e5c07b on 3, first: text 48,610.75 51.41×12.66 "1 changed" #
+#3e507b8c → #3457758c on 1, first: box 1101,32 62.06×18 r6 #
+#8faef6 → #77afe0 on 1, first: text 1256.63,68.25 6.2×12.66 "+" #
+#24283b → #282c34 on 4, first: box 1101,555.8 179×244.2 #
+#85a7ef → #6eade3 on 1, first: text 180,28.94 401.42×16.13 "⇄ C:\\ts-scenarios\\themes_from_tokyo_night\\work\\alpha\\kept.txt" #
+#414868 → #3e4451 on 1, first: box 226.69,58 66.13×18 r3 #
+#373c4e80 → #2e323880 on 2, first: text 324.81,59.38 6.5×14.97 "↑" #
+#1e0e111f → #1b0d0e1f on 2, first: box 268,111.03 16×13.97 #
+#f7768e → #e06c75 on 3, first: text 272.69,111.3 6.62×12.81 "−" #
+#13190d1f → #12170f1f on 2, first: box 268,132.03 16×13.97 #
+#7ea3e4 → #7da3e0 on 1, first: box 180,778 920×22 #
+#3d517c80 → #31587880 on 1, first: box 180,778 920×2 #
+#2a374c → #2a374b on 2, first: text 264.22,783.25 5.51×12.66 "· " #
+#28344a → #283448 on 1, first: text 301.63,783.25 31.26×12.66 "⎇ main" #
+#70758d → #8d8f93 on 1, first: text 201,419 16.43×16.31 "30" #
+#bb9af7 → #c678dd on 2, first: text 412,419 16.43×16.31 "35" #
+#73daca → #56b6c2 on 2, first: text 454,419 16.43×16.31 "36" #
+#8087a6 → #848a93 on 1, first: text 201,435 16.43×16.31 "90" #
+#ff94a8 → #ef8089 on 2, first: text 243,435 16.43×16.31 "91" #
+#b2e27e → #acd78d on 2, first: text 285,435 17.43×16.31 "92" #
+#f4c37c → #f9d48f on 2, first: text 327,435 17.43×16.31 "93" #
+#8eb6ff → #75c3ff on 2, first: text 369,435 17.43×16.31 "94" #
+#cfaeff → #da8cf1 on 2, first: text 412,435 16.43×16.31 "95" #
+#87eede → #6acad6 on 2, first: text 454,435 16.43×16.31 "96" #
+#dee8ff → #d3dae7 on 2, first: text 496,435 16.43×16.31 "97" #
+#414868 → #353941 on 1, first: fill 184.5,452.5 41×15 #
+#3d414e → #37393d on 1, first: text 243,452 16.43×16.31 "41" #
+#3d414e → #494c51 on 1, first: text 369,452 17.43×16.31 "44" #
+#565f89 → #5c6370 on 1, first: fill 184.5,468.5 41×15 #
+#c0caf5 → #c0c5cf on 1, first: text 192,468 25.43×16.31 "100" #
+#515668 → #494c51 on 1, first: text 235,468 24.43×16.31 "101" #
+#6c728a → #61656c on 1, first: text 445,468 67.43×16.31 "106  107" #
+#727998 → #8e939a on 1, first: text 226,484 42.43×16.31 "faint" #
+only the first has: text 285,452 59.43×16.31 "42   43" #515668
+only this has: text 285,452 17.43×16.31 "42" #494c51
+only this has: text 327,452 17.43×16.31 "43" #61656c
+only the first has: text 412,452 100.43×16.31 "45   46   47" #515668
+only this has: text 412,452 16.43×16.31 "45" #37393d
+only this has: text 454,452 58.43×16.31 "46   47" #494c51
+only the first has: text 277,468 25.43×16.31 "102" #6c728a
+only the first has: text 319,468 109.43×16.31 "103  104  105" #515668
+only this has: text 277,468 109.43×16.31 "102  103  104" #61656c
+only this has: text 403,468 25.43×16.31 "105" #494c51
+
+== 6. One Dark: a dialog
+-- colours
+#3a405b → #393e49 on 11, first: line 0,27 to 1280,27 # 1
+#11040514 → #0e030414 on 4, first: box 1236,0 44×27 r6 #
+#30426826 → #24476426 on 2, first: box 0,0 44×27 r6 #
+#25304a → #1e3448 on 6, first: box 15,8 5×11 r3,0,0,3 #
+#c0caf5 → #abb2bf on 31, first: text 122.81,33.38 45.5×14.97 "+ New ▾" #
+#2d3146 → #2f333b on 4, first: box 6,66 167×22 r3 #
+#6e789b → #5c6370 on 14, first: text 12,70.25 11.31×12.66 "🔍" #
+#a0aac3 → #8b919d on 5, first: text 12,127.25 18.41×12.66 "Top" #
+#1a1c2780 → #1b1d2180 on 1, first: box 6,178 167×26 r6 #
+#49619499 → #3a698f99 on 1, first: box 9,178 2×26 #
+#b4bed2 → #a3a9b4 on 1, first: text 18,183.38 55.03×14.97 "⇄ kept.txt" #
+#7aa2f7 → #61afef on 6, first: box 6,207 2×26 #
+#34384e → #353941 on 2, first: box 6,236 167×26 r6 #
+#e68fac → #d0818b on 1, first: text 157.05,240.94 7.9×16.13 "×" #
+#1d1e2c → #23272d on 2, first: box 6,529.8 167×270.2 #
+#6583b7 → #6784b4 on 1, first: box 6,586 167×40 r6 #
+#9ece6a → #98c379 on 4, first: box 6,586 3×40 r6,0,0,6 #
+#e0af68 → #e5c07b on 3, first: text 48,610.75 51.41×12.66 "1 changed" #
+#3e507b8c → #3457758c on 1, first: box 1101,32 62.06×18 r6 #
+#8faef6 → #77afe0 on 1, first: text 1256.63,68.25 6.2×12.66 "+" #
+#24283b → #282c34 on 5, first: box 1101,555.8 179×244.2 #
+#85a7ef → #6eade3 on 1, first: text 180,28.94 401.42×16.13 "⇄ C:\\ts-scenarios\\themes_from_tokyo_night\\work\\alpha\\kept.txt" #
+#414868 → #3e4451 on 1, first: box 226.69,58 66.13×18 r3 #
+#373c4e80 → #2e323880 on 2, first: text 324.81,59.38 6.5×14.97 "↑" #
+#1e0e111f → #1b0d0e1f on 2, first: box 268,111.03 16×13.97 #
+#f7768e → #e06c75 on 4, first: text 272.69,111.3 6.62×12.81 "−" #
+#13190d1f → #12170f1f on 2, first: box 268,132.03 16×13.97 #
+#7ea3e4 → #7da3e0 on 1, first: box 180,778 920×22 #
+#3d517c80 → #31587880 on 1, first: box 180,778 920×2 #
+#2a374c → #2a374b on 2, first: text 264.22,783.25 5.51×12.66 "· " #
+#28344a → #283448 on 1, first: text 301.63,783.25 31.26×12.66 "⎇ main" #
+#70758d → #8d8f93 on 1, first: text 201,419 16.43×16.31 "30" #
+#bb9af7 → #c678dd on 2, first: text 412,419 16.43×16.31 "35" #
+#73daca → #56b6c2 on 2, first: text 454,419 16.43×16.31 "36" #
+#8087a6 → #848a93 on 1, first: text 201,435 16.43×16.31 "90" #
+#ff94a8 → #ef8089 on 2, first: text 243,435 16.43×16.31 "91" #
+#b2e27e → #acd78d on 2, first: text 285,435 17.43×16.31 "92" #
+#f4c37c → #f9d48f on 2, first: text 327,435 17.43×16.31 "93" #
+#8eb6ff → #75c3ff on 2, first: text 369,435 17.43×16.31 "94" #
+#cfaeff → #da8cf1 on 2, first: text 412,435 16.43×16.31 "95" #
+#87eede → #6acad6 on 2, first: text 454,435 16.43×16.31 "96" #
+#dee8ff → #d3dae7 on 2, first: text 496,435 16.43×16.31 "97" #
+#414868 → #353941 on 1, first: fill 184.5,452.5 41×15 #
+#3d414e → #37393d on 1, first: text 243,452 16.43×16.31 "41" #
+#3d414e → #494c51 on 1, first: text 369,452 17.43×16.31 "44" #
+#565f89 → #5c6370 on 1, first: fill 184.5,468.5 41×15 #
+#c0caf5 → #c0c5cf on 1, first: text 192,468 25.43×16.31 "100" #
+#515668 → #494c51 on 1, first: text 235,468 24.43×16.31 "101" #
+#6c728a → #61656c on 1, first: text 445,468 67.43×16.31 "106  107" #
+#727998 → #8e939a on 1, first: text 226,484 42.43×16.31 "faint" #
+#0f0f1596 → #13141896 on 1, first: box 411,345 459×114 r12 blur 12 #
+#565f89 → #4e5462 on 1, first: box 415,347 451×106 r8 # edge # 1 inside
+#682e3926 → #5e292d26 on 1, first: box 432,417 35.56×19 r6 # edge # 1 inside
+#76354132 → #6b303432 on 1, first: box 432,417 35.56×19 r6 # edge # 1 inside
+only the first has: text 285,452 59.43×16.31 "42   43" #515668
+only this has: text 285,452 17.43×16.31 "42" #494c51
+only this has: text 327,452 17.43×16.31 "43" #61656c
+only the first has: text 412,452 100.43×16.31 "45   46   47" #515668
+only this has: text 412,452 16.43×16.31 "45" #37393d
+only this has: text 454,452 58.43×16.31 "46   47" #494c51
+only the first has: text 277,468 25.43×16.31 "102" #6c728a
+only the first has: text 319,468 109.43×16.31 "103  104  105" #515668
+only this has: text 277,468 109.43×16.31 "102  103  104" #61656c
+only this has: text 403,468 25.43×16.31 "105" #494c51
+
+== 7. Everforest Dark
+-- colours
+#3a405b → #464c46 on 10, first: line 0,27 to 1280,27 # 1
+#11040514 → #0f040414 on 4, first: box 1236,0 44×27 r6 #
+#30426826 → #324d4926 on 2, first: box 0,0 44×27 r6 #
+#25304a → #263836 on 6, first: box 15,8 5×11 r3,0,0,3 #
+#c0caf5 → #d3c6aa on 29, first: text 122.81,33.38 45.5×14.97 "+ New ▾" #
+#2d3146 → #383e38 on 4, first: box 6,66 167×22 r3 #
+#6e789b → #717771 on 13, first: text 12,70.25 11.31×12.66 "🔍" #
+#a0aac3 → #9da39d on 5, first: text 12,127.25 18.41×12.66 "Top" #
+#1a1c2780 → #1f221f80 on 1, first: box 6,178 167×26 r6 #
+#49619499 → #4c706b99 on 1, first: box 9,178 2×26 #
+#b4bed2 → #b3b8b3 on 1, first: text 18,183.38 55.03×14.97 "⇄ kept.txt" #
+#7aa2f7 → #7fbbb3 on 6, first: box 6,207 2×26 #
+#34384e → #3e443e on 2, first: box 6,236 167×26 r6 #
+#e68fac → #e0938c on 1, first: text 157.05,240.94 7.9×16.13 "×" #
+#1d1e2c → #2b312c on 2, first: box 6,529.8 167×270.2 #
+#6583b7 → #6987b2 on 1, first: box 6,586 167×40 r6 #
+#9ece6a → #a7c080 on 4, first: box 6,586 3×40 r6,0,0,6 #
+#e0af68 → #dbbc7f on 3, first: text 48,610.75 51.41×12.66 "1 changed" #
+#3e507b8c → #445f5a8c on 1, first: box 1101,32 62.06×18 r6 #
+#8faef6 → #98beb0 on 1, first: text 1256.63,68.25 6.2×12.66 "+" #
+#24283b → #2f352f on 4, first: box 1101,555.8 179×244.2 #
+#85a7ef → #89bab3 on 1, first: text 180,28.94 401.42×16.13 "⇄ C:\\ts-scenarios\\themes_from_tokyo_night\\work\\alpha\\kept.txt" #
+#414868 → #4e544e on 2, first: box 226.69,58 66.13×18 r3 #
+#373c4e80 → #393c3980 on 2, first: text 324.81,59.38 6.5×14.97 "↑" #
+#1e0e111f → #1c0f0f1f on 2, first: box 268,111.03 16×13.97 #
+#f7768e → #e67e80 on 3, first: text 272.69,111.3 6.62×12.81 "−" #
+#13190d1f → #14170f1f on 2, first: box 268,132.03 16×13.97 #
+#7ea3e4 → #80a5e0 on 1, first: box 180,778 920×22 #
+#3d517c80 → #405e5a80 on 1, first: box 180,778 920×2 #
+#2a374c → #2b374b on 2, first: text 264.22,783.25 5.51×12.66 "· " #
+#28344a → #293548 on 1, first: text 301.63,783.25 31.26×12.66 "⎇ main" #
+#70758d → #7a7e7a on 1, first: text 201,419 16.43×16.31 "30" #
+#bb9af7 → #d699b6 on 2, first: text 412,419 16.43×16.31 "35" #
+#73daca → #83c09f on 2, first: text 454,419 16.43×16.31 "36" #
+#8087a6 → #949994 on 1, first: text 201,435 16.43×16.31 "90" #
+#ff94a8 → #fa9294 on 2, first: text 243,435 16.43×16.31 "91" #
+#b2e27e → #bbd494 on 2, first: text 285,435 17.43×16.31 "92" #
+#f4c37c → #efd093 on 2, first: text 327,435 17.43×16.31 "93" #
+#8eb6ff → #93cfc7 on 2, first: text 369,435 17.43×16.31 "94" #
+#cfaeff → #eaadca on 2, first: text 412,435 16.43×16.31 "95" #
+#87eede → #97d4b3 on 2, first: text 454,435 16.43×16.31 "96" #
+#dee8ff → #e7dabe on 2, first: text 496,435 16.43×16.31 "97" #
+#3d414e → #443f36 on 1, first: text 243,452 16.43×16.31 "41" #
+#565f89 → #717771 on 1, first: fill 184.5,468.5 41×15 #
+#c0caf5 → #ded4bf on 1, first: text 192,468 25.43×16.31 "100" #
+#515668 → #5a5448 on 1, first: text 235,468 24.43×16.31 "101" #
+#727998 → #817d6c on 1, first: text 226,484 42.43×16.31 "faint" #
+only the first has: text 285,452 59.43×16.31 "42   43" #515668
+only the first has: text 369,452 17.43×16.31 "44" #3d414e
+only the first has: text 412,452 100.43×16.31 "45   46   47" #515668
+only this has: text 285,452 227.43×16.31 "42   43   44   45   46   47" #5a5448
+only the first has: text 277,468 25.43×16.31 "102" #6c728a
+only the first has: text 319,468 109.43×16.31 "103  104  105" #515668
+only the first has: text 445,468 67.43×16.31 "106  107" #6c728a
+only this has: text 277,468 67.43×16.31 "102  103" #787060
+only this has: text 361,468 109.43×16.31 "104  105  106" #5a5448
+only this has: text 487,468 25.43×16.31 "107" #787060
+
+== 8. Everforest Dark: a dialog
+-- colours
+#3a405b → #464c46 on 11, first: line 0,27 to 1280,27 # 1
+#11040514 → #0f040414 on 4, first: box 1236,0 44×27 r6 #
+#30426826 → #324d4926 on 2, first: box 0,0 44×27 r6 #
+#25304a → #263836 on 6, first: box 15,8 5×11 r3,0,0,3 #
+#c0caf5 → #d3c6aa on 31, first: text 122.81,33.38 45.5×14.97 "+ New ▾" #
+#2d3146 → #383e38 on 4, first: box 6,66 167×22 r3 #
+#6e789b → #717771 on 14, first: text 12,70.25 11.31×12.66 "🔍" #
+#a0aac3 → #9da39d on 5, first: text 12,127.25 18.41×12.66 "Top" #
+#1a1c2780 → #1f221f80 on 1, first: box 6,178 167×26 r6 #
+#49619499 → #4c706b99 on 1, first: box 9,178 2×26 #
+#b4bed2 → #b3b8b3 on 1, first: text 18,183.38 55.03×14.97 "⇄ kept.txt" #
+#7aa2f7 → #7fbbb3 on 6, first: box 6,207 2×26 #
+#34384e → #3e443e on 2, first: box 6,236 167×26 r6 #
+#e68fac → #e0938c on 1, first: text 157.05,240.94 7.9×16.13 "×" #
+#1d1e2c → #2b312c on 2, first: box 6,529.8 167×270.2 #
+#6583b7 → #6987b2 on 1, first: box 6,586 167×40 r6 #
+#9ece6a → #a7c080 on 4, first: box 6,586 3×40 r6,0,0,6 #
+#e0af68 → #dbbc7f on 3, first: text 48,610.75 51.41×12.66 "1 changed" #
+#3e507b8c → #445f5a8c on 1, first: box 1101,32 62.06×18 r6 #
+#8faef6 → #98beb0 on 1, first: text 1256.63,68.25 6.2×12.66 "+" #
+#24283b → #2f352f on 5, first: box 1101,555.8 179×244.2 #
+#85a7ef → #89bab3 on 1, first: text 180,28.94 401.42×16.13 "⇄ C:\\ts-scenarios\\themes_from_tokyo_night\\work\\alpha\\kept.txt" #
+#414868 → #4e544e on 2, first: box 226.69,58 66.13×18 r3 #
+#373c4e80 → #393c3980 on 2, first: text 324.81,59.38 6.5×14.97 "↑" #
+#1e0e111f → #1c0f0f1f on 2, first: box 268,111.03 16×13.97 #
+#f7768e → #e67e80 on 4, first: text 272.69,111.3 6.62×12.81 "−" #
+#13190d1f → #14170f1f on 2, first: box 268,132.03 16×13.97 #
+#7ea3e4 → #80a5e0 on 1, first: box 180,778 920×22 #
+#3d517c80 → #405e5a80 on 1, first: box 180,778 920×2 #
+#2a374c → #2b374b on 2, first: text 264.22,783.25 5.51×12.66 "· " #
+#28344a → #293548 on 1, first: text 301.63,783.25 31.26×12.66 "⎇ main" #
+#70758d → #7a7e7a on 1, first: text 201,419 16.43×16.31 "30" #
+#bb9af7 → #d699b6 on 2, first: text 412,419 16.43×16.31 "35" #
+#73daca → #83c09f on 2, first: text 454,419 16.43×16.31 "36" #
+#8087a6 → #949994 on 1, first: text 201,435 16.43×16.31 "90" #
+#ff94a8 → #fa9294 on 2, first: text 243,435 16.43×16.31 "91" #
+#b2e27e → #bbd494 on 2, first: text 285,435 17.43×16.31 "92" #
+#f4c37c → #efd093 on 2, first: text 327,435 17.43×16.31 "93" #
+#8eb6ff → #93cfc7 on 2, first: text 369,435 17.43×16.31 "94" #
+#cfaeff → #eaadca on 2, first: text 412,435 16.43×16.31 "95" #
+#87eede → #97d4b3 on 2, first: text 454,435 16.43×16.31 "96" #
+#dee8ff → #e7dabe on 2, first: text 496,435 16.43×16.31 "97" #
+#3d414e → #443f36 on 1, first: text 243,452 16.43×16.31 "41" #
+#565f89 → #717771 on 1, first: fill 184.5,468.5 41×15 #
+#c0caf5 → #ded4bf on 1, first: text 192,468 25.43×16.31 "100" #
+#515668 → #5a5448 on 1, first: text 235,468 24.43×16.31 "101" #
+#727998 → #817d6c on 1, first: text 226,484 42.43×16.31 "faint" #
+#0f0f1596 → #1b201c96 on 1, first: box 411,345 459×114 r12 blur 12 #
+#565f89 → #5d645d on 1, first: box 415,347 451×106 r8 # edge # 1 inside
+#682e3926 → #60313226 on 1, first: box 432,417 35.56×19 r6 # edge # 1 inside
+#76354132 → #6e393a32 on 1, first: box 432,417 35.56×19 r6 # edge # 1 inside
+only the first has: text 285,452 59.43×16.31 "42   43" #515668
+only the first has: text 369,452 17.43×16.31 "44" #3d414e
+only the first has: text 412,452 100.43×16.31 "45   46   47" #515668
+only this has: text 285,452 227.43×16.31 "42   43   44   45   46   47" #5a5448
+only the first has: text 277,468 25.43×16.31 "102" #6c728a
+only the first has: text 319,468 109.43×16.31 "103  104  105" #515668
+only the first has: text 445,468 67.43×16.31 "106  107" #6c728a
+only this has: text 277,468 67.43×16.31 "102  103" #787060
+only this has: text 361,468 109.43×16.31 "104  105  106" #5a5448
+only this has: text 487,468 25.43×16.31 "107" #787060
+
+== 9. Monokai
+-- colours
+#3a405b → #40413a on 10, first: line 0,27 to 1280,27 # 1
+#11040514 → #11000314 on 4, first: box 1236,0 44×27 r6 #
+#30426826 → #265a6426 on 2, first: box 0,0 44×27 r6 #
+#25304a → #1f4148 on 6, first: box 15,8 5×11 r3,0,0,3 #
+#c0caf5 → #f8f8f2 on 28, first: text 122.81,33.38 45.5×14.97 "+ New ▾" #
+#2d3146 → #31322b on 4, first: box 6,66 167×22 r3 #
+#6e789b → #75715e on 13, first: text 12,70.25 11.31×12.66 "🔍" #
+#a0aac3 → #a8a490 on 5, first: text 12,127.25 18.41×12.66 "Top" #
+#1a1c2780 → #1c1d1980 on 1, first: box 6,178 167×26 r6 #
+#49619499 → #3d828f99 on 1, first: box 9,178 2×26 #
+#b4bed2 → #c0bca8 on 1, first: text 18,183.38 55.03×14.97 "⇄ kept.txt" #
+#7aa2f7 → #66d9ef on 6, first: box 6,207 2×26 #
+#34384e → #383932 on 2, first: box 6,236 167×26 r6 #
+#e68fac → #f86598 on 1, first: text 157.05,240.94 7.9×16.13 "×" #
+#1d1e2c → #22221d on 2, first: box 6,529.8 167×270.2 #
+#6583b7 → #6683ae on 1, first: box 6,586 167×40 r6 #
+#9ece6a → #a6e22e on 4, first: box 6,586 3×40 r6,0,0,6 #
+#e0af68 → #e6db74 on 3, first: text 48,610.75 51.41×12.66 "1 changed" #
+#3e507b8c → #36686f8c on 1, first: box 1101,32 62.06×18 r6 #
+#8faef6 → #91e2ef on 1, first: text 1256.63,68.25 6.2×12.66 "+" #
+#24283b → #272822 on 4, first: box 1101,555.8 179×244.2 #
+#85a7ef → #78d3e0 on 1, first: text 180,28.94 401.42×16.13 "⇄ C:\\ts-scenarios\\themes_from_tokyo_night\\work\\alpha\\kept.txt" #
+#414868 → #494a42 on 1, first: box 226.69,58 66.13×18 r3 #
+#373c4e80 → #3b392f80 on 2, first: text 324.81,59.38 6.5×14.97 "↑" #
+#1e0e111f → #1e050e1f on 2, first: box 268,111.03 16×13.97 #
+#f7768e → #f92672 on 3, first: text 272.69,111.3 6.62×12.81 "−" #
+#13190d1f → #141b061f on 2, first: box 268,132.03 16×13.97 #
+#7ea3e4 → #7fa4de on 1, first: box 180,778 920×22 #
+#3d517c80 → #336d7880 on 1, first: box 180,778 920×2 #
+#2a374c → #2a374a on 2, first: text 264.22,783.25 5.51×12.66 "· " #
+#28344a → #293548 on 1, first: text 301.63,783.25 31.26×12.66 "⎇ main" #
+#70758d → #8e8f8b on 1, first: text 201,419 16.43×16.31 "30" #
+#bb9af7 → #ae81ff on 2, first: text 412,419 16.43×16.31 "35" #
+#73daca → #66d9ef on 2, first: text 454,419 16.43×16.31 "36" #
+#8087a6 → #75715e on 1, first: text 201,435 16.43×16.31 "90" #
+#ff94a8 → #ff4486 on 2, first: text 243,435 16.43×16.31 "91" #
+#b2e27e → #baf642 on 2, first: text 285,435 17.43×16.31 "92" #
+#f4c37c → #faef88 on 2, first: text 327,435 17.43×16.31 "93" #
+#8eb6ff → #7aedff on 2, first: text 369,435 17.43×16.31 "94" #
+#cfaeff → #c295ff on 2, first: text 412,435 16.43×16.31 "95" #
+#87eede → #7aedff on 2, first: text 454,435 16.43×16.31 "96" #
+#dee8ff → #ffffff on 2, first: text 496,435 16.43×16.31 "97" #
+#414868 → #383932 on 1, first: fill 184.5,452.5 41×15 #
+#565f89 → #75715e on 1, first: fill 184.5,468.5 41×15 #
+#727998 → #8f908a on 1, first: text 226,484 42.43×16.31 "faint" #
+only the first has: text 201,452 16.43×16.31 "40" #c0caf5
+only the first has: text 243,452 16.43×16.31 "41" #3d414e
+only the first has: text 285,452 59.43×16.31 "42   43" #515668
+only the first has: text 369,452 17.43×16.31 "44" #3d414e
+only the first has: text 412,452 100.43×16.31 "45   46   47" #515668
+only this has: text 201,452 58.43×16.31 "40   41" #f8f8f2
+only this has: text 285,452 101.43×16.31 "42   43   44" #696967
+only this has: text 412,452 16.43×16.31 "45" #3c3c3b
+only this has: text 454,452 16.43×16.31 "46" #696967
+only this has: text 496,452 16.43×16.31 "47" #8c8c89
+only the first has: text 192,468 25.43×16.31 "100" #c0caf5
+only the first has: text 235,468 24.43×16.31 "101" #515668
+only the first has: text 277,468 25.43×16.31 "102" #6c728a
+only the first has: text 319,468 109.43×16.31 "103  104  105" #515668
+only the first has: text 445,468 67.43×16.31 "106  107" #6c728a
+only this has: text 192,468 67.43×16.31 "100  101" #f8f8f2
+only this has: text 277,468 109.43×16.31 "102  103  104" #696967
+only this has: text 403,468 25.43×16.31 "105" #4f4f4e
+only this has: text 445,468 25.43×16.31 "106" #696967
+only this has: text 487,468 25.43×16.31 "107" #8c8c89
+
+== 10. Monokai: a dialog
+-- colours
+#3a405b → #40413a on 11, first: line 0,27 to 1280,27 # 1
+#11040514 → #11000314 on 4, first: box 1236,0 44×27 r6 #
+#30426826 → #265a6426 on 2, first: box 0,0 44×27 r6 #
+#25304a → #1f4148 on 6, first: box 15,8 5×11 r3,0,0,3 #
+#c0caf5 → #f8f8f2 on 30, first: text 122.81,33.38 45.5×14.97 "+ New ▾" #
+#2d3146 → #31322b on 4, first: box 6,66 167×22 r3 #
+#6e789b → #75715e on 14, first: text 12,70.25 11.31×12.66 "🔍" #
+#a0aac3 → #a8a490 on 5, first: text 12,127.25 18.41×12.66 "Top" #
+#1a1c2780 → #1c1d1980 on 1, first: box 6,178 167×26 r6 #
+#49619499 → #3d828f99 on 1, first: box 9,178 2×26 #
+#b4bed2 → #c0bca8 on 1, first: text 18,183.38 55.03×14.97 "⇄ kept.txt" #
+#7aa2f7 → #66d9ef on 6, first: box 6,207 2×26 #
+#34384e → #383932 on 2, first: box 6,236 167×26 r6 #
+#e68fac → #f86598 on 1, first: text 157.05,240.94 7.9×16.13 "×" #
+#1d1e2c → #22221d on 2, first: box 6,529.8 167×270.2 #
+#6583b7 → #6683ae on 1, first: box 6,586 167×40 r6 #
+#9ece6a → #a6e22e on 4, first: box 6,586 3×40 r6,0,0,6 #
+#e0af68 → #e6db74 on 3, first: text 48,610.75 51.41×12.66 "1 changed" #
+#3e507b8c → #36686f8c on 1, first: box 1101,32 62.06×18 r6 #
+#8faef6 → #91e2ef on 1, first: text 1256.63,68.25 6.2×12.66 "+" #
+#24283b → #272822 on 5, first: box 1101,555.8 179×244.2 #
+#85a7ef → #78d3e0 on 1, first: text 180,28.94 401.42×16.13 "⇄ C:\\ts-scenarios\\themes_from_tokyo_night\\work\\alpha\\kept.txt" #
+#414868 → #494a42 on 1, first: box 226.69,58 66.13×18 r3 #
+#373c4e80 → #3b392f80 on 2, first: text 324.81,59.38 6.5×14.97 "↑" #
+#1e0e111f → #1e050e1f on 2, first: box 268,111.03 16×13.97 #
+#f7768e → #f92672 on 4, first: text 272.69,111.3 6.62×12.81 "−" #
+#13190d1f → #141b061f on 2, first: box 268,132.03 16×13.97 #
+#7ea3e4 → #7fa4de on 1, first: box 180,778 920×22 #
+#3d517c80 → #336d7880 on 1, first: box 180,778 920×2 #
+#2a374c → #2a374a on 2, first: text 264.22,783.25 5.51×12.66 "· " #
+#28344a → #293548 on 1, first: text 301.63,783.25 31.26×12.66 "⎇ main" #
+#70758d → #8e8f8b on 1, first: text 201,419 16.43×16.31 "30" #
+#bb9af7 → #ae81ff on 2, first: text 412,419 16.43×16.31 "35" #
+#73daca → #66d9ef on 2, first: text 454,419 16.43×16.31 "36" #
+#8087a6 → #75715e on 1, first: text 201,435 16.43×16.31 "90" #
+#ff94a8 → #ff4486 on 2, first: text 243,435 16.43×16.31 "91" #
+#b2e27e → #baf642 on 2, first: text 285,435 17.43×16.31 "92" #
+#f4c37c → #faef88 on 2, first: text 327,435 17.43×16.31 "93" #
+#8eb6ff → #7aedff on 2, first: text 369,435 17.43×16.31 "94" #
+#cfaeff → #c295ff on 2, first: text 412,435 16.43×16.31 "95" #
+#87eede → #7aedff on 2, first: text 454,435 16.43×16.31 "96" #
+#dee8ff → #ffffff on 2, first: text 496,435 16.43×16.31 "97" #
+#414868 → #383932 on 1, first: fill 184.5,452.5 41×15 #
+#565f89 → #75715e on 1, first: fill 184.5,468.5 41×15 #
+#727998 → #8f908a on 1, first: text 226,484 42.43×16.31 "faint" #
+#0f0f1596 → #11110f96 on 1, first: box 411,345 459×114 r12 blur 12 #
+#565f89 → #5a5b52 on 1, first: box 415,347 451×106 r8 # edge # 1 inside
+#682e3926 → #690a2c26 on 1, first: box 432,417 35.56×19 r6 # edge # 1 inside
+#76354132 → #770c3332 on 1, first: box 432,417 35.56×19 r6 # edge # 1 inside
+only the first has: text 201,452 16.43×16.31 "40" #c0caf5
+only the first has: text 243,452 16.43×16.31 "41" #3d414e
+only the first has: text 285,452 59.43×16.31 "42   43" #515668
+only the first has: text 369,452 17.43×16.31 "44" #3d414e
+only the first has: text 412,452 100.43×16.31 "45   46   47" #515668
+only this has: text 201,452 58.43×16.31 "40   41" #f8f8f2
+only this has: text 285,452 101.43×16.31 "42   43   44" #696967
+only this has: text 412,452 16.43×16.31 "45" #3c3c3b
+only this has: text 454,452 16.43×16.31 "46" #696967
+only this has: text 496,452 16.43×16.31 "47" #8c8c89
+only the first has: text 192,468 25.43×16.31 "100" #c0caf5
+only the first has: text 235,468 24.43×16.31 "101" #515668
+only the first has: text 277,468 25.43×16.31 "102" #6c728a
+only the first has: text 319,468 109.43×16.31 "103  104  105" #515668
+only the first has: text 445,468 67.43×16.31 "106  107" #6c728a
+only this has: text 192,468 67.43×16.31 "100  101" #f8f8f2
+only this has: text 277,468 109.43×16.31 "102  103  104" #696967
+only this has: text 403,468 25.43×16.31 "105" #4f4f4e
+only this has: text 445,468 25.43×16.31 "106" #696967
+only this has: text 487,468 25.43×16.31 "107" #8c8c89
