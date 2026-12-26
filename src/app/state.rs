@@ -1007,6 +1007,7 @@ impl App {
         let saved: Vec<SavedExtraWindow> = self
             .extra_windows
             .iter()
+            .filter(|w| !w.close_requested)
             .map(|w| SavedExtraWindow {
                 id: w.id.clone(),
                 workspace_id: w.workspace_id,
