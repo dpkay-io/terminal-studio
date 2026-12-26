@@ -19,7 +19,7 @@ pub(super) fn follows_translated_alt_key(events: &[egui::Event], index: usize) -
     matches!(
         previous,
         Some(egui::Event::Key { key, pressed: true, modifiers, .. })
-            if modifiers.alt && key_to_pty_bytes(key, modifiers).is_some()
+            if modifiers.alt && key_to_pty_bytes(key, modifiers, false).is_some()
     )
 }
 
@@ -44,7 +44,62 @@ pub(super) fn hold_ctrl_tab(events: &mut Vec<egui::Event>, held: &mut Vec<egui::
     });
 }
 
-pub(super) fn key_to_pty_bytes(key: &egui::Key, modifiers: &egui::Modifiers) -> Option<Vec<u8>> {
+const ESC: u8 = 0x1b;
+
+/// 0–25 for the letter keys.
+fn letter_index(key: &egui::Key) -> Option<u8> {
+    let (first, last) = (egui::Key::A as u8, egui::Key::Z as u8);
+    let key = *key as u8;
+    (first..=last).contains(&key).then(|| key - first)
+}
+
+/// The control character Ctrl with `key` types: the letters, and what
+/// terminals have always sent for the keys with `@ [ \ ] ^ _` on them (some
+/// of those need Shift).
+fn control_byte(key: &egui::Key, shift: bool) -> Option<u8> {
+    use egui::Key::*;
+    const NUL: u8 = 0;
+    const FS: u8 = 0x1c;
+    const GS: u8 = 0x1d;
+    const RS: u8 = 0x1e;
+    const US: u8 = 0x1f;
+    const LF: u8 = b'\n';
+    match key {
+        Space | Num2 => return Some(NUL),
+        Num6 => return Some(RS),
+        Minus if shift => return Some(US),
+        _ if shift => return None,
+        _ => {}
+    }
+    match key {
+        Enter => Some(LF),
+        OpenBracket => Some(ESC),
+        Backslash => Some(FS),
+        CloseBracket => Some(GS),
+        Slash => Some(US),
+        _ => letter_index(key).map(|letter| letter + 1),
+    }
+}
+
+/// The key press an `Event::Cut` stands for: Ctrl+X, or on Windows also
+/// Shift+Delete. None on macOS, where ⌘X means nothing to a terminal.
+pub(super) fn cut_key(modifiers: &egui::Modifiers) -> Option<(egui::Key, egui::Modifiers)> {
+    if cfg!(target_os = "macos") {
+        return None;
+    }
+    if modifiers.shift && !modifiers.ctrl {
+        return Some((egui::Key::Delete, egui::Modifiers::SHIFT));
+    }
+    Some((egui::Key::X, egui::Modifiers::CTRL))
+}
+
+/// What a key press sends a terminal. `app_cursor_keys`: the program there
+/// asked for the arrows, Home and End in their other form (`?1h`).
+pub(super) fn key_to_pty_bytes(
+    key: &egui::Key,
+    modifiers: &egui::Modifiers,
+    app_cursor_keys: bool,
+) -> Option<Vec<u8>> {
     use egui::Key::*;
     // Cmd combinations belong to the app and the OS, never to the shell.
     if modifiers.mac_cmd {
@@ -54,74 +109,15 @@ pub(super) fn key_to_pty_bytes(key: &egui::Key, modifiers: &egui::Modifiers) -> 
     let shift = modifiers.shift;
     let alt = modifiers.alt;
 
-    if ctrl && !shift && !alt {
-        let byte: Option<u8> = match key {
-            A => Some(1),
-            B => Some(2),
-            C => Some(3),
-            D => Some(4),
-            E => Some(5),
-            F => Some(6),
-            G => Some(7),
-            H => Some(8),
-            I => Some(9),
-            J => Some(10),
-            K => Some(11),
-            L => Some(12),
-            M => Some(13),
-            N => Some(14),
-            O => Some(15),
-            P => Some(16),
-            Q => Some(17),
-            R => Some(18),
-            S => Some(19),
-            T => Some(20),
-            U => Some(21),
-            V => Some(22),
-            W => Some(23),
-            X => Some(24),
-            Y => Some(25),
-            Z => Some(26),
-            Enter => Some(10),
-            _ => None,
-        };
-        if let Some(b) = byte {
-            return Some(vec![b]);
+    if ctrl && !alt {
+        if let Some(byte) = control_byte(key, shift) {
+            return Some(vec![byte]);
         }
     }
 
     if alt && !ctrl && !shift {
-        let ch: Option<u8> = match key {
-            A => Some(b'a'),
-            B => Some(b'b'),
-            C => Some(b'c'),
-            D => Some(b'd'),
-            E => Some(b'e'),
-            F => Some(b'f'),
-            G => Some(b'g'),
-            H => Some(b'h'),
-            I => Some(b'i'),
-            J => Some(b'j'),
-            K => Some(b'k'),
-            L => Some(b'l'),
-            M => Some(b'm'),
-            N => Some(b'n'),
-            O => Some(b'o'),
-            P => Some(b'p'),
-            Q => Some(b'q'),
-            R => Some(b'r'),
-            S => Some(b's'),
-            T => Some(b't'),
-            U => Some(b'u'),
-            V => Some(b'v'),
-            W => Some(b'w'),
-            X => Some(b'x'),
-            Y => Some(b'y'),
-            Z => Some(b'z'),
-            _ => None,
-        };
-        if let Some(c) = ch {
-            return Some(vec![0x1b, c]);
+        if let Some(letter) = letter_index(key) {
+            return Some(vec![ESC, b'a' + letter]);
         }
     }
 
@@ -139,17 +135,28 @@ pub(super) fn key_to_pty_bytes(key: &egui::Key, modifiers: &egui::Modifiers) -> 
         (true, true, true) => Some(b'8'),
         _ => None,
     };
-    if let Some(m) = arrow_mod {
-        let dir: Option<u8> = match key {
-            ArrowUp => Some(b'A'),
-            ArrowDown => Some(b'B'),
-            ArrowRight => Some(b'C'),
-            ArrowLeft => Some(b'D'),
-            _ => None,
+    let arrow: Option<u8> = match key {
+        ArrowUp => Some(b'A'),
+        ArrowDown => Some(b'B'),
+        ArrowRight => Some(b'C'),
+        ArrowLeft => Some(b'D'),
+        _ => None,
+    };
+    if let (Some(m), Some(direction)) = (arrow_mod, arrow) {
+        return Some(vec![ESC, b'[', b'1', b';', m, direction]);
+    }
+    let cursor_key = arrow.or(match key {
+        Home => Some(b'H'),
+        End => Some(b'F'),
+        _ => None,
+    });
+    if let Some(cursor_key) = cursor_key {
+        let introducer = if app_cursor_keys && arrow_mod.is_none() {
+            b'O'
+        } else {
+            b'['
         };
-        if let Some(d) = dir {
-            return Some(vec![0x1b, b'[', b'1', b';', m, d]);
-        }
+        return Some(vec![ESC, introducer, cursor_key]);
     }
 
     Some(match key {
@@ -158,12 +165,6 @@ pub(super) fn key_to_pty_bytes(key: &egui::Key, modifiers: &egui::Modifiers) -> 
         Tab if !shift => b"\t".to_vec(),
         Tab => b"\x1b[Z".to_vec(),
         Escape => b"\x1b".to_vec(),
-        ArrowUp => b"\x1b[A".to_vec(),
-        ArrowDown => b"\x1b[B".to_vec(),
-        ArrowRight => b"\x1b[C".to_vec(),
-        ArrowLeft => b"\x1b[D".to_vec(),
-        Home => b"\x1b[H".to_vec(),
-        End => b"\x1b[F".to_vec(),
         PageUp => b"\x1b[5~".to_vec(),
         PageDown => b"\x1b[6~".to_vec(),
         Delete => b"\x1b[3~".to_vec(),
@@ -194,10 +195,11 @@ const PASTED_CONTROLS: [char; 3] = ['\t', '\n', '\r'];
 
 /// The bytes that paste `text` into a terminal: wrapped in bracketed-paste
 /// markers when the program running there turned that mode on, so it can
-/// tell pasted text from typing.
+/// tell pasted text from typing. Without them a line break is sent as the
+/// Enter key sends it: to a program that reads keys, a line feed is Ctrl+J.
 pub(super) fn paste_bytes(text: &str, bracketed: bool) -> Vec<u8> {
     if !bracketed {
-        return text.as_bytes().to_vec();
+        return text.replace("\r\n", "\r").replace('\n', "\r").into_bytes();
     }
     let mut bytes = Vec::with_capacity(PASTE_START.len() + text.len() + PASTE_END.len());
     bytes.extend_from_slice(PASTE_START);
@@ -282,6 +284,9 @@ pub(super) fn mouse_event_bytes(btn: u8, col: u16, row: u16, pressed: bool, sgr:
         )
         .into_bytes()
     } else {
+        // This form can't say which button was let go.
+        const BUTTON_BITS: u8 = 0b11;
+        let btn = if pressed { btn } else { btn | BUTTON_BITS };
         let b = btn + 32;
         let raw_x = (col + 1) + 32;
         let raw_y = (row + 1) + 32;
@@ -324,6 +329,109 @@ mod tests {
             "\x1b[200~a\t\n\ré日\x1b[201~".as_bytes()
         );
         assert_eq!(paste_bytes("a\x1b[1m", false), b"a\x1b[1m");
+    }
+
+    #[test]
+    fn a_line_break_is_pasted_as_the_enter_key() {
+        assert_eq!(paste_bytes("a\nb\r\nc\rd", false), b"a\rb\rc\rd");
+        assert_eq!(paste_bytes("a\nb", true), b"\x1b[200~a\nb\x1b[201~");
+    }
+
+    #[test]
+    fn ctrl_types_the_control_characters() {
+        use egui::Key::*;
+        let ctrl = egui::Modifiers::CTRL;
+        let ctrl_shift = ctrl | egui::Modifiers::SHIFT;
+        for (key, modifiers, byte) in [
+            (Space, ctrl, 0x00),
+            (Space, ctrl_shift, 0x00),
+            (Num2, ctrl_shift, 0x00),
+            (OpenBracket, ctrl, 0x1b),
+            (Backslash, ctrl, 0x1c),
+            (CloseBracket, ctrl, 0x1d),
+            (Num6, ctrl_shift, 0x1e),
+            (Slash, ctrl, 0x1f),
+            (Minus, ctrl_shift, 0x1f),
+        ] {
+            assert_eq!(
+                key_to_pty_bytes(&key, &modifiers, false),
+                Some(vec![byte]),
+                "{key:?}"
+            );
+        }
+        let ctrl_alt = ctrl | egui::Modifiers::ALT;
+        assert_eq!(key_to_pty_bytes(&OpenBracket, &ctrl_alt, false), None);
+        assert_eq!(key_to_pty_bytes(&Minus, &ctrl, false), None);
+        assert_eq!(key_to_pty_bytes(&A, &ctrl_shift, false), None);
+    }
+
+    #[test]
+    fn every_letter_has_its_control_and_meta_form() {
+        for (i, letter) in (b'A'..=b'Z').enumerate() {
+            let key = egui::Key::from_name(&(letter as char).to_string()).expect("a letter key");
+            assert_eq!(
+                key_to_pty_bytes(&key, &egui::Modifiers::CTRL, false),
+                Some(vec![i as u8 + 1])
+            );
+            assert_eq!(
+                key_to_pty_bytes(&key, &egui::Modifiers::ALT, false),
+                Some(vec![0x1b, letter.to_ascii_lowercase()])
+            );
+        }
+        assert_eq!(letter_index(&egui::Key::Num9), None);
+        assert_eq!(letter_index(&egui::Key::F1), None);
+    }
+
+    #[test]
+    fn application_cursor_keys_change_the_plain_keys_only() {
+        use egui::Key::*;
+        for (key, normal, application) in [
+            (ArrowUp, b"\x1b[A", b"\x1bOA"),
+            (ArrowDown, b"\x1b[B", b"\x1bOB"),
+            (ArrowRight, b"\x1b[C", b"\x1bOC"),
+            (ArrowLeft, b"\x1b[D", b"\x1bOD"),
+            (Home, b"\x1b[H", b"\x1bOH"),
+            (End, b"\x1b[F", b"\x1bOF"),
+        ] {
+            let plain = egui::Modifiers::NONE;
+            assert_eq!(key_to_pty_bytes(&key, &plain, false), Some(normal.to_vec()));
+            assert_eq!(
+                key_to_pty_bytes(&key, &plain, true),
+                Some(application.to_vec())
+            );
+        }
+        let shift = egui::Modifiers::SHIFT;
+        assert_eq!(
+            key_to_pty_bytes(&ArrowUp, &shift, true),
+            Some(b"\x1b[1;2A".to_vec())
+        );
+        assert_eq!(
+            key_to_pty_bytes(&Home, &shift, true),
+            Some(b"\x1b[H".to_vec())
+        );
+    }
+
+    #[test]
+    fn cut_is_ctrl_x_where_it_is_not_a_mac_key() {
+        let ctrl_x = cut_key(&egui::Modifiers::CTRL);
+        let shift_delete = cut_key(&egui::Modifiers::SHIFT);
+        if cfg!(target_os = "macos") {
+            assert_eq!((ctrl_x, shift_delete), (None, None));
+            return;
+        }
+        let bytes = |press: Option<(egui::Key, egui::Modifiers)>| {
+            let (key, modifiers) = press.expect("a key press");
+            key_to_pty_bytes(&key, &modifiers, false).expect("a terminal's key")
+        };
+        assert_eq!(bytes(ctrl_x), [0x18]);
+        assert_eq!(bytes(shift_delete), b"\x1b[3~");
+    }
+
+    #[test]
+    fn without_sgr_a_release_names_no_button() {
+        assert_eq!(mouse_event_bytes(0, 0, 0, true, false), b"\x1b[M !!");
+        assert_eq!(mouse_event_bytes(0, 0, 0, false, false), b"\x1b[M#!!");
+        assert_eq!(mouse_event_bytes(2 | 8, 0, 0, false, false), b"\x1b[M+!!");
     }
 
     #[test]
@@ -405,7 +513,7 @@ mod tests {
             ..Default::default()
         };
         for key in [egui::Key::C, egui::Key::ArrowLeft, egui::Key::Enter] {
-            assert_eq!(key_to_pty_bytes(&key, &cmd), None);
+            assert_eq!(key_to_pty_bytes(&key, &cmd, false), None);
         }
     }
 
@@ -439,7 +547,7 @@ mod tests {
     #[test]
     fn test_ctrl_a() {
         assert_eq!(
-            key_to_pty_bytes(&egui::Key::A, &mods(true, false, false)),
+            key_to_pty_bytes(&egui::Key::A, &mods(true, false, false), false),
             Some(vec![1])
         );
     }
@@ -447,7 +555,7 @@ mod tests {
     #[test]
     fn test_ctrl_c() {
         assert_eq!(
-            key_to_pty_bytes(&egui::Key::C, &mods(true, false, false)),
+            key_to_pty_bytes(&egui::Key::C, &mods(true, false, false), false),
             Some(vec![3])
         );
     }
@@ -455,7 +563,7 @@ mod tests {
     #[test]
     fn test_ctrl_z() {
         assert_eq!(
-            key_to_pty_bytes(&egui::Key::Z, &mods(true, false, false)),
+            key_to_pty_bytes(&egui::Key::Z, &mods(true, false, false), false),
             Some(vec![26])
         );
     }
@@ -463,7 +571,7 @@ mod tests {
     #[test]
     fn test_ctrl_enter() {
         assert_eq!(
-            key_to_pty_bytes(&egui::Key::Enter, &mods(true, false, false)),
+            key_to_pty_bytes(&egui::Key::Enter, &mods(true, false, false), false),
             Some(vec![10])
         );
     }
@@ -473,7 +581,7 @@ mod tests {
     #[test]
     fn test_alt_a() {
         assert_eq!(
-            key_to_pty_bytes(&egui::Key::A, &mods(false, false, true)),
+            key_to_pty_bytes(&egui::Key::A, &mods(false, false, true), false),
             Some(vec![0x1b, b'a'])
         );
     }
@@ -481,7 +589,7 @@ mod tests {
     #[test]
     fn test_alt_z() {
         assert_eq!(
-            key_to_pty_bytes(&egui::Key::Z, &mods(false, false, true)),
+            key_to_pty_bytes(&egui::Key::Z, &mods(false, false, true), false),
             Some(vec![0x1b, b'z'])
         );
     }
@@ -489,7 +597,7 @@ mod tests {
     #[test]
     fn test_alt_backspace() {
         assert_eq!(
-            key_to_pty_bytes(&egui::Key::Backspace, &mods(false, false, true)),
+            key_to_pty_bytes(&egui::Key::Backspace, &mods(false, false, true), false),
             Some(vec![0x1b, 0x7f])
         );
     }
@@ -500,7 +608,7 @@ mod tests {
     fn test_arrow_shift() {
         // Shift+Up → \x1b[1;2A
         assert_eq!(
-            key_to_pty_bytes(&egui::Key::ArrowUp, &mods(false, true, false)),
+            key_to_pty_bytes(&egui::Key::ArrowUp, &mods(false, true, false), false),
             Some(vec![0x1b, b'[', b'1', b';', b'2', b'A'])
         );
     }
@@ -509,7 +617,7 @@ mod tests {
     fn test_arrow_ctrl() {
         // Ctrl+Right → \x1b[1;5C
         assert_eq!(
-            key_to_pty_bytes(&egui::Key::ArrowRight, &mods(true, false, false)),
+            key_to_pty_bytes(&egui::Key::ArrowRight, &mods(true, false, false), false),
             Some(vec![0x1b, b'[', b'1', b';', b'5', b'C'])
         );
     }
@@ -518,7 +626,7 @@ mod tests {
     fn test_arrow_alt() {
         // Alt+Left → \x1b[1;3D
         assert_eq!(
-            key_to_pty_bytes(&egui::Key::ArrowLeft, &mods(false, false, true)),
+            key_to_pty_bytes(&egui::Key::ArrowLeft, &mods(false, false, true), false),
             Some(vec![0x1b, b'[', b'1', b';', b'3', b'D'])
         );
     }
@@ -528,7 +636,7 @@ mod tests {
     #[test]
     fn test_bare_enter() {
         assert_eq!(
-            key_to_pty_bytes(&egui::Key::Enter, &mods(false, false, false)),
+            key_to_pty_bytes(&egui::Key::Enter, &mods(false, false, false), false),
             Some(b"\r".to_vec())
         );
     }
@@ -536,7 +644,7 @@ mod tests {
     #[test]
     fn test_bare_tab() {
         assert_eq!(
-            key_to_pty_bytes(&egui::Key::Tab, &mods(false, false, false)),
+            key_to_pty_bytes(&egui::Key::Tab, &mods(false, false, false), false),
             Some(b"\t".to_vec())
         );
     }
@@ -544,7 +652,7 @@ mod tests {
     #[test]
     fn test_shift_tab() {
         assert_eq!(
-            key_to_pty_bytes(&egui::Key::Tab, &mods(false, true, false)),
+            key_to_pty_bytes(&egui::Key::Tab, &mods(false, true, false), false),
             Some(b"\x1b[Z".to_vec())
         );
     }
@@ -552,7 +660,7 @@ mod tests {
     #[test]
     fn test_escape() {
         assert_eq!(
-            key_to_pty_bytes(&egui::Key::Escape, &mods(false, false, false)),
+            key_to_pty_bytes(&egui::Key::Escape, &mods(false, false, false), false),
             Some(b"\x1b".to_vec())
         );
     }
@@ -562,7 +670,7 @@ mod tests {
     #[test]
     fn test_f1() {
         assert_eq!(
-            key_to_pty_bytes(&egui::Key::F1, &mods(false, false, false)),
+            key_to_pty_bytes(&egui::Key::F1, &mods(false, false, false), false),
             Some(b"\x1bOP".to_vec())
         );
     }
@@ -570,7 +678,7 @@ mod tests {
     #[test]
     fn test_f12() {
         assert_eq!(
-            key_to_pty_bytes(&egui::Key::F12, &mods(false, false, false)),
+            key_to_pty_bytes(&egui::Key::F12, &mods(false, false, false), false),
             Some(b"\x1b[24~".to_vec())
         );
     }
@@ -580,19 +688,19 @@ mod tests {
     #[test]
     fn test_home_end_page() {
         assert_eq!(
-            key_to_pty_bytes(&egui::Key::Home, &mods(false, false, false)),
+            key_to_pty_bytes(&egui::Key::Home, &mods(false, false, false), false),
             Some(b"\x1b[H".to_vec())
         );
         assert_eq!(
-            key_to_pty_bytes(&egui::Key::End, &mods(false, false, false)),
+            key_to_pty_bytes(&egui::Key::End, &mods(false, false, false), false),
             Some(b"\x1b[F".to_vec())
         );
         assert_eq!(
-            key_to_pty_bytes(&egui::Key::PageUp, &mods(false, false, false)),
+            key_to_pty_bytes(&egui::Key::PageUp, &mods(false, false, false), false),
             Some(b"\x1b[5~".to_vec())
         );
         assert_eq!(
-            key_to_pty_bytes(&egui::Key::PageDown, &mods(false, false, false)),
+            key_to_pty_bytes(&egui::Key::PageDown, &mods(false, false, false), false),
             Some(b"\x1b[6~".to_vec())
         );
     }
@@ -603,7 +711,7 @@ mod tests {
     fn test_unknown_key_returns_none() {
         // Num0 with no modifiers is not mapped
         assert_eq!(
-            key_to_pty_bytes(&egui::Key::Num0, &mods(false, false, false)),
+            key_to_pty_bytes(&egui::Key::Num0, &mods(false, false, false), false),
             None
         );
     }

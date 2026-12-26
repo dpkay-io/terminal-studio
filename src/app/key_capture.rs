@@ -67,9 +67,28 @@ fn is_navigation_key(key: egui::Key) -> bool {
     )
 }
 
+/// Whether `event` is the Escape key.
+pub(super) fn is_escape(event: &egui::Event) -> bool {
+    matches!(
+        event,
+        egui::Event::Key {
+            key: egui::Key::Escape,
+            ..
+        }
+    )
+}
+
 /// Moves the navigation key events from `events` into `taken`, in order.
-pub(super) fn take_navigation_keys(events: &mut Vec<egui::Event>, taken: &mut Vec<egui::Event>) {
+/// While a tab or file is dragged (`dragging`) Escape stays: it ends the drag.
+pub(super) fn take_navigation_keys(
+    events: &mut Vec<egui::Event>,
+    taken: &mut Vec<egui::Event>,
+    dragging: bool,
+) {
     events.retain(|event| {
+        if dragging && is_escape(event) {
+            return true;
+        }
         if let egui::Event::Key { key, .. } = event {
             if is_navigation_key(*key) {
                 taken.push(event.clone());
@@ -244,9 +263,19 @@ mod tests {
         events.push(key(A));
         events.push(egui::Event::Text("a".into()));
         let mut taken = Vec::new();
-        take_navigation_keys(&mut events, &mut taken);
+        take_navigation_keys(&mut events, &mut taken, false);
         assert_eq!(taken, nav.iter().map(|&k| key(k)).collect::<Vec<_>>());
         assert_eq!(events, vec![key(A), egui::Event::Text("a".into())]);
+    }
+
+    #[test]
+    fn escape_is_left_to_a_drag() {
+        let mut events = vec![key(egui::Key::Escape), key(egui::Key::Tab)];
+        let mut taken = Vec::new();
+        take_navigation_keys(&mut events, &mut taken, true);
+        assert_eq!(events, vec![key(egui::Key::Escape)]);
+        assert_eq!(taken, vec![key(egui::Key::Tab)]);
+        assert!(is_escape(&events[0]) && !is_escape(&taken[0]));
     }
 
     #[test]

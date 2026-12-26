@@ -74,7 +74,7 @@ pub(in crate::app) struct RenderCtx<'a> {
     pub active_term_geo: &'a mut Option<TerminalGeometry>,
     /// This frame's geometry of the terminal holding the selection, if it
     /// is drawn in this window.
-    pub selection_term_geo: &'a mut Option<TerminalGeometry>,
+    pub drawn_terminals: &'a mut Vec<TerminalGeometry>,
     pub active_term_ui_id: &'a mut Option<egui::Id>,
     pub clicked_pane_id: &'a mut Option<u32>,
     pub editor_saves: &'a mut Vec<u32>,
@@ -244,11 +244,9 @@ fn render_terminal_leaf(
                 .unwrap_or(false)
         });
         geo.session_id = Some(sid);
-        if selecting_here {
-            // The selection follows the pointer past this terminal's
-            // edges, where `active_term_geo` is another pane's or none.
-            *rctx.selection_term_geo = Some(geo.clone());
-        }
+        // A drag begun here goes on past this terminal's edges, where
+        // `active_term_geo` is another pane's or none.
+        rctx.drawn_terminals.push(geo.clone());
         if pointer_in_rect || (is_focused && rctx.active_term_geo.is_none()) {
             *rctx.active_term_geo = Some(geo);
         }
@@ -1321,7 +1319,7 @@ fn render_group_node(
                         cursor_alpha: app.cursor_alpha,
                         focused_pane_id,
                         active_term_geo: &mut app.active_term_geo,
-                        selection_term_geo: &mut app.selection_term_geo,
+                        drawn_terminals: &mut app.drawn_terminals,
                         active_term_ui_id: &mut app.active_term_ui_id,
                         clicked_pane_id,
                         editor_saves,
@@ -1543,7 +1541,7 @@ impl App {
     ) {
         // Clear stale terminal geometry
         self.active_term_geo = None;
-        self.selection_term_geo = None;
+        self.drawn_terminals.clear();
 
         let layout = self.pane_state.group_layout.clone();
         render_group_node(

@@ -5,6 +5,7 @@ use alacritty_terminal::{
     vte::ansi::{Color, NamedColor},
 };
 
+use crate::terminal::cell_text::{is_second_half, push_cell_text};
 use crate::terminal::EventProxy;
 
 /// Extracts the full grid content (history + visible screen) as an ANSI byte stream.
@@ -135,10 +136,11 @@ impl AnsiCapture {
         self.prev_empty = false;
 
         let mut pen = Pen::DEFAULT;
+        let mut text = String::new();
         for col in 0..line_end {
             let cell = &grid[Line(line_idx)][Column(col)];
 
-            if cell.flags.contains(Flags::WIDE_CHAR_SPACER) {
+            if is_second_half(cell) {
                 continue;
             }
 
@@ -157,9 +159,9 @@ impl AnsiCapture {
                 pen = cell_pen;
             }
 
-            let mut char_buf = [0u8; 4];
-            let encoded = cell.c.encode_utf8(&mut char_buf);
-            buf.extend_from_slice(encoded.as_bytes());
+            text.clear();
+            push_cell_text(&mut text, cell);
+            buf.extend_from_slice(text.as_bytes());
         }
 
         // Reset attributes at end of line if any are active

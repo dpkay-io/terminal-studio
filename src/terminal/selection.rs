@@ -9,10 +9,12 @@
 
 use std::cmp::Ordering;
 
-use alacritty_terminal::grid::Dimensions;
+use alacritty_terminal::grid::{Dimensions, Row};
 use alacritty_terminal::index::{Column, Line};
-use alacritty_terminal::term::cell::Flags;
+use alacritty_terminal::term::cell::Cell;
 use alacritty_terminal::term::Term;
+
+use super::cell_text::{is_second_half, push_cell_text};
 
 /// One cell of the grid, wherever the view is scrolled.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -148,28 +150,78 @@ pub fn selected_text<T>(term: &Term<T>, sel: &TermSelection) -> String {
     let last_line = (term.screen_lines() as i32 - 1).min(end.line);
     let mut text = String::new();
     for line in start.line.max(first_line)..=last_line {
-        let from = if line == start.line {
-            usize::from(start.col)
-        } else {
-            0
-        };
         let to = if line == end.line {
             (usize::from(end.col) + 1).min(cols)
         } else {
             cols
         };
         let row = &grid[Line(line)];
-        let line_text: String = (from..to)
-            .map(|col| &row[Column(col)])
-            .filter(|cell| !cell.flags.contains(Flags::WIDE_CHAR_SPACER))
-            .map(|cell| cell.c)
-            .collect();
+        let from = if line == start.line {
+            first_half(row, usize::from(start.col), cols)
+        } else {
+            0
+        };
+        let mut line_text = String::with_capacity(to.saturating_sub(from));
+        for col in from..to {
+            let cell = &row[Column(col)];
+            if !is_second_half(cell) {
+                push_cell_text(&mut line_text, cell);
+            }
+        }
         text.push_str(line_text.trim_end());
         if line < last_line {
             text.push('\n');
         }
     }
     text
+}
+
+/// `col`, or the column before it when `col` is the second half of a wide
+/// character.
+fn first_half(row: &Row<Cell>, col: usize, cols: usize) -> usize {
+    if col > 0 && col < cols && is_second_half(&row[Column(col)]) {
+        col - 1
+    } else {
+        col
+    }
+}
+
+/// Part of a word, for a double-click.
+fn is_word_char(c: char) -> bool {
+    c.is_alphanumeric() || matches!(c, '_' | '-' | '.')
+}
+
+/// The word at `at` (a double-click), or just that character when it is
+/// none; wide characters whole. `None` outside the lines the grid holds.
+pub fn word_at<T>(term: &Term<T>, at: GridPoint) -> Option<TermSelection> {
+    let grid = term.grid();
+    let cols = term.columns();
+    let lines = -(grid.history_size() as i32)..term.screen_lines() as i32;
+    let col = usize::from(at.col);
+    if !lines.contains(&at.line) || col >= cols {
+        return None;
+    }
+    let row = &grid[Line(at.line)];
+    let in_word = |col: usize| is_word_char(row[Column(first_half(row, col, cols))].c);
+    let (mut start, mut end) = (col, col);
+    if in_word(col) {
+        while start > 0 && in_word(start - 1) {
+            start -= 1;
+        }
+        while end + 1 < cols && in_word(end + 1) {
+            end += 1;
+        }
+    } else {
+        start = first_half(row, col, cols);
+        if col + 1 < cols && is_second_half(&row[Column(col + 1)]) {
+            end = col + 1;
+        }
+    }
+    let point = |col: usize| GridPoint {
+        line: at.line,
+        col: col as u16,
+    };
+    Some(TermSelection::new(point(start), point(end)))
 }
 
 /// How fast a dragged selection scrolls the view per row of distance
@@ -350,6 +402,46 @@ mod tests {
         let text = selected_text(&session.term, &TermSelection::new(head, anchor));
         let expected: Vec<String> = (2..=38).map(|i| format!("line {i}")).collect();
         assert_eq!(text, expected.join("\n"));
+    }
+
+    fn terminal_showing(text: &str) -> Session {
+        let mut session = Session::new_for_test(1, 40, 3);
+        let mut processor: Processor<StdSyncHandler> = Processor::new();
+        processor.advance(&mut session.term, text.as_bytes());
+        session
+    }
+
+    #[test]
+    fn copies_accents_with_their_letters() {
+        let session = terminal_showing("cafe\u{301} noir");
+        let sel = TermSelection::new(point(0, 0), point(0, 8));
+        assert_eq!(selected_text(&session.term, &sel), "cafe\u{301} noir");
+    }
+
+    #[test]
+    fn a_wide_character_is_copied_from_either_half() {
+        let session = terminal_showing("日本語");
+        let sel = TermSelection::new(point(0, 1), point(0, 2));
+        assert_eq!(selected_text(&session.term, &sel), "日本");
+    }
+
+    #[test]
+    fn a_double_click_selects_the_whole_word() {
+        let session = terminal_showing("ls 日本語x-1 / 日");
+        let word = |col| {
+            let sel = word_at(&session.term, point(0, col)).expect("on the grid");
+            (sel.anchor.col, sel.head.col)
+        };
+        for col in 3..12 {
+            assert_eq!(word(col), (3, 11), "column {col}");
+        }
+        assert_eq!(word(0), (0, 1));
+        assert_eq!(word(2), (2, 2), "a blank is no word");
+        assert_eq!(word(13), (13, 13), "nor is a slash");
+        assert_eq!(word(15), (15, 16), "both halves");
+        assert_eq!(word(16), (15, 16));
+        assert_eq!(word_at(&session.term, point(5, 0)), None);
+        assert_eq!(word_at(&session.term, point(0, 40)), None);
     }
 
     #[test]

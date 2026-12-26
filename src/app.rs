@@ -95,9 +95,13 @@ mod spawn_guard;
 mod state;
 mod tab_focus;
 mod term_context_menu;
+mod term_ime;
+mod term_mouse;
 mod term_selection_drag;
+mod term_typing;
 mod text_box_chords;
 mod title;
+mod typing_order;
 mod ui;
 mod unsplit;
 mod view_toggles;
@@ -115,11 +119,10 @@ mod workspace_ui;
 
 // ── Re-imports from submodules ───────────────────────────────────────────────
 
-use crate::terminal::selection::GridPoint;
+use crate::terminal::selection::{self, GridPoint};
 use file_browser::{render_dir_tree, render_flat_file_list, FileEntry, RevealState, SubdirCache};
 use git_dialogs::FileQuestion;
 use git_diff::{render_git_diff, GitStageAction};
-use input::{key_to_pty_bytes, mouse_event_bytes};
 use labels::LabelRegistry;
 use markdown::render_markdown;
 use multi_window::{ExtraWindow, PendingWindowFocus};
@@ -206,6 +209,10 @@ pub struct App {
     shortcut_registry: ShortcutRegistry,
     settings: AppSettings,
 
+    /// The buttons held in a terminal whose program follows the mouse.
+    mouse_reports: term_mouse::MouseReports,
+    /// Text being composed with an input method in a terminal.
+    terminal_ime: term_ime::TerminalIme,
     // Per-frame terminal geometry for mouse coordinate conversion
     active_term_geo: Option<TerminalGeometry>,
     // Last focused session, for sending focus-in/focus-out events
@@ -240,9 +247,8 @@ pub struct App {
     term_selection: Option<TermSelection>,
     term_selecting: bool,
     term_selection_sid: Option<u32>,
-    // This frame's geometry of the terminal holding the selection (drawn in
-    // this window), which a drag past its edges is measured against.
-    selection_term_geo: Option<TerminalGeometry>,
+    /// Where this frame drew each terminal of this window (`drawn_terminal`).
+    drawn_terminals: Vec<TerminalGeometry>,
     // Scrolls the view while a selection is dragged above or below it.
     selection_autoscroll: crate::terminal::selection::SelectionAutoscroll,
 
@@ -511,6 +517,7 @@ impl eframe::App for App {
             key_capture::take_navigation_keys(
                 &mut raw_input.events,
                 &mut self.raw_intercepted_keys,
+                self.drag_state.payload.is_some(),
             );
         }
     }
@@ -767,6 +774,7 @@ impl eframe::App for App {
 
             for entry in &mut self.session_state.sessions {
                 let mut s = entry.session.write();
+                s.follow_output = self.settings.scroll_on_output;
                 let prompt_ready = s.prompt_ready;
                 let bell_rang = s.bell.swap(false, std::sync::atomic::Ordering::Relaxed);
                 if let Some(text) = s.pending_clipboard.take() {
@@ -3003,6 +3011,7 @@ impl App {
                 let widget_dragging = ctx.input(|inp|
                     inp.pointer.any_down() && inp.pointer.is_decidedly_dragging()
                 ) && !self.term_selecting
+                  && self.mouse_reports.holding().is_none()
                   && self.active_term_geo.as_ref()
                         .map(|g| g.scrollbar_drag_offset.is_none() && !g.scrollbar_hovered)
                         .unwrap_or(true);
@@ -3010,6 +3019,7 @@ impl App {
                 // A selection being dragged follows the pointer, also past
                 // the terminal's edges, scrolling the view there.
                 self.drag_terminal_selection(ctx);
+                self.settle_mouse_reports(ctx);
 
                 let context_menu_open = self.context_menu_pos.is_some();
                 let mut events = ctx.input(|inp| inp.events.clone());
@@ -3020,20 +3030,22 @@ impl App {
                     // rename.
                     events.retain(|event| !key_capture::is_typed(event));
                 }
+                if self.drag_state.payload.is_some() {
+                    // Escape ends the drag; the shell never hears of it.
+                    events.retain(|event| !key_capture::is_escape(event));
+                }
                 for (event_index, event) in events.iter().enumerate() {
                     match event {
                         egui::Event::Text(text) if !context_menu_open && !input::follows_translated_alt_key(&events, event_index) => {
                             if let Some(sid) = active_session_id {
                                 self.term_selection = None;
                                 self.term_selection_sid = None;
-                                self.scroll_accum.remove(&sid);
-                                if let Some(idx) = self.session_state.sessions.iter().position(|e| e.id == sid) {
-                                    self.session_state.sessions[idx].restore_scroll_ready = false;
-                                    self.session_state.sessions[idx].restore_scroll_lines = None;
-                                    self.session_state.sessions[idx].session.read().unlock_title();
-                                    self.session_state.sessions[idx].session.write().term.scroll_display(Scroll::Bottom);
-                                    let _ = self.session_state.sessions[idx].pty_tx.try_send(text.as_bytes().to_vec());
-                                }
+                                self.type_into_terminal(sid, text.as_bytes().to_vec());
+                            }
+                        }
+                        egui::Event::Ime(ime) => {
+                            if let Some(sid) = active_session_id {
+                                self.terminal_ime_event(sid, ime);
                             }
                         }
                         egui::Event::Key { key, pressed: true, modifiers, .. } => {
@@ -3058,30 +3070,17 @@ impl App {
                                 };
                                 let handled = nav.is_some_and(|dir| self.focus_split_towards(dir, ctx));
                                 if !handled {
-                                    if let Some(bytes) = key_to_pty_bytes(key, modifiers) {
-                                        if let Some(sid) = active_session_id {
-                                            self.scroll_accum.remove(&sid);
-                                            if let Some(idx) = self.session_state.sessions.iter().position(|e| e.id == sid) {
-                                                self.session_state.sessions[idx].restore_scroll_ready = false;
-                                                self.session_state.sessions[idx].restore_scroll_lines = None;
-                                                self.session_state.sessions[idx].session.read().unlock_title();
-                                                self.session_state.sessions[idx].session.write().term.scroll_display(Scroll::Bottom);
-                                                let _ = self.session_state.sessions[idx].pty_tx.try_send(bytes.to_vec());
-                                            }
-                                        }
-                                    }
+                                    self.press_terminal_key(active_session_id, key, modifiers);
                                 }
-                            } else if let Some(bytes) = key_to_pty_bytes(key, modifiers) {
-                                if let Some(sid) = active_session_id {
-                                    self.scroll_accum.remove(&sid);
-                                    if let Some(idx) = self.session_state.sessions.iter().position(|e| e.id == sid) {
-                                        self.session_state.sessions[idx].restore_scroll_ready = false;
-                                        self.session_state.sessions[idx].restore_scroll_lines = None;
-                                        self.session_state.sessions[idx].session.read().unlock_title();
-                                        self.session_state.sessions[idx].session.write().term.scroll_display(Scroll::Bottom);
-                                        let _ = self.session_state.sessions[idx].pty_tx.try_send(bytes.to_vec());
-                                    }
-                                }
+                            } else {
+                                self.press_terminal_key(active_session_id, key, modifiers);
+                            }
+                        }
+                        // Ctrl+X (and, on Windows, Shift+Delete) arrives as Cut.
+                        egui::Event::Cut => {
+                            let modifiers = ctx.input(|i| i.modifiers);
+                            if let Some((key, modifiers)) = input::cut_key(&modifiers) {
+                                self.press_terminal_key(active_session_id, &key, &modifiers);
                             }
                         }
                         // egui-winit converts Ctrl+C to Event::Copy before emitting Event::Key,
@@ -3096,11 +3095,7 @@ impl App {
                                     self.copy_terminal_selection(ctx, sid);
                                 }
                                 CopyKeyTarget::Focused(sid) if input::COPY_KEY_INTERRUPTS => {
-                                    self.scroll_accum.remove(&sid);
-                                    if let Some(entry) = self.session_state.find(sid) {
-                                        entry.session.write().term.scroll_display(Scroll::Bottom);
-                                        let _ = entry.pty_tx.try_send(vec![input::INTERRUPT_BYTE]);
-                                    }
+                                    self.type_into_terminal(sid, vec![input::INTERRUPT_BYTE]);
                                 }
                                 CopyKeyTarget::Focused(_) | CopyKeyTarget::Nothing => {}
                             }
@@ -3121,32 +3116,11 @@ impl App {
                             let hovered_sid = self.active_term_geo.as_ref().and_then(|g| g.session_id);
                             if let Some(sid) = hovered_sid.or(active_session_id) {
                                 if let Some(idx) = self.session_state.sessions.iter().position(|e| e.id == sid) {
-                                    // Shift bypasses mouse reporting for native text selection;
-                                    // The link modifier bypasses it for URL/path click-to-open
-                                    let (has_mouse, sgr) = if modifiers.shift || modifiers.command {
-                                        (false, false)
-                                    } else {
-                                        let s = self.session_state.sessions[idx].session.read();
-                                        let mode = s.term.mode();
-                                        let has = mode.contains(TermMode::MOUSE_REPORT_CLICK)
-                                            || mode.contains(TermMode::MOUSE_DRAG)
-                                            || mode.contains(TermMode::MOUSE_MOTION);
-                                        (has, mode.contains(TermMode::SGR_MOUSE))
-                                    };
-                                    if has_mouse {
-                                        if let Some(geo) = &self.active_term_geo {
-                                            if let Some((col, row)) = geo.to_cell(*pos) {
-                                                let btn = match button {
-                                                    egui::PointerButton::Primary   => 0u8,
-                                                    egui::PointerButton::Middle    => 1,
-                                                    egui::PointerButton::Secondary => 2,
-                                                    _ => continue,
-                                                };
-                                                let bytes = mouse_event_bytes(btn, col, row, *pressed, sgr);
-                                                let _ = self.session_state.sessions[idx].pty_tx.try_send(bytes.to_vec());
-                                            }
-                                        }
-                                    } else if *button == egui::PointerButton::Secondary && *pressed && !has_mouse {
+                                    // Shift keeps the mouse for selecting text, the
+                                    // link modifier for opening a URL or path.
+                                    if self.report_mouse_button(sid, *pos, *button, *pressed, modifiers) {
+                                        // The program running there took it.
+                                    } else if *button == egui::PointerButton::Secondary && *pressed {
                                         if let Some(geo) = &self.active_term_geo {
                                             if geo.rect.contains(*pos) {
                                                 self.open_terminal_context_menu(ctx, *pos);
@@ -3175,31 +3149,13 @@ impl App {
                                                     match self.click_count {
                                                         2 => {
                                                             // Double-click: select word
-                                                            let session = self.session_state.sessions[idx].session.read();
-                                                            let grid = session.term.grid();
-                                                            let display_offset = grid.display_offset();
-                                                            let grid_line = row as i32 - display_offset as i32;
-                                                            let term_cols = session.term.columns();
-                                                            let mut line_text = String::with_capacity(term_cols);
-                                                            if grid_line >= -(grid.history_size() as i32) && grid_line < session.term.screen_lines() as i32 {
-                                                                for c in 0..term_cols {
-                                                                    let cell = &grid[alacritty_terminal::index::Line(grid_line)][alacritty_terminal::index::Column(c)];
-                                                                    line_text.push(cell.c);
-                                                                }
-                                                            }
-                                                            drop(session);
-                                                            let chars: Vec<char> = line_text.chars().collect();
-                                                            let col_usize = col as usize;
-                                                            if col_usize < chars.len() {
-                                                                let is_word = |c: char| c.is_alphanumeric() || c == '_' || c == '-' || c == '.';
-                                                                let mut start = col_usize;
-                                                                let mut end = col_usize;
-                                                                while start > 0 && is_word(chars[start - 1]) { start -= 1; }
-                                                                while end + 1 < chars.len() && is_word(chars[end + 1]) { end += 1; }
-                                                                self.term_selection = Some(TermSelection::new(
-                                                                    GridPoint::from_screen(start as u16, row, display_offset),
-                                                                    GridPoint::from_screen(end as u16, row, display_offset),
-                                                                ));
+                                                            let word = {
+                                                                let session = self.session_state.sessions[idx].session.read();
+                                                                let offset = session.term.grid().display_offset();
+                                                                selection::word_at(&session.term, GridPoint::from_screen(col, row, offset))
+                                                            };
+                                                            if word.is_some() {
+                                                                self.term_selection = word;
                                                                 self.term_selecting = false;
                                                                 self.term_selection_sid = Some(sid);
                                                             }
@@ -3247,46 +3203,8 @@ impl App {
                             } // !sb_active
                         }
                         egui::Event::PointerMoved(pos) if !self.term_selecting && !widget_dragging && !context_menu_open => {
-                            let shift_held = ctx.input(|i| i.modifiers.shift);
                             let hovered_sid = self.active_term_geo.as_ref().and_then(|g| g.session_id);
-                            if let Some(sid) = hovered_sid.or(active_session_id) {
-                                if let Some(idx) = self.session_state.sessions.iter().position(|e| e.id == sid) {
-                                    let (drag, motion, sgr) = if shift_held {
-                                        (false, false, false)
-                                    } else {
-                                        let s = self.session_state.sessions[idx].session.read();
-                                        let mode = s.term.mode();
-                                        (
-                                            mode.contains(TermMode::MOUSE_DRAG),
-                                            mode.contains(TermMode::MOUSE_MOTION),
-                                            mode.contains(TermMode::SGR_MOUSE),
-                                        )
-                                    };
-                                    if drag || motion {
-                                        if let Some(geo) = &self.active_term_geo {
-                                            if geo.rect.contains(*pos) {
-                                                if let Some((col, row)) = geo.to_cell(*pos) {
-                                                    let held_btn = ctx.input(|i| {
-                                                        if i.pointer.button_down(egui::PointerButton::Primary) { Some(0u8) }
-                                                        else if i.pointer.button_down(egui::PointerButton::Middle) { Some(1u8) }
-                                                        else if i.pointer.button_down(egui::PointerButton::Secondary) { Some(2u8) }
-                                                        else { None }
-                                                    });
-                                                    let btn_code = match held_btn {
-                                                        Some(b) => Some(b + 32),
-                                                        None if motion => Some(35),
-                                                        None => None,
-                                                    };
-                                                    if let Some(code) = btn_code {
-                                                        let bytes = mouse_event_bytes(code, col, row, true, sgr);
-                                                        let _ = self.session_state.sessions[idx].pty_tx.try_send(bytes.to_vec());
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
+                            self.report_mouse_move(ctx, *pos, hovered_sid.or(active_session_id));
                         }
                         egui::Event::MouseWheel { unit, delta, modifiers, .. } if !widget_dragging && !context_menu_open => {
                             let mouse_pos = ctx.input(|inp| inp.pointer.latest_pos());
@@ -3298,17 +3216,8 @@ impl App {
                             if over_term {
                                 if let Some(sid) = hovered_sid.or(active_session_id) {
                                     if let Some(idx) = self.session_state.sessions.iter().position(|e| e.id == sid) {
-                                        let (has_mouse, sgr) = if modifiers.shift {
-                                            (false, false)
-                                        } else {
-                                            let s = self.session_state.sessions[idx].session.read();
-                                            let mode = s.term.mode();
-                                            let has = mode.contains(TermMode::MOUSE_REPORT_CLICK)
-                                                || mode.contains(TermMode::MOUSE_DRAG)
-                                                || mode.contains(TermMode::MOUSE_MOTION);
-                                            (has, mode.contains(TermMode::SGR_MOUSE))
-                                        };
-                                        if has_mouse {
+                                        let modes = self.mouse_modes(sid);
+                                        if modes.takes_clicks() && !modifiers.shift {
                                             // App has mouse mode — forward scroll to PTY
                                             // Send proportional events (one per line) like native terminals
                                             if let Some(pos) = mouse_pos {
@@ -3321,12 +3230,12 @@ impl App {
                                                         *accum += delta_lines;
                                                         let count = (accum.abs() as usize).min(255);
                                                         if count > 0 {
-                                                            let btn = if *accum > 0.0 { 64u8 } else { 65 };
+                                                            let up = *accum > 0.0;
                                                             let direction = if *accum > 0.0 { 1.0f32 } else { -1.0 };
                                                             *accum -= direction * count as f32;
                                                             for _ in 0..count {
-                                                                let bytes = mouse_event_bytes(btn, col, row, true, sgr);
-                                                                let _ = self.session_state.sessions[idx].pty_tx.try_send(bytes.to_vec());
+                                                                let bytes = modes.wheel_report(up, (col, row), modifiers);
+                                                                let _ = self.session_state.sessions[idx].pty_tx.try_send(bytes);
                                                             }
                                                         }
                                                     }
@@ -3366,6 +3275,9 @@ impl App {
                     }
                 }
 
+                if let Some(sid) = active_session_id {
+                    self.show_terminal_ime(ui, sid);
+                }
             }
             // Drawn every frame, outside the input handling above, which
             // stands down while a floating layer (this menu) is open.
