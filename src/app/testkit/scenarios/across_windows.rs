@@ -1,0 +1,169 @@
+//! Going to a tab or a workspace that another window shows, and what a window
+//! can't simply be given: one that is already there, or a workspace that is
+//! gone.
+
+use egui::{Key, Modifiers, PointerButton};
+use serde_json::json;
+
+use super::drag::OUTSIDE;
+use crate::app::testkit::{Area, Harness, Scenario};
+use crate::shortcuts::AppAction;
+
+pub(super) fn all() -> Vec<Scenario> {
+    Scenario::list(
+        Area::Windows,
+        &[
+            ("switching_across_windows", switching_across_windows),
+            ("a_window_asked_for_twice", asked_for_twice),
+            ("a_window_that_begins_with_a_file", begins_with_a_file),
+            ("a_saved_window_of_a_workspace_that_is_gone", workspace_gone),
+        ],
+    )
+}
+
+const CHORD: Modifiers = Modifiers::COMMAND.plus(Modifiers::SHIFT);
+
+/// The entry or heading `text` of the quick switcher of the window in front.
+fn switch_to(h: &mut Harness, text: &str) {
+    h.press_shortcut(AppAction::OpenQuickSwitcher);
+    // By its title: the probe's dialogs are the main window's alone.
+    assert!(h.probe().shows("Quick Switcher"), "to {text}");
+    let at = h.in_dialog(text);
+    h.click(at, PointerButton::Primary);
+}
+
+/// Types `what` into whichever terminal has the keyboard, and checks that it
+/// is that of `session`: that says which window was brought forward.
+fn keys_reach(h: &mut Harness, what: &str, session: u32) {
+    h.type_text(what);
+    assert_eq!(
+        String::from_utf8_lossy(&h.typed(session)),
+        what,
+        "session {session} has the keyboard"
+    );
+}
+
+/// "loose" in no workspace and "ay" of alpha in the main window, "bee" of
+/// beta in a second one.
+fn switching_across_windows(h: &mut Harness) {
+    h.workspace("alpha");
+    h.workspace("beta");
+    h.start();
+    let loose = h.name_of(1);
+    h.rename_tab(&loose, "loose");
+    let card = h.in_cards("alpha");
+    h.click(card, PointerButton::Primary);
+    h.settle("alpha's terminal", |p| p.sessions.len() == 2);
+    let ay = h.name_of(2);
+    h.rename_tab(&ay, "ay");
+    h.card_menu("beta", "Open in new window");
+    h.settle("a window for beta", |p| p.extra_windows.len() == 1);
+
+    h.focus_window(2);
+    h.key(CHORD, Key::N);
+    h.settle("its terminal", |p| p.sessions.len() == 3);
+    // Named by its shell: its own name is that of the heading over it.
+    h.shell_prints(3, b"\x1b]0;bee\x07");
+    h.settle("its name", |p| p.shows("bee"));
+    h.focus_window(1);
+
+    switch_to(h, "beta");
+    keys_reach(h, "1", 3);
+    switch_to(h, "alpha");
+    keys_reach(h, "2", 2);
+    h.record("back in the main window by the workspace's name");
+
+    switch_to(h, "bee");
+    keys_reach(h, "3", 3);
+    switch_to(h, "ay");
+    keys_reach(h, "4", 2);
+    h.focus_window(2);
+    switch_to(h, "loose");
+    keys_reach(h, "5", 1);
+    h.focus_window(2);
+    switch_to(h, "Other");
+    keys_reach(h, "6", 1);
+
+    switch_to(h, "ay");
+    keys_reach(h, "7", 2);
+    switch_to(h, "Other");
+    keys_reach(h, "8", 1);
+    h.record("the tabs in no workspace, by their heading");
+}
+
+/// A window already open is brought forward, not opened again, and a second
+/// window can be asked for from the first.
+fn asked_for_twice(h: &mut Harness) {
+    h.start_in_alpha_beside(&["beta", "gamma"]);
+    h.card_menu("beta", "Open in new window");
+    h.settle("a window for beta", |p| p.extra_windows.len() == 1);
+    h.focus_window(2);
+    h.key(CHORD, Key::N);
+    h.settle("its terminal", |p| p.sessions.len() == 2);
+
+    // Its own card there offers a new window, which it has.
+    h.card_menu("beta", "Open in new window");
+    assert_eq!(h.probe().extra_windows.len(), 1, "not a second one");
+
+    h.focus_window(1);
+    let card = h.in_cards("beta");
+    h.drag(card, OUTSIDE);
+    assert_eq!(h.probe().extra_windows.len(), 1, "not a second one");
+    keys_reach(h, "dragged out", 2);
+
+    // "Open here" for a workspace with no window of its own saves the
+    // windows from within this one's frame: what it keeps is this window's,
+    // not the main one's. With a window to take back it would crash: see
+    // docs/restructure/bugs.md.
+    h.focus_window(2);
+    h.key(CHORD, Key::J);
+    h.card_menu("gamma", "Open here");
+    let saved = h.data_file_text("windows.json").expect("saved");
+    let saved: serde_json::Value = serde_json::from_str(&saved).expect("JSON");
+    assert_eq!(saved[0]["workspace_id"], 2);
+    assert_eq!(saved[0]["notes_panel_collapsed"], true, "{saved}");
+    h.record("another workspace asked here from a window");
+}
+
+/// The new window shows the first tab of its workspace, which need not be a
+/// terminal.
+fn begins_with_a_file(h: &mut Harness) {
+    h.write_file("beta/first.txt", "begins here\n");
+    h.start_in_alpha_beside(&["beta"]);
+    let card = h.in_cards("beta");
+    h.click(card, PointerButton::Primary);
+    h.settle("beta's terminal", |p| p.sessions.len() == 2);
+    let entry = h.in_panel("\u{2261} first.txt");
+    h.click(entry, PointerButton::Primary);
+    h.settle("the file", |p| p.shows("begins here"));
+    let terminal = h.name_of(2);
+    let row = h.in_list(&terminal);
+    h.click(row, PointerButton::Middle);
+    h.settle("only the file is left of beta", |p| p.sessions.len() == 1);
+
+    h.card_menu("beta", "Open in new window");
+    h.settle("a window for beta", |p| p.extra_windows.len() == 1);
+    let p = h.probe();
+    let front = p.extra_windows[0].1.and_then(|id| p.pane(id));
+    assert_eq!(front.map(|pane| pane.kind), Some("editor"));
+    h.focus_window(2);
+    h.record("a window that begins with its file");
+}
+
+/// `windows.json` can name a workspace that is deleted since.
+fn workspace_gone(h: &mut Harness) {
+    h.workspace("alpha");
+    h.workspace("beta");
+    h.setting("default_workspace_id", 1);
+    let windows = json!([
+        { "id": 4, "workspace_id": 9, "inner_size": [800.0, 600.0] },
+        { "id": 5, "workspace_id": 2, "inner_size": [800.0, 600.0] },
+    ]);
+    h.data_file("windows.json", &windows.to_string());
+    h.start();
+    h.settle("beta's window alone", |p| p.extra_windows.len() == 1);
+    let p = h.probe();
+    assert_eq!(p.extra_windows[0].0, "beta");
+    assert_eq!(p.windows.len(), 2);
+    h.record("the other window stays shut");
+}

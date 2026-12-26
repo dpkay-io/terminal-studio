@@ -393,7 +393,7 @@ fn escape_over_a_file_editor(h: &mut Harness) {
 }
 
 /// Beyond the edge of every window.
-const OUTSIDE: Pos2 = Pos2::new(1500.0, 400.0);
+pub(super) const OUTSIDE: Pos2 = Pos2::new(1500.0, 400.0);
 
 /// The system keeps the pointer in the window a drag began in, so a tab let
 /// go over another window arrives as one let go outside this one.

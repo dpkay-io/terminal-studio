@@ -1,5 +1,6 @@
 //! Every scenario, by the area of the app it is about.
 
+mod across_windows;
 mod conflicts;
 pub(super) mod coverage_of_features;
 mod dialogs;
@@ -50,6 +51,7 @@ pub(super) fn all() -> Vec<Scenario> {
         splits::all(),
         drag::all(),
         windows::all(),
+        across_windows::all(),
         workspaces::all(),
         session_list::all(),
         files::all(),
