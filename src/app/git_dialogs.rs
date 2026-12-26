@@ -2,32 +2,29 @@
 //! acts in the folder that was active then: by the time it is answered the
 //! terminal may be in another repository, and another window shows its own.
 
-use std::path::{Path, PathBuf};
-
 use super::commit_dialog::CommitDialog;
+use super::git_worker::GitPlace;
 use super::multi_window::ExtraWindow;
 use super::App;
 
 /// "Push commits to the remote branch?"
 pub(super) struct PushDialog {
-    pub(super) cwd: PathBuf,
+    pub(super) place: GitPlace,
     pub(super) force: bool,
+}
+
+/// "Discard all changes to this file?"
+pub(super) struct RevertQuestion {
+    pub(super) file: FileQuestion,
+    /// The staged ones too.
+    pub(super) staged: bool,
 }
 
 /// A question about one file of a repository.
 pub(super) struct FileQuestion {
-    pub(super) cwd: PathBuf,
+    pub(super) place: GitPlace,
     /// As git names it: from the repository's top folder.
     pub(super) path: String,
-}
-
-impl FileQuestion {
-    pub(super) fn new(cwd: &Path, path: String) -> Self {
-        Self {
-            cwd: cwd.to_path_buf(),
-            path,
-        }
-    }
 }
 
 /// The dialogs open in one window.
@@ -35,7 +32,7 @@ impl FileQuestion {
 pub(super) struct GitDialogs {
     pub(super) commit: Option<CommitDialog>,
     pub(super) push: Option<PushDialog>,
-    pub(super) revert: Option<FileQuestion>,
+    pub(super) revert: Option<RevertQuestion>,
     pub(super) delete: Option<FileQuestion>,
 }
 
@@ -49,10 +46,10 @@ impl GitDialogs {
 }
 
 impl App {
-    pub(super) fn open_push_dialog(&mut self, cwd: &Path) {
-        self.push_error = None;
+    pub(super) fn open_push_dialog(&mut self, place: GitPlace) {
+        self.git_problems.remove(&place.root);
         self.git_dialogs.push = Some(PushDialog {
-            cwd: cwd.to_path_buf(),
+            place,
             force: false,
         });
     }

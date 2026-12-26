@@ -5,6 +5,7 @@ use super::unsplit::Unsplit;
 use crate::pane_tree::SplitDir;
 use crate::pty::ShellKind;
 use std::path::PathBuf;
+use std::time::Instant;
 
 /// The search boxes a shortcut goes to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -32,6 +33,9 @@ pub(super) struct NextFrame {
     /// The box that takes the keyboard as it is drawn; only in the next frame
     /// (`App::panels_are_drawn`).
     pub(super) search_box: Option<SearchBox>,
+    /// A file clicked in the git panel, and when: its diff opens, unless a
+    /// second click opens the file.
+    pub(super) diff: Option<(PathBuf, Instant)>,
     /// A file picked in the command palette.
     pub(super) open_file: Option<PathBuf>,
     /// The file to show in the directory tree: its folders open, itself lit

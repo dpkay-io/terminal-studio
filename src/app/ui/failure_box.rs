@@ -10,6 +10,7 @@ const MAX_LINES: usize = 200;
 /// Said when git gave no reason.
 const NO_REASON: &str = "Git gave no reason.";
 const BG_ALPHA: f32 = 0.15;
+const DISMISS_ICON: &str = "\u{2715}";
 
 /// The part of a long reason that is in view first.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -21,18 +22,45 @@ pub(in crate::app) enum InView {
 }
 
 pub(in crate::app) fn failure_box(ui: &mut egui::Ui, title: &str, reason: &str, in_view: InView) {
+    show(ui, title, reason, in_view, false);
+}
+
+/// The same with a ✕. Returns whether it was clicked.
+pub(in crate::app) fn failure_box_to_dismiss(ui: &mut egui::Ui, title: &str, reason: &str) -> bool {
+    show(ui, title, reason, InView::Start, true)
+}
+
+fn show(
+    ui: &mut egui::Ui,
+    title: &str,
+    reason: &str,
+    in_view: InView,
+    can_be_dismissed: bool,
+) -> bool {
     let t = theme::active();
+    let mut dismissed = false;
     egui::Frame::NONE
         .fill(t.error.gamma_multiply(BG_ALPHA))
         .corner_radius(theme::R_MD)
         .inner_margin(theme::margin_xy(theme::SP_3, theme::SP_2))
         .show(ui, |ui| {
-            ui.label(
-                egui::RichText::new(title)
-                    .strong()
-                    .size(theme::FONT_UI_SM)
-                    .color(t.error),
-            );
+            let small = |text: &str| egui::RichText::new(text).size(theme::FONT_UI_SM);
+            let title_text = egui::Label::new(small(title).strong().color(t.error)).wrap();
+            if can_be_dismissed {
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
+                    let cross = egui::Button::new(small(DISMISS_ICON).color(t.text)).frame(false);
+                    dismissed = ui
+                        .add(cross)
+                        .on_hover_cursor(egui::CursorIcon::PointingHand)
+                        .on_hover_text("Dismiss")
+                        .clicked();
+                    ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
+                        ui.add(title_text);
+                    });
+                });
+            } else {
+                ui.add(title_text);
+            }
             let font = egui::FontId::monospace(theme::FONT_UI_SM);
             let row_height = ui.fonts_mut(|fonts| fonts.row_height(&font));
             egui::ScrollArea::vertical()
@@ -47,6 +75,7 @@ pub(in crate::app) fn failure_box(ui: &mut egui::Ui, title: &str, reason: &str, 
                     );
                 });
         });
+    dismissed
 }
 
 fn shown_reason(reason: &str, in_view: InView) -> &str {

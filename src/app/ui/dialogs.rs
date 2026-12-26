@@ -1,3 +1,5 @@
+use super::super::git_change::Change;
+use super::super::git_dialogs::RevertQuestion;
 use super::super::pane::{PaneContent, PaneEntry};
 use super::super::{App, CloseAllTarget};
 use super::color_choice::color_choices;
@@ -1561,61 +1563,10 @@ impl App {
         }
 
         if do_push {
-            self.push_in_progress = true;
-            self.push_error = None;
-            self.workers
-                .git_worker
-                .enqueue_push(&dialog.cwd, dialog.force);
+            let force = dialog.force;
+            self.change_repository(dialog.place, Change::Push { force });
         } else if !resp.dismissed && !cancel_clicked {
             self.git_dialogs.push = Some(dialog);
-        }
-    }
-
-    pub(in crate::app) fn render_stage_all_confirm(&mut self, ctx: &egui::Context) {
-        if !self.show_stage_all_confirm {
-            return;
-        }
-
-        let mut do_stage = false;
-        let config = ui_kit::DialogConfig {
-            width: ui_kit::DialogWidth::Fixed(340.0),
-            max_height: 120.0,
-            ..Default::default()
-        };
-
-        let mut cancel_clicked = false;
-        let resp = ui_kit::dialog(ctx, self.vp_id("stage_all"), config, |ui| {
-            ui_kit::dialog_header(ui, "Stage All Changes");
-
-            ui.label("Stage all modified and untracked files?");
-
-            ui_kit::dialog_footer(ui, |ui| {
-                if ui_kit::action_button(ui, "Yes", true, ui_kit::ActionButtonStyle::Primary)
-                    .clicked()
-                {
-                    do_stage = true;
-                }
-                if ui_kit::action_button(ui, "No", true, ui_kit::ActionButtonStyle::Cancel)
-                    .clicked()
-                {
-                    cancel_clicked = true;
-                }
-            });
-        });
-
-        // Enter shortcut
-        let enter = ui_kit::enter_answers(ctx, self.vp_id("stage_all"));
-        if enter {
-            do_stage = true;
-        }
-
-        if do_stage {
-            if let Some(cwd) = self.active_pane_cwd() {
-                self.workers.git_worker.enqueue_stage_all(&cwd);
-            }
-            self.show_stage_all_confirm = false;
-        } else if resp.dismissed || cancel_clicked {
-            self.show_stage_all_confirm = false;
         }
     }
 
@@ -1635,8 +1586,14 @@ impl App {
         let resp = ui_kit::dialog(ctx, self.vp_id("revert_confirm"), config, |ui| {
             ui_kit::dialog_header(ui, "Revert Changes");
 
+            let path = &question.file.path;
+            let staged = if question.staged {
+                ", the staged ones too"
+            } else {
+                ""
+            };
             ui.label(
-                egui::RichText::new(format!("Discard all changes to \"{}\"?", question.path))
+                egui::RichText::new(format!("Discard all changes to \"{path}\"{staged}?"))
                     .size(crate::theme::FONT_UI_MD),
             );
             ui.add_space(crate::theme::SP_1);
@@ -1661,9 +1618,9 @@ impl App {
         });
 
         if do_revert {
-            self.workers
-                .git_worker
-                .enqueue_revert(&question.cwd, question.path);
+            let RevertQuestion { file, staged } = question;
+            let path = file.path;
+            self.change_repository(file.place, Change::Revert { path, staged });
         } else if !resp.dismissed && !cancel_clicked {
             self.git_dialogs.revert = Some(question);
         }
@@ -1711,9 +1668,7 @@ impl App {
         });
 
         if do_delete {
-            self.workers
-                .git_worker
-                .enqueue_delete(&question.cwd, question.path);
+            self.change_repository(question.place, Change::Delete(question.path));
         } else if !resp.dismissed && !cancel_clicked {
             self.git_dialogs.delete = Some(question);
         }

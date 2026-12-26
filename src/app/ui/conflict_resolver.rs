@@ -72,84 +72,25 @@ pub(in crate::app) fn render_conflict_resolver(
     let mut action: Option<ConflictAction> = None;
     let mut view_toggle: Option<bool> = None;
 
-    // ── Toolbar ──
-    ui.horizontal(|ui| {
-        ui.label(
-            egui::RichText::new(format!("\u{26A0} {}", state.path.display()))
-                .strong()
-                .size(theme::FONT_UI_LG)
-                .color(t.warning),
-        );
-
-        // View mode toggle (inline vs side-by-side)
-        ui.add_space(theme::SP_4);
+    title_row(ui, state, t);
+    ui.horizontal_wrapped(|ui| {
         let modes = [(false, "Inline"), (true, "Side by Side")];
-        for (is_sbs, label) in &modes {
-            let active = state.side_by_side == *is_sbs;
-            let (bg, fg) = if active {
-                (t.accent, t.text)
-            } else {
-                (t.surface1, t.subtext0)
-            };
-            let btn = ui.add(
-                egui::Button::new(
-                    egui::RichText::new(*label)
-                        .size(theme::FONT_UI_SM)
-                        .color(fg),
-                )
-                .fill(bg)
-                .corner_radius(theme::R_SM),
-            );
-            if btn.hovered() {
-                ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-            }
-            if btn.clicked() && !active {
-                view_toggle = Some(*is_sbs);
+        for (side_by_side, label) in modes {
+            let active = state.side_by_side == side_by_side;
+            let fill = if active { t.accent } else { t.surface1 };
+            if choice_button(ui, label, fill, theme::FONT_UI_SM) && !active {
+                view_toggle = Some(side_by_side);
             }
         }
-
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+        if state.resolved_count < state.content.total_conflicts {
             ui.add_space(theme::SP_4);
-            if state.resolved_count < state.content.total_conflicts {
-                if ui
-                    .add(
-                        egui::Button::new(
-                            egui::RichText::new("All Theirs")
-                                .size(theme::FONT_UI_SM)
-                                .color(t.error),
-                        )
-                        .corner_radius(theme::R_SM),
-                    )
-                    .clicked()
-                {
-                    action = Some(ConflictAction::AllTheirs);
-                }
-                ui.add_space(theme::SP_2);
-                if ui
-                    .add(
-                        egui::Button::new(
-                            egui::RichText::new("All Ours")
-                                .size(theme::FONT_UI_SM)
-                                .color(t.success),
-                        )
-                        .corner_radius(theme::R_SM),
-                    )
-                    .clicked()
-                {
-                    action = Some(ConflictAction::AllOurs);
-                }
-                ui.add_space(theme::SP_4);
+            if choice_button(ui, "All Ours", t.success, theme::FONT_UI_SM) {
+                action = Some(ConflictAction::AllOurs);
             }
-            ui.label(
-                egui::RichText::new(progress_text(state.resolved_count, state.conflicts()))
-                    .size(theme::FONT_UI_SM)
-                    .color(if state.all_resolved() {
-                        t.success
-                    } else {
-                        t.subtext0
-                    }),
-            );
-        });
+            if choice_button(ui, "All Theirs", t.error, theme::FONT_UI_SM) {
+                action = Some(ConflictAction::AllTheirs);
+            }
+        }
     });
     let notices = [
         (state.changed_outside, CHANGED_OUTSIDE),
@@ -249,6 +190,91 @@ pub(in crate::app) fn render_conflict_resolver(
         action,
         view_toggle,
     }
+}
+
+/// The file, cut at the pane's edge (whole on hover), and how far it is
+/// resolved.
+fn title_row(ui: &mut egui::Ui, state: &ConflictResolverState, t: &theme::Theme) {
+    ui.horizontal(|ui| {
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            ui.add_space(theme::SP_4);
+            let progress = progress_text(state.resolved_count, state.conflicts());
+            let colour = if state.all_resolved() {
+                t.success
+            } else {
+                t.subtext0
+            };
+            ui.label(
+                egui::RichText::new(progress)
+                    .size(theme::FONT_UI_SM)
+                    .color(colour),
+            );
+            ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                let title = egui::RichText::new(format!("\u{26A0} {}", state.path.display()))
+                    .strong()
+                    .size(theme::FONT_UI_LG)
+                    .color(t.warning);
+                ui.add(egui::Label::new(title).truncate());
+            });
+        });
+    });
+}
+
+/// A filled button whose text reads on `fill`.
+fn choice_button(ui: &mut egui::Ui, label: &str, fill: egui::Color32, size: f32) -> bool {
+    let text = theme::text_on([fill.r(), fill.g(), fill.b()]);
+    let label = egui::RichText::new(label).size(size).color(text);
+    let button = egui::Button::new(label)
+        .fill(fill)
+        .corner_radius(theme::R_SM);
+    ui.add(button)
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
+        .clicked()
+}
+
+/// Above a conflict: which one it is, and right after it the sides to choose
+/// from, so that they are in view beside lines of any length.
+fn choices_bar(
+    ui: &mut egui::Ui,
+    conflict_index: usize,
+    total_conflicts: usize,
+    t: &Zoomed<'_>,
+) -> Option<ConflictAction> {
+    let mut action = None;
+    egui::Frame::NONE
+        .fill(t.surface1)
+        .corner_radius(egui::CornerRadius {
+            nw: theme::R_SM,
+            ne: theme::R_SM,
+            sw: theme::R_NONE,
+            se: theme::R_NONE,
+        })
+        .inner_margin(theme::margin_xy(t.px(theme::SP_3), t.px(theme::SP_1)))
+        .show(ui, |ui| {
+            ui.horizontal(|ui| {
+                let number = conflict_index + 1;
+                ui.label(
+                    egui::RichText::new(format!("CONFLICT {number}/{total_conflicts}"))
+                        .strong()
+                        .size(t.px(theme::FONT_UI_SM))
+                        .color(t.text),
+                );
+                ui.add_space(t.px(theme::SP_2));
+                for (label, fill, resolution) in [
+                    ("Ours", t.success, Resolution::Ours),
+                    ("Theirs", t.error, Resolution::Theirs),
+                    ("Both", t.accent, Resolution::Both),
+                ] {
+                    if choice_button(ui, label, fill, t.px(theme::FONT_UI_SM)) {
+                        action = Some(ConflictAction::Single {
+                            conflict_index,
+                            resolution,
+                        });
+                    }
+                }
+            });
+        });
+    action
 }
 
 fn render_context_line(ui: &mut egui::Ui, line_number: usize, content: &str, t: &Zoomed<'_>) {
@@ -431,89 +457,10 @@ fn render_conflict_block_sbs(
     total_conflicts: usize,
     t: &Zoomed<'_>,
 ) -> Option<ConflictAction> {
-    let mut action: Option<ConflictAction> = None;
     let ours_bg = theme::blend_colors(t.surface0, t.success, theme::BLEND_SUBTLE);
     let theirs_bg = theme::blend_colors(t.surface0, t.error, theme::BLEND_SUBTLE);
 
-    // Action bar
-    egui::Frame::NONE
-        .fill(t.surface1)
-        .corner_radius(egui::CornerRadius {
-            nw: theme::R_SM,
-            ne: theme::R_SM,
-            sw: theme::R_NONE,
-            se: theme::R_NONE,
-        })
-        .inner_margin(theme::margin_xy(t.px(theme::SP_3), t.px(theme::SP_1)))
-        .show(ui, |ui| {
-            ui.horizontal(|ui| {
-                ui.label(
-                    egui::RichText::new(format!(
-                        "CONFLICT {}/{}",
-                        conflict_index + 1,
-                        total_conflicts
-                    ))
-                    .strong()
-                    .size(t.px(theme::FONT_UI_SM))
-                    .color(t.text),
-                );
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui
-                        .add(
-                            egui::Button::new(
-                                egui::RichText::new("Both")
-                                    .size(t.px(theme::FONT_UI_SM))
-                                    .color(t.base),
-                            )
-                            .fill(t.accent)
-                            .corner_radius(theme::R_SM),
-                        )
-                        .clicked()
-                    {
-                        action = Some(ConflictAction::Single {
-                            conflict_index,
-                            resolution: Resolution::Both,
-                        });
-                    }
-                    ui.add_space(t.px(theme::SP_1));
-                    if ui
-                        .add(
-                            egui::Button::new(
-                                egui::RichText::new("Theirs")
-                                    .size(t.px(theme::FONT_UI_SM))
-                                    .color(t.base),
-                            )
-                            .fill(t.error)
-                            .corner_radius(theme::R_SM),
-                        )
-                        .clicked()
-                    {
-                        action = Some(ConflictAction::Single {
-                            conflict_index,
-                            resolution: Resolution::Theirs,
-                        });
-                    }
-                    ui.add_space(t.px(theme::SP_1));
-                    if ui
-                        .add(
-                            egui::Button::new(
-                                egui::RichText::new("Ours")
-                                    .size(t.px(theme::FONT_UI_SM))
-                                    .color(t.base),
-                            )
-                            .fill(t.success)
-                            .corner_radius(theme::R_SM),
-                        )
-                        .clicked()
-                    {
-                        action = Some(ConflictAction::Single {
-                            conflict_index,
-                            resolution: Resolution::Ours,
-                        });
-                    }
-                });
-            });
-        });
+    let action = choices_bar(ui, conflict_index, total_conflicts, t);
 
     // Side-by-side columns
     let col_width = (ui.available_width() - 2.0) / 2.0;
@@ -633,89 +580,10 @@ fn render_conflict_block(
     total_conflicts: usize,
     t: &Zoomed<'_>,
 ) -> Option<ConflictAction> {
-    let mut action: Option<ConflictAction> = None;
     let ours_bg = theme::blend_colors(t.surface0, t.success, theme::BLEND_SUBTLE);
     let theirs_bg = theme::blend_colors(t.surface0, t.error, theme::BLEND_SUBTLE);
 
-    // Floating action bar
-    egui::Frame::NONE
-        .fill(t.surface1)
-        .corner_radius(egui::CornerRadius {
-            nw: theme::R_SM,
-            ne: theme::R_SM,
-            sw: theme::R_NONE,
-            se: theme::R_NONE,
-        })
-        .inner_margin(theme::margin_xy(t.px(theme::SP_3), t.px(theme::SP_1)))
-        .show(ui, |ui| {
-            ui.horizontal(|ui| {
-                ui.label(
-                    egui::RichText::new(format!(
-                        "CONFLICT {}/{}",
-                        conflict_index + 1,
-                        total_conflicts
-                    ))
-                    .strong()
-                    .size(t.px(theme::FONT_UI_SM))
-                    .color(t.text),
-                );
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui
-                        .add(
-                            egui::Button::new(
-                                egui::RichText::new("Both")
-                                    .size(t.px(theme::FONT_UI_SM))
-                                    .color(t.base),
-                            )
-                            .fill(t.accent)
-                            .corner_radius(theme::R_SM),
-                        )
-                        .clicked()
-                    {
-                        action = Some(ConflictAction::Single {
-                            conflict_index,
-                            resolution: Resolution::Both,
-                        });
-                    }
-                    ui.add_space(t.px(theme::SP_1));
-                    if ui
-                        .add(
-                            egui::Button::new(
-                                egui::RichText::new("Theirs")
-                                    .size(t.px(theme::FONT_UI_SM))
-                                    .color(t.base),
-                            )
-                            .fill(t.error)
-                            .corner_radius(theme::R_SM),
-                        )
-                        .clicked()
-                    {
-                        action = Some(ConflictAction::Single {
-                            conflict_index,
-                            resolution: Resolution::Theirs,
-                        });
-                    }
-                    ui.add_space(t.px(theme::SP_1));
-                    if ui
-                        .add(
-                            egui::Button::new(
-                                egui::RichText::new("Ours")
-                                    .size(t.px(theme::FONT_UI_SM))
-                                    .color(t.base),
-                            )
-                            .fill(t.success)
-                            .corner_radius(theme::R_SM),
-                        )
-                        .clicked()
-                    {
-                        action = Some(ConflictAction::Single {
-                            conflict_index,
-                            resolution: Resolution::Ours,
-                        });
-                    }
-                });
-            });
-        });
+    let action = choices_bar(ui, conflict_index, total_conflicts, t);
 
     // Ours section
     egui::Frame::NONE
@@ -892,6 +760,64 @@ mod tests {
                 let r = render_conflict_resolver(ui, &state, 2.0);
                 assert!(r.action.is_none() && r.view_toggle.is_none());
             });
+        }
+    }
+
+    /// The texts painted by a pane `width` wide, and where.
+    fn texts_at(width: f32, state: &ConflictResolverState) -> Vec<(String, egui::Rect)> {
+        let ctx = egui::Context::default();
+        let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(width, 600.0));
+        let draw = || {
+            let input = egui::RawInput {
+                screen_rect: Some(screen),
+                ..Default::default()
+            };
+            run_ui(&ctx, input, |ui| {
+                let _ = render_conflict_resolver(ui, state, ZOOM_DEFAULT);
+            })
+        };
+        draw();
+        let texts = draw()
+            .shapes
+            .into_iter()
+            .filter_map(|shape| match shape.shape {
+                egui::Shape::Text(text) => Some((
+                    text.galley.text().to_string(),
+                    text.visual_bounding_rect().intersect(shape.clip_rect),
+                )),
+                _ => None,
+            });
+        texts.filter(|(_, rect)| rect.is_positive()).collect()
+    }
+
+    /// The bug: in a narrow pane, or beside a long line, the choices were out
+    /// of view.
+    #[test]
+    fn every_choice_is_in_view_in_a_narrow_pane_beside_long_lines() {
+        const NARROW: f32 = 320.0;
+        let long = "x".repeat(400);
+        let text = CONFLICTED.replace("ours line", &long);
+        let path = std::path::PathBuf::from("/a/long/way/down/in/the/repo/conflicted.txt");
+        for side_by_side in [false, true] {
+            let state = ConflictResolverState {
+                side_by_side,
+                ..ConflictResolverState::showing(path.clone(), &text)
+            };
+            let texts = texts_at(NARROW, &state);
+            for label in [
+                "Side by Side",
+                "All Ours",
+                "All Theirs",
+                "Ours",
+                "Theirs",
+                "Both",
+            ] {
+                let (_, rect) = texts
+                    .iter()
+                    .find(|(text, _)| text == label)
+                    .unwrap_or_else(|| panic!("{label} is not in view"));
+                assert!(rect.right() <= NARROW, "{label} ends at {rect:?}");
+            }
         }
     }
 }

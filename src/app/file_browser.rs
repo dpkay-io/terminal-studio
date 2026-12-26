@@ -4,6 +4,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use super::git_commits::CommitLine;
+use super::git_state::GitState;
+
 #[derive(Clone)]
 pub(super) struct FileEntry {
     pub(super) name: String,
@@ -77,11 +80,10 @@ pub(super) struct DirData {
     /// The repository this folder is in (its top folder), if any: the git
     /// panel's status paths are relative to it (`git_paths`).
     pub(super) git_root: Option<PathBuf>,
-    pub(super) git_diff: String,
-    pub(super) git_status: String,
-    pub(super) git_unpushed: Vec<(String, String)>,
+    /// What git says of it, or why it says nothing; None until it was asked.
+    pub(super) git: Option<Result<GitState, String>>,
+    pub(super) git_unpushed: Vec<CommitLine>,
     pub(super) git_refresh_at: Option<Instant>,
-    pub(super) merge_operation: super::git_worker::MergeOperation,
     pub(super) md_files: HashMap<PathBuf, Arc<String>>,
     pub(super) dir_entries: Arc<Vec<FileEntry>>,
 }
@@ -92,11 +94,9 @@ impl DirData {
         let is_git = git_root.is_some();
         DirData {
             git_root,
-            git_diff: String::new(),
-            git_status: String::new(),
+            git: None,
             git_unpushed: Vec::new(),
             git_refresh_at: if is_git { Some(Instant::now()) } else { None },
-            merge_operation: super::git_worker::MergeOperation::None,
             md_files: HashMap::new(),
             dir_entries: Arc::new(list_dir_entries(path)),
         }
@@ -148,21 +148,6 @@ pub(super) fn list_dir_entries(path: &Path) -> Vec<FileEntry> {
         _ => a.name.cmp(&b.name),
     });
     entries
-}
-
-pub(super) fn run_git_info(dir: &Path) -> (String, String) {
-    let git =
-        |args: &[&str]| -> String { super::git_cmd::git_output(args, dir).unwrap_or_default() };
-    let staged = git(&["diff", "--cached", "--no-color"]);
-    let unstaged = git(&["diff", "--no-color"]);
-    let status = git(&["status", "--porcelain", "-u"]);
-    let diff = match (staged.is_empty(), unstaged.is_empty()) {
-        (true, true) => String::new(),
-        (false, true) => format!("=== Staged ===\n{staged}"),
-        (true, false) => format!("=== Unstaged ===\n{unstaged}"),
-        (false, false) => format!("=== Staged ===\n{staged}\n=== Unstaged ===\n{unstaged}"),
-    };
-    (diff, status)
 }
 
 const REVEAL_HIGHLIGHT_DURATION: std::time::Duration = std::time::Duration::from_millis(1500);

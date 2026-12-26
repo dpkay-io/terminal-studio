@@ -353,20 +353,11 @@ mod tests {
     }
 
     fn diff(path: &str) -> PaneContent {
-        PaneContent::FileDiff(FileDiffState {
-            path: PathBuf::from(path),
-            old_content: String::new(),
-            new_content: String::new(),
-            hunks: Vec::new(),
-            diff_mode: crate::app::diff_parser::DiffViewMode::Inline,
-            current_hunk: 0,
-            old_highlights: None,
-            new_highlights: None,
-            highlight_theme: crate::theme::active().id,
-            loading: false,
-            workspace_id: None,
-            scroll_to_first_hunk: false,
-        })
+        PaneContent::FileDiff(FileDiffState::loading(
+            PathBuf::from(path),
+            crate::app::diff_parser::DiffViewMode::Inline,
+            None,
+        ))
     }
 
     fn deferred(cwd: Option<&str>, saved_title: Option<&str>) -> PaneContent {

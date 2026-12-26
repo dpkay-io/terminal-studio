@@ -50,10 +50,17 @@ mod key_capture;
 pub(crate) fn prefetch_fonts() {
     fonts::prefetch();
 }
+mod git_actions;
+mod git_change;
 mod git_cmd;
+mod git_commits;
 mod git_dialogs;
 mod git_diff;
+mod git_file_diff;
 mod git_paths;
+mod git_state;
+#[cfg(test)]
+mod git_test_repo;
 mod git_worker;
 mod gitignore_file;
 mod global_search;
@@ -123,12 +130,10 @@ mod workspace_ui;
 
 use crate::terminal::selection::{self, GridPoint};
 use file_browser::{render_dir_tree, render_flat_file_list, FileEntry, RevealState, SubdirCache};
-use git_dialogs::FileQuestion;
-use git_diff::{render_git_diff, GitStageAction};
 use labels::LabelRegistry;
 use markdown::render_markdown;
 use multi_window::{ExtraWindow, PendingWindowFocus};
-use pane::{FileDiffState, NoteEditorState, PaneContent, PaneEntry, RightTab, TermSelection};
+use pane::{NoteEditorState, PaneContent, PaneEntry, RightTab, TermSelection};
 use pane_state::PaneState;
 use session_state::SessionState;
 use settings::AppSettings;
@@ -408,14 +413,6 @@ pub struct App {
     // Pending cross-window focus request set by sidebar click, processed after viewports render.
     pending_window_focus: Option<PendingWindowFocus>,
 
-    // Maps full file path → pane_id for FileDiff panes awaiting async diff results.
-    pending_diff_panes: HashMap<PathBuf, u32>,
-
-    // Pending single-click on a git diff file entry. Deferred so we can
-    // distinguish single-click (open diff) from double-click (open editor).
-    // Consumed after 350ms if no double-click cancels it first.
-    pending_diff_click: Option<(String, Instant)>,
-
     /// What background reads of file tabs found, applied at the start of a frame.
     file_reads: file_text::FileReads,
     // Async md content load results from background threads.
@@ -446,16 +443,12 @@ pub struct App {
     failed_commits: commit_dialog::FailedCommits,
 
     // Git push state
-    push_in_progress: bool,
-    push_error: Option<String>,
+    /// What git refused last, by repository.
+    git_problems: HashMap<PathBuf, ui::git_panel::GitProblem>,
 
-    // Git stage-all confirm dialog state
-    show_stage_all_confirm: bool,
-
-    // Optimistic overrides for staging/unstaging: path → should_be_staged.
-    // Applied when rendering git status to give instant feedback before the
-    // git worker finishes. Cleared when fresh git status results arrive.
-    optimistic_git_overrides: std::collections::HashMap<String, bool>,
+    /// Files just staged (true) or unstaged, by repository and name:
+    /// shown as such at once, until git's answer is there.
+    files_being_staged: HashMap<PathBuf, HashMap<String, bool>>,
 
     // Position where the terminal context menu was opened (captured on right-click)
     context_menu_pos: Option<egui::Pos2>,
@@ -992,8 +985,7 @@ impl eframe::App for App {
                             ws.request_sync(cwd_paths);
                         }
                     }
-                    self.workers.git_worker.enqueue_git(new_cwd);
-                    self.workers.git_worker.enqueue_unpushed(new_cwd);
+                    self.workers.git_worker.read(new_cwd);
                 }
             }
         }
@@ -1006,161 +998,9 @@ impl eframe::App for App {
                 .map(|ws| ws.take_pending_git_refreshes())
                 .unwrap_or_default();
             for dir in &pending {
-                self.workers.git_worker.enqueue_git(dir);
-                self.workers.git_worker.enqueue_unpushed(dir);
+                self.workers.git_worker.read(dir);
             }
-
-            let completed = self.workers.git_worker.take_all_git();
-            let completed_unpushed = self.workers.git_worker.take_all_unpushed();
-            if !completed.is_empty() && !self.workers.git_worker.has_stage_ops_inflight() {
-                self.optimistic_git_overrides.clear();
-            }
-            // Drain delete results (flash on error)
-            for result in self.workers.git_worker.take_delete_results() {
-                if result.is_err() {
-                    self.flash
-                        .trigger(feedback::FlashTarget::Global, feedback::FlashKind::Error);
-                }
-            }
-            if let Some(ws) = &mut self.watch_state {
-                for (dir, (diff, status, merge_op)) in completed {
-                    ws.apply_git_result(&dir, diff, status, merge_op);
-                }
-                for (dir, commits) in completed_unpushed {
-                    ws.apply_unpushed_result(&dir, commits);
-                }
-            }
-
-            // Drain completed diff results and update pending FileDiff panes
-            let diff_results = self.workers.git_worker.take_diff_results();
-            for dr in diff_results {
-                let hunks = dr.hunks;
-                if let Some(pane_id) = self.pending_diff_panes.remove(&dr.path) {
-                    if let Some(pane) = self.pane_state.panes.iter_mut().find(|p| p.id == pane_id) {
-                        if let PaneContent::FileDiff(ref mut d) = pane.content {
-                            d.old_content = dr.old_content;
-                            d.new_content = dr.new_content;
-                            d.hunks = hunks;
-                            d.old_highlights = dr.old_highlights;
-                            d.new_highlights = dr.new_highlights;
-                            d.highlight_theme = dr.highlight_theme;
-                            d.loading = false;
-                            if !d.hunks.is_empty() {
-                                d.scroll_to_first_hunk = true;
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Recompute diff syntax highlights when theme changed since they were computed
-            let current_theme = theme::active().id;
-            for pane in &mut self.pane_state.panes {
-                if let PaneContent::FileDiff(ref mut d) = pane.content {
-                    if d.highlight_theme != current_theme
-                        && (d.old_highlights.is_some() || d.new_highlights.is_some())
-                    {
-                        let syntax = crate::syntax::find_syntax_for_file(&d.path);
-                        d.old_highlights = syntax.and_then(|syn| {
-                            if d.old_content.is_empty() {
-                                None
-                            } else {
-                                Some(crate::syntax::highlighted_lines(&d.old_content, syn))
-                            }
-                        });
-                        d.new_highlights = syntax.and_then(|syn| {
-                            if d.new_content.is_empty() {
-                                None
-                            } else {
-                                Some(crate::syntax::highlighted_lines(&d.new_content, syn))
-                            }
-                        });
-                        d.highlight_theme = current_theme;
-                    }
-                }
-            }
-            // Evict pending_diff_panes entries whose pane no longer exists (L19)
-            self.pending_diff_panes
-                .retain(|_, pid| self.pane_state.panes.iter().any(|p| p.id == *pid));
-
-            // Drain commit/push results and show flash feedback
-            for result in self.workers.git_worker.take_commit_results() {
-                match result {
-                    Ok(cwd) => {
-                        self.flash
-                            .trigger(feedback::FlashTarget::Global, feedback::FlashKind::Success);
-                        self.workers.git_worker.enqueue_git(&cwd);
-                        self.workers.git_worker.enqueue_unpushed(&cwd);
-                    }
-                    Err(failed) => {
-                        log::error!("git commit failed: {}", failed.reason);
-                        self.failed_commits.keep(failed);
-                        self.flash
-                            .trigger(feedback::FlashTarget::Global, feedback::FlashKind::Error);
-                    }
-                }
-            }
-            for result in self.workers.git_worker.take_push_results() {
-                self.push_in_progress = false;
-                match result {
-                    Ok(cwd) => {
-                        self.push_error = None;
-                        self.flash
-                            .trigger(feedback::FlashTarget::Global, feedback::FlashKind::Success);
-                        self.workers.git_worker.enqueue_git(&cwd);
-                        self.workers.git_worker.enqueue_unpushed(&cwd);
-                    }
-                    Err(msg) => {
-                        log::error!("git push failed: {msg}");
-                        self.push_error = Some(msg);
-                        self.flash
-                            .trigger(feedback::FlashTarget::Global, feedback::FlashKind::Error);
-                    }
-                }
-            }
-            for result in self.workers.git_worker.take_gitignore_results() {
-                match result {
-                    Ok(_cwd) => {
-                        self.flash
-                            .trigger(feedback::FlashTarget::Global, feedback::FlashKind::Success);
-                    }
-                    Err(msg) => {
-                        log::error!("gitignore update failed: {msg}");
-                        self.flash
-                            .trigger(feedback::FlashTarget::Global, feedback::FlashKind::Error);
-                    }
-                }
-            }
-
-            for result in self.workers.git_worker.take_revert_results() {
-                match result {
-                    Ok(_cwd) => {
-                        self.flash
-                            .trigger(feedback::FlashTarget::Global, feedback::FlashKind::Success);
-                    }
-                    Err(msg) => {
-                        log::error!("git revert failed: {msg}");
-                        self.flash
-                            .trigger(feedback::FlashTarget::Global, feedback::FlashKind::Error);
-                    }
-                }
-            }
-
-            for result in self.workers.git_worker.take_merge_op_results() {
-                match result {
-                    Ok(cwd) => {
-                        self.flash
-                            .trigger(feedback::FlashTarget::Global, feedback::FlashKind::Success);
-                        self.workers.git_worker.enqueue_git(&cwd);
-                        self.workers.git_worker.enqueue_unpushed(&cwd);
-                    }
-                    Err(msg) => {
-                        log::error!("git merge/rebase/cherry-pick operation failed: {msg}");
-                        self.flash
-                            .trigger(feedback::FlashTarget::Global, feedback::FlashKind::Error);
-                    }
-                }
-            }
+            self.apply_git_results();
         }
 
         // ── Global search debounce: fire after 200ms of stable input ─────
@@ -1504,7 +1344,6 @@ impl App {
             || self.pending_tab_close.is_some()
             || self.pending_replace.is_some()
             || self.git_dialogs.any_open()
-            || self.show_stage_all_confirm
             || self.show_quit_confirm
     }
 
@@ -1597,8 +1436,7 @@ impl App {
         // Use pane-aware CWD so the right panel stays in sync with
         // non-terminal panes (FileEditor, FileDiff, NoteEditor, etc.).
         let active_cwd = self.active_pane_cwd();
-        // The git panel's file paths are from here (its repository root).
-        let active_git_base = self.active_git_base();
+        let git_place = self.active_git_place();
         let active_tab = self.right_tab.clone();
 
         // Snapshot data from the watch state. Heavy fields (dir_entries,
@@ -1608,10 +1446,7 @@ impl App {
         // tab strip.
         struct PanelSnap {
             is_git: bool,
-            git_status: String,
-            git_unpushed: Vec<(String, String)>,
-            git_refreshing: bool,
-            merge_operation: git_worker::MergeOperation,
+            git_changes: usize,
             dir_entries: Arc<Vec<FileEntry>>,
             md_paths: Vec<PathBuf>,
             md_active_content: Option<Arc<String>>,
@@ -1635,10 +1470,10 @@ impl App {
                     };
                     PanelSnap {
                         is_git: d.is_git(),
-                        git_status: d.git_status.clone(),
-                        git_unpushed: d.git_unpushed.clone(),
-                        git_refreshing: self.workers.git_worker.is_manual_git_inflight(cwd),
-                        merge_operation: d.merge_operation.clone(),
+                        git_changes: match &d.git {
+                            Some(Ok(state)) => state.files.len(),
+                            _ => 0,
+                        },
                         dir_entries: Arc::clone(&d.dir_entries),
                         md_paths,
                         md_active_content,
@@ -1658,10 +1493,7 @@ impl App {
                     };
                     PanelSnap {
                         is_git: false,
-                        git_status: String::new(),
-                        git_unpushed: Vec::new(),
-                        git_refreshing: self.workers.git_worker.is_manual_git_inflight(cwd),
-                        merge_operation: git_worker::MergeOperation::None,
+                        git_changes: 0,
                         dir_entries: Arc::new(Vec::new()),
                         md_paths,
                         md_active_content,
@@ -1682,10 +1514,7 @@ impl App {
                 };
                 PanelSnap {
                     is_git: false,
-                    git_status: String::new(),
-                    git_unpushed: Vec::new(),
-                    git_refreshing: false,
-                    merge_operation: git_worker::MergeOperation::None,
+                    git_changes: 0,
                     dir_entries: Arc::new(Vec::new()),
                     md_paths,
                     md_active_content,
@@ -1694,10 +1523,7 @@ impl App {
         };
         let PanelSnap {
             is_git,
-            git_status,
-            git_unpushed,
-            git_refreshing,
-            merge_operation,
+            git_changes,
             dir_entries,
             md_paths,
             md_active_content,
@@ -1716,19 +1542,7 @@ impl App {
         let mut open_editor: Option<PathBuf> = None;
         let mut open_ws_dialog: Option<PathBuf> = None;
         let mut open_terminal_at: Option<PathBuf> = None;
-        let mut git_stage_action: Option<GitStageAction> = None;
-        let mut git_open_diff_file: Option<String> = None;
-        let mut git_open_file: Option<String> = None;
-        let mut git_open_conflict_file: Option<String> = None;
-        let mut git_show_commit_dialog = false;
-        let mut git_show_push_dialog = false;
-        let mut _git_show_stage_all_confirm = false;
-        let mut git_gitignore_pattern: Option<String> = None;
-        let mut git_request_refresh = false;
-        let mut git_revert_file: Option<String> = None;
-        let mut git_delete_file: Option<String> = None;
-        let mut git_merge_abort = false;
-        let mut git_merge_continue = false;
+        let mut git_actions = Vec::new();
         let mut open_md_in_editor: Option<PathBuf> = None;
 
         // Note edits made in other apps, and edits here due to be saved.
@@ -1868,12 +1682,8 @@ impl App {
                                                         tab_hover_t,
                                                     )
                                                 };
-                                                let git_change_count = git_status
-                                                    .lines()
-                                                    .filter(|l| l.len() >= 3)
-                                                    .count();
-                                                let tab_label = if git_change_count > 0 {
-                                                    format!("Git Diff ({})", git_change_count)
+                                                let tab_label = if git_changes > 0 {
+                                                    format!("Git Diff ({})", git_changes)
                                                 } else {
                                                     "Git Diff".to_string()
                                                 };
@@ -2260,54 +2070,8 @@ impl App {
                                         }
                                     }
                                     RightTab::GitDiff => {
-                                        let result = render_git_diff(
-                                            ui,
-                                            &git_status,
-                                            &git_unpushed,
-                                            self.push_in_progress,
-                                            self.push_error.as_deref(),
-                                            git_refreshing,
-                                            active_git_base.as_deref(),
-                                            &mut self.drag_state,
-                                            &merge_operation,
-                                            &self.optimistic_git_overrides,
-                                        );
-                                        git_stage_action = result.stage_action;
-                                        if result.open_diff_file.is_some() {
-                                            git_open_diff_file = result.open_diff_file;
-                                        }
-                                        if result.open_file.is_some() {
-                                            git_open_file = result.open_file;
-                                        }
-                                        if result.open_conflict_file.is_some() {
-                                            git_open_conflict_file = result.open_conflict_file;
-                                        }
-                                        if result.show_commit_dialog {
-                                            git_show_commit_dialog = true;
-                                        }
-                                        if result.show_push_dialog {
-                                            git_show_push_dialog = true;
-                                        }
-                                        if result.show_stage_all_confirm {
-                                            _git_show_stage_all_confirm = true;
-                                        }
-                                        if result.gitignore_pattern.is_some() {
-                                            git_gitignore_pattern = result.gitignore_pattern;
-                                        }
-                                        if result.request_refresh {
-                                            git_request_refresh = true;
-                                        }
-                                        if result.revert_file.is_some() {
-                                            git_revert_file = result.revert_file;
-                                        }
-                                        if result.delete_file.is_some() {
-                                            git_delete_file = result.delete_file;
-                                        }
-                                        if result.merge_abort {
-                                            git_merge_abort = true;
-                                        }
-                                        if result.merge_continue {
-                                            git_merge_continue = true;
+                                        if let Some(place) = &git_place {
+                                            git_actions = self.show_git_panel(ui, place);
                                         }
                                     }
                                     RightTab::Markdown(md_path) => {
@@ -2546,89 +2310,6 @@ impl App {
         if let Some(path) = open_ws_dialog {
             if self.workspace_dialog.is_none() {
                 self.workspace_dialog = Some(WorkspaceDialog::new(path, &self.workspace_store));
-            }
-        }
-
-        // Execute git stage/unstage action (non-blocking via worker thread)
-        if let Some(action) = git_stage_action {
-            if let Some(cwd) = active_cwd.as_ref() {
-                match action {
-                    GitStageAction::Stage(ref path) => {
-                        self.optimistic_git_overrides.insert(path.clone(), true);
-                        self.workers.git_worker.enqueue_stage(cwd, path.clone());
-                    }
-                    GitStageAction::StageAll => {
-                        self.workers.git_worker.enqueue_stage_all(cwd);
-                    }
-                    GitStageAction::Unstage(ref path) => {
-                        self.optimistic_git_overrides.insert(path.clone(), false);
-                        self.workers.git_worker.enqueue_unstage(cwd, path.clone());
-                    }
-                    GitStageAction::UnstageAll => {
-                        self.workers.git_worker.enqueue_unstage_all(cwd);
-                    }
-                }
-            }
-        }
-
-        // Trigger git dialogs from render_git_diff result
-        if let Some(cwd) = active_cwd.as_deref() {
-            if git_show_commit_dialog && self.git_dialogs.commit.is_none() {
-                self.open_commit_dialog(cwd);
-            }
-            if git_show_push_dialog && self.git_dialogs.push.is_none() {
-                self.open_push_dialog(cwd);
-            }
-            if let Some(path) = git_revert_file {
-                self.git_dialogs.revert = Some(FileQuestion::new(cwd, path));
-            }
-            if let Some(path) = git_delete_file {
-                self.git_dialogs.delete = Some(FileQuestion::new(cwd, path));
-            }
-        }
-        // Stage-all is now handled directly via GitStageAction::StageAll
-        if let Some(pattern) = git_gitignore_pattern {
-            if let Some(cwd) = active_cwd.as_ref() {
-                self.workers.git_worker.enqueue_gitignore(cwd, pattern);
-            }
-        }
-        if git_request_refresh {
-            if let Some(cwd) = active_cwd.as_ref() {
-                self.workers.git_worker.enqueue_git_manual(cwd);
-                self.workers.git_worker.enqueue_unpushed(cwd);
-            }
-        }
-
-        if git_merge_abort || git_merge_continue {
-            if let Some(cwd) = self.active_pane_cwd() {
-                if git_merge_abort {
-                    match &merge_operation {
-                        git_worker::MergeOperation::Merge { .. } => {
-                            self.workers.git_worker.enqueue_merge_abort(&cwd);
-                        }
-                        git_worker::MergeOperation::Rebase { .. } => {
-                            self.workers.git_worker.enqueue_rebase_abort(&cwd);
-                        }
-                        git_worker::MergeOperation::CherryPick { .. } => {
-                            self.workers.git_worker.enqueue_cherry_pick_abort(&cwd);
-                        }
-                        git_worker::MergeOperation::None => {}
-                    }
-                }
-                if git_merge_continue {
-                    match &merge_operation {
-                        git_worker::MergeOperation::Merge { .. } => {
-                            self.workers.git_worker.enqueue_merge_continue(&cwd);
-                        }
-                        git_worker::MergeOperation::Rebase { .. } => {
-                            self.workers.git_worker.enqueue_rebase_continue(&cwd);
-                        }
-                        git_worker::MergeOperation::CherryPick { .. } => {
-                            self.workers.git_worker.enqueue_cherry_pick_continue(&cwd);
-                        }
-                        git_worker::MergeOperation::None => {}
-                    }
-                }
             }
         }
 
@@ -3669,95 +3350,14 @@ impl App {
             }
         }
 
-        // 9b. Git diff file single-clicked → defer open to distinguish from double-click.
-        // Store as pending; it will be consumed after 350ms if no double-click cancels it.
-        if let Some(rel_path) = git_open_diff_file {
-            self.pending_diff_click = Some((rel_path, Instant::now()));
-            ctx.request_repaint_after(std::time::Duration::from_millis(350));
-        }
-
-        // 9b-mature. Pending single-click matured → open FileDiff pane.
-        const DOUBLE_CLICK_WINDOW: std::time::Duration = std::time::Duration::from_millis(350);
-        if let Some((ref path, clicked_at)) = self.pending_diff_click {
-            if clicked_at.elapsed() >= DOUBLE_CLICK_WINDOW {
-                let rel_path = path.clone();
-                self.pending_diff_click = None;
-                if let Some(base) = self.active_git_base() {
-                    let full_path = base.join(&rel_path);
-                    let existing_id = self
-                        .pane_state
-                        .panes
-                        .iter()
-                        .find(|p| matches!(&p.content, PaneContent::FileDiff(d) if d.path == full_path))
-                        .map(|p| p.id);
-                    if let Some(pid) = existing_id {
-                        self.activate_and_scroll_to_pane(pid);
-                    } else {
-                        let pane_id = self.pane_state.next_pane_id;
-                        self.pane_state.next_pane_id += 1;
-                        self.pane_state.panes.push(PaneEntry {
-                            id: pane_id,
-                            content: PaneContent::FileDiff(FileDiffState {
-                                path: full_path.clone(),
-                                old_content: String::new(),
-                                new_content: String::new(),
-                                hunks: Vec::new(),
-                                diff_mode: self.settings.diff_view_mode,
-                                current_hunk: 0,
-                                old_highlights: None,
-                                new_highlights: None,
-                                highlight_theme: theme::active().id,
-                                loading: true,
-                                workspace_id: self.active_group,
-                                scroll_to_first_hunk: false,
-                            }),
-                            manual_width: None,
-                            last_size: (0, 0),
-                            labels: vec![],
-                            last_active_at: crate::util::now_millis(),
-                            workspace_id: self.active_group,
-                        });
-                        self.pane_state.pane_trees.insert(
-                            pane_id,
-                            PaneNode::Leaf {
-                                pane_id,
-                                last_size: (0, 0),
-                            },
-                        );
-                        self.pane_state.add_pane_to_group(
-                            self.pane_state.focused_group_id,
-                            pane_id,
-                            None,
-                        );
-                        self.pending_diff_panes.insert(full_path.clone(), pane_id);
-                        self.workers.git_worker.enqueue_diff(full_path);
-                        self.activate_and_scroll_to_pane(pane_id);
-                    }
-                }
+        // 9b. What was asked for in the git panel, and the diff of a file
+        // clicked there a moment ago.
+        if let Some(place) = &git_place {
+            for action in git_actions {
+                self.run_git_action(action, place, ctx);
             }
         }
-
-        // 9b-conflict. Conflicted file clicked → open ConflictResolver pane
-        if let Some(rel_path) = git_open_conflict_file {
-            if let Some(base) = self.active_git_base() {
-                self.open_conflict_resolver(base.join(&rel_path));
-            }
-        }
-
-        // 9b2. Git file double-clicked → cancel pending diff click and open file in editor
-        if let Some(rel_path) = git_open_file {
-            // Cancel any pending single-click for this file so the diff doesn't open.
-            if let Some((ref pending_path, _)) = self.pending_diff_click {
-                if *pending_path == rel_path {
-                    self.pending_diff_click = None;
-                }
-            }
-            if let Some(base) = self.active_git_base() {
-                let full_path = base.join(&rel_path);
-                let preview = self.default_editor_preview(&full_path);
-                self.open_file_in_editor(full_path, preview, ctx);
-            }
-        }
+        self.open_clicked_diff(ctx);
 
         // 9c. Folder double-clicked in directory → open new terminal pane at that path
         if let Some(dir_path) = open_terminal_at {
@@ -3816,7 +3416,6 @@ impl App {
         self.render_quit_confirm(ctx);
         self.render_commit_dialog(ctx);
         self.render_push_dialog(ctx);
-        self.render_stage_all_confirm(ctx);
         self.render_revert_confirm(ctx);
         self.render_delete_confirm(ctx);
     }
