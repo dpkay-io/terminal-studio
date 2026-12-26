@@ -3,6 +3,30 @@
 use std::io::{self, Write as _};
 use std::path::Path;
 
+/// Characters with a meaning of their own in a pattern.
+const SPECIAL: [char; 4] = ['\\', '*', '?', '['];
+/// Those that have one at its start.
+const SPECIAL_FIRST: [char; 2] = ['#', '!'];
+
+/// The pattern that stands for the file `path` (as git names it) and not for
+/// others its name would match as a pattern.
+pub(super) fn pattern_for(path: &str) -> String {
+    let name = path.trim_end_matches(' ');
+    let trailing_spaces = path.len() - name.len();
+    let mut pattern = String::with_capacity(path.len() + 1);
+    if name.starts_with(SPECIAL_FIRST) {
+        pattern.push('\\');
+    }
+    for c in name.chars() {
+        if SPECIAL.contains(&c) {
+            pattern.push('\\');
+        }
+        pattern.push(c);
+    }
+    pattern.push_str(&"\\ ".repeat(trailing_spaces));
+    pattern
+}
+
 /// Appends `pattern` as a line of its own unless the file has it. What is in
 /// the file stays, byte for byte: a file that can't be read is an error, not
 /// an empty one, and one that isn't UTF-8 is nothing special. Spaces before a
@@ -79,5 +103,21 @@ mod tests {
         let folder = dir.path().join("folder");
         std::fs::create_dir(&folder).unwrap();
         assert!(add_pattern(&folder, "a.txt").is_err());
+    }
+
+    #[test]
+    fn a_name_stands_for_itself() {
+        for (name, pattern) in [
+            ("target/a b.txt", "target/a b.txt"),
+            ("draft[1].txt", "draft\\[1].txt"),
+            ("what?*.txt", "what\\?\\*.txt"),
+            ("back\\slash", "back\\\\slash"),
+            ("#notes", "\\#notes"),
+            ("!now", "\\!now"),
+            ("a#b!", "a#b!"),
+            ("ends in two  ", "ends in two\\ \\ "),
+        ] {
+            assert_eq!(pattern_for(name), pattern);
+        }
     }
 }

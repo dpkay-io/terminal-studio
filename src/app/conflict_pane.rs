@@ -18,6 +18,14 @@ use super::pane::{PaneContent, PaneEntry};
 use super::ui::conflict_resolver::ConflictAction;
 use super::App;
 
+/// Why a conflicted file has no two versions to choose from.
+const FILE_GONE: &str = "It was deleted or renamed. Bring it back or leave it as it is, \
+     then mark it as resolved with +.";
+const NO_MARKERS: &str = "It holds none of git's conflict markers: it was resolved already, \
+     or one side deleted it. Keep, edit or delete it, then mark it as resolved with +.";
+const NOT_TEXT: &str = "It is not text. Put the version you want in its place, \
+     then mark it as resolved with +.";
+
 #[derive(Clone, Debug)]
 pub(super) struct ConflictResolverState {
     pub(super) path: PathBuf,
@@ -85,7 +93,10 @@ impl ConflictResolverState {
             ConflictAction::AllTheirs => resolve_all(&mut chosen, Resolution::Theirs),
         };
         let text = reconstruct_content(&chosen.blocks);
-        if let Err(e) = crate::util::atomic_write(&self.path, &text) {
+        // A link stays one: what it points to is written.
+        let file = self.path.canonicalize();
+        let written = file.and_then(|file| crate::util::atomic_write(&file, &text));
+        if let Err(e) = written {
             return self.failed("write", &e);
         }
         self.content = chosen;
@@ -117,6 +128,20 @@ fn text_of(path: &Path) -> io::Result<String> {
     }
 }
 
+/// The resolver of the conflicted file `path`, or why there is none.
+fn to_resolve(path: &Path) -> Result<ConflictResolverState, String> {
+    let text = std::fs::read_to_string(path).map_err(|e| match e.kind() {
+        io::ErrorKind::NotFound => FILE_GONE.to_string(),
+        io::ErrorKind::InvalidData => NOT_TEXT.to_string(),
+        _ => format!("It can't be read: {e}"),
+    })?;
+    let state = ConflictResolverState::showing(path.to_path_buf(), &text);
+    if state.conflicts() == 0 {
+        return Err(NO_MARKERS.into());
+    }
+    Ok(state)
+}
+
 impl App {
     /// Writes a choice made in the resolver pane `pane_id` into its file.
     pub(super) fn resolve_conflict(&mut self, pane_id: u32, action: ConflictAction) {
@@ -132,9 +157,10 @@ impl App {
         self.flash.trigger(FlashTarget::Pane(pane_id), kind);
     }
 
-    /// Shows the resolver for a conflicted file: its pane, brought up to
-    /// date, or a new one while the file has conflicts to resolve.
-    pub(super) fn open_conflict_resolver(&mut self, path: PathBuf) {
+    /// Shows the resolver for a conflicted file of the repository `root`: its
+    /// pane, brought up to date, or a new one while the file has conflicts to
+    /// resolve.
+    pub(super) fn open_conflict_resolver(&mut self, root: &Path, path: PathBuf) {
         let open = self.pane_state.panes.iter_mut().find_map(|p| {
             let PaneContent::ConflictResolver(state) = &mut p.content else {
                 return None;
@@ -151,19 +177,15 @@ impl App {
             self.activate_and_scroll_to_pane(pane_id);
             return;
         }
-        let state = match std::fs::read_to_string(&path) {
-            Ok(text) => ConflictResolverState::showing(path, &text),
-            Err(e) => {
-                log::error!("Failed to read conflict file {}: {e}", path.display());
-                self.flash.trigger(FlashTarget::Global, FlashKind::Error);
-                return;
+        match to_resolve(&path) {
+            Ok(state) => self.add_conflict_resolver(state),
+            Err(why) => {
+                let file = path.file_name().unwrap_or(path.as_os_str());
+                let title = format!("Nothing to choose in {}", file.to_string_lossy());
+                self.report_git_problem(root, title, why);
+                self.flash.trigger(FlashTarget::Global, FlashKind::Neutral);
             }
-        };
-        if state.conflicts() == 0 {
-            self.flash.trigger(FlashTarget::Global, FlashKind::Neutral);
-            return;
         }
-        self.add_conflict_resolver(state);
     }
 
     fn add_conflict_resolver(&mut self, state: ConflictResolverState) {
@@ -246,6 +268,33 @@ two of theirs
         assert_eq!(state.choose(ConflictAction::AllTheirs), Chosen::Written);
         assert_eq!(read(&state), "top\none of ours\nmiddle\ntwo of theirs\n");
         assert!(state.all_resolved());
+    }
+
+    /// The bug: choosing a side put a file in the place of the link.
+    #[cfg(unix)]
+    #[test]
+    fn a_link_stays_one_and_its_file_is_written() {
+        let (dir, state) = opened(TWO);
+        let link = dir.path().join("link.txt");
+        std::os::unix::fs::symlink(&state.path, &link).unwrap();
+        let mut through_link = ConflictResolverState::showing(link.clone(), TWO);
+        let chosen = through_link.choose(ConflictAction::AllOurs);
+        assert_eq!(chosen, Chosen::Written);
+        assert!(link.is_symlink());
+        assert_eq!(read(&state), "top\none of ours\nmiddle\ntwo of ours\n");
+    }
+
+    /// The bug: clicking such a file did nothing at all.
+    #[test]
+    fn a_file_without_two_versions_to_choose_from_says_why() {
+        let (dir, state) = opened(TWO);
+        assert_eq!(to_resolve(&state.path).unwrap().conflicts(), 2);
+        let gone = dir.path().join("gone.txt");
+        assert_eq!(to_resolve(&gone).unwrap_err(), FILE_GONE);
+        std::fs::write(&state.path, "kept by one side\n").unwrap();
+        assert_eq!(to_resolve(&state.path).unwrap_err(), NO_MARKERS);
+        std::fs::write(&state.path, [0xff, 0xfe, 0x00]).unwrap();
+        assert_eq!(to_resolve(&state.path).unwrap_err(), NOT_TEXT);
     }
 
     #[test]

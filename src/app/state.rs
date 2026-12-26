@@ -331,8 +331,6 @@ impl App {
             session_label_filter: None,
             new_label_dialog: None,
             pending_window_focus: None,
-            pending_diff_panes: HashMap::new(),
-            pending_diff_click: None,
             file_reads: Default::default(),
             md_load_results: std::sync::Arc::new(parking_lot::Mutex::new(Vec::new())),
             flash: super::feedback::FlashManager::new(),
@@ -345,10 +343,8 @@ impl App {
             zoomed_pane_id: None,
             git_dialogs: Default::default(),
             failed_commits: Default::default(),
-            push_in_progress: false,
-            push_error: None,
-            show_stage_all_confirm: false,
-            optimistic_git_overrides: std::collections::HashMap::new(),
+            git_problems: HashMap::new(),
+            files_being_staged: HashMap::new(),
             context_menu_pos: None,
             last_right_panel_cwd: None,
             spawn_guard: super::spawn_guard::SpawnGuard::default(),
@@ -1771,20 +1767,11 @@ impl App {
                         pane_ids.skip();
                         continue;
                     }
-                    PaneContent::FileDiff(FileDiffState {
-                        path: path.clone(),
-                        old_content: String::new(),
-                        new_content: String::new(),
-                        hunks: Vec::new(),
-                        diff_mode: self.settings.diff_view_mode,
-                        current_hunk: 0,
-                        old_highlights: None,
-                        new_highlights: None,
-                        highlight_theme: crate::theme::active().id,
-                        loading: true,
-                        workspace_id: None,
-                        scroll_to_first_hunk: false,
-                    })
+                    PaneContent::FileDiff(FileDiffState::loading(
+                        path.clone(),
+                        self.settings.diff_view_mode,
+                        None,
+                    ))
                 }
                 SavedPaneContent::NoteEditor {
                     workspace_id,
@@ -1824,8 +1811,7 @@ impl App {
 
         for pane in &self.pane_state.panes {
             if let PaneContent::FileDiff(d) = &pane.content {
-                self.pending_diff_panes.insert(d.path.clone(), pane.id);
-                self.workers.git_worker.enqueue_diff(d.path.clone());
+                self.workers.git_worker.diff(&d.path);
             }
         }
 
@@ -2244,43 +2230,13 @@ impl App {
                 self.activate_pane(pane_id);
                 self.read_file_pane(pane_id, ctx);
             }
-            DragAction::InsertDiffPane { rel_path, at_index } => {
-                if let Some(base) = self.active_git_base() {
-                    let full_path = base.join(&rel_path);
-                    let pane_id = self.pane_state.next_pane_id;
-                    self.pane_state.next_pane_id += 1;
-                    let entry = PaneEntry {
-                        id: pane_id,
-                        content: PaneContent::FileDiff(FileDiffState {
-                            path: full_path.clone(),
-                            old_content: String::new(),
-                            new_content: String::new(),
-                            hunks: Vec::new(),
-                            diff_mode: self.settings.diff_view_mode,
-                            current_hunk: 0,
-                            old_highlights: None,
-                            new_highlights: None,
-                            highlight_theme: crate::theme::active().id,
-                            loading: true,
-                            workspace_id: self.active_group,
-                            scroll_to_first_hunk: false,
-                        }),
-                        manual_width: None,
-                        last_size: (0, 0),
-                        labels: vec![],
-                        last_active_at: crate::util::now_millis(),
-                        workspace_id: self.active_group,
-                    };
-                    self.insert_pane_entry(entry, at_index);
-                    self.pane_state.add_pane_to_group(
-                        self.pane_state.focused_group_id,
-                        pane_id,
-                        None,
-                    );
-                    self.pending_diff_panes.insert(full_path.clone(), pane_id);
-                    self.workers.git_worker.enqueue_diff(full_path);
-                    self.activate_pane(pane_id);
-                }
+            DragAction::InsertDiffPane { path, at_index } => {
+                let entry = self.new_diff_pane(path);
+                let pane_id = entry.id;
+                self.insert_pane_entry(entry, at_index);
+                self.pane_state
+                    .add_pane_to_group(self.pane_state.focused_group_id, pane_id, None);
+                self.activate_pane(pane_id);
             }
             DragAction::InsertNotePane {
                 workspace_id,
@@ -2387,16 +2343,15 @@ impl App {
                 }
             }
             DragAction::InsertDiffInGroup {
-                rel_path,
+                path,
                 target_group_id,
                 at_index,
             } => {
-                if let Some(pane_id) = self.create_diff_pane(rel_path) {
-                    self.pane_state
-                        .add_pane_to_group(target_group_id, pane_id, at_index);
-                    self.pane_state.focused_group_id = target_group_id;
-                    self.activate_pane(pane_id);
-                }
+                let pane_id = self.create_diff_pane(path);
+                self.pane_state
+                    .add_pane_to_group(target_group_id, pane_id, at_index);
+                self.pane_state.focused_group_id = target_group_id;
+                self.activate_pane(pane_id);
             }
             DragAction::InsertNoteInGroup {
                 workspace_id,
@@ -2510,40 +2465,6 @@ impl App {
         Some(pane_id)
     }
 
-    /// Create a diff pane for `rel_path` (a status path, from the active
-    /// pane's repository root) and queue the diff job. Returns `None` when
-    /// there is no active folder to resolve `rel_path` against.
-    fn create_diff_pane(&mut self, rel_path: String) -> Option<u32> {
-        let full_path = self.active_git_base()?.join(&rel_path);
-        let pane_id = self.pane_state.next_pane_id;
-        self.pane_state.next_pane_id += 1;
-        self.pane_state.panes.push(PaneEntry {
-            id: pane_id,
-            content: PaneContent::FileDiff(FileDiffState {
-                path: full_path.clone(),
-                old_content: String::new(),
-                new_content: String::new(),
-                hunks: Vec::new(),
-                diff_mode: self.settings.diff_view_mode,
-                current_hunk: 0,
-                old_highlights: None,
-                new_highlights: None,
-                highlight_theme: crate::theme::active().id,
-                loading: true,
-                workspace_id: self.active_group,
-                scroll_to_first_hunk: false,
-            }),
-            manual_width: None,
-            last_size: (0, 0),
-            labels: vec![],
-            last_active_at: crate::util::now_millis(),
-            workspace_id: self.active_group,
-        });
-        self.pending_diff_panes.insert(full_path.clone(), pane_id);
-        self.workers.git_worker.enqueue_diff(full_path);
-        Some(pane_id)
-    }
-
     /// Create a note pane for `workspace_id` (0 meaning "no workspace"). Notes
     /// are unique per workspace: if one is already open it is activated in
     /// place and `None` is returned so the caller does not move it.
@@ -2607,7 +2528,7 @@ impl App {
                 self.create_terminal_pane_for_session(session_id, cols, rows)
             }
             DragPayload::File(path) => self.create_file_editor_pane(path, ctx),
-            DragPayload::Diff(rel_path) => self.create_diff_pane(rel_path),
+            DragPayload::Diff(path) => Some(self.create_diff_pane(path)),
             DragPayload::Note(workspace_id) => self.create_note_pane(workspace_id),
             DragPayload::Workspace(_) => None,
         }
