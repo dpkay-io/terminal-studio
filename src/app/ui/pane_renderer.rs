@@ -6,6 +6,7 @@ use super::super::editor_texts::{pane_text, EditorTexts};
 use super::super::feedback;
 use super::super::file_browser;
 use super::super::markdown::render_markdown_zoomed;
+use super::super::not_started::NotStartedTabs;
 use super::super::pane::{PaneContent, PaneEntry, SessionEntry, TermSelection};
 use super::super::settings::{CursorStyle, InfoBarPosition};
 use super::super::{App, CloseAllTarget};
@@ -44,6 +45,8 @@ const GUTTER_PAD_CHARS: f32 = 1.5;
 pub(in crate::app) enum PaneContextAction {
     MoveToTab(u32),
     Close(u32),
+    /// Try a restored terminal again whose shell could not be started.
+    StartAgain(u32),
     SplitHorizontal(u32),
     SplitVertical(u32),
     ConflictResolve {
@@ -104,6 +107,8 @@ pub(in crate::app) struct RenderCtx<'a> {
     pub pane_zoom: &'a PaneZoom,
     /// Zoom asked for over a pane this frame, applied after it is drawn.
     pub zoom_requests: &'a mut Vec<(u32, ZoomRequest)>,
+    /// Why restored terminals on screen have not started.
+    pub not_started: &'a NotStartedTabs,
 }
 
 /// A document pane's zoom this frame. A zoom asked for with the pointer
@@ -1012,6 +1017,11 @@ fn render_leaf_content(
             PaneContent::DeferredTerminal { .. } => {
                 ui.painter()
                     .rect_filled(ui.max_rect(), 0.0, theme::active().bg_term);
+                let not_started = rctx.not_started.get(pane_id);
+                if not_started.is_some_and(|why| super::not_started_view::show(ui, why)) {
+                    rctx.pane_context_actions
+                        .push(PaneContextAction::StartAgain(pane_id));
+                }
             }
             PaneContent::FileEditor(ed) => {
                 render_file_editor_leaf(ui, ed, pane_id, rctx);
@@ -1433,6 +1443,7 @@ fn render_group_node(
                         preview_tips,
                         pane_zoom: &app.pane_state.zoom,
                         zoom_requests: &mut zoom_requests,
+                        not_started: &app.not_started,
                     };
                     render_leaf_content(&mut leaf_ui, pid, is_focused, content_rect, &mut rctx);
                 }
