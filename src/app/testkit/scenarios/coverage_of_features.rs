@@ -114,7 +114,7 @@ kinds!(drop_at, DROPS, "drop", DropTarget, {
 
 /// Every dialog the probe can find open. It takes its names from here, one
 /// for each thing it looks at.
-pub(in crate::app::testkit) const DIALOGS: [&str; 22] = [
+pub(in crate::app::testkit) const DIALOGS: [&str; 21] = [
     "new workspace",
     "edit workspace",
     "open folders",
@@ -140,11 +140,10 @@ pub(in crate::app::testkit) const DIALOGS: [&str; 22] = [
 
 /// What the app has the code for and no user can bring about. A scenario that
 /// does all the same is a reason to take it off this list.
-const UNREACHABLE: [(&str, &str); 4] = [
+const UNREACHABLE: [(&str, &str); 3] = [
     ("drag:Session", "nothing starts such a drag"),
     ("drop:TabBar", "nothing names it as where a drag is"),
     ("drop:PaneArea", "nothing names it as where a drag is"),
-    ("nothing asks for it: docs/restructure/bugs.md",),
 ];
 
 fn listed() -> Vec<String> {
