@@ -3,8 +3,16 @@
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use super::harness::Harness;
+
+static SHELLS_BROKEN: AtomicBool = AtomicBool::new(false);
+
+#[cfg(target_os = "windows")]
+pub(super) fn shells_are_broken() -> bool {
+    SHELLS_BROKEN.load(Ordering::Acquire)
+}
 
 /// Takes the write rights from the data folder until it is dropped.
 pub struct LockedFolder(PathBuf);
@@ -27,15 +35,30 @@ impl Harness {
         );
     }
 
-    /// From now on no shell can be started, as when its program is gone.
+    /// From now on no shell can be started, as when its program is gone,
+    /// until [`Harness::bring_back_shells`].
     pub fn break_shells(&mut self) {
-        // Where a shell is looked for: on `PATH`, and on Windows by the full
-        // path the home folder leads to.
+        // A shell is looked for on `PATH`. On Windows the app is given the
+        // test shell's full path instead, which `use_test_shell` then takes
+        // away.
         let nowhere = self.places.data().join("no shells here");
+        self.path_with_shells = std::env::var_os("PATH");
         std::env::set_var("PATH", &nowhere);
-        if cfg!(target_os = "windows") {
-            std::env::set_var("SystemRoot", &nowhere);
-            std::env::set_var("ProgramFiles", &nowhere);
+        SHELLS_BROKEN.store(true, Ordering::Release);
+    }
+
+    /// Undoes [`Harness::break_shells`].
+    pub fn bring_back_shells(&mut self) {
+        let path = self.path_with_shells.take().expect("broken before");
+        std::env::set_var("PATH", path);
+        SHELLS_BROKEN.store(false, Ordering::Release);
+    }
+
+    /// From now on the app can't tell where its data folder is: nothing in
+    /// the environment names the home folder.
+    pub fn lose_data_folder(&mut self) {
+        for name in ["HOME", "XDG_CONFIG_HOME", "APPDATA"] {
+            std::env::remove_var(name);
         }
     }
 

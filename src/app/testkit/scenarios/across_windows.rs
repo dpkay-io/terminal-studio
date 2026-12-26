@@ -20,6 +20,7 @@ pub(super) fn all() -> Vec<Scenario> {
             ),
             ("a_shell_that_reports_no_folder", no_folder),
             ("a_window_asked_for_twice", asked_for_twice),
+            ("an_empty_window_gone_to_from_a_folder_in_it", empty_window),
             ("a_window_that_begins_with_a_file", begins_with_a_file),
             ("a_saved_window_of_a_workspace_that_is_gone", workspace_gone),
         ],
@@ -121,19 +122,23 @@ fn workspace_without_its_tab(h: &mut Harness) {
     let second = h.name_of(2);
     let row = h.last_in_list(&second);
     h.rename_row(row, "used last");
+    // Two tabs are left of alpha, so that "its first" is one of several.
+    h.open_terminal();
+    let row = h.in_list("used last");
+    h.click(row, PointerButton::Primary);
     let card = h.in_cards("beta");
     h.click(card, PointerButton::Primary);
-    h.settle("beta's terminal", |p| p.sessions.len() == 3);
+    h.settle("beta's terminal", |p| p.sessions.len() == 4);
     let row = h.in_list("used last");
     h.click(row, PointerButton::Middle);
-    h.settle("it is gone", |p| p.sessions.len() == 2);
+    h.settle("it is gone", |p| p.sessions.len() == 3);
     let card = h.in_cards("alpha");
     h.click(card, PointerButton::Primary);
     keys_reach(h, "first", 1);
     h.record("back to alpha, on its first tab");
 
     // With no tab left anywhere, a workspace gone to gets a terminal.
-    for left in [1, 0] {
+    for left in [2, 1, 0] {
         h.key(CHORD, Key::W);
         h.settle("one tab fewer", |p| p.panes.len() == left);
     }
@@ -144,8 +149,7 @@ fn workspace_without_its_tab(h: &mut Harness) {
     h.record("a workspace gone to with nothing open");
 }
 
-/// A shell that reports an empty folder: the panel has none to show, and a new
-/// file is saved from the workspace's.
+/// A shell that reports an empty folder: the panel has none to show.
 fn no_folder(h: &mut Harness) {
     h.start_in_alpha();
     h.shell_prints(1, b"\x1b]7;file://\x07");
@@ -186,6 +190,31 @@ fn asked_for_twice(h: &mut Harness) {
     assert_eq!(saved[0]["workspace_id"], 2);
     assert_eq!(saved[0]["notes_panel_collapsed"], true, "{saved}");
     h.record("another workspace asked here from a window");
+}
+
+/// The window a workspace is in has no tab of it: "Open … instead" for a
+/// folder inside the workspace closes the dialog and does no more (see
+/// docs/restructure/bugs.md).
+fn empty_window(h: &mut Harness) {
+    let sub = h.work().join("beta/sub");
+    std::fs::create_dir_all(&sub).expect("a folder");
+    h.start_in_alpha_beside(&["beta"]);
+    h.card_menu("beta", "Open in new window");
+    h.settle("a window for beta", |p| p.extra_windows.len() == 1);
+    h.focus_window(1);
+    let new = h.find_text("+ New \u{25be}").center();
+    h.click(new, PointerButton::Primary);
+    h.answer_picker(std::slice::from_ref(&sub));
+    h.click_text("Open Folder\u{2026}");
+    h.settle("the dialog", |p| p.dialog("open folders"));
+    h.record("a folder of beta picked in the main window");
+
+    h.click_text("Open \"beta\" instead");
+    let p = h.probe();
+    assert!(!p.dialog("open folders"));
+    assert_eq!((p.sessions.len(), p.extra_windows.len()), (1, 1));
+    keys_reach(h, "still here", 1);
+    h.record("nothing else happens");
 }
 
 /// The new window shows the first tab of its workspace, which need not be a

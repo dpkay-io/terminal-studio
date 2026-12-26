@@ -40,12 +40,11 @@ Found with `scripts/coverage.sh` in the files over 600 lines that are not under 
 | `src/app/state.rs` | `App::new` (starting the system monitor's polling) | scenarios give it fixed figures; hand check above |
 | `src/app/state.rs` | `spawn_session_inner` (the first pane joining a split that has none) | `erase_group` removes a split when its last pane goes, so with no panes there is no split |
 | `src/app/state.rs` | `open_workspace_in_new_window` (a workspace that is gone; a first pane that is not found) | the id comes from a card drawn from the store, the pane id from the list searched |
-| `src/app/state.rs` | `save_windows`, `load_windows`, `save_session`, `restore_session` (no data folder; serialising fails) | `session_data_path` and the rest give a folder whenever there is a home; plain structs serialise |
+| `src/app/state.rs` | `load_windows`, `restore_session` (no data folder) | read only at start, and started with no home folder named the first shell begins in the real home folder of whoever runs the tests (saving with none is played: `failures/no_home_to_keep_data_in`) |
+| `src/app/state.rs` | `save_windows`, `save_session` (serialising fails) | plain structs serialise |
 | `src/app/state.rs` | `activate_pane` (no such pane) | every caller passes an id it has just read from the panes |
-| `src/app/state.rs` | `navigate_to_workspace` (a workspace in a window with no pane) | the quick switcher lists only workspaces that have panes |
 | `src/app/state.rs` | `restore_closed_session`, `restore_session` (the session just spawned not found) | `spawn_session_inner` has pushed it |
 | `src/app/state.rs` | `restore_session` (no active session though one was spawned ahead) | the spawn makes it the active one when there is none |
-| `src/app/state.rs` | `track_active_pane_group` (an active pane id naming no pane) | closing a pane moves or clears the active id |
 | `src/app/state.rs` | `extract_selected_text` (no selection) | its one caller asks `has_selection_in` first |
 | `src/app/state.rs` | `resolve_drag_in_window` (a window index past the end) | a drop is resolved in the frame it was found in; windows close afterwards |
 | `src/app/state.rs` | `create_note_pane` (workspace id 0) | `WorkspaceStore::next_id` starts at 1 |

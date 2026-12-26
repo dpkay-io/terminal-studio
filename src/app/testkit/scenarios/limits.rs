@@ -118,6 +118,12 @@ fn shell_cannot_start(h: &mut Harness) {
     h.click(entry, PointerButton::Primary);
     assert_eq!(terminals(h), 1);
     h.record("nothing was started");
+
+    h.bring_back_shells();
+    h.advance(WINDOW);
+    ask(h);
+    h.settle("a terminal again", |p| p.panes.len() == 2);
+    h.record("the shells back");
 }
 
 /// A restart on a machine where the shells are gone. The tabs are dropped,

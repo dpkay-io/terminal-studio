@@ -68,7 +68,7 @@ A frame that follows another without input, work, or time going by may show some
 
 New work on a thread needs a turn, from its first change to its request: `spawn_tracked` gives it one, a worker started with `spawn_worker` calls `testkit::turn` itself (both in `util.rs`). **Work without a turn is usually not noticed**: what it changes is drawn along with something else, and the scenario passes. So Clippy refuses every other way to start a thread (`clippy.toml`). It can't see whether a worker takes its turns: check that when you write or move one.
 
-There are no exceptions. None of the app's regular looks at something (its polls) is an excuse either.
+There is one exception, for an app bug (bugs.md: the detector of the programs in the terminals asks for no frame): a scenario that waits for what that detector found uses `Harness::draw_until`, which draws without the thread having asked. None of the app's regular looks at something (its polls) is an excuse either.
 
 An image, or anything the graphics card paints by itself, can't be put into words: the scenario fails. The one exception is a picture egui makes itself (the gradients of its colour picker): the recording says `picture` and where, not what is in it.
 

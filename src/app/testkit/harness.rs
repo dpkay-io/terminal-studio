@@ -39,6 +39,8 @@ pub struct Harness {
     pub(super) screen_scale: f32,
     /// The main window's size when it opens, if not its usual one.
     pub(super) opening_size: Option<Vec2>,
+    /// `PATH` as it was before the shells were broken.
+    pub(super) path_with_shells: Option<std::ffi::OsString>,
     pub(super) places: Places,
     storage: MemoryStorage,
     windows: Option<SharedWindows>,
@@ -104,6 +106,7 @@ impl Harness {
             set_up: SetUp::default(),
             screen_scale: 1.0,
             opening_size: None,
+            path_with_shells: None,
             places,
             storage: MemoryStorage::default(),
             windows: None,
