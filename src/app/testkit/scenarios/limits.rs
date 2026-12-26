@@ -14,6 +14,10 @@ pub(super) fn all() -> Vec<Scenario> {
             ("terminals_opened_too_fast", opened_too_fast),
             ("no_more_than_thirty_terminals", thirty_terminals),
             ("a_shell_that_cannot_start", shell_cannot_start),
+            (
+                "restored_terminals_that_cannot_start",
+                restored_cannot_start,
+            ),
             ("the_shell_of_the_settings", shell_of_the_settings),
             (
                 "a_shell_of_the_settings_that_is_not_there",
@@ -97,6 +101,25 @@ fn shell_cannot_start(h: &mut Harness) {
     assert_eq!(h.probe().panes.len(), 1);
     h.type_text("still here");
     assert_eq!(h.typed(1), b"still here");
+}
+
+/// A restart on a machine where the shells are gone. The tabs are dropped,
+/// and the next save forgets them with their output: see
+/// docs/restructure/bugs.md.
+fn restored_cannot_start(h: &mut Harness) {
+    h.start_in_alpha();
+    h.show(1, "kept from before\r\n");
+    h.open_terminal();
+    h.break_shells();
+    h.restart();
+    h.settle("no tab is left", |p| p.panes.is_empty());
+    h.record("after the restart");
+    h.restart();
+    assert!(h.probe().panes.is_empty());
+    let saved = h.data_file_text("session.json").expect("saved");
+    let saved: serde_json::Value = serde_json::from_str(&saved).expect("JSON");
+    assert_eq!(saved["panes"], serde_json::json!([]));
+    h.record("after another restart, the saved tabs and output are gone");
 }
 
 /// The shell the settings name.
