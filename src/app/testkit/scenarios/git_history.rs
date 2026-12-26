@@ -108,12 +108,13 @@ fn committing_and_amending(h: &mut Harness) {
     assert_eq!(h.git("alpha", &["rev-list", "--count", "HEAD"]), "2");
 }
 
-/// The message typed is gone with the dialog, and nothing says why git
-/// refused it: see docs/restructure/bugs.md.
 fn a_commit_a_hook_refuses(h: &mut Harness) {
     a_change(h);
     h.git("alpha", &["add", "."]);
-    let hook = h.write_file("alpha/.git/hooks/pre-commit", "#!/bin/sh\nexit 1\n");
+    let hook = h.write_file(
+        "alpha/.git/hooks/pre-commit",
+        "#!/bin/sh\necho 'a test fails' >&2\nexit 1\n",
+    );
     // Windows runs a hook by its first line and needs no permission for it.
     #[cfg(unix)]
     {
@@ -132,9 +133,9 @@ fn a_commit_a_hook_refuses(h: &mut Harness) {
     assert_eq!(last_commit(h, "alpha"), "first");
     assert_eq!(read(h, "kept.txt").as_deref(), Some("changed\n"));
     h.click_text("Commit");
-    assert!(h.probe().shows("Commit message..."), "the box is empty");
-    assert!(!h.probe().shows("a long explanation"));
-    h.record("the message is gone");
+    assert!(h.probe().shows("a long explanation"));
+    assert!(h.probe().shows("a test fails"));
+    h.record("the message is back, and what the hook said");
     let staged = h.git("alpha", &["diff", "--cached", "--name-status"]);
     assert_eq!(staged, "M\tkept.txt", "still staged");
 }
@@ -231,23 +232,22 @@ fn the_diff_views(h: &mut Harness) {
     h.settle("the new file", |p| p.shows("all of it"));
     h.record("a new file, all of it added");
 
-    // A diff stays as it was read: see docs/restructure/bugs.md.
     h.write_file("alpha/new.txt", "written again\n");
+    h.settle("the file as it is", |p| {
+        p.shows("written again") && !p.shows("all of it")
+    });
     back_to(h, 1);
     open_diff(h, "new.txt");
     assert_eq!(h.probe().focused_pane, Some(2));
-    assert!(h.probe().shows("all of it") && !h.probe().shows("written again"));
-    h.record("still as it was first read");
+    h.record("read again when it changed");
 
     h.double_click(kept);
     h.settle("an editor", |p| p.panes.len() == 4);
     assert_eq!(h.probe().panes[3].kind, "editor");
 
-    // A file that is no longer text is shown as unchanged: see
-    // docs/restructure/bugs.md.
     open_diff(h, "data.bin");
     h.settle("its diff", |p| p.panes.len() == 5);
-    assert!(h.probe().shows("No changes"));
+    h.settle("why", |p| p.shows("not text"));
     h.record("a changed file that is not text");
 }
 
@@ -266,9 +266,9 @@ fn changes_made_outside(h: &mut Harness) {
     h.settle("looked", |p| !p.shows("Refreshing\u{2026}"));
     assert!(h.probe().shows("Changes (1)"));
 
-    // Git fails, and the panel calls that clean: see docs/restructure/bugs.md.
     h.write_file("alpha/.git/index", "not an index");
-    h.settle("no list", |p| p.shows("Working tree is clean"));
+    h.settle("no list", |p| p.shows("Git status can't be read"));
+    assert!(!h.probe().shows("Working tree is clean"));
     h.record("git can't read its index");
 }
 

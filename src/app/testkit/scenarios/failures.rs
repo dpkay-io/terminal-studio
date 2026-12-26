@@ -7,7 +7,7 @@ use std::time::Duration;
 use egui::{Modifiers, PointerButton};
 use serde_json::json;
 
-use super::git_steps::{open_git, record_the_flash, widen};
+use super::git_steps::open_git;
 use crate::app::testkit::shell_link::folder_report;
 use crate::app::testkit::{Area, Harness, Scenario};
 use crate::shortcuts::AppAction;
@@ -362,19 +362,8 @@ fn deleted_folder(h: &mut Harness) {
 fn no_git(h: &mut Harness) {
     h.repository("alpha", &[("kept.txt", "kept\n")]);
     h.write_file("alpha/kept.txt", "changed\n");
-    // A merge left half done, so the panel has buttons that need git.
-    h.git("alpha", &["checkout", "-qb", "other"]);
-    h.git("alpha", &["commit", "-qam", "theirs"]);
-    h.git("alpha", &["checkout", "-q", "main"]);
-    h.write_file("alpha/kept.txt", "ours\n");
-    h.git("alpha", &["commit", "-qam", "ours"]);
-    h.git_stops("alpha", &["merge", "-q", "other"]);
     h.without_git();
     open_git(h);
-    h.record("no git: the panel says the tree is clean");
-    assert!(h.probe().shows("Working tree is clean"));
-    widen(h);
-    h.click_text("Abort");
-    record_the_flash(h, "Abort fails, and flashes");
-    assert!(h.work().join("alpha/.git/MERGE_HEAD").exists());
+    assert!(!h.probe().shows("Working tree is clean"));
+    h.record("no git: the panel says so");
 }

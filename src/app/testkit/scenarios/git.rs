@@ -1,7 +1,7 @@
 //! The git panel's list of changes: staging and unstaging, reverting,
 //! deleting and ignoring.
 
-use egui::PointerButton;
+use egui::{Key, Modifiers, PointerButton};
 
 use super::git_steps::{open_git, read, record_the_flash};
 use crate::app::testkit::{Area, Harness, Scenario};
@@ -71,11 +71,8 @@ fn staging_and_unstaging(h: &mut Harness) {
     open_git(h);
     h.record("what has changed, one rename staged");
 
-    // Only one side of the rename is taken back: see docs/restructure/bugs.md.
     press(h, "renamed.txt", UNSTAGE);
-    assert_eq!(staged(h), "D\tmoved.txt");
-    h.record("half of a rename unstaged");
-    h.git("alpha", &["reset", "-q"]);
+    assert_eq!(staged(h), "", "both sides of it");
     h.settle("nothing staged", |p| p.shows("Changes (5)"));
 
     let plus = h.on_line("kept.txt", STAGE);
@@ -104,7 +101,7 @@ fn staging_and_unstaging(h: &mut Harness) {
 }
 
 /// Another program holds git's lock: git changes nothing, and the panel
-/// says it did.
+/// says so in git's words.
 fn staging_that_fails(h: &mut Harness) {
     a_change(h);
     open_git(h);
@@ -112,10 +109,12 @@ fn staging_that_fails(h: &mut Harness) {
     h.settle("still one change", |p| p.shows("Changes (1)"));
 
     press(h, "kept.txt", STAGE);
-    // Not staged, and shown as staged: see docs/restructure/bugs.md.
     assert_eq!(staged(h), "");
-    assert!(h.probe().shows("Staged (1)"));
-    h.record("shown as staged, though git refused");
+    assert!(h.probe().shows("Changes (1)"));
+    assert!(h.probe().shows("Can't stage kept.txt"));
+    h.record("where it was, and why");
+    h.click_text(DELETE);
+    assert!(!h.probe().shows("Can't stage"), "dismissed");
 
     std::fs::remove_file(&lock).expect("removed");
     let refresh = h.in_panel(REFRESH);
@@ -128,15 +127,11 @@ fn staging_that_fails(h: &mut Harness) {
     h.settle("still staged", |p| p.shows("Staged (1)"));
     press(h, "kept.txt", UNSTAGE);
     assert_eq!(staged(h), "M\tkept.txt");
-    assert!(h.probe().shows("Changes (1)"));
-    h.record("shown as unstaged, though git refused");
+    assert!(h.probe().shows("Staged (1)"));
+    h.record("still staged, and why");
 
-    // All at once is refused without a word too, and nothing moves.
-    let refresh = h.in_panel(REFRESH);
-    h.click(refresh, PointerButton::Primary);
-    h.settle("as it is", |p| p.shows("Staged (1)"));
     press(h, "Staged (1)", UNSTAGE);
-    record_the_flash(h, "Unstage All refused, and nothing said");
+    record_the_flash(h, "Unstage All refused");
     assert_eq!(staged(h), "M\tkept.txt");
     assert!(h.probe().shows("Staged (1)"));
 
@@ -149,7 +144,7 @@ fn staging_that_fails(h: &mut Harness) {
     h.write_file("alpha/.git/index.lock", "");
     h.settle("still both", |p| p.shows("Changes (1)"));
     press(h, "Changes (1)", STAGE);
-    record_the_flash(h, "Stage All refused, and nothing said");
+    record_the_flash(h, "Stage All refused");
     assert_eq!(h.git("alpha", &["diff", "--name-only"]), "kept.txt");
     assert!(h.probe().shows("Changes (1)"));
 }
@@ -181,11 +176,16 @@ fn reverting_and_deleting(h: &mut Harness) {
     revert(h);
     h.click_text("Yes");
     record_the_flash(h, "reverted, and flashed");
-    // The staged version goes with it: see docs/restructure/bugs.md.
-    assert_eq!(staged(h), "A\tadded.txt");
+    assert_eq!(staged(h), "A\tadded.txt\nM\tkept.txt");
+    assert_eq!(read(h, "kept.txt").as_deref(), Some("staged\n"));
+    h.record("reverted to what is staged");
+
+    file_menu(h, "kept.txt", "Revert changes");
+    h.record("asked before the staged version goes too");
+    h.click_text("Yes");
+    h.settle("reverted", |p| !p.shows("kept.txt"));
     assert_eq!(read(h, "kept.txt").as_deref(), Some("as committed\n"));
-    assert!(!h.probe().shows("kept.txt"));
-    h.record("reverted");
+    assert_eq!(staged(h), "A\tadded.txt");
 
     press(h, "draft.txt", DELETE);
     assert!(h.probe().dialog("delete file"));
@@ -198,10 +198,11 @@ fn reverting_and_deleting(h: &mut Harness) {
     h.record("deleted");
 
     // A file that was never committed has nothing to go back to.
-    file_menu(h, "added.txt", "Revert changes");
-    h.click_text("Yes");
-    record_the_flash(h, "a revert that fails");
-    assert!(read(h, "added.txt").is_some());
+    let row = h.in_panel("added.txt");
+    h.click(row, PointerButton::Secondary);
+    assert!(h.probe().shows("Unstage") && !h.probe().shows("Revert changes"));
+    h.record("the menu of a file never committed");
+    h.key(Modifiers::NONE, Key::Escape);
 
     press(h, "second.txt", DELETE);
     std::fs::remove_file(h.work().join("alpha/second.txt")).expect("removed");
@@ -235,14 +236,12 @@ fn the_menu_and_ignoring(h: &mut Harness) {
     h.settle("gone from the list", |p| !p.shows("secret.env"));
     h.record("ignored");
 
-    // A pattern is what git reads, not a name: see docs/restructure/bugs.md.
     file_menu(h, "draft[1].txt", "Add to .gitignore");
     assert_eq!(
         read(h, ".gitignore").as_deref(),
-        Some("secret.env\ndraft[1].txt\n")
+        Some("secret.env\ndraft\\[1].txt\n")
     );
-    assert!(h.probe().shows("draft[1].txt"), "still listed");
-    h.record("a name with brackets is not ignored");
+    h.settle("gone too", |p| !p.shows("draft[1].txt"));
 
     let ignore = h.work().join("alpha").join(".gitignore");
     std::fs::remove_file(&ignore).expect("removed");
@@ -252,8 +251,6 @@ fn the_menu_and_ignoring(h: &mut Harness) {
     record_the_flash(h, "it can't be written");
 }
 
-/// A `.gitignore` that can't be read as text is written over with the new
-/// entry alone: see docs/restructure/bugs.md.
 fn ignoring_in_a_file_that_is_not_utf8(h: &mut Harness) {
     a_change(h);
     let ignore = h.write_file("alpha/.gitignore", "");
@@ -264,7 +261,8 @@ fn ignoring_in_a_file_that_is_not_utf8(h: &mut Harness) {
     assert!(!h.probe().shows("build.log"), "ignored so far");
 
     file_menu(h, "secret.env", "Add to .gitignore");
-    assert_eq!(read(h, ".gitignore").as_deref(), Some("secret.env\n"));
-    h.settle("the log is listed", |p| p.shows("build.log"));
-    h.record("every other entry is gone");
+    h.settle("gone from the list", |p| !p.shows("secret.env"));
+    let written = std::fs::read(&ignore).expect("there");
+    assert_eq!(written, b"# caf\xe9\n*.log\ntarget/\nsecret.env\n");
+    h.record("every other entry is kept");
 }
