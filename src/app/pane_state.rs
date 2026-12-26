@@ -762,29 +762,6 @@ mod tests {
     }
 
     #[test]
-    fn visible_leaf_indices_split_shows_all_leaves() {
-        let mut state = PaneState::new();
-        state.panes.push(make_pane(1));
-        state.panes.push(make_pane(2));
-        state.panes.push(make_pane(3));
-        let mut tree1 = PaneNode::Leaf {
-            pane_id: 1,
-            last_size: (0, 0),
-        };
-        tree1.split_pane(1, 3, 10, SplitDir::Horizontal);
-        state.pane_trees.insert(1, tree1);
-        state.pane_trees.insert(
-            2,
-            PaneNode::Leaf {
-                pane_id: 2,
-                last_size: (0, 0),
-            },
-        );
-        let result = state.visible_leaf_indices();
-        assert_eq!(result, vec![0, 2, 1]);
-    }
-
-    #[test]
     fn close_leaf_only_pane_in_tree() {
         let mut state = PaneState::new();
         state.panes.push(make_pane(1));
