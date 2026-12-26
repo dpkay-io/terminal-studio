@@ -168,6 +168,27 @@ impl App {
         self.pane_state.adopt_new_tabs();
     }
 
+    /// Shows workspace `ws_id` in this window, with every tab it has.
+    pub(super) fn open_workspace_here(&mut self, ws_id: u64) {
+        self.close_extra_window_for_workspace(ws_id);
+        let group = Some(ws_id);
+        let (sessions, store) = (&self.session_state.sessions, &self.workspace_store);
+        let tabs: Vec<u32> = self
+            .pane_state
+            .panes
+            .iter()
+            .filter(|p| self.pane_state.is_elsewhere(p.id))
+            .filter(|p| Self::pane_group(sessions, store, p) == group)
+            .map(|p| p.id)
+            .collect();
+        for pane_id in tabs {
+            // The window it was in lets go of it once this frame is over.
+            self.pane_state.join_focused_split(pane_id);
+        }
+        let (cols, rows) = self.new_tab_size();
+        self.switch_group(group, cols, rows);
+    }
+
     /// Focuses a tab of this window when the focused one is no longer in it.
     pub(super) fn repair_focus(&mut self) {
         match self.pane_state.focus_to_repair() {

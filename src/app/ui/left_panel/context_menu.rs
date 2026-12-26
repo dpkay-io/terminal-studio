@@ -220,14 +220,7 @@ impl App {
         actions: &WorkspaceSectionActions,
     ) {
         if let Some(ws_id) = actions.open_workspace_id {
-            let (cols, rows) = self
-                .pane_state
-                .panes
-                .first()
-                .map(|p| p.last_size)
-                .unwrap_or((80, 24));
-            let group = if ws_id == u64::MAX { None } else { Some(ws_id) };
-            self.switch_group(group, cols, rows);
+            self.navigate_to_workspace(ws_id);
         }
 
         if let Some(ws_id) = actions.edit_workspace_id {
@@ -246,19 +239,8 @@ impl App {
             self.open_workspace_in_new_window(ctx, ws_id);
         }
 
-        if let Some(vp) = actions.focus_extra_window_viewport {
-            ctx.send_viewport_cmd_to(vp, egui::ViewportCommand::Focus);
-        }
-
         if let Some(ws_id) = actions.reclaim_workspace_id {
-            self.close_extra_window_for_workspace(ws_id);
-            let (cols, rows) = self
-                .pane_state
-                .panes
-                .first()
-                .map(|p| p.last_size)
-                .unwrap_or((80, 24));
-            self.switch_group(Some(ws_id), cols, rows);
+            self.open_workspace_here(ws_id);
         }
 
         if let Some(group) = actions.close_all_workspace_id {
