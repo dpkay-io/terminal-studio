@@ -3137,4 +3137,12 @@ mod tests {
             None,
         ));
     }
+
+    #[test]
+    fn a_saved_panel_ratio_that_is_no_number_falls_back() {
+        for broken in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+            assert_eq!(super::safe_ratio(broken, 0.3), 0.3);
+        }
+        assert_eq!(super::safe_ratio(2.0, 0.3), 0.95);
+    }
 }
