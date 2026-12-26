@@ -12,6 +12,7 @@ mod new_label_dialog;
 mod not_started_view;
 pub(in crate::app) mod note_preview;
 pub(super) use new_label_dialog::NewLabelDialog;
+pub(in crate::app) mod note_text_box;
 pub(in crate::app) mod notes_header;
 mod open_folders_dialog;
 mod pane_labels;

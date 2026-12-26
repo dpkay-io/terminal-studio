@@ -13,9 +13,10 @@ use super::super::settings::{CursorStyle, InfoBarPosition};
 use super::super::{App, CloseAllTarget};
 use super::find_bar::{FindBar, FindStep};
 use super::info_bar::InfoBarAction;
+use super::note_text_box::note_text_box;
 use super::split_divider::SplitEdit;
 use crate::editor_group::{GroupId, GroupNode};
-use crate::notes::NoteStore;
+use crate::notes::{NoteKey, NoteStore};
 use crate::pane_tree::{split_rect, SplitDir};
 use crate::renderer::terminal_pass::TerminalGeometry;
 use crate::syntax;
@@ -630,11 +631,15 @@ fn render_file_editor_leaf(
     }
 }
 
+/// A notes pane's text box, under the pane's own scroll area.
+const NOTE_TEXT_ID: &str = "note_text";
+
 /// A notes pane: its header ("Notes · <workspace>", the preview toggle,
 /// the notes file button), then the text box or the Markdown preview.
 fn render_note_editor_leaf(
     ui: &mut egui::Ui,
     pane_id: u32,
+    note: NoteKey,
     show_preview: bool,
     rctx: &mut RenderCtx<'_>,
 ) {
@@ -712,17 +717,10 @@ fn render_note_editor_leaf(
             .show(ui, |ui| {
                 scale_text_styles(ui.style_mut(), zoom);
                 let line_h = ui.text_style_height(&egui::TextStyle::Monospace);
-                let te_resp = ui.add(
-                    egui::TextEdit::multiline(text)
-                        .font_with_hint(
-                            egui::TextStyle::Monospace,
-                            super::note_preview::NOTES_PLACEHOLDER,
-                        )
-                        .desired_width(f32::INFINITY)
-                        .frame(crate::theme::frameless_text_edit())
-                        .lock_focus(true)
-                        .interactive(!rctx.modal_open),
-                );
+                let id = ui.make_persistent_id(NOTE_TEXT_ID);
+                let te_resp = note_text_box(ui, id, note, text, |text_box| {
+                    text_box.lock_focus(true).interactive(!rctx.modal_open)
+                });
                 route_text_focus(ui, &te_resp, is_focused, rctx.modal_open);
                 *edited |= te_resp.changed();
                 if !search_highlights.is_empty() {
@@ -947,7 +945,7 @@ fn render_leaf_content(
                 }
             }
             PaneContent::NoteEditor(ref ne) => {
-                render_note_editor_leaf(ui, pane_id, ne.show_preview, rctx);
+                render_note_editor_leaf(ui, pane_id, ne.workspace_id, ne.show_preview, rctx);
             }
             PaneContent::ConflictResolver(ref state) => {
                 let pane_rect = ui.max_rect();
