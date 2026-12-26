@@ -79,8 +79,12 @@ impl App {
 
     /// Lets the session list's filters show `pane_id`, a tab just asked for:
     /// a filter that hides it would put another tab back in front. Beside
-    /// other splits all workspaces are shown, or those would go blank.
+    /// other splits all workspaces are shown, or those would go blank. A tab
+    /// of another window is not for this one's list.
     pub(super) fn let_filters_show(&mut self, pane_id: u32) {
+        if self.pane_state.is_elsewhere(pane_id) {
+            return;
+        }
         let Some(pane) = self.pane_state.find(pane_id) else {
             return;
         };

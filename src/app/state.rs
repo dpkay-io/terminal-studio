@@ -1089,7 +1089,8 @@ impl App {
         self.scroll_to_pane = Some(pid);
     }
 
-    pub(super) fn switch_group(&mut self, group: Option<u64>, cols: u16, rows: u16) {
+    /// Makes `group` the active workspace, whichever of its tabs is next.
+    fn enter_group(&mut self, group: Option<u64>) {
         self.active_group = group;
         self.auto_opened_md.clear();
 
@@ -1108,6 +1109,11 @@ impl App {
             }
             self.workspace_store.save();
         }
+    }
+
+    /// Goes to the tab of workspace `group` used last, or a new terminal.
+    pub(super) fn switch_group(&mut self, group: Option<u64>, cols: u16, rows: u16) {
+        self.enter_group(group);
 
         let panes_in_group: Vec<u32> = self
             .pane_state
@@ -1211,8 +1217,7 @@ impl App {
         };
         let group = Self::pane_group(&self.session_state.sessions, &self.workspace_store, pane);
         if group != self.active_group {
-            let (cols, rows) = self.new_tab_size();
-            self.switch_group(group, cols, rows);
+            self.enter_group(group);
         }
         self.let_filters_show(pane_id);
         self.activate_pane(pane_id);
