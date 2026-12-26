@@ -15,6 +15,7 @@ pub(super) fn all() -> Vec<Scenario> {
             ("what_programs_ask_for", what_programs_ask_for),
             ("moves_with_a_button_held", moves_with_a_button_held),
             ("colours_and_a_beam", colours_and_a_beam),
+            ("keys_before_the_shell_runs", keys_before_the_shell_runs),
         ],
     )
 }
@@ -141,4 +142,22 @@ fn colours_and_a_beam(h: &mut Harness) {
     // A wide character's second cell is a blank, so the word ends there: see
     // the row on wide characters in docs/restructure/bugs.md.
     assert_eq!(h.clipboard(), "\u{6f22}");
+}
+
+const EARLY: &str = "typed early";
+
+/// Keys typed into a new terminal before its shell has started all reach it.
+/// The screen is not recorded then: until the shell takes over, the terminal
+/// echoes by itself, and how much hangs on how fast the shell starts.
+fn keys_before_the_shell_runs(h: &mut Harness) {
+    h.start_in_alpha();
+    h.key_now(Modifiers::COMMAND | Modifiers::SHIFT, egui::Key::N);
+    for key in EARLY.chars() {
+        h.type_now(key);
+    }
+    h.wait_for_shell(2);
+    assert_eq!(h.typed(2), EARLY.as_bytes());
+    // Whatever was echoed is wiped before the screen is looked at.
+    h.shell_prints(2, b"\x1b[H\x1b[2J\x1b[3Jall received\r\n");
+    h.record("the new terminal once its shell runs");
 }
