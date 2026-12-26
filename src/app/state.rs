@@ -245,7 +245,7 @@ impl App {
                 scrollback_saver,
             },
             was_focused: true,
-            other_widget_had_keyboard: false,
+            widget_with_keyboard: None,
             first_frame: true,
             available_shells: available_shells(),
             cursor_alpha: super::cursor_blink::CURSOR_SHOWN,
@@ -257,7 +257,7 @@ impl App {
             selection_autoscroll: Default::default(),
             term_selection_sid: None,
             raw_intercepted_keys: Vec::new(),
-            held_text_deleting_keys: Vec::new(),
+            held_text_changing_keys: Vec::new(),
             parked_focus: None,
             extra_windows: Vec::new(),
             next_window_id: 1,
@@ -270,9 +270,7 @@ impl App {
             subdir_loading: HashSet::new(),
             last_title_sent: None,
             session_search_query: String::new(),
-            session_search_active: false,
             dir_search_query: String::new(),
-            dir_search_active: false,
             dir_search_debouncer: crate::app::ui::debounce::Debouncer::new(Duration::from_millis(
                 150,
             )),
@@ -286,7 +284,6 @@ impl App {
                 Duration::from_millis(200),
             ),
             global_search_selected: 0,
-            global_search_takes_keyboard: false,
             nav_order: Default::default(),
             nav_list_hovered: false,
             nav_panes_buf: Vec::new(),
@@ -340,7 +337,6 @@ impl App {
             show_commit_dialog: false,
             commit_message: String::new(),
             commit_amend: false,
-            commit_dialog_focus_requested: false,
             show_push_dialog: false,
             push_force: false,
             push_in_progress: false,
@@ -940,8 +936,8 @@ impl App {
         swap(&mut self.was_focused, &mut view.was_focused);
         swap(&mut self.next_frame, &mut view.next_frame);
         swap(
-            &mut self.other_widget_had_keyboard,
-            &mut view.other_widget_had_keyboard,
+            &mut self.widget_with_keyboard,
+            &mut view.widget_with_keyboard,
         );
         swap(
             &mut self.session_workspace_filter,
