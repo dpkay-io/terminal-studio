@@ -94,7 +94,9 @@ mod unsplit;
 mod view_toggles;
 mod watcher;
 mod wheel_scroll;
+mod window_splits;
 mod window_state;
+mod window_tabs;
 mod window_zoom;
 mod worker_manager;
 mod workspace_colors;
@@ -1210,6 +1212,8 @@ impl eframe::App for App {
         self.remember_keyboard(ctx);
         self.harvest_drag_input(None, ctx);
         self.note_split_change();
+        // A window opened in this frame is drawn with its tabs.
+        self.settle_windows();
 
         // ── Render each extra window via an immediate viewport ────────────
         // `show_viewport_immediate` runs synchronously and accepts FnOnce, so
@@ -1271,55 +1275,9 @@ impl eframe::App for App {
             }
         }
 
-        // Process pending cross-window focus actions (set by sidebar click routing).
-        if let Some(action) = self.pending_window_focus.take() {
-            match action.target_window_idx {
-                Some(idx) if idx < self.extra_windows.len() => {
-                    // Target is an extra window.
-                    let ew = &mut self.extra_windows[idx];
-                    ew.view.active_group = action.group;
-                    ew.view.active_pane_id = Some(action.pane_id);
-                    if let Some(pane) = self
-                        .pane_state
-                        .panes
-                        .iter()
-                        .find(|p| p.id == action.pane_id)
-                    {
-                        if let PaneContent::Terminal(sid) = pane.content {
-                            ew.view.active_id = Some(sid);
-                        }
-                    }
-                    ew.view
-                        .last_pane_per_group
-                        .insert(action.group, action.pane_id);
-                    ctx.send_viewport_cmd_to(
-                        action.target_viewport_id,
-                        egui::ViewportCommand::Focus,
-                    );
-                }
-                None => {
-                    // Target is the main window — set its state directly
-                    // (at this point the main view is restored in self).
-                    let pane_exists = self.pane_state.panes.iter().any(|p| p.id == action.pane_id);
-                    if pane_exists {
-                        self.active_group = action.group;
-                        self.activate_pane(action.pane_id);
-                        self.last_pane_per_group
-                            .insert(action.group, action.pane_id);
-                    } else {
-                        let (cols, rows) = self
-                            .pane_state
-                            .panes
-                            .first()
-                            .map(|p| p.last_size)
-                            .unwrap_or((80, 24));
-                        self.switch_group(action.group, cols, rows);
-                    }
-                    ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, egui::ViewportCommand::Focus);
-                }
-                _ => {}
-            }
-        }
+        self.settle_windows();
+        // Asked for by a click on a tab or a workspace of another window.
+        self.focus_asked_window(ctx);
 
         // Close the windows asked to, now that none of them is being drawn.
         // The only place a window leaves the list: until here, positions in it
@@ -2717,59 +2675,9 @@ impl App {
         // ── Sync editor groups with actual panes (remove stale references) ──
         self.pane_state.sync_groups_with_panes();
 
-        // ── Migration: sync editor groups from panes ──
-        // If groups are empty but we have panes, create one group containing all.
-        if self.pane_state.groups.is_empty() && !self.pane_state.panes.is_empty() {
-            let all_pane_ids: Vec<u32> = self.pane_state.panes.iter().map(|p| p.id).collect();
-            if let Some(&first_pid) = all_pane_ids.first() {
-                let gid = self.pane_state.create_group(first_pid);
-                for &pid in &all_pane_ids[1..] {
-                    self.pane_state.add_pane_to_group(gid, pid, None);
-                }
-                if let Some(active) = self.pane_state.active_pane_id {
-                    if let Some(g) = self.pane_state.groups.get_mut(&gid) {
-                        g.activate(active);
-                    }
-                }
-                self.pane_state.group_layout =
-                    crate::editor_group::GroupNode::Leaf { group_id: gid };
-                self.pane_state.focused_group_id = gid;
-            }
-        }
-        // Ensure any pane not in any group gets added to the focused group.
-        // This catches panes created by legacy code paths that don't know about groups.
-        if !self.pane_state.groups.is_empty() {
-            let focused_gid = self.pane_state.focused_group_id;
-            let orphan_pane_ids: Vec<u32> = self
-                .pane_state
-                .panes
-                .iter()
-                .filter(|p| self.pane_state.groups.values().all(|g| !g.contains(p.id)))
-                .map(|p| p.id)
-                .collect();
-            for pid in orphan_pane_ids {
-                self.pane_state.add_pane_to_group(focused_gid, pid, None);
-            }
-        }
-
-        // ── Visible pane indices (all panes, no workspace filtering) ──────
-        let visible_indices: Vec<usize> = self.pane_state.visible_leaf_indices();
-        // If the active pane was removed, fall back to the first available pane.
-        if let Some(pid) = self.pane_state.active_pane_id {
-            let pane_exists = self.pane_state.panes.iter().any(|p| p.id == pid);
-            if !pane_exists {
-                self.pane_state.active_pane_id = visible_indices
-                    .first()
-                    .map(|&i| self.pane_state.panes[i].id);
-                if let Some(new_pid) = self.pane_state.active_pane_id {
-                    if let Some(pane) = self.pane_state.panes.iter().find(|p| p.id == new_pid) {
-                        if let PaneContent::Terminal(sid) = pane.content {
-                            self.session_state.active_id = Some(sid);
-                        }
-                    }
-                }
-            }
-        }
+        // Tabs opened without a split, and those of a window that closed.
+        self.pane_state.adopt_new_tabs();
+        self.repair_focus();
 
         // ── Output variables collected inside the central panel closure ─────
         let divider_drags: Vec<(usize, usize, f32, f32, f32)> = vec![]; // retained for post-closure mutation compatibility

@@ -189,6 +189,10 @@ pub(super) struct SavedWindowNavOrder {
     pub(super) session_sort: SessionSort,
     #[serde(default)]
     pub(super) workspace_sort: WorkspaceSort,
+    /// The window's own splits; absent in files saved when all windows
+    /// shared the main window's.
+    #[serde(default)]
+    pub(super) group_layout: Option<SavedGroupLayout>,
 }
 
 /// A left nav order as indices into the saved panes; panes not saved

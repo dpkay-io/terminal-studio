@@ -388,55 +388,16 @@ impl App {
                 self.completed_badges.remove(&sid);
             }
         }
-        let group_opt = self
-            .pane_state
-            .panes
-            .iter()
-            .find(|p| p.id == qpid)
-            .map(|p| Self::pane_group(&self.session_state.sessions, &self.workspace_store, p));
-        let Some(group) = group_opt else { return };
-
-        // Find the extra window that owns this workspace (if any).
-        let owner_ew = group.and_then(|ws_id| {
-            self.extra_windows
-                .iter()
-                .enumerate()
-                .find(|(_, ew)| ew.workspace_id == ws_id)
-                .map(|(idx, ew)| (idx, ew.viewport_id, ew.id.clone()))
-        });
-
-        use super::super::super::multi_window::PendingWindowFocus;
-        let is_main_window = self.current_window_id.is_none();
-
-        match owner_ew {
-            Some((idx, viewport_id, ref ew_id))
-                if self.current_window_id.as_ref() != Some(ew_id) =>
-            {
-                // Pane lives in a different extra window → switch to it.
-                self.pending_window_focus = Some(PendingWindowFocus {
-                    target_viewport_id: viewport_id,
-                    target_window_idx: Some(idx),
-                    pane_id: qpid,
-                    group,
-                });
-            }
-            None if !is_main_window => {
-                // No extra window owns this workspace → it lives in the main
-                // window, but we're in an extra window → switch to main.
-                self.pending_window_focus = Some(PendingWindowFocus {
-                    target_viewport_id: egui::ViewportId::ROOT,
-                    target_window_idx: None,
-                    pane_id: qpid,
-                    group,
-                });
-            }
-            _ => {
-                // Pane is in the current window → activate locally.
-                self.active_group = group;
-                self.activate_pane(qpid);
-                self.last_pane_per_group.insert(group, qpid);
-            }
+        if self.focus_in_its_window(qpid) {
+            return;
         }
+        let Some(pane) = self.pane_state.find(qpid) else {
+            return;
+        };
+        let group = Self::pane_group(&self.session_state.sessions, &self.workspace_store, pane);
+        self.active_group = group;
+        self.activate_pane(qpid);
+        self.last_pane_per_group.insert(group, qpid);
     }
 
     /// Handle spawning a new session (from "+ New" or "Open Folder").

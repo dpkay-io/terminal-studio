@@ -1187,22 +1187,8 @@ impl App {
         let label = &row.label;
         let ws_color = row.ws_color;
         let dimmed = row.dimmed;
-        let pane_ws = row.pane_ws;
 
-        let in_other_window = pane_ws.is_some_and(|ws_id| {
-            let owned_by_extra = self.extra_windows.iter().any(|ew| ew.workspace_id == ws_id);
-            if owned_by_extra {
-                // Workspace has a dedicated extra window — "other" if
-                // that window isn't the one we're currently rendering.
-                self.extra_windows.iter().any(|ew| {
-                    ew.workspace_id == ws_id && self.current_window_id.as_ref() != Some(&ew.id)
-                })
-            } else {
-                // Workspace lives in the main window — "other" only
-                // when we're rendering from an extra window.
-                self.current_window_id.is_some()
-            }
-        });
+        let in_other_window = self.pane_state.is_elsewhere(pane_id);
 
         let state = sections::row_state(pane.id, self.pane_state.active_pane_id, visible_pane_ids);
         let is_active = state == sections::RowState::Focused;

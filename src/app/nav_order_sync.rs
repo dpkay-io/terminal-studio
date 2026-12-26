@@ -76,7 +76,9 @@ impl App {
                 .panes
                 .iter()
                 .position(|p| p.id == id)
-                .is_some_and(|idx| self.pane_shown_in_list(idx))
+                .is_some_and(|idx| {
+                    self.pane_shown_in_list(idx) && !self.pane_state.is_elsewhere(id)
+                })
         };
         if !self.session_sort.numbers_follow_the_list() {
             let tabs = self

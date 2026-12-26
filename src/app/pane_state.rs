@@ -35,11 +35,14 @@ pub(super) struct PaneState {
     /// Monotonically-increasing counter for generating unique split node IDs.
     pub(super) next_split_id: u32,
 
-    // ── Editor-group fields (new layout system) ─────────────────
+    // ── The splits of the window being drawn (`window_splits.rs`) ──
     pub(super) groups: HashMap<GroupId, EditorGroup>,
     pub(super) group_layout: GroupNode,
     pub(super) focused_group_id: GroupId,
     pub(super) next_group_id: u32,
+    /// The tabs other windows hold, and which (`None` = the main window);
+    /// `window_splits.rs`.
+    pub(super) elsewhere: HashMap<u32, Option<crate::workspace::WindowId>>,
     /// Each document pane's zoom (⌘ / Ctrl + scroll over it).
     pub(super) zoom: super::content_zoom::PaneZoom,
     /// A split was made, or a tab joined one while there were splits, since
@@ -59,6 +62,7 @@ impl PaneState {
             group_layout: GroupNode::Leaf { group_id: 0 },
             focused_group_id: 0,
             next_group_id: 1,
+            elsewhere: HashMap::new(),
             zoom: super::content_zoom::PaneZoom::default(),
             split_changed: false,
         }
@@ -194,22 +198,6 @@ impl PaneState {
                 matches!(&p.content, PaneContent::FileEditor(ed) if ed.path == path && ed.workspace_id == active_group)
             })
             .map(|p| p.id)
-    }
-
-    pub(super) fn visible_leaf_indices(&self) -> Vec<usize> {
-        let mut indices = Vec::new();
-        for pane in &self.panes {
-            let root_id = pane.id;
-            let Some(tree) = self.pane_trees.get(&root_id) else {
-                continue;
-            };
-            for leaf_id in tree.leaf_ids() {
-                if let Some(leaf_idx) = self.panes.iter().position(|p| p.id == leaf_id) {
-                    indices.push(leaf_idx);
-                }
-            }
-        }
-        indices
     }
 
     // ── Editor-group methods ────────────────────────────────────
@@ -496,9 +484,15 @@ impl PaneState {
         target_group_id: GroupId,
         at: Option<usize>,
     ) {
-        let source_group_id = match self.group_of(pane_id) {
-            Some(gid) => gid,
-            None => return,
+        let Some(source_group_id) = self.group_of(pane_id) else {
+            // From another window, which then lets go of it.
+            if self.is_elsewhere(pane_id) {
+                self.add_pane_to_group(target_group_id, pane_id, at);
+                if let Some(target) = self.groups.get_mut(&target_group_id) {
+                    target.activate(pane_id);
+                }
+            }
+            return;
         };
         if source_group_id == target_group_id {
             if let Some(group) = self.groups.get_mut(&target_group_id) {
@@ -765,75 +759,6 @@ mod tests {
         state.pane_trees.insert(1, tree);
         assert_eq!(state.root_of(2), Some(1));
         assert_eq!(state.root_of(3), Some(1));
-    }
-
-    #[test]
-    fn visible_leaf_indices_no_splits() {
-        let mut state = PaneState::new();
-        state.panes.push(make_pane(1));
-        state.panes.push(make_pane(2));
-        state.pane_trees.insert(
-            1,
-            PaneNode::Leaf {
-                pane_id: 1,
-                last_size: (0, 0),
-            },
-        );
-        state.pane_trees.insert(
-            2,
-            PaneNode::Leaf {
-                pane_id: 2,
-                last_size: (0, 0),
-            },
-        );
-        let result = state.visible_leaf_indices();
-        assert_eq!(result, vec![0, 1]);
-    }
-
-    #[test]
-    fn visible_leaf_indices_with_split() {
-        let mut state = PaneState::new();
-        state.panes.push(make_pane(1));
-        state.panes.push(make_pane(2));
-        state.panes.push(make_pane(3));
-        let mut tree1 = PaneNode::Leaf {
-            pane_id: 1,
-            last_size: (0, 0),
-        };
-        tree1.split_pane(1, 3, 10, SplitDir::Horizontal);
-        state.pane_trees.insert(1, tree1);
-        state.pane_trees.insert(
-            2,
-            PaneNode::Leaf {
-                pane_id: 2,
-                last_size: (0, 0),
-            },
-        );
-        let result = state.visible_leaf_indices();
-        assert_eq!(result, vec![0, 2, 1]);
-    }
-
-    #[test]
-    fn visible_leaf_indices_shows_all_regardless_of_workspace() {
-        let mut state = PaneState::new();
-        state.panes.push(make_pane(1));
-        state.panes.push(make_pane(2));
-        state.pane_trees.insert(
-            1,
-            PaneNode::Leaf {
-                pane_id: 1,
-                last_size: (0, 0),
-            },
-        );
-        state.pane_trees.insert(
-            2,
-            PaneNode::Leaf {
-                pane_id: 2,
-                last_size: (0, 0),
-            },
-        );
-        let result = state.visible_leaf_indices();
-        assert_eq!(result, vec![0, 1]);
     }
 
     #[test]

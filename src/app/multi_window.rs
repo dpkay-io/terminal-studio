@@ -47,7 +47,8 @@ pub(super) struct WindowView {
     pub(super) next_frame: super::next_frame::NextFrame,
     pub(super) other_widget_had_keyboard: bool,
     pub(super) session_workspace_filter: Option<Option<u64>>,
-    pub(super) focused_group_id: Option<crate::editor_group::GroupId>,
+    /// The window's own splits and their tabs.
+    pub(super) splits: super::window_splits::WindowSplits,
     /// Per window: every viewport renders its own session list in the same
     /// frame, so a shared order would let the window without the pointer
     /// move rows the hovered window is trying to hold still.
@@ -100,7 +101,7 @@ impl WindowView {
             next_frame: Default::default(),
             other_widget_had_keyboard: false,
             session_workspace_filter: None,
-            focused_group_id: None,
+            splits: Default::default(),
             nav_order: Default::default(),
             nav_list_hovered: false,
             workspace_order: Default::default(),
@@ -115,11 +116,12 @@ impl WindowView {
     }
 }
 
+/// A window to bring forward (`App::focus_asked_window`).
 pub(super) struct PendingWindowFocus {
-    pub(super) target_viewport_id: egui::ViewportId,
-    /// `None` = main window, `Some(idx)` = extra window at that index.
-    pub(super) target_window_idx: Option<usize>,
-    pub(super) pane_id: u32,
+    /// `None` = the main window.
+    pub(super) window: Option<WindowId>,
+    /// The tab to focus there; `None` when the workspace has none yet.
+    pub(super) pane_id: Option<u32>,
     pub(super) group: Option<u64>,
 }
 
@@ -156,6 +158,9 @@ pub(super) struct ExtraWindow {
     pub(super) title: String,
     pub(super) inner_size: [f32; 2],
     pub(super) view: WindowView,
+    /// Just opened, or saved before windows had splits of their own: it gets
+    /// the tabs of its workspace (`App::settle_windows`).
+    pub(super) wants_tabs: bool,
     /// Not drawn again, and gone once the frame is over ([`take_closing`]).
     pub(super) close_requested: bool,
 }
@@ -236,6 +241,7 @@ mod tests {
             title: String::new(),
             inner_size: default_inner_size(),
             view: WindowView::new_for_workspace(workspace_id),
+            wants_tabs: false,
             close_requested: false,
         };
         workspaces.iter().map(window).collect()
