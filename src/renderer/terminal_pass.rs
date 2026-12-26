@@ -379,9 +379,11 @@ impl<'a> TerminalView<'a> {
             _ => {
                 let shapes = term_mesh::cell_shapes(
                     ui,
-                    &snap.cells,
-                    &snap.marked,
-                    cols,
+                    &term_mesh::Cells {
+                        cells: &snap.cells,
+                        marked: &snap.marked,
+                        cols,
+                    },
                     visible_rows,
                     rect.min,
                     paint_key.cell,
@@ -1016,9 +1018,11 @@ mod tests {
         let _ = crate::egui_test_frames::run_ui(&ctx, egui::RawInput::default(), |ui| {
             shapes = super::super::term_mesh::cell_shapes(
                 ui,
-                &cells,
-                &marked,
-                3,
+                &super::super::term_mesh::Cells {
+                    cells: &cells,
+                    marked: &marked,
+                    cols: 3,
+                },
                 1,
                 pos2(0.0, 0.0),
                 vec2(8.0, 16.0),

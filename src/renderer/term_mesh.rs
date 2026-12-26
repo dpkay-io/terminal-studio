@@ -113,20 +113,30 @@ fn drawable(fonts: &mut egui::epaint::FontsView<'_>, font: &FontId, text: &str) 
         .collect()
 }
 
-/// The shapes for `rows` × `cols` cells with the top-left cell at `origin`:
-/// (`marked`: the text of cells with combining marks, by place, in order):
+/// What a terminal's cells hold, row after row.
+pub(super) struct Cells<'a> {
+    pub(super) cells: &'a [CellInfo],
+    /// The text of those with combining marks, by place, in order.
+    pub(super) marked: &'a [(usize, String)],
+    pub(super) cols: usize,
+}
+
+/// The shapes for `rows` rows of cells with the top-left cell at `origin`:
 /// background runs, then each glyph at its exact grid position (no
 /// cumulative advance drift), then underline and strike-through runs.
 pub(super) fn cell_shapes(
     ui: &egui::Ui,
-    cells: &[CellInfo],
-    marked: &[(usize, String)],
-    cols: usize,
+    shown: &Cells<'_>,
     rows: usize,
     origin: Pos2,
     cell: Vec2,
     font: &FontId,
 ) -> Vec<Shape> {
+    let Cells {
+        cells,
+        marked,
+        cols,
+    } = *shown;
     let mut shapes = Vec::new();
     let x_at = |col: usize| origin.x + col as f32 * cell.x;
     let mut marked = marked.iter().peekable();
