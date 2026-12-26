@@ -198,6 +198,9 @@ impl HeaderExtra {
     }
 }
 
+/// The box of the search in all sessions (made per window by `App::vp_id`).
+const GLOBAL_SEARCH_BOX: &str = "global_search_input";
+
 impl App {
     /// The header actions that apply now, in the order they are drawn from
     /// the right: Close All needs more than one tab, Duplicate a program to
@@ -276,7 +279,7 @@ impl App {
         // ── Global search bar (search across all sessions) ──────────
         let mut box_has_keys = false;
         if self.show_global_search {
-            let search_id = self.vp_id("global_search_input");
+            let search_id = self.vp_id(GLOBAL_SEARCH_BOX);
             let sb = search_bar_persistent(
                 ui,
                 &mut self.global_search_query,
@@ -726,7 +729,8 @@ impl App {
             // Nothing to go to: the box keeps the keyboard, or what is typed
             // next would go to the shell.
             if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter)) {
-                self.next_frame.search_box = Some(SearchBox::AllSessions);
+                let search_box = self.vp_id(GLOBAL_SEARCH_BOX);
+                ctx.memory_mut(|m| m.request_focus(search_box));
             }
         }
         if box_has_keys && !matches.is_empty() {
