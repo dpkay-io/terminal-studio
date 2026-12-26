@@ -15,6 +15,10 @@ pub(super) fn all() -> Vec<Scenario> {
         &[
             ("quitting_with_nothing_open", quitting_with_nothing_open),
             ("closing_a_zoomed_tab", closing_a_zoomed_tab),
+            (
+                "a_split_asked_for_after_the_last_tab_went",
+                split_after_the_last_tab,
+            ),
             ("closed_before_it_was_read", closed_before_it_was_read),
             ("closed_while_git_reads_it", closed_while_git_reads),
             (
@@ -49,15 +53,28 @@ fn quitting_with_nothing_open(h: &mut Harness) {
     h.key(CHORD, Key::W);
     h.settle("no tab left", |p| p.panes.is_empty());
     h.record("nothing open");
-    // Nothing to split either.
+    // Only New terminal's chord is heard with no tab: see
+    // docs/restructure/bugs.md.
     h.press_shortcut(AppAction::CommandPalette);
-    h.type_text("split horizontal");
-    h.enter();
-    let p = h.probe();
-    assert!(p.panes.is_empty() && p.dialogs.is_empty());
+    assert!(h.probe().dialogs.is_empty());
     h.close_window();
     // Nothing would be lost, so nothing is asked.
     assert!(!h.probe().running, "it quit at once");
+}
+
+/// The palette stays open when the last shell exits under it; the split
+/// picked in it then has nothing to split.
+fn split_after_the_last_tab(h: &mut Harness) {
+    h.start_in_alpha();
+    h.press_shortcut(AppAction::CommandPalette);
+    h.type_text("split horizontal");
+    h.shell_exits(1);
+    h.settle("no tab left", |p| p.panes.is_empty());
+    h.enter();
+    let p = h.probe();
+    assert!(p.panes.is_empty() && p.splits.iter().all(|s| s.panes.is_empty()));
+    assert!(p.dialogs.is_empty());
+    h.record("nothing to split");
 }
 
 fn closing_a_zoomed_tab(h: &mut Harness) {
