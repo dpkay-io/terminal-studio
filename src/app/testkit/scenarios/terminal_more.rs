@@ -43,9 +43,12 @@ fn what_programs_ask_for(h: &mut Harness) {
     h.record("a program put text on the clipboard");
 
     h.shell_prints(1, b"\x07");
+    h.wait_for("the bell", |_| true);
     h.record_frame("the bell flashes the pane");
 
-    // A command that runs for long in a tab that is left: marked once done.
+    // A command that runs for long in a tab that is left should be marked
+    // once done. After a shell's first prompt it never is: see
+    // docs/restructure/bugs.md.
     h.shell_prints(1, b"building\r\n");
     let second = h.last_in_list(&first);
     h.click(second, PointerButton::Primary);
@@ -57,10 +60,11 @@ fn what_programs_ask_for(h: &mut Harness) {
     h.advance(LONG_COMMAND);
     let folder = h.work().join("alpha");
     h.change_folder(1, &folder);
-    h.record("a long command ended in the tab behind");
+    h.record("a long command ended in the tab behind, unmarked");
 
+    // Zoom pane does nothing: see docs/restructure/bugs.md.
     h.press_shortcut(AppAction::ZoomPane);
-    h.record("one pane zoomed");
+    h.record("asked to zoom, nothing changes");
     h.press_shortcut(AppAction::ZoomPane);
 }
 

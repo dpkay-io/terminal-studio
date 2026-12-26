@@ -60,10 +60,16 @@ fn focused(h: &mut Harness) -> (u32, Option<u32>) {
     (p.focused_split, p.focused_pane)
 }
 
+/// How many tabs each split holds, in the order of the splits.
+fn tabs_per_split(h: &mut Harness) -> Vec<usize> {
+    h.probe().splits.iter().map(|s| s.panes.len()).collect()
+}
+
 /// Moving between splits and tabs between splits, copying, the file tree.
 fn actions(h: &mut Harness) {
     bind(h);
     h.write_file("alpha/plan.txt", "a plan\n");
+    h.write_file("alpha/other.txt", "another\n");
     h.start_in_alpha();
     h.key(Modifiers::COMMAND | Modifiers::SHIFT, Key::Minus);
     h.settle("two splits, one above the other", |p| p.sessions.len() == 2);
@@ -98,11 +104,18 @@ fn actions(h: &mut Harness) {
     h.settle("side by side", |p| p.splits.len() == 2);
     let right = h.probe().focused_split;
     h.open_terminal();
+    let moved = h.probe().focused_pane.expect("the new tab");
+    assert_eq!(tabs_per_split(h), [3, 2]);
     press(h, "move_tab_to_prev_group");
-    assert_ne!(h.probe().focused_split, right, "moved to the split before");
+    assert_eq!(tabs_per_split(h), [4, 1]);
+    assert!(h.probe().splits[0].panes.contains(&moved), "the tab moved");
+    assert_ne!(h.probe().focused_split, right, "and the focus with it");
+    h.record("a tab moved to the split before");
     press(h, "move_tab_to_next_group");
-    assert_eq!(h.probe().focused_split, right, "and back");
-    h.record("a tab moved to the split before and back");
+    assert_eq!(tabs_per_split(h), [3, 2]);
+    assert!(h.probe().splits[1].panes.contains(&moved), "and back");
+    assert_eq!(h.probe().focused_split, right);
+    h.record("and back again");
     // With no split that way, the chord is the program's.
     h.key(Modifiers::ALT, Key::ArrowUp);
     h.key(Modifiers::ALT, Key::ArrowRight);
@@ -125,7 +138,7 @@ fn actions(h: &mut Harness) {
     h.press_shortcut(AppAction::ToggleRightSidebar);
     assert!(!h.probe().right_panel);
     h.click_text("a plan");
-    h.key(Modifiers::COMMAND, Key::Num1);
+    h.key(Harness::numbered_tab_modifiers(), Key::Num1);
     press(h, "right_tab_directory");
     let p = h.probe();
     assert!(
@@ -134,7 +147,7 @@ fn actions(h: &mut Harness) {
         p.right_tab
     );
     h.type_text("plan");
-    h.settle("found", |p| p.shows("plan.txt"));
+    h.settle("the other file left out", |p| !p.shows("other.txt"));
     assert_eq!(h.typed(1), b"", "the search has the keyboard");
     h.record("the file search, by its chord");
     h.escape();
@@ -189,8 +202,9 @@ fn workspaces(h: &mut Harness) {
     press(h, "next_workspace");
     assert_eq!(shown(h), "alpha", "gamma has its own window");
 
-    // Nothing has the keyboard but the terminal, also after this.
+    // "Focus terminal" does nothing (docs/restructure/bugs.md): the terminal
+    // has the keyboard anyway, and keeps it.
     press(h, "focus_terminal");
     h.type_text("still here");
-    assert!(!h.typed(1).is_empty());
+    assert_eq!(h.typed(1), b"still here");
 }

@@ -6,7 +6,7 @@ use std::time::{Duration, SystemTime};
 
 use egui::{vec2, Modifiers, MouseWheelUnit, PointerButton, Pos2};
 
-use crate::app::testkit::{Area, Harness, Scenario};
+use crate::app::testkit::{Area, Harness, Probe, Scenario};
 
 pub(super) fn all() -> Vec<Scenario> {
     Scenario::list(
@@ -36,6 +36,12 @@ fn tab_shows(h: &mut Harness, name: &str) {
     });
 }
 
+/// Whether a tab of the panel begins with `name` (folded, it goes on with how
+/// many there are); the tree and the terminal have something before it.
+fn has_tab(p: &Probe, name: &str) -> bool {
+    p.texts.iter().any(|shown| shown.starts_with(name))
+}
+
 fn markdown_named(h: &mut Harness) {
     let old = h.workspace("alpha").join("old.md");
     h.write_file("alpha/old.md", "# Inside old\n");
@@ -60,13 +66,22 @@ fn markdown_named(h: &mut Harness) {
     assert_eq!(h.probe().right_tab, "Directory");
     h.record("the files again, the Markdown tabs beside them");
 
-    std::fs::remove_file(h.work().join("alpha/second.md")).expect("it is there");
-    std::fs::remove_file(h.work().join("alpha/first.md")).expect("it is there");
+    names(h, "third.md");
+    tab_shows(h, "third.md");
+    std::fs::remove_file(h.work().join("alpha/third.md")).expect("it is there");
     h.settle("the panel is back on the files", |p| {
         p.right_tab == "Directory"
     });
     assert!(!h.probe().shows("Inside"));
-    h.record("the files are deleted");
+    h.record("the file in front is deleted");
+
+    assert!(has_tab(&h.probe(), "first.md") || has_tab(&h.probe(), "second.md"));
+    std::fs::remove_file(h.work().join("alpha/second.md")).expect("it is there");
+    std::fs::remove_file(h.work().join("alpha/first.md")).expect("it is there");
+    h.settle("their tabs are gone", |p| {
+        !has_tab(p, "first.md") && !has_tab(p, "second.md")
+    });
+    h.record("the other files are deleted");
 }
 
 fn links(h: &mut Harness) {
@@ -105,7 +120,7 @@ const NAMES: [&str; 6] = [
 ];
 
 /// More tabs than the panel is wide: they scroll, fading at the side there is
-/// more on; closing them; and the two tabs that are always there.
+/// more on; and the two tabs that are always there.
 fn panel_tabs(h: &mut Harness) {
     h.repository("alpha", &[("kept.txt", "kept\n")]);
     h.start_in_alpha();
