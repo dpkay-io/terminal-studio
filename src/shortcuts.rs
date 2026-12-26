@@ -1794,4 +1794,24 @@ mod tests {
             assert_eq!(action.tab_index(), Some(i));
         }
     }
+
+    #[test]
+    fn every_action_is_described_in_its_own_words() {
+        let mut seen = std::collections::HashSet::new();
+        for action in ALL_ACTIONS {
+            let words = action.description();
+            assert!(!words.is_empty(), "{action:?}");
+            assert!(seen.insert(words), "{action:?} repeats \"{words}\"");
+        }
+    }
+
+    #[test]
+    fn every_key_name_reads_back_as_its_key() {
+        for &key in egui::Key::ALL {
+            let name = key_name(key);
+            if name != "?" {
+                assert_eq!(key_from_name(name), Some(key), "{name}");
+            }
+        }
+    }
 }

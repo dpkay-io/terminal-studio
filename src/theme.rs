@@ -2086,4 +2086,10 @@ mod tests {
         let over = lerp_color(a, b, 2.0);
         assert_eq!(over.r(), 200);
     }
+
+    #[test]
+    fn a_fade_that_is_not_a_number_fades_nothing() {
+        let (fg, bg) = (Color32::from_rgb(200, 200, 200), [20, 20, 30]);
+        assert_eq!(faded_text_on(fg, bg, f32::NAN), faded_text_on(fg, bg, 0.0));
+    }
 }

@@ -1001,4 +1001,15 @@ mod tests {
         assert!(!saver.latest_files().contains_key(&4));
         let _ = std::fs::remove_dir_all(&dir);
     }
+
+    #[test]
+    fn a_capture_is_not_kept_when_its_folder_cannot_be_made() {
+        let blocked = temp_dir("blocked").join("a file");
+        std::fs::write(&blocked, "in the way").unwrap();
+        let mut worker = worker(&blocked);
+        let session = session_with("something to keep");
+        track(&mut worker, 1, &session, Instant::now());
+        worker.capture_all_now();
+        assert!(worker.shared.latest.lock().is_empty());
+    }
 }

@@ -1140,6 +1140,15 @@ mod tests {
         // Index 243 → v = 8 + 11*10 = 118
         assert_eq!(ansi_indexed(243, t), (118, 118, 118));
     }
+
+    #[test]
+    fn a_pane_too_small_for_one_cell_draws_nothing() {
+        let ctx = egui::Context::default();
+        let session = Arc::new(RwLock::new(Session::new_for_test(1, 80, 24)));
+        let snapshot = Mutex::new(TerminalSnapshot::default());
+        let sliver = Rect::from_min_max(pos2(0.0, 0.0), pos2(2.0, 2.0));
+        assert!(frame(&ctx, &session, &snapshot, sliver).is_empty());
+    }
 }
 
 /// Frame cost with full screens of coloured text, unchanged and with one

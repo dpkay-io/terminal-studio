@@ -1280,4 +1280,22 @@ mod tests {
         assert!(!repo.join("new.txt").exists());
         let _ = std::fs::remove_dir_all(&repo);
     }
+
+    #[test]
+    fn gitignore_adds_its_line_after_one_left_open_and_delete_takes_a_folder() {
+        let tmp = init_temp_git_repo("open_line");
+        std::fs::write(tmp.join(".gitignore"), "old").unwrap();
+        std::fs::create_dir_all(tmp.join("build/deep")).unwrap();
+        let worker = GitWorker::spawn(egui::Context::default());
+
+        worker.enqueue_gitignore(&tmp, "new/".to_string());
+        assert!(wait_for(|| worker.take_gitignore_results().pop()).is_some_and(|r| r.is_ok()));
+        let written = std::fs::read_to_string(tmp.join(".gitignore")).unwrap();
+        assert_eq!(written, "old\nnew/\n");
+
+        worker.enqueue_delete(&tmp, "build".to_string());
+        assert!(wait_for(|| worker.take_delete_results().pop()).is_some_and(|r| r.is_ok()));
+        assert!(!tmp.join("build").exists());
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
 }
