@@ -1,4 +1,4 @@
-== 1. pasted as it is
+== 1. pasted, each line break as Enter
 -- drawn
 window 1 "alpha — alpha"
   within 0,0 1280×28
@@ -170,7 +170,7 @@ window 1 "alpha — alpha"
     box 184,747.75 8.43×16.31 #cececec8
     box 1096,224.72 4×553.28 r2 #767676a0
 -- shell
-session 1 zsh received "one twoa\nb\nc\n"
+session 1 zsh received "one twoa\rb\rc\r"
 -- files
 new data/notes/
 new data/shell-integration/

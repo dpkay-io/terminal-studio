@@ -305,7 +305,7 @@ window 1 "alpha — alpha"
   within 180,28 920×772
     box 180,28 920×750 #1e223477
 
-== 3. a long command ended in the tab behind, unmarked
+== 3. a long command ended in the tab behind
 -- drawn
 window 1 "alpha — alpha"
   within 0,0 1280×28
@@ -358,6 +358,7 @@ window 1 "alpha — alpha"
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
     box 6,120 3×26 r6,0,0,6 #89b4fa
+    circle 13.5,133 r2.5 #a6e3a1
     text 18,125.38 31.62×14.97 "alpha" #a6adc8
   within 6,149 167×26
     box 6,149 167×26 r6 #313244
@@ -438,10 +439,10 @@ window 1 "alpha — alpha"
     text 184,30 25.43×16.31 "ts$" #cdd6f4
     box 217.71,30 8.43×16.31 #cececec8
 -- shell
-session 1 zsh received "\e[O"
+session 1 zsh received "\r\e[O"
 -- files
 new data/active_scrollback/
-new data/active_scrollback/4102444816044-2.zst
+new data/active_scrollback/4102444817276-2.zst
   ts$\r
 new data/session.json
   {
@@ -502,7 +503,7 @@ new data/session.json
           }
         },
         "labels": [],
-        "last_active_at": 4102444808844,
+        "last_active_at": 4102444810076,
         "manual_width": null,
         "workspace_id": 1
       }
@@ -523,7 +524,7 @@ new data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "/private/tmp/ts-scenarios/what_programs_ask_for/work/alpha",
-        "scrollback_file": "4102444816044-2.zst",
+        "scrollback_file": "4102444817276-2.zst",
         "title": "alpha",
         "title_pinned": false
       }

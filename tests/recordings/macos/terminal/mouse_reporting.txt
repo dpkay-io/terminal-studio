@@ -365,7 +365,7 @@ workspaces: alpha; active: alpha
 window 1 "alpha — alpha"
   as in the last step
 -- shell
-session 1 zsh received "\e[<35;4;44M\e[<35;11;44M\e[M`$L\e[M`$L"
+session 1 zsh received "\e[<35;11;44M\e[M`$L\e[M`$L"
 -- window
 "alpha — alpha" 1280×800 at 100,60, focused, pointer Default, not drawn again by itself
 -- state

@@ -251,11 +251,9 @@ fn of_the_terminal(h: &mut Harness) {
     h.click_text("Block");
     h.click_text("Beam");
     h.escape();
-    // Nothing reads "Scroll to bottom on new output": the view stays where it
-    // is. See docs/restructure/bugs.md.
     h.shell_prints(1, b"and more\r\nts$ ");
-    assert!(h.probe().sessions[0].scrolled_back > 0, "it does nothing");
-    h.record("a beam cursor, still scrolled back");
+    assert!(h.probe().sessions[0].scrolled_back == 0, "at the end");
+    h.record("a beam cursor, at what was printed");
 }
 
 /// The lists of the two drop-downs open under the settings, so a click can't

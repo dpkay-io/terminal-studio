@@ -170,7 +170,7 @@ window 1 "alpha — alpha"
     box 184,747.75 8.43×16.31 #cececec8
     box 1096,233.65 4×544.35 r2 #767676a0
 -- shell
-session 1 zsh received "\e[M!$L\e[MA$L\e[M!$L\e[M"$L\e[MB$L\e[M"$L"
+session 1 zsh received "\e[M!$L\e[MA%L\e[M#%L\e[M"$L\e[MB%L\e[M#%L"
 -- files
 new data/notes/
 new data/shell-integration/

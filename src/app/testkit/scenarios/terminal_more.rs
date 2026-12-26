@@ -46,9 +46,8 @@ fn what_programs_ask_for(h: &mut Harness) {
     h.wait_for("the bell", |_| true);
     h.record_frame("the bell flashes the pane");
 
-    // A command that runs for long in a tab that is left should be marked
-    // once done. After a shell's first prompt it never is: see
-    // docs/restructure/bugs.md.
+    // A command that runs for long in a tab that is left is marked once done.
+    h.enter();
     h.shell_prints(1, b"building\r\n");
     let second = h.last_in_list(&first);
     h.click(second, PointerButton::Primary);
@@ -60,7 +59,7 @@ fn what_programs_ask_for(h: &mut Harness) {
     h.advance(LONG_COMMAND);
     let folder = h.work().join("alpha");
     h.change_folder(1, &folder);
-    h.record("a long command ended in the tab behind, unmarked");
+    h.record("a long command ended in the tab behind");
 
     // Zoom pane does nothing: see docs/restructure/bugs.md.
     h.press_shortcut(AppAction::ZoomPane);
@@ -75,7 +74,7 @@ fn moves_with_a_button_held(h: &mut Harness) {
     let history: String = (1..=60).map(|n| format!("old {n}\r\n")).collect();
     h.start_showing(&format!("{history}{LINE}\r\n"));
     let at = h.at_char(LINE, 3);
-    let near = at + vec2(3.0, 0.0);
+    let near = h.at_char(LINE, 4);
     // Scrolling less than a line does nothing, without a program and with.
     h.scroll(at, vec2(0.0, 3.0), MouseWheelUnit::Point);
     assert_eq!(h.probe().sessions[0].scrolled_back, 0);

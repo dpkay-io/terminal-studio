@@ -123,11 +123,11 @@ window 1 "alpha — alpha"
     text 1081.19,783.19 5.64×11.47 "−" #000000
   within 180,28 920×750
     box 180,28 920×750 #1e1e2e
-    text 184,30 134.43×16.31 "né � � �  👩 💻  e" #cdd6f4
+    text 184,30 134.43×16.31 "né � � �  👩 💻  é" #cdd6f4
     text 184,46 42.43×16.31 "plain" #cdd6f4
     box 184,62.63 8.43×16.31 #cececec8
 -- shell
-session 1 zsh received "né 日本語 👩‍💻 é"
+session 1 zsh received "né 日本語 👩‍💻 é日本"
 -- files
 new data/notes/
 new data/shell-integration/
@@ -287,7 +287,7 @@ window 1 "alpha — alpha"
     text 1081.19,783.19 5.64×11.47 "−" #000000
   within 180,28 920×750
     box 180,28 920×750 #1e1e2e
-    text 184,30 134.43×16.31 "né � � �  👩 💻  e" #cdd6f4
+    text 184,30 134.43×16.31 "né � � �  👩 💻  é" #cdd6f4
     text 184,46 42.43×16.31 "plain" #cdd6f4
     box 184,62.63 8.43×16.31 #cececec8
     box 184,30 901.87×16.31 #4154788c
@@ -430,13 +430,13 @@ window 1 "alpha — alpha"
     text 1081.19,783.19 5.64×11.47 "−" #000000
   within 180,28 920×750
     box 180,28 920×750 #1e1e2e
-    text 184,30 134.43×16.31 "né � � �  👩 💻  e" #cdd6f4
+    text 184,30 134.43×16.31 "né � � �  👩 💻  é" #cdd6f4
     text 184,46 42.43×16.31 "plain" #cdd6f4
     box 184,62.63 8.43×16.31 #cececec8
 -- window
 "alpha — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 300 ms
 -- clipboard
-né 日本語 👩💻 e
+né 日本語 👩‍💻 é
 -- state
 focus: pane 0 in split 1
 splits: 1
@@ -573,13 +573,13 @@ window 1 "日本 é 👩\u{200d}💻 — alpha"
     text 1081.19,783.19 5.64×11.47 "−" #000000
   within 180,28 920×750
     box 180,28 920×750 #1e1e2e
-    text 184,30 134.43×16.31 "né � � �  👩 💻  e" #cdd6f4
+    text 184,30 134.43×16.31 "né � � �  👩 💻  é" #cdd6f4
     text 184,46 42.43×16.31 "plain" #cdd6f4
     box 184,62.63 8.43×16.31 #cececec8
 -- files
 new data/active_scrollback/
 new data/active_scrollback/4102444814016-1.zst
-  né 日本語 👩💻 e\r
+  né 日本語 👩‍💻 é\r
   plain\r
 new data/session.json
   {

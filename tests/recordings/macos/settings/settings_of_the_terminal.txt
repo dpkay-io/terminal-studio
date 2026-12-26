@@ -594,7 +594,7 @@ session 1: zsh "Session 1" 75×32 in /private/tmp/ts-scenarios/settings_of_the_t
 panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha
 
-== 3. a beam cursor, still scrolled back
+== 3. a beam cursor, at what was printed
 -- drawn
 window 1 "alpha — alpha"
   within 0,0 1280×28
@@ -719,39 +719,40 @@ window 1 "alpha — alpha"
     text 1081.19,783.19 5.64×11.47 "−" #000000
   within 180,28 920×750
     box 180,28 920×750 #1e1e2e
-    text 184,30 84.04×23.28 "line 63" #cdd6f4
-    text 184,53 84.04×23.28 "line 64" #cdd6f4
-    text 184,77 84.04×23.28 "line 65" #cdd6f4
-    text 184,100 84.04×23.28 "line 66" #cdd6f4
-    text 184,123 84.04×23.28 "line 67" #cdd6f4
-    text 184,146 84.04×23.28 "line 68" #cdd6f4
-    text 184,170 84.04×23.28 "line 69" #cdd6f4
-    text 184,193 84.04×23.28 "line 70" #cdd6f4
-    text 184,216 84.04×23.28 "line 71" #cdd6f4
-    text 184,240 84.04×23.28 "line 72" #cdd6f4
-    text 184,263 84.04×23.28 "line 73" #cdd6f4
-    text 184,286 84.04×23.28 "line 74" #cdd6f4
-    text 184,309 84.04×23.28 "line 75" #cdd6f4
-    text 184,333 84.04×23.28 "line 76" #cdd6f4
-    text 184,356 84.04×23.28 "line 77" #cdd6f4
-    text 184,379 84.04×23.28 "line 78" #cdd6f4
-    text 184,403 84.04×23.28 "line 79" #cdd6f4
-    text 184,426 84.04×23.28 "line 80" #cdd6f4
-    text 184,449 84.04×23.28 "line 81" #cdd6f4
-    text 184,472 84.04×23.28 "line 82" #cdd6f4
-    text 184,496 84.04×23.28 "line 83" #cdd6f4
-    text 184,519 84.04×23.28 "line 84" #cdd6f4
-    text 184,542 84.04×23.28 "line 85" #cdd6f4
-    text 184,565 84.04×23.28 "line 86" #cdd6f4
-    text 184,589 84.04×23.28 "line 87" #cdd6f4
-    text 184,612 84.04×23.28 "line 88" #cdd6f4
-    text 184,635 84.04×23.28 "line 89" #cdd6f4
-    text 184,659 84.04×23.28 "line 90" #cdd6f4
-    text 184,682 84.04×23.28 "line 91" #cdd6f4
-    text 184,705 84.04×23.28 "line 92" #cdd6f4
-    text 184,728 84.04×23.28 "line 93" #cdd6f4
-    text 184,752 84.04×23.28 "line 94" #cdd6f4
-    box 1096,479.46 4×233.01 r2 #767676a0
+    text 184,30 84.04×23.28 "line 72" #cdd6f4
+    text 184,53 84.04×23.28 "line 73" #cdd6f4
+    text 184,77 84.04×23.28 "line 74" #cdd6f4
+    text 184,100 84.04×23.28 "line 75" #cdd6f4
+    text 184,123 84.04×23.28 "line 76" #cdd6f4
+    text 184,146 84.04×23.28 "line 77" #cdd6f4
+    text 184,170 84.04×23.28 "line 78" #cdd6f4
+    text 184,193 84.04×23.28 "line 79" #cdd6f4
+    text 184,216 84.04×23.28 "line 80" #cdd6f4
+    text 184,240 84.04×23.28 "line 81" #cdd6f4
+    text 184,263 84.04×23.28 "line 82" #cdd6f4
+    text 184,286 84.04×23.28 "line 83" #cdd6f4
+    text 184,309 84.04×23.28 "line 84" #cdd6f4
+    text 184,333 84.04×23.28 "line 85" #cdd6f4
+    text 184,356 84.04×23.28 "line 86" #cdd6f4
+    text 184,379 84.04×23.28 "line 87" #cdd6f4
+    text 184,403 84.04×23.28 "line 88" #cdd6f4
+    text 184,426 84.04×23.28 "line 89" #cdd6f4
+    text 184,449 84.04×23.28 "line 90" #cdd6f4
+    text 184,472 84.04×23.28 "line 91" #cdd6f4
+    text 184,496 84.04×23.28 "line 92" #cdd6f4
+    text 184,519 84.04×23.28 "line 93" #cdd6f4
+    text 184,542 84.04×23.28 "line 94" #cdd6f4
+    text 184,565 84.04×23.28 "line 95" #cdd6f4
+    text 184,589 84.04×23.28 "line 96" #cdd6f4
+    text 184,612 84.04×23.28 "line 97" #cdd6f4
+    text 184,635 84.04×23.28 "line 98" #cdd6f4
+    text 184,659 84.04×23.28 "line 99" #cdd6f4
+    text 184,682 96.04×23.28 "line 100" #cdd6f4
+    text 184,705 96.04×23.28 "ts$ more" #cdd6f4
+    text 184,728 144.04×23.28 "ts$ and more" #cdd6f4
+    text 184,752 36.04×23.28 "ts$" #cdd6f4
+    box 232.16,751.72 2×23.28 #cececec8
+    box 1096,544.99 4×233.01 r2 #767676a0
 -- files
 new data/active_scrollback/
 new data/active_scrollback/4102444816566-1.zst
@@ -964,6 +965,6 @@ focus: pane 0 in split 1
 splits: 1
 split 1: panes [0], shows 0
 pane 0: terminal "alpha", session 1, in alpha
-session 1: zsh "Session 1" 75×32 in /private/tmp/ts-scenarios/settings_of_the_terminal/work/alpha, 71 lines of history, scrolled back 9
+session 1: zsh "Session 1" 75×32 in /private/tmp/ts-scenarios/settings_of_the_terminal/work/alpha, 71 lines of history
 panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha

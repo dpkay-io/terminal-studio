@@ -524,9 +524,10 @@ window 1 "t1 — alpha"
     box 680.71,30 8.43×16.31 #cececec8
   within 180,28 920×772
     line 640,28 to 640,800 #3b3c4f 1
--- shell
-session 3 zsh received "\e"
 -- files
+new data/active_scrollback/
+new data/active_scrollback/4102444812734-1.zst
+  ts$\r
 changed data/session.json
   {
     "active_group": 1,
@@ -576,14 +577,14 @@ changed data/session.json
     "last_pane_per_group": [
       [
         1,
-        2
+        0
       ]
     ],
     "left_panel_width": 180.0,
     "nav_order": [
-      0,
       1,
-      2
+      2,
+      0
     ],
     "notes_panel_collapsed": false,
     "notes_panel_preview": false,
@@ -596,7 +597,7 @@ changed data/session.json
           }
         },
         "labels": [],
-        "last_active_at": 4102444811340,
+        "last_active_at": 4102444812684,
         "manual_width": null,
         "workspace_id": null
       },
@@ -631,7 +632,7 @@ changed data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "/private/tmp/ts-scenarios/a_tab_onto_panes/work/alpha",
-        "scrollback_file": null,
+        "scrollback_file": "4102444812734-1.zst",
         "title": "t1",
         "title_pinned": false
       },
@@ -855,6 +856,10 @@ window 1 "t1 — alpha"
     box 232,395 30.47×21 r6 edge #6c7086 1
     text 242,399.75 10.2×12.66 "t1" #cdd6f4
 -- files
+new data/active_scrollback/4102444816588-2.zst
+  ts$\r
+new data/active_scrollback/4102444817588-3.zst
+  ts$\r
 changed data/session.json
   {
     "active_group": 1,
@@ -910,8 +915,8 @@ changed data/session.json
     "left_panel_width": 180.0,
     "nav_order": [
       1,
-      0,
-      2
+      2,
+      0
     ],
     "notes_panel_collapsed": false,
     "notes_panel_preview": false,
@@ -924,7 +929,7 @@ changed data/session.json
           }
         },
         "labels": [],
-        "last_active_at": 4102444813916,
+        "last_active_at": 4102444815260,
         "manual_width": null,
         "workspace_id": null
       },
@@ -959,7 +964,7 @@ changed data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "/private/tmp/ts-scenarios/a_tab_onto_panes/work/alpha",
-        "scrollback_file": null,
+        "scrollback_file": "4102444812734-1.zst",
         "title": "t1",
         "title_pinned": false
       },
@@ -967,7 +972,7 @@ changed data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "/private/tmp/ts-scenarios/a_tab_onto_panes/work/alpha",
-        "scrollback_file": null,
+        "scrollback_file": "4102444816588-2.zst",
         "title": "t2",
         "title_pinned": false
       },
@@ -975,7 +980,7 @@ changed data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "/private/tmp/ts-scenarios/a_tab_onto_panes/work/alpha",
-        "scrollback_file": null,
+        "scrollback_file": "4102444817588-3.zst",
         "title": "t3",
         "title_pinned": false
       }
@@ -1207,11 +1212,6 @@ window 1 "t1 — alpha"
     box 536.5,60 30.47×21 r6 edge #6c7086 1
     text 546.5,64.75 10.2×12.66 "t1" #cdd6f4
 -- files
-new data/active_scrollback/
-new data/active_scrollback/4102444816560-2.zst
-  ts$\r
-new data/active_scrollback/4102444817660-3.zst
-  ts$\r
 changed data/session.json
   {
     "active_group": 1,
@@ -1300,7 +1300,7 @@ changed data/session.json
           }
         },
         "labels": [],
-        "last_active_at": 4102444816460,
+        "last_active_at": 4102444817804,
         "manual_width": null,
         "workspace_id": null
       },
@@ -1335,7 +1335,7 @@ changed data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "/private/tmp/ts-scenarios/a_tab_onto_panes/work/alpha",
-        "scrollback_file": null,
+        "scrollback_file": "4102444812734-1.zst",
         "title": "t1",
         "title_pinned": false
       },
@@ -1343,7 +1343,7 @@ changed data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "/private/tmp/ts-scenarios/a_tab_onto_panes/work/alpha",
-        "scrollback_file": "4102444816560-2.zst",
+        "scrollback_file": "4102444816588-2.zst",
         "title": "t2",
         "title_pinned": false
       },
@@ -1351,7 +1351,7 @@ changed data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "/private/tmp/ts-scenarios/a_tab_onto_panes/work/alpha",
-        "scrollback_file": "4102444817660-3.zst",
+        "scrollback_file": "4102444817588-3.zst",
         "title": "t3",
         "title_pinned": false
       }
@@ -1665,7 +1665,7 @@ changed data/session.json
           }
         },
         "labels": [],
-        "last_active_at": 4102444819004,
+        "last_active_at": 4102444820348,
         "manual_width": null,
         "workspace_id": null
       },
@@ -1700,7 +1700,7 @@ changed data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "/private/tmp/ts-scenarios/a_tab_onto_panes/work/alpha",
-        "scrollback_file": null,
+        "scrollback_file": "4102444812734-1.zst",
         "title": "t1",
         "title_pinned": false
       },
@@ -1708,7 +1708,7 @@ changed data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "/private/tmp/ts-scenarios/a_tab_onto_panes/work/alpha",
-        "scrollback_file": "4102444816560-2.zst",
+        "scrollback_file": "4102444816588-2.zst",
         "title": "t2",
         "title_pinned": false
       },
@@ -1716,7 +1716,7 @@ changed data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "/private/tmp/ts-scenarios/a_tab_onto_panes/work/alpha",
-        "scrollback_file": "4102444817660-3.zst",
+        "scrollback_file": "4102444817588-3.zst",
         "title": "t3",
         "title_pinned": false
       }
@@ -2030,7 +2030,7 @@ changed data/session.json
           }
         },
         "labels": [],
-        "last_active_at": 4102444821692,
+        "last_active_at": 4102444823036,
         "manual_width": null,
         "workspace_id": null
       },
@@ -2065,7 +2065,7 @@ changed data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "/private/tmp/ts-scenarios/a_tab_onto_panes/work/alpha",
-        "scrollback_file": null,
+        "scrollback_file": "4102444812734-1.zst",
         "title": "t1",
         "title_pinned": false
       },
@@ -2073,7 +2073,7 @@ changed data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "/private/tmp/ts-scenarios/a_tab_onto_panes/work/alpha",
-        "scrollback_file": "4102444816560-2.zst",
+        "scrollback_file": "4102444816588-2.zst",
         "title": "t2",
         "title_pinned": false
       },
@@ -2081,7 +2081,7 @@ changed data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "/private/tmp/ts-scenarios/a_tab_onto_panes/work/alpha",
-        "scrollback_file": "4102444817660-3.zst",
+        "scrollback_file": "4102444817588-3.zst",
         "title": "t3",
         "title_pinned": false
       }
