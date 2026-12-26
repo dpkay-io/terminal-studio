@@ -1,14 +1,14 @@
 == 1. carrying on
 -- drawn
-window 1 "alpha — alpha"
+window 1 "notes.txt — alpha"
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
     circle 18,13.5 r6 #6c7086
     circle 38,13.5 r6 #6c7086
     circle 58,13.5 r6 #6c7086
-    text 584.41,5.44 7×16.13 "←" #000000
-    text 612.41,5.44 7×16.13 "→" #475e83
+    text 573.84,5.44 7×16.13 "←" #000000
+    text 601.84,5.44 7×16.13 "→" #475e83
     box 72,0 28×27 r6 #364a6926
     box 79,8 5×11 r3,0,0,3 #2a364b
     box 79,8 14×11 r3 edge #2a364b 1.5 inside
@@ -25,10 +25,10 @@ window 1 "alpha — alpha"
     box 1268,8 5×11 r0,3,3,0 #2a364b
     box 1259,8 14×11 r3 edge #2a364b 1.5 inside
     line 1268,8 to 1268,19 #2a364b 1.5
-  within 633.91,0 72.19×27
-    text 633.91,5.88 31.62×14.97 "alpha" #000000
-    text 668.44,5.88 5.96×14.97 "· " #354662
-    text 674.56,5.88 31.62×14.97 "alpha" #354662
+  within 623.34,0 93.31×27
+    text 623.34,5.88 52.03×14.97 "notes.txt" #000000
+    text 679,5.88 5.96×14.97 "· " #354662
+    text 685.13,5.88 31.62×14.97 "alpha" #354662
   within 0,0 1280×800
     line 0,27.5 to 1280,27.5 #3c3c3c 1
   within 0,28 180×772
@@ -53,13 +53,16 @@ window 1 "alpha — alpha"
     box 6,120 3×26 r6,0,0,6 #89b4fa
     text 18,125.38 31.62×14.97 "alpha" #a6adc8
   within 6,149 167×26
-    box 6,149 167×26 r6 #313244
     box 6,149 3×26 r6,0,0,6 #89b4fa
+    text 18,154.38 31.62×14.97 "alpha" #a6adc8
+  within 6,178 167×26
+    box 6,178 167×26 r6 #313244
+    box 6,178 3×26 r6,0,0,6 #89b4fa
   within 0,120 180×401.81
-    box 149,149 24×26 r6 #11050814
-    text 157.05,153.94 7.9×16.13 "×" #e7a1be
-  within 6,149 167×26
-    text 18,154.38 31.62×14.97 "alpha" #cdd6f4
+    box 149,178 24×26 r6 #11050814
+    text 157.05,182.94 7.9×16.13 "×" #e7a1be
+  within 6,178 167×26
+    text 18,183.38 52.03×14.97 "notes.txt" #cdd6f4
   within 0,28 180×772
     line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
     box 6,529.8 167×270.2 #191927
@@ -102,7 +105,7 @@ window 1 "alpha — alpha"
     box 1107,87 167×22 r3 edge #3b3c4f 1
     text 1113,91.25 11.31×12.66 "🔍" #6c7086
     text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
-    text 1107,115.88 100.03×14.97 "(empty directory)" #6c7086 italic
+    text 1107,115.88 62.03×14.97 "≡ notes.txt" #b8c0e0
   within 1100,28 180×772
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
     box 1101,529.8 179×26 #191927
@@ -121,9 +124,9 @@ window 1 "alpha — alpha"
   within 180,28 920×772
     box 180,778 920×22 #89b4fa
   within 188,778 812×22
-    text 188,783.25 26.6×12.66 "alpha" #000000
-    text 216.69,783.25 5.51×12.66 "· " #354662
-    text 222.41,783.25 26.6×12.66 "alpha" #354662
+    text 188,783.25 44.26×12.66 "notes.txt" #000000
+    text 234.56,783.25 5.51×12.66 "· " #354662
+    text 240.28,783.25 26.6×12.66 "alpha" #354662
   within 180,28 920×772
     text 1007.5,783.19 9×11.47 "⊞" #000000
     text 1025.5,783.19 9×11.47 "⊟" #000000
@@ -131,10 +134,14 @@ window 1 "alpha — alpha"
     text 1042.86,782.19 10.28×11.47 "✖" #000000
     text 1063.5,783.19 5×11.47 "▲" #000000
     text 1081.19,783.19 5.64×11.47 "−" #000000
-  within 180,28 920×750
     box 180,28 920×750 #1e1e2e
-    text 184,30 25.43×16.31 "ts$" #cdd6f4
-    box 217.71,30 8.43×16.31 #cececec8
+  within 180,28 920×750
+    text 186.84,31.88 7.22×13.97 "1" #6c7086
+    text 186.84,49.88 7.22×13.97 "2" #6c7086
+    box 198.06,28 1×38 #45475a
+  within 206.06,29 52.56×57.88
+    text 207.06,31.88 50.22×13.97 "read me" #cdd6f4
+    line 207.06,46.5 to 207.06,67.5 #c0deff 2
 window 2 "Terminal Studio — beta"
   within 0,0 1280×28
     box 0,0 1280×27 #a6e3a1
@@ -171,7 +178,7 @@ window 2 "Terminal Studio — beta"
     text 122.81,33.38 45.5×14.97 "+ New ▾" #cdd6f4
     box 96.31,32 14.5×18 r6 #323232
     text 100.31,33.38 6.5×14.97 "⇅" #cdd6f4
-    text 6,33.38 67.03×14.97 "Sessions (2)" #ffffff
+    text 6,33.38 67.03×14.97 "Sessions (3)" #ffffff
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
@@ -236,9 +243,9 @@ window 2 "Terminal Studio — beta"
   within 180,28 920×772
     box 180,778 920×22 #89b4fa
   within 188,778 812×22
-    text 188,783.25 26.6×12.66 "alpha" #000000
-    text 216.69,783.25 5.51×12.66 "· " #354662
-    text 222.41,783.25 26.6×12.66 "alpha" #354662
+    text 188,783.25 44.26×12.66 "notes.txt" #000000
+    text 234.56,783.25 5.51×12.66 "· " #354662
+    text 240.28,783.25 26.6×12.66 "alpha" #354662
   within 180,28 920×772
     text 1007.5,783.19 9×11.47 "⊞" #000000
     text 1025.5,783.19 9×11.47 "⊟" #000000
@@ -252,7 +259,7 @@ window 2 "Terminal Studio — beta"
 new data/active_scrollback/
 new data/active_scrollback/4102444872700-1.zst
   from before\r
-new data/active_scrollback/4102444947628-2.zst
+new data/active_scrollback/4102444950592-2.zst
   ts$\r
 new data/notes/
 new data/shell-integration/
@@ -275,19 +282,21 @@ new data/shell-integration/zsh/.zshrc
   }
   precmd_functions+=(_terminal_studio_osc7)
 -- window
-"alpha — alpha" 1280×800 at 100,60, pointer Default, not drawn again by itself
+"notes.txt — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 208 ms
   Title("alpha — alpha")
   SetTheme(Dark)
-"Terminal Studio — beta" 1280×800 at 140,100, focused, pointer Default, not drawn again by itself
+  Title("notes.txt — alpha")
+"Terminal Studio — beta" 1280×800 at 140,100, pointer Default, not drawn again by itself
   opened with title "beta — Terminal Studio", inner_size [1280.0 800.0], min_inner_size [640.0 400.0], decorations false
   Title("Terminal Studio — beta")
   SetTheme(Dark)
 -- state
-focus: pane 1 in split 1
+focus: pane 2 in split 1
 splits: 1
-split 1: panes [0, 1], shows 1
+split 1: panes [0, 1, 2], shows 2
 pane 0: terminal "alpha", session 1, in alpha
 pane 1: terminal "alpha", session 2, in alpha
+pane 2: editor "notes.txt", in alpha
 session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/no_home_to_keep_data_in/work/alpha
 session 2: zsh "Session 2" 107×45 in /private/tmp/ts-scenarios/no_home_to_keep_data_in/work/alpha
 panels: left shown, right shown with Directory

@@ -215,6 +215,18 @@ fn empty_window(h: &mut Harness) {
     assert_eq!((p.sessions.len(), p.extra_windows.len()), (1, 1));
     keys_reach(h, "still here", 1);
     h.record("nothing else happens");
+
+    // Asked from the empty window itself, it has nothing to go to either.
+    h.focus_window(2);
+    let new = h.find_text("+ New \u{25be}").center();
+    h.click(new, PointerButton::Primary);
+    h.answer_picker(std::slice::from_ref(&sub));
+    h.click_text("Open Folder\u{2026}");
+    h.settle("the dialog", |p| p.shows("Open \"beta\" instead"));
+    h.click_text("Open \"beta\" instead");
+    h.settle("a terminal for beta", |p| p.sessions.len() == 2);
+    assert_eq!(h.probe().extra_windows.len(), 1);
+    h.record("from the window itself it gets a terminal there");
 }
 
 /// The new window shows the first tab of its workspace, which need not be a
