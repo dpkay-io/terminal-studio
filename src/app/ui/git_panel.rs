@@ -101,6 +101,13 @@ impl GitPanel<'_> {
             !lists.conflicts.is_empty(),
             &mut actions,
         );
+        // Above the lists: below long ones nobody would see it.
+        if let Some(problem) = self.problem {
+            if failure_box_to_dismiss(ui, &problem.title, &problem.reason) {
+                actions.push(PanelAction::DismissProblem);
+            }
+            ui.add_space(theme::SP_3);
+        }
         if let Some(Err(why)) = self.state {
             failure_box(ui, UNREADABLE, why, InView::Start);
             ui.add_space(theme::SP_3);
@@ -119,12 +126,6 @@ impl GitPanel<'_> {
             section_end(ui);
         }
         self.unpushed_section(ui, width, rows.actions);
-        if let Some(problem) = self.problem {
-            if failure_box_to_dismiss(ui, &problem.title, &problem.reason) {
-                rows.actions.push(PanelAction::DismissProblem);
-            }
-            ui.add_space(theme::SP_3);
-        }
         if !lists.staged.is_empty() {
             let title = format!("Staged ({})", lists.staged.len());
             section_header(ui, &title, Some(theme::active().git_added), |ui| {
