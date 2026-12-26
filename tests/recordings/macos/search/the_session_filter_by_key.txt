@@ -195,11 +195,10 @@ window 1 "alpha — alpha"
     text 6,33.38 67.03×14.97 "Sessions (1)" #ffffff
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
-    box 6,66 167×22 r3 edge #5875a564 1
+    box 6,66 167×22 r3 edge #3b3c4f 1
     text 12,70.25 11.31×12.66 "🔍" #6c7086
-  within 30.31,69 18.34×15
-    text 31.31,70.75 16.41×12.66 "zzq" #cdd6f4
-    line 47.66,68.5 to 47.66,84.5 #c0deff 2
+  within 30.31,69 12×15
+    text 31.31,70.75 10.01×12.66 "zz" #cdd6f4
   within 0,28 180×772
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
@@ -276,8 +275,10 @@ window 1 "alpha — alpha"
     box 180,28 920×750 #1e1e2e
     text 184,30 25.43×16.31 "ts$" #cdd6f4
     box 217.71,30 8.43×16.31 #cececec8
+-- shell
+session 1 zsh received "q"
 -- window
-"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 284 ms
+"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 584 ms
 -- state
 focus: pane 0 in split 1
 splits: 1

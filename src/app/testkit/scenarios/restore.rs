@@ -401,8 +401,8 @@ fn chords_of_your_own(h: &mut Harness) {
     h.escape();
     assert_eq!(
         h.probe().dialogs,
-        ["palette"],
-        "Escape shuts Settings first"
+        ["settings"],
+        "Escape shuts the one on top first"
     );
     h.escape();
     assert!(h.probe().dialogs.is_empty());

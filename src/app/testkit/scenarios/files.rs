@@ -158,8 +158,7 @@ fn searching_for_a_file(h: &mut Harness) {
     h.key(Modifiers::NONE, Key::Escape);
     h.settle("the tree again", |p| p.shows(&folder(false, "src")));
     assert!(h.probe().panes.len() == 1);
-    // The terminal gets that Escape too: see docs/restructure/bugs.md.
-    assert_eq!(h.typed(1), b"\x1b");
+    assert!(h.typed(1).is_empty(), "the Escape was the box's");
 
     h.click_text("Search files\u{2026}");
     h.type_text("innr");
@@ -241,9 +240,9 @@ fn showing_a_file_in_the_tree(h: &mut Harness) {
     h.record("going back to its tab opens them");
 
     pick(h, &folder(true, "src"));
-    // The chord does nothing while an editor has the keyboard: see
-    // docs/restructure/bugs.md.
     h.press_shortcut(AppAction::RevealInExplorer);
+    h.settle("the folders opened", |p| p.shows(&file("inner.txt")));
+    pick(h, &folder(true, "src"));
     assert!(!shown(h, &file("inner.txt")));
     h.key(CHORD, Key::P);
     h.type_text("Reveal file");
@@ -296,14 +295,18 @@ fn the_panel_by_its_keys(h: &mut Harness) {
     h.record("the tree searched, from the palette with the panel hidden");
     h.escape();
 
-    // Today's behaviour: see docs/restructure/bugs.md.
     search_from_the_palette(h);
-    h.type_text("other");
-    h.settle("the answer", |p| p.shows("No matching files"));
+    search_finds_only(h, "other", "other.txt", "findme.txt");
     h.record("the same search again, after Escape");
-    // Only the Escapes that left the field reached the shell as well: see
-    // docs/restructure/bugs.md.
-    assert_eq!(h.typed(1), b"\x1b\x1b");
+
+    // The palette's own search, with that one still open beside it.
+    h.press_shortcut(AppAction::OpenFileFinder);
+    h.type_text("find");
+    h.settle("its file", |p| p.shows("findme.txt"));
+    h.enter();
+    h.settle("the file opened", |p| p.panes.len() == 2);
+    assert_eq!(h.probe().panes[1].label, "findme.txt");
+    assert!(h.typed(1).is_empty(), "every key was a box's");
 }
 
 /// Hides the right panel and has the palette run the file search, which

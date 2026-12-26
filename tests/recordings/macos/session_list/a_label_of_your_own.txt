@@ -140,29 +140,29 @@ window 1 "banana — beta"
     text 184,30 25.43×16.31 "ts$" #cdd6f4
     box 217.71,30 8.43×16.31 #cececec8
   within 0,0 1280×800
-    box 470,330 340×141 r8 #1e1e2e edge #3c3c3c 1 inside
-  within 471,331 338×418
-    box 470,330 340×35 r8,8,0,0 #2d2d2d edge #3c3c3c 1 inside
-    text 598.09,337.22 83.59×20.69 "New Label" #cdd6f4
-    text 477,372.38 37.2×14.97 "Name:" #cdd6f4
-    box 522.38,371 280×18 r6 #0a0a0a
-  within 525.38,371 57.59×17
-    text 526.38,371.88 55.37×14.97 "urgent 🔥" #cdd6f4
-  within 471,331 338×418
-    text 477,395.88 27.2×14.97 "Icon:" #cdd6f4
-    text 481,415.22 9×20.69 "●" #cdd6f4
-    text 506,416.22 16.2×20.69 "■" #cdd6f4
-    text 538.19,415.22 9×20.69 "▲" #cdd6f4
-    box 559.19,414 24.19×23 r6 #4154788c edge #969696 1 inside
-    text 563.19,416.22 16.2×20.69 "★" #cdd6f4
-    text 595.38,414.22 18.51×20.69 "❤" #cdd6f4
-    text 629.88,414.22 18.51×20.69 "⚡" #cdd6f4
-    text 664.38,414.22 18.51×20.69 "📌" #cdd6f4
-    text 698.88,414.22 18.51×20.69 "🔖" #cdd6f4
-    box 477,446 46.69×18 r6 #323232
-    text 481,447.38 38.12×14.97 "Create" #cdd6f4
-    box 531.69,446 46.34×18 r6 #323232
-    text 535.69,447.38 38.32×14.97 "Cancel" #cdd6f4
+    box 0,0 1280×800 #0000008c
+    box 336,309 608×187 r12 blur 12 #0b0b1396
+    box 340,311 600×179 r8 #1e1e2e edge #585b70 1 inside
+    text 357,327.94 64.57×16.13 "New Label" #cdd6f4
+    text 357,354.88 34.12×14.97 "Name" #cdd6f4
+    box 357,373 566×18 r6 #0a0a0a
+  within 360,373 57.59×17
+    text 361,373.88 55.37×14.97 "urgent 🔥" #cdd6f4
+  within 0,0 1280×800
+    text 357,401.88 23.4×14.97 "Icon" #cdd6f4
+    text 361,421.22 9×20.69 "●" #cdd6f4
+    text 386,422.22 16.2×20.69 "■" #cdd6f4
+    text 418.19,421.22 9×20.69 "▲" #cdd6f4
+    box 439.19,420 24.19×23 r6 #4154788c edge #969696 1 inside
+    text 443.19,422.22 16.2×20.69 "★" #cdd6f4
+    text 475.38,420.22 18.51×20.69 "❤" #cdd6f4
+    text 509.88,420.22 18.51×20.69 "⚡" #cdd6f4
+    text 544.38,420.22 18.51×20.69 "📌" #cdd6f4
+    text 578.88,420.22 18.51×20.69 "🔖" #cdd6f4
+    box 357,454 48.69×19 r6 #364a6926 edge #3f547832 1 inside
+    text 362,455.88 38.12×14.97 "Create" #9dbef8
+    box 413.69,454 48.34×19 r6 edge #3b3c4f 1 inside
+    text 418.69,455.88 38.32×14.97 "Cancel" #6c7086
 -- files
 new data/active_scrollback/
 new data/active_scrollback/4102444811732-1.zst
@@ -343,7 +343,7 @@ changed data/workspaces.json
   }
   (no line break at the end)
 -- window
-"banana — beta" 1280×800 at 100,60, focused, pointer Default, drawn again after 552 ms
+"banana — beta" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 552 ms
   Title("alpha — alpha")
   SetTheme(Dark)
   Title("cherry — alpha")

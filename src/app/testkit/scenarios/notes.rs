@@ -312,7 +312,6 @@ fn hidden_and_shown_by_key(h: &mut Harness) {
     h.click_text("Notes for this");
     h.type_text("kept");
     h.press_shortcut(AppAction::ToggleNotes);
-    // The box keeps the chord: see docs/restructure/bugs.md.
-    assert!(h.probe().shows("kept"), "still open");
+    assert!(!h.probe().shows("kept"), "folded away");
     h.record("asked for from the notes' box");
 }

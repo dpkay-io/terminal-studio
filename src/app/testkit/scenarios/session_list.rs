@@ -117,8 +117,7 @@ fn filtering_by_name(h: &mut Harness) {
     assert!((1..=3).all(|s| h.typed(s).is_empty()));
     h.key(Modifiers::NONE, Key::Escape);
     assert_eq!(rows(h).len(), 3);
-    // The terminal gets that Escape too: see docs/restructure/bugs.md.
-    assert_eq!(h.typed(3), b"\x1b");
+    assert!(h.typed(3).is_empty(), "the Escape was the box's");
 }
 
 /// Clicks the filter field that reads `current`.
@@ -223,8 +222,6 @@ fn a_label_of_your_own(h: &mut Harness) {
 
     labels_of(h, "apple");
     h.click_text("+ New label\u{2026}");
-    let name = h.find_text("Name:").right_center() + egui::vec2(30.0, 0.0);
-    h.click(name, PointerButton::Primary);
     h.type_text("urgent \u{1f525}");
     h.click_text("\u{2605}");
     h.record("a new label named, with its icon");
@@ -280,15 +277,16 @@ fn searching_every_session(h: &mut Harness) {
     h.show(1, "the needle is here\r\n");
     h.show(3, "a needle and another needle\r\n");
     h.key(CHORD, Key::T);
-    // The box does not take the keyboard by itself, so this goes to the
-    // shell and Enter runs it: see docs/restructure/bugs.md.
     h.type_text("reboot");
+    h.settle("nothing found", |p| p.shows("No matches"));
     h.key(Modifiers::NONE, Key::Enter);
-    assert_eq!(h.typed(3), b"reboot\r");
-    let open = h.texts("Search in all sessions\u{2026}").len();
-    assert_eq!(open, 1, "and the search stays open");
-    h.record("the search opened, the terminal still being typed in");
-    search_for(h, "needle", "2 matches");
+    h.type_text("ed");
+    h.settle("more typed after Enter", |p| p.shows("rebooted"));
+    assert!(h.typed(3).is_empty(), "its box has the keyboard");
+    h.record("the search opened, and typed into at once");
+    h.key(Modifiers::COMMAND, Key::A);
+    h.type_text("needle");
+    h.settle("both", |p| p.shows("2 matches"));
     h.record("a line from each session that has it");
     h.key(Modifiers::NONE, Key::Enter);
     let panes: Vec<u32> = h.probe().panes.iter().map(|p| p.id).collect();
@@ -307,14 +305,11 @@ fn searching_every_session(h: &mut Harness) {
     h.key(Modifiers::NONE, Key::Escape);
     assert!(h.texts("Search in all sessions\u{2026}").is_empty());
     assert!(h.typed(1).is_empty() && h.typed(2).is_empty());
-    // Only the Escape that closed the box, as from the filter boxes (see
-    // docs/restructure/bugs.md).
-    assert_eq!(h.typed(3), b"\x1b");
+    assert!(h.typed(3).is_empty(), "the Escape was the box's");
 }
 
-/// Clicks the search box, types `query` and waits for what it says.
+/// In the search just opened, types `query` and waits for what it says.
 fn search_for(h: &mut Harness, query: &str, status: &str) {
-    h.click_text("Search in all sessions\u{2026}");
     h.type_text(query);
     h.settle(status, |p| p.shows(status));
 }

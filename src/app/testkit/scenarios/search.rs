@@ -238,8 +238,7 @@ fn going_to_a_result_by_mouse(h: &mut Harness) {
     assert!(h.typed(1).is_empty() && h.typed(2).is_empty());
 }
 
-/// The filter of the session list, reached by key. "Focus terminal" does not
-/// give the keyboard back from it: see docs/restructure/bugs.md.
+/// The filter of the session list, reached and left by key.
 fn the_session_filter_by_key(h: &mut Harness) {
     h.start_in_alpha();
     h.press_shortcut(AppAction::ToggleLeftSidebar);
@@ -251,7 +250,7 @@ fn the_session_filter_by_key(h: &mut Harness) {
 
     h.press_shortcut(AppAction::FocusTerminal);
     h.type_text("q");
-    assert!(h.probe().shows("zzq"), "still typed into the filter");
-    assert!(h.typed(1).is_empty());
+    assert!(!h.probe().shows("zzq"), "the filter is as it was");
+    assert_eq!(h.typed(1), b"q");
     h.record("typed after asking for the terminal");
 }

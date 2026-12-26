@@ -367,31 +367,29 @@ fn delete(h: &mut Harness) {
     assert_eq!(read(h, "new.txt"), None);
 }
 
-/// It is not a dialog of the app's usual kind: neither Escape nor a click
-/// outside closes it, and it does not take the keyboard. See
-/// docs/restructure/bugs.md.
 fn new_label_window(h: &mut Harness) {
     h.start_in_alpha();
     let name = h.name_of(1);
-    let row = h.in_list(&name);
-    h.click(row, PointerButton::Secondary);
-    h.click_text("Labels");
-    h.click_text("+ New label\u{2026}");
-    assert!(h.dialog_open("new label"));
-    h.type_text("x");
-    assert_eq!(h.typed(1), b"x", "typed into the shell, not the name");
-    h.click(OUTSIDE, PointerButton::Primary);
-    assert!(h.dialog_open("new label"), "a click outside");
-    h.key(Modifiers::NONE, Key::Escape);
-    assert!(h.dialog_open("new label"), "Escape");
-    assert_eq!(h.typed(1), b"\x1b", "which the shell got");
-    h.record("still open after Escape and a click outside");
-    h.click_text("Create");
-    assert!(
-        h.dialog_open("new label"),
-        "nothing to create without a name"
-    );
-    assert_eq!(h.data_file_text("labels.json"), None);
-    h.click_text("Cancel");
+    let ask = |h: &mut Harness| {
+        let row = h.in_list(&name);
+        h.click(row, PointerButton::Secondary);
+        h.click_text("Labels");
+        h.click_text("+ New label\u{2026}");
+    };
+    let none = |h: &mut Harness| {
+        assert_eq!(h.data_file_text("labels.json"), None);
+        assert!(h.typed(1).is_empty(), "nothing reached the shell");
+    };
+    leave_every_way(h, "new label", ask, &PLAIN_WAYS, none);
+
+    ask(h);
+    h.key(Modifiers::NONE, Key::Enter);
+    assert!(h.dialog_open("new label"), "no name, nothing to create");
+    h.type_text("soon");
+    h.record("named");
+    h.key(Modifiers::NONE, Key::Enter);
     assert!(!h.dialog_open("new label"));
+    let saved = h.data_file_text("labels.json").expect("saved");
+    assert!(saved.contains("soon"), "{saved}");
+    assert!(h.typed(1).is_empty(), "nothing reached the shell");
 }

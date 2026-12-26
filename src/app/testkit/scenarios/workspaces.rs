@@ -144,8 +144,7 @@ fn sorting_and_filtering_cards(h: &mut Harness) {
     assert!(h.typed(2).is_empty());
     h.key(Modifiers::NONE, Key::Escape);
     assert_eq!(h.cards_of(&names).len(), 3);
-    // The terminal gets that Escape too: see docs/restructure/bugs.md.
-    assert_eq!(h.typed(1), b"\x1b");
+    assert!(h.typed(1).is_empty(), "the Escape was the box's");
 
     let menu = h.in_cards(SORT);
     h.choose(menu, "Name");
