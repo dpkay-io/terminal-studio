@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 
 use super::feedback::{FlashKind, FlashTarget};
 use super::git_change::{Change, Outcome};
-use super::git_dialogs::FileQuestion;
+use super::git_dialogs::{FileQuestion, RevertQuestion};
 use super::git_worker::{Changed, GitPlace};
 use super::pane::{FileDiffState, PaneContent, PaneEntry};
 use super::ui::git_panel::{GitPanel, GitProblem, PanelAction};
@@ -61,9 +61,10 @@ impl App {
                 self.open_push_dialog(place.clone());
             }
             PanelAction::Commit | PanelAction::Push => {}
-            PanelAction::Revert(path) => {
+            PanelAction::Revert { path, staged } => {
                 let place = place.clone();
-                self.git_dialogs.revert = Some(FileQuestion { place, path });
+                let file = FileQuestion { place, path };
+                self.git_dialogs.revert = Some(RevertQuestion { file, staged });
             }
             PanelAction::Delete(path) => {
                 let place = place.clone();
