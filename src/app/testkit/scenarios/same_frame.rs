@@ -3,7 +3,7 @@
 
 use egui::{Event, Key, Modifiers, PointerButton};
 
-use super::git_steps::{stopped_merge, PROBLEM_FILE};
+use super::git_steps::{open_git, stopped_merge, DOUBLE_CLICK, PROBLEM_FILE};
 use super::saving_more::{click_into_note_pane, NEW_FILE, SAVED_AFTER};
 use crate::app::testkit::{Area, Harness, Scenario};
 use crate::shortcuts::AppAction;
@@ -23,6 +23,10 @@ pub(super) fn all() -> Vec<Scenario> {
             (
                 "a_conflict_clicked_as_the_last_tab_closes",
                 clicked_as_the_last_closes,
+            ),
+            (
+                "a_change_clicked_as_the_last_tab_closes",
+                change_clicked_as_the_last_closes,
             ),
             (
                 "a_numbered_tab_asked_for_as_it_closes",
@@ -157,6 +161,21 @@ fn clicked_as_the_last_closes(h: &mut Harness) {
     let p = h.probe();
     assert!(p.panes.is_empty(), "nothing opened: {:?}", p.panes);
     h.record("the last tab closed, no resolver");
+}
+
+/// A diff opens only once a second click can no longer come; by then the last
+/// tab has closed, and there is no repository to open it from.
+fn change_clicked_as_the_last_closes(h: &mut Harness) {
+    h.repository("alpha", &[("story.txt", "once\n")]);
+    h.write_file("alpha/story.txt", "twice\n");
+    open_git(h);
+    let listed = h.in_panel("story.txt");
+    click_unseen(h, listed);
+    close_at_once(h);
+    h.advance(DOUBLE_CLICK);
+    let p = h.probe();
+    assert!(p.panes.is_empty(), "nothing opened: {:?}", p.panes);
+    h.record("the last tab closed, no diff");
 }
 
 /// The tab asked for is gone by the time it is activated: for that frame the

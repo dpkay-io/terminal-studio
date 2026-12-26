@@ -54,10 +54,9 @@ Found with `scripts/coverage.sh` in the files over 600 lines that are not under 
 | `src/app.rs` | `render_window_body` (a focused split with no tab, or whose tab is not found, after a split chord) | a split with no tab is removed, and its tab is one of the panes |
 | `src/app.rs` | `render_window_body` (moving a tab with none active) | the chord comes from the active terminal |
 | `src/app.rs` | `render_window_body` (no terminal geometry, or no cell under a point inside it, for mouse reports, selection and wheel) | the frame that handles the pointer drew the terminal, and a point inside its area always has a cell |
-| `src/app.rs` | `render_window_body` (a conflict resolver's pane not found) | the action comes from that pane |
+| `src/app.rs` | `render_window_body` (a choice for a pane that is not a conflict resolver) | the choice comes from that resolver, and a pane's content never changes its kind (a resolver closed in the same frame is played: `tabs/a_conflict_settled_as_its_tab_closes`) |
 | `src/app.rs` | `render_window_body` (a clicked split with no tab) | a split with no tab is removed |
-| `src/app.rs` | `render_window_body` (text edited or saved for a pane that is gone or takes no text) | only a note or an editor on screen this frame reports either |
-| `src/app.rs` | `render_window_body` (a change or conflict asked for with no repository) | only the git panel, drawn for one, asks |
+| `src/app.rs` | `render_window_body` (text edited for a pane that takes none; an untitled buffer that is not an editor; a Save As for a pane that is not an editor) | only a note or an editor reports text or a save, and a pane's content never changes its kind (one closed in the same frame is played: the `tabs/*_as_its_tab_closes` scenarios) |
 | `src/app.rs` | `render_window_body` (the message of a conflict file that can't be read) | the log's arguments are evaluated only with a logger installed |
 | `src/app/state.rs` | `App::new` (AppKit set-up) | needs the real AppKit app; the menu bar and window checks above cover it |
 | `src/app/state.rs` | `App::new` (starting the system monitor's polling) | scenarios give it fixed figures; hand check above |
