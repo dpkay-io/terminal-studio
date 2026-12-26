@@ -8,7 +8,7 @@
 //! counts the unsaved ones.
 
 use super::pane::PaneContent;
-use super::App;
+use super::{App, CloseAllTarget};
 
 /// Which close the user asked for, run once they confirm.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -17,6 +17,13 @@ pub(super) enum TabClose {
     Pane,
     /// The session list's ✕, middle click or menu Close.
     Sidebar,
+}
+
+/// A close asked for while a frame is drawn.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum AskedClose {
+    Tab(u32, TabClose),
+    All(CloseAllTarget),
 }
 
 impl App {
@@ -36,14 +43,35 @@ impl App {
             .count()
     }
 
-    /// Close one tab, first asking to save it when it has unsaved edits.
+    /// Close one tab, first asking to save it when it has unsaved edits: once
+    /// this frame's typing is in it ([`Self::run_asked_closes`]).
     pub(super) fn request_close_tab(&mut self, pane_id: u32, via: TabClose) {
-        if self.has_unsaved_changes(pane_id) {
-            log::debug!("close: asking before closing unsaved tab (pane {pane_id})");
-            self.pending_tab_close = Some((pane_id, via));
-            return;
+        self.asked_closes.push(AskedClose::Tab(pane_id, via));
+    }
+
+    /// Close the tabs `target` covers, once this frame's typing is in them.
+    /// Several are confirmed first, and so is any that holds unsaved edits; a
+    /// single saved tab closes at once, the same as closing it on its own.
+    pub(super) fn request_close_all(&mut self, target: CloseAllTarget) {
+        self.asked_closes.push(AskedClose::All(target));
+    }
+
+    /// The closes asked for in this frame, with what was typed, saved and
+    /// chosen in it already in the tabs. The keys and clicks of a slow frame
+    /// come together: a tab that closed at once dropped them, unasked.
+    pub(super) fn run_asked_closes(&mut self) {
+        for close in std::mem::take(&mut self.asked_closes) {
+            match close {
+                // Closed by the one before it.
+                AskedClose::Tab(pane_id, _) if self.pane_state.find(pane_id).is_none() => {}
+                AskedClose::Tab(pane_id, via) if self.has_unsaved_changes(pane_id) => {
+                    log::debug!("close: asking before closing unsaved tab (pane {pane_id})");
+                    self.pending_tab_close = Some((pane_id, via));
+                }
+                AskedClose::Tab(pane_id, via) => self.close_tab_now(pane_id, via),
+                AskedClose::All(target) => self.close_all_or_ask(target),
+            }
         }
-        self.close_tab_now(pane_id, via);
     }
 
     /// Close one tab without asking: it has nothing unsaved, or the user chose.

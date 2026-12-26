@@ -996,10 +996,8 @@ impl App {
             .collect()
     }
 
-    /// Closes the panes `target` covers. Several are confirmed first, and so
-    /// is any that holds unsaved edits; a single saved tab closes at once,
-    /// the same as closing it on its own.
-    pub(in crate::app) fn request_close_all(&mut self, target: CloseAllTarget) {
+    /// See [`App::request_close_all`].
+    pub(in crate::app) fn close_all_or_ask(&mut self, target: CloseAllTarget) {
         let pane_ids = self.close_all_pane_ids(target);
         if pane_ids.len() > MAX_CLOSED_WITHOUT_ASKING || self.unsaved_count(&pane_ids) > 0 {
             log::debug!("close: asking before closing {} tabs", pane_ids.len());
