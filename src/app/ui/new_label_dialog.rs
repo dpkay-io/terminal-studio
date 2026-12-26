@@ -13,7 +13,6 @@ pub(in crate::app) struct NewLabelDialog {
     pane_id: u32,
     name: String,
     icon_index: usize,
-    focus_requested: bool,
 }
 
 impl NewLabelDialog {
@@ -22,7 +21,6 @@ impl NewLabelDialog {
             pane_id,
             name: String::new(),
             icon_index: 0,
-            focus_requested: false,
         }
     }
 
@@ -30,12 +28,12 @@ impl NewLabelDialog {
         !self.name.trim().is_empty()
     }
 
-    fn fields(&mut self, ui: &mut egui::Ui) {
+    /// Returns the box of the name.
+    fn fields(&mut self, ui: &mut egui::Ui) -> egui::Response {
         ui.label("Name");
         let name = ui.add(egui::TextEdit::singleline(&mut self.name).desired_width(f32::INFINITY));
-        if !self.focus_requested {
+        if ui_kit::just_shown(ui.ctx(), name.id) {
             name.request_focus();
-            self.focus_requested = true;
         }
         ui.add_space(theme::SP_4);
         ui.label("Icon");
@@ -51,6 +49,7 @@ impl NewLabelDialog {
                 }
             }
         });
+        name
     }
 }
 
@@ -62,6 +61,7 @@ impl App {
         };
         let mut create = false;
         let mut cancel = false;
+        let mut name = None;
         let config = ui_kit::DialogConfig {
             width: ui_kit::DialogWidth::Fixed(DIALOG_W),
             max_height: DIALOG_MAX_H,
@@ -71,7 +71,7 @@ impl App {
             // The name box fills the width there is.
             ui.set_max_width(DIALOG_W);
             ui_kit::dialog_header(ui, "New Label");
-            dialog.fields(ui);
+            name = Some(dialog.fields(ui));
             ui_kit::dialog_footer(ui, |ui| {
                 let style = ui_kit::ActionButtonStyle::Primary;
                 create = ui_kit::action_button(ui, "Create", dialog.can_create(), style).clicked();
@@ -83,7 +83,9 @@ impl App {
         if !cancel && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter)) {
             create |= dialog.can_create();
             // Without a name yet: Enter took the keyboard from its box.
-            dialog.focus_requested = false;
+            if let Some(name) = name {
+                name.request_focus();
+            }
         }
 
         if create {

@@ -1,11 +1,12 @@
-//! Shortcuts a text box would delete text on.
+//! Shortcuts a text box would delete text on, or type a character on.
 //!
 //! egui's text box deletes on some Ctrl chords whatever else is held:
 //! Ctrl+Shift+W, which closes a tab, also deletes the word before the cursor.
 //! Panels draw before the app reads its shortcuts, so the word was gone by
-//! the time "Save changes?" came up. These chords are kept from the panels
-//! and given back once they are drawn: every shortcut handler still sees
-//! them, the text boxes in the panels never do.
+//! the time "Save changes?" came up. On Linux Alt+Shift+R, which shows the
+//! file in the directory tree, also typed an "R" into it. These chords are
+//! kept from the panels and given back once they are drawn: every shortcut
+//! handler still sees them, the text boxes in the panels never do.
 //!
 //! That holds for a user's own shortcuts too: with Ctrl+W bound to an action,
 //! Ctrl+W no longer deletes a word in a panel's text box, even in one where
@@ -14,15 +15,15 @@
 use super::App;
 
 impl App {
-    /// Before the panels draw: take the shortcuts a text box deletes on.
-    pub(super) fn hold_text_deleting_shortcuts(&mut self, ctx: &egui::Context) {
-        self.held_text_deleting_keys =
-            ctx.input_mut(|i| self.shortcut_registry.take_text_deleting(&mut i.events));
+    /// Before the panels draw: take the shortcuts a text box would act on.
+    pub(super) fn hold_text_changing_shortcuts(&mut self, ctx: &egui::Context) {
+        self.held_text_changing_keys =
+            ctx.input_mut(|i| self.shortcut_registry.take_text_changing(&mut i.events));
     }
 
     /// Before the app reads its shortcuts: give them back.
-    pub(super) fn return_text_deleting_shortcuts(&mut self, ctx: &egui::Context) {
-        ctx.input_mut(|i| i.events.append(&mut self.held_text_deleting_keys));
+    pub(super) fn return_text_changing_shortcuts(&mut self, ctx: &egui::Context) {
+        ctx.input_mut(|i| i.events.append(&mut self.held_text_changing_keys));
     }
 }
 
@@ -69,7 +70,7 @@ mod tests {
             };
             let _ = run_ui(&ctx, input, |ui| {
                 let mut held = if hold {
-                    ui.input_mut(|i| registry.take_text_deleting(&mut i.events))
+                    ui.input_mut(|i| registry.take_text_changing(&mut i.events))
                 } else {
                     Vec::new()
                 };

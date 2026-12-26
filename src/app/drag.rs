@@ -785,6 +785,7 @@ mod tests {
             group_layout: crate::editor_group::GroupNode::Leaf { group_id: 0 },
             focused_group_id: 0,
             next_group_id: 1,
+            elsewhere: Default::default(),
             zoom: Default::default(),
             split_changed: false,
         };
@@ -1137,6 +1138,7 @@ mod tests {
             group_layout: crate::editor_group::GroupNode::Leaf { group_id: 0 },
             focused_group_id: 0,
             next_group_id: 1,
+            elsewhere: Default::default(),
             zoom: Default::default(),
             split_changed: false,
         };

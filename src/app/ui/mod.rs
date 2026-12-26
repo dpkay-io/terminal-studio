@@ -5,6 +5,7 @@ mod command_palette;
 pub(super) mod conflict_resolver;
 pub(crate) mod debounce;
 mod dialogs;
+pub(in crate::app) mod find_bar;
 mod info_bar;
 pub(in crate::app) mod left_panel;
 mod new_label_dialog;
