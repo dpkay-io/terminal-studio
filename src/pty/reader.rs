@@ -137,11 +137,18 @@ fn hex_digit(b: u8) -> Option<u8> {
 const FEED_CHUNK_BYTES: usize = 4096;
 
 /// Feed one chunk to the emulator under the caller's write lock and record
-/// the change. A view scrolled up stays on the same lines.
+/// the change. A view scrolled up stays on the same lines, unless new output
+/// is to be followed.
 fn advance_chunk(s: &mut Session, processor: &mut Processor<StdSyncHandler>, bytes: &[u8]) {
     let offset_before = s.term.grid().display_offset();
     let history_before = s.term.grid().history_size();
     processor.advance(&mut s.term, bytes);
+    if s.follow_output {
+        s.term
+            .scroll_display(alacritty_terminal::grid::Scroll::Bottom);
+        s.mark_content_changed();
+        return;
+    }
     // alacritty's Grid::scroll_up() resets display_offset to 0.
     // Restore scroll position so the user doesn't snap to the
     // bottom whenever the shell produces output.
@@ -262,6 +269,11 @@ mod tests {
         advance_chunk(&mut session, &mut processor, b"more\r\nand more\r\n");
         assert_eq!(generation.load(Ordering::Acquire), before + 1);
         assert_eq!(session.term.grid().display_offset(), 12);
+
+        // "Scroll to bottom on new output".
+        session.follow_output = true;
+        advance_chunk(&mut session, &mut processor, b"new\r\n");
+        assert_eq!(session.term.grid().display_offset(), 0);
     }
 
     #[test]

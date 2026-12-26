@@ -3,9 +3,9 @@ use std::sync::Arc;
 
 use alacritty_terminal::grid::Dimensions;
 use alacritty_terminal::index::{Column, Line};
-use alacritty_terminal::term::cell::Flags;
 use parking_lot::RwLock;
 
+use crate::terminal::cell_text::{is_second_half, marks};
 use crate::terminal::Session;
 
 /// Where `query` stands in `text`, in bytes; matches may overlap. The next one
@@ -18,6 +18,59 @@ fn occurrences<'a>(text: &'a str, query: &'a str) -> impl Iterator<Item = Range<
         from = start + step;
         Some(start..start + query.len())
     })
+}
+
+/// `text` in the form a search that ignores case compares: letter by letter,
+/// so a line and a query fold the same way wherever a letter stands.
+fn folded(text: &str) -> String {
+    text.chars().flat_map(char::to_lowercase).collect()
+}
+
+/// A line folded for searching, which remembers the column each character
+/// came from: folding can make one character several (`İ`), and a terminal
+/// cell can hold several (a letter and its accents).
+#[derive(Default)]
+struct FoldedLine {
+    text: String,
+    /// The column of each character of `text`, never going back.
+    columns: Vec<usize>,
+}
+
+impl FoldedLine {
+    fn push(&mut self, c: char, column: usize) {
+        for folded in c.to_lowercase() {
+            self.text.push(folded);
+            self.columns.push(column);
+        }
+    }
+
+    fn of(line: &str) -> Self {
+        let mut folded_line = Self::default();
+        for (column, c) in line.chars().enumerate() {
+            folded_line.push(c, column);
+        }
+        folded_line
+    }
+
+    /// The columns each match of `query` (folded) covers, the last one
+    /// excluded; `line_end` is the column after the line's last.
+    fn matches<'a>(
+        &'a self,
+        query: &'a str,
+        line_end: usize,
+    ) -> impl Iterator<Item = Range<usize>> + 'a {
+        occurrences(&self.text, query).filter_map(move |found| {
+            let first = self.text[..found.start].chars().count();
+            let last = first + self.text[found].chars().count().checked_sub(1)?;
+            let last_column = *self.columns.get(last)?;
+            let end = self.columns[last..]
+                .iter()
+                .copied()
+                .find(|column| *column > last_column)
+                .unwrap_or(line_end);
+            Some(*self.columns.get(first)?..end)
+        })
+    }
 }
 
 pub struct SearchMatch {
@@ -57,35 +110,27 @@ impl SearchState {
         let total_lines = term.screen_lines() as i32;
         let history = grid.history_size() as i32;
 
-        let query_lower = self.query.to_lowercase();
+        let query = folded(&self.query);
 
         for line_idx in (-history)..total_lines {
-            let mut line_text = String::with_capacity(cols);
-            let mut char_to_col: Vec<usize> = Vec::with_capacity(cols);
+            let mut line = FoldedLine::default();
             for col in 0..cols {
                 let cell = &grid[Line(line_idx)][Column(col)];
-                if cell.flags.contains(Flags::WIDE_CHAR_SPACER) {
+                if is_second_half(cell) {
                     continue;
                 }
-                char_to_col.push(col);
-                line_text.push(cell.c);
+                line.push(cell.c, col);
+                for mark in marks(cell) {
+                    line.push(*mark, col);
+                }
             }
 
-            let line_lower = line_text.to_lowercase();
-            for found in occurrences(&line_lower, &query_lower) {
-                let char_start = line_lower[..found.start].chars().count();
-                let char_len = line_lower[found].chars().count();
-                let start_col = char_to_col.get(char_start).copied().unwrap_or(char_start);
-                let end_col = char_to_col
-                    .get(char_start + char_len)
-                    .copied()
-                    .unwrap_or_else(|| start_col + char_len);
-                self.matches.push(SearchMatch {
+            self.matches
+                .extend(line.matches(&query, cols).map(|found| SearchMatch {
                     line: line_idx,
-                    start_col,
-                    end_col,
-                });
-            }
+                    start_col: found.start,
+                    end_col: found.end,
+                }));
         }
 
         if !self.matches.is_empty() {
@@ -151,19 +196,18 @@ impl TextSearchState {
             return;
         }
 
-        let query_lower = self.query.to_lowercase();
+        let query = folded(&self.query);
 
         for (line_idx, line) in content.lines().enumerate() {
-            let line_lower = line.to_lowercase();
-            for found in occurrences(&line_lower, &query_lower) {
-                let col_start = line_lower[..found.start].chars().count();
-                let col_end = col_start + line_lower[found].chars().count();
-                self.matches.push(TextSearchMatch {
-                    line: line_idx,
-                    col_start,
-                    col_end,
-                });
-            }
+            let line_end = line.chars().count();
+            self.matches
+                .extend(FoldedLine::of(line).matches(&query, line_end).map(|found| {
+                    TextSearchMatch {
+                        line: line_idx,
+                        col_start: found.start,
+                        col_end: found.end,
+                    }
+                }));
         }
 
         if !self.matches.is_empty() {
@@ -346,6 +390,39 @@ mod text_search_tests {
         s.query = "\u{65e5}\u{65e5}".to_string();
         s.search("\u{65e5}\u{65e5}\u{65e5}");
         assert_eq!(s.matches.len(), 2);
+    }
+
+    /// `İ` folds to two characters, which used to move every match after it.
+    #[test]
+    fn a_letter_that_folds_to_two_does_not_move_the_matches() {
+        let mut s = TextSearchState::new();
+        s.query = "foo".to_string();
+        s.search("İİ Foo");
+        assert_eq!((s.matches[0].col_start, s.matches[0].col_end), (3, 6));
+    }
+
+    #[test]
+    fn a_letter_folds_the_same_in_the_query_and_the_text() {
+        let mut s = TextSearchState::new();
+        s.query = "ΟΔΟΣ".to_string();
+        s.search("οδοσ ΟΔΟΣ");
+        assert_eq!(s.matches.len(), 2);
+    }
+
+    #[test]
+    fn a_letter_with_an_accent_of_its_own_is_found_and_covered() {
+        use alacritty_terminal::vte::ansi::{Processor, StdSyncHandler};
+        let mut session = Session::new_for_test(1, 20, 2);
+        let mut processor: Processor<StdSyncHandler> = Processor::new();
+        processor.advance(&mut session.term, "cafe\u{301} x".as_bytes());
+        let session = Arc::new(RwLock::new(session));
+        for (query, covered) in [("e", (3, 4)), ("cafe\u{301}", (0, 4)), ("x", (5, 6))] {
+            let mut s = SearchState::new();
+            s.query = query.to_string();
+            s.search(&session);
+            let found = &s.matches[0];
+            assert_eq!((found.start_col, found.end_col), covered, "{query}");
+        }
     }
 
     #[test]

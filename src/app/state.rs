@@ -139,6 +139,7 @@ impl App {
             super::macos_quit::install(&ctx);
             super::macos_menu::install(&ctx);
             super::macos_fullscreen::install();
+            crate::macos_key_repeat::install();
         }
 
         // Reset egui's persisted widget data if the app version changed.
@@ -157,6 +158,8 @@ impl App {
         limit_ui_passes(&cc.egui_ctx);
         app_files::show_in(&cc.egui_ctx);
         super::window_zoom::disable_builtin_shortcuts(&cc.egui_ctx);
+        cc.egui_ctx
+            .add_plugin(super::typing_order::TypingOrder::default());
         apply_theme_visuals(&cc.egui_ctx);
 
         cc.egui_ctx.set_fonts(super::fonts::definitions());
@@ -221,6 +224,8 @@ impl App {
             closed_sessions_cache: None,
             shortcut_registry: ShortcutRegistry::new(),
             settings: loaded_settings,
+            mouse_reports: Default::default(),
+            terminal_ime: Default::default(),
             active_term_geo: None,
             last_focused_sid: None,
             focus_history: Default::default(),
@@ -229,7 +234,7 @@ impl App {
             resize_debounce: Default::default(),
             scroll_accum: HashMap::new(),
             workers: super::worker_manager::WorkerManager {
-                foreground_worker: ForegroundWorker::spawn(),
+                foreground_worker: ForegroundWorker::spawn(ctx.clone()),
                 git_worker: super::git_worker::GitWorker::spawn(ctx.clone()),
                 workspace_git_worker: super::workspace_git_worker::WorkspaceGitWorker::spawn(
                     ctx.clone(),
@@ -256,7 +261,7 @@ impl App {
             last_egui_gc: crate::clock::now(),
             term_selection: None,
             term_selecting: false,
-            selection_term_geo: None,
+            drawn_terminals: Vec::new(),
             selection_autoscroll: Default::default(),
             term_selection_sid: None,
             raw_intercepted_keys: Vec::new(),

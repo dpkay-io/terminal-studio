@@ -12,6 +12,8 @@ pub(crate) mod logging;
 #[cfg(target_os = "macos")]
 mod macos_hotkeys;
 #[cfg(target_os = "macos")]
+mod macos_key_repeat;
+#[cfg(target_os = "macos")]
 mod macos_objc;
 mod md_detector;
 mod notes;

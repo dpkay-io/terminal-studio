@@ -6,11 +6,11 @@ use std::time::Duration;
 
 use alacritty_terminal::grid::Dimensions;
 use alacritty_terminal::index::{Column, Line};
-use alacritty_terminal::term::cell::Flags;
 use fuzzy_matcher::skim::SkimMatcherV2;
 use fuzzy_matcher::FuzzyMatcher;
 use parking_lot::{Mutex, RwLock};
 
+use crate::terminal::cell_text::{is_second_half, push_cell_text};
 use crate::terminal::Session;
 
 #[derive(Clone)]
@@ -94,10 +94,10 @@ impl SearchWorker {
                                 let mut line_text = String::with_capacity(cols);
                                 for col in 0..cols {
                                     let cell = &grid[Line(line_idx)][Column(col)];
-                                    if cell.flags.contains(Flags::WIDE_CHAR_SPACER) {
+                                    if is_second_half(cell) {
                                         continue;
                                     }
-                                    line_text.push(cell.c);
+                                    push_cell_text(&mut line_text, cell);
                                 }
                                 let trimmed = line_text.trim_end().to_string();
                                 if !trimmed.is_empty() {

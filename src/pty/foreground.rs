@@ -1,5 +1,5 @@
 /// A foreground process (non-shell child) detected under a given shell PID.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ForegroundProcess {
     /// Short executable name, e.g. "ssh" or "vim".
     pub name: String,

@@ -335,8 +335,8 @@ fn paste(h: &mut Harness, text: &str) -> Vec<u8> {
 fn pasting(h: &mut Harness) {
     h.start_showing(&numbered(60));
     assert_eq!(paste(h, "one two"), b"one two");
-    assert_eq!(paste(h, "a\nb\r\nc\n"), b"a\nb\nc\n");
-    h.record("pasted as it is");
+    assert_eq!(paste(h, "a\nb\r\nc\n"), b"a\rb\rc\r");
+    h.record("pasted, each line break as Enter");
 
     h.shell_prints(1, b"\x1b[?2004h");
     assert_eq!(paste(h, "a\nb"), b"\x1b[200~a\nb\x1b[201~");
@@ -460,10 +460,8 @@ fn composed_and_wide_text(h: &mut Harness) {
     h.frame();
     assert_eq!(h.typed(1), WIDE.as_bytes());
 
-    // What an input method composes never gets to the shell: see
-    // docs/restructure/bugs.md.
     h.compose(&["に", "にほ"], "日本");
-    assert!(h.typed(1).is_empty());
+    assert_eq!(h.typed(1), "日本".as_bytes());
 
     h.show(1, &format!("{WIDE}\r\nplain\r\n"));
     h.record("typed, and shown by the shell");
@@ -471,8 +469,7 @@ fn composed_and_wide_text(h: &mut Harness) {
     // In the fourth column: 日, after "né ".
     h.triple_click(terminal.min + vec2(34.0, 10.0));
     h.record("its line selected");
-    // Without the joiner and the accent: see docs/restructure/bugs.md.
-    assert_eq!(copy(h), "né 日本語 👩💻 e");
+    assert_eq!(copy(h), WIDE);
 
     let name = h.name_of(1);
     let row = h.in_list(&name);

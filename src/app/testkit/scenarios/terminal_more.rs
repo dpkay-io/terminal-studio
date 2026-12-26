@@ -89,8 +89,6 @@ fn moves_with_a_button_held(h: &mut Harness) {
 
     for (button, held) in [(PointerButton::Middle, 1u8), (PointerButton::Secondary, 2)] {
         h.move_to(at);
-        // Without waiting: a button held for long counts as a drag, and then
-        // nothing is reported (docs/restructure/bugs.md).
         h.button(button, true);
         h.move_to(near);
         let sent = h.typed(1);
@@ -136,17 +134,12 @@ fn colours_and_a_beam(h: &mut Harness) {
     h.drag(inside(1.5), inside(2.3));
     h.record("both wide characters shown as selected");
     h.key(Modifiers::COMMAND, egui::Key::C);
-    // What is lit up and what is copied differ: see the row on wide characters
-    // in docs/restructure/bugs.md.
-    assert_eq!(h.clipboard(), "\u{5b57}");
+    assert_eq!(h.clipboard(), WIDE);
     let first = inside(0.3);
     h.click(inside(8.0), PointerButton::Primary);
     h.double_click(first);
     h.key(Modifiers::COMMAND, egui::Key::C);
-    // A wide character's second cell is a blank, so the word ends there: see
-    // the row on a double click on Chinese or Japanese text in
-    // docs/restructure/bugs.md.
-    assert_eq!(h.clipboard(), "\u{6f22}");
+    assert_eq!(h.clipboard(), WIDE);
 }
 
 const EARLY: &str = "typed early";

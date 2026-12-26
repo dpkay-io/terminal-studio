@@ -110,11 +110,12 @@ fn a_tab_onto_panes(h: &mut Harness) {
     let to = spot(h, 3, Spot::Middle);
     h.drag_and_hold(from, to);
     h.record("a tab held over the middle of a split");
-    // Escape reaches the shell and the drag goes on: see
-    // docs/restructure/bugs.md.
     h.key(Modifiers::NONE, Key::Escape);
-    assert_eq!(h.typed(3), b"\x1b");
+    assert_eq!(h.typed(3), b"", "Escape is the drag's");
     h.button(PointerButton::Primary, false);
+    assert_eq!(splits(h), "1 2 | 3", "the drag was called off");
+    let from = row(h, "t1");
+    h.drag(from, to);
     assert_eq!(splits(h), "2 | 3 1", "joined that split");
     h.record("dropped in the middle");
     h.key(MOVE, Key::ArrowLeft);

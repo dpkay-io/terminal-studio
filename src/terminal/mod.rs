@@ -1,5 +1,6 @@
 mod tests;
 
+pub mod cell_text;
 pub mod selection;
 
 use std::path::PathBuf;
@@ -99,7 +100,11 @@ pub struct Session {
     pub id: u32,
     pub term: Term<EventProxy>,
     pub cwd: PathBuf,
+    /// The shell reported a prompt and no command was typed since.
     pub prompt_ready: bool,
+    /// New output brings a scrolled-up view back to the live screen
+    /// (`scroll_on_output`); otherwise it stays on its lines.
+    pub follow_output: bool,
     title: Arc<Mutex<String>>,
     title_locked: Arc<AtomicBool>,
     /// A name the user gave the session. It wins over every title the shell
@@ -147,6 +152,7 @@ impl Session {
             term,
             cwd: cwd.unwrap_or_default(),
             prompt_ready: false,
+            follow_output: false,
             title,
             title_locked,
             pinned_title: Mutex::new(None),
@@ -181,6 +187,7 @@ impl Session {
             term,
             cwd: PathBuf::new(),
             prompt_ready: false,
+            follow_output: false,
             title,
             title_locked,
             pinned_title: Mutex::new(None),

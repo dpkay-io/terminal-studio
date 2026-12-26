@@ -34,6 +34,7 @@ mod splits;
 mod tabs;
 mod terminal;
 mod terminal_heavy;
+mod terminal_input;
 mod terminal_more;
 mod themes;
 mod unusual_text;
@@ -53,6 +54,7 @@ pub(super) fn all() -> Vec<Scenario> {
         limits::all(),
         terminal::all(),
         terminal_heavy::all(),
+        terminal_input::all(),
         terminal_more::all(),
         unusual_text::all(),
         tabs::all(),
