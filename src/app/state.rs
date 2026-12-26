@@ -1385,6 +1385,7 @@ impl App {
             ws.host_window_id = None;
         }
         self.workspace_store.save();
+        self.save_windows();
     }
 
     /// Check whether a pane is active in any window (main or extra).
