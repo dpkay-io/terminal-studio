@@ -15,6 +15,7 @@ pub(super) fn all() -> Vec<Scenario> {
         Area::Failures,
         &[
             ("damaged_files", damaged_files),
+            ("saved_output_outlives_its_list", damaged_lists),
             ("a_data_folder_that_cannot_be_written", read_only_folder),
             ("the_working_folder_deleted", deleted_folder),
             ("no_git", no_git),
@@ -42,7 +43,11 @@ fn damaged(name: &str) -> String {
 /// The damaged files' copies are there, whole.
 fn assert_backed_up(h: &Harness) {
     for name in JSON_FILES {
-        let copy = format!("{name}.bak");
+        // The closed terminals' list is kept with their output.
+        let copy = match name.strip_prefix("closed_sessions/") {
+            Some(list) => format!("closed_sessions.bak/{list}"),
+            None => format!("{name}.bak"),
+        };
         assert_eq!(h.data_file_text(&copy), Some(damaged(name)), "{copy}");
     }
 }
@@ -71,6 +76,50 @@ fn damaged_files(h: &mut Harness) {
     h.settle("closed", |p| p.panes.len() == 1);
     h.quit();
     assert_backed_up(h);
+}
+
+/// The output of the terminals open at the last quit, as 0.25 left it.
+const SAVED_OUTPUT: [&str; 4] = [
+    "1798231682306-1.zst",
+    "1798231687341-2.zst",
+    "1798231687600-3.zst",
+    "1798231687600-4.zst",
+];
+
+/// With the lists of open and of closed terminals damaged, the output they
+/// name is kept: neither deleted by the next save nor written over by the
+/// next closed terminal, which is number 1 again.
+fn damaged_lists(h: &mut Harness) {
+    h.config_fixture("0.25");
+    let whole = h.fixture_json("0.25", "session.json").to_string();
+    let cut = &whole[..whole.len() / 2];
+    h.data_file("session.json", cut);
+    h.data_file("closed_sessions/manifest.json", "{ \"version\": 1, \"next");
+    h.data_file("closed_sessions/sb_00001.zst", "of a closed terminal");
+    h.start();
+    assert_eq!(h.probe().panes.len(), 1, "it starts as new");
+    h.focus_window(1);
+
+    h.open_terminal();
+    h.shell_prints(2, b"said before it was closed\r\n");
+    h.press_shortcut(AppAction::CloseCurrentPane);
+    h.settle("closed", |p| p.panes.len() == 1);
+    h.press_shortcut(AppAction::ReopenClosedSession);
+    assert!(h.dialog_open("closed sessions"));
+    h.record("the terminal closed since is listed");
+    h.escape();
+    h.quit();
+
+    let kept = h.data_file_text("session.json.bak");
+    assert_eq!(kept.as_deref(), Some(cut));
+    for name in SAVED_OUTPUT {
+        let output = h.scrollback_text(&format!("../active_scrollback.bak/{name}"));
+        assert_eq!(output, h.fixture_scrollback("0.25", name), "{name}");
+    }
+    let kept = h.data_file_text("closed_sessions.bak/sb_00001.zst");
+    assert_eq!(kept.as_deref(), Some("of a closed terminal"));
+    let new = h.scrollback_text("../closed_sessions/sb_00001.zst");
+    assert!(new.contains("said before it was closed"), "{new}");
 }
 
 /// Every file of the data folder, with what it holds.
