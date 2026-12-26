@@ -61,7 +61,7 @@ impl App {
                         ui.label(
                             egui::RichText::new("\u{26a0} Not saved")
                                 .size(theme::FONT_UI_SM)
-                                .color(theme::dialog_error_text()),
+                                .color(theme::active().dialog_error_text()),
                         );
                     } else if let Some(saved_at) = self.settings_saved {
                         if saved_at.elapsed() < std::time::Duration::from_secs(2) {

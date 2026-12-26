@@ -25,8 +25,9 @@ use crate::terminal::{EventProxy, Session};
 
 /// How often the worker looks for sessions to save.
 pub(super) const SAVER_TICK: Duration = Duration::from_secs(1);
-/// How often the saves of the app's own files that failed are tried again.
-const SAVE_AGAIN_EVERY: Duration = Duration::from_secs(5);
+/// How often what failed is tried again: saves of the app's own files, and
+/// moving output nothing names out of the folder.
+const TRY_AGAIN_EVERY: Duration = Duration::from_secs(5);
 /// Output quiet this long: the session is saved.
 pub(super) const SETTLE: Duration = Duration::from_secs(10);
 /// Output changing for this long without a save: saved anyway, so a crash
@@ -225,6 +226,7 @@ struct Worker {
     shared: Arc<Shared>,
     ctx: egui::Context,
     tracked: HashMap<u32, Tracked>,
+    try_again_at: Instant,
 }
 
 impl Worker {
@@ -234,12 +236,12 @@ impl Worker {
             shared,
             ctx,
             tracked: HashMap::new(),
+            try_again_at: Instant::now() + TRY_AGAIN_EVERY,
         }
     }
 
     fn run(mut self, rx: mpsc::Receiver<Msg>) {
         let mut next_pass = Instant::now() + SAVER_TICK;
-        let mut save_again_at = Instant::now() + SAVE_AGAIN_EVERY;
         loop {
             let wait = next_pass.saturating_duration_since(Instant::now());
             match rx.recv_timeout(wait) {
@@ -251,10 +253,6 @@ impl Worker {
             if now >= next_pass {
                 self.pass(now);
                 next_pass = now + SAVER_TICK;
-            }
-            if now >= save_again_at {
-                app_files::save_again();
-                save_again_at = now + SAVE_AGAIN_EVERY;
             }
         }
     }
@@ -356,6 +354,13 @@ impl Worker {
 
     /// Save every session that is due, a slice at a time.
     fn pass(&mut self, now: Instant) {
+        if now >= self.try_again_at {
+            app_files::save_again();
+            if let Some(dir) = &self.dir {
+                self.shared.kept.move_out(dir);
+            }
+            self.try_again_at = now + TRY_AGAIN_EVERY;
+        }
         self.observe_all(now);
         if !self.enabled() || self.dir.is_none() {
             return;
