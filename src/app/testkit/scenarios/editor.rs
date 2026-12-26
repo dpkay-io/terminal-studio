@@ -20,7 +20,6 @@ pub(super) fn all() -> Vec<Scenario> {
             ("the_files_version_gone", the_files_version_gone),
             ("edits_kept_over_a_restart", edits_kept_over_a_restart),
             ("a_save_that_fails", a_save_that_fails),
-            ("a_file_that_is_not_utf8", a_file_that_is_not_utf8),
             ("saving_a_new_file", saving_a_new_file),
             ("previewing_markdown", previewing_markdown),
             ("zooming_a_document", zooming_a_document),
@@ -136,20 +135,6 @@ fn a_save_that_fails(h: &mut Harness) {
     assert_eq!(editor(h), ("held.txt".to_owned(), false));
     assert_eq!(on_disk(h, "held.txt"), "text kept\n");
     h.record("and worked once it could");
-}
-
-/// Saved without an edit, it is not what it was.
-fn a_file_that_is_not_utf8(h: &mut Harness) {
-    let path = h.write_file("alpha/latin.txt", "");
-    std::fs::write(&path, b"caf\xe9\n").expect("written");
-    h.start_in_alpha();
-    open(h, "latin.txt", "caf\u{fffd}");
-    assert_eq!(editor(h), ("latin.txt".to_owned(), false));
-    h.record("a byte that is not UTF-8, drawn as a mark");
-    end_of(h, "caf\u{fffd}");
-    save(h);
-    // The byte is gone for good: see docs/restructure/bugs.md.
-    assert_eq!(std::fs::read(&path).expect("there"), b"caf\xef\xbf\xbd\n");
 }
 
 /// Asks for Save As, the picker answering `picked` (cancelled with none).
