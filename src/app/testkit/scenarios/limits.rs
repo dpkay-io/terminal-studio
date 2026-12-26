@@ -3,9 +3,10 @@
 
 use std::time::Duration;
 
-use egui::{Key, Modifiers};
+use egui::{Key, Modifiers, PointerButton};
 
 use crate::app::testkit::{Area, Harness, Scenario};
+use crate::shortcuts::AppAction;
 
 pub(super) fn all() -> Vec<Scenario> {
     Scenario::list(
@@ -90,7 +91,13 @@ fn thirty_terminals(h: &mut Harness) {
 }
 
 fn shell_cannot_start(h: &mut Harness) {
-    h.start_in_alpha();
+    h.start_in_alpha_beside(&["beta"]);
+    h.open_terminal();
+    let second = h.name_of(2);
+    let row = h.last_in_list(&second);
+    h.rename_row(row, "closed before");
+    h.key(Modifiers::COMMAND | Modifiers::SHIFT, Key::W);
+    h.settle("one tab", |p| p.sessions.len() == 1);
     h.break_shells();
     ask(h);
     h.wait_for("the failure", |_| true);
@@ -101,6 +108,16 @@ fn shell_cannot_start(h: &mut Harness) {
     assert_eq!(h.probe().panes.len(), 1);
     h.type_text("still here");
     assert_eq!(h.typed(1), b"still here");
+
+    // Nor for a workspace gone to, nor for a tab brought back.
+    let card = h.in_cards("beta");
+    h.click(card, PointerButton::Primary);
+    assert_eq!(terminals(h), 1);
+    h.press_shortcut(AppAction::ReopenClosedSession);
+    let entry = h.in_dialog("closed before");
+    h.click(entry, PointerButton::Primary);
+    assert_eq!(terminals(h), 1);
+    h.record("nothing was started");
 }
 
 /// A restart on a machine where the shells are gone. The tabs are dropped,

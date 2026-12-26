@@ -7,11 +7,13 @@ use super::git_steps::{
     back_to, commit, open_git, read, record_the_flash, widen, PANEL_EDGE, WIDE_PANEL_EDGE,
 };
 use crate::app::testkit::{Area, Harness, Scenario};
+use crate::shortcuts::AppAction;
 
 pub(super) fn all() -> Vec<Scenario> {
     Scenario::list(
         Area::Conflicts,
         &[
+            ("revealing_a_conflicted_file", revealing_a_conflicted_file),
             ("resolving_a_merge", resolving_a_merge),
             ("taking_both_and_all", taking_both_and_all),
             ("staging_all_during_a_merge", staging_all_during_a_merge),
@@ -100,6 +102,36 @@ fn log(h: &mut Harness, format: &str) -> String {
 fn stage_outside(h: &mut Harness, name: &str) {
     h.git("alpha", &["add", name]);
     h.settle("no conflict left", |p| !p.shows("Conflicts ("));
+}
+
+/// The palette's "Reveal file in explorer" shows the file of a resolver, and
+/// from a terminal does nothing.
+fn revealing_a_conflicted_file(h: &mut Harness) {
+    two_stories(h);
+    h.git_stops("alpha", &["merge", "feature"]);
+    open_git(h);
+    h.press_shortcut(AppAction::ToggleRightSidebar);
+    reveal(h);
+    assert!(!h.probe().right_panel, "a terminal has no file to show");
+    h.press_shortcut(AppAction::ToggleRightSidebar);
+    widen(h);
+    narrow(h);
+    resolve(h, STORY);
+    h.press_shortcut(AppAction::ToggleRightSidebar);
+    reveal(h);
+    let p = h.probe();
+    assert!(
+        p.right_panel && p.right_tab == "Directory",
+        "{}",
+        p.right_tab
+    );
+    h.record("the file of the resolver in the tree");
+}
+
+fn reveal(h: &mut Harness) {
+    h.press_shortcut(AppAction::CommandPalette);
+    h.type_text("Reveal file");
+    h.enter();
 }
 
 fn resolving_a_merge(h: &mut Harness) {

@@ -21,6 +21,8 @@ pub(super) fn all() -> Vec<Scenario> {
         &[
             ("a_conversation_in_the_tab_in_front", conversation_in_front),
             ("a_session_file_with_nothing_in_it", nothing_saved),
+            ("a_file_saved_in_front", file_in_front),
+            ("a_terminal_saved_with_no_record", terminal_with_no_record),
             ("a_closed_record_that_is_gone", closed_record_gone),
         ],
     );
@@ -64,6 +66,43 @@ fn nothing_saved(h: &mut Harness) {
     h.start();
     assert_eq!(h.probe().sessions.len(), 1, "a terminal all the same");
     h.record("started as new");
+}
+
+/// The saved tab in front is not a terminal: no shell is started ahead, and
+/// the terminal behind waits until it is shown.
+fn file_in_front(h: &mut Harness) {
+    h.workspace("alpha");
+    let alpha = folder(h, "alpha");
+    h.write_file("alpha/plan.txt", "a plan\n");
+    let file = json!({ "content": { "FileEditor": {
+        "path": format!("{alpha}/plan.txt"), "content": "", "dirty": false,
+        "workspace_id": 1
+    } }, "manual_width": null, "workspace_id": 1 });
+    let saved = json!({
+        "sessions": [{ "cwd": alpha, "title": "behind", "title_pinned": true }],
+        "panes": [file, terminal(0)],
+        "active_pane_index": 0,
+        "active_group": 1,
+    });
+    h.data_file("session.json", &saved.to_string());
+    h.start();
+    h.settle("the file", |p| p.shows("a plan"));
+    assert!(h.probe().sessions.is_empty());
+    h.record("the file in front, no shell yet");
+}
+
+/// A saved layout naming a terminal that was not saved.
+fn terminal_with_no_record(h: &mut Harness) {
+    let saved = json!({
+        "sessions": [],
+        "panes": [terminal(3)],
+        "active_pane_index": 0,
+    });
+    h.data_file("session.json", &saved.to_string());
+    h.start();
+    let p = h.probe();
+    assert_eq!(p.sessions.len(), 1, "a terminal all the same");
+    h.record("a terminal in the home folder");
 }
 
 /// A closed tab forgotten on disk while the list still shows it.
