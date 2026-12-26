@@ -1064,7 +1064,7 @@ mod tests {
         track(&mut worker, 1, &session, long_ago);
         let shared = Arc::clone(&worker.shared);
         let (tx, rx) = mpsc::channel();
-        let thread = std::thread::spawn(move || worker.run(rx));
+        let thread = crate::util::spawn_tracked(move || worker.run(rx));
         let deadline = Instant::now() + FINAL_SAVE_TIMEOUT;
         while shared.latest.lock().is_empty() && Instant::now() < deadline {
             std::thread::sleep(SAVER_TICK / 20);
