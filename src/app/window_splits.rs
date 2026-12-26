@@ -98,16 +98,19 @@ impl PaneState {
             None => (&self.groups, &self.group_layout, self.focused_group_id),
         };
         let index_of = |pane_id: &u32| pane_id_to_index.get(pane_id).copied();
+        let mut groups: Vec<SavedEditorGroup> = groups
+            .values()
+            .map(|g| SavedEditorGroup {
+                id: g.id,
+                pane_indices: g.pane_ids.iter().filter_map(index_of).collect(),
+                active_pane_index: g.active_pane_id.as_ref().and_then(index_of),
+                info_bar: g.info_bar,
+            })
+            .collect();
+        // The map has no order: the same splits are saved the same way.
+        groups.sort_unstable_by_key(|g| g.id);
         SavedGroupLayout {
-            groups: groups
-                .values()
-                .map(|g| SavedEditorGroup {
-                    id: g.id,
-                    pane_indices: g.pane_ids.iter().filter_map(index_of).collect(),
-                    active_pane_index: g.active_pane_id.as_ref().and_then(index_of),
-                    info_bar: g.info_bar,
-                })
-                .collect(),
+            groups,
             layout: layout.clone(),
             focused_group_id,
             next_group_id: self.next_group_id,
