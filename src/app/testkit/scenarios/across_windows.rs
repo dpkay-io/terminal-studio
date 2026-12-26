@@ -27,6 +27,7 @@ pub(super) fn all() -> Vec<Scenario> {
             ("deleting_the_workspace_of_another_window", other_deleted),
             ("deleting_what_the_main_window_shows", shown_in_main_deleted),
             ("splits_of_each_window", splits_of_each_window),
+            ("taking_what_the_main_window_shows", from_the_main_window),
         ],
     )
 }
@@ -113,7 +114,7 @@ fn switching_across_windows(h: &mut Harness) {
     h.focus_window(1);
     switch_to(h, "beta");
     assert_eq!(h.probe().extra_windows.len(), 1);
-    keys_reach(h, "restored", 3);
+    assert_eq!(h.probe().extra_windows[0].1, Some(2), "bee is focused");
     h.record("to the restored window by the workspace's name");
 }
 
@@ -321,6 +322,23 @@ fn shown_in_main_deleted(h: &mut Harness) {
     h.record("the main window goes on in no workspace");
 }
 
+/// "Open here" in a further window brings the tabs a workspace has in the
+/// main one.
+fn from_the_main_window(h: &mut Harness) {
+    h.start_in_alpha_beside(&["beta"]);
+    windows_for(h, &["beta"]);
+    h.card_menu("alpha", "Open here");
+    keys_reach(h, "alpha's", 1);
+    let p = h.probe();
+    assert_eq!((p.sessions.len(), p.splits.len()), (2, 0), "it moved");
+    h.record("alpha in the window of beta");
+    h.focus_window(1);
+    h.record("the main window, empty");
+    h.key(CHORD, Key::N);
+    h.settle("a terminal in it", |p| p.sessions.len() == 3);
+    keys_reach(h, "new", 3);
+}
+
 /// Splitting, moving and closing in one window leaves the other's splits as
 /// they are, also after a restart.
 fn splits_of_each_window(h: &mut Harness) {
@@ -331,10 +349,10 @@ fn splits_of_each_window(h: &mut Harness) {
     h.card_menu("beta", "Open in new window");
     h.settle("a window for beta", |p| p.extra_windows.len() == 1);
     h.focus_window(2);
-    for sessions in [3, 4] {
-        h.key(CHORD, Key::Minus);
-        h.settle("a terminal there", |p| p.sessions.len() == sessions);
-    }
+    h.key(CHORD, Key::N);
+    h.settle("a terminal there", |p| p.sessions.len() == 3);
+    h.key(CHORD, Key::Minus);
+    h.settle("one below it", |p| p.sessions.len() == 4);
     assert_eq!(h.probe().layout, main);
     keys_reach(h, "last", 4);
     h.record("each its own");
