@@ -3,7 +3,6 @@
 //! unticked), files in the editor.
 
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 
 use super::feedback::{FlashKind, FlashTarget};
 use super::pane::{FileEditorState, PaneContent, PaneEntry};
@@ -124,13 +123,15 @@ impl App {
         let Some((ws_id, pane_id)) = first else {
             return;
         };
-        if dialog.entries.len() > 1 {
-            if let Some(pid) = pane_id {
-                self.activate_and_scroll_to_pane(pid);
+        match (pane_id, ws_id) {
+            // The new terminal, in this window, even when the workspace has
+            // tabs in a window of its own.
+            (Some(pane_id), _) => {
+                self.navigate_to_pane(pane_id);
+                self.scroll_to_pane = Some(pane_id);
             }
-        }
-        if let Some(ws_id) = ws_id {
-            self.navigate_to_workspace(ws_id);
+            (None, Some(ws_id)) => self.navigate_to_workspace(ws_id),
+            (None, None) => {}
         }
     }
 
@@ -207,16 +208,8 @@ impl App {
         self.pane_state.panes.push(PaneEntry {
             id: pane_id,
             content: PaneContent::FileEditor(FileEditorState {
-                path: path.clone(),
-                content: String::new(),
-                dirty: false,
-                save_error: false,
-                workspace_id: self.active_group,
                 show_preview,
-                stale: false,
-                loading: true,
-                untitled: false,
-                saved_text_hash: None,
+                ..FileEditorState::opening(path.clone(), self.active_group)
             }),
             manual_width: None,
             last_size: (0, 0),
@@ -234,17 +227,7 @@ impl App {
         self.pane_state
             .add_pane_to_group(self.pane_state.focused_group_id, pane_id, None);
         self.activate_and_scroll_to_pane(pane_id);
-        let results = Arc::clone(&self.file_load_results);
-        let ctx = ctx.clone();
-        std::thread::spawn(move || {
-            let content = match std::fs::read(&path) {
-                Ok(bytes) => String::from_utf8(bytes)
-                    .unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned()),
-                Err(_) => String::new(),
-            };
-            results.lock().push((pane_id, content));
-            ctx.request_repaint();
-        });
+        self.read_file_pane(pane_id, ctx);
         pane_id
     }
 }

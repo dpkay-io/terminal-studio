@@ -317,23 +317,11 @@ mod tests {
     }
 
     use super::*;
-    use crate::app::conflict_parser::ConflictFile;
-    use crate::app::pane::{
-        ConflictResolverState, FileDiffState, FileEditorState, NoteEditorState,
-    };
+    use crate::app::conflict_pane::ConflictResolverState;
+    use crate::app::pane::{FileDiffState, FileEditorState, NoteEditorState};
 
     fn conflict(path: &str) -> PaneContent {
-        let path = PathBuf::from(path);
-        PaneContent::ConflictResolver(ConflictResolverState {
-            path: path.clone(),
-            content: ConflictFile {
-                path,
-                blocks: Vec::new(),
-                total_conflicts: 0,
-            },
-            resolved_count: 0,
-            side_by_side: false,
-        })
+        PaneContent::ConflictResolver(ConflictResolverState::showing(PathBuf::from(path), ""))
     }
 
     fn note(workspace_id: Option<u64>) -> PaneContent {
@@ -358,16 +346,9 @@ mod tests {
 
     fn editor(path: &str, dirty: bool, save_error: bool) -> PaneContent {
         PaneContent::FileEditor(FileEditorState {
-            path: PathBuf::from(path),
-            content: String::new(),
             dirty,
             save_error,
-            workspace_id: None,
-            show_preview: false,
-            stale: false,
-            loading: false,
-            untitled: false,
-            saved_text_hash: None,
+            ..FileEditorState::opening(PathBuf::from(path), None)
         })
     }
 
@@ -630,6 +611,7 @@ mod tests {
                 ws(NESTED, "/ws/project/packages/app"),
                 ws(OPENED_IN, "/ws/other"),
             ],
+            ..Default::default()
         }
     }
 

@@ -3,8 +3,16 @@ use crate::theme;
 use crate::ui_kit;
 use crate::ui_kit::TextEditFontHint as _;
 
-use super::super::pane::PaneContent;
 use super::super::App;
+
+/// Begins a search among the commands; without it files are searched.
+const COMMAND_MARK: char = '>';
+
+/// What commands are searched for, or `None` when files are.
+fn command_query(text: &str) -> Option<String> {
+    let query = text.strip_prefix(COMMAND_MARK)?;
+    Some(query.trim().to_lowercase())
+}
 
 impl App {
     pub(in crate::app) fn render_palette(&mut self, ctx: &egui::Context) {
@@ -42,8 +50,6 @@ impl App {
             screen_rect.min.y + theme::DIALOG_TOP_OFFSET,
         );
 
-        let command_mode = self.palette_query.starts_with('>');
-
         let mut action_to_run: Option<AppAction> = None;
         let mut file_to_open: Option<std::path::PathBuf> = None;
         let mut file_to_open_external: Option<std::path::PathBuf> = None;
@@ -70,9 +76,7 @@ impl App {
                         ui.set_max_height(dialog_h);
 
                         // Escape to close
-                        let esc = ctx.input_mut(|i| {
-                            i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)
-                        });
+                        let esc = ui_kit::escape_closes(ctx, self.vp_id("cmd_palette_dialog"));
                         if esc {
                             self.close_palette();
                             return;
@@ -93,7 +97,7 @@ impl App {
                         });
 
                         // Search input
-                        let placeholder = if command_mode {
+                        let placeholder = if command_query(&self.palette_query).is_some() {
                             "Type a command\u{2026}"
                         } else {
                             "Search files by name\u{2026}"
@@ -124,17 +128,18 @@ impl App {
                         ui.painter().rect_filled(sep_rect, 0.0, t.border_subtle);
                         ui.add_space(theme::SP_2);
 
-                        if command_mode {
+                        // Read after the text box took its keys: they may have
+                        // removed the mark.
+                        let command = command_query(&self.palette_query);
+                        if let Some(query) = &command {
                             // ── Command mode ──
-                            let raw_query = &self.palette_query[1..]; // strip '>'
-                            let query = raw_query.trim().to_lowercase();
                             let all_actions = all_palette_actions(&self.shortcut_registry);
                             let filtered: Vec<&PaletteEntry> = if query.is_empty() {
                                 all_actions.iter().collect()
                             } else {
                                 all_actions
                                     .iter()
-                                    .filter(|e| fuzzy_match(&e.label_lower, &query))
+                                    .filter(|e| fuzzy_match(&e.label_lower, query))
                                     .collect()
                             };
 
@@ -281,7 +286,7 @@ impl App {
                                 if self.palette_debouncer.ready() {
                                     let root = self.palette_search_root();
                                     self.workers
-                                        .file_search_worker
+                                        .palette_file_search
                                         .search(query.to_string(), root);
                                 }
                                 if self.palette_debouncer.pending() {
@@ -290,7 +295,7 @@ impl App {
                                     );
                                 }
 
-                                let results = self.workers.file_search_worker.results();
+                                let results = self.workers.palette_file_search.results();
                                 let matches_snapshot: Vec<(std::path::PathBuf, bool)> =
                                     results
                                         .matches
@@ -376,7 +381,7 @@ impl App {
                             let hint_color = t.fg_muted;
                             let hint_font = egui::FontId::proportional(theme::FONT_UI_SM);
 
-                            let hints = if command_mode {
+                            let hints = if command.is_some() {
                                 "\u{2191}\u{2193} navigate  \u{23CE} run  Esc close"
                             } else {
                                 &format!(
@@ -398,7 +403,7 @@ impl App {
             crate::app::persistence::push_recent_file(&mut self.recent_files, &path);
             crate::app::persistence::save_recent_files(&self.recent_files);
             self.close_palette();
-            self.pending_palette_open_file = Some(path);
+            self.next_frame.open_file = Some(path);
         } else if let Some(path) = file_to_open_external {
             crate::app::persistence::push_recent_file(&mut self.recent_files, &path);
             crate::app::persistence::save_recent_files(&self.recent_files);
@@ -408,7 +413,19 @@ impl App {
 
         if let Some(action) = action_to_run {
             self.close_palette();
-            self.execute_palette_action(action, ctx);
+            self.run_action(action, ctx);
+        }
+    }
+
+    /// Opens the palette for commands or for files, or closes it.
+    pub(in crate::app) fn toggle_palette(&mut self, commands: bool) {
+        if self.palette_open {
+            self.close_palette();
+            return;
+        }
+        self.palette_open = true;
+        if commands {
+            self.palette_query = COMMAND_MARK.to_string();
         }
     }
 
@@ -417,7 +434,7 @@ impl App {
         self.palette_query.clear();
         self.palette_selected = 0;
         self.palette_debouncer.reset();
-        self.workers.file_search_worker.cancel();
+        self.workers.palette_file_search.cancel();
     }
 
     fn palette_search_root(&self) -> std::path::PathBuf {
@@ -430,207 +447,6 @@ impl App {
             return cwd;
         }
         std::path::PathBuf::from(".")
-    }
-
-    fn execute_palette_action(&mut self, action: AppAction, ctx: &egui::Context) {
-        if self.toggle_view(action) || crate::app::window_zoom::run(ctx, action) {
-            return;
-        }
-        if let Some(step) = crate::app::back_navigation::HistoryStep::for_action(action) {
-            self.go(step);
-            return;
-        }
-        match action {
-            AppAction::FocusTerminal => {
-                ctx.memory_mut(|m| m.surrender_focus(egui::Id::NULL));
-            }
-            AppAction::NewTerminalTab => {
-                self.deferred_spawn = Some(self.configured_shell());
-            }
-            AppAction::NewFile => {
-                self.deferred_new_file = true;
-            }
-            AppAction::CloseCurrentPane => {
-                self.deferred_close_pane = true;
-            }
-            AppAction::SplitHorizontal => {
-                self.deferred_split = Some(crate::pane_tree::SplitDir::Horizontal);
-            }
-            AppAction::SplitVertical => {
-                self.deferred_split = Some(crate::pane_tree::SplitDir::Vertical);
-            }
-            AppAction::Unsplit | AppAction::UnsplitAll => {
-                if let Some(request) = crate::app::unsplit::Unsplit::for_action(
-                    action,
-                    self.pane_state.focused_group_id,
-                ) {
-                    self.request_unsplit(request, ctx);
-                }
-            }
-            AppAction::ZoomPane => {
-                if self.zoomed_pane_id.is_some() {
-                    self.zoomed_pane_id = None;
-                } else {
-                    self.zoomed_pane_id = self.pane_state.active_pane_id;
-                }
-            }
-            AppAction::FocusSessionSearch => {
-                self.show_left_panel = true;
-                self.session_search_active = true;
-            }
-            AppAction::FocusFileSearch | AppAction::RightTabDirectory => {
-                self.show_right_panel = true;
-                self.right_tab = super::super::pane::RightTab::Directory;
-                self.dir_search_active = true;
-            }
-            AppAction::RightTabGitDiff => {
-                self.show_right_panel = true;
-                self.right_tab = super::super::pane::RightTab::GitDiff;
-            }
-            AppAction::ToggleNotes => {
-                self.notes_panel_collapsed = !self.notes_panel_collapsed;
-            }
-            AppAction::SearchTerminal => {
-                let is_terminal = self
-                    .pane_state
-                    .active_pane_id
-                    .and_then(|pid| self.pane_state.panes.iter().find(|p| p.id == pid))
-                    .map(|p| matches!(p.content, PaneContent::Terminal(_)))
-                    .unwrap_or(true);
-                if is_terminal {
-                    self.text_search.clear();
-                    self.term_search.active = !self.term_search.active;
-                    if !self.term_search.active {
-                        self.term_search.query.clear();
-                        self.term_search.matches.clear();
-                        self.term_search.current_index = None;
-                    }
-                } else {
-                    self.term_search.active = false;
-                    self.term_search.query.clear();
-                    self.term_search.matches.clear();
-                    self.term_search.current_index = None;
-                    self.text_search.active = !self.text_search.active;
-                    if !self.text_search.active {
-                        self.text_search.clear();
-                    }
-                }
-            }
-            AppAction::SearchAllSessions => {
-                self.show_global_search = !self.show_global_search;
-                if self.show_global_search {
-                    self.show_left_panel = true;
-                    self.session_search_active = false;
-                    self.session_search_query.clear();
-                }
-            }
-            AppAction::DuplicateSession => {
-                self.deferred_duplicate = true;
-            }
-            AppAction::NextWorkspace if self.current_window_id.is_none() => {
-                let ws_ids: Vec<u64> = self
-                    .workspace_store
-                    .workspaces
-                    .iter()
-                    .filter(|w| w.host_window_id.is_none())
-                    .map(|w| w.id)
-                    .collect();
-                if !ws_ids.is_empty() {
-                    let cur = self
-                        .active_group
-                        .and_then(|g| ws_ids.iter().position(|&id| id == g))
-                        .unwrap_or(0);
-                    let next = (cur + 1) % ws_ids.len();
-                    self.deferred_open_workspace = Some(ws_ids[next]);
-                }
-            }
-            AppAction::PrevWorkspace if self.current_window_id.is_none() => {
-                let ws_ids: Vec<u64> = self
-                    .workspace_store
-                    .workspaces
-                    .iter()
-                    .filter(|w| w.host_window_id.is_none())
-                    .map(|w| w.id)
-                    .collect();
-                if !ws_ids.is_empty() {
-                    let cur = self
-                        .active_group
-                        .and_then(|g| ws_ids.iter().position(|&id| id == g))
-                        .unwrap_or(0);
-                    let prev = if cur == 0 { ws_ids.len() - 1 } else { cur - 1 };
-                    self.deferred_open_workspace = Some(ws_ids[prev]);
-                }
-            }
-            AppAction::FocusNextGroup
-            | AppAction::FocusPrevGroup
-            | AppAction::FocusGroupUp
-            | AppAction::FocusGroupDown => {
-                use crate::editor_group::NavigationDir;
-                let nav = match action {
-                    AppAction::FocusNextGroup => NavigationDir::Right,
-                    AppAction::FocusPrevGroup => NavigationDir::Left,
-                    AppAction::FocusGroupUp => NavigationDir::Up,
-                    AppAction::FocusGroupDown => NavigationDir::Down,
-                    _ => unreachable!(),
-                };
-                if let Some(target) = self
-                    .pane_state
-                    .group_layout
-                    .spatial_neighbor(self.pane_state.focused_group_id, nav)
-                {
-                    self.pane_state.focused_group_id = target;
-                    if let Some(g) = self.pane_state.groups.get(&target) {
-                        self.pane_state.active_pane_id = g.active_pane_id;
-                        if let Some(pid) = g.active_pane_id {
-                            if let Some(pane) = self.pane_state.find(pid) {
-                                if let PaneContent::Terminal(sid) = pane.content {
-                                    self.session_state.active_id = Some(sid);
-                                }
-                            }
-                        }
-                    }
-                    self.update_is_active_flags();
-                    ctx.request_repaint();
-                }
-            }
-            AppAction::MoveTabToNextGroup
-            | AppAction::MoveTabToPrevGroup
-            | AppAction::MoveTabToUpGroup
-            | AppAction::MoveTabToDownGroup => {
-                use crate::editor_group::NavigationDir;
-                let nav = match action {
-                    AppAction::MoveTabToNextGroup => NavigationDir::Right,
-                    AppAction::MoveTabToPrevGroup => NavigationDir::Left,
-                    AppAction::MoveTabToUpGroup => NavigationDir::Up,
-                    AppAction::MoveTabToDownGroup => NavigationDir::Down,
-                    _ => unreachable!(),
-                };
-                if let Some(pid) = self.pane_state.active_pane_id {
-                    if let Some(target_gid) = self
-                        .pane_state
-                        .group_layout
-                        .spatial_neighbor(self.pane_state.focused_group_id, nav)
-                    {
-                        self.pane_state.move_pane_to_group(pid, target_gid, None);
-                        self.pane_state.focused_group_id = target_gid;
-                        if let Some(g) = self.pane_state.groups.get(&target_gid) {
-                            self.pane_state.active_pane_id = g.active_pane_id;
-                        }
-                        ctx.request_repaint();
-                    }
-                }
-            }
-            AppAction::RevealInExplorer => {
-                if let Some(path) = self.active_pane_file_path() {
-                    self.reveal_file_path = Some(path);
-                    self.show_right_panel = true;
-                    self.right_tab = super::super::pane::RightTab::Directory;
-                }
-            }
-            AppAction::ToggleMarkdownPreview => self.toggle_markdown_preview(ctx),
-            AppAction::CommandPalette | AppAction::OpenFileFinder => {}
-            _ => {}
-        }
     }
 }
 
@@ -890,6 +706,15 @@ mod tests {
         labels.sort();
         labels.dedup();
         assert_eq!(labels.len(), actions.len());
+    }
+
+    #[test]
+    fn what_commands_are_searched_for() {
+        assert_eq!(command_query("> Split "), Some("split".to_owned()));
+        assert_eq!(command_query(">"), Some(String::new()));
+        // The mark removed, or everything replaced by an accented letter.
+        assert_eq!(command_query(""), None);
+        assert_eq!(command_query("\u{e9}"), None);
     }
 
     #[test]

@@ -1,6 +1,11 @@
 use egui::Color32;
 use serde::{Deserialize, Serialize};
 
+use crate::app_files;
+use crate::util::JsonFile;
+
+const FILE: &str = "labels.json";
+
 // ── Type alias ───────────────────────────────────────────────────────────────
 
 /// Unique identifier for a label definition.
@@ -121,35 +126,21 @@ impl LabelRegistry {
 
     /// Load from `labels.json` in the data directory, falling back to defaults.
     pub(super) fn load() -> Self {
-        let Some(path) = crate::util::data_file("labels.json") else {
+        let JsonFile::Read(mut registry) = app_files::load::<Self>(FILE) else {
             return Self::default();
         };
-        crate::util::safe_json_load::<Self>(&path)
-            .map(|mut r| {
-                // Ensure all built-in labels are present (handles upgrades).
-                for builtin in builtin_labels() {
-                    if r.get(builtin.id).is_none() {
-                        r.labels.push(builtin);
-                    }
-                }
-                r
-            })
-            .unwrap_or_default()
+        // Ensure all built-in labels are present (handles upgrades).
+        for builtin in builtin_labels() {
+            if registry.get(builtin.id).is_none() {
+                registry.labels.push(builtin);
+            }
+        }
+        registry
     }
 
     /// Persist to `labels.json` atomically.
     pub(super) fn save(&self) {
-        let Some(path) = crate::util::data_file("labels.json") else {
-            return;
-        };
-        match serde_json::to_string_pretty(self) {
-            Ok(text) => {
-                if let Err(e) = crate::util::atomic_write(&path, &text) {
-                    log::error!("failed to save labels: {e}");
-                }
-            }
-            Err(e) => log::error!("failed to serialize labels: {e}"),
-        }
+        app_files::save(FILE, self);
     }
 }
 

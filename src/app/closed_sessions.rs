@@ -3,9 +3,11 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
+use crate::app_files;
 use crate::util;
 
 const MANIFEST_VERSION: u32 = 1;
+const FIRST_ID: u64 = 1;
 const DIR_NAME: &str = "closed_sessions";
 const MANIFEST_FILE: &str = "manifest.json";
 const MAX_COMPRESSED_FILE_BYTES: u64 = 10 * 1024 * 1024; // 10 MB per file
@@ -42,31 +44,59 @@ impl Default for ClosedSessionManifest {
     fn default() -> Self {
         Self {
             version: MANIFEST_VERSION,
-            next_id: 1,
+            next_id: FIRST_ID,
             records: Vec::new(),
         }
     }
 }
 
 impl ClosedSessionManifest {
+    /// To look at: the closed sessions, none if their list can't be used.
     pub fn load() -> Self {
         let Some(path) = manifest_path() else {
             return Self::default();
         };
-        util::safe_json_load::<Self>(&path).unwrap_or_default()
+        match util::load_json(&path) {
+            util::JsonFile::Read(manifest) => manifest,
+            util::JsonFile::Missing => Self::default(),
+            util::JsonFile::Damaged => {
+                app_files::note_lost(&path, Some(&util::damaged_copy(&path)));
+                Self::default()
+            }
+            util::JsonFile::Unreadable => {
+                app_files::note_lost(&path, None);
+                Self::default()
+            }
+        }
+    }
+
+    /// To add to it, in `dir`; one caller at a time. If `dir` holds output but
+    /// no list that can be used, it is set aside, so that the output is kept
+    /// and does not count towards the size cap.
+    fn load_to_add(dir: &Path) -> Self {
+        let list = dir.join(MANIFEST_FILE);
+        let mut manifest = match util::load_json(&list) {
+            util::JsonFile::Read(manifest) => manifest,
+            util::JsonFile::Missing if first_free_id(dir) == FIRST_ID => Self::default(),
+            util::JsonFile::Missing | util::JsonFile::Damaged | util::JsonFile::Unreadable => {
+                let kept = util::set_aside(dir).unwrap_or_else(|e| {
+                    log::error!("can't set aside {}: {e}", dir.display());
+                    None
+                });
+                app_files::note_lost(&list, kept.as_deref());
+                Self::default()
+            }
+        };
+        // Nor is output written over that is there still.
+        manifest.next_id = manifest.next_id.max(first_free_id(dir));
+        manifest
     }
 
     pub fn save(&self) {
         let Some(path) = manifest_path() else {
             return;
         };
-        let Ok(json) = serde_json::to_string_pretty(self) else {
-            log::warn!("Failed to serialize closed sessions manifest");
-            return;
-        };
-        if let Err(e) = util::atomic_write(&path, &json) {
-            log::warn!("Failed to save closed sessions manifest: {}", e);
-        }
+        app_files::save_to(&path, self);
     }
 
     pub fn push(&mut self, record: ClosedSessionRecord, max_records: usize) {
@@ -137,7 +167,6 @@ pub fn save_closed_session(
         log::warn!("Could not determine closed_sessions directory");
         return;
     };
-    std::fs::create_dir_all(&dir).ok();
 
     // Closing several tabs at once saves each on its own thread. Each one
     // reads the manifest, adds its record and writes it back, so without
@@ -146,11 +175,13 @@ pub fn save_closed_session(
     let _update = MANIFEST_UPDATE
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
-    let mut manifest = ClosedSessionManifest::load();
+    let mut manifest = ClosedSessionManifest::load_to_add(&dir);
+    // Now, as the folder may just have been set aside.
+    std::fs::create_dir_all(&dir).ok();
     let id = manifest.allocate_id();
 
     let scrollback_file = if !ansi_bytes.is_empty() {
-        let filename = format!("sb_{:05}.zst", id);
+        let filename = scrollback_file_name(id);
         let filepath = dir.join(&filename);
         match compress_and_write(&filepath, &ansi_bytes) {
             Ok(size) if size <= MAX_COMPRESSED_FILE_BYTES => Some(filename),
@@ -188,6 +219,24 @@ pub fn save_closed_session(
     manifest.push(record, max_records);
     manifest.enforce_size_cap();
     manifest.save();
+}
+
+const SCROLLBACK_PREFIX: &str = "sb_";
+const SCROLLBACK_SUFFIX: &str = ".zst";
+
+fn scrollback_file_name(id: u64) -> String {
+    format!("{SCROLLBACK_PREFIX}{id:05}{SCROLLBACK_SUFFIX}")
+}
+
+/// The first id after those of the scrollback files in `dir`.
+fn first_free_id(dir: &Path) -> u64 {
+    let entries = std::fs::read_dir(dir).into_iter().flatten().flatten();
+    let last = entries.filter_map(|entry| {
+        let name = entry.file_name();
+        let id = name.to_str()?.strip_prefix(SCROLLBACK_PREFIX)?;
+        id.strip_suffix(SCROLLBACK_SUFFIX)?.parse::<u64>().ok()
+    });
+    last.max().map_or(FIRST_ID, |id| id.saturating_add(1))
 }
 
 /// Loads and decompresses a scrollback file. Returns None on any error.
@@ -277,6 +326,57 @@ mod tests {
             scrollback_file: scrollback_file.map(String::from),
             claude_session_id: None,
         }
+    }
+
+    /// A folder of closed sessions with one output and this for its list.
+    fn closed_folder(list: &str) -> (PathBuf, PathBuf) {
+        let parent = temp_dir();
+        let dir = parent.join("closed");
+        fs::create_dir(&dir).unwrap();
+        fs::write(dir.join(scrollback_file_name(1)), "old output").unwrap();
+        fs::write(dir.join(MANIFEST_FILE), list).unwrap();
+        (parent, dir)
+    }
+
+    #[test]
+    fn a_damaged_or_missing_manifest_keeps_the_saved_output() {
+        for damaged in [true, false] {
+            let (parent, dir) = closed_folder("{ \"version\": 1, \"next");
+            if !damaged {
+                fs::remove_file(dir.join(MANIFEST_FILE)).unwrap();
+            }
+            let manifest = ClosedSessionManifest::load_to_add(&dir);
+            assert!(manifest.records.is_empty() && manifest.next_id == FIRST_ID);
+            assert!(!dir.exists());
+            let kept = parent.join("closed.bak");
+            let output = fs::read_to_string(kept.join("sb_00001.zst")).unwrap();
+            assert_eq!(output, "old output");
+            assert_eq!(kept.join(MANIFEST_FILE).exists(), damaged);
+            fs::remove_dir_all(&parent).ok();
+        }
+    }
+
+    #[test]
+    fn a_first_closed_session_sets_nothing_aside() {
+        let parent = temp_dir();
+        for dir in [parent.clone(), parent.join("not there")] {
+            let manifest = ClosedSessionManifest::load_to_add(&dir);
+            assert_eq!(manifest.next_id, FIRST_ID);
+        }
+        assert!(parent.exists());
+        assert_eq!(fs::read_dir(&parent).unwrap().count(), 0);
+        fs::remove_dir_all(&parent).ok();
+    }
+
+    #[test]
+    fn a_new_closed_session_never_takes_the_number_of_an_output_that_is_there() {
+        let behind = serde_json::to_string(&ClosedSessionManifest::default()).unwrap();
+        let (parent, dir) = closed_folder(&behind);
+        assert_eq!(ClosedSessionManifest::load_to_add(&dir).allocate_id(), 2);
+        fs::write(dir.join("sb_notanumber.zst"), "").unwrap();
+        fs::write(dir.join("sb_00041.zst"), "").unwrap();
+        assert_eq!(ClosedSessionManifest::load_to_add(&dir).allocate_id(), 42);
+        fs::remove_dir_all(&parent).ok();
     }
 
     #[test]

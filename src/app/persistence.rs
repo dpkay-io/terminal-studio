@@ -3,8 +3,10 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use super::pane::FileEditorState;
 use super::settings::InfoBarPosition;
 use super::ui::left_panel::list_sort::{SessionSort, WorkspaceSort};
+use crate::app_files;
 use crate::editor_group::GroupNode;
 use crate::util;
 use crate::workspace::WindowId;
@@ -37,6 +39,64 @@ pub(super) struct SavedSession {
     pub(super) claude_session_id: Option<String>,
 }
 
+/// A file tab, with its text: unsaved edits and never-saved buffers come back.
+#[derive(Serialize, Deserialize)]
+pub(super) struct SavedFileEditor {
+    pub(super) path: PathBuf,
+    pub(super) content: String,
+    pub(super) dirty: bool,
+    pub(super) workspace_id: Option<u64>,
+    /// A new buffer never saved to a file; `path` is only its name.
+    #[serde(default)]
+    pub(super) untitled: bool,
+    /// Which version of the file the text was made from
+    /// (`FileEditorState::saved_text_hash`); not known from older files.
+    #[serde(default)]
+    pub(super) saved_text_hash: Option<u64>,
+    /// `FileEditorState::unseen_file_text`.
+    #[serde(default)]
+    pub(super) unseen_file_text: bool,
+}
+
+impl From<&FileEditorState> for SavedFileEditor {
+    fn from(editor: &FileEditorState) -> Self {
+        Self {
+            path: editor.path.clone(),
+            content: editor.content.clone(),
+            dirty: editor.dirty,
+            workspace_id: editor.workspace_id,
+            untitled: editor.untitled,
+            saved_text_hash: editor.saved_text_hash,
+            unseen_file_text: editor.unseen_file_text,
+        }
+    }
+}
+
+impl From<&SavedFileEditor> for FileEditorState {
+    /// Its file is read again in the background: it may have changed since
+    /// the last run. Unsaved edits are kept.
+    fn from(saved: &SavedFileEditor) -> Self {
+        let (path, workspace_id) = (saved.path.clone(), saved.workspace_id);
+        let editor = if saved.untitled {
+            Self::untitled(path, workspace_id)
+        } else {
+            Self {
+                stale: true,
+                loading: false,
+                saved_text_hash: saved.saved_text_hash,
+                unseen_file_text: saved.unseen_file_text,
+                ..Self::opening(path, workspace_id)
+            }
+        };
+        Self {
+            content: saved.content.clone(),
+            dirty: saved.dirty,
+            show_preview: crate::util::is_markdown_path(&saved.path),
+            ..editor
+        }
+    }
+}
+
 #[derive(Serialize, Deserialize)]
 pub(super) enum SavedPaneContent {
     Terminal {
@@ -55,15 +115,7 @@ pub(super) enum SavedPaneContent {
         #[serde(default)]
         scrollback_file: Option<String>,
     },
-    FileEditor {
-        path: PathBuf,
-        content: String,
-        dirty: bool,
-        workspace_id: Option<u64>,
-        /// A new buffer never saved to a file; `path` is only its name.
-        #[serde(default)]
-        untitled: bool,
-    },
+    FileEditor(SavedFileEditor),
     FileDiff {
         path: PathBuf,
     },
@@ -189,6 +241,43 @@ pub(super) struct SavedWindowNavOrder {
     pub(super) session_sort: SessionSort,
     #[serde(default)]
     pub(super) workspace_sort: WorkspaceSort,
+    /// The window's own splits; absent in files saved when all windows
+    /// shared the main window's.
+    #[serde(default)]
+    pub(super) group_layout: Option<SavedGroupLayout>,
+    /// What its session list was filtered to, so that its splits come back
+    /// showing their tabs; absent in older files: its own workspace.
+    #[serde(default)]
+    pub(super) shows: Option<SavedWorkspaceFilter>,
+}
+
+/// The workspace a session list is filtered to (`session_workspace_filter`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub(super) enum SavedWorkspaceFilter {
+    All,
+    /// The tabs of no workspace.
+    Other,
+    Workspace(u64),
+}
+
+impl From<Option<Option<u64>>> for SavedWorkspaceFilter {
+    fn from(filter: Option<Option<u64>>) -> Self {
+        match filter {
+            None => Self::All,
+            Some(None) => Self::Other,
+            Some(Some(id)) => Self::Workspace(id),
+        }
+    }
+}
+
+impl From<SavedWorkspaceFilter> for Option<Option<u64>> {
+    fn from(saved: SavedWorkspaceFilter) -> Self {
+        match saved {
+            SavedWorkspaceFilter::All => None,
+            SavedWorkspaceFilter::Other => Some(None),
+            SavedWorkspaceFilter::Workspace(id) => Some(Some(id)),
+        }
+    }
 }
 
 /// A left nav order as indices into the saved panes; panes not saved
@@ -259,25 +348,90 @@ pub(super) fn session_data_path() -> Option<PathBuf> {
     util::data_file("session.json")
 }
 
-const MAX_RECENT_FILES: usize = 20;
-
-pub(crate) fn load_recent_files() -> Vec<PathBuf> {
-    let Some(path) = util::data_file("recent_files.json") else {
-        return Vec::new();
-    };
-    load_recent_files_from_path(&path)
+/// The saved session, as [`load_session`] found it.
+#[derive(Default)]
+pub(super) struct LoadedSession {
+    pub(super) session: Option<AppSession>,
+    /// Files still in the output folder that nothing names any more, since
+    /// it couldn't be set aside: to be kept
+    /// ([`super::scrollback_saver::ScrollbackSaver::set_aside`]).
+    pub(super) stuck_output: Vec<String>,
 }
 
-fn load_recent_files_from_path(path: &Path) -> Vec<PathBuf> {
-    util::safe_json_load::<Vec<String>>(path)
-        .unwrap_or_default()
-        .into_iter()
-        .map(PathBuf::from)
+/// Reads the session saved at `path`. If there is one but it can't be used,
+/// the terminals' saved output in `scrollback_dir` is set aside, with a copy
+/// of the file: the next save would delete every output it doesn't name.
+pub(super) fn load_session(path: &Path, scrollback_dir: Option<&Path>) -> LoadedSession {
+    let loaded = util::load_json(path);
+    let unreadable = matches!(loaded, util::JsonFile::Unreadable);
+    let copy = util::damaged_copy(path);
+    match loaded {
+        util::JsonFile::Read(session) => LoadedSession {
+            session: Some(session),
+            stuck_output: Vec::new(),
+        },
+        util::JsonFile::Missing => LoadedSession::default(),
+        util::JsonFile::Damaged | util::JsonFile::Unreadable => {
+            let stuck_output = scrollback_dir
+                .map(|dir| set_output_aside(path, dir))
+                .unwrap_or_default();
+            // Of a damaged one there is a copy already. Last, so that the
+            // next start does the same if this one is cut off.
+            let kept = if unreadable {
+                util::set_aside(path).unwrap_or_else(|e| {
+                    log::error!("can't set aside {}: {e}", path.display());
+                    None
+                })
+            } else {
+                Some(copy)
+            };
+            app_files::note_lost(path, kept.as_deref());
+            LoadedSession {
+                session: None,
+                stuck_output,
+            }
+        }
+    }
+}
+
+/// The files that are still in `dir`: none if it could be set aside.
+fn set_output_aside(session: &Path, dir: &Path) -> Vec<String> {
+    let list = dir.join(session.file_name().unwrap_or_default());
+    if dir.is_dir() {
+        if let Err(e) = std::fs::copy(session, list) {
+            log::error!("can't keep {} with its output: {e}", session.display());
+        }
+    }
+    let Err(e) = util::set_aside(dir) else {
+        return Vec::new();
+    };
+    log::error!("can't set aside {}: {e}", dir.display());
+    let files = std::fs::read_dir(dir)
+        .inspect_err(|e| log::error!("can't list {} either: {e}", dir.display()));
+    let files = files.into_iter().flatten().flatten();
+    files
+        .filter_map(|file| file.file_name().into_string().ok())
         .collect()
 }
 
+const RECENT_FILES: &str = "recent_files.json";
+const MAX_RECENT_FILES: usize = 20;
+
+pub(crate) fn load_recent_files() -> Vec<PathBuf> {
+    util::data_file(RECENT_FILES)
+        .map(|path| load_recent_files_from_path(&path))
+        .unwrap_or_default()
+}
+
+fn load_recent_files_from_path(path: &Path) -> Vec<PathBuf> {
+    match app_files::load_from::<Vec<PathBuf>>(path) {
+        util::JsonFile::Read(files) => files,
+        _ => Vec::new(),
+    }
+}
+
 pub(crate) fn save_recent_files(files: &[PathBuf]) {
-    let Some(path) = util::data_file("recent_files.json") else {
+    let Some(path) = util::data_file(RECENT_FILES) else {
         return;
     };
     save_recent_files_to_path(files, &path);
@@ -288,11 +442,7 @@ fn save_recent_files_to_path(files: &[PathBuf], path: &Path) {
         .iter()
         .map(|p| p.to_string_lossy().into_owned())
         .collect();
-    if let Ok(text) = serde_json::to_string_pretty(&strings) {
-        if let Err(e) = util::atomic_write(path, &text) {
-            log::warn!("failed to save recent_files.json: {e}");
-        }
-    }
+    app_files::save_to(path, &strings);
 }
 
 pub(crate) fn push_recent_file(recents: &mut Vec<PathBuf>, path: &PathBuf) {
@@ -304,6 +454,69 @@ pub(crate) fn push_recent_file(recents: &mut Vec<PathBuf>, path: &PathBuf) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A folder with a session file and one saved output, and their paths.
+    fn saved_session(text: &str) -> (tempfile::TempDir, PathBuf, PathBuf) {
+        let dir = tempfile::tempdir().unwrap();
+        let (path, output) = (dir.path().join("session.json"), dir.path().join("output"));
+        std::fs::write(&path, text).unwrap();
+        std::fs::create_dir(&output).unwrap();
+        std::fs::write(output.join("10-1.zst"), "old output").unwrap();
+        (dir, path, output)
+    }
+
+    #[test]
+    fn a_damaged_session_file_keeps_the_saved_output() {
+        let whole = serde_json::to_string(&AppSession::default()).unwrap();
+        let cut = &whole[..whole.len() / 2];
+        let (dir, path, output) = saved_session(cut);
+        let loaded = load_session(&path, Some(&output));
+        assert!(loaded.session.is_none() && loaded.stuck_output.is_empty());
+        assert!(!output.exists(), "the next save finds nothing to delete");
+        let kept = |name| std::fs::read_to_string(dir.path().join(name)).unwrap();
+        assert_eq!(kept("output.bak/10-1.zst"), "old output");
+        assert_eq!(kept("output.bak/session.json"), cut, "with its list");
+        assert_eq!(kept("session.json.bak"), cut);
+    }
+
+    #[test]
+    fn a_whole_or_missing_session_file_leaves_the_output_alone() {
+        let whole = serde_json::to_string(&AppSession::default()).unwrap();
+        let (_dir, path, output) = saved_session(&whole);
+        let loaded = load_session(&path, Some(&output));
+        assert!(loaded.session.is_some() && loaded.stuck_output.is_empty());
+        std::fs::remove_file(&path).unwrap();
+        let loaded = load_session(&path, Some(&output));
+        assert!(loaded.session.is_none() && loaded.stuck_output.is_empty());
+        assert!(output.join("10-1.zst").exists());
+    }
+
+    #[test]
+    fn a_session_file_that_cannot_be_read_is_set_aside_too() {
+        let (dir, path, output) = saved_session("");
+        // A folder in its place can't be read on any system.
+        std::fs::remove_file(&path).unwrap();
+        std::fs::create_dir(&path).unwrap();
+        let loaded = load_session(&path, Some(&output));
+        assert!(loaded.session.is_none() && loaded.stuck_output.is_empty());
+        assert!(!path.exists() && !output.exists());
+        assert!(dir.path().join("session.json.bak").is_dir());
+        assert!(dir.path().join("output.bak/10-1.zst").exists());
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn output_that_cannot_be_set_aside_is_named() {
+        use crate::util::test_permissions::{are_enforced, while_not_writable};
+        let (dir, path, output) = saved_session("cut");
+        let loaded = while_not_writable(dir.path(), || load_session(&path, Some(&output)));
+        if are_enforced() {
+            let mut stuck = loaded.stuck_output;
+            stuck.sort_unstable();
+            assert_eq!(stuck, ["10-1.zst", "session.json"]);
+            assert!(output.join("10-1.zst").exists());
+        }
+    }
 
     #[test]
     fn scrollback_files_lists_running_and_restored_sessions_files() {
@@ -438,38 +651,60 @@ mod tests {
 
     #[test]
     fn test_saved_pane_content_file_editor_roundtrip() {
-        let original = SavedPaneContent::FileEditor {
+        let original = SavedPaneContent::FileEditor(SavedFileEditor {
             path: PathBuf::from("/tmp/test.rs"),
             content: "fn main() {}".into(),
             dirty: true,
             workspace_id: Some(99),
             untitled: true,
-        };
+            saved_text_hash: Some(u64::MAX),
+            unseen_file_text: true,
+        });
         let json = serde_json::to_string(&original).unwrap();
         let restored: SavedPaneContent = serde_json::from_str(&json).unwrap();
-        match restored {
-            SavedPaneContent::FileEditor {
-                path,
-                content,
-                dirty,
-                workspace_id,
-                untitled,
-            } => {
-                assert_eq!(path, PathBuf::from("/tmp/test.rs"));
-                assert_eq!(content, "fn main() {}");
-                assert!(dirty);
-                assert_eq!(workspace_id, Some(99));
-                assert!(untitled, "an untitled buffer comes back untitled");
-            }
-            _ => panic!("expected FileEditor variant"),
-        }
+        let SavedPaneContent::FileEditor(restored) = restored else {
+            panic!("expected FileEditor variant");
+        };
+        assert_eq!(restored.path, PathBuf::from("/tmp/test.rs"));
+        assert_eq!(restored.content, "fn main() {}");
+        assert!(restored.dirty);
+        assert_eq!(restored.workspace_id, Some(99));
+        assert!(restored.untitled, "an untitled buffer comes back untitled");
+        assert_eq!(restored.saved_text_hash, Some(u64::MAX));
+        assert!(restored.unseen_file_text);
+    }
+
+    #[test]
+    fn a_file_tab_comes_back_as_it_was_and_reads_its_file_again() {
+        let mut editor = FileEditorState::opening("/tmp/a.md".into(), Some(7));
+        editor.apply_file_text("as loaded".into());
+        editor.apply_edit("edited".into());
+        let back = FileEditorState::from(&SavedFileEditor::from(&editor));
+        assert_eq!((&back.path, &back.content), (&editor.path, &editor.content));
+        assert_eq!(back.workspace_id, Some(7));
+        assert_eq!(back.saved_text_hash, editor.saved_text_hash);
+        assert!(back.has_unsaved_changes() && back.show_preview);
+        assert!(back.stale && !back.loading && !back.untitled);
+    }
+
+    #[test]
+    fn a_new_buffer_comes_back_without_a_file_to_read() {
+        let mut editor = FileEditorState::untitled("Untitled-1".into(), None);
+        editor.apply_edit("typed".into());
+        let mut back = FileEditorState::from(&SavedFileEditor::from(&editor));
+        assert!(back.untitled && !back.stale && back.has_unsaved_changes());
+        back.apply_edit(String::new());
+        assert!(!back.has_unsaved_changes());
     }
 
     #[test]
     fn older_file_editor_entries_load_as_files() {
         let json = r#"{"FileEditor":{"path":"/tmp/a.rs","content":"x","dirty":false,"workspace_id":null}}"#;
         match serde_json::from_str::<SavedPaneContent>(json).unwrap() {
-            SavedPaneContent::FileEditor { untitled, .. } => assert!(!untitled),
+            SavedPaneContent::FileEditor(saved) => {
+                assert!(!saved.untitled && !saved.unseen_file_text);
+                assert_eq!(saved.saved_text_hash, None);
+            }
             _ => panic!("expected FileEditor variant"),
         }
     }
@@ -546,13 +781,15 @@ mod tests {
                     zoom: None,
                 },
                 SavedPane {
-                    content: SavedPaneContent::FileEditor {
+                    content: SavedPaneContent::FileEditor(SavedFileEditor {
                         path: PathBuf::from("/tmp/file.txt"),
                         content: "hello".into(),
                         dirty: false,
                         workspace_id: Some(1),
                         untitled: false,
-                    },
+                        saved_text_hash: None,
+                        unseen_file_text: false,
+                    }),
                     manual_width: Some(400.0),
                     labels: vec![],
                     last_active_at: 0,
@@ -839,6 +1076,18 @@ mod tests {
     fn old_session_file_has_empty_workspace_order() {
         let restored: AppSession = serde_json::from_str(r#"{"sessions":[]}"#).unwrap();
         assert!(restored.workspace_order.is_empty());
+    }
+
+    #[test]
+    fn a_windows_filter_comes_back_and_old_files_have_none() {
+        for filter in [None, Some(None), Some(Some(7))] {
+            let saved = SavedWorkspaceFilter::from(filter);
+            let text = serde_json::to_string(&saved).unwrap();
+            let read: SavedWorkspaceFilter = serde_json::from_str(&text).unwrap();
+            assert_eq!(Option::<Option<u64>>::from(read), filter, "{text}");
+        }
+        let old: SavedWindowNavOrder = serde_json::from_str(r#"{"window":3,"order":[]}"#).unwrap();
+        assert_eq!(old.shows, None);
     }
 
     #[test]

@@ -27,7 +27,6 @@ struct WorkspaceCardData {
     name: String,
     color: [u8; 3],
     has_note: bool,
-    other_window_viewport: Option<egui::ViewportId>,
     has_active_session: bool,
     git_branch: String,
     git_diff_count: usize,
@@ -164,7 +163,6 @@ impl App {
         // One card per workspace in that order (every workspace in every
         // window), with its git info and open status; the filter keeps the
         // ones whose name holds it.
-        let cur_win = &self.current_window_id;
         let in_order = order
             .iter()
             .filter_map(|&id| store.find(id))
@@ -177,18 +175,6 @@ impl App {
                     continue;
                 }
             }
-            let other_vp =
-                if let Some(ew) = self.extra_windows.iter().find(|ew| ew.workspace_id == w.id) {
-                    if cur_win.as_ref() == Some(&ew.id) {
-                        None
-                    } else {
-                        Some(ew.viewport_id)
-                    }
-                } else if cur_win.is_some() {
-                    Some(egui::ViewportId::ROOT)
-                } else {
-                    None
-                };
             if shown == bufs.cards.len() {
                 bufs.cards.push(WorkspaceCardData::default());
             }
@@ -198,7 +184,6 @@ impl App {
             card.name.clone_from(&w.name);
             card.color = w.color;
             card.has_note = !self.note_store.get(Some(w.id)).is_empty();
-            card.other_window_viewport = other_vp;
             card.has_active_session = bufs.open.contains(&w.id);
             card.git_branch.clear();
             card.git_diff_count = 0;
@@ -449,19 +434,15 @@ impl App {
             );
         }
         if name_resp.clicked() {
-            if let Some(vp) = data.other_window_viewport {
-                actions.focus_extra_window_viewport = Some(vp);
-            } else {
-                actions.open_workspace_id = Some(data.id);
-            }
+            actions.open_workspace_id = Some(data.id);
         }
         if gear_resp.clicked() {
             actions.edit_workspace_id = Some(data.id);
         }
         name_resp.context_menu(|ui| {
-            if let Some(vp) = data.other_window_viewport {
+            if self.window_of_workspace(Some(data.id)) != self.current_window_id {
                 if ui.button("Focus window").clicked() {
-                    actions.focus_extra_window_viewport = Some(vp);
+                    actions.open_workspace_id = Some(data.id);
                     ui.close();
                 }
                 if ui.button("Open here").clicked() {

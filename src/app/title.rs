@@ -5,12 +5,7 @@ pub(super) fn display_title(title: &str) -> String {
     let t = title.trim();
     let looks_like_path = t.starts_with('/')
         || t.starts_with('~')
-        || (t.len() >= 3
-            && t.chars()
-                .next()
-                .map(|c| c.is_ascii_alphabetic())
-                .unwrap_or(false)
-            && &t[1..3] == ":\\");
+        || (t.starts_with(|c: char| c.is_ascii_alphabetic()) && t.get(1..3) == Some(":\\"));
     if looks_like_path {
         t.split(['/', '\\'])
             .rfind(|s| !s.is_empty())
@@ -18,27 +13,6 @@ pub(super) fn display_title(title: &str) -> String {
             .to_string()
     } else {
         t.to_string()
-    }
-}
-
-pub(super) fn shell_escape_arg(s: &str) -> String {
-    let safe = !s.is_empty()
-        && s.chars().all(|c| {
-            c.is_alphanumeric()
-                || matches!(c, '-' | '_' | '.' | '/' | ':' | '@' | '=')
-                || (cfg!(target_os = "windows") && c == '\\')
-        });
-    if safe {
-        return s.to_string();
-    }
-    #[cfg(target_os = "windows")]
-    {
-        // Single quotes avoid PowerShell variable expansion
-        format!("'{}'", s.replace('\'', "''"))
-    }
-    #[cfg(not(target_os = "windows"))]
-    {
-        format!("'{}'", s.replace('\'', "'\\''"))
     }
 }
 
@@ -140,6 +114,18 @@ mod tests {
     }
 
     #[test]
+    fn display_title_of_a_letter_before_a_wide_character() {
+        for title in [
+            "a \u{2192} b",
+            "a\u{65e5}\u{672c}",
+            "x\u{1f600}",
+            "v\u{e9}lo",
+        ] {
+            assert_eq!(display_title(title), title);
+        }
+    }
+
+    #[test]
     fn display_title_windows_path_returns_last_segment() {
         assert_eq!(display_title("C:\\Users\\testuser\\proj"), "proj");
     }
@@ -212,6 +198,7 @@ mod tests {
         let fg = ForegroundProcess {
             name: "vim".to_string(),
             cmdline: vec!["vim".to_string(), "README.md".to_string()],
+            args_known: true,
             pid: None,
         };
         assert_eq!(
@@ -226,6 +213,7 @@ mod tests {
         let fg = ForegroundProcess {
             name: "htop".to_string(),
             cmdline: vec!["htop".to_string()],
+            args_known: true,
             pid: None,
         };
         assert_eq!(effective_title("bash", cwd, Some(&fg), None, None), "htop");
@@ -237,6 +225,7 @@ mod tests {
         let fg = ForegroundProcess {
             name: "node.exe".to_string(),
             cmdline: vec!["node.exe".to_string(), "server.js".to_string()],
+            args_known: true,
             pid: None,
         };
         assert_eq!(
@@ -254,6 +243,7 @@ mod tests {
                 "vim".to_string(),
                 "/home/user/projects/README.md".to_string(),
             ],
+            args_known: true,
             pid: None,
         };
         assert_eq!(
@@ -286,6 +276,7 @@ mod tests {
         let fg = ForegroundProcess {
             name: "cargo".to_string(),
             cmdline: vec!["cargo".to_string(), "build".to_string()],
+            args_known: true,
             pid: None,
         };
         assert_eq!(
@@ -309,6 +300,7 @@ mod tests {
         let fg = ForegroundProcess {
             name: "claude".to_string(),
             cmdline: vec!["claude".to_string()],
+            args_known: true,
             pid: None,
         };
         assert_eq!(
@@ -323,6 +315,7 @@ mod tests {
         let fg = ForegroundProcess {
             name: "node.exe".to_string(),
             cmdline: vec!["node.exe".to_string(), "server.js".to_string()],
+            args_known: true,
             pid: None,
         };
         assert_eq!(
@@ -343,6 +336,7 @@ mod tests {
         let fg = ForegroundProcess {
             name: "ssh".to_string(),
             cmdline: vec!["ssh".to_string(), "user@host".to_string()],
+            args_known: true,
             pid: None,
         };
         assert_eq!(

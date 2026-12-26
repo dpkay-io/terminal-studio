@@ -203,9 +203,7 @@ impl Worker {
                 text,
             } => self.relink(key, from, to, text),
             Command::WriteLinks { path, json } => {
-                if let Err(e) = crate::util::atomic_write(&path, &json) {
-                    log::error!("could not save note links to {}: {e}", path.display());
-                }
+                crate::app_files::save_text(&path, &json);
             }
             Command::Flush(done) => {
                 done.send(()).ok();

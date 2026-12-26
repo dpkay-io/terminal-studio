@@ -7,6 +7,7 @@
 //! reports an edit is written back: nothing is compared after the frame.
 
 use super::pane::{PaneContent, PaneEntry};
+use super::App;
 use crate::notes::NoteStore;
 
 /// One editor pane's text, copied out for its text box this frame.
@@ -62,6 +63,21 @@ impl EditorTexts {
             .into_iter()
             .filter(|t| t.edited)
             .map(|t| (t.pane_id, t.text))
+    }
+}
+
+impl App {
+    /// Writes what the text boxes edited this frame back to their panes.
+    pub(in crate::app) fn apply_edited_texts(&mut self, texts: EditorTexts) {
+        for (pane_id, text) in texts.into_edited() {
+            match self.pane_state.find_mut(pane_id).map(|p| &mut p.content) {
+                Some(PaneContent::FileEditor(editor)) => editor.apply_edit(text),
+                Some(PaneContent::NoteEditor(note)) => {
+                    self.note_store.set(note.workspace_id, text);
+                }
+                _ => {}
+            }
+        }
     }
 }
 

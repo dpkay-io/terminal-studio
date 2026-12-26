@@ -783,6 +783,7 @@ mod tests {
             group_layout: crate::editor_group::GroupNode::Leaf { group_id: 0 },
             focused_group_id: 0,
             next_group_id: 1,
+            elsewhere: Default::default(),
             zoom: Default::default(),
             split_changed: false,
         };
@@ -994,18 +995,10 @@ mod tests {
     fn file_already_open_focuses_existing() {
         let ps = make_pane_state(vec![(
             1,
-            PaneContent::FileEditor(FileEditorState {
-                path: PathBuf::from("/tmp/test.rs"),
-                content: String::new(),
-                dirty: false,
-                save_error: false,
-                workspace_id: None,
-                show_preview: false,
-                stale: false,
-                loading: false,
-                untitled: false,
-                saved_text_hash: None,
-            }),
+            PaneContent::FileEditor(FileEditorState::opening(
+                PathBuf::from("/tmp/test.rs"),
+                None,
+            )),
         )]);
         let mut state = DragState::new();
         state.set_payload(
@@ -1135,6 +1128,7 @@ mod tests {
             group_layout: crate::editor_group::GroupNode::Leaf { group_id: 0 },
             focused_group_id: 0,
             next_group_id: 1,
+            elsewhere: Default::default(),
             zoom: Default::default(),
             split_changed: false,
         };
@@ -1399,18 +1393,10 @@ mod tests {
     fn group_file_existing_focuses() {
         let mut ps = make_grouped_pane_state(vec![(
             1,
-            PaneContent::FileEditor(FileEditorState {
-                path: PathBuf::from("/tmp/test.rs"),
-                content: String::new(),
-                dirty: false,
-                save_error: false,
-                workspace_id: None,
-                show_preview: false,
-                stale: false,
-                loading: false,
-                untitled: false,
-                saved_text_hash: None,
-            }),
+            PaneContent::FileEditor(FileEditorState::opening(
+                PathBuf::from("/tmp/test.rs"),
+                None,
+            )),
         )]);
         let g1 = ps.focused_group_id;
         // Create a second group for the drop target
@@ -1865,18 +1851,7 @@ mod tests {
     }
 
     fn editor(path: &str) -> PaneContent {
-        PaneContent::FileEditor(FileEditorState {
-            path: PathBuf::from(path),
-            content: String::new(),
-            dirty: false,
-            save_error: false,
-            workspace_id: None,
-            show_preview: false,
-            stale: false,
-            loading: false,
-            untitled: false,
-            saved_text_hash: None,
-        })
+        PaneContent::FileEditor(FileEditorState::opening(PathBuf::from(path), None))
     }
 
     #[test]

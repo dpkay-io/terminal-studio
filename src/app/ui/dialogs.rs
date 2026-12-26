@@ -1,6 +1,7 @@
 use super::super::pane::{PaneContent, PaneEntry};
 use super::super::{App, CloseAllTarget};
 use super::color_choice::color_choices;
+use super::failure_box::{failure_box, InView};
 use crate::pane_tree::PaneNode;
 use crate::shortcuts::{AppAction, Shortcut};
 use crate::theme;
@@ -134,8 +135,7 @@ impl App {
                         ui.set_max_height(dialog_h);
 
                         // ── Consume keys BEFORE TextEdit ─────────────────
-                        let esc = ctx
-                            .input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
+                        let esc = ui_kit::escape_closes(ctx, self.vp_id("quick_switcher_dialog"));
                         if esc {
                             if self.quick_switcher_search_active
                                 && !self.quick_switcher_query.is_empty()
@@ -698,9 +698,8 @@ impl App {
                         .hint_text("e.g. My Project")
                         .desired_width(f32::INFINITY),
                 );
-                if !dlg.focus_requested {
+                if ui_kit::just_shown(ui.ctx(), name_resp.id) {
                     name_resp.request_focus();
-                    dlg.focus_requested = true;
                 }
                 let ws_name_conflict = {
                     let trimmed = dlg.name.trim();
@@ -808,9 +807,8 @@ impl App {
                         .hint_text("Workspace name")
                         .desired_width(f32::INFINITY),
                 );
-                if !dlg.focus_requested {
+                if ui_kit::just_shown(ui.ctx(), name_resp.id) {
                     name_resp.request_focus();
-                    dlg.focus_requested = true;
                 }
                 let edit_name_conflict = {
                     let trimmed = dlg.name.trim();
@@ -958,14 +956,6 @@ impl App {
                     .workspaces
                     .retain(|w| w.id != dlg.workspace_id);
                 self.workspace_store.save();
-                if self.active_group == Some(dlg.workspace_id) {
-                    self.active_group = None;
-                }
-                for ew in &mut self.extra_windows {
-                    if ew.view.active_group == Some(dlg.workspace_id) {
-                        ew.view.active_group = None;
-                    }
-                }
             }
         } else if resp.dismissed || cancel_clicked {
             self.workspace_edit_dialog = None;
@@ -998,10 +988,8 @@ impl App {
             .collect()
     }
 
-    /// Closes the panes `target` covers. Several are confirmed first, and so
-    /// is any that holds unsaved edits; a single saved tab closes at once,
-    /// the same as closing it on its own.
-    pub(in crate::app) fn request_close_all(&mut self, target: CloseAllTarget) {
+    /// See [`App::request_close_all`].
+    pub(in crate::app) fn close_all_or_ask(&mut self, target: CloseAllTarget) {
         let pane_ids = self.close_all_pane_ids(target);
         if pane_ids.len() > MAX_CLOSED_WITHOUT_ASKING || self.unsaved_count(&pane_ids) > 0 {
             log::debug!("close: asking before closing {} tabs", pane_ids.len());
@@ -1292,16 +1280,8 @@ impl App {
         }
 
         if save {
-            let saved = match &mut self.pane_state.panes[idx].content {
-                PaneContent::FileEditor(ed) => ed.write_to_disk(),
-                _ => false,
-            };
             self.pending_tab_close = None;
-            // A failed save keeps the tab open with its edits; the editor
-            // shows the save error.
-            if saved {
-                self.close_tab_now(pane_id, via);
-            }
+            self.save_file_pane(pane_id, Some(via));
         } else if discard {
             self.pending_tab_close = None;
             self.close_tab_now(pane_id, via);
@@ -1434,11 +1414,12 @@ impl App {
     }
 
     pub(in crate::app) fn render_commit_dialog(&mut self, ctx: &egui::Context) {
-        if !self.show_commit_dialog {
+        let Some(mut dialog) = self.git_dialogs.commit.take() else {
             return;
-        }
+        };
 
         let mut do_commit = false;
+        let msg_id = self.vp_id("commit_msg_input");
         let config = ui_kit::DialogConfig {
             width: ui_kit::DialogWidth::Responsive {
                 pct: 0.4,
@@ -1454,29 +1435,28 @@ impl App {
             ui_kit::dialog_header(ui, "Commit");
 
             ui.label(ui_kit::label_secondary("Message"));
-            let msg_id = self.vp_id("commit_msg_input");
             let msg_resp = ui.add(
-                egui::TextEdit::multiline(&mut self.commit_message)
+                egui::TextEdit::multiline(&mut dialog.message)
                     .id(msg_id)
                     .desired_width(f32::INFINITY)
                     .desired_rows(2)
                     .font_with_hint(egui::TextStyle::Monospace, "Commit message..."),
             );
-            if !self.commit_dialog_focus_requested {
+            if ui_kit::just_shown(ui.ctx(), msg_id) {
                 msg_resp.request_focus();
-                self.commit_dialog_focus_requested = true;
+            }
+            if let Some(reason) = dialog.reason() {
+                ui.add_space(theme::SP_2);
+                failure_box(ui, "Commit failed", reason, InView::End);
             }
             ui.add_space(theme::SP_3);
 
-            let prev_amend = self.commit_amend;
-            ui.checkbox(&mut self.commit_amend, "Amend last commit");
-            if self.commit_amend && !prev_amend {
-                if let Some(cwd) = self.active_pane_cwd() {
-                    self.workers.git_worker.enqueue_last_commit_msg(&cwd);
-                }
+            let amend = ui.checkbox(&mut dialog.amend, "Amend last commit");
+            if amend.changed() {
+                dialog.amend_clicked();
             }
 
-            let can_commit = !self.commit_message.trim().is_empty();
+            let can_commit = dialog.can_commit();
             ui_kit::dialog_footer(ui, |ui| {
                 if ui_kit::action_button(
                     ui,
@@ -1502,33 +1482,27 @@ impl App {
 
         // Primary+Enter shortcut (outside dialog closure)
         if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::Enter))
-            && !self.commit_message.trim().is_empty()
+            && dialog.can_commit()
         {
             do_commit = true;
         }
 
         if do_commit {
-            let message = self.commit_message.trim().to_string();
-            let amend = self.commit_amend;
-            if let Some(cwd) = self.active_pane_cwd() {
-                self.workers.git_worker.enqueue_commit(&cwd, message, amend);
-            }
-            self.show_commit_dialog = false;
-            self.commit_message.clear();
-            self.commit_amend = false;
-            self.commit_dialog_focus_requested = false;
+            self.commit_from(dialog);
         } else if resp.dismissed || cancel_clicked {
-            self.show_commit_dialog = false;
-            self.commit_message.clear();
-            self.commit_amend = false;
-            self.commit_dialog_focus_requested = false;
+            self.keep_refused(dialog);
+        } else {
+            if dialog.listen() {
+                ctx.request_repaint();
+            }
+            self.git_dialogs.commit = Some(dialog);
         }
     }
 
     pub(in crate::app) fn render_push_dialog(&mut self, ctx: &egui::Context) {
-        if !self.show_push_dialog {
+        let Some(mut dialog) = self.git_dialogs.push.take() else {
             return;
-        }
+        };
 
         let mut do_push = false;
         let config = ui_kit::DialogConfig {
@@ -1544,8 +1518,8 @@ impl App {
             ui.label("Push commits to the remote branch?");
             ui.add_space(theme::SP_3);
 
-            ui.checkbox(&mut self.push_force, "Force push");
-            if self.push_force {
+            ui.checkbox(&mut dialog.force, "Force push");
+            if dialog.force {
                 ui.add_space(theme::SP_1);
                 ui.label(
                     egui::RichText::new("\u{26a0} This will overwrite remote history. Commits others have pulled may be lost.")
@@ -1555,7 +1529,7 @@ impl App {
             }
 
             ui_kit::dialog_footer(ui, |ui| {
-                if self.push_force {
+                if dialog.force {
                     if ui_kit::action_button(
                         ui,
                         "Force Push",
@@ -1590,17 +1564,13 @@ impl App {
         }
 
         if do_push {
-            let force = self.push_force;
-            if let Some(cwd) = self.active_pane_cwd() {
-                self.push_in_progress = true;
-                self.push_error = None;
-                self.workers.git_worker.enqueue_push(&cwd, force);
-            }
-            self.show_push_dialog = false;
-            self.push_force = false;
-        } else if resp.dismissed || cancel_clicked {
-            self.show_push_dialog = false;
-            self.push_force = false;
+            self.push_in_progress = true;
+            self.push_error = None;
+            self.workers
+                .git_worker
+                .enqueue_push(&dialog.cwd, dialog.force);
+        } else if !resp.dismissed && !cancel_clicked {
+            self.git_dialogs.push = Some(dialog);
         }
     }
 
@@ -1652,9 +1622,8 @@ impl App {
     }
 
     pub(in crate::app) fn render_revert_confirm(&mut self, ctx: &egui::Context) {
-        let file_path = match &self.revert_confirm_file {
-            Some(p) => p.clone(),
-            None => return,
+        let Some(question) = self.git_dialogs.revert.take() else {
+            return;
         };
 
         let mut do_revert = false;
@@ -1669,7 +1638,7 @@ impl App {
             ui_kit::dialog_header(ui, "Revert Changes");
 
             ui.label(
-                egui::RichText::new(format!("Discard all changes to \"{}\"?", file_path))
+                egui::RichText::new(format!("Discard all changes to \"{}\"?", question.path))
                     .size(crate::theme::FONT_UI_MD),
             );
             ui.add_space(crate::theme::SP_1);
@@ -1694,19 +1663,17 @@ impl App {
         });
 
         if do_revert {
-            if let Some(cwd) = self.active_pane_cwd() {
-                self.workers.git_worker.enqueue_revert(&cwd, file_path);
-            }
-            self.revert_confirm_file = None;
-        } else if resp.dismissed || cancel_clicked {
-            self.revert_confirm_file = None;
+            self.workers
+                .git_worker
+                .enqueue_revert(&question.cwd, question.path);
+        } else if !resp.dismissed && !cancel_clicked {
+            self.git_dialogs.revert = Some(question);
         }
     }
 
     pub(in crate::app) fn render_delete_confirm(&mut self, ctx: &egui::Context) {
-        let file_path = match &self.delete_confirm_file {
-            Some(p) => p.clone(),
-            None => return,
+        let Some(question) = self.git_dialogs.delete.take() else {
+            return;
         };
 
         let mut do_delete = false;
@@ -1721,7 +1688,7 @@ impl App {
             ui_kit::dialog_header(ui, "Delete File");
 
             ui.label(
-                egui::RichText::new(format!("Delete \"{}\"?", file_path))
+                egui::RichText::new(format!("Delete \"{}\"?", question.path))
                     .size(crate::theme::FONT_UI_MD),
             );
             ui.add_space(crate::theme::SP_1);
@@ -1746,12 +1713,11 @@ impl App {
         });
 
         if do_delete {
-            if let Some(cwd) = self.active_pane_cwd() {
-                self.workers.git_worker.enqueue_delete(&cwd, file_path);
-            }
-            self.delete_confirm_file = None;
-        } else if resp.dismissed || cancel_clicked {
-            self.delete_confirm_file = None;
+            self.workers
+                .git_worker
+                .enqueue_delete(&question.cwd, question.path);
+        } else if !resp.dismissed && !cancel_clicked {
+            self.git_dialogs.delete = Some(question);
         }
     }
 }

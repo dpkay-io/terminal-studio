@@ -105,7 +105,7 @@ pub fn dialog(
             });
     });
 
-    if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
+    if super::escape_closes(ctx, id_base) {
         dismissed = true;
     }
 
