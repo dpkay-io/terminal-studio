@@ -81,7 +81,7 @@ impl App {
                 let preview = self.default_editor_preview(&file);
                 self.open_file_in_editor(file, preview, ctx);
             }
-            PanelAction::ResolveConflicts(file) => self.open_conflict_resolver(&place.root, file),
+            PanelAction::ResolveConflicts(file) => self.open_conflict_resolver(place, file),
             PanelAction::DismissProblem => {
                 self.git_problems.remove(&place.root);
             }
@@ -93,7 +93,7 @@ impl App {
     pub(super) fn change_repository(&mut self, place: GitPlace, change: Change) {
         self.git_problems.remove(&place.root);
         let moved = match &change {
-            Change::Stage(path) => Some((path, true)),
+            Change::Stage(path) | Change::MarkResolved(path) => Some((path, true)),
             Change::Unstage { path, .. } => Some((path, false)),
             _ => None,
         };
@@ -110,27 +110,24 @@ impl App {
     /// Takes in what the git threads found out and did.
     pub(super) fn apply_git_results(&mut self) {
         let results = self.workers.git_worker.take_results();
-        // Asked after the results are taken: a state read later is still to
-        // come then.
-        if !results.states.is_empty() && !self.workers.git_worker.is_staging() {
-            self.files_being_staged.clear();
-        }
-        for (cwd, state) in results.states {
+        for read in results.states {
             if let Some(watched) = &mut self.watch_state {
-                watched.apply_git_state(&cwd, state);
+                watched.apply_git_state(&read.place, &read.state);
             }
-            self.read_shown_diffs_again(&cwd);
+            let root = read.place.root;
+            // Asked after the results are taken: a state read later is still
+            // to come then.
+            if !self.workers.git_worker.is_staging(&root) {
+                self.files_being_staged.remove(&root);
+            }
+            // Something changed there: so may have what the diffs show.
+            for diff in self.diffs_mut().filter(|diff| diff.path.starts_with(&root)) {
+                diff.to_read = true;
+            }
         }
         if let Some(watched) = &mut self.watch_state {
             for (cwd, commits) in results.unpushed {
                 watched.apply_unpushed(&cwd, commits);
-            }
-        }
-        for pane in &mut self.pane_state.panes {
-            if let PaneContent::FileDiff(state) = &mut pane.content {
-                if let Some(diff) = results.diffs.get(&state.path) {
-                    state.show(diff);
-                }
             }
         }
         for changed in results.changes {
@@ -164,55 +161,52 @@ impl App {
             }
             Err(reason) => {
                 log::error!("{}: {reason}", change.failed());
-                self.report_git_problem(&place.root, change.failed(), reason);
+                let anyway = change.anyway(&reason);
+                let problem = GitProblem::new(change.failed(), reason);
+                self.report_git_problem(&place.root, GitProblem { anyway, ..problem });
                 self.flash.trigger(FlashTarget::Global, FlashKind::Error);
             }
         }
     }
 
-    pub(super) fn report_git_problem(&mut self, root: &Path, title: String, reason: String) {
-        let problem = GitProblem { title, reason };
+    pub(super) fn report_git_problem(&mut self, root: &Path, problem: GitProblem) {
         self.git_problems.insert(root.to_path_buf(), problem);
     }
 
-    /// Something changed in the repository around `cwd`: so may have what the
-    /// diffs of its files show.
-    fn read_shown_diffs_again(&self, cwd: &Path) {
-        let watched = self.watch_state.as_ref();
-        let data = watched.and_then(|watched| watched.dir_data.get(cwd));
-        let root = data
-            .and_then(|data| data.git_root.as_deref())
-            .unwrap_or(cwd);
-        for file in self.diffs() {
-            if file.path.starts_with(root) {
-                self.workers.git_worker.diff(&file.path);
-            }
-        }
-    }
-
-    fn diffs(&self) -> impl Iterator<Item = &FileDiffState> {
-        self.pane_state
-            .panes
-            .iter()
-            .filter_map(|pane| match &pane.content {
-                PaneContent::FileDiff(state) => Some(state),
-                _ => None,
-            })
+    fn diffs_mut(&mut self) -> impl Iterator<Item = &mut FileDiffState> {
+        let panes = self.pane_state.panes.iter_mut();
+        panes.filter_map(|pane| match &mut pane.content {
+            PaneContent::FileDiff(state) => Some(state),
+            _ => None,
+        })
     }
 
     /// After a change of theme the lines are coloured anew.
     fn recolour_diffs(&mut self) {
         let theme = theme::active().id;
-        for pane in &mut self.pane_state.panes {
-            let PaneContent::FileDiff(state) = &mut pane.content else {
-                continue;
-            };
+        for state in self.diffs_mut() {
             let Some(diff) = &mut state.diff else {
                 continue;
             };
             if diff.highlight_theme != theme {
                 diff.highlight_theme = theme;
-                self.workers.git_worker.diff(&state.path);
+                state.to_read = true;
+            }
+        }
+    }
+
+    /// Shows the diffs that were read, and has those on screen in this window
+    /// read that may be out of date. The others wait until they are shown.
+    pub(super) fn read_shown_diffs(&mut self) {
+        for pane in &mut self.pane_state.panes {
+            let PaneContent::FileDiff(state) = &mut pane.content else {
+                continue;
+            };
+            state.take_answer();
+            let mut splits = self.pane_state.groups.values();
+            if state.wants_to_be_read() && splits.any(|split| split.active_pane_id == Some(pane.id))
+            {
+                state.read_by(&self.workers.git_worker);
             }
         }
     }
@@ -231,7 +225,10 @@ impl App {
         );
         let pane_id = match open.map(|pane| pane.id) {
             Some(pane_id) => {
-                self.workers.git_worker.diff(&file);
+                // The file may have changed where nobody watches.
+                self.diffs_mut()
+                    .filter(|diff| diff.path == file)
+                    .for_each(|diff| diff.to_read = true);
                 pane_id
             }
             None => {
@@ -260,9 +257,8 @@ impl App {
         pane_id
     }
 
-    /// A pane for the changes to `file`, which are asked for.
+    /// A pane for the changes to `file`, which are read once it is shown.
     pub(super) fn new_diff_pane(&mut self, file: PathBuf) -> PaneEntry {
-        self.workers.git_worker.diff(&file);
         let id = self.pane_state.next_pane_id;
         self.pane_state.next_pane_id += 1;
         PaneEntry {

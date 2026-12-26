@@ -26,7 +26,7 @@ pub struct GitFileStatus {
 /// Git's `--porcelain` output quotes filenames containing non-ASCII or special
 /// characters using C-style escaping: `"\303\251file"` for `éfile`.
 /// This function strips the outer quotes, processes escape sequences
-/// (`\\`, `\"`, `\n`, `\t`, `\NNN` octal), and interprets the result as UTF-8.
+/// (`\\`, `\"`, `\n` and the like, `\NNN` octal), and interprets the result as UTF-8.
 fn unquote_git_path(s: &str) -> String {
     if !(s.starts_with('"') && s.ends_with('"') && s.len() >= 2) {
         return s.to_string();
@@ -41,6 +41,11 @@ fn unquote_git_path(s: &str) -> String {
                 Some(b'"') => bytes.push(b'"'),
                 Some(b'n') => bytes.push(b'\n'),
                 Some(b't') => bytes.push(b'\t'),
+                Some(b'r') => bytes.push(b'\r'),
+                Some(b'a') => bytes.push(0x07),
+                Some(b'b') => bytes.push(0x08),
+                Some(b'v') => bytes.push(0x0B),
+                Some(b'f') => bytes.push(0x0C),
                 Some(d @ b'0'..=b'7') => {
                     // Octal escape: up to 3 digits
                     let mut val: u8 = d - b'0';

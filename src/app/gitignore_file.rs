@@ -8,13 +8,18 @@ const SPECIAL: [char; 4] = ['\\', '*', '?', '['];
 /// Those that have one at its start.
 const SPECIAL_FIRST: [char; 2] = ['#', '!'];
 
-/// The pattern that stands for the file `path` (as git names it) and not for
-/// others its name would match as a pattern.
+/// The pattern that stands for the file `path` (as git names it) alone: not
+/// for others its name would match as a pattern, nor for one of that name in
+/// another folder.
 pub(super) fn pattern_for(path: &str) -> String {
     let name = path.trim_end_matches(' ');
     let trailing_spaces = path.len() - name.len();
     let mut pattern = String::with_capacity(path.len() + 1);
-    if name.starts_with(SPECIAL_FIRST) {
+    let in_a_folder = path.trim_end_matches('/').contains('/');
+    if !in_a_folder {
+        // A pattern with no folder in it counts in every one.
+        pattern.push('/');
+    } else if name.starts_with(SPECIAL_FIRST) {
         pattern.push('\\');
     }
     for c in name.chars() {
@@ -109,13 +114,14 @@ mod tests {
     fn a_name_stands_for_itself() {
         for (name, pattern) in [
             ("target/a b.txt", "target/a b.txt"),
-            ("draft[1].txt", "draft\\[1].txt"),
-            ("what?*.txt", "what\\?\\*.txt"),
-            ("back\\slash", "back\\\\slash"),
-            ("#notes", "\\#notes"),
-            ("!now", "\\!now"),
-            ("a#b!", "a#b!"),
-            ("ends in two  ", "ends in two\\ \\ "),
+            ("draft[1].txt", "/draft\\[1].txt"),
+            ("what?*.txt", "/what\\?\\*.txt"),
+            ("back\\slash", "/back\\\\slash"),
+            ("#notes", "/#notes"),
+            ("#a/notes", "\\#a/notes"),
+            ("!now", "/!now"),
+            ("a#b!", "/a#b!"),
+            ("ends in two  ", "/ends in two\\ \\ "),
         ] {
             assert_eq!(pattern_for(name), pattern);
         }

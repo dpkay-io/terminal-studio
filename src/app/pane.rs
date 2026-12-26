@@ -8,6 +8,7 @@ use parking_lot::RwLock;
 use super::conflict_pane::ConflictResolverState;
 use super::diff_parser::DiffViewMode;
 use super::git_file_diff::FileDiff;
+use super::git_worker::GitWorker;
 use crate::pty::ShellKind;
 use crate::terminal::Session;
 
@@ -206,11 +207,16 @@ impl FileEditorState {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Debug)]
 pub(super) struct FileDiffState {
     pub(super) path: PathBuf,
-    /// None while it is being read.
+    /// None until it was read.
     pub(super) diff: Option<FileDiff>,
+    /// The file may have changed since: it is read again once it is on screen.
+    pub(super) to_read: bool,
+    /// Brings the diff that is being read; one at a time, so that no answer
+    /// is about another diff than the one shown.
+    reading: Option<mpsc::Receiver<Option<FileDiff>>>,
     pub(super) diff_mode: DiffViewMode,
     pub(super) current_hunk: usize,
     pub(super) workspace_id: Option<u64>,
@@ -227,6 +233,8 @@ impl FileDiffState {
         Self {
             path,
             diff: None,
+            to_read: true,
+            reading: None,
             diff_mode,
             current_hunk: 0,
             workspace_id,
@@ -234,16 +242,42 @@ impl FileDiffState {
         }
     }
 
+    pub(super) fn wants_to_be_read(&self) -> bool {
+        self.to_read && self.reading.is_none()
+    }
+
+    #[cfg(feature = "testkit")]
+    pub(super) fn is_being_read(&self) -> bool {
+        self.reading.is_some()
+    }
+
+    pub(super) fn read_by(&mut self, worker: &GitWorker) {
+        self.to_read = false;
+        let shown = self.diff.as_ref().map(|diff| diff.fingerprint);
+        self.reading = Some(worker.diff(&self.path, shown));
+    }
+
+    /// Shows the diff that was asked for, once it is there.
+    pub(super) fn take_answer(&mut self) {
+        let Some(answer) = self.reading.as_ref().map(mpsc::Receiver::try_recv) else {
+            return;
+        };
+        match answer {
+            Err(mpsc::TryRecvError::Empty) => return,
+            Ok(Some(diff)) => self.show(diff),
+            // As it was, or its reader failed.
+            Ok(None) | Err(mpsc::TryRecvError::Disconnected) => {}
+        }
+        self.reading = None;
+    }
+
     /// Shows what the file's changes are now: the first of them at first,
     /// later on what was in view.
-    pub(super) fn show(&mut self, diff: &FileDiff) {
-        if self.diff.as_ref() == Some(diff) {
-            return;
-        }
+    fn show(&mut self, diff: FileDiff) {
         let last_hunk = diff.hunks.len().saturating_sub(1);
         self.current_hunk = self.current_hunk.min(last_hunk);
         self.scroll_to_first_hunk |= self.diff.is_none() && !diff.hunks.is_empty();
-        self.diff = Some(diff.clone());
+        self.diff = Some(diff);
     }
 }
 
@@ -457,6 +491,7 @@ mod tests {
         let conflict = PaneContent::ConflictResolver(ConflictResolverState::showing(
             PathBuf::from("conflict.rs"),
             "",
+            crate::app::conflict_parser::MARKER_LEN,
         ));
 
         // All variants implement Debug
@@ -491,6 +526,36 @@ mod tests {
         );
     }
 
+    /// A file that changes while it is read is read once more after that, and
+    /// what is shown in the end is what it holds.
+    #[test]
+    fn a_diff_is_read_once_at_a_time_and_ends_up_to_date() {
+        use crate::app::git_test_repo::TestRepo;
+        let repo = TestRepo::with(&[("a.txt", "a\n")]);
+        let worker = GitWorker::spawn(egui::Context::default());
+        let mut state =
+            FileDiffState::loading(repo.root().join("a.txt"), DiffViewMode::Inline, None);
+        for text in ["b\n", "a\n", "b\n"] {
+            repo.write("a.txt", text);
+            state.to_read = true;
+            state.read_by(&worker);
+            state.to_read = true;
+            assert!(!state.wants_to_be_read(), "one is under way");
+            let start = std::time::Instant::now();
+            while state.reading.is_some() {
+                assert!(start.elapsed().as_secs() < 10, "it takes too long");
+                state.take_answer();
+                std::thread::yield_now();
+            }
+            assert!(state.wants_to_be_read());
+            assert_eq!(state.diff.as_ref().unwrap().new_content, text);
+        }
+        // A reader that failed holds nothing up.
+        state.reading = Some(mpsc::channel().1);
+        state.take_answer();
+        assert!(state.wants_to_be_read() && state.diff.is_some());
+    }
+
     /// The bug: a diff kept what the file held when it was opened.
     #[test]
     fn a_diff_read_again_shows_the_file_as_it_is_and_keeps_its_place() {
@@ -500,13 +565,13 @@ mod tests {
         let file = repo.root().join("a.txt");
         let mut state = FileDiffState::loading(file.clone(), DiffViewMode::Inline, None);
         repo.write("a.txt", "one\n2\n3\n4\n5\n6\n7\n8\nnine\n");
-        state.show(&FileDiff::read(&file));
+        state.show(FileDiff::read(&file, None).unwrap());
         assert_eq!(state.diff.as_ref().unwrap().hunks.len(), 2);
         assert!(std::mem::take(&mut state.scroll_to_first_hunk));
 
         state.current_hunk = 1;
         repo.write("a.txt", "one\n2\n3\n4\n5\n6\n7\n8\n9\n");
-        state.show(&FileDiff::read(&file));
+        state.show(FileDiff::read(&file, None).unwrap());
         assert_eq!(state.diff.as_ref().unwrap().hunks.len(), 1);
         assert_eq!(state.current_hunk, 0, "the last one there is");
         assert!(!state.scroll_to_first_hunk, "what was in view stays");

@@ -232,14 +232,14 @@ fn the_menu_and_ignoring(h: &mut Harness) {
 
     file_menu(h, "secret.env", "Add to .gitignore");
     record_the_flash(h, "added to .gitignore, and flashed");
-    assert_eq!(read(h, ".gitignore").as_deref(), Some("secret.env\n"));
+    assert_eq!(read(h, ".gitignore").as_deref(), Some("/secret.env\n"));
     h.settle("gone from the list", |p| !p.shows("secret.env"));
     h.record("ignored");
 
     file_menu(h, "draft[1].txt", "Add to .gitignore");
     assert_eq!(
         read(h, ".gitignore").as_deref(),
-        Some("secret.env\ndraft\\[1].txt\n")
+        Some("/secret.env\n/draft\\[1].txt\n")
     );
     h.settle("gone too", |p| !p.shows("draft[1].txt"));
 
@@ -263,6 +263,6 @@ fn ignoring_in_a_file_that_is_not_utf8(h: &mut Harness) {
     file_menu(h, "secret.env", "Add to .gitignore");
     h.settle("gone from the list", |p| !p.shows("secret.env"));
     let written = std::fs::read(&ignore).expect("there");
-    assert_eq!(written, b"# caf\xe9\n*.log\ntarget/\nsecret.env\n");
+    assert_eq!(written, b"# caf\xe9\n*.log\ntarget/\n/secret.env\n");
     h.record("every other entry is kept");
 }

@@ -2,10 +2,12 @@
 //! merge, rebase or cherry-pick that is under way. Reads the file system and
 //! runs git: worker threads only.
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use super::git_cmd::git_text;
+use super::git_cmd::{git_output, git_text, in_parts};
+use super::git_paths::repo_root_or_self;
 use crate::git::parser::{parse_git_status, FileChangeKind, GitFileStatus};
 
 /// How much of a commit's id is shown.
@@ -140,13 +142,19 @@ fn git_dir(dir: &Path) -> Option<PathBuf> {
 pub(super) struct GitState {
     pub(super) files: Arc<Vec<GitFileStatus>>,
     pub(super) operation: Operation,
+    /// How long git's markers are in the conflicted files that say so.
+    pub(super) marker_lens: Arc<HashMap<String, usize>>,
 }
 
 impl GitState {
     /// Reads it, or says why it can't be read.
     pub(super) fn read(dir: &Path) -> Result<Self, String> {
+        let files = changed_files(dir)?;
+        let conflicted = files.iter().filter(|file| is_conflicted(file));
+        let conflicted: Vec<&str> = conflicted.map(|file| file.path.as_str()).collect();
         Ok(Self {
-            files: Arc::new(changed_files(dir)?),
+            marker_lens: Arc::new(marker_lens(dir, &conflicted)),
+            files: Arc::new(files),
             operation: Operation::under_way(dir),
         })
     }
@@ -157,6 +165,32 @@ pub(super) fn changed_files(dir: &Path) -> Result<Vec<GitFileStatus>, String> {
     git_text(&["status", "--porcelain", "-u"], dir).map(|status| parse_git_status(&status))
 }
 
+pub(super) fn is_conflicted(file: &GitFileStatus) -> bool {
+    file.kind == FileChangeKind::Conflicted
+}
+
+/// The length of the conflict markers in those of `files` for which
+/// `.gitattributes` gives one, as it does where a file shows markers of the
+/// usual length as an example.
+pub(super) fn marker_lens(dir: &Path, files: &[&str]) -> HashMap<String, usize> {
+    const ATTRIBUTE: &str = "conflict-marker-size";
+    let root = repo_root_or_self(dir);
+    let mut lens = HashMap::new();
+    for some in in_parts(files) {
+        let ask = [&["check-attr", "-z", ATTRIBUTE, "--"], some].concat();
+        let said = git_output(&ask, &root).unwrap_or_default();
+        // A file, the attribute and its value, one after the other.
+        let mut fields = said.split('\0');
+        while let (Some(file), Some(_), Some(value)) = (fields.next(), fields.next(), fields.next())
+        {
+            if let Ok(len) = value.parse() {
+                lens.insert(file.to_string(), len);
+            }
+        }
+    }
+    lens
+}
+
 /// The names of the files `wanted` picks, each once.
 pub(super) fn names_of(
     files: &[GitFileStatus],
@@ -164,7 +198,7 @@ pub(super) fn names_of(
 ) -> Vec<&str> {
     files
         .iter()
-        .filter(|file| file.kind != FileChangeKind::Conflicted && wanted(file))
+        .filter(|file| !is_conflicted(file) && wanted(file))
         .flat_map(|file| file.original_path.iter().chain([&file.path]))
         .map(String::as_str)
         .collect()

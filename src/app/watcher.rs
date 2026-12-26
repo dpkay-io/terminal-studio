@@ -14,6 +14,7 @@ use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use super::file_browser::{list_dir_entries, DirData};
 use super::git_commits::CommitLine;
 use super::git_state::GitState;
+use super::git_worker::GitPlace;
 
 /// Results produced by the watcher worker thread, consumed by the UI thread.
 pub(super) enum WatchResult {
@@ -216,9 +217,14 @@ impl WatchState {
         dirs
     }
 
-    pub(super) fn apply_git_state(&mut self, dir: &Path, state: Result<GitState, String>) {
-        if let Some(data) = self.dir_data.get_mut(dir) {
-            data.git = Some(state);
+    /// The state read for a folder is that of every folder of its repository.
+    /// Why it can't be read may be the folder's own: it may be gone.
+    pub(super) fn apply_git_state(&mut self, place: &GitPlace, state: &Result<GitState, String>) {
+        for (dir, data) in &mut self.dir_data {
+            let same_repository = data.git_root.as_ref() == Some(&place.root);
+            if *dir == place.cwd || (same_repository && state.is_ok()) {
+                data.git = Some(state.clone());
+            }
         }
     }
 
@@ -675,6 +681,7 @@ mod tests {
 
     fn git_state(status: &str) -> Result<GitState, String> {
         Ok(GitState {
+            marker_lens: Default::default(),
             files: Arc::new(parse_git_status(status)),
             operation: Operation::None,
         })
@@ -762,22 +769,58 @@ mod tests {
         assert!(ws.dir_data[&path].git.is_none());
     }
 
+    fn place(top: &Path) -> GitPlace {
+        GitPlace {
+            cwd: top.to_path_buf(),
+            root: top.to_path_buf(),
+        }
+    }
+
     #[test]
     fn apply_git_state_populates_data() {
         let (mut ws, _tx) = WatchState::new_for_test();
         let path = PathBuf::from("/test/project");
         ws.dir_data.insert(path.clone(), empty_dir_data());
 
-        ws.apply_git_state(&path, git_state(" M file.rs"));
+        ws.apply_git_state(&place(&path), &git_state(" M file.rs"));
 
         assert_eq!(ws.dir_data[&path].git, Some(git_state(" M file.rs")));
+    }
+
+    /// The bug: after a change made in one folder, a terminal in another of
+    /// the same repository showed what was there before.
+    #[test]
+    fn a_state_is_that_of_every_folder_of_the_repository() {
+        let (mut ws, _tx) = WatchState::new_for_test();
+        let root = PathBuf::from("/repo");
+        let dirs = [root.clone(), root.join("sub"), PathBuf::from("/other")];
+        for dir in &dirs {
+            let mut data = empty_dir_data();
+            data.git_root = dir.starts_with(&root).then(|| root.clone());
+            ws.dir_data.insert(dir.clone(), data);
+        }
+        let state = git_state(" M file.rs");
+        let sub = GitPlace {
+            cwd: dirs[1].clone(),
+            root,
+        };
+        ws.apply_git_state(&sub, &state);
+        assert_eq!(ws.dir_data[&dirs[0]].git, Some(state.clone()));
+        assert_eq!(ws.dir_data[&dirs[1]].git, Some(state.clone()));
+        assert_eq!(ws.dir_data[&dirs[2]].git, None);
+
+        // The folder is gone, the repository is not.
+        let gone = Err("This folder is gone".to_string());
+        ws.apply_git_state(&sub, &gone);
+        assert_eq!(ws.dir_data[&dirs[1]].git, Some(gone));
+        assert_eq!(ws.dir_data[&dirs[0]].git, Some(state));
     }
 
     #[test]
     fn apply_git_state_ignores_missing_dir() {
         let (mut ws, _tx) = WatchState::new_for_test();
         let path = PathBuf::from("/nonexistent");
-        ws.apply_git_state(&path, git_state(" status"));
+        ws.apply_git_state(&place(&path), &git_state(" status"));
         assert!(!ws.dir_data.contains_key(&path));
     }
 
@@ -802,7 +845,7 @@ mod tests {
         let path = PathBuf::from("/test/project");
         ws.dir_data.insert(path.clone(), empty_dir_data());
 
-        ws.apply_git_state(&path, git_state(" M real.rs"));
+        ws.apply_git_state(&place(&path), &git_state(" M real.rs"));
         assert_eq!(ws.dir_data[&path].git, Some(git_state(" M real.rs")));
 
         let fresh = empty_dir_data();
