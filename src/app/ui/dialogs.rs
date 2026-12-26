@@ -134,8 +134,7 @@ impl App {
                         ui.set_max_height(dialog_h);
 
                         // ── Consume keys BEFORE TextEdit ─────────────────
-                        let esc = ctx
-                            .input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
+                        let esc = ui_kit::escape_closes(ctx, self.vp_id("quick_switcher_dialog"));
                         if esc {
                             if self.quick_switcher_search_active
                                 && !self.quick_switcher_query.is_empty()
@@ -698,9 +697,8 @@ impl App {
                         .hint_text("e.g. My Project")
                         .desired_width(f32::INFINITY),
                 );
-                if !dlg.focus_requested {
+                if ui_kit::just_shown(ui.ctx(), name_resp.id) {
                     name_resp.request_focus();
-                    dlg.focus_requested = true;
                 }
                 let ws_name_conflict = {
                     let trimmed = dlg.name.trim();
@@ -808,9 +806,8 @@ impl App {
                         .hint_text("Workspace name")
                         .desired_width(f32::INFINITY),
                 );
-                if !dlg.focus_requested {
+                if ui_kit::just_shown(ui.ctx(), name_resp.id) {
                     name_resp.request_focus();
-                    dlg.focus_requested = true;
                 }
                 let edit_name_conflict = {
                     let trimmed = dlg.name.trim();
@@ -958,14 +955,6 @@ impl App {
                     .workspaces
                     .retain(|w| w.id != dlg.workspace_id);
                 self.workspace_store.save();
-                if self.active_group == Some(dlg.workspace_id) {
-                    self.active_group = None;
-                }
-                for ew in &mut self.extra_windows {
-                    if ew.view.active_group == Some(dlg.workspace_id) {
-                        ew.view.active_group = None;
-                    }
-                }
             }
         } else if resp.dismissed || cancel_clicked {
             self.workspace_edit_dialog = None;
@@ -1462,9 +1451,8 @@ impl App {
                     .desired_rows(2)
                     .font_with_hint(egui::TextStyle::Monospace, "Commit message..."),
             );
-            if !self.commit_dialog_focus_requested {
+            if ui_kit::just_shown(ui.ctx(), msg_id) {
                 msg_resp.request_focus();
-                self.commit_dialog_focus_requested = true;
             }
             ui.add_space(theme::SP_3);
 
@@ -1516,12 +1504,10 @@ impl App {
             self.show_commit_dialog = false;
             self.commit_message.clear();
             self.commit_amend = false;
-            self.commit_dialog_focus_requested = false;
         } else if resp.dismissed || cancel_clicked {
             self.show_commit_dialog = false;
             self.commit_message.clear();
             self.commit_amend = false;
-            self.commit_dialog_focus_requested = false;
         }
     }
 

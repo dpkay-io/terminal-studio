@@ -189,6 +189,43 @@ pub(super) struct SavedWindowNavOrder {
     pub(super) session_sort: SessionSort,
     #[serde(default)]
     pub(super) workspace_sort: WorkspaceSort,
+    /// The window's own splits; absent in files saved when all windows
+    /// shared the main window's.
+    #[serde(default)]
+    pub(super) group_layout: Option<SavedGroupLayout>,
+    /// What its session list was filtered to, so that its splits come back
+    /// showing their tabs; absent in older files: its own workspace.
+    #[serde(default)]
+    pub(super) shows: Option<SavedWorkspaceFilter>,
+}
+
+/// The workspace a session list is filtered to (`session_workspace_filter`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub(super) enum SavedWorkspaceFilter {
+    All,
+    /// The tabs of no workspace.
+    Other,
+    Workspace(u64),
+}
+
+impl From<Option<Option<u64>>> for SavedWorkspaceFilter {
+    fn from(filter: Option<Option<u64>>) -> Self {
+        match filter {
+            None => Self::All,
+            Some(None) => Self::Other,
+            Some(Some(id)) => Self::Workspace(id),
+        }
+    }
+}
+
+impl From<SavedWorkspaceFilter> for Option<Option<u64>> {
+    fn from(saved: SavedWorkspaceFilter) -> Self {
+        match saved {
+            SavedWorkspaceFilter::All => None,
+            SavedWorkspaceFilter::Other => Some(None),
+            SavedWorkspaceFilter::Workspace(id) => Some(Some(id)),
+        }
+    }
 }
 
 /// A left nav order as indices into the saved panes; panes not saved
@@ -839,6 +876,18 @@ mod tests {
     fn old_session_file_has_empty_workspace_order() {
         let restored: AppSession = serde_json::from_str(r#"{"sessions":[]}"#).unwrap();
         assert!(restored.workspace_order.is_empty());
+    }
+
+    #[test]
+    fn a_windows_filter_comes_back_and_old_files_have_none() {
+        for filter in [None, Some(None), Some(Some(7))] {
+            let saved = SavedWorkspaceFilter::from(filter);
+            let text = serde_json::to_string(&saved).unwrap();
+            let read: SavedWorkspaceFilter = serde_json::from_str(&text).unwrap();
+            assert_eq!(Option::<Option<u64>>::from(read), filter, "{text}");
+        }
+        let old: SavedWindowNavOrder = serde_json::from_str(r#"{"window":3,"order":[]}"#).unwrap();
+        assert_eq!(old.shows, None);
     }
 
     #[test]

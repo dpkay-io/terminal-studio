@@ -3,9 +3,8 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
-const MAX_SESSIONS: usize = 30;
+pub(super) const MAX_SESSIONS: usize = 30;
 
-use crate::editor_group::EditorGroup;
 use crate::notes::NoteStore;
 use crate::pane_tree::{PaneNode, RemoveResult};
 use crate::pty::foreground_worker::ForegroundWorker;
@@ -26,9 +25,8 @@ use super::pane::{
 };
 use super::pane_state::PaneState;
 use super::persistence::{
-    saved_nav_indices, session_data_path, AppSession, RestoredPaneIds, SavedEditorGroup,
-    SavedGroupLayout, SavedPane, SavedPaneContent, SavedRightTab, SavedSession,
-    SavedWindowNavOrder,
+    saved_nav_indices, session_data_path, AppSession, RestoredPaneIds, SavedPane, SavedPaneContent,
+    SavedRightTab, SavedSession, SavedWindowNavOrder,
 };
 use super::session_state::SessionState;
 use super::settings::{windows_data_path, AppSettings};
@@ -37,6 +35,7 @@ use super::ui::left_panel::nav_order::NavOrder;
 use super::ui::left_panel::LEFT_PANEL_WIDTH_RANGE;
 use super::ui::right_panel_size::restored_right_panel_width;
 use super::watcher::WatchState;
+use super::window_splits::WindowSplits;
 use super::workspace_order_sync::restored_workspace_order;
 use super::{App, CloseAllTarget};
 
@@ -213,7 +212,6 @@ impl App {
             palette_debouncer: crate::app::ui::debounce::Debouncer::new(
                 std::time::Duration::from_millis(150),
             ),
-            pending_palette_open_file: None,
             show_closed_sessions: false,
             closed_sessions_query: String::new(),
             closed_sessions_selected: 0,
@@ -223,6 +221,7 @@ impl App {
             active_term_geo: None,
             last_focused_sid: None,
             focus_history: Default::default(),
+            not_started: Default::default(),
             active_term_ui_id: None,
             resize_debounce: Default::default(),
             scroll_accum: HashMap::new(),
@@ -234,6 +233,9 @@ impl App {
                 ),
                 search_worker: crate::search_worker::SearchWorker::spawn(ctx.clone()),
                 file_search_worker: crate::file_search_worker::FileSearchWorker::spawn(ctx.clone()),
+                palette_file_search: crate::file_search_worker::FileSearchWorker::spawn(
+                    ctx.clone(),
+                ),
                 sys_monitor: if show_sys_monitor {
                     SysMonitor::spawn(ctx.clone(), Duration::from_secs(2))
                 } else {
@@ -243,6 +245,7 @@ impl App {
                 scrollback_saver,
             },
             was_focused: true,
+            widget_with_keyboard: None,
             first_frame: true,
             available_shells: available_shells(),
             cursor_alpha: super::cursor_blink::CURSOR_SHOWN,
@@ -254,6 +257,7 @@ impl App {
             selection_autoscroll: Default::default(),
             term_selection_sid: None,
             raw_intercepted_keys: Vec::new(),
+            held_text_changing_keys: Vec::new(),
             parked_focus: None,
             extra_windows: Vec::new(),
             next_window_id: 1,
@@ -266,9 +270,7 @@ impl App {
             subdir_loading: HashSet::new(),
             last_title_sent: None,
             session_search_query: String::new(),
-            session_search_active: false,
             dir_search_query: String::new(),
-            dir_search_active: false,
             dir_search_debouncer: crate::app::ui::debounce::Debouncer::new(Duration::from_millis(
                 150,
             )),
@@ -303,20 +305,13 @@ impl App {
             auto_opened_md: HashSet::new(),
             terminal_md_content: HashMap::new(),
             drag_state: drag::DragState::new(),
-            deferred_spawn: None,
-            deferred_new_file: false,
-            deferred_duplicate: false,
-            deferred_split: None,
-            deferred_close_pane: false,
-            deferred_unsplit: None,
+            next_frame: Default::default(),
             rename_pane_id: None,
             rename_text: String::new(),
             rename_site: Default::default(),
             tab_bar_actions: Default::default(),
             scroll_to_pane: None,
-            reveal_file_path: None,
             reveal_highlight: None,
-            deferred_open_workspace: None,
             show_close_all_confirm: false,
             pending_tab_close: None,
             close_all_frames_open: 0,
@@ -325,9 +320,7 @@ impl App {
             quit_confirmed: false,
             session_workspace_filter: None,
             session_label_filter: None,
-            show_new_label_dialog: None,
-            new_label_name: String::new(),
-            new_label_icon_idx: 0,
+            new_label_dialog: None,
             pending_window_focus: None,
             pending_diff_panes: HashMap::new(),
             pending_diff_click: None,
@@ -344,7 +337,6 @@ impl App {
             show_commit_dialog: false,
             commit_message: String::new(),
             commit_amend: false,
-            commit_dialog_focus_requested: false,
             show_push_dialog: false,
             push_force: false,
             push_in_progress: false,
@@ -721,13 +713,13 @@ impl App {
         )
     }
 
-    /// Ids of every pane the active tab filter lets through — the candidate set
-    /// for Ctrl+Tab cycling.
+    /// Ids of every pane of this window the active tab filter lets through —
+    /// the candidate set for Ctrl+Tab cycling.
     pub(super) fn tab_cycle_candidates(&self) -> Vec<u32> {
         self.pane_state
             .panes
             .iter()
-            .filter(|p| self.pane_passes_tab_filter(p))
+            .filter(|p| self.tab_shown_here(p))
             .map(|p| p.id)
             .collect()
     }
@@ -873,24 +865,6 @@ impl App {
 
         let mut view = WindowView::new_for_workspace(ws_id);
         view.session_workspace_filter = Some(Some(ws_id));
-        let initial_pane = self
-            .pane_state
-            .panes
-            .iter()
-            .find(|p| {
-                Self::pane_group(&self.session_state.sessions, &self.workspace_store, p)
-                    == Some(ws_id)
-            })
-            .map(|p| p.id);
-        view.active_pane_id = initial_pane;
-        if let Some(pid) = initial_pane {
-            view.last_pane_per_group.insert(Some(ws_id), pid);
-            if let Some(pane) = self.pane_state.panes.iter().find(|p| p.id == pid) {
-                if let PaneContent::Terminal(sid) = pane.content {
-                    view.active_id = Some(sid);
-                }
-            }
-        }
 
         self.extra_windows.push(ExtraWindow {
             id: win_id,
@@ -899,15 +873,10 @@ impl App {
             title,
             inner_size: [1280.0, 800.0],
             view,
+            wants_tabs: true,
             close_requested: false,
         });
         self.save_windows();
-
-        if self.current_window_id.is_none() && self.active_group == Some(ws_id) {
-            self.active_group = None;
-            self.pane_state.active_pane_id = None;
-            self.session_state.active_id = None;
-        }
     }
 
     pub(super) fn swap_view(&mut self, view: &mut WindowView) {
@@ -921,6 +890,7 @@ impl App {
         swap(&mut self.last_pane_per_group, &mut view.last_pane_per_group);
         swap(&mut self.last_focused_sid, &mut view.last_focused_sid);
         swap(&mut self.focus_history, &mut view.focus_history);
+        swap(&mut self.not_started, &mut view.not_started);
         swap(&mut self.right_tab, &mut view.right_tab);
         swap(&mut self.shown_md_tabs, &mut view.shown_md_tabs);
         swap(
@@ -964,6 +934,11 @@ impl App {
         swap(&mut self.active_term_geo, &mut view.active_term_geo);
         swap(&mut self.active_term_ui_id, &mut view.active_term_ui_id);
         swap(&mut self.was_focused, &mut view.was_focused);
+        swap(&mut self.next_frame, &mut view.next_frame);
+        swap(
+            &mut self.widget_with_keyboard,
+            &mut view.widget_with_keyboard,
+        );
         swap(
             &mut self.session_workspace_filter,
             &mut view.session_workspace_filter,
@@ -982,13 +957,7 @@ impl App {
             &mut self.workspace_list_hovered,
             &mut view.workspace_list_hovered,
         );
-        {
-            let temp = view.focused_group_id;
-            view.focused_group_id = Some(self.pane_state.focused_group_id);
-            if let Some(gid) = temp {
-                self.pane_state.focused_group_id = gid;
-            }
-        }
+        self.pane_state.swap_splits(&mut view.splits);
     }
 
     pub(super) fn save_windows(&self) {
@@ -1004,6 +973,7 @@ impl App {
         let saved: Vec<SavedExtraWindow> = self
             .extra_windows
             .iter()
+            .filter(|w| !w.close_requested)
             .map(|w| SavedExtraWindow {
                 id: w.id.clone(),
                 workspace_id: w.workspace_id,
@@ -1092,6 +1062,7 @@ impl App {
                 title,
                 inner_size: s.inner_size,
                 view,
+                wants_tabs: true,
                 close_requested: false,
             });
         }
@@ -1099,45 +1070,27 @@ impl App {
         self.workspace_store.save();
     }
 
+    /// Focuses a tab, which counts as using it. One in another window is
+    /// focused there, and that window comes forward.
     pub(super) fn activate_pane(&mut self, pid: u32) {
-        self.pane_state.active_pane_id = Some(pid);
-        if let Some(gid) = self.pane_state.group_of(pid) {
-            self.pane_state.focused_group_id = gid;
-            if let Some(g) = self.pane_state.groups.get_mut(&gid) {
-                g.activate(pid);
-            }
+        if self.focus_in_its_window(pid) {
+            return;
         }
-        let now = crate::util::now_millis();
-        if let Some(pane) = self.pane_state.panes.iter_mut().find(|p| p.id == pid) {
-            pane.last_active_at = now;
-            match &pane.content {
-                PaneContent::Terminal(sid) => {
-                    let sid = *sid;
-                    self.session_state.active_id = Some(sid);
-                    self.update_is_active_flags();
-                }
-                // Nothing to reveal for an untitled buffer: it has no file yet.
-                PaneContent::FileEditor(ed) if ed.untitled => {}
-                PaneContent::FileEditor(ed) => {
-                    self.reveal_file_path = Some(ed.path.clone());
-                }
-                PaneContent::FileDiff(d) => {
-                    self.reveal_file_path = Some(d.path.clone());
-                }
-                PaneContent::ConflictResolver(cr) => {
-                    self.reveal_file_path = Some(cr.path.clone());
-                }
-                _ => {}
-            }
+        if let Some(pane) = self.pane_state.find_mut(pid) {
+            pane.last_active_at = crate::util::now_millis();
         }
+        self.focus_tab(pid);
     }
 
+    /// Shows a tab the user asked for, whatever the list was filtered to.
     pub(super) fn activate_and_scroll_to_pane(&mut self, pid: u32) {
+        self.let_filters_show(pid);
         self.activate_pane(pid);
         self.scroll_to_pane = Some(pid);
     }
 
-    pub(super) fn switch_group(&mut self, group: Option<u64>, cols: u16, rows: u16) {
+    /// Makes `group` the active workspace, whichever of its tabs is next.
+    fn enter_group(&mut self, group: Option<u64>) {
         self.active_group = group;
         self.auto_opened_md.clear();
 
@@ -1156,25 +1109,34 @@ impl App {
             }
             self.workspace_store.save();
         }
+    }
+
+    /// Goes to the tab of workspace `group` used last, or a new terminal.
+    pub(super) fn switch_group(&mut self, group: Option<u64>, cols: u16, rows: u16) {
+        self.enter_group(group);
 
         let panes_in_group: Vec<u32> = self
             .pane_state
             .panes
             .iter()
             .filter(|p| {
-                Self::pane_group(&self.session_state.sessions, &self.workspace_store, p) == group
+                !self.pane_state.is_elsewhere(p.id)
+                    && Self::pane_group(&self.session_state.sessions, &self.workspace_store, p)
+                        == group
             })
             .map(|p| p.id)
             .collect();
 
         if let Some(&last_pid) = self.last_pane_per_group.get(&group) {
             if panes_in_group.contains(&last_pid) {
+                self.let_filters_show(last_pid);
                 self.activate_pane(last_pid);
                 return;
             }
         }
 
         if let Some(&first_pid) = panes_in_group.first() {
+            self.let_filters_show(first_pid);
             self.activate_pane(first_pid);
             return;
         }
@@ -1214,6 +1176,7 @@ impl App {
                 );
                 self.pane_state
                     .add_pane_to_group(self.pane_state.focused_group_id, pane_id, None);
+                self.let_filters_show(pane_id);
                 self.activate_pane(pane_id);
             } else {
                 self.update_is_active_flags();
@@ -1221,10 +1184,8 @@ impl App {
         }
     }
 
-    /// Navigate to a workspace, respecting multi-window ownership.
-    /// If the workspace is hosted in a different extra window, focuses that window.
-    /// If in an extra window and the target isn't this window's workspace, routes
-    /// to the correct window (main or another extra).
+    /// Navigate to a workspace, in the window that shows it
+    /// ([`Self::window_of_workspace`]), which comes forward.
     pub(super) fn navigate_to_workspace(&mut self, ws_id_raw: u64) {
         let group = if ws_id_raw == u64::MAX {
             None
@@ -1232,155 +1193,40 @@ impl App {
             Some(ws_id_raw)
         };
 
-        if let Some(ws_id) = group {
-            if let Some((idx, viewport_id, ew_id)) = self
-                .extra_windows
-                .iter()
-                .enumerate()
-                .find(|(_, ew)| ew.workspace_id == ws_id)
-                .map(|(idx, ew)| (idx, ew.viewport_id, ew.id.clone()))
-            {
-                if self.current_window_id.as_ref() != Some(&ew_id) {
-                    let pane_id = self.extra_windows[idx].view.active_pane_id.or_else(|| {
-                        self.pane_state
-                            .panes
-                            .iter()
-                            .find(|p| {
-                                Self::pane_group(
-                                    &self.session_state.sessions,
-                                    &self.workspace_store,
-                                    p,
-                                ) == group
-                            })
-                            .map(|p| p.id)
-                    });
-                    if let Some(pid) = pane_id {
-                        self.pending_window_focus = Some(PendingWindowFocus {
-                            target_viewport_id: viewport_id,
-                            target_window_idx: Some(idx),
-                            pane_id: pid,
-                            group: Some(ws_id),
-                        });
-                    }
-                    return;
-                }
-            } else if self.current_window_id.is_some() {
-                if let Some(pane_id) = self
-                    .pane_state
-                    .panes
-                    .iter()
-                    .find(|p| {
-                        Self::pane_group(&self.session_state.sessions, &self.workspace_store, p)
-                            == group
-                    })
-                    .map(|p| p.id)
-                {
-                    self.pending_window_focus = Some(PendingWindowFocus {
-                        target_viewport_id: egui::ViewportId::ROOT,
-                        target_window_idx: None,
-                        pane_id,
-                        group: Some(ws_id),
-                    });
-                }
-                return;
-            }
-        } else if self.current_window_id.is_some() {
-            if let Some(pane_id) = self
-                .pane_state
-                .panes
-                .iter()
-                .find(|p| {
-                    Self::pane_group(&self.session_state.sessions, &self.workspace_store, p)
-                        .is_none()
-                })
-                .map(|p| p.id)
-            {
-                self.pending_window_focus = Some(PendingWindowFocus {
-                    target_viewport_id: egui::ViewportId::ROOT,
-                    target_window_idx: None,
-                    pane_id,
-                    group: None,
-                });
-            }
+        let host = self.window_of_workspace(group);
+        if host != self.current_window_id {
+            self.pending_window_focus = Some(PendingWindowFocus {
+                pane_id: self.tab_in_window(host.as_ref(), group),
+                window: host,
+                group,
+            });
             return;
         }
 
-        let (cols, rows) = self
-            .pane_state
-            .panes
-            .first()
-            .map(|p| p.last_size)
-            .unwrap_or((80, 24));
+        let (cols, rows) = self.new_tab_size();
         self.switch_group(group, cols, rows);
     }
 
     /// Navigate to a specific pane, respecting multi-window ownership.
     pub(super) fn navigate_to_pane(&mut self, pane_id: u32) {
-        let group = self
-            .pane_state
-            .panes
-            .iter()
-            .find(|p| p.id == pane_id)
-            .map(|p| Self::pane_group(&self.session_state.sessions, &self.workspace_store, p));
-        let Some(group) = group else { return };
-
-        if let Some(ws_id) = group {
-            if let Some((idx, viewport_id, ew_id)) = self
-                .extra_windows
-                .iter()
-                .enumerate()
-                .find(|(_, ew)| ew.workspace_id == ws_id)
-                .map(|(idx, ew)| (idx, ew.viewport_id, ew.id.clone()))
-            {
-                if self.current_window_id.as_ref() != Some(&ew_id) {
-                    self.pending_window_focus = Some(PendingWindowFocus {
-                        target_viewport_id: viewport_id,
-                        target_window_idx: Some(idx),
-                        pane_id,
-                        group: Some(ws_id),
-                    });
-                    return;
-                }
-            } else if self.current_window_id.is_some() {
-                self.pending_window_focus = Some(PendingWindowFocus {
-                    target_viewport_id: egui::ViewportId::ROOT,
-                    target_window_idx: None,
-                    pane_id,
-                    group: Some(ws_id),
-                });
-                return;
-            }
-        } else if self.current_window_id.is_some() {
-            self.pending_window_focus = Some(PendingWindowFocus {
-                target_viewport_id: egui::ViewportId::ROOT,
-                target_window_idx: None,
-                pane_id,
-                group: None,
-            });
+        if self.focus_in_its_window(pane_id) {
             return;
         }
-
+        let Some(pane) = self.pane_state.find(pane_id) else {
+            return;
+        };
+        let group = Self::pane_group(&self.session_state.sessions, &self.workspace_store, pane);
         if group != self.active_group {
-            let (cols, rows) = self
-                .pane_state
-                .panes
-                .first()
-                .map(|p| p.last_size)
-                .unwrap_or((80, 24));
-            self.switch_group(group, cols, rows);
+            self.enter_group(group);
         }
+        self.let_filters_show(pane_id);
         self.activate_pane(pane_id);
     }
 
-    /// Close the extra window hosting a workspace and release ownership.
+    /// Close the extra window hosting a workspace, once this frame is over,
+    /// and release ownership. The tabs still in it go to the main window.
     pub(super) fn close_extra_window_for_workspace(&mut self, ws_id: u64) {
-        if let Some(idx) = self
-            .extra_windows
-            .iter()
-            .position(|ew| ew.workspace_id == ws_id)
-        {
-            self.extra_windows.remove(idx);
-        }
+        super::multi_window::ask_to_close(&mut self.extra_windows, ws_id);
         if let Some(ws) = self
             .workspace_store
             .workspaces
@@ -1491,7 +1337,7 @@ impl App {
                 );
                 self.pane_state
                     .add_pane_to_group(self.pane_state.focused_group_id, pane_id, None);
-                self.activate_pane(pane_id);
+                self.activate_and_scroll_to_pane(pane_id);
             }
             self.update_is_active_flags();
             self.save_session();
@@ -1673,34 +1519,8 @@ impl App {
         };
 
         // Build group layout for persistence
-        let group_layout = if !self.pane_state.groups.is_empty() {
-            let saved_groups: Vec<SavedEditorGroup> = self
-                .pane_state
-                .groups
-                .values()
-                .map(|g| SavedEditorGroup {
-                    id: g.id,
-                    pane_indices: g
-                        .pane_ids
-                        .iter()
-                        .filter_map(|&pid| pane_id_to_index.get(&pid).copied())
-                        .collect(),
-                    active_pane_index: g
-                        .active_pane_id
-                        .and_then(|pid| pane_id_to_index.get(&pid).copied()),
-                    info_bar: g.info_bar,
-                })
-                .collect();
-            Some(SavedGroupLayout {
-                groups: saved_groups,
-                layout: self.pane_state.group_layout.clone(),
-                focused_group_id: self.pane_state.focused_group_id,
-                next_group_id: self.pane_state.next_group_id,
-                next_split_id: self.pane_state.next_split_id,
-            })
-        } else {
-            None
-        };
+        let group_layout = (!self.pane_state.groups.is_empty())
+            .then(|| self.pane_state.saved_layout(None, &pane_id_to_index));
 
         let state = AppSession {
             sessions,
@@ -1739,6 +1559,11 @@ impl App {
                     workspace_order: w.view.workspace_order.order().to_vec(),
                     session_sort: w.view.session_sort,
                     workspace_sort: w.view.workspace_sort,
+                    group_layout: Some(
+                        self.pane_state
+                            .saved_layout(Some(&w.view.splits), &pane_id_to_index),
+                    ),
+                    shows: Some(w.view.session_workspace_filter.into()),
                 })
                 .collect(),
         };
@@ -1849,6 +1674,11 @@ impl App {
                     cwd,
                     scrollback.as_deref(),
                 ) {
+                    // Its file stays until the output is captured again, as
+                    // for the ones started later.
+                    if let (Some(file), Some(_)) = (&s.scrollback_file, &scrollback) {
+                        self.workers.scrollback_saver.adopt(sid, file.clone());
+                    }
                     if let Some(entry) = self.session_state.find_mut(sid) {
                         if replay_command {
                             if let Some(cmd) = s.command.clone() {
@@ -2040,41 +1870,12 @@ impl App {
             }
         }
 
-        // Restore group layout
+        // Restore the splits, the main window's first; a tab is in one window.
+        let mut placed = std::collections::HashSet::new();
         if let Some(saved_gl) = &state.group_layout {
-            // Clear any auto-created groups from the sync mechanism
-            self.pane_state.groups.clear();
-
-            for sg in &saved_gl.groups {
-                let restored_pane_ids: Vec<u32> = sg
-                    .pane_indices
-                    .iter()
-                    .filter_map(|&idx| pane_ids.get(idx))
-                    .collect();
-                if restored_pane_ids.is_empty() {
-                    continue;
-                }
-                let active_pid = sg
-                    .active_pane_index
-                    .and_then(|idx| pane_ids.get(idx))
-                    .or_else(|| restored_pane_ids.first().copied());
-
-                let mut group = EditorGroup::new(sg.id, restored_pane_ids[0]);
-                for &pid in &restored_pane_ids[1..] {
-                    group.insert_pane(pid, None);
-                }
-                if let Some(apid) = active_pid {
-                    group.activate(apid);
-                }
-                group.info_bar = sg.info_bar;
-                self.pane_state.groups.insert(sg.id, group);
-            }
-
-            // The layout references group IDs directly, and we preserved them
-            self.pane_state.group_layout = saved_gl.layout.clone();
-            self.pane_state.focused_group_id = saved_gl.focused_group_id;
-            self.pane_state.next_group_id = saved_gl.next_group_id;
-            self.pane_state.next_split_id = saved_gl.next_split_id;
+            let mut splits = WindowSplits::restored(saved_gl, &pane_ids, &mut placed);
+            self.pane_state.swap_splits(&mut splits);
+            self.pane_state.keep_ids_new(saved_gl);
 
             // Fix corrupted data: deduplicate split_ids in the layout tree
             self.pane_state.dedup_split_ids();
@@ -2094,14 +1895,40 @@ impl App {
         (self.session_sort, self.workspace_sort) = (state.session_sort, state.workspace_sort);
         // Extra windows are loaded (`load_windows`) before the session.
         for saved in &state.window_nav_orders {
-            if let Some(w) = self.extra_windows.iter_mut().find(|w| w.id == saved.window) {
-                w.view.nav_order = NavOrder::restore(&pane_ids.ids_at(&saved.order), &nav_panes);
-                w.view.workspace_order =
-                    restored_workspace_order(&saved.workspace_order, &workspace_items);
-                (w.view.session_sort, w.view.workspace_sort) =
-                    (saved.session_sort, saved.workspace_sort);
+            let mut windows = self.extra_windows.iter();
+            let Some(idx) = windows.position(|w| w.id == saved.window) else {
+                continue;
+            };
+            if let Some(layout) = &saved.group_layout {
+                self.pane_state.keep_ids_new(layout);
+            }
+            let mut splits = saved
+                .group_layout
+                .as_ref()
+                .map(|layout| WindowSplits::restored(layout, &pane_ids, &mut placed))
+                .unwrap_or_default();
+            // Its rows are in the sections of its own splits.
+            self.pane_state.swap_splits(&mut splits);
+            self.pane_state.dedup_split_ids();
+            self.pane_state.sync_groups_with_panes();
+            self.nav_panes_into(&mut nav_panes);
+            self.pane_state.swap_splits(&mut splits);
+
+            let window = &mut self.extra_windows[idx];
+            window.wants_tabs = saved.group_layout.is_none();
+            let view = &mut window.view;
+            view.splits = splits;
+            view.nav_order = NavOrder::restore(&pane_ids.ids_at(&saved.order), &nav_panes);
+            view.workspace_order =
+                restored_workspace_order(&saved.workspace_order, &workspace_items);
+            (view.session_sort, view.workspace_sort) = (saved.session_sort, saved.workspace_sort);
+            if let Some(shows) = saved.shows {
+                view.session_workspace_filter = shows.into();
             }
         }
+        // The next frame gives a window without saved splits its tabs, and
+        // the main window the tabs no window kept.
+        self.learn_tabs_elsewhere();
 
         self.active_group = state.active_group;
         for (group, pane_index) in &state.last_pane_per_group {
@@ -2307,12 +2134,22 @@ impl App {
             .current_window_id
             .replace(self.extra_windows[idx].id.clone());
 
+        self.learn_tabs_elsewhere_from(idx, &view);
+
         let out = f(self);
+        self.pane_state.adopt_new_tabs();
+        let taken = self.pane_state.tabs_taken();
         self.note_split_change();
 
         self.current_window_id = prev_window;
         self.swap_view(&mut view);
         self.extra_windows[idx].view = view;
+        // A tab dropped on this window leaves the one it was in.
+        for &pane_id in &taken {
+            self.pane_state.detach_pane_from_group(pane_id);
+        }
+        self.take_tabs_from_windows(&taken, Some(idx));
+        self.learn_tabs_elsewhere();
         self.run_deferred_saves();
         out
     }

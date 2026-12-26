@@ -1,0 +1,101 @@
+//! Which of the overlays open over each other (dialogs, pickers, the command
+//! palette) Escape closes: the one opened last, which is the one on top.
+
+/// The open overlays of one window, the topmost last, each with the pass it
+/// was last drawn in.
+#[derive(Clone, Default)]
+struct OpenOverlays(Vec<(egui::Id, u64)>);
+
+impl OpenOverlays {
+    /// `id` is drawn in `pass`: one that was not open goes on top, and those
+    /// not drawn since the pass before are gone.
+    fn seen(&mut self, id: egui::Id, pass: u64) {
+        self.0.retain(|(_, seen)| seen + 1 >= pass);
+        match self.0.iter_mut().find(|(open, _)| *open == id) {
+            Some((_, seen)) => *seen = pass,
+            None => self.0.push((id, pass)),
+        }
+    }
+
+    fn on_top(&self) -> Option<egui::Id> {
+        self.0.last().map(|(id, _)| *id)
+    }
+
+    fn close(&mut self, id: egui::Id) {
+        self.0.retain(|(open, _)| *open != id);
+    }
+}
+
+/// Whether Escape was pressed for the overlay `id`, taking the key if so.
+/// Every overlay calls this once in each frame it is open.
+pub fn escape_closes(ctx: &egui::Context, id: egui::Id) -> bool {
+    let slot = egui::Id::unique("open_overlays").with(ctx.viewport_id());
+    let pass = ctx.cumulative_pass_nr();
+    let on_top = ctx.data_mut(|data| {
+        let open = data.get_temp_mut_or_default::<OpenOverlays>(slot);
+        open.seen(id, pass);
+        open.on_top() == Some(id)
+    });
+    let closes =
+        on_top && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
+    if closes {
+        ctx.data_mut(|data| {
+            data.get_temp_mut_or_default::<OpenOverlays>(slot).close(id);
+        });
+    }
+    closes
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::egui_test_frames::run_pass;
+
+    /// One frame with `open` drawn in that order; which of them close.
+    fn frame(ctx: &egui::Context, open: &[&str], escape: bool) -> Vec<String> {
+        let mut closed = Vec::new();
+        let input = egui::RawInput {
+            events: escape
+                .then_some(egui::Event::Key {
+                    key: egui::Key::Escape,
+                    physical_key: None,
+                    pressed: true,
+                    repeat: false,
+                    modifiers: egui::Modifiers::NONE,
+                })
+                .into_iter()
+                .collect(),
+            ..Default::default()
+        };
+        run_pass(ctx, input, |ctx| {
+            for name in open {
+                if escape_closes(ctx, egui::Id::unique(name)) {
+                    closed.push((*name).to_owned());
+                }
+            }
+        });
+        closed
+    }
+
+    #[test]
+    fn escape_closes_the_one_opened_last_whatever_the_order_drawn() {
+        let ctx = egui::Context::default();
+        assert!(frame(&ctx, &["settings"], false).is_empty());
+        assert!(frame(&ctx, &["settings", "palette"], false).is_empty());
+        assert_eq!(frame(&ctx, &["settings", "palette"], true), ["palette"]);
+        assert_eq!(frame(&ctx, &["settings"], true), ["settings"]);
+        // Opened the other way round, drawn in the same order.
+        assert!(frame(&ctx, &["palette"], false).is_empty());
+        assert!(frame(&ctx, &["settings", "palette"], false).is_empty());
+        assert_eq!(frame(&ctx, &["settings", "palette"], true), ["settings"]);
+    }
+
+    #[test]
+    fn one_that_closed_another_way_is_forgotten() {
+        let ctx = egui::Context::default();
+        frame(&ctx, &["settings", "palette"], false);
+        frame(&ctx, &["settings"], false);
+        frame(&ctx, &["settings"], false);
+        assert_eq!(frame(&ctx, &["settings"], true), ["settings"]);
+    }
+}
