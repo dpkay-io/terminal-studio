@@ -52,7 +52,7 @@ pub(in crate::app::testkit) fn pending(app: &App, shells: &ShellLink) -> Vec<Str
     for pane in &app.pane_state.panes {
         let loading = match &pane.content {
             PaneContent::FileEditor(editor) => editor.loading || editor.stale,
-            PaneContent::FileDiff(diff) => diff.diff.is_none(),
+            PaneContent::FileDiff(diff) => diff.is_being_read(),
             _ => false,
         };
         if loading {

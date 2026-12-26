@@ -1,12 +1,13 @@
 //! The threads git runs on: one that reads and makes quick changes, in the
-//! order they were asked for, and one for each change that may take long (a
-//! push, a commit's hooks). After every change the repository is read again,
+//! order they were asked for, one that reads diffs, which can take seconds to
+//! colour, and one for each change that may take long (a push, a commit's
+//! hooks). After every change the repository is read again,
 //! also when git refused, so the panel shows what is there.
 
 use crate::util::StartThread;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc};
 use std::thread;
 use std::time::Duration;
@@ -37,8 +38,14 @@ pub(super) struct GitPlace {
 enum Read {
     State(PathBuf),
     Unpushed(PathBuf),
-    /// The changes to one file (absolute path).
-    Diff(PathBuf),
+}
+
+/// A file (absolute path) whose changes are wanted, unless they still are
+/// those with the fingerprint `known`.
+struct DiffToRead {
+    file: PathBuf,
+    known: Option<u64>,
+    answer: mpsc::Sender<Option<FileDiff>>,
 }
 
 enum Job {
@@ -53,6 +60,8 @@ enum Job {
     /// Answer once every job before it is done.
     #[cfg(feature = "testkit")]
     Answer(mpsc::Sender<()>),
+    /// A long change is made, wherefore the repository is read again.
+    Made(PathBuf, UnderWay),
 }
 
 /// How a change ended.
@@ -66,22 +75,24 @@ pub(super) struct Changed {
 /// What the threads found out since the app last asked.
 #[derive(Default)]
 pub(super) struct GitResults {
-    pub(super) states: HashMap<PathBuf, Result<GitState, String>>,
+    /// In the order they were read.
+    pub(super) states: Vec<(PathBuf, Result<GitState, String>)>,
     pub(super) unpushed: HashMap<PathBuf, Vec<CommitLine>>,
-    pub(super) diffs: HashMap<PathBuf, FileDiff>,
     pub(super) changes: Vec<Changed>,
     pub(super) commits: Vec<Result<(), FailedCommit>>,
 }
 
 struct Shared {
     tx: mpsc::Sender<Job>,
+    diffs_tx: mpsc::Sender<DiffToRead>,
     results: Mutex<GitResults>,
     /// Asked for and not begun: asking again changes nothing.
     queued: Mutex<HashSet<Read>>,
     /// The folders the user asked to read again.
     refreshing: Mutex<HashSet<PathBuf>>,
-    /// Stagings asked for whose result is not there yet.
-    staging: AtomicUsize,
+    /// The repositories of the stagings asked for whose result is not there
+    /// yet, one entry each.
+    staging: Mutex<Vec<PathBuf>>,
     /// Changes that take long, by repository.
     under_way: Mutex<Vec<(PathBuf, Change)>>,
     alive: AtomicBool,
@@ -101,16 +112,12 @@ impl Shared {
         match read {
             Read::State(cwd) => {
                 let state = GitState::read(cwd);
-                self.results.lock().states.insert(cwd.clone(), state);
+                self.results.lock().states.push((cwd.clone(), state));
                 self.refreshing.lock().remove(cwd);
             }
             Read::Unpushed(cwd) => {
                 let commits = unpushed(cwd);
                 self.results.lock().unpushed.insert(cwd.clone(), commits);
-            }
-            Read::Diff(file) => {
-                let diff = FileDiff::read(file);
-                self.results.lock().diffs.insert(file.clone(), diff);
             }
         }
     }
@@ -145,19 +152,22 @@ impl Shared {
                 };
                 self.apart(move || {
                     let cwd = place.cwd.clone();
-                    under_way.shared.make(place, change);
-                    under_way.shared.ask(Read::State(cwd));
+                    let shared = Arc::clone(&under_way.shared);
+                    shared.make(place, change);
+                    let _ = shared.tx.send(Job::Made(cwd, under_way));
                 });
             }
             Job::Change(place, change) => {
                 let cwd = place.cwd.clone();
-                let staged = change.is_staging().then(|| Staged(self));
+                let staged = change
+                    .is_staging()
+                    .then(|| Staged(self, place.root.clone()));
                 self.make(place, change);
                 let state = GitState::read(&cwd);
                 // In one: the app takes this state and asks right after
                 // whether more stagings are to come.
                 let mut results = self.results.lock();
-                results.states.insert(cwd.clone(), state);
+                results.states.push((cwd.clone(), state));
                 drop(staged);
                 drop(results);
                 self.refreshing.lock().remove(&cwd);
@@ -169,6 +179,14 @@ impl Shared {
             } => {
                 let shared = Arc::clone(self);
                 self.apart(move || shared.commit(&cwd, message, amend));
+            }
+            Job::Made(cwd, under_way) => {
+                let state = GitState::read(&cwd);
+                // In one: the change is under way until its result shows.
+                let mut results = self.results.lock();
+                results.states.push((cwd, state));
+                drop(under_way);
+                drop(results);
             }
             Job::LastCommit(cwd, answer) => {
                 // The dialog may be closed by now.
@@ -203,12 +221,15 @@ impl Shared {
     }
 }
 
-/// Counts a staging as done, however it ends.
-struct Staged<'a>(&'a Shared);
+/// Takes a staging in a repository off the list, however it ends.
+struct Staged<'a>(&'a Shared, PathBuf);
 
 impl Drop for Staged<'_> {
     fn drop(&mut self) {
-        self.0.staging.fetch_sub(1, Ordering::Release);
+        let mut staging = self.0.staging.lock();
+        if let Some(at) = staging.iter().position(|root| *root == self.1) {
+            staging.swap_remove(at);
+        }
     }
 }
 
@@ -227,47 +248,65 @@ impl Drop for UnderWay {
     }
 }
 
+/// Starts a thread that does with `run` what comes in through `rx`, one after
+/// the other, until the app is gone.
+fn work<J: Send + 'static>(
+    name: &'static str,
+    shared: &Arc<Shared>,
+    rx: mpsc::Receiver<J>,
+    run: fn(&Arc<Shared>, J),
+) {
+    let shared = Arc::clone(shared);
+    let started = thread::Builder::new()
+        .name(name.into())
+        .spawn_worker(move || {
+            while shared.alive.load(Ordering::Acquire) {
+                let Ok(job) = rx.recv_timeout(ALIVE_CHECK) else {
+                    continue;
+                };
+                #[cfg(feature = "testkit")]
+                if let Some(Job::Answer(done)) = (&job as &dyn std::any::Any).downcast_ref() {
+                    done.send(()).ok();
+                    continue; // nothing to draw
+                }
+                #[cfg(feature = "testkit")]
+                let _turn = super::testkit::turn(name);
+                let run = std::panic::AssertUnwindSafe(|| run(&shared, job));
+                if std::panic::catch_unwind(run).is_err() {
+                    log::error!("panic in the thread {name}");
+                    shared.refreshing.lock().clear();
+                }
+                shared.ctx.request_repaint();
+            }
+        });
+    if let Err(e) = started {
+        log::error!("failed to spawn the thread {name}: {e}");
+    }
+}
+
 pub(super) struct GitWorker(Arc<Shared>);
 
 impl GitWorker {
     pub(super) fn spawn(ctx: egui::Context) -> Self {
         let (tx, rx) = mpsc::channel::<Job>();
+        let (diffs_tx, diffs_rx) = mpsc::channel::<DiffToRead>();
         let shared = Arc::new(Shared {
             tx,
+            diffs_tx,
             results: Mutex::default(),
             queued: Mutex::default(),
             refreshing: Mutex::default(),
-            staging: AtomicUsize::new(0),
+            staging: Mutex::default(),
             under_way: Mutex::default(),
             alive: AtomicBool::new(true),
             ctx,
         });
-        let working = Arc::clone(&shared);
-        let started = thread::Builder::new()
-            .name("git-worker".into())
-            .spawn_worker(move || {
-                while working.alive.load(Ordering::Acquire) {
-                    let Ok(job) = rx.recv_timeout(ALIVE_CHECK) else {
-                        continue;
-                    };
-                    #[cfg(feature = "testkit")]
-                    if let Job::Answer(done) = &job {
-                        done.send(()).ok();
-                        continue; // nothing to draw
-                    }
-                    #[cfg(feature = "testkit")]
-                    let _turn = super::testkit::turn("the git worker");
-                    let run = std::panic::AssertUnwindSafe(|| working.run(job));
-                    if std::panic::catch_unwind(run).is_err() {
-                        log::error!("panic in git-worker job processing");
-                        working.refreshing.lock().clear();
-                    }
-                    working.ctx.request_repaint();
-                }
-            });
-        if let Err(e) = started {
-            log::error!("failed to spawn git-worker thread: {e}");
-        }
+        work("git-worker", &shared, rx, Shared::run);
+        work("git-diffs", &shared, diffs_rx, |_, wanted: DiffToRead| {
+            let diff = FileDiff::read(&wanted.file, wanted.known);
+            // Its pane may be closed by now.
+            let _ = wanted.answer.send(diff);
+        });
         Self(shared)
     }
 
@@ -288,14 +327,22 @@ impl GitWorker {
         self.0.refreshing.lock().contains(cwd)
     }
 
-    /// Asks for the changes to `file` (absolute).
-    pub(super) fn diff(&self, file: &Path) {
-        self.0.ask(Read::Diff(file.to_path_buf()));
+    /// Asks for the changes to `file` (absolute). The answer is `None` when
+    /// they still are those with the fingerprint `known`.
+    pub(super) fn diff(&self, file: &Path, known: Option<u64>) -> mpsc::Receiver<Option<FileDiff>> {
+        let (answer, receiver) = mpsc::channel();
+        let file = file.to_path_buf();
+        let _ = self.0.diffs_tx.send(DiffToRead {
+            file,
+            known,
+            answer,
+        });
+        receiver
     }
 
     pub(super) fn change(&self, place: GitPlace, change: Change) {
         if change.is_staging() {
-            self.0.staging.fetch_add(1, Ordering::Release);
+            self.0.staging.lock().push(place.root.clone());
         }
         if change.takes_long() {
             let entry = (place.root.clone(), change.clone());
@@ -304,8 +351,9 @@ impl GitWorker {
         let _ = self.0.tx.send(Job::Change(place, change));
     }
 
-    pub(super) fn is_staging(&self) -> bool {
-        self.0.staging.load(Ordering::Acquire) > 0
+    /// Whether files of the repository `root` are still being staged.
+    pub(super) fn is_staging(&self, root: &Path) -> bool {
+        self.0.staging.lock().iter().any(|place| place == root)
     }
 
     /// The changes to the repository `root` that take long and are not done.
@@ -389,8 +437,15 @@ mod tests {
         }
     }
 
+    /// The one read last.
+    fn state_of<'a>(results: &'a GitResults, cwd: &Path) -> Option<&'a Result<GitState, String>> {
+        let mut states = results.states.iter().rev();
+        states.find(|(of, _)| of == cwd).map(|(_, state)| state)
+    }
+
     fn files_of(results: &GitResults, cwd: &Path) -> Vec<(String, bool)> {
-        let state = results.states[cwd].as_ref().expect("git reads it");
+        let state = state_of(results, cwd).expect("it was read");
+        let state = state.as_ref().expect("git reads it");
         let files = state.files.iter();
         files.map(|f| (f.path.clone(), f.staged)).collect()
     }
@@ -405,7 +460,7 @@ mod tests {
         worker.read(nowhere.path());
         let results = wait_for(&worker, |r| r.states.len() == 2 && r.unpushed.len() == 2);
         assert_eq!(files_of(&results, repo.root()), [("a.txt".into(), false)]);
-        assert!(results.states[nowhere.path()].is_err());
+        assert!(state_of(&results, nowhere.path()).unwrap().is_err());
         assert!(!worker.is_refreshing(repo.root()));
     }
 
@@ -418,7 +473,7 @@ mod tests {
         let worker = worker();
         let sub = place(&repo, "sub");
         worker.change(sub.clone(), Change::Stage("sub/deep.txt".into()));
-        let results = wait_for(&worker, |r| r.states.contains_key(&sub.cwd));
+        let results = wait_for(&worker, |r| state_of(r, &sub.cwd).is_some());
         assert_eq!(
             files_of(&results, &sub.cwd),
             [("sub/deep.txt".into(), true)]
@@ -426,7 +481,7 @@ mod tests {
         assert_eq!(results.changes[0].outcome, Ok(Outcome::Done));
 
         worker.change(sub.clone(), Change::Ignore("sub/deep.txt".into()));
-        wait_for(&worker, |r| r.states.contains_key(&sub.cwd));
+        wait_for(&worker, |r| state_of(r, &sub.cwd).is_some());
         assert_eq!(repo.read(".gitignore"), "sub/deep.txt\n");
     }
 
@@ -444,7 +499,23 @@ mod tests {
         assert_eq!(files_of(&results, &top.cwd), [("a.txt".into(), false)]);
         let why = results.changes[0].outcome.as_ref().unwrap_err();
         assert!(why.contains("index.lock"), "{why}");
-        assert!(!worker.is_staging());
+        assert!(!worker.is_staging(repo.root()));
+    }
+
+    /// The bug: a file staged in one repository kept the marks of another.
+    #[test]
+    fn staging_is_told_apart_by_repository() {
+        let worker = worker();
+        let here = Path::new("/here");
+        let staging = |root: &Path| worker.0.staging.lock().push(root.to_path_buf());
+        staging(here);
+        staging(here);
+        staging(Path::new("/there"));
+        drop(Staged(&worker.0, here.to_path_buf()));
+        assert!(worker.is_staging(here), "one of the two is to come");
+        drop(Staged(&worker.0, here.to_path_buf()));
+        assert!(!worker.is_staging(here));
+        assert!(worker.is_staging(Path::new("/there")));
     }
 
     #[test]
@@ -467,12 +538,17 @@ mod tests {
         let repo = TestRepo::empty();
         let file = repo.root().join("a.txt");
         let worker = worker();
+        let mut known = None;
         for text in ["one\n", "two\n"] {
             repo.write("a.txt", text);
-            worker.diff(&file);
-            let results = wait_for(&worker, |r| r.diffs.contains_key(&file));
-            assert_eq!(results.diffs[&file].new_content, text);
+            let diff = worker.diff(&file, known).recv_timeout(PATIENCE);
+            let diff = diff.unwrap().expect("the file is another");
+            assert_eq!(diff.new_content, text);
+            known = Some(diff.fingerprint);
         }
+        // What is shown already is not coloured and sent once more.
+        let same = worker.diff(&file, known).recv_timeout(PATIENCE);
+        assert_eq!(same, Ok(None));
     }
 
     #[test]

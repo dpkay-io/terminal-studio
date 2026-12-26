@@ -158,7 +158,7 @@ new data/shell-integration/zsh/.zshrc
   }
   precmd_functions+=(_terminal_studio_osc7)
 changed work/alpha/.gitignore
-  32 bytes: # caf\xe9\n*.log\ntarget/\nsecret.env\n
+  33 bytes: # caf\xe9\n*.log\ntarget/\n/secret.env\n
 -- window
 "alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 488 ms
   Title("alpha — alpha")

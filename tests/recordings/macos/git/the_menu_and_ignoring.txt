@@ -592,7 +592,7 @@ new data/session.json
   }
   (no line break at the end)
 new work/alpha/.gitignore
-  secret.env
+  /secret.env
 -- window
 "kept.txt — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 268 ms
   Title("kept.txt — alpha")

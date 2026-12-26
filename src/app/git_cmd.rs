@@ -26,9 +26,32 @@ impl Patience {
     }
 }
 
-/// Before a command that is given files: their names are names, where git
-/// would take `a*.txt` for every file that starts with an a.
-pub(super) const BY_NAME: &str = "--literal-pathspecs";
+/// The most bytes of file names given to one git command: Windows takes
+/// 32,767 characters in all.
+pub(super) const NAMES_PER_COMMAND: usize = 16 * 1024;
+
+/// `names` in as many parts as it takes to give them to git.
+pub(super) fn in_parts<S: AsRef<str>>(names: &[S]) -> impl Iterator<Item = &[S]> {
+    let mut rest = names;
+    std::iter::from_fn(move || {
+        let mut bytes = 0;
+        let fitting = rest.iter().take_while(|name| {
+            bytes += name.as_ref().len() + 1;
+            bytes <= NAMES_PER_COMMAND
+        });
+        let (now, later) = rest.split_at(fitting.count().max(1).min(rest.len()));
+        rest = later;
+        (!now.is_empty()).then_some(now)
+    })
+}
+
+/// How a file is named to a command that takes patterns, where `a*.txt` is
+/// every file that starts with an a. Not by git's option for it: hooks would
+/// inherit that, and their own patterns match nothing.
+pub(super) fn by_name(path: &str) -> String {
+    format!(":(literal){path}")
+}
+
 const NOT_FOUND: &str = "Git can't be found. Install it, or add it to your PATH.";
 
 /// The first and the longest wait between two looks at whether git is done.
@@ -48,7 +71,7 @@ pub(super) fn git_text(args: &[&str], dir: &Path) -> Result<String, String> {
 }
 
 /// Runs git in `dir`: what it printed, or what it said about why it failed.
-/// Paths among `args` are taken as they are, never as patterns.
+/// The files among `args` are named with [`by_name`].
 pub(super) fn git(args: &[&str], dir: &Path, patience: Patience) -> Result<Vec<u8>, String> {
     run_git(args, dir, patience, patience.limit())
 }
@@ -66,7 +89,6 @@ fn run_git(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .env("GIT_EDITOR", "true")
-        .env("GIT_LITERAL_PATHSPECS", "1")
         .env("GIT_TERMINAL_PROMPT", "0");
     if patience == Patience::Read {
         // Else a look at the status holds the index against a command the
@@ -81,7 +103,6 @@ fn run_git(
         cmd.creation_flags(CREATE_NO_WINDOW);
     }
 
-    #[expect(clippy::disallowed_methods, reason = "the caller waits for it")]
     let mut child = cmd.spawn().map_err(|e| {
         // A missing folder is reported the same way as a missing program.
         if !dir.is_dir() {

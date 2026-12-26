@@ -321,7 +321,11 @@ mod tests {
     use crate::app::pane::{FileDiffState, FileEditorState, NoteEditorState};
 
     fn conflict(path: &str) -> PaneContent {
-        PaneContent::ConflictResolver(ConflictResolverState::showing(PathBuf::from(path), ""))
+        PaneContent::ConflictResolver(ConflictResolverState::showing(
+            PathBuf::from(path),
+            "",
+            crate::app::conflict_parser::MARKER_LEN,
+        ))
     }
 
     fn note(workspace_id: Option<u64>) -> PaneContent {

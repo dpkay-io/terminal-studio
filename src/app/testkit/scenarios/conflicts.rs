@@ -209,6 +209,11 @@ fn staging_all_during_a_merge(h: &mut Harness) {
     h.settle("refused", |p| p.shows("Can't stage story.txt"));
     assert!(h.probe().shows("Conflicts (1)"));
     h.record("not with markers in it");
+    // The file may show markers as an example.
+    h.click_text("Mark as Resolved Anyway");
+    h.settle("taken at the user's word", |p| p.shows("Staged (2)"));
+    assert!(!h.probe().shows("Can't stage story.txt"));
+    h.record("marked as resolved anyway");
 }
 
 fn continue_and_abort_that_fail(h: &mut Harness) {

@@ -21,61 +21,87 @@ pub(in crate::app) enum InView {
     End,
 }
 
+/// What the user answers to a box with buttons.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(in crate::app) enum Answer {
+    Dismiss,
+    /// Do it all the same.
+    Anyway,
+}
+
 pub(in crate::app) fn failure_box(ui: &mut egui::Ui, title: &str, reason: &str, in_view: InView) {
-    show(ui, title, reason, in_view, false);
+    frame(ui, |ui| {
+        ui.add(title_label(title));
+        reason_text(ui, title, reason, in_view);
+    });
 }
 
-/// The same with a ✕. Returns whether it was clicked.
-pub(in crate::app) fn failure_box_to_dismiss(ui: &mut egui::Ui, title: &str, reason: &str) -> bool {
-    show(ui, title, reason, InView::Start, true)
-}
-
-fn show(
+/// The same with a ✕ and, if there is a label `anyway` for it, a button that
+/// does it all the same.
+pub(in crate::app) fn failure_box_to_answer(
     ui: &mut egui::Ui,
     title: &str,
     reason: &str,
-    in_view: InView,
-    can_be_dismissed: bool,
-) -> bool {
-    let t = theme::active();
-    let mut dismissed = false;
+    anyway: Option<&str>,
+) -> Option<Answer> {
+    let mut answer = None;
+    frame(ui, |ui| {
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
+            let cross = egui::Button::new(button_text(DISMISS_ICON)).frame(false);
+            if clicked(ui.add(cross).on_hover_text("Dismiss")) {
+                answer = Some(Answer::Dismiss);
+            }
+            ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
+                ui.add(title_label(title));
+            });
+        });
+        reason_text(ui, title, reason, InView::Start);
+        if let Some(label) = anyway {
+            ui.add_space(theme::SP_1);
+            let button = egui::Button::new(button_text(label)).corner_radius(theme::R_SM);
+            if clicked(ui.add(button)) {
+                answer = Some(Answer::Anyway);
+            }
+        }
+    });
+    answer
+}
+
+fn clicked(button: egui::Response) -> bool {
+    let pointing = egui::CursorIcon::PointingHand;
+    button.on_hover_cursor(pointing).clicked()
+}
+
+fn frame(ui: &mut egui::Ui, content: impl FnOnce(&mut egui::Ui)) {
     egui::Frame::NONE
-        .fill(t.error.gamma_multiply(BG_ALPHA))
+        .fill(theme::active().error.gamma_multiply(BG_ALPHA))
         .corner_radius(theme::R_MD)
         .inner_margin(theme::margin_xy(theme::SP_3, theme::SP_2))
+        .show(ui, content);
+}
+
+fn button_text(text: &str) -> egui::RichText {
+    egui::RichText::new(text)
+        .size(theme::FONT_UI_SM)
+        .color(theme::active().text)
+}
+
+fn title_label(title: &str) -> egui::Label {
+    let title = egui::RichText::new(title).size(theme::FONT_UI_SM);
+    egui::Label::new(title.strong().color(theme::active().error)).wrap()
+}
+
+fn reason_text(ui: &mut egui::Ui, title: &str, reason: &str, in_view: InView) {
+    let font = egui::FontId::monospace(theme::FONT_UI_SM);
+    let row_height = ui.fonts_mut(|fonts| fonts.row_height(&font));
+    egui::ScrollArea::vertical()
+        .id_salt(title)
+        .max_height(row_height * SHOWN_ROWS)
+        .stick_to_bottom(in_view == InView::End)
         .show(ui, |ui| {
-            let small = |text: &str| egui::RichText::new(text).size(theme::FONT_UI_SM);
-            let title_text = egui::Label::new(small(title).strong().color(t.error)).wrap();
-            if can_be_dismissed {
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
-                    let cross = egui::Button::new(small(DISMISS_ICON).color(t.text)).frame(false);
-                    dismissed = ui
-                        .add(cross)
-                        .on_hover_cursor(egui::CursorIcon::PointingHand)
-                        .on_hover_text("Dismiss")
-                        .clicked();
-                    ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
-                        ui.add(title_text);
-                    });
-                });
-            } else {
-                ui.add(title_text);
-            }
-            let font = egui::FontId::monospace(theme::FONT_UI_SM);
-            let row_height = ui.fonts_mut(|fonts| fonts.row_height(&font));
-            egui::ScrollArea::vertical()
-                .id_salt(title)
-                .max_height(row_height * SHOWN_ROWS)
-                .stick_to_bottom(in_view == InView::End)
-                .show(ui, |ui| {
-                    ui.label(
-                        egui::RichText::new(shown_reason(reason, in_view))
-                            .font(font)
-                            .color(t.text),
-                    );
-                });
+            let reason = egui::RichText::new(shown_reason(reason, in_view));
+            ui.label(reason.font(font).color(theme::active().text));
         });
-    dismissed
 }
 
 fn shown_reason(reason: &str, in_view: InView) -> &str {
