@@ -40,12 +40,16 @@ pub(super) struct WindowView {
 
     pub(super) workspace_dialog: Option<WorkspaceDialog>,
     pub(super) workspace_edit_dialog: Option<WorkspaceEditDialog>,
+    pub(super) git_dialogs: crate::app::git_dialogs::GitDialogs,
 
     pub(super) active_term_geo: Option<TerminalGeometry>,
     pub(super) active_term_ui_id: Option<egui::Id>,
     pub(super) was_focused: bool,
+    pub(super) next_frame: super::next_frame::NextFrame,
+    pub(super) widget_with_keyboard: Option<egui::Id>,
     pub(super) session_workspace_filter: Option<Option<u64>>,
-    pub(super) focused_group_id: Option<crate::editor_group::GroupId>,
+    /// The window's own splits and their tabs.
+    pub(super) splits: super::window_splits::WindowSplits,
     /// Per window: every viewport renders its own session list in the same
     /// frame, so a shared order would let the window without the pointer
     /// move rows the hovered window is trying to hold still.
@@ -61,6 +65,12 @@ pub(super) struct WindowView {
     pub(super) workspace_time_order: crate::app::ui::left_panel::nav_order::NavOrder<u64>,
     /// Per window: Back walks the tabs focused in this window.
     pub(super) focus_history: crate::app::focus_history::FocusHistory,
+    /// Per window: what it shows is what it starts.
+    pub(super) not_started: crate::app::not_started::NotStartedTabs,
+    /// Per window: with one for all, two windows with different titles would
+    /// each find the other's here, send their own again in every frame, and
+    /// with it ask for the next frame.
+    pub(super) last_title_sent: Option<String>,
 }
 
 impl WindowView {
@@ -90,11 +100,14 @@ impl WindowView {
             quick_switcher_search_active: false,
             workspace_dialog: None,
             workspace_edit_dialog: None,
+            git_dialogs: Default::default(),
             active_term_geo: None,
             active_term_ui_id: None,
             was_focused: true,
+            next_frame: Default::default(),
+            widget_with_keyboard: None,
             session_workspace_filter: None,
-            focused_group_id: None,
+            splits: Default::default(),
             nav_order: Default::default(),
             nav_list_hovered: false,
             workspace_order: Default::default(),
@@ -104,15 +117,18 @@ impl WindowView {
             session_time_order: Default::default(),
             workspace_time_order: Default::default(),
             focus_history: Default::default(),
+            not_started: Default::default(),
+            last_title_sent: None,
         }
     }
 }
 
+/// A window to bring forward (`App::focus_asked_window`).
 pub(super) struct PendingWindowFocus {
-    pub(super) target_viewport_id: egui::ViewportId,
-    /// `None` = main window, `Some(idx)` = extra window at that index.
-    pub(super) target_window_idx: Option<usize>,
-    pub(super) pane_id: u32,
+    /// `None` = the main window.
+    pub(super) window: Option<WindowId>,
+    /// The tab to focus there; `None` when the workspace has none yet.
+    pub(super) pane_id: Option<u32>,
     pub(super) group: Option<u64>,
 }
 
@@ -149,7 +165,25 @@ pub(super) struct ExtraWindow {
     pub(super) title: String,
     pub(super) inner_size: [f32; 2],
     pub(super) view: WindowView,
+    /// Just opened, or saved before windows had splits of their own: it gets
+    /// the tabs of its workspace (`App::settle_windows`).
+    pub(super) wants_tabs: bool,
+    /// Not drawn again, and gone once the frame is over ([`take_closing`]).
     pub(super) close_requested: bool,
+}
+
+/// Asks the window of workspace `ws_id`, if it has one, to close. It stays in
+/// the list until the frame is over, also when it is the one being drawn:
+/// a frame goes through the windows by their place in the list.
+pub(super) fn ask_to_close(windows: &mut [ExtraWindow], ws_id: u64) {
+    for window in windows.iter_mut().filter(|w| w.workspace_id == ws_id) {
+        window.close_requested = true;
+    }
+}
+
+/// Takes the windows asked to close out of the list, between two frames.
+pub(super) fn take_closing(windows: &mut Vec<ExtraWindow>) -> Vec<ExtraWindow> {
+    windows.extract_if(.., |w| w.close_requested).collect()
 }
 
 /// Which file a save writes.
@@ -201,6 +235,47 @@ impl DeferredSaves {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn windows_of(workspaces: &[u64]) -> Vec<ExtraWindow> {
+        let window = |&workspace_id| ExtraWindow {
+            id: WindowId(workspace_id),
+            workspace_id,
+            viewport_id: egui::ViewportId::from_hash_of(workspace_id),
+            title: String::new(),
+            inner_size: default_inner_size(),
+            view: WindowView::new_for_workspace(workspace_id),
+            wants_tabs: false,
+            close_requested: false,
+        };
+        workspaces.iter().map(window).collect()
+    }
+
+    fn workspaces(windows: &[ExtraWindow]) -> Vec<u64> {
+        windows.iter().map(|w| w.workspace_id).collect()
+    }
+
+    #[test]
+    fn a_window_asked_to_close_keeps_its_place_until_the_frame_is_over() {
+        let mut windows = windows_of(&[1, 2, 3]);
+        ask_to_close(&mut windows, 1);
+        ask_to_close(&mut windows, 9);
+        assert_eq!(workspaces(&windows), [1, 2, 3]);
+        let asked: Vec<bool> = windows.iter().map(|w| w.close_requested).collect();
+        assert_eq!(asked, [true, false, false]);
+
+        assert_eq!(workspaces(&take_closing(&mut windows)), [1]);
+        assert_eq!(workspaces(&windows), [2, 3]);
+        assert!(take_closing(&mut windows).is_empty());
+    }
+
+    #[test]
+    fn several_windows_close_after_one_frame() {
+        let mut windows = windows_of(&[1, 2, 3]);
+        ask_to_close(&mut windows, 3);
+        ask_to_close(&mut windows, 1);
+        assert_eq!(workspaces(&take_closing(&mut windows)), [1, 3]);
+        assert_eq!(workspaces(&windows), [2]);
+    }
 
     #[test]
     fn a_save_outside_a_window_frame_runs_now() {

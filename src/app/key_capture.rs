@@ -47,6 +47,13 @@ pub(super) fn other_widget_focused(focused: Option<egui::Id>, terminal: Option<e
     focused.is_some_and(|id| Some(id) != terminal)
 }
 
+/// Whether `event` is something typed (as opposed to the mouse, a dropped
+/// file, …).
+pub(super) fn is_typed(event: &egui::Event) -> bool {
+    use egui::Event::*;
+    matches!(event, Text(_) | Key { .. } | Ime(_) | Copy | Cut | Paste(_))
+}
+
 /// The keys egui would move the keyboard with.
 fn is_navigation_key(key: egui::Key) -> bool {
     matches!(
@@ -240,5 +247,19 @@ mod tests {
         take_navigation_keys(&mut events, &mut taken);
         assert_eq!(taken, nav.iter().map(|&k| key(k)).collect::<Vec<_>>());
         assert_eq!(events, vec![key(A), egui::Event::Text("a".into())]);
+    }
+
+    #[test]
+    fn typing_is_keys_text_and_the_clipboard_but_not_the_pointer() {
+        let typed = [
+            key(egui::Key::Escape),
+            egui::Event::Text("a".into()),
+            egui::Event::Paste("b".into()),
+            egui::Event::Copy,
+            egui::Event::Cut,
+        ];
+        assert!(typed.iter().all(is_typed));
+        assert!(!is_typed(&egui::Event::PointerMoved(egui::Pos2::ZERO)));
+        assert!(!is_typed(&egui::Event::PointerGone));
     }
 }

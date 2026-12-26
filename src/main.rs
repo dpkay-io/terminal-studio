@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod app;
+mod app_files;
 mod editor_group;
 #[cfg(test)]
 mod egui_test_frames;

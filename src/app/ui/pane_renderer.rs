@@ -1,18 +1,21 @@
-use crate::ui_kit::TextEditFontHint as _;
 use std::sync::Arc;
 
 use super::super::content_zoom::{scale_text_styles, PaneZoom, ZoomRequest};
 use super::super::editor_texts::{pane_text, EditorTexts};
 use super::super::feedback;
 use super::super::file_browser;
+use super::super::key_capture::other_widget_focused;
 use super::super::markdown::render_markdown_zoomed;
+use super::super::not_started::NotStartedTabs;
 use super::super::pane::{PaneContent, PaneEntry, SessionEntry, TermSelection};
 use super::super::settings::{CursorStyle, InfoBarPosition};
 use super::super::{App, CloseAllTarget};
+use super::find_bar::{FindBar, FindStep};
 use super::info_bar::InfoBarAction;
+use super::note_text_box::note_text_box;
 use super::split_divider::SplitEdit;
 use crate::editor_group::{GroupId, GroupNode};
-use crate::notes::NoteStore;
+use crate::notes::{NoteKey, NoteStore};
 use crate::pane_tree::{split_rect, SplitDir};
 use crate::renderer::terminal_pass::TerminalGeometry;
 use crate::syntax;
@@ -44,6 +47,8 @@ const GUTTER_PAD_CHARS: f32 = 1.5;
 pub(in crate::app) enum PaneContextAction {
     MoveToTab(u32),
     Close(u32),
+    /// Try a restored terminal again whose shell could not be started.
+    StartAgain(u32),
     SplitHorizontal(u32),
     SplitVertical(u32),
     ConflictResolve {
@@ -104,6 +109,8 @@ pub(in crate::app) struct RenderCtx<'a> {
     pub pane_zoom: &'a PaneZoom,
     /// Zoom asked for over a pane this frame, applied after it is drawn.
     pub zoom_requests: &'a mut Vec<(u32, ZoomRequest)>,
+    /// Why restored terminals on screen have not started.
+    pub not_started: &'a NotStartedTabs,
 }
 
 /// A document pane's zoom this frame. A zoom asked for with the pointer
@@ -184,6 +191,9 @@ fn route_text_focus(ui: &egui::Ui, text_box: &egui::Response, is_active: bool, m
     }
     if !modal_open && ui.memory(|m| m.focused().is_none()) {
         text_box.request_focus();
+        // This frame drew it without its cursor, and nothing else may ask
+        // for the next one: the tab before it can have closed by itself.
+        ui.ctx().request_repaint();
     }
 }
 
@@ -329,142 +339,30 @@ fn paint_search_highlights(
     }
 }
 
-#[allow(dead_code)]
-struct TextSearchBarResult {
-    navigated: bool,
-    current_line: Option<usize>,
-}
-
-fn render_text_search_bar(
+/// The find bar of a file, note or diff, whose text is `content`.
+fn render_text_find_bar(
     ui: &mut egui::Ui,
-    pane_rect: egui::Rect,
+    tab: egui::Rect,
     content: &str,
     search: &mut crate::search::TextSearchState,
-) -> TextSearchBarResult {
-    let none = TextSearchBarResult {
-        navigated: false,
-        current_line: None,
-    };
-    if !search.active {
-        return none;
-    }
-    let t = theme::active();
-    let bar_w = 320.0_f32.min(pane_rect.width() - 24.0).max(120.0);
-    if pane_rect.width() < 148.0 {
-        return none;
-    }
-    let bar_h = 30.0_f32;
-    let bar_rect = egui::Rect::from_min_size(
-        egui::pos2(pane_rect.max.x - bar_w - 8.0, pane_rect.min.y + 8.0),
-        egui::vec2(bar_w, bar_h),
-    );
-    ui.painter().rect_filled(bar_rect, theme::R_MD, t.surface0);
-    ui.painter().rect_stroke(
-        bar_rect,
-        theme::R_MD,
-        egui::Stroke::new(1.0_f32, t.overlay0),
-        egui::StrokeKind::Middle,
-    );
-
-    let controls_w = 110.0_f32;
-    let input_rect = egui::Rect::from_min_max(
-        egui::pos2(bar_rect.min.x + 6.0, bar_rect.min.y + 4.0),
-        egui::pos2(bar_rect.max.x - controls_w, bar_rect.max.y - 4.0),
-    );
-    let resp = ui.put(
-        input_rect,
-        egui::TextEdit::singleline(&mut search.query)
-            .desired_width(input_rect.width())
-            .font_with_hint(egui::FontId::monospace(theme::FONT_UI_MD), "Search\u{2026}"),
-    );
-    if resp.changed() {
+    modal_open: bool,
+) {
+    let own_box = active_text_box_id(ui.ctx());
+    let bar = FindBar::show(ui, tab, &mut search.query, own_box, modal_open);
+    if bar.changed {
         search.search(content);
     }
-    resp.request_focus();
-
-    let controls_x = bar_rect.max.x - controls_w;
-    ui.painter().line_segment(
-        [
-            egui::pos2(controls_x, bar_rect.min.y + theme::SP_2),
-            egui::pos2(controls_x, bar_rect.max.y - theme::SP_2),
-        ],
-        egui::Stroke::new(theme::STROKE_THIN, t.border_subtle),
-    );
-
-    let btn_size = 18.0_f32;
-    let btn_y = bar_rect.center().y - btn_size / 2.0;
-    let prev_rect = egui::Rect::from_min_size(
-        egui::pos2(controls_x + 4.0, btn_y),
-        egui::vec2(btn_size, btn_size),
-    );
-    let next_rect = egui::Rect::from_min_size(
-        egui::pos2(prev_rect.max.x + 2.0, btn_y),
-        egui::vec2(btn_size, btn_size),
-    );
-    let bar_id = ui.scope_id().with("text_search_bar");
-    let prev_clicked = crate::ui_kit::icon_button(
-        ui,
-        bar_id.with("prev"),
-        prev_rect,
-        "\u{25B2}",
-        theme::FONT_UI_SM,
-        t.subtext0,
-        crate::ui_kit::IconButtonStyle::Default,
-    )
-    .clicked();
-    let next_clicked = crate::ui_kit::icon_button(
-        ui,
-        bar_id.with("next"),
-        next_rect,
-        "\u{25BC}",
-        theme::FONT_UI_SM,
-        t.subtext0,
-        crate::ui_kit::IconButtonStyle::Default,
-    )
-    .clicked();
-
-    let kb_prev = ui.input(|i| {
-        (i.key_pressed(egui::Key::Enter) || i.key_pressed(egui::Key::F3)) && i.modifiers.shift
-    });
-    let kb_next = ui.input(|i| {
-        (i.key_pressed(egui::Key::Enter) || i.key_pressed(egui::Key::F3)) && !i.modifiers.shift
-    });
-
-    let mut navigated = false;
-    if prev_clicked || kb_prev {
-        search.prev_match();
-        navigated = true;
-    } else if next_clicked || kb_next {
-        search.next_match();
-        navigated = true;
+    match bar.step {
+        Some(FindStep::Previous) => search.prev_match(),
+        Some(FindStep::Next) => search.next_match(),
+        None => {}
     }
-
-    let count_text = if search.matches.is_empty() {
-        if search.query.is_empty() {
-            String::new()
-        } else {
-            "0/0".to_string()
-        }
-    } else {
-        format!(
-            "{}/{}",
-            search.current_index.unwrap_or(0) + 1,
-            search.matches.len()
-        )
-    };
-    let count_center_x = next_rect.max.x + (bar_rect.max.x - next_rect.max.x) / 2.0;
-    ui.painter().text(
-        egui::pos2(count_center_x, bar_rect.center().y),
-        egui::Align2::CENTER_CENTER,
-        &count_text,
-        egui::FontId::monospace(theme::FONT_UI_SM),
-        t.subtext0,
+    bar.show_count(
+        ui,
+        &search.query,
+        search.current_index,
+        search.matches.len(),
     );
-
-    TextSearchBarResult {
-        navigated: navigated || resp.changed(),
-        current_line: search.current_match().map(|m| m.line),
-    }
 }
 
 fn render_file_editor_leaf(
@@ -715,7 +613,7 @@ fn render_file_editor_leaf(
                 .editor_texts
                 .shown(pane_id, Some(&ed.content))
                 .unwrap_or(&ed.content);
-            render_text_search_bar(ui, pane_rect, current_text, rctx.text_search);
+            render_text_find_bar(ui, pane_rect, current_text, rctx.text_search, modal_open);
         }
         document_zoom_badge(ui, pane_id, pane_rect, zoom, rctx);
 
@@ -732,11 +630,15 @@ fn render_file_editor_leaf(
     }
 }
 
+/// A notes pane's text box, under the pane's own scroll area.
+const NOTE_TEXT_ID: &str = "note_text";
+
 /// A notes pane: its header ("Notes · <workspace>", the preview toggle,
 /// the notes file button), then the text box or the Markdown preview.
 fn render_note_editor_leaf(
     ui: &mut egui::Ui,
     pane_id: u32,
+    note: NoteKey,
     show_preview: bool,
     rctx: &mut RenderCtx<'_>,
 ) {
@@ -814,17 +716,10 @@ fn render_note_editor_leaf(
             .show(ui, |ui| {
                 scale_text_styles(ui.style_mut(), zoom);
                 let line_h = ui.text_style_height(&egui::TextStyle::Monospace);
-                let te_resp = ui.add(
-                    egui::TextEdit::multiline(text)
-                        .font_with_hint(
-                            egui::TextStyle::Monospace,
-                            super::note_preview::NOTES_PLACEHOLDER,
-                        )
-                        .desired_width(f32::INFINITY)
-                        .frame(crate::theme::frameless_text_edit())
-                        .lock_focus(true)
-                        .interactive(!rctx.modal_open),
-                );
+                let id = ui.make_persistent_id(NOTE_TEXT_ID);
+                let te_resp = note_text_box(ui, id, note, text, |text_box| {
+                    text_box.lock_focus(true).interactive(!rctx.modal_open)
+                });
                 route_text_focus(ui, &te_resp, is_focused, rctx.modal_open);
                 *edited |= te_resp.changed();
                 if !search_highlights.is_empty() {
@@ -855,7 +750,7 @@ fn render_note_editor_leaf(
             });
 
         if let Some(content) = content_snapshot {
-            render_text_search_bar(ui, pane_rect, &content, rctx.text_search);
+            render_text_find_bar(ui, pane_rect, &content, rctx.text_search, rctx.modal_open);
         }
     }
     document_zoom_badge(ui, pane_id, pane_rect, zoom, rctx);
@@ -949,7 +844,13 @@ fn render_file_diff_leaf(
         });
 
     if is_focused && rctx.text_search.active {
-        render_text_search_bar(ui, pane_rect, &d.new_content, rctx.text_search);
+        render_text_find_bar(
+            ui,
+            pane_rect,
+            &d.new_content,
+            rctx.text_search,
+            rctx.modal_open,
+        );
     }
     document_zoom_badge(ui, pane_id, pane_rect, zoom, rctx);
 
@@ -1009,9 +910,23 @@ fn render_leaf_content(
             PaneContent::Terminal(sid) => {
                 render_terminal_leaf(ui, *sid, pane_id, is_focused, rctx);
             }
-            PaneContent::DeferredTerminal { .. } => {
+            PaneContent::DeferredTerminal {
+                scrollback_file, ..
+            } => {
                 ui.painter()
                     .rect_filled(ui.max_rect(), 0.0, theme::active().bg_term);
+                if let Some(why) = rctx.not_started.get(pane_id) {
+                    let focus = ui.memory(|m| m.focused());
+                    let has_keys = is_focused
+                        && !rctx.modal_open
+                        && !crate::app::floating_layer_open(ui.ctx())
+                        && !other_widget_focused(focus, *rctx.active_term_ui_id);
+                    let keeps_output = scrollback_file.is_some();
+                    if super::not_started_view::show(ui, why, keeps_output, has_keys) {
+                        rctx.pane_context_actions
+                            .push(PaneContextAction::StartAgain(pane_id));
+                    }
+                }
             }
             PaneContent::FileEditor(ed) => {
                 render_file_editor_leaf(ui, ed, pane_id, rctx);
@@ -1029,7 +944,7 @@ fn render_leaf_content(
                 }
             }
             PaneContent::NoteEditor(ref ne) => {
-                render_note_editor_leaf(ui, pane_id, ne.show_preview, rctx);
+                render_note_editor_leaf(ui, pane_id, ne.workspace_id, ne.show_preview, rctx);
             }
             PaneContent::ConflictResolver(ref state) => {
                 let pane_rect = ui.max_rect();
@@ -1204,8 +1119,8 @@ fn apply_info_bar_action(app: &mut App, action: InfoBarAction, ctx: &egui::Conte
                 // setting active_pane_id alone leaves them stale.
                 app.activate_pane(pid);
             }
-            app.deferred_split = Some(dir);
-            // deferred_split is consumed at the top of the *next* update(), so
+            app.next_frame.split = Some(dir);
+            // It is consumed at the top of the window's *next* frame, so
             // guarantee that frame happens instead of relying on the cursor
             // blink or a stray mouse move to schedule it.
             ctx.request_repaint();
@@ -1433,6 +1348,7 @@ fn render_group_node(
                         preview_tips,
                         pane_zoom: &app.pane_state.zoom,
                         zoom_requests: &mut zoom_requests,
+                        not_started: &app.not_started,
                     };
                     render_leaf_content(&mut leaf_ui, pid, is_focused, content_rect, &mut rctx);
                 }
@@ -1875,5 +1791,24 @@ mod tests {
                 assert!(rect.contains_rect(half));
             }
         }
+    }
+
+    #[test]
+    fn a_text_box_that_takes_the_keyboard_shows_its_cursor_at_once() {
+        let ctx = egui::Context::default();
+        let mut text = String::from("new");
+        let mut frame = |is_active: bool| {
+            crate::egui_test_frames::run_ui(&ctx, Default::default(), |ui| {
+                let text_box = ui.add(egui::TextEdit::multiline(&mut text));
+                route_text_focus(ui, &text_box, is_active, false);
+            })
+            .viewport_output[&egui::ViewportId::ROOT]
+                .repaint_delay
+                .is_zero()
+        };
+        while frame(false) {}
+        assert!(frame(true), "the cursor is only drawn by the next frame");
+        let another_ten = (0..10).filter(|_| frame(true)).count();
+        assert!(another_ten < 10, "and then it is at rest");
     }
 }
