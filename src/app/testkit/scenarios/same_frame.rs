@@ -1,10 +1,13 @@
 //! Two things done before one frame, as after a slow one: a tab closed in the
-//! frame that types in it, saves it, chooses in it or goes to it.
+//! frame that types in it, saves it, chooses in it, goes to it or closes it
+//! too, and a workspace deleted in the frame that goes to it or drags it out.
 
 use egui::{Event, Key, Modifiers, PointerButton};
 
+use super::drag::OUTSIDE;
 use super::git_steps::{open_git, stopped_merge, DOUBLE_CLICK, PROBLEM_FILE};
 use super::saving_more::{click_into_note_pane, NEW_FILE, SAVED_AFTER};
+use super::tabs::{tab_cross, tabs, three_tabs};
 use crate::app::testkit::{Area, Harness, Scenario};
 use crate::shortcuts::AppAction;
 
@@ -36,11 +39,25 @@ pub(super) fn all() -> Vec<Scenario> {
                 "a_tab_picked_as_another_window_closes_it",
                 picked_as_it_closes,
             ),
+            ("a_tab_closed_twice_at_once", closed_twice),
+            (
+                "a_split_closed_as_it_gets_the_keyboard",
+                closed_as_it_gets_the_keyboard,
+            ),
+            (
+                "a_window_gone_to_as_its_workspace_is_deleted",
+                gone_to_as_it_is_deleted,
+            ),
+            (
+                "a_workspace_dragged_out_as_another_window_deletes_it",
+                dragged_out_as_it_is_deleted,
+            ),
         ],
     )
 }
 
 const CHORD: Modifiers = Modifiers::COMMAND.plus(Modifiers::SHIFT);
+
 /// Closes the focused tab in the frame that brings whatever was sent.
 fn close_at_once(h: &mut Harness) {
     h.keys_at_once(&[(CHORD, Key::W)]);
@@ -49,6 +66,11 @@ fn close_at_once(h: &mut Harness) {
 /// A click whose press and release are left for the next frame.
 fn click_unseen(h: &mut Harness, at: egui::Pos2) {
     h.move_to(at);
+    send_click(h);
+}
+
+/// The press and release of a click where the pointer is.
+fn send_click(h: &mut Harness) {
     h.send_button(PointerButton::Primary, true);
     h.send_button(PointerButton::Primary, false);
 }
@@ -132,7 +154,8 @@ fn saved_as_it_closes(h: &mut Harness) {
     h.settle("a new file", |p| p.panes.len() == 2);
     h.asked();
     h.keys_at_once(&[(Modifiers::COMMAND, Key::S), (CHORD, Key::W)]);
-    h.probe();
+    assert_eq!(h.probe().panes.len(), 1, "closed too");
+    assert_eq!(h.asked(), [""; 0], "and not asked where to save it");
     h.record("a new file saved and closed at once");
 }
 
@@ -219,4 +242,121 @@ fn picked_as_it_closes(h: &mut Harness) {
     h.frame();
     h.settle("a new terminal", |p| p.sessions.iter().any(|s| s.id == 3));
     h.record("gone to a tab just closed: the main window starts another");
+}
+
+/// The ✕ of the tab bar finds the tab that ⇧⌘W has closed gone, and closes no
+/// other.
+fn closed_twice(h: &mut Harness) {
+    h.setting("show_tab_bar", true);
+    three_tabs(h);
+    let cross = tab_cross(h, "three");
+    click_unseen(h, cross);
+    close_at_once(h);
+    let left = (
+        vec!["one".to_string(), "two".to_string()],
+        "two".to_string(),
+    );
+    assert_eq!(tabs(h), left);
+    h.record("one tab closed, not two");
+    h.press_shortcut(AppAction::ReopenClosedSession);
+    h.record("and it is in Recently Closed once");
+}
+
+/// A program that asks to be told of the focus and of the mouse.
+const TELL_ME: &[u8] = b"\x1b[?1004h\x1b[?1000h\x1b[?1003h\x1b[?1006h";
+
+/// The split below gets the keyboard in one frame and is closed in the next,
+/// before its program is told of the focus or of the pointer.
+fn closed_as_it_gets_the_keyboard(h: &mut Harness) {
+    h.start_in_alpha();
+    h.press_shortcut(AppAction::SplitVertical);
+    h.settle("two splits", |p| p.splits.len() == 2);
+    h.press_shortcut(AppAction::FocusGroupUp);
+    h.shell_prints(1, TELL_ME);
+    h.shell_prints(2, TELL_ME);
+    let crosses = h.texts("\u{2716}").into_iter().map(|r| r.center());
+    let closes_the_lower = crosses.max_by(|a, b| a.y.total_cmp(&b.y));
+    let closes_the_lower = closes_the_lower.expect("one for each split");
+    h.move_to(closes_the_lower);
+    h.probe();
+    h.typed(1);
+    h.shortcuts_at_once(&[AppAction::FocusGroupDown]);
+    h.send(Event::PointerMoved(closes_the_lower));
+    send_click(h);
+    h.frame();
+    let p = h.probe();
+    assert_eq!(p.splits.len(), 1);
+    assert_eq!(p.focused_pane, Some(p.panes[0].id));
+    assert_eq!(h.typed(1), b"\x1b[O\x1b[I", "the focus left and came back");
+    h.record("the split below closed");
+}
+
+/// Beta and gamma each in a window of its own with a terminal in it, and
+/// the main window in front.
+fn two_more_windows(h: &mut Harness) {
+    h.start_in_alpha_beside(&["beta", "gamma"]);
+    for (number, name) in [(2, "beta"), (3, "gamma")] {
+        h.card_menu(name, "Open in new window");
+        h.settle("its window", |p| p.extra_windows.len() == number - 1);
+        h.focus_window(number);
+        h.open_terminal();
+        h.focus_window(1);
+    }
+}
+
+/// Asks to delete the workspace `name`, and puts the keyboard on the button
+/// that does it.
+fn about_to_delete(h: &mut Harness, name: &str) {
+    let gear = h.gear(name);
+    h.click(gear, PointerButton::Primary);
+    h.click_text("Delete");
+    // The dialog's last button is Cancel, the one before it deletes.
+    for _ in 0..2 {
+        h.key(Modifiers::SHIFT, Key::Tab);
+    }
+}
+
+/// Picks the first tab of the workspace that the switcher numbers `number`,
+/// in the frame in which that workspace is deleted.
+fn go_to_as_it_is_deleted(h: &mut Harness, name: &str, number: Key) {
+    about_to_delete(h, name);
+    h.press_shortcut(AppAction::OpenQuickSwitcher);
+    h.key(Modifiers::NONE, number);
+    h.keys_at_once(&[(Modifiers::NONE, Key::A), (Modifiers::NONE, Key::Space)]);
+}
+
+/// With beta's window gone, gamma's takes its place in the list of windows and
+/// is given beta's tab: see docs/restructure/bugs.md. With no window left to
+/// take gamma's place, nothing happens.
+fn gone_to_as_it_is_deleted(h: &mut Harness) {
+    two_more_windows(h);
+    go_to_as_it_is_deleted(h, "beta", Key::Num2);
+    let p = h.probe();
+    assert_eq!(p.workspaces, ["alpha", "gamma"], "beta is deleted");
+    assert_eq!(p.extra_windows, [("gamma".to_string(), Some(1))]);
+    h.record("beta's tab in gamma's window");
+
+    go_to_as_it_is_deleted(h, "gamma", Key::Num2);
+    let p = h.probe();
+    assert_eq!(p.workspaces, ["alpha"], "gamma is deleted");
+    assert_eq!(p.extra_windows, []);
+    assert_eq!(p.focused_pane, Some(0), "the main window keeps its tab");
+    h.record("no window left to go to");
+}
+
+fn dragged_out_as_it_is_deleted(h: &mut Harness) {
+    h.start_in_alpha_beside(&["beta", "gamma"]);
+    h.card_menu("beta", "Open in new window");
+    h.settle("a window for beta", |p| p.extra_windows.len() == 1);
+    h.focus_window(2);
+    about_to_delete(h, "gamma");
+    h.focus_window(1);
+    let card = h.in_cards("gamma");
+    h.drag_and_hold(card, OUTSIDE);
+    h.press_in_window(2, Modifiers::NONE, Key::Space);
+    h.button(PointerButton::Primary, false);
+    let p = h.probe();
+    assert_eq!(p.workspaces, ["alpha", "beta"], "gamma is deleted");
+    assert_eq!(p.extra_windows.len(), 1, "and has no window");
+    h.record("deleted, and no window opened for it");
 }

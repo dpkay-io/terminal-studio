@@ -1,8 +1,9 @@
 //! The pointer at and past a terminal's edges: outside it while its program
 //! asks for the mouse, double clicks on the part of a cell left over at the
-//! right and the bottom, and links pointed at from elsewhere.
+//! right and the bottom, links pointed at from elsewhere, and the pointer where
+//! a terminal would be that the list's filter hides.
 
-use egui::{pos2, Event, Modifiers, PointerButton, Pos2};
+use egui::{pos2, Event, Modifiers, MouseWheelUnit, PointerButton, Pos2};
 
 use crate::app::testkit::{Area, Harness, Scenario};
 
@@ -14,6 +15,7 @@ pub(super) fn all() -> Vec<Scenario> {
             ("double_clicks_on_what_is_left_over", left_over),
             ("links_pointed_at_from_elsewhere", links_from_elsewhere),
             ("copy_with_nothing_selected", copy_with_nothing_selected),
+            ("a_terminal_the_filter_hides", hidden_by_the_filter),
         ],
     )
 }
@@ -22,6 +24,8 @@ pub(super) fn all() -> Vec<Scenario> {
 const OUTSIDE: Pos2 = Pos2::new(90.0, 400.0);
 /// In the terminal, on its first line.
 const INSIDE: Pos2 = Pos2::new(300.0, 38.0);
+/// In the middle of the window, where the terminal would be.
+const IN_THE_MIDDLE: Pos2 = Pos2::new(600.0, 300.0);
 
 fn outside(h: &mut Harness) {
     h.start_in_alpha();
@@ -107,4 +111,32 @@ fn copy_with_nothing_selected(h: &mut Harness) {
     h.probe();
     assert_eq!(h.typed(1), interrupt);
     h.record("Copy with nothing selected");
+}
+
+/// The filter hides the only tab, and the middle says so. The hidden terminal
+/// gets no mouse, but keeps the keyboard: see docs/restructure/bugs.md.
+fn hidden_by_the_filter(h: &mut Harness) {
+    h.start_in_alpha();
+    let filter = h.find_text("All Workspaces").center();
+    h.choose(filter, "Other");
+    assert!(h.probe().shows("No sessions match the current filter"));
+    for (program, step) in [
+        (
+            b"\x1b[?1000h\x1b[?1003h\x1b[?1006h",
+            "with a program that asks for the mouse",
+        ),
+        (b"\x1b[?1000l\x1b[?1003l\x1b[?1006l", "without one"),
+    ] {
+        h.shell_prints(1, program);
+        for button in [PointerButton::Primary, PointerButton::Secondary] {
+            h.click(IN_THE_MIDDLE, button);
+        }
+        h.scroll(IN_THE_MIDDLE, egui::vec2(0.0, 3.0), MouseWheelUnit::Line);
+        assert_eq!(h.typed(1), b"", "no mouse {step}");
+        assert!(!h.probe().shows("Select All"), "and no menu {step}");
+        h.record(step);
+    }
+    h.type_text("unseen");
+    h.enter();
+    assert_eq!(h.typed(1), b"unseen\r", "typed and run");
 }

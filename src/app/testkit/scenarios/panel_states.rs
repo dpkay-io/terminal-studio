@@ -5,7 +5,7 @@ use super::NO_FOLDER;
 use std::time::Duration;
 
 use egui::{Key, Modifiers};
-use serde_json::json;
+use serde_json::{json, Value};
 
 use super::git_steps::{open_diff, open_git};
 use super::panel_more::{names_in, tab_shows};
@@ -34,6 +34,7 @@ pub(super) fn all() -> Vec<Scenario> {
             ),
             ("more_markdown_files_than_are_kept", many_markdown_files),
             ("restored_terminals_with_no_folder", restored_without_folder),
+            ("a_saved_terminal_in_two_tabs", saved_in_two_tabs),
             (
                 "a_folder_change_while_a_terminal_reports_none",
                 change_beside_none,
@@ -170,9 +171,12 @@ fn many_markdown_files(h: &mut Harness) {
     tab_shows(h, first);
 }
 
+/// A tab of `session.json` that shows the terminal of its list's `session`.
+fn terminal(session: usize) -> Value {
+    json!({ "content": { "Terminal": { "session_index": session } } })
+}
+
 fn restored_without_folder(h: &mut Harness) {
-    let terminal =
-        |session: usize| json!({ "content": { "Terminal": { "session_index": session } } });
     h.workspace("alpha");
     let saved = json!({
         "sessions": [
@@ -201,6 +205,29 @@ fn restored_without_folder(h: &mut Harness) {
     });
     assert_eq!(h.probe().splits.len(), 2);
     h.record("two splits, each started where the shell starts");
+}
+
+/// A file edited by hand can name one terminal in two tabs; the app never
+/// saves that. Closing one ends the terminal of both: see
+/// docs/restructure/bugs.md.
+fn saved_in_two_tabs(h: &mut Harness) {
+    let folder = h.workspace("alpha");
+    let saved = json!({
+        "sessions": [{ "cwd": folder, "title": "one", "title_pinned": true }],
+        "panes": [terminal(0), terminal(0)],
+        "active_pane_index": 0,
+    });
+    h.data_file("session.json", &saved.to_string());
+    h.start();
+    h.settle("one terminal in two tabs", |p| {
+        (p.sessions.len(), p.panes.len()) == (1, 2)
+    });
+    for left in [1, 0] {
+        h.key(Modifiers::COMMAND | Modifiers::SHIFT, Key::W);
+        let p = h.probe();
+        assert_eq!((p.sessions.len(), p.panes.len()), (0, left));
+        h.record(&format!("closed, {left} left"));
+    }
 }
 
 fn change_beside_none(h: &mut Harness) {

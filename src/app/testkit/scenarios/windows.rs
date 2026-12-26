@@ -23,7 +23,7 @@ const CHORD: Modifiers = Modifiers::COMMAND.plus(Modifiers::SHIFT);
 
 /// The workspaces alpha and beta, with beta in a second window that has the
 /// keyboard.
-fn two_windows(h: &mut Harness) {
+pub(super) fn two_windows(h: &mut Harness) {
     h.start_in_alpha_beside(&["beta"]);
     h.card_menu("beta", "Open in new window");
     h.settle("a window for beta", |p| p.extra_windows.len() == 1);

@@ -41,8 +41,6 @@ Found with `scripts/coverage.sh` in the files over 600 lines that are not under 
 | `src/app.rs` | `ui` (no file watcher, four places) | the watcher can't be made to fail to start |
 | `src/app.rs` | `ui` (an extra window's Markdown tabs, when a file is removed) | an extra window never gets such a tab (bugs.md) |
 | `src/app.rs` | `ui` (a diff's answer for a pane that is not a diff) | a pane's content never changes its kind |
-| `src/app.rs` | `ui` (a window index past the end, for what a click in the list asked for) | needs an extra window closed between the asking and the next frame's start; windows are closed after that step, and only the known crash of closing an extra window's workspace removes one before it (bugs.md) |
-| `src/app.rs` | `capture_closed_session`, `capture_closed_unstarted_session` (the session or pane is gone) | the caller has just read it |
 | `src/app.rs` | `handle_frameless_resize` (past the first test) | off macOS only; `windows/the_edges_of_a_window` plays it there |
 | `src/app.rs` | `render_window_body` (Ctrl+C sending an interrupt, also from a Copy with nothing selected) | off macOS only (`COPY_KEY_INTERRUPTS`) |
 | `src/app.rs` | `render_window_body` (both `unreachable!()` arms of the split and move chords) | the enclosing match allows no other action |
@@ -50,10 +48,9 @@ Found with `scripts/coverage.sh` in the files over 600 lines that are not under 
 | `src/app.rs` | `render_window_body` (a first split made for panes that are not there; the split just made not found) | both ids were read from the list just before |
 | `src/app.rs` | `render_window_body` (the active pane is gone) | `sync_groups_with_panes`, just before, leaves a live pane or none |
 | `src/app.rs` | `render_window_body` (a terminal's lock is busy while its Markdown paths are looked for) | only while the reader thread holds it that instant; nothing is shown for it |
-| `src/app.rs` | `render_window_body` (a session not found for the search bar, focus report, mouse reports and wheel) | the ids are those of the panes on screen |
+| `src/app.rs` | `render_window_body` (a session not found for the wheel; no cell under the pointer there) | the wheel counts only with the pointer over the terminal just drawn. Only the ✖ of a split's bar closes a tab between the drawing and the wheel, and that takes the pointer on it, outside the terminal, or the keyboard, and then the terminal handles no input |
 | `src/app.rs` | `render_window_body` (a focused split with no tab, or whose tab is not found, after a split chord) | a split with no tab is removed, and its tab is one of the panes |
-| `src/app.rs` | `render_window_body` (moving a tab with none active) | the chord comes from the active terminal |
-| `src/app.rs` | `render_window_body` (no terminal geometry, or no cell under a point inside it, for mouse reports, selection and wheel) | the frame that handles the pointer drew the terminal, and a point inside its area always has a cell |
+| `src/app.rs` | `render_window_body` (no cell under a point inside the terminal, for mouse reports and selection) | the point was just found inside the area drawn, and `to_cell` finds a cell for every such point |
 | `src/app.rs` | `render_window_body` (a choice for a pane that is not a conflict resolver) | the choice comes from that resolver, and a pane's content never changes its kind (a resolver closed in the same frame is played: `tabs/a_conflict_settled_as_its_tab_closes`) |
 | `src/app.rs` | `render_window_body` (a clicked split with no tab) | a split with no tab is removed |
 | `src/app.rs` | `render_window_body` (text edited for a pane that takes none; an untitled buffer that is not an editor; a Save As for a pane that is not an editor) | only a note or an editor reports text or a save, and a pane's content never changes its kind (one closed in the same frame is played: the `tabs/*_as_its_tab_closes` scenarios) |
@@ -61,14 +58,14 @@ Found with `scripts/coverage.sh` in the files over 600 lines that are not under 
 | `src/app/state.rs` | `App::new` (AppKit set-up) | needs the real AppKit app; the menu bar and window checks above cover it |
 | `src/app/state.rs` | `App::new` (starting the system monitor's polling) | scenarios give it fixed figures; hand check above |
 | `src/app/state.rs` | `spawn_session_inner` (the first pane joining a split that has none) | `erase_group` removes a split when its last pane goes, so with no panes there is no split |
-| `src/app/state.rs` | `open_workspace_in_new_window` (a workspace that is gone; a first pane that is not found) | the id comes from a card drawn from the store, the pane id from the list searched |
+| `src/app/state.rs` | `open_workspace_in_new_window` (a first pane that is not found) | the pane id comes from the list searched |
 | `src/app/state.rs` | `load_windows`, `restore_session` (no data folder) | read only at start, and started with no home folder named the first shell begins in the real home folder of whoever runs the tests (saving with none is played: `failures/no_home_to_keep_data_in`) |
 | `src/app/state.rs` | `save_windows`, `save_session` (serialising fails) | plain structs serialise |
 | `src/app/state.rs` | `ensure_active_pane_visible` (a split that shows no tab) | a split is made with a tab and removed with its last one, and always shows one |
 | `src/app/state.rs` | `restore_closed_session`, `restore_session` (the session just spawned not found) | `spawn_session_inner` has pushed it |
 | `src/app/state.rs` | `restore_session` (no active session though one was spawned ahead) | the spawn makes it the active one when there is none |
 | `src/app/state.rs` | `extract_selected_text` (no selection) | its one caller asks `has_selection_in` first |
-| `src/app/state.rs` | `resolve_drag_in_window` (a window index past the end) | a drop is resolved in the frame it was found in; windows close afterwards |
+| `src/app/state.rs` | `resolve_drag_in_window` (a window index past the end) | a drop is resolved in the frame it was found in. Windows close afterwards; only the known crash of deleting a window's workspace from another window removes one in between (bugs.md) |
 | `src/app/scrollback_saver.rs` | `Worker::handle` (`Msg::Shutdown`) | `run` leaves its loop on it before `handle` |
 | `src/app/scrollback_saver.rs` | `Worker::pass` (a session gone, or no longer tracked, between being found due and captured) | `observe_all` drops dead ones first; only the UI dropping one in that instant |
 | `src/app/git_worker.rs` | `GitWorker::spawn` (a job that panics, a thread that cannot start) | no job panics on purpose, and the OS does not refuse the thread |

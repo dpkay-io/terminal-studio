@@ -7,6 +7,7 @@ use egui::{Key, Modifiers, PointerButton};
 use serde_json::json;
 
 use super::drag::OUTSIDE;
+use super::windows::two_windows;
 use crate::app::testkit::{Area, Harness, Scenario};
 use crate::shortcuts::AppAction;
 
@@ -24,6 +25,11 @@ pub(super) fn all() -> Vec<Scenario> {
             ("an_empty_window_gone_to_from_a_folder_in_it", empty_window),
             ("a_window_that_begins_with_a_file", begins_with_a_file),
             ("a_saved_window_of_a_workspace_that_is_gone", workspace_gone),
+            ("moving_a_tab_from_a_window_without_one", no_tab_to_move),
+            (
+                "searching_in_a_window_that_lost_its_tab",
+                search_without_tab,
+            ),
         ],
     )
 }
@@ -271,4 +277,40 @@ fn workspace_gone(h: &mut Harness) {
     assert_eq!(p.extra_windows[0].0, "beta");
     assert_eq!(p.windows.len(), 2);
     h.record("the other window stays shut");
+}
+
+/// The splits are the main window's; the empty window has no tab to move in
+/// them.
+fn no_tab_to_move(h: &mut Harness) {
+    h.start_in_alpha_beside(&["beta"]);
+    h.press_shortcut(AppAction::SplitHorizontal);
+    h.settle("two splits", |p| p.splits.len() == 2);
+    h.card_menu("beta", "Open in new window");
+    h.settle("a window for beta", |p| p.extra_windows.len() == 1);
+    h.focus_window(2);
+    let before = h.probe().layout;
+    for action in [AppAction::MoveTabToPrevGroup, AppAction::MoveTabToNextGroup] {
+        h.press_shortcut(action);
+    }
+    let p = h.probe();
+    assert_eq!(p.extra_windows, [("beta".to_string(), None)]);
+    assert_eq!((p.layout, p.splits.len()), (before, 2), "nothing moved");
+    h.record("no tab moved");
+}
+
+/// Beta's only tab ends while its window lists every workspace: the window
+/// shows alpha's terminal instead, and its search does not find it. See
+/// docs/restructure/bugs.md.
+fn search_without_tab(h: &mut Harness) {
+    two_windows(h);
+    let filter = h.in_list("beta");
+    h.choose(filter, "All Workspaces");
+    h.shell_exits(2);
+    h.settle("its tab gone", |p| p.sessions.len() == 1);
+    h.record("alpha's terminal in both windows");
+    h.typed(1);
+    h.press_shortcut(AppAction::SearchTerminal);
+    h.record("search asked for in beta's window: the box is in the main one");
+    h.type_text("find");
+    assert_eq!(h.typed(1), b"find", "typed into the shell");
 }
