@@ -628,11 +628,21 @@ impl eframe::App for App {
 
         // Periodically trim egui's persisted data to prevent unbounded growth
         // from dead widget IDs (session/pane counters never reuse). Clearing
-        // resets panel sizes and scroll positions, so use a long interval.
+        // resets panel sizes and scroll positions, so use a long interval. Not
+        // under an open dialog or find bar: they would seem to have just
+        // opened (`ui_kit::just_shown`) and take the keyboard again.
         {
             const EGUI_GC_INTERVAL: Duration = Duration::from_secs(1800);
+<<<<<<< HEAD
             if crate::clock::elapsed(self.last_egui_gc) >= EGUI_GC_INTERVAL {
                 self.last_egui_gc = crate::clock::now();
+=======
+            if self.last_egui_gc.elapsed() >= EGUI_GC_INTERVAL
+                && !self.any_modal_open()
+                && !self.find_is_open()
+            {
+                self.last_egui_gc = Instant::now();
+>>>>>>> fix/keys-go-where-you-type
                 ctx.memory_mut(|mem| mem.data.clear());
                 let version_key = egui::Id::unique("__ts_version");
                 ctx.data_mut(|d| {
@@ -2817,7 +2827,7 @@ impl App {
                             .color(theme::active().overlay0).size(theme::FONT_TERM)
                     );
                 });
-                self.return_text_changing_shortcuts(ctx);
+                self.panels_are_drawn(ctx);
                 self.run_global_shortcuts(ctx);
                 self.run_text_box_shortcuts(ctx);
             } else {
@@ -3071,7 +3081,7 @@ impl App {
             );
             let modal_open = self.any_modal_open();
 
-            self.return_text_changing_shortcuts(ctx);
+            self.panels_are_drawn(ctx);
 
             // Before the editor's and terminal's keys: it works from both,
             // and from the right panel's notes.
