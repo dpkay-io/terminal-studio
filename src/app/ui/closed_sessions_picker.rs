@@ -1,8 +1,25 @@
+use std::borrow::Cow;
+
 use crate::app::closed_sessions::ClosedSessionManifest;
 use crate::theme;
 use crate::ui_kit::TextEditFontHint as _;
 
 use super::super::App;
+
+/// The longest folder path shown whole, in bytes.
+const MAX_CWD_BYTES: usize = 50;
+const CUT_MARK: &str = "...";
+
+/// A folder path as its row shows it: the end of a long one.
+fn shown_cwd(cwd: &str) -> Cow<'_, str> {
+    if cwd.len() <= MAX_CWD_BYTES {
+        return cwd.into();
+    }
+    let from = cwd.len() + CUT_MARK.len() - MAX_CWD_BYTES;
+    // The cut may fall inside a character of several bytes: leave that one out.
+    let from = cwd.ceil_char_boundary(from);
+    format!("{CUT_MARK}{}", &cwd[from..]).into()
+}
 
 impl App {
     pub(in crate::app) fn render_closed_sessions_picker(&mut self, ctx: &egui::Context) {
@@ -238,17 +255,8 @@ impl App {
                                                         ui.horizontal(|ui| {
                                                             let cwd_str =
                                                                 record.cwd.to_string_lossy();
-                                                            let display_cwd = if cwd_str.len() > 50
-                                                            {
-                                                                format!(
-                                                                    "...{}",
-                                                                    &cwd_str[cwd_str.len() - 47..]
-                                                                )
-                                                            } else {
-                                                                cwd_str.to_string()
-                                                            };
                                                             ui.label(
-                                                                egui::RichText::new(display_cwd)
+                                                                egui::RichText::new(shown_cwd(&cwd_str))
                                                                     .color(t.subtext0)
                                                                     .font(
                                                                         egui::FontId::proportional(
@@ -348,5 +356,36 @@ fn format_line_count(count: usize) -> String {
         format!("{:.1}k", count as f64 / 1000.0)
     } else {
         count.to_string()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_short_folder_is_shown_whole() {
+        assert_eq!(shown_cwd(""), "");
+        let longest = "a".repeat(MAX_CWD_BYTES);
+        assert_eq!(shown_cwd(&longest), longest);
+    }
+
+    #[test]
+    fn a_long_folder_shows_its_end() {
+        let shown = shown_cwd("/Users/someone/projects/with/a/long/path/to/the/folder/alpha");
+        assert_eq!(shown, "...e/projects/with/a/long/path/to/the/folder/alpha");
+        assert_eq!(shown.len(), MAX_CWD_BYTES);
+    }
+
+    #[test]
+    fn a_long_folder_is_never_cut_inside_a_character() {
+        for name in ["\u{30c6}", "\u{e9}", "\u{1f600}"] {
+            for ascii in 0..5 {
+                let cwd = format!("{}{}", "a".repeat(ascii), name.repeat(40));
+                let shown = shown_cwd(&cwd);
+                assert!(shown.len() <= MAX_CWD_BYTES);
+                assert!(cwd.ends_with(shown.strip_prefix(CUT_MARK).expect("cut")));
+            }
+        }
     }
 }

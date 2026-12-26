@@ -5,8 +5,14 @@ use crate::ui_kit::TextEditFontHint as _;
 
 use super::super::App;
 
-/// What a query for commands, not files, begins with.
-const COMMAND_PREFIX: char = '>';
+/// Begins a search among the commands; without it files are searched.
+const COMMAND_MARK: char = '>';
+
+/// What commands are searched for, or `None` when files are.
+fn command_query(text: &str) -> Option<String> {
+    let query = text.strip_prefix(COMMAND_MARK)?;
+    Some(query.trim().to_lowercase())
+}
 
 impl App {
     pub(in crate::app) fn render_palette(&mut self, ctx: &egui::Context) {
@@ -43,8 +49,6 @@ impl App {
             screen_rect.center().x - dialog_w / 2.0,
             screen_rect.min.y + theme::DIALOG_TOP_OFFSET,
         );
-
-        let command_mode = self.palette_query.starts_with(COMMAND_PREFIX);
 
         let mut action_to_run: Option<AppAction> = None;
         let mut file_to_open: Option<std::path::PathBuf> = None;
@@ -93,7 +97,7 @@ impl App {
                         });
 
                         // Search input
-                        let placeholder = if command_mode {
+                        let placeholder = if command_query(&self.palette_query).is_some() {
                             "Type a command\u{2026}"
                         } else {
                             "Search files by name\u{2026}"
@@ -124,17 +128,18 @@ impl App {
                         ui.painter().rect_filled(sep_rect, 0.0, t.border_subtle);
                         ui.add_space(theme::SP_2);
 
-                        if command_mode {
+                        // Read after the text box took its keys: they may have
+                        // removed the mark.
+                        let command = command_query(&self.palette_query);
+                        if let Some(query) = &command {
                             // ── Command mode ──
-                            let raw_query = &self.palette_query[1..]; // strip '>'
-                            let query = raw_query.trim().to_lowercase();
                             let all_actions = all_palette_actions(&self.shortcut_registry);
                             let filtered: Vec<&PaletteEntry> = if query.is_empty() {
                                 all_actions.iter().collect()
                             } else {
                                 all_actions
                                     .iter()
-                                    .filter(|e| fuzzy_match(&e.label_lower, &query))
+                                    .filter(|e| fuzzy_match(&e.label_lower, query))
                                     .collect()
                             };
 
@@ -376,7 +381,7 @@ impl App {
                             let hint_color = t.fg_muted;
                             let hint_font = egui::FontId::proportional(theme::FONT_UI_SM);
 
-                            let hints = if command_mode {
+                            let hints = if command.is_some() {
                                 "\u{2191}\u{2193} navigate  \u{23CE} run  Esc close"
                             } else {
                                 &format!(
@@ -701,6 +706,15 @@ mod tests {
         labels.sort();
         labels.dedup();
         assert_eq!(labels.len(), actions.len());
+    }
+
+    #[test]
+    fn what_commands_are_searched_for() {
+        assert_eq!(command_query("> Split "), Some("split".to_owned()));
+        assert_eq!(command_query(">"), Some(String::new()));
+        // The mark removed, or everything replaced by an accented letter.
+        assert_eq!(command_query(""), None);
+        assert_eq!(command_query("\u{e9}"), None);
     }
 
     #[test]
