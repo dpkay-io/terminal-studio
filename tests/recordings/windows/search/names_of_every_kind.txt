@@ -1,6 +1,6 @@
 == 1. the switcher, searched for 日本
 -- drawn
-window 1 "powershell.exe — alpha"
+window 1 "a tab with a name so long that no row of any list can show all of it, whichever list it is looked for in, ending in zebra — alpha"
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -8,8 +8,8 @@ window 1 "powershell.exe — alpha"
     text 1254.33,5.88 7.33×14.97 "×" #000000
     text 1210.75,5.88 6.5×14.97 "□" #000000
     text 1166.78,5.88 6.45×14.97 "–" #000000
-    text 548.31,5.44 7×16.13 "←" #000000
-    text 592.31,5.44 7×16.13 "→" #475e83
+    text 180.63,5.44 7×16.13 "←" #000000
+    text 224.63,5.44 7×16.13 "→" #475e83
     box 0,0 44×27 r6 #364a6926
     box 15,8 5×11 r3,0,0,3 #2a364b
     box 15,8 14×11 r3 edge #2a364b 1.5 inside
@@ -26,10 +26,10 @@ window 1 "powershell.exe — alpha"
     box 1128,8 5×11 r0,3,3,0 #2a364b
     box 1119,8 14×11 r3 edge #2a364b 1.5 inside
     line 1128,8 to 1128,19 #2a364b 1.5
-  within 621.81,0 128.38×27
-    text 621.81,5.88 87.12×14.97 "powershell.exe" #000000
-    text 712.53,5.88 5.96×14.97 "· " #354662
-    text 718.66,5.88 31.62×14.97 "alpha" #354662
+  within 254.13,0 694.69×27
+    text 254.13,5.88 653.62×14.97 "a tab with a name so long that no row of any list can show all of it, whichever list it is looked for in, ending in zebra" #000000
+    text 911.16,5.88 5.96×14.97 "· " #354662
+    text 917.28,5.88 31.62×14.97 "alpha" #354662
   within 0,0 1280×800
     line 0,27.5 to 1280,27.5 #3c3c3c 1
   within 0,28 180×772
@@ -52,10 +52,10 @@ window 1 "powershell.exe — alpha"
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
     box 6,120 3×26 r6,0,0,6 #89b4fa
-    text 18,125.38 54.5×14.97 "日本語の端末 中文" #a6adc8
+    text 18,125.38 87.12×14.97 "powershell.exe" #a6adc8
   within 6,149 167×26
     box 6,149 3×26 r6,0,0,6 #89b4fa
-    text 18,154.38 151.95×14.97 "a tab with a name so lon…" #a6adc8
+    text 18,154.38 54.5×14.97 "日本語の端末 中文" #a6adc8
   within 6,178 167×26
     box 6,178 167×26 r6 #313244
     box 6,178 3×26 r6,0,0,6 #89b4fa
@@ -63,7 +63,7 @@ window 1 "powershell.exe — alpha"
     box 149,178 24×26 r6 #11050814
     text 157.05,182.94 7.9×16.13 "×" #e7a1be
   within 6,178 167×26
-    text 18,183.38 87.12×14.97 "powershell.exe" #cdd6f4
+    text 18,183.38 122.95×14.97 "a tab with a name s…" #cdd6f4
   within 0,28 180×772
     line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
     box 6,529.8 167×270.2 #191927
@@ -121,9 +121,9 @@ window 1 "powershell.exe — alpha"
   within 180,28 920×772
     box 180,778 920×22 #89b4fa
   within 188,778 812×22
-    text 188,783.25 74.03×12.66 "powershell.exe" #000000
-    text 264.22,783.25 5.51×12.66 "· " #354662
-    text 269.94,783.25 26.6×12.66 "alpha" #354662
+    text 188,783.25 552.6×12.66 "a tab with a name so long that no row of any list can show all of it, whichever list it is looked for in, ending in zebra" #000000
+    text 743.41,783.25 5.51×12.66 "· " #354662
+    text 749.13,783.25 26.6×12.66 "alpha" #354662
   within 180,28 920×772
     text 1007.5,783.19 9×11.47 "⊞" #000000
     text 1025.5,783.19 9×11.47 "⊟" #000000
@@ -266,16 +266,16 @@ new data/session.json
         "command": null,
         "cwd": "C:\\\\ts-scenarios\\\\names_of_every_kind\\\\work\\\\alpha",
         "scrollback_file": "4102444811682-1.zst",
-        "title": "日本語の端末 中文",
-        "title_pinned": true
+        "title": "powershell.exe",
+        "title_pinned": false
       },
       {
         "claude_session_id": null,
         "command": null,
         "cwd": "C:\\\\ts-scenarios\\\\names_of_every_kind\\\\work\\\\alpha",
         "scrollback_file": "4102444812832-2.zst",
-        "title": "powershell.exe",
-        "title_pinned": false
+        "title": "日本語の端末 中文",
+        "title_pinned": true
       },
       {
         "claude_session_id": null,
@@ -297,24 +297,26 @@ new data/session.json
   }
   (no line break at the end)
 -- window
-"powershell.exe — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 300 ms
+"a tab with a name so long that no row of any list can show all of it, whichever list it is looked for in, ending in zebra — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 300 ms
   Title("alpha — alpha")
   SetTheme(Dark)
   Title("powershell.exe — alpha")
   Title("alpha — alpha")
   Title("powershell.exe — alpha")
+  Title("日本語の端末 中文 — alpha")
   Title("alpha — alpha")
   Title("powershell.exe — alpha")
+  Title("a tab with a name so long that no row of any list can show all of it, whichever list it is looked for in, ending in zebra — alpha")
 -- state
 focus: pane 2 in split 1
 splits: 1
 split 1: panes [0, 1, 2], shows 2
-pane 0: terminal "日本語の端末 中文", session 1, in alpha
-pane 1: terminal "a tab with a name so long that no row of any list can show all of it, whichever list it is looked for in, ending in zebra", session 2, in alpha
-pane 2: terminal "powershell.exe", session 3, in alpha
-session 1: powershell "日本語の端末 中文" 107×45 in C:\ts-scenarios\names_of_every_kind\work\alpha
-session 2: powershell "a tab with a name so long that no row of any list can show all of it, whichever list it is looked for in, ending in zebra" 107×45 in C:\ts-scenarios\names_of_every_kind\work\alpha
-session 3: powershell "C:\\ts-scenarios\\names_of_every_kind\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\names_of_every_kind\work\alpha
+pane 0: terminal "powershell.exe", session 1, in alpha
+pane 1: terminal "日本語の端末 中文", session 2, in alpha
+pane 2: terminal "a tab with a name so long that no row of any list can show all of it, whichever list it is looked for in, ending in zebra", session 3, in alpha
+session 1: powershell "C:\\ts-scenarios\\names_of_every_kind\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\names_of_every_kind\work\alpha
+session 2: powershell "日本語の端末 中文" 107×45 in C:\ts-scenarios\names_of_every_kind\work\alpha
+session 3: powershell "a tab with a name so long that no row of any list can show all of it, whichever list it is looked for in, ending in zebra" 107×45 in C:\ts-scenarios\names_of_every_kind\work\alpha
 panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha
 open: switcher
@@ -372,19 +374,19 @@ window 1 "日本語の端末 中文 — alpha"
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
-    box 6,120 167×26 r6 #313244
     box 6,120 3×26 r6,0,0,6 #89b4fa
-  within 0,120 180×401.81
-    box 149,120 24×26 r6 #11050814
-    text 157.05,124.94 7.9×16.13 "×" #e7a1be
-  within 6,120 167×26
-    text 18,125.38 54.5×14.97 "日本語の端末 中文" #cdd6f4
+    text 18,125.38 87.12×14.97 "powershell.exe" #a6adc8
   within 6,149 167×26
+    box 6,149 167×26 r6 #313244
     box 6,149 3×26 r6,0,0,6 #89b4fa
-    text 18,154.38 151.95×14.97 "a tab with a name so lon…" #a6adc8
+  within 0,120 180×401.81
+    box 149,149 24×26 r6 #11050814
+    text 157.05,153.94 7.9×16.13 "×" #e7a1be
+  within 6,149 167×26
+    text 18,154.38 54.5×14.97 "日本語の端末 中文" #cdd6f4
   within 6,178 167×26
     box 6,178 3×26 r6,0,0,6 #89b4fa
-    text 18,183.38 87.12×14.97 "powershell.exe" #a6adc8
+    text 18,183.38 151.95×14.97 "a tab with a name so lon…" #a6adc8
   within 0,28 180×772
     line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
     box 6,529.8 167×270.2 #191927
@@ -499,15 +501,15 @@ window 1 "日本語の端末 中文 — alpha"
 "日本語の端末 中文 — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 284 ms
   Title("日本語の端末 中文 — alpha")
 -- state
-focus: pane 0 in split 1
+focus: pane 1 in split 1
 splits: 1
-split 1: panes [0, 1, 2], shows 0
-pane 0: terminal "日本語の端末 中文", session 1, in alpha
-pane 1: terminal "a tab with a name so long that no row of any list can show all of it, whichever list it is looked for in, ending in zebra", session 2, in alpha
-pane 2: terminal "powershell.exe", session 3, in alpha
-session 1: powershell "日本語の端末 中文" 107×45 in C:\ts-scenarios\names_of_every_kind\work\alpha
-session 2: powershell "a tab with a name so long that no row of any list can show all of it, whichever list it is looked for in, ending in zebra" 107×45 in C:\ts-scenarios\names_of_every_kind\work\alpha
-session 3: powershell "C:\\ts-scenarios\\names_of_every_kind\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\names_of_every_kind\work\alpha
+split 1: panes [0, 1, 2], shows 1
+pane 0: terminal "powershell.exe", session 1, in alpha
+pane 1: terminal "日本語の端末 中文", session 2, in alpha
+pane 2: terminal "a tab with a name so long that no row of any list can show all of it, whichever list it is looked for in, ending in zebra", session 3, in alpha
+session 1: powershell "C:\\ts-scenarios\\names_of_every_kind\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\names_of_every_kind\work\alpha
+session 2: powershell "日本語の端末 中文" 107×45 in C:\ts-scenarios\names_of_every_kind\work\alpha
+session 3: powershell "a tab with a name so long that no row of any list can show all of it, whichever list it is looked for in, ending in zebra" 107×45 in C:\ts-scenarios\names_of_every_kind\work\alpha
 panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha
 open: switcher
@@ -748,7 +750,7 @@ changed data/session.json
         "labels": [],
         "last_active_at": 4102444833548,
         "manual_width": null,
-        "workspace_id": 1
+        "workspace_id": null
       }
     ],
     "right_panel_width": 180.0,
@@ -759,7 +761,7 @@ changed data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "C:\\\\ts-scenarios\\\\names_of_every_kind\\\\work\\\\alpha",
-        "scrollback_file": "4102444820484-3.zst",
+        "scrollback_file": "4102444811682-1.zst",
         "title": "powershell.exe",
         "title_pinned": false
       }
@@ -774,19 +776,19 @@ changed data/session.json
     "workspace_sort": "auto"
   }
   (no line break at the end)
-deleted data/active_scrollback/4102444811682-1.zst
 deleted data/active_scrollback/4102444812832-2.zst
+deleted data/active_scrollback/4102444820484-3.zst
 -- window
 "powershell.exe — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 300 ms
   Title("a tab with a name so long that no row of any list can show all of it, whichever list it is looked for in, ending in zebra — alpha")
   Title("日本語の端末 中文 — alpha")
   Title("powershell.exe — alpha")
 -- state
-focus: pane 2 in split 1
+focus: pane 0 in split 1
 splits: 1
-split 1: panes [2], shows 2
-pane 2: terminal "powershell.exe", session 3, in alpha
-session 3: powershell "C:\\ts-scenarios\\names_of_every_kind\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\names_of_every_kind\work\alpha
+split 1: panes [0], shows 0
+pane 0: terminal "powershell.exe", session 1, in alpha
+session 1: powershell "C:\\ts-scenarios\\names_of_every_kind\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\names_of_every_kind\work\alpha
 panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha
 open: closed sessions
@@ -992,7 +994,7 @@ changed data/session.json
         "labels": [],
         "last_active_at": 4102444833548,
         "manual_width": null,
-        "workspace_id": 1
+        "workspace_id": null
       },
       {
         "content": {
@@ -1014,7 +1016,7 @@ changed data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "C:\\\\ts-scenarios\\\\names_of_every_kind\\\\work\\\\alpha",
-        "scrollback_file": "4102444820484-3.zst",
+        "scrollback_file": "4102444811682-1.zst",
         "title": "powershell.exe",
         "title_pinned": false
       },
@@ -1043,10 +1045,10 @@ changed data/session.json
 -- state
 focus: pane 3 in split 1
 splits: 1
-split 1: panes [2, 3], shows 3
-pane 2: terminal "powershell.exe", session 3, in alpha
+split 1: panes [0, 3], shows 3
+pane 0: terminal "powershell.exe", session 1, in alpha
 pane 3: terminal "日本語の端末 中文", session 4, in alpha
-session 3: powershell "C:\\ts-scenarios\\names_of_every_kind\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\names_of_every_kind\work\alpha
+session 1: powershell "C:\\ts-scenarios\\names_of_every_kind\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\names_of_every_kind\work\alpha
 session 4: powershell "日本語の端末 中文" 107×45 in C:\ts-scenarios\names_of_every_kind\work\alpha
 panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha
@@ -1254,7 +1256,7 @@ changed data/session.json
         "labels": [],
         "last_active_at": 4102444833548,
         "manual_width": null,
-        "workspace_id": 1
+        "workspace_id": null
       },
       {
         "content": {
@@ -1287,7 +1289,7 @@ changed data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "C:\\\\ts-scenarios\\\\names_of_every_kind\\\\work\\\\alpha",
-        "scrollback_file": "4102444820484-3.zst",
+        "scrollback_file": "4102444811682-1.zst",
         "title": "powershell.exe",
         "title_pinned": false
       },
@@ -1324,11 +1326,11 @@ changed data/session.json
 -- state
 focus: pane 4 in split 1
 splits: 1
-split 1: panes [2, 3, 4], shows 4
-pane 2: terminal "powershell.exe", session 3, in alpha
+split 1: panes [0, 3, 4], shows 4
+pane 0: terminal "powershell.exe", session 1, in alpha
 pane 3: terminal "日本語の端末 中文", session 4, in alpha
 pane 4: terminal "a tab with a name so long that no row of any list can show all of it, whichever list it is looked for in, ending in zebra", session 5, in alpha
-session 3: powershell "C:\\ts-scenarios\\names_of_every_kind\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\names_of_every_kind\work\alpha
+session 1: powershell "C:\\ts-scenarios\\names_of_every_kind\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\names_of_every_kind\work\alpha
 session 4: powershell "日本語の端末 中文" 107×45 in C:\ts-scenarios\names_of_every_kind\work\alpha
 session 5: powershell "a tab with a name so long that no row of any list can show all of it, whichever list it is looked for in, ending in zebra" 107×45 in C:\ts-scenarios\names_of_every_kind\work\alpha
 panels: left shown, right shown with Directory
@@ -1546,7 +1548,7 @@ changed data/session.json
         "labels": [],
         "last_active_at": 4102444833548,
         "manual_width": null,
-        "workspace_id": 1
+        "workspace_id": null
       },
       {
         "content": {
@@ -1579,7 +1581,7 @@ changed data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "C:\\\\ts-scenarios\\\\names_of_every_kind\\\\work\\\\alpha",
-        "scrollback_file": "4102444820484-3.zst",
+        "scrollback_file": "4102444811682-1.zst",
         "title": "powershell.exe",
         "title_pinned": false
       },
@@ -1615,11 +1617,11 @@ changed data/session.json
 -- state
 focus: pane 4 in split 1
 splits: 1
-split 1: panes [2, 3, 4], shows 4
-pane 2: terminal "powershell.exe", session 3, in alpha
+split 1: panes [0, 3, 4], shows 4
+pane 0: terminal "powershell.exe", session 1, in alpha
 pane 3: terminal "日本語の端末 中文", session 4, in alpha
 pane 4: terminal "a tab with a name so long that no row of any list can show all of it, whichever list it is looked for in, ending in zebra", session 5, in alpha
-session 3: powershell "C:\\ts-scenarios\\names_of_every_kind\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\names_of_every_kind\work\alpha
+session 1: powershell "C:\\ts-scenarios\\names_of_every_kind\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\names_of_every_kind\work\alpha
 session 4: powershell "日本語の端末 中文" 107×45 in C:\ts-scenarios\names_of_every_kind\work\alpha
 session 5: powershell "a tab with a name so long that no row of any list can show all of it, whichever list it is looked for in, ending in zebra" 107×45 in C:\ts-scenarios\names_of_every_kind\work\alpha
 panels: left shown, right shown with Directory
@@ -1787,11 +1789,11 @@ window 1 "a tab with a name so long that no row of any list can show all of it, 
 -- state
 focus: pane 4 in split 1
 splits: 1
-split 1: panes [2, 3, 4], shows 4
-pane 2: terminal "powershell.exe", session 3, in alpha
+split 1: panes [0, 3, 4], shows 4
+pane 0: terminal "powershell.exe", session 1, in alpha
 pane 3: terminal "日本語の端末 中文", session 4, in alpha
 pane 4: terminal "a tab with a name so long that no row of any list can show all of it, whichever list it is looked for in, ending in zebra", session 5, in alpha
-session 3: powershell "C:\\ts-scenarios\\names_of_every_kind\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\names_of_every_kind\work\alpha
+session 1: powershell "C:\\ts-scenarios\\names_of_every_kind\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\names_of_every_kind\work\alpha
 session 4: powershell "日本語の端末 中文" 107×45 in C:\ts-scenarios\names_of_every_kind\work\alpha
 session 5: powershell "a tab with a name so long that no row of any list can show all of it, whichever list it is looked for in, ending in zebra" 107×45 in C:\ts-scenarios\names_of_every_kind\work\alpha
 panels: left shown, right shown with Directory
@@ -1972,12 +1974,12 @@ new data/recent_files.json
 -- state
 focus: pane 5 in split 1
 splits: 1
-split 1: panes [2, 3, 4, 5], shows 5
-pane 2: terminal "powershell.exe", session 3, in alpha
+split 1: panes [0, 3, 4, 5], shows 5
+pane 0: terminal "powershell.exe", session 1, in alpha
 pane 3: terminal "日本語の端末 中文", session 4, in alpha
 pane 4: terminal "a tab with a name so long that no row of any list can show all of it, whichever list it is looked for in, ending in zebra", session 5, in alpha
 pane 5: editor "日本語.txt", in alpha
-session 3: powershell "C:\\ts-scenarios\\names_of_every_kind\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\names_of_every_kind\work\alpha
+session 1: powershell "C:\\ts-scenarios\\names_of_every_kind\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\names_of_every_kind\work\alpha
 session 4: powershell "日本語の端末 中文" 107×45 in C:\ts-scenarios\names_of_every_kind\work\alpha
 session 5: powershell "a tab with a name so long that no row of any list can show all of it, whichever list it is looked for in, ending in zebra" 107×45 in C:\ts-scenarios\names_of_every_kind\work\alpha
 panels: left shown, right shown with Directory
