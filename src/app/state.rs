@@ -160,6 +160,8 @@ impl App {
         super::window_zoom::disable_builtin_shortcuts(&cc.egui_ctx);
         cc.egui_ctx
             .add_plugin(super::typing_order::TypingOrder::default());
+        cc.egui_ctx
+            .add_plugin(super::empty_preedits::EmptyPreedits::default());
         apply_theme_visuals(&cc.egui_ctx);
 
         cc.egui_ctx.set_fonts(super::fonts::definitions());
@@ -896,6 +898,8 @@ impl App {
         swap(&mut self.focus_history, &mut view.focus_history);
         swap(&mut self.not_started, &mut view.not_started);
         swap(&mut self.last_title_sent, &mut view.last_title_sent);
+        swap(&mut self.mouse_reports, &mut view.mouse_reports);
+        swap(&mut self.terminal_ime, &mut view.terminal_ime);
         swap(&mut self.right_tab, &mut view.right_tab);
         swap(&mut self.shown_md_tabs, &mut view.shown_md_tabs);
         swap(

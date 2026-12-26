@@ -71,6 +71,10 @@ pub(super) struct WindowView {
     /// each find the other's here, send their own again in every frame, and
     /// with it ask for the next frame.
     pub(super) last_title_sent: Option<String>,
+    /// Per window, as its own pointer holds the buttons.
+    pub(super) mouse_reports: super::term_mouse::MouseReports,
+    /// Per window, as its own terminal has the keyboard.
+    pub(super) terminal_ime: super::term_ime::TerminalIme,
 }
 
 impl WindowView {
@@ -119,6 +123,8 @@ impl WindowView {
             focus_history: Default::default(),
             not_started: Default::default(),
             last_title_sent: None,
+            mouse_reports: Default::default(),
+            terminal_ime: Default::default(),
         }
     }
 }

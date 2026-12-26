@@ -5,7 +5,7 @@
 //! click in the same frame. So a click that follows typing, and everything
 //! after it, waits for the next frame.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use egui::{Event, ViewportId};
 
@@ -14,6 +14,16 @@ use egui::{Event, ViewportId};
 pub(super) struct TypingOrder {
     /// The input held back for each window's next frame.
     held: HashMap<ViewportId, Vec<Event>>,
+    /// The windows whose coming frame's input is in order already.
+    ordered: HashSet<ViewportId>,
+}
+
+/// Puts a window's input in order before anything is taken out of it.
+pub(super) fn order_now(ctx: &egui::Context, input: &mut egui::RawInput) {
+    ctx.with_plugin(|order: &mut TypingOrder| {
+        order.prepare(ctx, input);
+        order.ordered.insert(input.viewport_id);
+    });
 }
 
 /// Where to split `events`: at the first button press with typing before it.
@@ -43,6 +53,14 @@ impl TypingOrder {
         self.held.insert(window, events.split_off(split));
         true
     }
+
+    fn prepare(&mut self, ctx: &egui::Context, input: &mut egui::RawInput) {
+        let window = input.viewport_id;
+        if self.order(window, &mut input.events) {
+            ctx.request_repaint_of(window);
+        }
+        self.held.retain(|id, _| input.viewports.contains_key(id));
+    }
 }
 
 impl egui::Plugin for TypingOrder {
@@ -51,11 +69,9 @@ impl egui::Plugin for TypingOrder {
     }
 
     fn input_hook(&mut self, ctx: &egui::Context, input: &mut egui::RawInput) {
-        let window = input.viewport_id;
-        if self.order(window, &mut input.events) {
-            ctx.request_repaint_of(window);
+        if !self.ordered.remove(&input.viewport_id) {
+            self.prepare(ctx, input);
         }
-        self.held.retain(|id, _| input.viewports.contains_key(id));
     }
 }
 
@@ -129,6 +145,33 @@ mod tests {
         let mut events = vec![typed("b")];
         assert!(!order.order(other, &mut events));
         assert_eq!(events, vec![typed("b")]);
+    }
+
+    /// The bug: an arrow key is taken out before egui sees the input, so the
+    /// click after it no longer waited and the arrow went to the wrong tab.
+    #[test]
+    fn input_put_in_order_early_is_not_put_in_order_twice() {
+        let ctx = egui::Context::default();
+        ctx.add_plugin(TypingOrder::default());
+        let mut input = egui::RawInput {
+            events: vec![typed("a"), button(true), button(false)],
+            ..Default::default()
+        };
+        order_now(&ctx, &mut input);
+        assert_eq!(input.events, vec![typed("a")]);
+        input.events.clear();
+        let seen = |input| {
+            let mut seen = Vec::new();
+            crate::egui_test_frames::run_ui(&ctx, input, |ui| {
+                seen = ui.input(|i| i.events.clone());
+            });
+            seen
+        };
+        assert_eq!(seen(input), vec![], "the click still waits");
+        assert_eq!(
+            seen(egui::RawInput::default()),
+            vec![button(true), button(false)]
+        );
     }
 
     /// The bug: a text box lost what was typed right before a click elsewhere.

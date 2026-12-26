@@ -37,6 +37,7 @@ mod deferred_terminals;
 mod diff_parser;
 mod drag;
 mod editor_texts;
+mod empty_preedits;
 mod feedback;
 mod file_browser;
 mod file_text;
@@ -215,9 +216,10 @@ pub struct App {
     shortcut_registry: ShortcutRegistry,
     settings: AppSettings,
 
-    /// The buttons held in a terminal whose program follows the mouse.
+    /// Per window: the buttons held in a terminal whose program follows the
+    /// mouse.
     mouse_reports: term_mouse::MouseReports,
-    /// Text being composed with an input method in a terminal.
+    /// Per window: text being composed with an input method in a terminal.
     terminal_ime: term_ime::TerminalIme,
     // Per-frame terminal geometry for mouse coordinate conversion
     active_term_geo: Option<TerminalGeometry>,
@@ -494,6 +496,9 @@ impl eframe::App for App {
     /// widgets. A focused text box keeps them for its cursor.
     fn raw_input_hook(&mut self, _ctx: &egui::Context, raw_input: &mut egui::RawInput) {
         self.raw_intercepted_keys.clear();
+        // Before the navigation keys are taken out, or a click after an arrow
+        // would look like a click with nothing typed ahead of it.
+        typing_order::order_now(_ctx, raw_input);
         let active_is_editor = self.active_pane_is_text_editor();
         let any_overlay = self.any_modal_open()
             || self.term_search.active
@@ -3290,6 +3295,8 @@ impl App {
         });
 
         // ── Post-closure mutations ─────────────────────────────────────────
+
+        self.terminal_ime.end_frame();
 
         // Phase D-0: Apply divider drags and layout flips
         self.apply_split_edits(split_edits);

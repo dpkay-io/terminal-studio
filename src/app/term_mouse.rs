@@ -79,20 +79,25 @@ fn button_code(button: egui::PointerButton) -> Option<u8> {
         .map(|code| code as u8)
 }
 
-/// The buttons a terminal's program was told are down, and the last cell
-/// reported to it.
+/// The buttons terminals' programs were told are down, and the last cell
+/// reported.
 #[derive(Debug, Default)]
 pub(super) struct MouseReports {
-    /// The terminal the held buttons were pressed in, and which are held
-    /// (by code).
-    held: Option<(u32, [bool; BUTTONS.len()])>,
+    /// The terminal each button (by code) was pressed in, while it is held.
+    held_in: [Option<u32>; BUTTONS.len()],
     last_cell: Option<(u32, Cell)>,
 }
 
 impl MouseReports {
-    /// The terminal whose program has a button down.
+    /// The terminal whose program has a button down: the one that hears of
+    /// the pointer's movement.
     pub(super) fn holding(&self) -> Option<u32> {
-        self.held.map(|(sid, _)| sid)
+        self.held_in.iter().find_map(|sid| *sid)
+    }
+
+    /// The terminal whose program was told that `button` is down.
+    fn holder(&self, button: u8) -> Option<u32> {
+        self.held_in[usize::from(button)]
     }
 
     /// `button` went down over `cell` of terminal `sid`.
@@ -104,24 +109,13 @@ impl MouseReports {
         modifiers: &egui::Modifiers,
         modes: MouseModes,
     ) -> Vec<u8> {
-        let mut buttons = match self.held {
-            Some((held_in, buttons)) if held_in == sid => buttons,
-            _ => [false; BUTTONS.len()],
-        };
-        buttons[usize::from(button)] = true;
-        self.held = Some((sid, buttons));
+        self.held_in[usize::from(button)] = Some(sid);
         self.last_cell = Some((sid, cell));
         modes.report(button | modifier_bits(modifiers), cell, true)
     }
 
-    /// Whether a program was told that `button` is down.
-    fn holds(&self, button: u8) -> bool {
-        self.held
-            .is_some_and(|(_, buttons)| buttons[usize::from(button)])
-    }
-
-    /// `button` was let go at `cell`: the report, unless the program stopped
-    /// listening meanwhile.
+    /// `button` was let go at `cell` of the terminal it was pressed in: the
+    /// report, unless the program stopped listening meanwhile.
     fn release(
         &mut self,
         button: u8,
@@ -129,9 +123,7 @@ impl MouseReports {
         modifiers: &egui::Modifiers,
         modes: MouseModes,
     ) -> Option<Vec<u8>> {
-        let (sid, mut buttons) = self.held?;
-        buttons[usize::from(button)] = false;
-        self.held = buttons.contains(&true).then_some((sid, buttons));
+        let sid = self.held_in[usize::from(button)].take()?;
         self.last_cell = Some((sid, cell));
         modes
             .takes_clicks()
@@ -147,10 +139,7 @@ impl MouseReports {
         modifiers: &egui::Modifiers,
         modes: MouseModes,
     ) -> Option<Vec<u8>> {
-        let held = self
-            .held
-            .filter(|(held_in, _)| *held_in == sid)
-            .and_then(|(_, buttons)| buttons.iter().position(|down| *down));
+        let held = self.held_in.iter().position(|holder| *holder == Some(sid));
         let button = match held {
             Some(button) if modes.drags || modes.motion => button as u8,
             None if modes.motion => NO_BUTTON,
@@ -196,8 +185,7 @@ impl App {
             return false;
         };
         if !pressed {
-            return self.mouse_reports.holds(code)
-                && self.report_mouse_release(code, pos, modifiers);
+            return self.report_mouse_release(code, pos, modifiers);
         }
         let modes = self.mouse_modes(sid);
         if modifiers.shift || modifiers.command || !modes.takes_clicks() {
@@ -210,18 +198,22 @@ impl App {
         true
     }
 
-    /// Reports the release of the held button `code`. Always true: the
-    /// button was the program's.
+    /// Reports the release of the button `code`. False when no program was
+    /// told that it is down.
     fn report_mouse_release(
         &mut self,
         code: u8,
         pos: egui::Pos2,
         modifiers: &egui::Modifiers,
     ) -> bool {
-        let Some(sid) = self.mouse_reports.holding() else {
-            return true;
+        let Some(sid) = self.mouse_reports.holder(code) else {
+            return false;
         };
-        let last_cell = self.mouse_reports.last_cell.map(|(_, cell)| cell);
+        let last_cell = self
+            .mouse_reports
+            .last_cell
+            .filter(|(last_sid, _)| *last_sid == sid)
+            .map(|(_, cell)| cell);
         let cell = self
             .drawn_terminal(sid)
             .and_then(|geo| geo.nearest_cell(pos))
@@ -286,7 +278,7 @@ impl App {
             let code = code as u8;
             let let_go = ctx
                 .input(|i| !i.pointer.button_down(*button) && !i.pointer.button_released(*button));
-            if let_go && self.mouse_reports.holds(code) {
+            if let_go {
                 let pos = ctx.input(|i| i.pointer.latest_pos());
                 self.report_mouse_release(
                     code,
@@ -370,13 +362,28 @@ mod tests {
         mouse.press(SID, 0, (0, 0), &NONE, drags);
         mouse.press(SID, 2, (0, 0), &NONE, drags);
         mouse.release(0, (0, 0), &NONE, drags);
-        assert!(!mouse.holds(0) && mouse.holds(2));
+        assert_eq!((mouse.holder(0), mouse.holder(2)), (None, Some(SID)));
         assert_eq!(
             text(mouse.moved(SID, (1, 0), &NONE, drags)).as_deref(),
             Some("\x1b[<34;2;1M")
         );
         mouse.release(2, (1, 0), &NONE, drags);
         assert_eq!(mouse.holding(), None);
+    }
+
+    #[test]
+    fn a_press_elsewhere_leaves_the_first_terminals_button_down() {
+        let mut mouse = MouseReports::default();
+        let drags = modes(true, false);
+        mouse.press(SID, 1, (0, 0), &NONE, drags);
+        mouse.press(OTHER, 0, (4, 0), &NONE, drags);
+        assert!(mouse.release(0, (4, 0), &NONE, drags).is_some());
+        assert_eq!(mouse.holding(), Some(SID));
+        assert_eq!(
+            text(mouse.release(1, (0, 0), &NONE, drags)).as_deref(),
+            Some("\x1b[<1;1;1m")
+        );
+        assert_eq!(mouse.release(1, (0, 0), &NONE, drags), None);
     }
 
     #[test]
