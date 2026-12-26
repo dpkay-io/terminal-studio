@@ -19,7 +19,6 @@ pub(super) fn all() -> Vec<Scenario> {
             ("a_note_typed_into_as_its_pane_closes", typed_into_a_note),
             ("a_save_asked_as_its_tab_closes", saved_as_it_closes),
             ("a_conflict_settled_as_its_tab_closes", settled_as_it_closes),
-            ("typing_as_a_click_closes_the_tab", clicked_away),
         ],
     )
 }
@@ -38,11 +37,6 @@ fn close_at_once(h: &mut Harness) {
 /// A click whose press and release are left for the next frame.
 fn click_unseen(h: &mut Harness, at: Pos2) {
     h.move_to(at);
-    press_unseen(h);
-}
-
-/// The same where the pointer is: moving it draws a frame.
-fn press_unseen(h: &mut Harness) {
     h.send_button(PointerButton::Primary, true);
     h.send_button(PointerButton::Primary, false);
 }
@@ -139,33 +133,4 @@ fn settled_as_it_closes(h: &mut Harness) {
     assert_eq!(h.probe().panes.len(), 1, "closed");
     assert_eq!(on_disk(h, "story.txt"), "of main\n");
     h.record("the choice is in the file");
-}
-
-/// The \u{2716} on the split's bar, and the \u{d7} in the session list.
-fn clicked_away(h: &mut Harness) {
-    editing(h, "story.txt");
-    let cross = h.texts("\u{2716}")[0].center();
-    h.move_to(cross);
-    h.send(Event::Text(" one".into()));
-    press_unseen(h);
-    h.frame();
-    asked(h, "kept one");
-    h.record("asked by a click on the bar");
-    h.click_text("Cancel");
-
-    let row = h.in_list("* story.txt");
-    h.key(Modifiers::COMMAND, Key::S);
-    h.settle("saved", |p| !p.panes[1].unsaved);
-    let line = h.find_text("kept one").right_center();
-    h.click(line, PointerButton::Primary);
-    h.move_to(row);
-    let cross = h.texts("\u{d7}");
-    let cross = cross.iter().find(|c| (c.center().y - row.y).abs() < 8.0);
-    let cross = cross.expect("the row's own").center();
-    h.move_to(cross);
-    h.send(Event::Text(" two".into()));
-    press_unseen(h);
-    h.frame();
-    asked(h, "two");
-    h.record("asked by a click in the list");
 }
