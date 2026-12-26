@@ -87,8 +87,8 @@ pub(super) fn cut_key(modifiers: &egui::Modifiers) -> Option<(egui::Key, egui::M
     if cfg!(target_os = "macos") {
         return None;
     }
-    if modifiers.shift && !modifiers.ctrl {
-        return Some((egui::Key::Delete, egui::Modifiers::SHIFT));
+    if modifiers.shift {
+        return Some((egui::Key::Delete, *modifiers));
     }
     Some((egui::Key::X, egui::Modifiers::CTRL))
 }
@@ -415,6 +415,7 @@ mod tests {
     fn cut_is_ctrl_x_where_it_is_not_a_mac_key() {
         let ctrl_x = cut_key(&egui::Modifiers::CTRL);
         let shift_delete = cut_key(&egui::Modifiers::SHIFT);
+        let with_ctrl = cut_key(&(egui::Modifiers::CTRL | egui::Modifiers::SHIFT));
         if cfg!(target_os = "macos") {
             assert_eq!((ctrl_x, shift_delete), (None, None));
             return;
@@ -425,6 +426,7 @@ mod tests {
         };
         assert_eq!(bytes(ctrl_x), [0x18]);
         assert_eq!(bytes(shift_delete), b"\x1b[3~");
+        assert_eq!(with_ctrl.map(|(key, _)| key), Some(egui::Key::Delete));
     }
 
     #[test]
