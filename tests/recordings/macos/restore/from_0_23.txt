@@ -83,17 +83,19 @@ window 1 "two — alpha"
     box 6,265 3×26 r6,0,0,6 #89b4fa
     text 18,270.38 31.12×14.97 "three" #646e82
   within 6,294 207×26
+    box 6,294 207×26 r6 #1e212980
     box 6,294 3×26 r6,0,0,6 #89b4fa
-    text 18,299.38 44.03×14.97 "plan.txt" #a0aab9
+    box 9,294 2×26 #52737d99
+    text 18,299.38 44.03×14.97 "plan.txt" #c0c8d4
   within 6,323 207×26
     box 6,323 3×26 r6,0,0,6 #89b4fa
     text 18,328.38 74.62×14.97 "Notes · alpha" #a0aab9
   within 6,352 207×26
-    box 6,352 207×26 r6 #1e212980
-    box 6,352 3×26 r6,0,0,6 #a6e3a1
-    box 9,352 2×26 #52737d99
-    text 199.34,358.25 11.31×12.66 "↗" #88c0d0
-    text 18,357.38 23.86×14.97 "four" #c0c8d4
+    text 12,359.25 29.11×12.66 "Other" #a0aab9
+  within 6,381 207×26
+    box 6,381 3×26 r6,0,0,6 #a6e3a1
+    text 199.34,387.25 11.31×12.66 "↗" #88c0d0
+    text 18,386.38 23.86×14.97 "four" #a0aab9
   within 0,28 220×772
     line 47.4,448.6 to 171.6,448.6 #3f4758 1
     box 6,452.6 207×347.4 #292e39
@@ -203,27 +205,27 @@ window 1 "two — alpha"
     line 475,53.5 to 941,53.5 #3f4758 1
   within 475,32 116×22
     line 590.5,32 to 590.5,58 #3f4758 1
-    text 452,37.38 44.03×14.97 "plan.txt" #a0aab9
-  within 591,32 150×22
+    text 452,37.38 31.12×14.97 "three" #646e82
+  within 591,32 200×22
+    box 591,32 200×26 r6,6,0,0 #2e3440
+    box 591,32 200×26 r6,6,0,0 edge #3f4758 1
     box 591,32 3×26 #89b4fa
-    line 740.5,32 to 740.5,58 #3f4758 1
-    text 602,37.38 74.62×14.97 "Notes · alpha" #a0aab9
-  within 741,32 200×22
-    box 741,32 200×26 r6,6,0,0 #2e3440
-    box 741,32 200×26 r6,6,0,0 edge #3f4758 1
-    box 741,32 3×26 #a6e3a1
-    line 940.5,32 to 940.5,58 #3f4758 1
+    line 790.5,32 to 790.5,58 #3f4758 1
   within 475,28 466×26
-    box 917,32 24×26 r6 #0b020314
-    text 925.05,36.94 7.9×16.13 "×" #c68690
-  within 741,32 200×22
-    text 752,37.38 23.86×14.97 "four" #d8dee9
+    box 767,32 24×26 r6 #0b020314
+    text 775.05,36.94 7.9×16.13 "×" #c68690
+  within 591,32 200×22
+    text 602,37.38 44.03×14.97 "plan.txt" #d8dee9
+  within 791,32 150×22
+    box 791,32 3×26 #89b4fa
+    line 940.5,32 to 940.5,58 #3f4758 1
+    text 802,37.38 74.62×14.97 "Notes · alpha" #a0aab9
   within 220,28 721×772
-    box 475,54 466×22 #a6e3a1
+    box 475,54 466×22 #89b4fa
   within 483,54 340×22
-    text 483,59.25 20.11×12.66 "four" #000000
-    text 505.91,59.25 5.51×12.66 "· " #465f43
-    text 511.63,59.25 21.6×12.66 "beta" #465f43
+    text 483,59.25 37.26×12.66 "plan.txt" #000000
+    text 522.97,59.25 5.51×12.66 "· " #354662
+    text 528.69,59.25 26.6×12.66 "alpha" #354662
   within 220,28 721×772
     text 830.5,59.19 9×11.47 "⊞" #000000
     text 848.5,59.19 9×11.47 "⊟" #000000
@@ -232,25 +234,28 @@ window 1 "two — alpha"
     text 883.86,58.19 10.28×11.47 "✖" #000000
     text 904.5,59.19 5×11.47 "▼" #000000
     text 922.19,59.19 5.64×11.47 "−" #000000
-  within 475,76 466×724
     box 475,76 466×724 #2e3440
-    text 479,78 199.03×17.47 "$ echo 'four was here'" #d8dee9
-    text 479,95 117.03×17.47 "four was here" #d8dee9
-    text 479,113 9.03×17.47 "$" #d8dee9
-    text 479,130 253.03×17.47 "───── restored session ─────" #78808f
-    text 479,148 27.03×17.47 "ts$" #d8dee9
-    box 515.12,147.88 9.03×17.47 edge #d0d0d0a0 1.5
+  within 475,76 466×724
+    text 487.25,81.28 10.84×20.97 "1" #646e82
+    text 487.25,108.28 10.84×20.97 "2" #646e82
+    text 487.25,135.28 10.84×20.97 "3" #646e82
+    box 502.09,76 1×83 #434c5e
+  within 510.09,77 251.25×85.88
+    text 511.09,81.28 237.84×20.97 "first line of the plan" #d8dee9
+    text 511.09,108.28 248.84×20.97 "second line of the plan" #d8dee9
   within 220,28 721×772
+    box 885.25,762 39.75×22 r6 #434c5e edge #3f4758 1 inside
+    text 891.25,766.25 27.14×12.66 "150%" #d8dee9
     line 472,28 to 472,800 #3f4758 1
-window 2 "Terminal Studio — beta"
+window 2 "four — beta"
   within 0,0 1000×28
     box 0,0 1000×27 #a6e3a1
     line 0,27 to 1000,27 #3f4758 1
     circle 18,13.5 r6 #646e82
     circle 38,13.5 r6 #646e82
     circle 58,13.5 r6 #646e82
-    text 417.52,5.44 7×16.13 "←" #5d7f5a
-    text 445.52,5.44 7×16.13 "→" #5d7f5a
+    text 450.41,5.44 7×16.13 "←" #5d7f5a
+    text 478.41,5.44 7×16.13 "→" #5d7f5a
     box 72,0 28×27 r6 #364f5626
     box 79,8 5×11 r3,0,0,3 #3d565d
     box 79,8 14×11 r3 edge #3d565d 1.5 inside
@@ -267,10 +272,10 @@ window 2 "Terminal Studio — beta"
     box 988,8 5×11 r0,3,3,0 #3d565d
     box 979,8 14×11 r3 edge #3d565d 1.5 inside
     line 988,8 to 988,19 #3d565d 1.5
-  within 467.02,0 125.97×27
-    text 467.02,5.88 90.57×14.97 "Terminal Studio" #465f43
-    text 560.52,5.88 5.96×14.97 "· " #465f43
-    text 566.64,5.88 25.62×14.97 "beta" #000000
+  within 499.91,0 60.19×27
+    text 499.91,5.88 23.86×14.97 "four" #000000
+    text 527.63,5.88 5.96×14.97 "· " #465f43
+    text 533.75,5.88 25.62×14.97 "beta" #465f43
   within 0,0 1000×700
     line 0,27.5 to 1000,27.5 #3c3c3c 1
   within 0,28 210×672
@@ -296,14 +301,9 @@ window 2 "Terminal Studio — beta"
   within 112.5,93 75×22
     text 112.5,96.38 54.56×14.97 "All Labels" #d8dee9
   within 6,120 197×26
-    text 12,127.25 26.26×12.66 "Right" #a0aab9
-  within 0,120 210×546
-    text 187.05,124.94 7.9×16.13 "+" #a0aab9
-  within 6,149 197×26
-    box 6,149 197×26 r6 #1e212980
-    box 6,149 3×26 r6,0,0,6 #a6e3a1
-    box 9,149 2×26 #52737d99
-    text 18,154.38 23.86×14.97 "four" #c0c8d4
+    box 6,120 197×26 r6 #3b4252
+    box 6,120 3×26 r6,0,0,6 #a6e3a1
+    text 18,125.38 23.86×14.97 "four" #d8dee9
   within 0,28 210×672
     line 45.4,670 to 163.6,670 #3f4758 1
     box 6,674 197×26 #292e39
@@ -322,7 +322,14 @@ window 2 "Terminal Studio — beta"
   within 741,28 259×672
     line 742,60 to 1000,60 #3c3c3c 1
   within 742,66 258×600
-    text 748,65.88 104.03×14.97 "(no active session)" #646e82 italic
+    text 748,68.25 21.6×12.66 "beta" #a6e3a1
+    text 778.31,68.25 3.03×12.66 "›" #646e82
+    text 789.34,68.28 72.62×12.81 "…/work/beta" #88c0d0
+    box 748,87 246×22 r3 #353c4a
+    box 748,87 246×22 r3 edge #3f4758 1
+    text 754,91.25 11.31×12.66 "🔍" #646e82
+    text 773.31,90.75 65.96×12.66 "Search files…" #cdd6f4
+    text 748,115.88 72.58×14.97 "📝 linked.md" #a3be8c
   within 741,28 259×672
     line 793.6,670 to 948.4,670 #3f4758 1
     box 742,674 258×26 #292e39
@@ -347,27 +354,26 @@ window 2 "Terminal Studio — beta"
   within 210,32 200×22
     text 221,37.38 23.86×14.97 "four" #d8dee9
   within 210,28 531×672
-    box 210,54 531×22 #a6e3a1
-  within 218,54 405×22
-    text 218,59.25 20.11×12.66 "four" #000000
-    text 240.91,59.25 5.51×12.66 "· " #465f43
-    text 246.63,59.25 21.6×12.66 "beta" #465f43
+    box 210,678 531×22 #a6e3a1
+  within 218,678 423×22
+    text 218,683.25 20.11×12.66 "four" #000000
+    text 240.91,683.25 5.51×12.66 "· " #465f43
+    text 246.63,683.25 21.6×12.66 "beta" #465f43
   within 210,28 531×672
-    text 630.5,59.19 9×11.47 "⊞" #000000
-    text 648.5,59.19 9×11.47 "⊟" #000000
-    text 668.5,59.19 5×11.47 "⊡" #000000
-    box 681,57 16×16 r6 #0b020314
-    text 683.86,58.19 10.28×11.47 "✖" #000000
-    text 704.5,59.19 5×11.47 "▼" #000000
-    text 722.19,59.19 5.64×11.47 "−" #000000
-  within 210,76 531×624
-    box 210,76 531×624 #2e3440
-    text 214,78 199.03×17.47 "$ echo 'four was here'" #d8dee9
-    text 214,95 117.03×17.47 "four was here" #d8dee9
-    text 214,113 9.03×17.47 "$" #d8dee9
-    text 214,130 253.03×17.47 "───── restored session ─────" #78808f
-    text 214,148 27.03×17.47 "ts$" #d8dee9
-    box 250.12,147.88 9.03×17.47 edge #d0d0d0a0 1.5
+    text 648.5,683.19 9×11.47 "⊞" #000000
+    text 666.5,683.19 9×11.47 "⊟" #000000
+    box 681,681 16×16 r6 #0b020314
+    text 683.86,682.19 10.28×11.47 "✖" #000000
+    text 704.5,683.19 5×11.47 "▲" #000000
+    text 722.19,683.19 5.64×11.47 "−" #000000
+  within 210,54 531×624
+    box 210,54 531×624 #2e3440
+    text 214,56 199.03×17.47 "$ echo 'four was here'" #d8dee9
+    text 214,73 117.03×17.47 "four was here" #d8dee9
+    text 214,91 9.03×17.47 "$" #d8dee9
+    text 214,108 253.03×17.47 "───── restored session ─────" #78808f
+    text 214,126 27.03×17.47 "ts$" #d8dee9
+    box 250.12,125.88 9.03×17.47 #cececec8
 -- files
 new data/shell-integration/
 new data/shell-integration/zsh/
@@ -419,18 +425,18 @@ changed data/workspaces.json
   }
   (no line break at the end)
 -- window
-"two — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 160 ms
+"two — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 584 ms
   Title("two — alpha")
   SetTheme(Dark)
-"Terminal Studio — beta" 1000×700 at 140,100, pointer Default, drawn again after 160 ms
+"four — beta" 1000×700 at 140,100, pointer Default, not drawn again by itself
   opened with title "beta — Terminal Studio", inner_size [1000.0 700.0], min_inner_size [640.0 400.0], decorations false
-  Title("Terminal Studio — beta")
+  Title("four — beta")
   SetTheme(Dark)
 -- state
 focus: pane 1 in split 1
 splits: (1 | 2 at 0.35)
 split 1: panes [0, 1, 5], shows 1
-split 2: panes [2, 3, 4, 6], shows 6
+split 2: panes [2, 3, 4], shows 3
 pane 0: waiting terminal "one", in alpha
 pane 1: terminal "two", session 1, in alpha, labels [1]
 pane 2: waiting terminal "three", in alpha
@@ -439,10 +445,10 @@ pane 4: notes "Notes · alpha", in alpha
 pane 5: editor "* draft.txt", in alpha, unsaved
 pane 6: terminal "four", session 2, in beta
 session 1: zsh "two" 26×41 in /private/tmp/ts-scenarios/from_0_23/work/alpha, 1 lines of history
-session 2: zsh "four" 80×24 in /private/tmp/ts-scenarios/from_0_23/work/beta
+session 2: zsh "four" 57×35 in /private/tmp/ts-scenarios/from_0_23/work/beta
 panels: left shown, right shown with Directory
 workspaces: alpha, beta; active: alpha
-window of beta: focus on pane none
+window of beta: focus on pane 6
 
 == 2. the second window's notes unfolded
 -- drawn
@@ -529,17 +535,19 @@ window 1 "two — alpha"
     box 6,265 3×26 r6,0,0,6 #89b4fa
     text 18,270.38 31.12×14.97 "three" #646e82
   within 6,294 207×26
+    box 6,294 207×26 r6 #1e212980
     box 6,294 3×26 r6,0,0,6 #89b4fa
-    text 18,299.38 44.03×14.97 "plan.txt" #a0aab9
+    box 9,294 2×26 #52737d99
+    text 18,299.38 44.03×14.97 "plan.txt" #c0c8d4
   within 6,323 207×26
     box 6,323 3×26 r6,0,0,6 #89b4fa
     text 18,328.38 74.62×14.97 "Notes · alpha" #a0aab9
   within 6,352 207×26
-    box 6,352 207×26 r6 #1e212980
-    box 6,352 3×26 r6,0,0,6 #a6e3a1
-    box 9,352 2×26 #52737d99
-    text 199.34,358.25 11.31×12.66 "↗" #88c0d0
-    text 18,357.38 23.86×14.97 "four" #c0c8d4
+    text 12,359.25 29.11×12.66 "Other" #a0aab9
+  within 6,381 207×26
+    box 6,381 3×26 r6,0,0,6 #a6e3a1
+    text 199.34,387.25 11.31×12.66 "↗" #88c0d0
+    text 18,386.38 23.86×14.97 "four" #a0aab9
   within 0,28 220×772
     line 47.4,448.6 to 171.6,448.6 #3f4758 1
     box 6,452.6 207×347.4 #292e39
@@ -630,11 +638,11 @@ window 1 "two — alpha"
     box 260.12,152.28 9.03×17.47 #cececec8
     box 465,45.44 4×732.56 r2 #767676a0
   within 220,28 721×772
-    box 475,28 466×22 #a6e3a1
+    box 475,28 466×22 #89b4fa
   within 483,28 340×22
-    text 483,33.25 20.11×12.66 "four" #000000
-    text 505.91,33.25 5.51×12.66 "· " #465f43
-    text 511.63,33.25 21.6×12.66 "beta" #465f43
+    text 483,33.25 37.26×12.66 "plan.txt" #000000
+    text 522.97,33.25 5.51×12.66 "· " #354662
+    text 528.69,33.25 26.6×12.66 "alpha" #354662
   within 220,28 721×772
     text 830.5,33.19 9×11.47 "⊞" #000000
     text 848.5,33.19 9×11.47 "⊟" #000000
@@ -643,27 +651,28 @@ window 1 "two — alpha"
     text 883.86,32.19 10.28×11.47 "✖" #000000
     text 904.5,33.19 5×11.47 "▼" #000000
     text 922.19,33.19 5.64×11.47 "−" #000000
-  within 475,50 466×750
     box 475,50 466×750 #2e3440
-    text 479,52 199.03×17.47 "$ echo 'four was here'" #d8dee9
-    text 479,69 117.03×17.47 "four was here" #d8dee9
-    text 479,87 9.03×17.47 "$" #d8dee9
-    text 479,104 253.03×17.47 "───── restored session ─────" #78808f
-    text 479,122 27.03×17.47 "ts$" #d8dee9
-    text 479,139 253.03×17.47 "───── restored session ─────" #78808f
-    text 479,157 27.03×17.47 "ts$" #d8dee9
-    box 515.12,156.81 9.03×17.47 edge #d0d0d0a0 1.5
+  within 475,50 466×750
+    text 487.25,55.28 10.84×20.97 "1" #646e82
+    text 487.25,82.28 10.84×20.97 "2" #646e82
+    text 487.25,109.28 10.84×20.97 "3" #646e82
+    box 502.09,50 1×83 #434c5e
+  within 510.09,51 251.25×85.88
+    text 511.09,55.28 237.84×20.97 "first line of the plan" #d8dee9
+    text 511.09,82.28 248.84×20.97 "second line of the plan" #d8dee9
   within 220,28 721×772
+    box 885.25,762 39.75×22 r6 #434c5e edge #3f4758 1 inside
+    text 891.25,766.25 27.14×12.66 "150%" #d8dee9
     line 472,28 to 472,800 #3f4758 1
-window 2 "Terminal Studio — beta"
+window 2 "four — beta"
   within 0,0 1000×28
     box 0,0 1000×27 #a6e3a1
     line 0,27 to 1000,27 #3f4758 1
     circle 18,13.5 r6 #646e82
     circle 38,13.5 r6 #646e82
     circle 58,13.5 r6 #646e82
-    text 417.52,5.44 7×16.13 "←" #5d7f5a
-    text 445.52,5.44 7×16.13 "→" #5d7f5a
+    text 450.41,5.44 7×16.13 "←" #5d7f5a
+    text 478.41,5.44 7×16.13 "→" #5d7f5a
     box 72,0 28×27 r6 #364f5626
     box 79,8 5×11 r3,0,0,3 #3d565d
     box 79,8 14×11 r3 edge #3d565d 1.5 inside
@@ -680,10 +689,10 @@ window 2 "Terminal Studio — beta"
     box 988,8 5×11 r0,3,3,0 #3d565d
     box 979,8 14×11 r3 edge #3d565d 1.5 inside
     line 988,8 to 988,19 #3d565d 1.5
-  within 467.02,0 125.97×27
-    text 467.02,5.88 90.57×14.97 "Terminal Studio" #465f43
-    text 560.52,5.88 5.96×14.97 "· " #465f43
-    text 566.64,5.88 25.62×14.97 "beta" #000000
+  within 499.91,0 60.19×27
+    text 499.91,5.88 23.86×14.97 "four" #000000
+    text 527.63,5.88 5.96×14.97 "· " #465f43
+    text 533.75,5.88 25.62×14.97 "beta" #465f43
   within 0,0 1000×700
     line 0,27.5 to 1000,27.5 #3c3c3c 1
   within 0,28 210×672
@@ -709,14 +718,9 @@ window 2 "Terminal Studio — beta"
   within 112.5,93 75×22
     text 112.5,96.38 54.56×14.97 "All Labels" #d8dee9
   within 6,120 197×26
-    text 12,127.25 26.26×12.66 "Right" #a0aab9
-  within 0,120 210×546
-    text 187.05,124.94 7.9×16.13 "+" #a0aab9
-  within 6,149 197×26
-    box 6,149 197×26 r6 #1e212980
-    box 6,149 3×26 r6,0,0,6 #a6e3a1
-    box 9,149 2×26 #52737d99
-    text 18,154.38 23.86×14.97 "four" #c0c8d4
+    box 6,120 197×26 r6 #3b4252
+    box 6,120 3×26 r6,0,0,6 #a6e3a1
+    text 18,125.38 23.86×14.97 "four" #d8dee9
   within 0,28 210×672
     line 45.4,670 to 163.6,670 #3f4758 1
     box 6,674 197×26 #292e39
@@ -735,7 +739,14 @@ window 2 "Terminal Studio — beta"
   within 741,28 259×672
     line 742,60 to 1000,60 #3c3c3c 1
   within 742,66 258×256.41
-    text 748,65.88 104.03×14.97 "(no active session)" #646e82 italic
+    text 748,68.25 21.6×12.66 "beta" #a6e3a1
+    text 778.31,68.25 3.03×12.66 "›" #646e82
+    text 789.34,68.28 72.62×12.81 "…/work/beta" #88c0d0
+    box 748,87 246×22 r3 #353c4a
+    box 748,87 246×22 r3 edge #3f4758 1
+    text 754,91.25 11.31×12.66 "🔍" #646e82
+    text 773.31,90.75 65.96×12.66 "Search files…" #d8dee9
+    text 748,115.88 72.58×14.97 "📝 linked.md" #a3be8c
   within 741,28 259×672
     line 793.6,326.4 to 948.4,326.4 #3f4758 1
     box 742,330.4 258×26 #292e39
@@ -752,29 +763,28 @@ window 2 "Terminal Studio — beta"
   within 0,0 1000×700
     line 741.5,28 to 741.5,700 #3c3c3c 1
   within 210,28 531×672
-    box 210,28 531×22 #a6e3a1
-  within 218,28 405×22
-    text 218,33.25 20.11×12.66 "four" #000000
-    text 240.91,33.25 5.51×12.66 "· " #465f43
-    text 246.63,33.25 21.6×12.66 "beta" #465f43
+    box 210,678 531×22 #a6e3a1
+  within 218,678 423×22
+    text 218,683.25 20.11×12.66 "four" #000000
+    text 240.91,683.25 5.51×12.66 "· " #465f43
+    text 246.63,683.25 21.6×12.66 "beta" #465f43
   within 210,28 531×672
-    text 630.5,33.19 9×11.47 "⊞" #000000
-    text 648.5,33.19 9×11.47 "⊟" #000000
-    text 668.5,33.19 5×11.47 "⊡" #000000
-    box 681,31 16×16 r6 #0b020314
-    text 683.86,32.19 10.28×11.47 "✖" #000000
-    text 704.5,33.19 5×11.47 "▼" #000000
-    text 722.19,33.19 5.64×11.47 "−" #000000
-  within 210,50 531×650
-    box 210,50 531×650 #2e3440
-    text 214,52 199.03×17.47 "$ echo 'four was here'" #d8dee9
-    text 214,69 117.03×17.47 "four was here" #d8dee9
-    text 214,87 9.03×17.47 "$" #d8dee9
-    text 214,104 253.03×17.47 "───── restored session ─────" #78808f
-    text 214,122 27.03×17.47 "ts$" #d8dee9
-    text 214,139 253.03×17.47 "───── restored session ─────" #78808f
-    text 214,157 27.03×17.47 "ts$" #d8dee9
-    box 250.12,156.81 9.03×17.47 edge #d0d0d0a0 1.5
+    text 648.5,683.19 9×11.47 "⊞" #000000
+    text 666.5,683.19 9×11.47 "⊟" #000000
+    box 681,681 16×16 r6 #0b020314
+    text 683.86,682.19 10.28×11.47 "✖" #000000
+    text 704.5,683.19 5×11.47 "▲" #000000
+    text 722.19,683.19 5.64×11.47 "−" #000000
+  within 210,28 531×650
+    box 210,28 531×650 #2e3440
+    text 214,30 199.03×17.47 "$ echo 'four was here'" #d8dee9
+    text 214,47 117.03×17.47 "four was here" #d8dee9
+    text 214,65 9.03×17.47 "$" #d8dee9
+    text 214,82 253.03×17.47 "───── restored session ─────" #78808f
+    text 214,100 27.03×17.47 "ts$" #d8dee9
+    text 214,117 253.03×17.47 "───── restored session ─────" #78808f
+    text 214,135 27.03×17.47 "ts$" #d8dee9
+    box 250.12,134.81 9.03×17.47 #cececec8
 -- files
 new data/active_scrollback/4102444806412-1.zst
   $ echo 'two was here'\r
@@ -808,14 +818,13 @@ changed data/session.json
           ]
         },
         {
-          "active_pane_index": 6,
+          "active_pane_index": 3,
           "id": 2,
           "info_bar": "Top",
           "pane_indices": [
             2,
             3,
-            4,
-            6
+            4
           ]
         }
       ],
@@ -836,7 +845,7 @@ changed data/session.json
           "split_id": 1
         }
       },
-      "next_group_id": 3,
+      "next_group_id": 4,
       "next_split_id": 2
     },
     "last_pane_per_group": [
@@ -981,6 +990,26 @@ changed data/session.json
     "shown_md_tabs": [],
     "window_nav_orders": [
       {
+        "group_layout": {
+          "focused_group_id": 3,
+          "groups": [
+            {
+              "active_pane_index": 6,
+              "id": 3,
+              "info_bar": null,
+              "pane_indices": [
+                6
+              ]
+            }
+          ],
+          "layout": {
+            "Leaf": {
+              "group_id": 3
+            }
+          },
+          "next_group_id": 4,
+          "next_split_id": 2
+        },
         "order": [
           6,
           5,
@@ -1057,18 +1086,19 @@ changed data/windows.json
 deleted data/active_scrollback/1798238940092-2.zst
 deleted data/active_scrollback/1798238940092-4.zst
 -- window
-"two — alpha" 1280×800 at 100,60, pointer Default, drawn again after 160 ms
+"two — alpha" 1280×800 at 100,60, pointer Default, not drawn again by itself
   Title("two — alpha")
   SetTheme(Dark)
-"Terminal Studio — beta" 1000×700 at 140,100, focused, pointer Default, drawn again after 160 ms
+"four — beta" 1000×700 at 140,100, focused, pointer Default, not drawn again by itself
   opened with title "beta — Terminal Studio", inner_size [1000.0 700.0], min_inner_size [640.0 400.0], decorations false
   Title("Terminal Studio — beta")
   SetTheme(Dark)
+  Title("four — beta")
 -- state
 focus: pane 1 in split 1
 splits: (1 | 2 at 0.35)
 split 1: panes [0, 1, 5], shows 1
-split 2: panes [2, 3, 4, 6], shows 6
+split 2: panes [2, 3, 4], shows 3
 pane 0: waiting terminal "one", in alpha
 pane 1: terminal "two", session 1, in alpha, labels [1]
 pane 2: waiting terminal "three", in alpha
@@ -1077,10 +1107,10 @@ pane 4: notes "Notes · alpha", in alpha
 pane 5: editor "* draft.txt", in alpha, unsaved
 pane 6: terminal "four", session 2, in beta
 session 1: zsh "two" 26×42 in /private/tmp/ts-scenarios/from_0_23/work/alpha, 1 lines of history
-session 2: zsh "four" 80×24 in /private/tmp/ts-scenarios/from_0_23/work/beta
+session 2: zsh "four" 57×36 in /private/tmp/ts-scenarios/from_0_23/work/beta
 panels: left shown, right shown with Directory
 workspaces: alpha, beta; active: alpha
-window of beta: focus on pane none
+window of beta: focus on pane 6
 
 == 3. the file, as large as it was left
 -- drawn
@@ -1156,27 +1186,27 @@ window 1 "plan.txt — alpha"
     box 6,207 3×26 r6,0,0,6 #89b4fa
     text 18,212.38 58.03×14.97 "* draft.txt" #a0aab9
   within 6,236 207×26
-    box 6,236 2×26 #88c0d0
-    text 12,243.25 26.26×12.66 "Right" #d8dee9
-  within 0,120 220×324.59
-    text 197.05,240.94 7.9×16.13 "+" #d8dee9
+    box 6,236 3×26 r6,0,0,6 #a6e3a1
+    text 18,241.38 23.86×14.97 "four" #a0aab9
   within 6,265 207×26
-    box 6,265 3×26 r6,0,0,6 #89b4fa
-    text 18,270.38 31.12×14.97 "three" #646e82
-  within 6,294 207×26
-    box 6,294 207×26 r6 #3b4252
-    box 6,294 3×26 r6,0,0,6 #89b4fa
+    box 6,265 2×26 #88c0d0
+    text 12,272.25 26.26×12.66 "Right" #d8dee9
   within 0,120 220×324.59
-    box 189,294 24×26 r6 #0b020314
-    text 197.05,298.94 7.9×16.13 "×" #c68690
+    text 197.05,269.94 7.9×16.13 "+" #d8dee9
   within 6,294 207×26
-    text 18,299.38 44.03×14.97 "plan.txt" #d8dee9
+    box 6,294 3×26 r6,0,0,6 #89b4fa
+    text 18,299.38 31.12×14.97 "three" #646e82
   within 6,323 207×26
+    box 6,323 207×26 r6 #3b4252
     box 6,323 3×26 r6,0,0,6 #89b4fa
-    text 18,328.38 74.62×14.97 "Notes · alpha" #a0aab9
+  within 0,120 220×324.59
+    box 189,323 24×26 r6 #0b020314
+    text 197.05,327.94 7.9×16.13 "×" #c68690
+  within 6,323 207×26
+    text 18,328.38 44.03×14.97 "plan.txt" #d8dee9
   within 6,352 207×26
-    box 6,352 3×26 r6,0,0,6 #a6e3a1
-    text 18,357.38 23.86×14.97 "four" #a0aab9
+    box 6,352 3×26 r6,0,0,6 #89b4fa
+    text 18,357.38 74.62×14.97 "Notes · alpha" #a0aab9
   within 0,28 220×772
     line 47.4,448.6 to 171.6,448.6 #3f4758 1
     box 6,452.6 207×347.4 #292e39
@@ -1306,6 +1336,14 @@ new data/active_scrollback/4102444817788-1.zst
   \e[0;90m───── restored session ───\e[0m\r
   \e[0;90m──\e[0m\r
   ts$\r
+new data/active_scrollback/4102444817788-2.zst
+  $ echo 'four was here'\r
+  four was here\r
+  $\r
+  \e[0;90m───── restored session ─────\e[0m\r
+  ts$\r
+  \e[0;90m───── restored session ─────\e[0m\r
+  ts$\r
 changed data/session.json
   {
     "active_group": 1,
@@ -1321,7 +1359,8 @@ changed data/session.json
           "pane_indices": [
             0,
             1,
-            5
+            5,
+            6
           ]
         },
         {
@@ -1331,8 +1370,7 @@ changed data/session.json
           "pane_indices": [
             2,
             3,
-            4,
-            6
+            4
           ]
         }
       ],
@@ -1353,7 +1391,7 @@ changed data/session.json
           "split_id": 1
         }
       },
-      "next_group_id": 3,
+      "next_group_id": 4,
       "next_split_id": 2
     },
     "last_pane_per_group": [
@@ -1476,7 +1514,7 @@ changed data/session.json
     ],
     "right_panel_width": 339.0,
     "right_tab": "Directory",
-    "session_sort": "auto",
+    "session_sort": "splits",
     "sessions": [
       {
         "claude_session_id": null,
@@ -1490,7 +1528,7 @@ changed data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "/private/tmp/ts-scenarios/from_0_23/work/beta",
-        "scrollback_file": "4102444806412-2.zst",
+        "scrollback_file": "4102444817788-2.zst",
         "title": "four",
         "title_pinned": true
       }
@@ -1542,14 +1580,15 @@ changed data/workspaces.json
 changed work/beta/linked.md
   a note typed here of beta
 deleted data/active_scrollback/4102444806412-1.zst
+deleted data/active_scrollback/4102444806412-2.zst
 -- window
 "plan.txt — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn without pause
   Title("plan.txt — alpha")
 -- state
 focus: pane 3 in split 2
 splits: (1 | 2 at 0.35)
-split 1: panes [0, 1, 5], shows 1
-split 2: panes [2, 3, 4, 6], shows 3
+split 1: panes [0, 1, 5, 6], shows 1
+split 2: panes [2, 3, 4], shows 3
 pane 0: waiting terminal "one", in alpha
 pane 1: terminal "two", session 1, in alpha, labels [1]
 pane 2: waiting terminal "three", in alpha
@@ -1558,7 +1597,7 @@ pane 4: notes "Notes · alpha", in alpha
 pane 5: editor "* draft.txt", in alpha, unsaved
 pane 6: terminal "four", session 2, in beta
 session 1: zsh "two" 26×42 in /private/tmp/ts-scenarios/from_0_23/work/alpha, 1 lines of history
-session 2: zsh "four" 50×42 in /private/tmp/ts-scenarios/from_0_23/work/beta
+session 2: zsh "four" 57×36 in /private/tmp/ts-scenarios/from_0_23/work/beta
 panels: left shown, right shown with Directory
 workspaces: alpha, beta; active: alpha
 
@@ -1640,23 +1679,23 @@ window 1 "draft.txt — alpha"
   within 6,207 207×26
     text 18,212.38 58.03×14.97 "* draft.txt" #d8dee9
   within 6,236 207×26
-    text 12,243.25 26.26×12.66 "Right" #a0aab9
-  within 0,120 220×324.59
-    text 197.05,240.94 7.9×16.13 "+" #a0aab9
+    box 6,236 3×26 r6,0,0,6 #a6e3a1
+    text 18,241.38 23.86×14.97 "four" #a0aab9
   within 6,265 207×26
-    box 6,265 3×26 r6,0,0,6 #89b4fa
-    text 18,270.38 31.12×14.97 "three" #646e82
+    text 12,272.25 26.26×12.66 "Right" #a0aab9
+  within 0,120 220×324.59
+    text 197.05,269.94 7.9×16.13 "+" #a0aab9
   within 6,294 207×26
-    box 6,294 207×26 r6 #1e212980
     box 6,294 3×26 r6,0,0,6 #89b4fa
-    box 9,294 2×26 #52737d99
-    text 18,299.38 44.03×14.97 "plan.txt" #c0c8d4
+    text 18,299.38 31.12×14.97 "three" #646e82
   within 6,323 207×26
+    box 6,323 207×26 r6 #1e212980
     box 6,323 3×26 r6,0,0,6 #89b4fa
-    text 18,328.38 74.62×14.97 "Notes · alpha" #a0aab9
+    box 9,323 2×26 #52737d99
+    text 18,328.38 44.03×14.97 "plan.txt" #c0c8d4
   within 6,352 207×26
-    box 6,352 3×26 r6,0,0,6 #a6e3a1
-    text 18,357.38 23.86×14.97 "four" #a0aab9
+    box 6,352 3×26 r6,0,0,6 #89b4fa
+    text 18,357.38 74.62×14.97 "Notes · alpha" #a0aab9
   within 0,28 220×772
     line 47.4,448.6 to 171.6,448.6 #3f4758 1
     box 6,452.6 207×347.4 #292e39
@@ -1778,8 +1817,8 @@ window 1 "draft.txt — alpha"
 -- state
 focus: pane 5 in split 1
 splits: (1 | 2 at 0.35)
-split 1: panes [0, 1, 5], shows 5
-split 2: panes [2, 3, 4, 6], shows 3
+split 1: panes [0, 1, 5, 6], shows 5
+split 2: panes [2, 3, 4], shows 3
 pane 0: waiting terminal "one", in alpha
 pane 1: terminal "two", session 1, in alpha, labels [1]
 pane 2: waiting terminal "three", in alpha
@@ -1788,7 +1827,7 @@ pane 4: notes "Notes · alpha", in alpha
 pane 5: editor "* draft.txt", in alpha, unsaved
 pane 6: terminal "four", session 2, in beta
 session 1: zsh "two" 26×42 in /private/tmp/ts-scenarios/from_0_23/work/alpha, 1 lines of history
-session 2: zsh "four" 50×42 in /private/tmp/ts-scenarios/from_0_23/work/beta
+session 2: zsh "four" 57×36 in /private/tmp/ts-scenarios/from_0_23/work/beta
 panels: left shown, right shown with Directory
 workspaces: alpha, beta; active: alpha
 
@@ -1866,27 +1905,27 @@ window 1 "three — alpha"
     box 6,207 3×26 r6,0,0,6 #89b4fa
     text 18,212.38 58.03×14.97 "* draft.txt" #a0aab9
   within 6,236 207×26
-    box 6,236 2×26 #88c0d0
-    text 12,243.25 26.26×12.66 "Right" #d8dee9
-  within 0,120 220×324.59
-    text 197.05,240.94 7.9×16.13 "+" #d8dee9
+    box 6,236 3×26 r6,0,0,6 #a6e3a1
+    text 18,241.38 23.86×14.97 "four" #a0aab9
   within 6,265 207×26
-    box 6,265 207×26 r6 #3b4252
-    box 6,265 3×26 r6,0,0,6 #89b4fa
+    box 6,265 2×26 #88c0d0
+    text 12,272.25 26.26×12.66 "Right" #d8dee9
   within 0,120 220×324.59
-    box 189,265 24×26 r6 #0b020314
-    text 197.05,269.94 7.9×16.13 "×" #c68690
-  within 6,265 207×26
-    text 18,270.38 31.12×14.97 "three" #d8dee9
+    text 197.05,269.94 7.9×16.13 "+" #d8dee9
   within 6,294 207×26
+    box 6,294 207×26 r6 #3b4252
     box 6,294 3×26 r6,0,0,6 #89b4fa
-    text 18,299.38 44.03×14.97 "plan.txt" #a0aab9
+  within 0,120 220×324.59
+    box 189,294 24×26 r6 #0b020314
+    text 197.05,298.94 7.9×16.13 "×" #c68690
+  within 6,294 207×26
+    text 18,299.38 31.12×14.97 "three" #d8dee9
   within 6,323 207×26
     box 6,323 3×26 r6,0,0,6 #89b4fa
-    text 18,328.38 74.62×14.97 "Notes · alpha" #a0aab9
+    text 18,328.38 44.03×14.97 "plan.txt" #a0aab9
   within 6,352 207×26
-    box 6,352 3×26 r6,0,0,6 #a6e3a1
-    text 18,357.38 23.86×14.97 "four" #a0aab9
+    box 6,352 3×26 r6,0,0,6 #89b4fa
+    text 18,357.38 74.62×14.97 "Notes · alpha" #a0aab9
   within 0,28 220×772
     line 47.4,448.6 to 171.6,448.6 #3f4758 1
     box 6,452.6 207×347.4 #292e39
@@ -2004,8 +2043,8 @@ window 1 "three — alpha"
 -- state
 focus: pane 2 in split 2
 splits: (1 | 2 at 0.35)
-split 1: panes [0, 1, 5], shows 0
-split 2: panes [2, 3, 4, 6], shows 2
+split 1: panes [0, 1, 5, 6], shows 0
+split 2: panes [2, 3, 4], shows 2
 pane 0: terminal "one", session 3, in alpha
 pane 1: terminal "two", session 1, in alpha, labels [1]
 pane 2: terminal "three", session 4, in alpha
@@ -2014,7 +2053,7 @@ pane 4: notes "Notes · alpha", in alpha
 pane 5: editor "* draft.txt", in alpha, unsaved
 pane 6: terminal "four", session 2, in beta
 session 1: zsh "two" 26×42 in /private/tmp/ts-scenarios/from_0_23/work/alpha, 1 lines of history
-session 2: zsh "four" 50×42 in /private/tmp/ts-scenarios/from_0_23/work/beta
+session 2: zsh "four" 57×36 in /private/tmp/ts-scenarios/from_0_23/work/beta
 session 3: zsh "one" 26×42 in /private/tmp/ts-scenarios/from_0_23/work/alpha, 1 lines of history
 session 4: zsh "three" 50×42 in /private/tmp/ts-scenarios/from_0_23/work/alpha
 panels: left shown, right shown with Directory

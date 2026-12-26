@@ -229,20 +229,8 @@ window 2 "Terminal Studio — beta"
   within 0,0 800×600
     line 620.5,28 to 620.5,600 #3c3c3c 1
   within 180,28 440×572
-    box 180,578 440×22 #89b4fa
-  within 188,578 332×22
-    text 188,583.25 26.6×12.66 "alpha" #000000
-    text 216.69,583.25 5.51×12.66 "· " #354662
-    text 222.41,583.25 26.6×12.66 "alpha" #354662
-  within 180,28 440×572
-    text 527.5,583.19 9×11.47 "⊞" #000000
-    text 545.5,583.19 9×11.47 "⊟" #000000
-    box 560,581 16×16 r6 #11050814
-    text 562.86,582.19 10.28×11.47 "✖" #000000
-    text 583.5,583.19 5×11.47 "▲" #000000
-    text 601.19,583.19 5.64×11.47 "−" #000000
-    box 180,28 440×550 #1e1e2e
-    text 297,295.38 205.86×14.97 "No sessions match the current filter" #6c7086
+    text 362,297.94 75.44×16.13 "No sessions." #6c7086
+    text 261,313.94 278.44×16.13 "Use '+ New' in the Sessions panel to add one." #6c7086
 -- files
 new data/notes/
 new data/shell-integration/

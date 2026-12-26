@@ -42,14 +42,9 @@ fn a_window_of_its_own(h: &mut Harness) {
     h.click_text("Open in new window");
     h.settle("a window for beta", |p| p.extra_windows.len() == 1);
     h.focus_window(2);
-    // Its bar names alpha, the workspace shown in the main window: see the
-    // row on a second window in docs/restructure/bugs.md.
     h.record("beta in a window of its own, no tab in it yet");
     h.key(CHORD, Key::N);
     h.settle("its terminal", |p| p.sessions.len() == 2);
-    // The main window now shows beta's terminal where alpha's was, though
-    // its keys still go to alpha's (checked below): the splits are not
-    // each window's own (`swap_view`). See docs/restructure/bugs.md.
     h.record("a terminal in it");
 
     h.type_text("to beta");
@@ -126,6 +121,10 @@ fn taking_a_workspace_back(h: &mut Harness) {
     h.record("taken back by closing its window");
     let p = h.probe();
     assert_eq!((p.sessions.len(), p.panes.len()), (2, 2), "nothing closed");
+    h.focus_window(1);
+    h.type_text("here");
+    let typed: Vec<u8> = [1, 2].iter().flat_map(|&s| h.typed(s)).collect();
+    assert_eq!(typed, b"here", "a terminal has the keyboard");
 }
 
 /// Both windows, their tabs and splits after the app starts again.

@@ -1446,7 +1446,8 @@ window 2 "Terminal Studio — beta"
   within 0,0 1280×800
     line 1100.5,28 to 1100.5,800 #3c3c3c 1
   within 180,28 920×772
-    box 180,28 920×772 #1e1e2e
+    text 602,397.94 75.44×16.13 "No sessions." #6c7086
+    text 501,413.94 278.44×16.13 "Use '+ New' in the Sessions panel to add one." #6c7086
 
 == 9. the window's first frame (one frame)
 -- drawn
@@ -1719,7 +1720,8 @@ window 2 "Terminal Studio — beta"
   within 0,0 1280×800
     line 1100.5,28 to 1100.5,800 #3c3c3c 1
   within 180,28 920×772
-    box 180,28 920×772 #1e1e2e
+    text 602,397.94 75.44×16.13 "No sessions." #6c7086
+    text 501,413.94 278.44×16.13 "Use '+ New' in the Sessions panel to add one." #6c7086
 
 == 10. opened beta in a window of its own
 -- drawn
@@ -1992,7 +1994,8 @@ window 2 "Terminal Studio — beta"
   within 0,0 1280×800
     line 1100.5,28 to 1100.5,800 #3c3c3c 1
   within 180,28 920×772
-    box 180,28 920×772 #1e1e2e
+    text 602,397.94 75.44×16.13 "No sessions." #6c7086
+    text 501,413.94 278.44×16.13 "Use '+ New' in the Sessions panel to add one." #6c7086
 -- files
 new data/windows.json
   [
@@ -2343,7 +2346,8 @@ window 2 "Terminal Studio — beta"
   within 0,0 1280×800
     line 1100.5,28 to 1100.5,800 #3c3c3c 1
   within 180,28 920×772
-    box 180,28 920×772 #1e1e2e
+    text 602,397.94 75.44×16.13 "No sessions." #6c7086
+    text 501,413.94 278.44×16.13 "Use '+ New' in the Sessions panel to add one." #6c7086
   within 0,0 1280×800
     box 0,0 1280×800 #0000008c
     box 429,345 422×114 r12 blur 12 #0b0b1396
@@ -2488,6 +2492,17 @@ changed data/session.json
     "shown_md_tabs": [],
     "window_nav_orders": [
       {
+        "group_layout": {
+          "focused_group_id": 0,
+          "groups": [],
+          "layout": {
+            "Leaf": {
+              "group_id": 0
+            }
+          },
+          "next_group_id": 3,
+          "next_split_id": 2
+        },
         "order": [
           1,
           0

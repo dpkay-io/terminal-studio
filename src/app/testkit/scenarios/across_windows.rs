@@ -25,6 +25,8 @@ pub(super) fn all() -> Vec<Scenario> {
             ("taking_the_workspace_of_another_window", taken_over),
             ("deleting_the_workspace_of_ones_own_window", own_deleted),
             ("deleting_the_workspace_of_another_window", other_deleted),
+            ("deleting_what_the_main_window_shows", shown_in_main_deleted),
+            ("splits_of_each_window", splits_of_each_window),
         ],
     )
 }
@@ -106,13 +108,12 @@ fn switching_across_windows(h: &mut Harness) {
     keys_reach(h, "8", 1);
     h.record("the tabs in no workspace, by their heading");
 
-    // After a restart the second window has no focused terminal (see
-    // docs/restructure/bugs.md): going to it by its name picks its first.
     h.restart();
     h.settle("both windows again", |p| p.extra_windows.len() == 1);
     h.focus_window(1);
     switch_to(h, "beta");
     assert_eq!(h.probe().extra_windows.len(), 1);
+    keys_reach(h, "restored", 3);
     h.record("to the restored window by the workspace's name");
 }
 
@@ -260,16 +261,24 @@ fn delete_workspace(h: &mut Harness, name: &str) {
 }
 
 /// "Open here" in the window of delta, on the workspace of an earlier one:
-/// that one closes. This window goes on showing delta, see
-/// docs/restructure/bugs.md.
+/// that one closes and this one shows its tabs.
 fn taken_over(h: &mut Harness) {
     h.start_in_alpha_beside(&["beta", "gamma", "delta"]);
     windows_for(h, &["beta", "gamma", "delta"]);
     h.card_menu("beta", "Open here");
     h.settle("beta's window shut", |p| p.extra_windows.len() == 2);
     assert_eq!(windows_left(h), ["gamma", "delta"]);
-    keys_reach(h, "still here", 4);
+    keys_reach(h, "beta's", 2);
     h.record("beta's window closed from that of delta");
+    let card = h.in_cards("delta");
+    h.click(card, PointerButton::Primary);
+    keys_reach(h, "delta again", 4);
+
+    // Beta's tabs are in this window now, so its card leads here.
+    h.focus_window(1);
+    let card = h.in_cards("beta");
+    h.click(card, PointerButton::Primary);
+    keys_reach(h, "still there", 2);
 
     h.focus_window(2);
     keys_reach(h, "and gamma", 3);
@@ -294,4 +303,51 @@ fn other_deleted(h: &mut Harness) {
     assert_eq!(windows_left(h), ["gamma"]);
     keys_reach(h, "still here", 3);
     h.record("the window of gamma goes on");
+}
+
+/// The workspace the main window shows, deleted from another window: neither
+/// goes on with it.
+fn shown_in_main_deleted(h: &mut Harness) {
+    h.start_in_alpha_beside(&["beta"]);
+    windows_for(h, &["beta"]);
+    delete_workspace(h, "alpha");
+    h.settle("no workspace in the main window", |p| {
+        p.active_workspace.is_none()
+    });
+    assert_eq!(windows_left(h), ["beta"]);
+    keys_reach(h, "still beta", 2);
+    h.focus_window(1);
+    keys_reach(h, "still here", 1);
+    h.record("the main window goes on in no workspace");
+}
+
+/// Splitting, moving and closing in one window leaves the other's splits as
+/// they are, also after a restart.
+fn splits_of_each_window(h: &mut Harness) {
+    h.start_in_alpha_beside(&["beta"]);
+    h.key(CHORD, Key::Backslash);
+    h.settle("a split in the main window", |p| p.sessions.len() == 2);
+    let main = h.probe().layout;
+    h.card_menu("beta", "Open in new window");
+    h.settle("a window for beta", |p| p.extra_windows.len() == 1);
+    h.focus_window(2);
+    for sessions in [3, 4] {
+        h.key(CHORD, Key::Minus);
+        h.settle("a terminal there", |p| p.sessions.len() == sessions);
+    }
+    assert_eq!(h.probe().layout, main);
+    keys_reach(h, "last", 4);
+    h.record("each its own");
+
+    h.key(CHORD, Key::W);
+    h.settle("one fewer there", |p| p.sessions.len() == 3);
+    assert_eq!(h.probe().layout, main);
+    keys_reach(h, "beta", 3);
+    h.focus_window(1);
+    keys_reach(h, "alpha", 2);
+
+    h.restart();
+    h.settle("both windows again", |p| p.extra_windows.len() == 1);
+    assert_eq!(h.probe().layout, main);
+    h.record("the main window again");
 }

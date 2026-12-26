@@ -58,9 +58,7 @@ window 1 "alpha — alpha"
   within 6,120 167×26
     text 18,125.38 31.62×14.97 "alpha" #cdd6f4
   within 6,149 167×26
-    box 6,149 167×26 r6 #19192280
-    box 6,149 2×26 #526c9699
-    text 18,154.38 39.62×14.97 "in beta" #b8c0e0
+    text 18,154.38 39.62×14.97 "in beta" #a6adc8
   within 0,28 180×772
     line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
     box 6,529.8 167×270.2 #191927
@@ -119,16 +117,18 @@ window 1 "alpha — alpha"
   within 0,0 1280×800
     line 1100.5,28 to 1100.5,800 #3c3c3c 1
   within 180,28 920×772
-    box 180,778 920×22 #313244
+    box 180,778 920×22 #89b4fa
   within 188,778 812×22
-    text 188,783.25 33.6×12.66 "in beta" #b8c0e0
+    text 188,783.25 26.6×12.66 "alpha" #000000
+    text 216.69,783.25 5.51×12.66 "· " #354662
+    text 222.41,783.25 26.6×12.66 "alpha" #354662
   within 180,28 920×772
-    text 1007.5,783.19 9×11.47 "⊞" #b8c0e0
-    text 1025.5,783.19 9×11.47 "⊟" #b8c0e0
+    text 1007.5,783.19 9×11.47 "⊞" #000000
+    text 1025.5,783.19 9×11.47 "⊟" #000000
     box 1040,781 16×16 r6 #11050814
-    text 1042.86,782.19 10.28×11.47 "✖" #b8c0e0
-    text 1063.5,783.19 5×11.47 "▲" #b8c0e0
-    text 1081.19,783.19 5.64×11.47 "−" #b8c0e0
+    text 1042.86,782.19 10.28×11.47 "✖" #000000
+    text 1063.5,783.19 5×11.47 "▲" #000000
+    text 1081.19,783.19 5.64×11.47 "−" #000000
   within 180,28 920×750
     box 180,28 920×750 #1e1e2e
     text 184,30 25.43×16.31 "ts$" #cdd6f4
@@ -149,12 +149,11 @@ new data/session.json
       "focused_group_id": 1,
       "groups": [
         {
-          "active_pane_index": 1,
+          "active_pane_index": 0,
           "id": 1,
           "info_bar": null,
           "pane_indices": [
-            0,
-            1
+            0
           ]
         }
       ],
@@ -163,7 +162,7 @@ new data/session.json
           "group_id": 1
         }
       },
-      "next_group_id": 2,
+      "next_group_id": 3,
       "next_split_id": 1
     },
     "last_pane_per_group": [
@@ -228,9 +227,29 @@ new data/session.json
     "shown_md_tabs": [],
     "window_nav_orders": [
       {
+        "group_layout": {
+          "focused_group_id": 2,
+          "groups": [
+            {
+              "active_pane_index": 1,
+              "id": 2,
+              "info_bar": null,
+              "pane_indices": [
+                1
+              ]
+            }
+          ],
+          "layout": {
+            "Leaf": {
+              "group_id": 2
+            }
+          },
+          "next_group_id": 3,
+          "next_split_id": 1
+        },
         "order": [
-          0,
-          1
+          1,
+          0
         ],
         "session_sort": "auto",
         "window": 1,
@@ -297,7 +316,7 @@ changed data/workspaces.json
 -- state
 focus: pane 0 in split 1
 splits: 1
-split 1: panes [0, 1], shows 1
+split 1: panes [0, 1], shows 0
 pane 0: terminal "alpha", session 1, in alpha
 pane 1: terminal "in beta", session 2, in no workspace
 session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/deleting_the_workspace_of_ones_own_window/work/alpha
