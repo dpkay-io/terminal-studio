@@ -1121,12 +1121,14 @@ impl App {
 
         if let Some(&last_pid) = self.last_pane_per_group.get(&group) {
             if panes_in_group.contains(&last_pid) {
+                self.let_filters_show(last_pid);
                 self.activate_pane(last_pid);
                 return;
             }
         }
 
         if let Some(&first_pid) = panes_in_group.first() {
+            self.let_filters_show(first_pid);
             self.activate_pane(first_pid);
             return;
         }
@@ -1166,6 +1168,7 @@ impl App {
                 );
                 self.pane_state
                     .add_pane_to_group(self.pane_state.focused_group_id, pane_id, None);
+                self.let_filters_show(pane_id);
                 self.activate_pane(pane_id);
             } else {
                 self.update_is_active_flags();
@@ -1184,12 +1187,7 @@ impl App {
             Some(ws_id_raw)
         };
 
-        let host = group.and_then(|ws_id| {
-            let mut windows = self.extra_windows.iter();
-            windows
-                .find(|w| w.workspace_id == ws_id)
-                .map(|w| w.id.clone())
-        });
+        let host = self.window_of_workspace(group);
         if host != self.current_window_id {
             self.pending_window_focus = Some(PendingWindowFocus {
                 pane_id: self.tab_in_window(host.as_ref(), group),
@@ -1216,6 +1214,7 @@ impl App {
             let (cols, rows) = self.new_tab_size();
             self.switch_group(group, cols, rows);
         }
+        self.let_filters_show(pane_id);
         self.activate_pane(pane_id);
     }
 
