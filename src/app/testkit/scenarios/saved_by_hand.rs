@@ -20,9 +20,9 @@ pub(super) fn all() -> Vec<Scenario> {
 }
 
 /// A conversation whose transcript is where Claude keeps it.
-const KEPT: &str = "11111111-kept";
+pub(super) const KEPT: &str = "11111111-kept";
 /// Conversations with no transcript left.
-const LOST: [&str; 3] = ["22222222-lost", "33333333-lost", "44444444-lost"];
+pub(super) const LOST: [&str; 3] = ["22222222-lost", "33333333-lost", "44444444-lost"];
 
 /// What Claude names the folder of a project: every other character a dash.
 fn project_folder(cwd: &str) -> String {
@@ -30,11 +30,11 @@ fn project_folder(cwd: &str) -> String {
     cwd.chars().map(fill).collect()
 }
 
-fn folder(h: &Harness, name: &str) -> String {
+pub(super) fn folder(h: &Harness, name: &str) -> String {
     h.work().join(name).to_string_lossy().into_owned()
 }
 
-fn transcript(h: &mut Harness, cwd: &str) {
+pub(super) fn transcript(h: &mut Harness, cwd: &str) {
     let name = format!(
         "../home/.claude/projects/{}/{KEPT}.jsonl",
         project_folder(cwd)
@@ -42,11 +42,11 @@ fn transcript(h: &mut Harness, cwd: &str) {
     h.write_file(&name, "{}\n");
 }
 
-fn pane(content: Value) -> Value {
+pub(super) fn pane(content: Value) -> Value {
     json!({ "content": content, "manual_width": null, "workspace_id": 1 })
 }
 
-fn terminal(session: usize) -> Value {
+pub(super) fn terminal(session: usize) -> Value {
     pane(json!({ "Terminal": { "session_index": session } }))
 }
 
@@ -65,7 +65,7 @@ fn show_and_read(h: &mut Harness, name: &str, session: u32) -> String {
 }
 
 /// The return the app types after a command.
-const RUN: &str = if cfg!(target_os = "windows") {
+pub(super) const RUN: &str = if cfg!(target_os = "windows") {
     "\r"
 } else {
     "\n"
