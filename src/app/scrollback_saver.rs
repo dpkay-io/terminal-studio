@@ -1003,6 +1003,46 @@ mod tests {
     }
 
     #[test]
+    fn a_session_gone_before_its_pass_is_passed_over() {
+        let dir = temp_dir("gone");
+        let mut worker = worker(&dir);
+        let session = session_with("dropped\r\n");
+        let past = Instant::now();
+        track(&mut worker, 1, &session, past);
+        drop(session);
+        worker.pass(past + SETTLE);
+        assert!(worker.shared.latest.lock().is_empty());
+        assert!(files_in(&dir).is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn nothing_is_stored_for_a_session_no_longer_tracked() {
+        let dir = temp_dir("untracked");
+        let mut worker = worker(&dir);
+        assert!(!worker.store(1, 1, b"late", 1));
+        assert!(files_in(&dir).is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// No data folder: nowhere for scrollback, the session file still written.
+    #[test]
+    fn without_a_scrollback_folder_only_the_session_is_written() {
+        let dir = temp_dir("no_folder");
+        let shared = Arc::new(Shared::default());
+        shared.enabled.store(true, Ordering::Relaxed);
+        let mut worker = Worker::new(None, shared, egui::Context::default());
+        let session = session_with("nowhere to go\r\n");
+        track(&mut worker, 1, &session, Instant::now());
+        assert!(!worker.store(1, 1, b"bytes", 1));
+        assert!(worker.shared.latest.lock().is_empty());
+        let file = dir.join("session.json");
+        worker.write_session(&file, "{}", &HashSet::new());
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "{}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn a_capture_is_not_kept_when_its_folder_cannot_be_made() {
         let dir = temp_dir("blocked");
         let blocked = dir.join("a file");
