@@ -26,6 +26,10 @@ impl FindTarget {
 }
 
 impl App {
+    pub(super) fn find_is_open(&self) -> bool {
+        self.term_search.active || self.text_search.active
+    }
+
     /// Closes whichever find bar is open.
     pub(super) fn close_find(&mut self) {
         self.term_search = SearchState::new();
