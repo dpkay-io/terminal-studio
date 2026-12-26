@@ -171,7 +171,8 @@ window 1 "Terminal Studio — alpha"
     text 1063.5,783.19 5×11.47 "▲" #000000
     text 1081.19,783.19 5.64×11.47 "−" #000000
     box 180,28 920×750 #1e1e2e
-    text 386,277.88 507.2×14.97 "30 terminals are running, the most there can be. This one starts when you close another." #cdd6f4
+  within 180,28 920×750
+    text 386.16,272.88 507.2×14.97 "30 terminals are running, the most there can be. This one starts when you close another." #cdd6f4
 -- files
 new data/active_scrollback/
 new data/active_scrollback/4102444805132-1.zst

@@ -40,19 +40,25 @@ impl NotStarted {
         self == NotStarted::Failed
     }
 
-    /// What the tab says.
-    pub(super) fn message(self) -> String {
+    /// What the tab says; `keeps_output` when there is saved output.
+    pub(super) fn message(self, keeps_output: bool) -> String {
+        let mut message = self.reason();
+        if keeps_output && matches!(self, NotStarted::Failed | NotStarted::Stopped) {
+            message.push_str(" Its saved output is kept.");
+        }
+        message
+    }
+
+    fn reason(self) -> String {
         match self {
             NotStarted::Soon => "This terminal starts in a moment\u{2026}".to_owned(),
             NotStarted::TooMany => format!(
                 "{MAX_SESSIONS} terminals are running, the most there can be. \
                  This one starts when you close another."
             ),
-            NotStarted::Failed => {
-                "This terminal could not be started. Its saved output is kept.".to_owned()
-            }
+            NotStarted::Failed => "This terminal could not be started.".to_owned(),
             NotStarted::Stopped => "Too many terminals were started at once. This one starts \
-                 after Terminal Studio is restarted; its saved output is kept."
+                 after Terminal Studio is restarted."
                 .to_owned(),
         }
     }
@@ -141,8 +147,12 @@ mod tests {
     }
 
     #[test]
-    fn the_limit_is_named() {
-        let message = NotStarted::TooMany.message();
+    fn the_message_names_the_limit_and_only_output_there_is() {
+        let message = NotStarted::TooMany.message(true);
         assert!(message.starts_with(&MAX_SESSIONS.to_string()), "{message}");
+        for why in [NotStarted::Failed, NotStarted::Stopped] {
+            assert!(why.message(true).ends_with("Its saved output is kept."));
+            assert!(!why.message(false).contains("output"), "{why:?}");
+        }
     }
 }

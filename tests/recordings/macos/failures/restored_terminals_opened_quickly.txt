@@ -142,4 +142,5 @@ window 1 "Terminal Studio — alpha"
     text 1063.5,783.19 5×11.47 "▲" #000000
     text 1081.19,783.19 5.64×11.47 "−" #000000
     box 180,28 920×750 #1e1e2e
-    text 541,277.88 198.95×14.97 "This terminal starts in a moment…" #cdd6f4
+  within 180,28 920×750
+    text 540.5,272.88 198.95×14.97 "This terminal starts in a moment…" #cdd6f4
