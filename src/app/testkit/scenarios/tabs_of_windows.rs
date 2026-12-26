@@ -5,6 +5,7 @@
 use egui::{Key, PointerButton, Pos2};
 
 use super::across_windows::{delete_workspace, keys_reach, windows_for, windows_left, CHORD};
+use super::session_list::{open_filter, pick_under};
 use crate::app::testkit::{Area, Harness, Scenario};
 use crate::shortcuts::AppAction;
 
@@ -17,6 +18,11 @@ pub(super) fn all() -> Vec<Scenario> {
             ("finding_text_in_a_hidden_tab", finding_a_hidden_tab),
             ("reopening_what_the_filter_hides", reopening_hidden),
             ("opening_the_folder_of_another_window", folder_elsewhere),
+            ("opening_a_file_another_window_has", file_elsewhere),
+            (
+                "opening_a_folder_beside_its_older_tab",
+                folder_beside_a_split,
+            ),
             ("a_card_leads_to_the_tabs", card_to_the_tabs),
             (
                 "the_next_workspace_passes_other_windows",
@@ -104,18 +110,62 @@ fn reopening_hidden(h: &mut Harness) {
     h.record("alpha's terminal in front");
 }
 
+/// Picks `path` with the entry `kind` of the "+ New" menu.
+fn pick(h: &mut Harness, kind: &str, path: &str) {
+    let new = h.find_text("+ New \u{25be}").center();
+    h.click(new, PointerButton::Primary);
+    let path = h.work().join(path);
+    h.answer_picker(&[path]);
+    h.click_text(kind);
+}
+
+/// Opens beta's folder in the window in front.
+fn open_beta(h: &mut Harness) {
+    let before = h.probe().sessions.len();
+    pick(h, "Open Folder\u{2026}", "beta");
+    h.settle("the dialog", |p| p.dialog("open folders"));
+    h.click_text("Open");
+    h.settle("a terminal", |p| p.sessions.len() == before + 1);
+}
+
+fn file_elsewhere(h: &mut Harness) {
+    h.write_file("beta/first.txt", "begins here\n");
+    h.start_in_alpha_beside(&["beta"]);
+    pick(h, "Open File\u{2026}", "beta/first.txt");
+    h.settle("the file", |p| p.shows("begins here"));
+    h.card_menu("beta", "Open in new window");
+    h.settle("beta's window", |p| p.extra_windows.len() == 1);
+    h.focus_window(1);
+    let field = open_filter(h, "All Workspaces");
+    pick_under(h, field, "alpha");
+    keys_reach(h, "before", 1);
+    pick(h, "Open File\u{2026}", "beta/first.txt");
+    h.settle("all is quiet", |_| true);
+    h.focus_window(1);
+    keys_reach(h, "after", 1);
+    h.record("alpha's terminal still shown, only alpha listed");
+}
+
+fn folder_beside_a_split(h: &mut Harness) {
+    h.start_in_alpha_beside(&["beta"]);
+    click_card(h, "beta");
+    h.settle("beta's terminal", |p| p.sessions.len() == 2);
+    click_card(h, "alpha");
+    keys_reach(h, "alpha's", 1);
+    h.key(CHORD, Key::Backslash);
+    h.settle("a split", |p| p.sessions.len() == 3);
+    open_beta(h);
+    keys_reach(h, "the new one", 4);
+    h.record("alpha still shown on the left");
+    h.press_shortcut(AppAction::SwitchToLastSession);
+    keys_reach(h, "the one before", 3);
+}
+
 fn folder_elsewhere(h: &mut Harness) {
     h.start_in_alpha_beside(&["beta"]);
     windows_for(h, &["beta"]);
     h.focus_window(1);
-    let new = h.find_text("+ New \u{25be}").center();
-    h.click(new, PointerButton::Primary);
-    let beta = h.work().join("beta");
-    h.answer_picker(&[beta]);
-    h.click_text("Open Folder\u{2026}");
-    h.settle("the dialog", |p| p.dialog("open folders"));
-    h.click_text("Open");
-    h.settle("a terminal", |p| p.sessions.len() == 3);
+    open_beta(h);
     keys_reach(h, "the new one", 3);
     h.record("the new terminal has the keyboard");
 }
