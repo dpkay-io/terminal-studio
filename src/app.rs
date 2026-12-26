@@ -35,6 +35,7 @@ mod drag;
 mod editor_texts;
 mod feedback;
 mod file_browser;
+mod find_in_tab;
 mod focus_history;
 mod fonts;
 mod key_capture;
@@ -3192,30 +3193,7 @@ impl App {
                         self.right_tab = RightTab::Directory;
                         self.dir_search_active = true;
                     }
-                    Some(AppAction::SearchTerminal) => {
-                        let is_terminal = self.pane_state.active_pane_id.and_then(|pid| {
-                            self.pane_state.panes.iter().find(|p| p.id == pid)
-                        }).map(|p| matches!(p.content, PaneContent::Terminal(_)))
-                        .unwrap_or(true);
-                        if is_terminal {
-                            self.text_search.clear();
-                            self.term_search.active = !self.term_search.active;
-                            if !self.term_search.active {
-                                self.term_search.query.clear();
-                                self.term_search.matches.clear();
-                                self.term_search.current_index = None;
-                            }
-                        } else {
-                            self.term_search.active = false;
-                            self.term_search.query.clear();
-                            self.term_search.matches.clear();
-                            self.term_search.current_index = None;
-                            self.text_search.active = !self.text_search.active;
-                            if !self.text_search.active {
-                                self.text_search.clear();
-                            }
-                        }
-                    }
+                    Some(AppAction::SearchTerminal) => self.toggle_find(),
                     Some(AppAction::SearchAllSessions) => {
                         self.show_global_search = !self.show_global_search;
                         if self.show_global_search {

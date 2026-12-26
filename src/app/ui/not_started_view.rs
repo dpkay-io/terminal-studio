@@ -6,21 +6,50 @@ use crate::theme;
 use crate::ui_kit;
 
 const TRY_AGAIN: &str = "Try Again";
+/// Pressing it does the same as the button: Tab reaches a pane's content
+/// only after every button before it.
+const TRY_AGAIN_KEY: egui::Key = egui::Key::Enter;
+const TRY_AGAIN_KEY_HINT: &str = "or press Enter";
 
-/// Fills `ui` with the reason, in the middle. Returns whether to try again.
-pub(super) fn show(ui: &mut egui::Ui, why: NotStarted) -> bool {
-    let area = ui.max_rect();
+/// Fills `ui` with why the tab is not running, a third of the way down, and
+/// scrolls where that has no room. Returns whether to try again: by the
+/// button, or by its key when the tab `has_keys`.
+pub(super) fn show(ui: &mut egui::Ui, why: NotStarted, keeps_output: bool, has_keys: bool) -> bool {
+    let offers_retry = why.waits_for_the_user();
+    let height = ui.available_height();
+    let message = egui::WidgetText::from(ui_kit::label(why.message(keeps_output))).into_galley(
+        ui,
+        Some(egui::TextWrapMode::Wrap),
+        ui.available_width(),
+        egui::TextStyle::Body,
+    );
+    let mut needed = message.size().y;
+    if offers_retry {
+        needed += theme::SP_5 + ui.spacing().interact_size.y + theme::SP_2 + theme::FONT_UI_MD;
+    }
+
     let mut again = false;
-    ui.vertical_centered(|ui| {
-        ui.add_space(area.height() / 3.0);
-        ui.add(egui::Label::new(ui_kit::label(why.message())).wrap());
-        if why.waits_for_the_user() {
-            ui.add_space(theme::SP_5);
-            again = ui_kit::action_button(ui, TRY_AGAIN, true, ui_kit::ActionButtonStyle::Primary)
-                .clicked();
-        }
-    });
-    again
+    egui::ScrollArea::vertical()
+        .auto_shrink(false)
+        .show(ui, |ui| {
+            ui.vertical_centered(|ui| {
+                ui.add_space(((height - needed) / 3.0).max(0.0));
+                ui.add(egui::Label::new(message));
+                if offers_retry {
+                    ui.add_space(theme::SP_5);
+                    let style = ui_kit::ActionButtonStyle::Primary;
+                    again = ui_kit::action_button(ui, TRY_AGAIN, true, style).clicked();
+                    if has_keys {
+                        ui.add_space(theme::SP_2);
+                        ui.label(ui_kit::label_secondary(TRY_AGAIN_KEY_HINT));
+                    }
+                }
+            });
+        });
+    let key = offers_retry
+        && has_keys
+        && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, TRY_AGAIN_KEY));
+    again || key
 }
 
 #[cfg(test)]
@@ -29,42 +58,96 @@ mod tests {
     use crate::egui_test_frames::run_ui;
     use std::cell::Cell;
 
-    const SIZE: egui::Vec2 = egui::vec2(400.0, 300.0);
+    const ROOMY: egui::Vec2 = egui::vec2(400.0, 300.0);
+    /// About the smallest a split can be dragged to.
+    const TINY: egui::Vec2 = egui::vec2(90.0, 55.0);
+    const EVERY: [NotStarted; 4] = [
+        NotStarted::Failed,
+        NotStarted::Soon,
+        NotStarted::TooMany,
+        NotStarted::Stopped,
+    ];
 
-    /// Draws it with `events`; whether it asked to try again.
-    fn draw(ctx: &egui::Context, why: NotStarted, events: Vec<egui::Event>) -> bool {
+    /// Draws it in the top left `size` of a larger window, with `events`.
+    /// Whether it asked to try again.
+    fn draw(
+        ctx: &egui::Context,
+        why: NotStarted,
+        size: egui::Vec2,
+        has_keys: bool,
+        events: Vec<egui::Event>,
+    ) -> bool {
         let again = Cell::new(false);
         let input = egui::RawInput {
-            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, SIZE)),
+            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, ROOMY * 2.0)),
             events,
             ..Default::default()
         };
-        run_ui(ctx, input, |ui| again.set(again.get() | show(ui, why)));
+        run_ui(ctx, input, |ui| {
+            let pane = egui::Rect::from_min_size(egui::Pos2::ZERO, size);
+            ui.scope_builder(egui::UiBuilder::new().max_rect(pane), |ui| {
+                again.set(again.get() | show(ui, why, true, has_keys));
+            });
+        });
         again.get()
     }
 
-    /// Whether a click anywhere down the middle tries again.
-    fn a_click_tries_again(why: NotStarted) -> bool {
-        const STEP: usize = 8;
-        (0..SIZE.y as usize).step_by(STEP).any(|y| {
+    /// The heights at which a click in the middle of the pane, or below it,
+    /// tries again.
+    fn clicks_that_try_again(why: NotStarted, size: egui::Vec2) -> Vec<usize> {
+        const STEP: usize = 6;
+        let tries_again = |y: &usize| {
             let ctx = egui::Context::default();
-            let pos = egui::pos2(SIZE.x / 2.0, y as f32);
+            let pos = egui::pos2(size.x / 2.0, *y as f32);
             let button = |pressed| egui::Event::PointerButton {
                 pos,
                 button: egui::PointerButton::Primary,
                 pressed,
                 modifiers: egui::Modifiers::NONE,
             };
-            draw(&ctx, why, vec![egui::Event::PointerMoved(pos)]);
-            draw(&ctx, why, vec![button(true)]) | draw(&ctx, why, vec![button(false)])
-        })
+            let mut again = false;
+            for event in [egui::Event::PointerMoved(pos), button(true), button(false)] {
+                again |= draw(&ctx, why, size, false, vec![event]);
+            }
+            again
+        };
+        let window = 2 * ROOMY.y as usize;
+        (0..window).step_by(STEP).filter(tries_again).collect()
     }
 
     #[test]
     fn only_a_failed_one_has_the_button() {
-        assert!(a_click_tries_again(NotStarted::Failed));
-        assert!(!a_click_tries_again(NotStarted::Soon));
-        assert!(!a_click_tries_again(NotStarted::TooMany));
-        assert!(!a_click_tries_again(NotStarted::Stopped));
+        for why in EVERY {
+            let has_it = !clicks_that_try_again(why, ROOMY).is_empty();
+            assert_eq!(has_it, why == NotStarted::Failed, "{why:?}");
+        }
+    }
+
+    #[test]
+    fn nothing_of_it_is_outside_a_tiny_split() {
+        let outside: Vec<usize> = clicks_that_try_again(NotStarted::Failed, TINY)
+            .into_iter()
+            .filter(|y| *y as f32 > TINY.y)
+            .collect();
+        assert!(outside.is_empty(), "the button at {outside:?}");
+    }
+
+    #[test]
+    fn enter_tries_a_failed_one_again_when_the_tab_has_the_keys() {
+        let enter = || {
+            vec![egui::Event::Key {
+                key: TRY_AGAIN_KEY,
+                physical_key: None,
+                pressed: true,
+                repeat: false,
+                modifiers: egui::Modifiers::NONE,
+            }]
+        };
+        for why in EVERY {
+            let ctx = egui::Context::default();
+            let again = draw(&ctx, why, ROOMY, true, enter());
+            assert_eq!(again, why == NotStarted::Failed, "{why:?}");
+            assert!(!draw(&ctx, why, ROOMY, false, enter()), "{why:?}");
+        }
     }
 }

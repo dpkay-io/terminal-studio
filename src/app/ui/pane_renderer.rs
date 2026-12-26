@@ -5,6 +5,7 @@ use super::super::content_zoom::{scale_text_styles, PaneZoom, ZoomRequest};
 use super::super::editor_texts::{pane_text, EditorTexts};
 use super::super::feedback;
 use super::super::file_browser;
+use super::super::key_capture::other_widget_focused;
 use super::super::markdown::render_markdown_zoomed;
 use super::super::not_started::NotStartedTabs;
 use super::super::pane::{PaneContent, PaneEntry, SessionEntry, TermSelection};
@@ -1014,13 +1015,21 @@ fn render_leaf_content(
             PaneContent::Terminal(sid) => {
                 render_terminal_leaf(ui, *sid, pane_id, is_focused, rctx);
             }
-            PaneContent::DeferredTerminal { .. } => {
+            PaneContent::DeferredTerminal {
+                scrollback_file, ..
+            } => {
                 ui.painter()
                     .rect_filled(ui.max_rect(), 0.0, theme::active().bg_term);
-                let not_started = rctx.not_started.get(pane_id);
-                if not_started.is_some_and(|why| super::not_started_view::show(ui, why)) {
-                    rctx.pane_context_actions
-                        .push(PaneContextAction::StartAgain(pane_id));
+                if let Some(why) = rctx.not_started.get(pane_id) {
+                    let focus = ui.memory(|m| m.focused());
+                    let has_keys = is_focused
+                        && !rctx.modal_open
+                        && !other_widget_focused(focus, *rctx.active_term_ui_id);
+                    let keeps_output = scrollback_file.is_some();
+                    if super::not_started_view::show(ui, why, keeps_output, has_keys) {
+                        rctx.pane_context_actions
+                            .push(PaneContextAction::StartAgain(pane_id));
+                    }
                 }
             }
             PaneContent::FileEditor(ed) => {

@@ -47,9 +47,12 @@ impl App {
                     }
                 }
             }
-            if focused == Some(pid) && self.not_started.get(pid).is_some() {
-                // Keys must not go on to the terminal used before it.
-                self.session_state.active_id = None;
+            if focused == Some(pid)
+                && self.not_started.get(pid).is_some()
+                && self.session_state.active_id.take().is_some()
+            {
+                // The terminal used before it is no longer the active one.
+                self.update_is_active_flags();
             }
         }
         self.shown_panes_buf = shown;

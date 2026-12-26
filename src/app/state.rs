@@ -1851,6 +1851,11 @@ impl App {
                     cwd,
                     scrollback.as_deref(),
                 ) {
+                    // Its file stays until the output is captured again, as
+                    // for the ones started later.
+                    if let (Some(file), Some(_)) = (&s.scrollback_file, &scrollback) {
+                        self.workers.scrollback_saver.adopt(sid, file.clone());
+                    }
                     if let Some(entry) = self.session_state.find_mut(sid) {
                         if replay_command {
                             if let Some(cmd) = s.command.clone() {
