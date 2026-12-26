@@ -35,7 +35,10 @@ fn folder(h: &Harness, name: &str) -> String {
 }
 
 fn transcript(h: &mut Harness, cwd: &str) {
-    let name = format!("../home/.claude/projects/{}/{KEPT}.jsonl", project_folder(cwd));
+    let name = format!(
+        "../home/.claude/projects/{}/{KEPT}.jsonl",
+        project_folder(cwd)
+    );
     h.write_file(&name, "{}\n");
 }
 
@@ -76,9 +79,7 @@ fn commands_and_conversations(h: &mut Harness) {
     let (alpha, beta) = (folder(h, "alpha"), folder(h, "beta"));
     transcript(h, &alpha);
     let story = format!("{alpha}/story.txt");
-    let claude = |id: &str, cwd: &str, title: &str| {
-        json!({ "cwd": cwd, "title": title, "title_pinned": true, "claude_session_id": id })
-    };
+    let claude = |id: &str, cwd: &str, title: &str| json!({ "cwd": cwd, "title": title, "title_pinned": true, "claude_session_id": id });
     let resume_old = format!("claude --resume \"{KEPT}\"");
     let saved = json!({
         "sessions": [
@@ -112,13 +113,20 @@ fn commands_and_conversations(h: &mut Harness) {
     // The saved git tab is dropped before the folder was ever read: see the
     // row on it in docs/restructure/bugs.md.
     assert_eq!(p.right_tab, "Directory");
-    assert_eq!(p.panes.len(), 7, "the diff of a file that is gone is left out");
+    assert_eq!(
+        p.panes.len(),
+        7,
+        "the diff of a file that is gone is left out"
+    );
     h.record("the command typed again, the diff tab restored");
 
     let typed = show_and_read(h, "kept", 2);
     assert_eq!(typed, format!("claude --resume \"{KEPT}\"{RUN}"));
     let typed = show_and_read(h, "one of two", 3);
-    assert_eq!(typed, "", "two conversations in one folder: neither guessed");
+    assert_eq!(
+        typed, "",
+        "two conversations in one folder: neither guessed"
+    );
     let typed = show_and_read(h, "nowhere", 4);
     assert_eq!(typed, "");
     let row = h.in_list("\u{21c4} story.txt");
@@ -135,7 +143,10 @@ fn commands_and_conversations(h: &mut Harness) {
     h.record("closed before it started");
     h.enter();
     h.settle("back", |p| p.panes.len() == 7 && p.sessions.len() == 5);
-    assert_eq!(h.typed(5), format!("claude --resume \"{KEPT}\"{RUN}").as_bytes());
+    assert_eq!(
+        h.typed(5),
+        format!("claude --resume \"{KEPT}\"{RUN}").as_bytes()
+    );
     assert_eq!(h.name_of(5), "never started");
 }
 
@@ -165,7 +176,10 @@ fn closed_records(h: &mut Harness) {
     h.press_shortcut(AppAction::ReopenClosedSession);
     h.click_text("with claude");
     h.settle("its conversation", |p| p.sessions.len() == 2);
-    assert_eq!(h.typed(2), format!("claude --resume \"{KEPT}\"{RUN}").as_bytes());
+    assert_eq!(
+        h.typed(2),
+        format!("claude --resume \"{KEPT}\"{RUN}").as_bytes()
+    );
     h.press_shortcut(AppAction::ReopenClosedSession);
     h.click_text("no folder");
     h.settle("a terminal", |p| p.sessions.len() == 3);
@@ -180,9 +194,7 @@ fn broken_layout(h: &mut Harness) {
     let alpha = folder(h, "alpha");
     let notes = format!("{alpha}/notes.md");
     h.write_file("alpha/notes.md", "# Read me\n");
-    let group = |id: u32, pane: usize| {
-        json!({ "id": id, "pane_indices": [pane], "active_pane_index": pane })
-    };
+    let group = |id: u32, pane: usize| json!({ "id": id, "pane_indices": [pane], "active_pane_index": pane });
     let leaf = |id: u32| json!({ "Leaf": { "group_id": id } });
     let saved = json!({
         "sessions": [{ "cwd": alpha }],

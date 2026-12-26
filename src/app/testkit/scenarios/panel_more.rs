@@ -62,7 +62,9 @@ fn markdown_named(h: &mut Harness) {
 
     std::fs::remove_file(h.work().join("alpha/second.md")).expect("it is there");
     std::fs::remove_file(h.work().join("alpha/first.md")).expect("it is there");
-    h.settle("the panel is back on the files", |p| p.right_tab == "Directory");
+    h.settle("the panel is back on the files", |p| {
+        p.right_tab == "Directory"
+    });
     assert!(!h.probe().shows("Inside"));
     h.record("the files are deleted");
 }

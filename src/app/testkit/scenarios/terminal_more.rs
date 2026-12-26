@@ -48,7 +48,11 @@ fn what_programs_ask_for(h: &mut Harness) {
     h.shell_prints(1, b"building\r\n");
     let second = h.last_in_list(&first);
     h.click(second, PointerButton::Primary);
-    assert_eq!(h.probe().focused_pane, Some(1), "the second tab is in front");
+    assert_eq!(
+        h.probe().focused_pane,
+        Some(1),
+        "the second tab is in front"
+    );
     h.advance(LONG_COMMAND);
     let folder = h.work().join("alpha");
     h.change_folder(1, &folder);

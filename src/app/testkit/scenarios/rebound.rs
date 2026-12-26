@@ -87,7 +87,10 @@ fn actions(h: &mut Harness) {
     press(h, "move_tab_to_down_group");
     assert_eq!(h.probe().splits[1].panes.len(), 2, "and down again");
 
-    h.key(Modifiers::COMMAND | Modifiers::ALT | Modifiers::SHIFT, Key::Backslash);
+    h.key(
+        Modifiers::COMMAND | Modifiers::ALT | Modifiers::SHIFT,
+        Key::Backslash,
+    );
     h.settle("one split", |p| p.splits.len() == 1);
     h.key(Modifiers::COMMAND | Modifiers::SHIFT, Key::Backslash);
     h.settle("side by side", |p| p.splits.len() == 2);
@@ -118,7 +121,11 @@ fn actions(h: &mut Harness) {
     h.key(Modifiers::COMMAND, Key::Num1);
     press(h, "right_tab_directory");
     let p = h.probe();
-    assert!(p.right_panel && p.right_tab == "Directory", "{}", p.right_tab);
+    assert!(
+        p.right_panel && p.right_tab == "Directory",
+        "{}",
+        p.right_tab
+    );
     h.type_text("plan");
     h.settle("found", |p| p.shows("plan.txt"));
     assert_eq!(h.typed(1), b"", "the search has the keyboard");
