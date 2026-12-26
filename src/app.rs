@@ -6,7 +6,6 @@ use std::time::{Duration, Instant};
 
 use egui::FontId;
 
-use crate::app_files;
 use crate::editor_group::NavigationDir;
 use crate::notes::NoteStore;
 use crate::pane_tree::{PaneNode, SplitDir};
@@ -562,7 +561,6 @@ impl eframe::App for App {
         // A handle of its own, so `ui` stays free for the panels below.
         let ctx = &ui.ctx().clone();
         theme::clear_contrast_cache();
-        let known_file_problems = app_files::revision();
 
         // ── Enforce minimum window size (decorations(false) means the OS won't) ──
         {
@@ -1277,10 +1275,6 @@ impl eframe::App for App {
         // Drops and focus actions run above with the main window's view in
         // place; a split change they made is the main window's.
         self.note_split_change();
-        // A save went wrong, or right again, after the notice was drawn.
-        if app_files::revision() != known_file_problems {
-            ctx.request_repaint();
-        }
     }
 }
 impl App {

@@ -81,6 +81,8 @@ impl Problems {
 }
 
 static PROBLEMS: Mutex<Problems> = Mutex::new(Problems::none());
+/// The window that shows them: saves are made on many threads.
+static SHOWN_IN: Mutex<Option<egui::Context>> = Mutex::new(None);
 /// Counts the changes of [`PROBLEMS`]: looked at every frame, without a lock.
 static REVISION: AtomicU64 = AtomicU64::new(0);
 
@@ -98,12 +100,24 @@ pub fn forget_lost() {
     change(|problems| problems.lost.clear());
 }
 
+/// `ctx` draws the notice: a frame is asked for whenever it changes.
+pub fn show_in(ctx: &egui::Context) {
+    *SHOWN_IN.lock() = Some(ctx.clone());
+}
+
 fn change(edit: impl FnOnce(&mut Problems)) {
-    let mut problems = PROBLEMS.lock();
-    let before = problems.clone();
-    edit(&mut problems);
-    if *problems != before {
+    let changed = {
+        let mut problems = PROBLEMS.lock();
+        let before = problems.clone();
+        edit(&mut problems);
+        *problems != before
+    };
+    if changed {
         REVISION.fetch_add(1, Ordering::Release);
+        let shown_in = SHOWN_IN.lock().clone();
+        if let Some(ctx) = shown_in {
+            ctx.request_repaint_of(egui::ViewportId::ROOT);
+        }
     }
 }
 

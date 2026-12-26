@@ -12,7 +12,7 @@ use parking_lot::Mutex;
 use crate::{app_files, util};
 
 /// What the notice calls a file of saved output.
-const CONTENTS: &str = "some of the saved terminal output";
+const CONTENTS: &str = "saved terminal output";
 
 /// The files of the output folder that no saved session has to name.
 #[derive(Default)]

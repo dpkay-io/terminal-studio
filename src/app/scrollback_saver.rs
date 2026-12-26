@@ -502,13 +502,7 @@ impl Worker {
         if let Some(dir) = self.dir.as_deref() {
             move_out(dir, &self.shared.kept);
         }
-        let known = app_files::revision();
-        let saved = app_files::save_text(path, text);
-        if app_files::revision() != known {
-            // The window says so.
-            self.ctx.request_repaint();
-        }
-        if !saved {
+        if !app_files::save_text(path, text) {
             return;
         }
         let Some(dir) = self.dir.as_deref() else {
@@ -997,6 +991,40 @@ mod tests {
         assert_eq!(std::fs::read_to_string(&session_file).unwrap(), "{}");
         assert_eq!(files_in(&dir), ["latest.zst", "referenced.zst"]);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn output_still_to_be_read_outlives_a_session_that_does_not_name_it() {
+        let parent = temp_dir("held");
+        let (dir, session_file) = (parent.join("output"), parent.join("session.json"));
+        std::fs::create_dir(&dir).unwrap();
+        let w = worker(&dir);
+        let hold =
+            |name: &str| HeldOutput::new(dir.clone(), name.to_owned(), Arc::clone(&w.shared.kept));
+        for (name, output) in [
+            (
+                "whole.zst",
+                zstd::encode_all(&b"whole"[..], ZSTD_LEVEL).unwrap(),
+            ),
+            ("odd.zst", b"?".to_vec()),
+        ] {
+            std::fs::write(dir.join(name), output).unwrap();
+        }
+        let (whole, odd, odd_again) = (hold("whole.zst"), hold("odd.zst"), hold("odd.zst"));
+        let write = || w.write_session(&session_file, "{}", &HashSet::new());
+        write();
+        assert_eq!(files_in(&dir), ["odd.zst", "whole.zst"]);
+
+        assert_eq!(odd.read(), None);
+        write();
+        assert_eq!(files_in(&dir).len(), 2, "another is still to read it");
+        assert_eq!(whole.read().as_deref(), Some(&b"whole"[..]));
+        drop(odd_again);
+        write();
+        assert!(files_in(&dir).is_empty());
+        let kept = parent.join("output.bak").join("odd.zst");
+        assert_eq!(std::fs::read(kept).unwrap(), b"?", "not deleted");
+        let _ = std::fs::remove_dir_all(&parent);
     }
 
     #[test]

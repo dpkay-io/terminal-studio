@@ -154,6 +154,7 @@ impl App {
         }
 
         limit_ui_passes(&cc.egui_ctx);
+        app_files::show_in(&cc.egui_ctx);
         super::window_zoom::disable_builtin_shortcuts(&cc.egui_ctx);
         apply_theme_visuals(&cc.egui_ctx);
 

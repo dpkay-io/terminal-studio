@@ -66,7 +66,7 @@ fn could_not_read(lost: &[Lost]) -> Option<String> {
         _ => format!(" The old files are kept as {}.", in_words(kept)),
     };
     Some(format!(
-        "Could not read your {what}, so the app started without.{kept}"
+        "Could not read your {what}, so the app goes on without.{kept}"
     ))
 }
 
@@ -186,7 +186,7 @@ mod tests {
         let said = |lost: Vec<Lost>| could_not_read(&lost).unwrap();
         assert_eq!(
             said(vec![lost("settings", Some("settings.json.bak"))]),
-            "Could not read your settings, so the app started without. \
+            "Could not read your settings, so the app goes on without. \
              The old file is kept as settings.json.bak."
         );
         assert_eq!(
@@ -195,10 +195,10 @@ mod tests {
                 lost("labels", Some("b.bak")),
                 lost("shortcuts", None),
             ]),
-            "Could not read your settings, labels and shortcuts, so the app started without. \
+            "Could not read your settings, labels and shortcuts, so the app goes on without. \
              The old files are kept as a.bak and b.bak."
         );
-        assert!(said(vec![lost("labels", None)]).ends_with("started without."));
+        assert!(said(vec![lost("labels", None)]).ends_with("goes on without."));
     }
 
     #[test]
