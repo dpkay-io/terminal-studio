@@ -34,26 +34,52 @@ Found with `scripts/coverage.sh` in the files over 600 lines that are not under 
 | File | Function | Reason |
 |------|----------|--------|
 | `src/app.rs` | `App::prefetch_fonts` | called by `main`, which starts the real app |
-| `src/app.rs` | `render_window_body` (Ctrl+C sending an interrupt) | off macOS only (`COPY_KEY_INTERRUPTS`) |
-| `src/app.rs` | `render_window_body` (both `unreachable!()` arms of the split chords) | the enclosing match allows no other action |
+| `src/app.rs` | `logic` (a quit asked for by macOS) | needs the real AppKit app; the Dock quit check above covers it |
+| `src/app.rs` | `ui` (a dead session no pane shows) | every path that removes a terminal's pane removes its session, and every spawn adds a pane (from reading them) |
+| `src/app.rs` | `ui` (a session just initialised that is not found) | the ids come from the set of sessions, which removing one clears |
+| `src/app.rs` | `ui` (a session still not initialised after the others) | the harness cannot time this: it takes a shell that reports an empty folder before the first look, and the harness draws first |
+| `src/app.rs` | `ui` (no file watcher, four places) | the watcher can't be made to fail to start |
+| `src/app.rs` | `ui` (an extra window's Markdown tabs, when a file is removed) | an extra window never gets such a tab (bugs.md) |
+| `src/app.rs` | `ui` (a diff's answer for a pane that is not a diff) | a pane's content never changes its kind |
+| `src/app.rs` | `handle_frameless_resize` (past the first test) | off macOS only; `windows/the_edges_of_a_window` plays it there |
+| `src/app.rs` | `render_window_body` (Ctrl+C sending an interrupt, also from a Copy with nothing selected) | off macOS only (`COPY_KEY_INTERRUPTS`) |
+| `src/app.rs` | `render_window_body` (both `unreachable!()` arms of the split and move chords) | the enclosing match allows no other action |
+| `src/app.rs` | `render_window_body` (closing all Markdown tabs with none; unstage all, merge abort and continue with no folder) | those actions are offered only where the tabs or the folder are |
+| `src/app.rs` | `render_window_body` (a first split made for panes that are not there; the split just made not found) | both ids were read from the list just before |
+| `src/app.rs` | `render_window_body` (the active pane is gone) | `sync_groups_with_panes`, just before, leaves a live pane or none |
+| `src/app.rs` | `render_window_body` (a terminal's lock is busy while its Markdown paths are looked for) | only while the reader thread holds it that instant; nothing is shown for it |
+| `src/app.rs` | `render_window_body` (a session not found for the wheel; no cell under the pointer there) | the wheel counts only with the pointer over the terminal just drawn. Only the ✖ of a split's bar and the Close All of its menu close a tab between the drawing and the wheel, and that takes the pointer on them, outside the terminal or on the menu over it, or the keyboard, and then the terminal handles no input |
+| `src/app.rs` | `render_window_body` (a focused split with no tab, or whose tab is not found, after a split chord) | a split with no tab is removed, and its tab is one of the panes |
+| `src/app.rs` | `render_window_body` (no cell under a point inside the terminal, for mouse reports and selection) | the point was just found inside the area drawn, and `to_cell` finds a cell for every such point |
+| `src/app.rs` | `render_window_body` (a choice for a pane that is not a conflict resolver) | the choice comes from that resolver, and a pane's content never changes its kind (a resolver closed in the same frame is played: `tabs/a_conflict_settled_as_its_tab_closes`) |
+| `src/app.rs` | `render_window_body` (a clicked split with no tab) | a split with no tab is removed |
+| `src/app.rs` | `render_window_body` (text edited for a pane that takes none; an untitled buffer that is not an editor; a Save As for a pane that is not an editor) | only a note or an editor reports text or a save, and a pane's content never changes its kind (one closed in the same frame is played: the `tabs/*_as_its_tab_closes` scenarios) |
+| `src/app.rs` | `render_window_body` (the message of a conflict file that can't be read) | the log's arguments are evaluated only with a logger installed |
 | `src/app/state.rs` | `App::new` (AppKit set-up) | needs the real AppKit app; the menu bar and window checks above cover it |
 | `src/app/state.rs` | `App::new` (starting the system monitor's polling) | scenarios give it fixed figures; hand check above |
 | `src/app/state.rs` | `spawn_session_inner` (the first pane joining a split that has none) | `erase_group` removes a split when its last pane goes, so with no panes there is no split |
-| `src/app/state.rs` | `open_workspace_in_new_window` (a workspace that is gone; a first pane that is not found) | the id comes from a card drawn from the store, the pane id from the list searched |
-| `src/app/state.rs` | `save_windows`, `load_windows`, `save_session`, `restore_session` (no data folder; serialising fails) | `session_data_path` and the rest give a folder whenever there is a home; plain structs serialise |
-| `src/app/state.rs` | `activate_pane` (no such pane) | every caller passes an id it has just read from the panes |
-| `src/app/state.rs` | `navigate_to_workspace` (a workspace in a window with no pane) | the quick switcher lists only workspaces that have panes |
+| `src/app/state.rs` | `open_workspace_in_new_window` (a first pane that is not found) | the pane id comes from the list searched |
+| `src/app/state.rs` | `load_windows`, `restore_session` (no data folder) | read only at start, and started with no home folder named the first shell begins in the real home folder of whoever runs the tests (saving with none is played: `failures/no_home_to_keep_data_in`) |
+| `src/app/state.rs` | `save_windows`, `save_session` (serialising fails) | plain structs serialise |
+| `src/app/state.rs` | `ensure_active_pane_visible` (a split that shows no tab) | a split is made with a tab and removed with its last one, and always shows one |
 | `src/app/state.rs` | `restore_closed_session`, `restore_session` (the session just spawned not found) | `spawn_session_inner` has pushed it |
 | `src/app/state.rs` | `restore_session` (no active session though one was spawned ahead) | the spawn makes it the active one when there is none |
-| `src/app/state.rs` | `track_active_pane_group` (an active pane id naming no pane) | closing a pane moves or clears the active id |
 | `src/app/state.rs` | `extract_selected_text` (no selection) | its one caller asks `has_selection_in` first |
-| `src/app/state.rs` | `resolve_drag_in_window` (a window index past the end) | a drop is resolved in the frame it was found in; windows close afterwards |
-| `src/app/state.rs` | `create_note_pane` (workspace id 0) | `WorkspaceStore::next_id` starts at 1 |
+| `src/app/state.rs` | `resolve_drag_in_window` (a window index past the end) | a drop is resolved in the frame it was found in. Windows close afterwards; one is removed in between only from a further window's own frame (deleting another window's workspace, or its Open Here), and that crashes before the drop is resolved (bugs.md) |
 | `src/app/scrollback_saver.rs` | `Worker::handle` (`Msg::Shutdown`) | `run` leaves its loop on it before `handle` |
 | `src/app/scrollback_saver.rs` | `Worker::pass` (a session gone, or no longer tracked, between being found due and captured) | `observe_all` drops dead ones first; only the UI dropping one in that instant |
 | `src/app/git_worker.rs` | `GitWorker::spawn` (a job that panics, a thread that cannot start) | no job panics on purpose, and the OS does not refuse the thread |
 | `src/app/git_worker.rs` | `GitWorker::spawn` (the scenarios' answering arm) | exists only for the harness |
 | `src/app/watcher.rs` | `watcher_thread` (the watcher or its channel failing) | needs the OS to refuse a watcher |
+| `src/app/watcher.rs` | `watcher_thread` (a `.git` folder found later is not inside a repository; the command channel closed without a shutdown) | the folder was just found to be one; dropping `WatchState` sends the shutdown first |
+| `src/app/watcher.rs` | `watcher_thread` (more than 500 events held between two looks) | a burst of file changes does it, and which are dropped depends on the file system's timing: no test makes it happen reliably |
+| `src/app/watcher.rs` | `sync_cwds` (a watch the system refuses) | needs the OS to refuse a folder that is there |
+| `src/renderer/terminal_pass.rs` | `TerminalView::show` (a selection ending below the last row) | `TermSelection::on_screen` clips it to the view first |
+| `src/app/pane_state.rs` | `close_leaf` (a tree that does not hold the pane it was picked for) | the tree is picked by looking for that pane |
+| `src/app/pane_state.rs` | `move_pane_to_group` (the split a pane is in is not found) | `group_of` just named it |
+| `src/app/pane_state.rs` | `split_focused_group` (the message when the focused split is not in the layout) | the log's arguments are evaluated only with a logger installed |
+| `src/app/persistence.rs` | `load_recent_files` (no data folder) | read only at start, as `load_windows` |
+| `src/app/persistence.rs` | `save_recent_files_to_path` (serialising fails) | a list of strings serialises |
 | `src/app/scrollback_saver.rs` | `ScrollbackSaver::round_trip`, `send` | the thread would have to have died or hung |
 | `src/app/macos_menu.rs` | `entry_of`, `perform`, `validate`, `set_title`, `show`, `new_menu`, `new_item`, `install`, `sync_macos_menu` | AppKit objects; the menu bar check above |
 | `src/shortcuts.rs` | `alt_modifier_label`, `default_bindings` (the other systems' chords) | compiled branch of Windows and Linux |
@@ -71,15 +97,5 @@ Nothing in the app reaches these. Left as they are; removing them is a change of
 | `src/app/drag.rs` | the three fallbacks of `resolve_group` and `resolve`: a tab not found in the split that holds it, a `(None, _)` payload that is neither a session nor a file, and the final `_` arm |
 | `src/app/state.rs` | the arms of `execute_drag_action` for those (`ReorderTab`, `ExtractFromSplitAndInsert`, the `Insert…Pane` ones outside a split), `insert_pane_entry`, the `InsertTerminalInGroup` arm, `create_terminal_pane_for_session`, the session and workspace arms of `create_pane_for_payload` |
 | `src/app.rs` | `PaneContextAction::Close`, `MoveToTab`, `SplitHorizontal`, `SplitVertical` in `render_window_body` (never made); the loop over the always empty `divider_drags`; the `MergeOperation::None` arms |
+| `src/app/pane_state.rs` | `focused_group_mut` (no caller) |
 | `src/app/git_diff.rs`, `src/app.rs`, `src/app/ui/dialogs.rs` | `show_stage_all_confirm` is never set to true, so the "Stage all" question never shows |
-
-## Reachable, not covered yet
-
-`scripts/coverage.sh` still lists these. Not looked into one by one, unless a reason is given: some may turn out to be unreachable or dead.
-
-- `src/app.rs`, in `logic` and `ui`: a quit asked by macOS, the minimum size at start, a session without a tab, memory trimmed after 30 minutes, more than 64 Markdown files, a second window's Markdown tabs, a finished long command before a shell's first prompt, a reload of a file that is not UTF-8, a diff arriving after its tab closed, diffs re-coloured on a theme change, an emptied global search, a drag resolved after its pane went
-- `src/app.rs`, in `close_pane_full`, `capture_closed_session`, `capture_closed_unstarted_session`, `handle_frameless_resize` (off macOS only)
-- `src/app.rs`, in `render_window_body`: what `coverage.sh` lists beyond the rows above, among them custom chords on arrow keys (a terminal takes the arrows first), a minimised window, "Searching…", the Markdown tab header, restored panes with no split layout, links with the pointer off the text, Save As of an untitled buffer that fails, conflicted files without markers or unreadable
-- `src/app/state.rs`: `ensure_active_pane_visible` (a split with panes and none shown)
-- `src/app/watcher.rs`: `sync_cwds` (an empty folder path, a watch the system refuses), `process_fs_events` (an event with no path to walk up, a new Markdown file over 1 MiB, other event kinds); `watcher_thread` (a `.git` watch that is refused)
-- `src/renderer/terminal_pass.rs`: a selection ending on a wide character at the bottom edge, a scrollbar with no room or dragged with no pointer

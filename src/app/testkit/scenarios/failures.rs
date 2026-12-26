@@ -23,9 +23,39 @@ pub(super) fn all() -> Vec<Scenario> {
             ("a_data_folder_that_cannot_be_written", read_only_folder),
             ("the_working_folder_deleted", deleted_folder),
             ("no_git", no_git),
+            ("no_home_to_keep_data_in", no_data_folder),
         ],
     )
 }
+
+/// With no home folder named there is no data folder: nothing is written and
+/// the app goes on. Not restarted like that: its first shell would then start
+/// in the real home folder of whoever runs this.
+fn no_data_folder(h: &mut Harness) {
+    h.write_file("alpha/notes.txt", "read me\n");
+    h.start_in_alpha_beside(&["beta"]);
+    h.show(1, "from before\r\n");
+    let files = |h: &Harness| {
+        ["session.json", "windows.json", "recent_files.json"].map(|name| h.data_file_text(name))
+    };
+    h.advance(SAVED_BY_NOW);
+    let before = files(h);
+    h.lose_data_folder();
+    h.open_terminal();
+    h.card_menu("beta", "Open in new window");
+    h.settle("a window for beta", |p| p.extra_windows.len() == 1);
+    // A file opened is not remembered either.
+    h.focus_window(1);
+    let entry = h.in_panel("\u{2261} notes.txt");
+    h.click(entry, PointerButton::Primary);
+    h.settle("the file", |p| p.shows("read me"));
+    h.advance(SAVED_BY_NOW);
+    assert_eq!(files(h), before, "nothing was written");
+    h.record("carrying on");
+}
+
+/// Longer than every delay before a save.
+const SAVED_BY_NOW: Duration = Duration::from_secs(70);
 
 /// Every file of the data folder the app reads as JSON.
 const JSON_FILES: [&str; 9] = [
@@ -284,13 +314,29 @@ fn read_only_folder(h: &mut Harness) {
     h.record("saved once the folder can be written");
 }
 
+/// Waits until the tree shows what each system makes of the deletion of the
+/// folder that listed `entry`. macOS keeps listing it: the row "The file tree
+/// keeps listing the files of a folder that was deleted" of
+/// docs/restructure/bugs.md. Elsewhere the folder is listed again, as empty.
+fn see_the_deletion(h: &mut Harness, entry: &str) {
+    if cfg!(target_os = "macos") {
+        h.settle("the app at rest", |_| true);
+        assert!(h.probe().shows(entry), "still listed");
+    } else {
+        h.settle("the tree emptied", |p| {
+            !p.shows(entry) && p.shows("(empty directory)")
+        });
+    }
+}
+
 /// The folder a terminal, a workspace and a file are in is deleted, first
 /// under the running app, then before it starts.
 ///
 /// No shell runs inside it: Windows removes no folder that is a process's
 /// current one. The terminals run in beta, and the second says it is in
-/// alpha, as after a `cd`. So beta stays watched, and the deletion is heard
-/// of before anything done in beta after it.
+/// alpha, as after a `cd`. So beta stays watched, and on macOS the deletion is
+/// heard of before anything done in beta after it, which [`see_the_deletion`]
+/// needs there.
 fn deleted_folder(h: &mut Harness) {
     h.write_file("alpha/plan.txt", "a plan\n");
     h.workspace("alpha");
@@ -323,10 +369,8 @@ fn deleted_folder(h: &mut Harness) {
     assert!(h.probe().shows("\u{2261} plan.txt"), "listed");
 
     std::fs::remove_dir_all(&alpha).expect("deleted");
-    h.settle("the app at rest", |_| true);
-    // Today's behaviour: see docs/restructure/bugs.md.
-    assert!(h.probe().shows("\u{2261} plan.txt"), "still listed");
-    h.record("its folder deleted, and its files still listed");
+    see_the_deletion(h, "\u{2261} plan.txt");
+    h.record("its folder deleted under the running app");
 
     h.type_text("still here ");
     h.key(Modifiers::COMMAND, egui::Key::S);

@@ -41,7 +41,7 @@ fn rename(h: &mut Harness, to: &str) {
 }
 
 /// Three terminals, named one, two and three; three has the keyboard.
-fn three_tabs(h: &mut Harness) {
+pub(super) fn three_tabs(h: &mut Harness) {
     h.start_in_alpha();
     rename(h, "one");
     for name in ["two", "three"] {
@@ -51,7 +51,7 @@ fn three_tabs(h: &mut Harness) {
 }
 
 /// The names of the tabs in the focused split, and the focused one.
-fn tabs(h: &mut Harness) -> (Vec<String>, String) {
+pub(super) fn tabs(h: &mut Harness) -> (Vec<String>, String) {
     let p = h.probe();
     let label = |id: u32| p.pane(id).expect("a pane").label.clone();
     let split = p.splits.iter().find(|s| s.id == p.focused_split);
@@ -100,6 +100,19 @@ fn row_cross(h: &mut Harness, name: &str) -> Pos2 {
     on_row.expect("a cross on the row").center()
 }
 
+/// The place of the ✕ on the tab `name` of the bar, shown while the pointer
+/// is over the tab.
+pub(super) fn tab_cross(h: &mut Harness, name: &str) -> Pos2 {
+    let tab = in_bar(h, name);
+    h.move_to(tab);
+    let crosses = h.texts("\u{d7}");
+    let after = crosses
+        .iter()
+        .filter(|r| BAR.contains(&r.center().y) && r.center().x > tab.x);
+    let next = after.min_by(|a, b| a.center().x.total_cmp(&b.center().x));
+    next.expect("a cross on the tab").center()
+}
+
 fn close_all(h: &mut Harness) {
     h.click_text("\u{22ef}");
     h.click_text("Close All");
@@ -133,15 +146,7 @@ fn closing_tabs(h: &mut Harness) {
         h.open_terminal();
         rename(h, name);
     }
-    let tab = in_bar(h, "five");
-    h.move_to(tab);
-    let cross = h.texts("\u{d7}");
-    let cross = cross
-        .iter()
-        .filter(|r| BAR.contains(&r.center().y) && r.center().x > tab.x)
-        .min_by(|a, b| a.center().x.total_cmp(&b.center().x))
-        .expect("a cross on the tab")
-        .center();
+    let cross = tab_cross(h, "five");
     h.record("the cross on a tab under the pointer");
     h.click(cross, PointerButton::Primary);
     let tab = in_bar(h, "six");

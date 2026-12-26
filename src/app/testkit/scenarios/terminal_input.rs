@@ -211,7 +211,8 @@ fn an_arrow_right_before_a_click(h: &mut Harness) {
     let first = h.in_list("first");
     h.move_to(first);
     h.rest();
-    (h.typed(1), h.typed(2));
+    h.typed(1);
+    h.typed(2);
     h.send(Event::Key {
         key: Key::ArrowUp,
         physical_key: None,

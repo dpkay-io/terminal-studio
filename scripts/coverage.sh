@@ -168,7 +168,10 @@ awk -v file="$file" -v name="$name" -v first="$first" -v last="$last" \
     if (!item_from) {
       if (text ~ /^(pub(\([a-z_ :]+\))? )?(use|const|static|type|struct|enum) / ||
           text ~ /^(pub(\([a-z_ :]+\))? )?mod [a-z_0-9]+;$/ ||
-          text ~ /^(pub(\([a-z_ :]+\))? )?[a-z_0-9]+: [^=]*,$/) {
+          text ~ /^(pub(\([a-z_ :]+\))? )?[a-z_0-9]+: [^=]*,$/ ||
+          # An enum variant, and the head of an `extern` block.
+          text ~ /^[A-Z][A-Za-z0-9_]*(,|\([^=;]*\),| \{[^=;]*\},| \{)$/ ||
+          text ~ /^(unsafe )?extern "[A-Za-z-]+" \{$/) {
         gate_at = 0
         return
       }

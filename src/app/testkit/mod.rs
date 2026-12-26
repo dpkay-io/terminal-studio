@@ -158,7 +158,10 @@ const OS_FOLDER: &str = if cfg!(target_os = "macos") {
 /// started. `recordings` is the checked-in folder, `work` one for this
 /// build's own output.
 pub fn main(recordings: &Path, work: &Path) -> ExitCode {
-    if fake_shell::was_started_as_one() {
+    // Before the shells: what a shell starts inherits how it was started.
+    if fake_shell::was_started_to_idle() {
+        fake_shell::idle()
+    } else if fake_shell::was_started_as_one() {
         fake_shell::run()
     } else if let Some(id) = child::scenario_asked_for() {
         child::run(&id)
@@ -194,6 +197,9 @@ pub(crate) fn pointer_on_screen() -> Option<(f64, f64, crate::os_cursor::ScreenU
 #[cfg(target_os = "windows")]
 pub(crate) fn use_test_shell(argv: &mut [std::ffi::OsString], name: &str) {
     if let (true, Some(program)) = (is_running(), argv.first_mut()) {
+        // No such program: see `Harness::break_shells`.
+        let broken = faults::shells_are_broken();
+        let name = if broken { "gone" } else { name };
         *program = scratch::shell_program(name).into_os_string();
     }
 }

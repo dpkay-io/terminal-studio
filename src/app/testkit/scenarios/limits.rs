@@ -120,6 +120,12 @@ fn shell_cannot_start(h: &mut Harness) {
     h.click(entry, PointerButton::Primary);
     assert_eq!(terminals(h), 1);
     h.record("nothing was started");
+
+    h.bring_back_shells();
+    h.advance(WINDOW);
+    ask(h);
+    h.settle("a terminal again", |p| p.panes.len() == 2);
+    h.record("the shells back");
 }
 
 /// A tab named `name` whose terminal printed the name.
@@ -135,7 +141,7 @@ fn restored_cannot_start(h: &mut Harness) {
     named_tab(h, 1, "first");
     h.open_terminal();
     named_tab(h, 2, "second");
-    let shells = h.break_shells();
+    h.break_shells();
     h.restart();
     h.settle("said so", |p| p.shows("could not be started"));
     let p = h.probe();
@@ -150,7 +156,7 @@ fn restored_cannot_start(h: &mut Harness) {
 
     // Find has nothing to look in, and holds no key back unseen.
     h.key(Modifiers::COMMAND, Key::F);
-    shells.bring_back();
+    h.bring_back_shells();
     h.enter();
     h.settle("its output from before", |p| p.shows("printed in second"));
     let row = h.in_list("first");

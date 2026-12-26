@@ -826,6 +826,37 @@ mod tests {
     }
 
     #[test]
+    fn close_leaf_deeper_in_a_tree_keeps_the_rest() {
+        let mut state = PaneState::new();
+        for id in 1..=3 {
+            state.panes.push(make_pane(id));
+        }
+        let mut tree = PaneNode::Leaf {
+            pane_id: 1,
+            last_size: (0, 0),
+        };
+        tree.split_pane(1, 2, 10, SplitDir::Horizontal);
+        tree.split_pane(2, 3, 11, SplitDir::Vertical);
+        state.pane_trees.insert(1, tree);
+        assert!(state.close_leaf(3).is_some());
+        assert_eq!(state.pane_trees[&1].leaf_ids(), vec![1, 2]);
+        assert!(state.close_leaf(2).is_some());
+        assert_eq!(state.pane_trees[&1].leaf_ids(), vec![1]);
+    }
+
+    #[test]
+    fn moving_a_pane_no_split_holds_or_within_its_split_to_no_place_changes_nothing() {
+        let mut state = PaneState::new();
+        state.panes.push(make_pane(1));
+        state.panes.push(make_pane(2));
+        let group = state.create_group(1);
+        state.add_pane_to_group(group, 2, None);
+        state.move_pane_to_group(9, group, Some(0));
+        state.move_pane_to_group(2, group, None);
+        assert_eq!(state.groups[&group].pane_ids, vec![1, 2]);
+    }
+
+    #[test]
     fn close_leaf_root_pane_complex_tree_rekeys() {
         let mut state = PaneState::new();
         state.panes.push(make_pane(1));

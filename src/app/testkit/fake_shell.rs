@@ -10,6 +10,7 @@ use std::io::{BufRead, BufReader, Write};
 use std::net::{Ipv4Addr, TcpStream};
 use std::process::ExitCode;
 use std::sync::mpsc;
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
@@ -205,16 +206,33 @@ fn serve() -> std::io::Result<()> {
     Ok(())
 }
 
-/// Sleeps under `name`: what the app sees as the program running.
+/// Set for the test program started as a program that only sleeps.
+const IDLE_VAR: &str = "TERMINAL_STUDIO_TEST_IDLE";
+
+/// Starts the test program under `name`, to sleep: what the app sees as the
+/// program running. Not the system's `sleep`, which may be one program for
+/// many tools, chosen by the name it is started with.
 #[cfg(unix)]
 fn idle_program(name: &str) -> std::io::Result<std::process::Child> {
     use std::os::unix::process::CommandExt as _;
-    /// Longer than any scenario; it is stopped before.
-    const SECONDS: &str = "600";
-    std::process::Command::new("/bin/sleep")
+    /// Nothing reads it: the app shows a program with its arguments.
+    const ARGUMENT: &str = "600";
+    std::process::Command::new(std::env::current_exe()?)
         .arg0(name)
-        .arg(SECONDS)
+        .arg(ARGUMENT)
+        .env(IDLE_VAR, "1")
         .spawn()
+}
+
+pub(super) fn was_started_to_idle() -> bool {
+    std::env::var_os(IDLE_VAR).is_some()
+}
+
+pub(super) fn idle() -> ExitCode {
+    /// Longer than any scenario; it is stopped before.
+    const LONGER_THAN_ANY_SCENARIO: Duration = Duration::from_secs(600);
+    std::thread::sleep(LONGER_THAN_ANY_SCENARIO);
+    ExitCode::SUCCESS
 }
 
 #[cfg(not(unix))]

@@ -204,20 +204,16 @@ impl Harness {
     /// [`Harness::key`] without waiting for anything first: for keys while
     /// something is under way.
     pub fn key_now(&mut self, modifiers: Modifiers, key: Key) {
-        let held = self.press_now(modifiers, key);
-        self.frame();
+        let held = self.press_down_now(modifiers, key);
         self.release_key(held, key);
     }
 
-    /// Presses several chords before one frame, so that it gets them all, and
-    /// lets go of them. Like [`Harness::key_now`] it waits for nothing first.
-    pub fn keys_at_once(&mut self, chords: &[(Modifiers, Key)]) {
-        for &(modifiers, key) in chords {
-            let held = self.press_now(modifiers, key);
-            self.release(key);
-            self.hold(held);
-        }
+    /// The first half of [`Harness::key_now`]: one frame with `key` down.
+    /// Give what it returns to [`Harness::release_key`].
+    pub fn press_down_now(&mut self, modifiers: Modifiers, key: Key) -> Modifiers {
+        let held = self.press_now(modifiers, key);
         self.frame();
+        held
     }
 
     fn press_now(&mut self, modifiers: Modifiers, key: Key) -> Modifiers {
@@ -231,6 +227,40 @@ impl Harness {
     pub fn release_key(&mut self, held: Modifiers, key: Key) {
         self.release(key);
         self.hold(held);
+        self.frame();
+    }
+
+    /// Presses several chords before one frame, so that it gets them all, and
+    /// lets go of them. Like [`Harness::key_now`] it waits for nothing first.
+    pub fn keys_at_once(&mut self, chords: &[(Modifiers, Key)]) {
+        for &(modifiers, key) in chords {
+            let held = self.press_now(modifiers, key);
+            self.release(key);
+            self.hold(held);
+        }
+        self.frame();
+    }
+
+    /// A press of `key` for the window `number` (1 is the main one), whichever
+    /// has the focus, given with that window's next frame: what another window
+    /// gets in the same frame as the focused one.
+    pub fn press_in_window(&mut self, number: usize, modifiers: Modifiers, key: Key) {
+        let modifiers = as_pressed(modifiers);
+        self.windows().open[number - 1].events.push(Event::Key {
+            key,
+            physical_key: Some(key),
+            pressed: true,
+            repeat: false,
+            modifiers,
+        });
+        self.touch();
+    }
+
+    /// Minimizes the focused window, or brings it back.
+    pub fn minimize(&mut self, minimized: bool) {
+        self.rest();
+        self.windows().focused().info.minimized = Some(minimized);
+        self.touch();
         self.frame();
     }
 

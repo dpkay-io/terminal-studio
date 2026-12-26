@@ -81,7 +81,6 @@ fn run_git(
         cmd.creation_flags(CREATE_NO_WINDOW);
     }
 
-    #[expect(clippy::disallowed_methods, reason = "the caller waits for it")]
     let mut child = cmd.spawn().map_err(|e| {
         // A missing folder is reported the same way as a missing program.
         if !dir.is_dir() {
@@ -113,7 +112,6 @@ fn run_git(
 
 /// Reads a pipe on a thread of its own, so that git never waits for it.
 fn read_apart(pipe: Option<impl Read + Send + 'static>) -> std::thread::JoinHandle<Vec<u8>> {
-    #[expect(clippy::disallowed_methods, reason = "the caller waits for it")]
     std::thread::spawn(move || {
         let mut read = Vec::new();
         if let Some(mut pipe) = pipe {

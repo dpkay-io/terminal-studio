@@ -31,11 +31,16 @@ const LONG_AGO: Duration = Duration::from_secs(3600);
 
 /// A program writes `name` and says so: the panel opens a tab for it.
 fn names(h: &mut Harness, name: &str) {
-    h.write_file(&format!("alpha/{name}"), &format!("# Inside {name}\n"));
-    h.shell_prints(1, format!("wrote {name}\r\n").as_bytes());
+    names_in(h, 1, "alpha", name);
 }
 
-fn tab_shows(h: &mut Harness, name: &str) {
+/// The same for the program in the terminal of `session`, in `folder`.
+pub(super) fn names_in(h: &mut Harness, session: u32, folder: &str, name: &str) {
+    h.write_file(&format!("{folder}/{name}"), &format!("# Inside {name}\n"));
+    h.shell_prints(session, format!("wrote {name}\r\n").as_bytes());
+}
+
+pub(super) fn tab_shows(h: &mut Harness, name: &str) {
     let end = format!("{name}\")");
     h.settle("the Markdown tab", |p| {
         p.right_tab.ends_with(&end) && p.shows("Inside")
@@ -106,10 +111,13 @@ fn one_repository_two_folders(h: &mut Harness) {
     h.repository("alpha", &[("sub/kept.txt", "kept\n")]);
     h.start_in_alpha();
     h.open_terminal();
+    h.write_file("beta/other.txt", "not in the repository\n");
     let sub = h.work().join("alpha/sub");
     h.change_folder(2, &sub);
-    let home = h.work();
-    h.change_folder(1, &home);
+    // Out of the repository, to a folder that doesn't contain it: nothing
+    // else watches it.
+    let outside = h.work().join("beta");
+    h.change_folder(1, &outside);
     h.press_shortcut(AppAction::RightTabGitDiff);
     h.write_file("alpha/sub/new.txt", "new\n");
     h.settle("the new file", |p| p.shows("new.txt"));
@@ -119,7 +127,7 @@ fn one_repository_two_folders(h: &mut Harness) {
     h.settle("it is staged", |p| p.shows("Staged"));
     h.record("staged outside, seen from the second folder");
 
-    h.change_folder(2, &home);
+    h.change_folder(2, &outside);
     assert!(!h.probe().shows("Staged"));
     h.record("out of the repository");
 }
