@@ -40,7 +40,7 @@ pub(super) fn all() -> Vec<Scenario> {
     )
 }
 
-const CHORD: Modifiers = Modifiers::COMMAND.plus(Modifiers::SHIFT);
+pub(super) const CHORD: Modifiers = Modifiers::COMMAND.plus(Modifiers::SHIFT);
 
 /// The entry or heading `text` of the quick switcher of the window in front.
 fn switch_to(h: &mut Harness, text: &str) {
@@ -53,7 +53,7 @@ fn switch_to(h: &mut Harness, text: &str) {
 
 /// Types `what` into whichever terminal has the keyboard, and checks that it
 /// is that of `session`: that says which window was brought forward.
-fn keys_reach(h: &mut Harness, what: &str, session: u32) {
+pub(super) fn keys_reach(h: &mut Harness, what: &str, session: u32) {
     h.type_text(what);
     assert_eq!(
         String::from_utf8_lossy(&h.typed(session)),
@@ -288,7 +288,7 @@ fn workspace_gone(h: &mut Harness) {
 }
 
 /// Windows of their own for `names`, each with a terminal of that name.
-fn windows_for(h: &mut Harness, names: &[&str]) {
+pub(super) fn windows_for(h: &mut Harness, names: &[&str]) {
     for (i, name) in names.iter().enumerate() {
         h.focus_window(1);
         h.card_menu(name, "Open in new window");
@@ -302,12 +302,12 @@ fn windows_for(h: &mut Harness, names: &[&str]) {
     }
 }
 
-fn windows_left(h: &mut Harness) -> Vec<String> {
+pub(super) fn windows_left(h: &mut Harness) -> Vec<String> {
     let windows = h.probe().extra_windows;
     windows.into_iter().map(|(name, _)| name).collect()
 }
 
-fn delete_workspace(h: &mut Harness, name: &str) {
+pub(super) fn delete_workspace(h: &mut Harness, name: &str) {
     h.card_menu(name, "Edit workspace\u{2026}");
     h.click_text("Delete");
     h.click_text("Delete Workspace");
@@ -354,6 +354,8 @@ fn other_deleted(h: &mut Harness) {
     delete_workspace(h, "beta");
     h.settle("beta's window shut", |p| p.extra_windows.len() == 1);
     assert_eq!(windows_left(h), ["gamma"]);
+    let main = h.probe().splits;
+    assert_eq!(main[0].panes, [0, 1], "beta's terminal is in the main one");
     keys_reach(h, "still here", 3);
     h.record("the window of gamma goes on");
 }

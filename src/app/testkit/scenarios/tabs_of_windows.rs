@@ -1,0 +1,179 @@
+//! Which window a tab ends up in, and is seen in, when windows close or tabs
+//! are asked for from another one: always the main window's or the one asked
+//! from, and never one where a filter hides it.
+
+use egui::{Key, PointerButton, Pos2};
+
+use super::across_windows::{delete_workspace, keys_reach, windows_for, windows_left, CHORD};
+use crate::app::testkit::{Area, Harness, Scenario};
+use crate::shortcuts::AppAction;
+
+pub(super) fn all() -> Vec<Scenario> {
+    Scenario::list(
+        Area::Windows,
+        &[
+            ("closing_one_of_two", closing_one_of_two),
+            ("deleting_ones_own_beside_another", own_beside_another),
+            ("finding_text_in_a_hidden_tab", finding_a_hidden_tab),
+            ("reopening_what_the_filter_hides", reopening_hidden),
+            ("opening_the_folder_of_another_window", folder_elsewhere),
+            ("a_card_leads_to_the_tabs", card_to_the_tabs),
+            (
+                "the_next_workspace_passes_other_windows",
+                next_passes_others,
+            ),
+            ("what_a_window_showed_comes_back", filter_comes_back),
+            ("opening_here_beside_a_split", here_beside_a_split),
+        ],
+    )
+}
+
+/// The tabs in the main window's splits.
+fn in_main(h: &mut Harness) -> Vec<u32> {
+    let splits = h.probe().splits;
+    let mut tabs: Vec<u32> = splits.into_iter().flat_map(|s| s.panes).collect();
+    tabs.sort_unstable();
+    tabs
+}
+
+fn click_card(h: &mut Harness, name: &str) {
+    let card = h.in_cards(name);
+    h.click(card, PointerButton::Primary);
+}
+
+/// The tab of beta, now in the main window, is there to be used.
+fn beta_is_in_main(h: &mut Harness) {
+    assert_eq!(in_main(h), [0, 1], "alpha's and beta's");
+    h.focus_window(1);
+    let row = h.in_list("in beta");
+    h.click(row, PointerButton::Primary);
+    keys_reach(h, "here now", 2);
+}
+
+fn closing_one_of_two(h: &mut Harness) {
+    h.start_in_alpha_beside(&["beta", "gamma"]);
+    windows_for(h, &["beta", "gamma"]);
+    h.focus_window(2);
+    h.close_window();
+    h.settle("beta's window shut", |p| p.extra_windows.len() == 1);
+    assert_eq!(windows_left(h), ["gamma"]);
+    beta_is_in_main(h);
+    h.record("its tab in the main window");
+}
+
+fn own_beside_another(h: &mut Harness) {
+    h.start_in_alpha_beside(&["beta", "gamma"]);
+    windows_for(h, &["beta", "gamma"]);
+    h.focus_window(2);
+    delete_workspace(h, "beta");
+    h.settle("beta's window shut", |p| p.extra_windows.len() == 1);
+    beta_is_in_main(h);
+    h.record("its tab in the main window");
+}
+
+/// Alpha, brought into beta's window, is what its list shows; then text of
+/// beta's terminal is picked from a search in all of them.
+fn finding_a_hidden_tab(h: &mut Harness) {
+    h.start_in_alpha_beside(&["beta"]);
+    windows_for(h, &["beta"]);
+    h.shell_prints(2, b"the needle\r\n");
+    h.card_menu("alpha", "Open here");
+    keys_reach(h, "alpha's", 1);
+    h.press_shortcut(AppAction::SearchAllSessions);
+    h.type_text("needle");
+    h.settle("found", |p| p.shows("the needle"));
+    h.enter();
+    keys_reach(h, "beta's", 2);
+    h.record("beta's terminal in front");
+}
+
+fn reopening_hidden(h: &mut Harness) {
+    h.start_in_alpha_beside(&["beta"]);
+    h.open_terminal();
+    h.key(CHORD, Key::W);
+    h.settle("closed", |p| p.sessions.len() == 1);
+    h.card_menu("beta", "Open in new window");
+    h.settle("its window", |p| p.extra_windows.len() == 1);
+    h.focus_window(2);
+    h.key(CHORD, Key::N);
+    h.settle("its terminal", |p| p.sessions.len() == 2);
+    h.press_shortcut(AppAction::ReopenClosedSession);
+    h.enter();
+    h.settle("it is back", |p| p.sessions.len() == 3);
+    keys_reach(h, "again", 4);
+    h.record("alpha's terminal in front");
+}
+
+fn folder_elsewhere(h: &mut Harness) {
+    h.start_in_alpha_beside(&["beta"]);
+    windows_for(h, &["beta"]);
+    h.focus_window(1);
+    let new = h.find_text("+ New \u{25be}").center();
+    h.click(new, PointerButton::Primary);
+    let beta = h.work().join("beta");
+    h.answer_picker(&[beta]);
+    h.click_text("Open Folder\u{2026}");
+    h.settle("the dialog", |p| p.dialog("open folders"));
+    h.click_text("Open");
+    h.settle("a terminal", |p| p.sessions.len() == 3);
+    keys_reach(h, "the new one", 3);
+    h.record("the new terminal has the keyboard");
+}
+
+fn card_to_the_tabs(h: &mut Harness) {
+    h.start_in_alpha_beside(&["beta"]);
+    windows_for(h, &["beta"]);
+    h.focus_window(1);
+    let row = h.in_list("in beta");
+    h.drag(row, Pos2::new(600.0, 400.0));
+    assert_eq!(in_main(h), [0, 1], "dropped here");
+    let row = h.in_list("alpha");
+    h.click(row, PointerButton::Primary);
+    keys_reach(h, "alpha's", 1);
+    click_card(h, "beta");
+    keys_reach(h, "beta's", 2);
+    h.record("the card leads to it, not to beta's empty window");
+}
+
+fn next_passes_others(h: &mut Harness) {
+    h.start_in_alpha_beside(&["beta", "gamma", "delta"]);
+    windows_for(h, &["beta"]);
+    h.focus_window(1);
+    click_card(h, "delta");
+    h.settle("delta's terminal", |p| p.sessions.len() == 3);
+    h.focus_window(2);
+    h.card_menu("alpha", "Open here");
+    keys_reach(h, "alpha's", 1);
+    h.focus_window(1);
+    h.press_shortcut(AppAction::NextWorkspace);
+    h.settle("gamma", |p| p.active_workspace.as_deref() == Some("gamma"));
+    keys_reach(h, "gamma's", 4);
+    h.press_shortcut(AppAction::NextWorkspace);
+    keys_reach(h, "delta's", 3);
+    h.record("alpha and beta are passed");
+}
+
+fn filter_comes_back(h: &mut Harness) {
+    h.start_in_alpha_beside(&["beta"]);
+    windows_for(h, &["beta"]);
+    h.card_menu("alpha", "Open here");
+    keys_reach(h, "alpha's", 1);
+    h.restart();
+    h.settle("both windows", |p| p.extra_windows.len() == 1);
+    h.focus_window(2);
+    h.settle("alpha in it", |p| p.extra_windows[0].1 == Some(0));
+    h.record("beta's window shows alpha still");
+}
+
+fn here_beside_a_split(h: &mut Harness) {
+    h.start_in_alpha_beside(&["beta"]);
+    windows_for(h, &["beta"]);
+    h.key(CHORD, Key::Backslash);
+    h.settle("a split", |p| p.sessions.len() == 3);
+    h.card_menu("alpha", "Open here");
+    keys_reach(h, "alpha's", 1);
+    h.record("alpha beside beta, neither hidden");
+    let at = Pos2::new(500.0, 400.0);
+    h.click(at, PointerButton::Primary);
+    keys_reach(h, "beta's", 2);
+}

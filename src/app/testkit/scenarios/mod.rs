@@ -37,6 +37,7 @@ mod settings_beyond;
 mod smoke;
 mod splits;
 mod tabs;
+mod tabs_of_windows;
 mod terminal;
 mod terminal_heavy;
 mod terminal_input;
@@ -78,6 +79,7 @@ pub(super) fn all() -> Vec<Scenario> {
         splits::all(),
         drag::all(),
         windows::all(),
+        tabs_of_windows::all(),
         across_windows::all(),
         workspaces::all(),
         session_list::all(),
