@@ -145,6 +145,8 @@ fn claude_at_work(h: &mut Harness) {
 
     h.program_runs(1, "claude");
     h.draw_until("the conversation noted", |p| noted(p) == Some(KEPT));
+    // The saver's thread writes the file: at rest it has.
+    h.probe();
     let saved = h.data_file_text("session.json").expect("saved");
     assert!(saved.contains(KEPT), "written at once: {saved}");
 
