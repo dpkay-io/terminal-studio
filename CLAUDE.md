@@ -436,9 +436,9 @@ Color32::from_rgb(30, 30, 46)
 |------|-------|---------|
 | `src/theme.rs` | 34 | no UI text under 11 px, body 13 px, color roundtrip, tinted, short_path, header_bg, text contrast, all-theme validation, sRGB LUT, ensure_term_contrast, translucent colours equal egui 0.28's (every alpha), opaque/clear pass through, a dialog's error text at AA in every theme |
 | `src/app/input.rs` | 39 (+1 Windows) | keyboard→PTY byte translation for all keys and modifier combinations, Ctrl+Tab detection and holding it back from text boxes, bracketed paste bytes, pasted text can't end the paste itself, application cursor keys, every control character, pasted line breaks |
-| `src/app/term_mouse.rs` | 7 | what each mouse mode reports, one report per cell, drag and release belong to the terminal pressed in, modifiers, wheel |
+| `src/app/term_mouse.rs` | 7 | what each mouse mode reports, one report per cell, drag and release belong to the terminal pressed in, modifiers, wheel, two buttons let go one by one, a program that stopped listening |
 | `src/app/term_typing.rs` | 1 | what submits a command |
-| `src/app/term_ime.rs` | 2 | composing and choosing text, giving it up when the keyboard moves on |
+| `src/app/term_ime.rs` | 2 | composed text belongs to the terminal it is typed in, Option stays the Meta key on a Mac |
 | `src/app/typing_order.rs` | 5 | a click after typing waits a frame, one before it does not, per window, nothing lost or reordered |
 | `src/app/layout_shortcuts.rs` | 8 | layout keys from an editor apply only from its own text box, the notes box or its preview, or no focus — never a rename or filter field; parked focus is seen where it was and given back unless something took it |
 | `src/app/next_frame.rs` | 1 | only the search box asked for takes the keyboard, once |
@@ -599,7 +599,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/pty/process_tree.rs` | 10 | the program under a shell (also through inner shells, console hosts and Git Bash's two), a process older than its parent or of unknown age is never a child and never hides the real one, a prompt runs nothing, descendants once each, parent loops end |
 | `src/pty/hangup.rs` | 5 | a closing tab's shell is hung up once, a disarmed handle never kills, clones share state, a failing kill is logged, a real PTY shell ends |
 | `src/macos_hotkeys.rs` | 5 | macOS's own shortcuts read (⇧⌘3, ⌃⌘Space), unknown key codes skipped, unique key codes, the live system list |
-| `src/macos_key_repeat.rs` | 1 | names NUL-terminated |
+| `src/macos_key_repeat.rs` | 1 | the accent menu is off once installed |
 | `src/app/macos_quit.rs` | 2 | a macOS quit request is cancelled and reported once, names NUL-terminated |
 | **Total** | **1759 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
