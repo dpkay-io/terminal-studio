@@ -633,16 +633,11 @@ impl eframe::App for App {
         // opened (`ui_kit::just_shown`) and take the keyboard again.
         {
             const EGUI_GC_INTERVAL: Duration = Duration::from_secs(1800);
-<<<<<<< HEAD
-            if crate::clock::elapsed(self.last_egui_gc) >= EGUI_GC_INTERVAL {
-                self.last_egui_gc = crate::clock::now();
-=======
-            if self.last_egui_gc.elapsed() >= EGUI_GC_INTERVAL
+            if crate::clock::elapsed(self.last_egui_gc) >= EGUI_GC_INTERVAL
                 && !self.any_modal_open()
                 && !self.find_is_open()
             {
                 self.last_egui_gc = Instant::now();
->>>>>>> fix/keys-go-where-you-type
                 ctx.memory_mut(|mem| mem.data.clear());
                 let version_key = egui::Id::unique("__ts_version");
                 ctx.data_mut(|d| {
