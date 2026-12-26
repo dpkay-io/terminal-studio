@@ -26,6 +26,9 @@ impl Patience {
     }
 }
 
+/// Before a command that is given files: their names are names, where git
+/// would take `a*.txt` for every file that starts with an a.
+pub(super) const BY_NAME: &str = "--literal-pathspecs";
 const NOT_FOUND: &str = "Git can't be found. Install it, or add it to your PATH.";
 
 /// The first and the longest wait between two looks at whether git is done.

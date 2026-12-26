@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use super::conflict_parser::has_conflicts;
-use super::git_cmd::{git, git_output, Patience};
+use super::git_cmd::{git, Patience, BY_NAME};
 use super::git_state::{changed_files, names_of, Operation};
 use super::gitignore_file;
 
@@ -143,14 +143,18 @@ fn run(root: &Path, args: &[&str], names: &[&str]) -> Result<(), String> {
             })
             .count();
         let (now, later) = rest.split_at(fitting.max(1));
-        git(&[args, now].concat(), root, Patience::Change)?;
+        git(&[&[BY_NAME], args, now].concat(), root, Patience::Change)?;
         rest = later;
     }
     Ok(())
 }
 
 fn stage(root: &Path, path: &str) -> Result<(), String> {
-    let unmerged = git(&["ls-files", "-u", "--", path], root, Patience::Read)?;
+    let unmerged = git(
+        &[BY_NAME, "ls-files", "-u", "--", path],
+        root,
+        Patience::Read,
+    )?;
     let in_conflict = !unmerged.is_empty()
         && std::fs::read(root.join(path))
             .is_ok_and(|bytes| has_conflicts(&String::from_utf8_lossy(&bytes)));
@@ -336,6 +340,24 @@ mod tests {
         std::fs::remove_file(repo.root().join("a.txt")).unwrap();
         made(&repo, revert("a.txt", false));
         assert_eq!(repo.status(), "");
+    }
+
+    /// The bug: git took the name for a pattern, and changed every file it
+    /// matches.
+    #[cfg(unix)]
+    #[test]
+    fn a_name_that_reads_as_a_pattern_is_that_file_alone() {
+        let repo = TestRepo::with(&[("a*.txt", "a\n"), ("ab.txt", "a\n")]);
+        for name in ["a*.txt", "ab.txt"] {
+            repo.write(name, "b\n");
+        }
+        made(&repo, stage("a*.txt"));
+        assert_eq!(repo.status(), "M  a*.txt\n M ab.txt\n");
+        made(&repo, revert("a*.txt", true));
+        assert_eq!(repo.status(), " M ab.txt\n");
+        repo.write(":new.txt", "new\n");
+        made(&repo, stage(":new.txt"));
+        assert_eq!(repo.status(), "A  :new.txt\n M ab.txt\n");
     }
 
     #[test]
