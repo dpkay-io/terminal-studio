@@ -17,13 +17,14 @@ const TRY_AGAIN_KEY_HINT: &str = "or press Enter";
 pub(super) fn show(ui: &mut egui::Ui, why: NotStarted, keeps_output: bool, has_keys: bool) -> bool {
     let offers_retry = why.waits_for_the_user();
     let height = ui.available_height();
-    let message = egui::WidgetText::from(ui_kit::label(why.message(keeps_output))).into_galley(
+    let message = ui_kit::label(why.message(keeps_output));
+    let wrapped = egui::WidgetText::from(message.clone()).into_galley(
         ui,
         Some(egui::TextWrapMode::Wrap),
         ui.available_width(),
         egui::TextStyle::Body,
     );
-    let mut needed = message.size().y;
+    let mut needed = wrapped.size().y;
     if offers_retry {
         needed += theme::SP_5 + ui.spacing().interact_size.y + theme::SP_2 + theme::FONT_UI_MD;
     }
@@ -31,10 +32,12 @@ pub(super) fn show(ui: &mut egui::Ui, why: NotStarted, keeps_output: bool, has_k
     let mut again = false;
     egui::ScrollArea::vertical()
         .auto_shrink(false)
+        // Else it takes 64 points at least, over what is below a small split.
+        .min_scrolled_height(0.0)
         .show(ui, |ui| {
             ui.vertical_centered(|ui| {
                 ui.add_space(((height - needed) / 3.0).max(0.0));
-                ui.add(egui::Label::new(message));
+                ui.add(egui::Label::new(message).wrap());
                 if offers_retry {
                     ui.add_space(theme::SP_5);
                     let style = ui_kit::ActionButtonStyle::Primary;
@@ -46,10 +49,22 @@ pub(super) fn show(ui: &mut egui::Ui, why: NotStarted, keeps_output: bool, has_k
                 }
             });
         });
-    let key = offers_retry
-        && has_keys
-        && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, TRY_AGAIN_KEY));
-    again || key
+    again || (offers_retry && has_keys && ui.input(|i| i.events.iter().any(is_try_again_key)))
+}
+
+/// Whether `event` is a fresh press: held down, the key would try again and
+/// again, and go on into the shell once that runs.
+fn is_try_again_key(event: &egui::Event) -> bool {
+    matches!(
+        event,
+        egui::Event::Key {
+            key: TRY_AGAIN_KEY,
+            pressed: true,
+            repeat: false,
+            modifiers: egui::Modifiers::NONE,
+            ..
+        }
+    )
 }
 
 #[cfg(test)]
@@ -77,19 +92,36 @@ mod tests {
         has_keys: bool,
         events: Vec<egui::Event>,
     ) -> bool {
+        draw_shapes(ctx, why, size, has_keys, events).0
+    }
+
+    /// [`draw`], and where it painted.
+    fn draw_shapes(
+        ctx: &egui::Context,
+        why: NotStarted,
+        size: egui::Vec2,
+        has_keys: bool,
+        events: Vec<egui::Event>,
+    ) -> (bool, Vec<egui::Rect>) {
         let again = Cell::new(false);
         let input = egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, ROOMY * 2.0)),
             events,
             ..Default::default()
         };
-        run_ui(ctx, input, |ui| {
+        let output = run_ui(ctx, input, |ui| {
             let pane = egui::Rect::from_min_size(egui::Pos2::ZERO, size);
             ui.scope_builder(egui::UiBuilder::new().max_rect(pane), |ui| {
                 again.set(again.get() | show(ui, why, true, has_keys));
             });
         });
-        again.get()
+        let painted = output
+            .shapes
+            .iter()
+            .map(|s| s.shape.visual_bounding_rect().intersect(s.clip_rect))
+            .filter(|rect| rect.is_positive())
+            .collect();
+        (again.get(), painted)
     }
 
     /// The heights at which a click in the middle of the pane, or below it,
@@ -125,29 +157,43 @@ mod tests {
 
     #[test]
     fn nothing_of_it_is_outside_a_tiny_split() {
-        let outside: Vec<usize> = clicks_that_try_again(NotStarted::Failed, TINY)
-            .into_iter()
-            .filter(|y| *y as f32 > TINY.y)
-            .collect();
-        assert!(outside.is_empty(), "the button at {outside:?}");
+        let ctx = egui::Context::default();
+        let pos = (TINY / 2.0).to_pos2();
+        let scroll = egui::Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            delta: egui::vec2(0.0, -500.0),
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Wheel,
+            modifiers: egui::Modifiers::NONE,
+        };
+        let mut events = vec![egui::Event::PointerMoved(pos), scroll];
+        for frame in 0..30 {
+            let events = std::mem::take(&mut events);
+            let (_, painted) = draw_shapes(&ctx, NotStarted::Failed, TINY, true, events);
+            assert!(!painted.is_empty(), "frame {frame}");
+            for rect in painted {
+                assert!(rect.max.y <= TINY.y + 0.5, "frame {frame}: {rect:?}");
+            }
+        }
     }
 
     #[test]
     fn enter_tries_a_failed_one_again_when_the_tab_has_the_keys() {
-        let enter = || {
+        let enter = |repeat| {
             vec![egui::Event::Key {
                 key: TRY_AGAIN_KEY,
                 physical_key: None,
                 pressed: true,
-                repeat: false,
+                repeat,
                 modifiers: egui::Modifiers::NONE,
             }]
         };
         for why in EVERY {
             let ctx = egui::Context::default();
-            let again = draw(&ctx, why, ROOMY, true, enter());
+            let again = draw(&ctx, why, ROOMY, true, enter(false));
             assert_eq!(again, why == NotStarted::Failed, "{why:?}");
-            assert!(!draw(&ctx, why, ROOMY, false, enter()), "{why:?}");
+            assert!(!draw(&ctx, why, ROOMY, false, enter(false)), "{why:?}");
+            assert!(!draw(&ctx, why, ROOMY, true, enter(true)), "held: {why:?}");
         }
     }
 }
