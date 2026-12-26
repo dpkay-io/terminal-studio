@@ -362,35 +362,25 @@ pub(super) struct LoadedSession {
 /// the terminals' saved output in `scrollback_dir` is set aside, with a copy
 /// of the file: the next save would delete every output it doesn't name.
 pub(super) fn load_session(path: &Path, scrollback_dir: Option<&Path>) -> LoadedSession {
-    let loaded = util::load_json(path);
-    let unreadable = matches!(loaded, util::JsonFile::Unreadable);
-    let copy = util::damaged_copy(path);
-    match loaded {
-        util::JsonFile::Read(session) => LoadedSession {
-            session: Some(session),
-            stuck_output: Vec::new(),
-        },
-        util::JsonFile::Missing => LoadedSession::default(),
-        util::JsonFile::Damaged | util::JsonFile::Unreadable => {
-            let stuck_output = scrollback_dir
-                .map(|dir| set_output_aside(path, dir))
-                .unwrap_or_default();
-            // Of a damaged one there is a copy already. Last, so that the
-            // next start does the same if this one is cut off.
-            let kept = if unreadable {
-                util::set_aside(path).unwrap_or_else(|e| {
-                    log::error!("can't set aside {}: {e}", path.display());
-                    None
-                })
-            } else {
-                Some(copy)
-            };
-            app_files::note_lost(path, kept.as_deref());
-            LoadedSession {
-                session: None,
-                stuck_output,
+    let copy = match util::load_json(path) {
+        util::JsonFile::Read(session) => {
+            return LoadedSession {
+                session: Some(session),
+                stuck_output: Vec::new(),
             }
         }
+        util::JsonFile::Missing => return LoadedSession::default(),
+        util::JsonFile::Damaged(copy) => copy,
+        util::JsonFile::Unreadable => None,
+    };
+    let stuck_output = scrollback_dir
+        .map(|dir| set_output_aside(path, dir))
+        .unwrap_or_default();
+    // Last, so that the next start does the same if this one is cut off.
+    app_files::give_up(path, copy);
+    LoadedSession {
+        session: None,
+        stuck_output,
     }
 }
 

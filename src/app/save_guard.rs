@@ -121,6 +121,17 @@ impl App {
         }
     }
 
+    /// Whether a save of this tab waits for an answer; it closes the tab too
+    /// then.
+    pub(super) fn close_once_replaced(&mut self, pane_id: u32, via: TabClose) -> bool {
+        let waiting = self.pending_replace.as_mut();
+        let Some(replace) = waiting.filter(|replace| replace.pane_id == pane_id) else {
+            return false;
+        };
+        replace.then_close = Some(via);
+        true
+    }
+
     /// Write a file tab over its file, whatever that holds. A failed save
     /// keeps the tab open with its edits; the editor shows the error.
     pub(super) fn replace_file_of_pane(&mut self, pane_id: u32, then_close: Option<TabClose>) {

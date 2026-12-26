@@ -26,6 +26,7 @@ mod actions;
 mod back_navigation;
 pub(crate) mod claude_session;
 mod close_guard;
+mod closed_session_saves;
 pub(crate) mod closed_sessions;
 mod commit_dialog;
 mod conflict_pane;
@@ -187,7 +188,9 @@ pub struct App {
     show_right_panel: bool,
     show_settings: bool,
     /// Whether the settings changed last were saved, and when.
-    settings_saved: Option<(bool, Instant)>,
+    settings_saved: Option<Instant>,
+    /// Closed terminals still being recorded for Recently Closed.
+    closed_session_saves: closed_session_saves::ClosedSessionSaves,
     app_files_notice: ui::app_files_notice::AppFilesNotice,
     show_shortcut_help: bool,
     show_quick_switcher: bool,
@@ -376,7 +379,6 @@ pub struct App {
     reveal_highlight: Option<(PathBuf, Instant)>,
 
     show_close_all_confirm: bool,
-    close_all_frames_open: u32,
     /// A single tab with unsaved edits waiting on "Save changes?", and the
     /// close to run once the user answers.
     pending_tab_close: Option<(u32, close_guard::TabClose)>,
@@ -1362,49 +1364,45 @@ impl App {
             .flatten()
             .collect();
 
-        std::thread::Builder::new()
-            .name("closed-session-save".into())
-            .spawn(move || {
-                // First, before the capture: the terminal's Claude, closing
-                // with it, deletes its session file as it exits.
-                let claude_session_id = claude_session::pick_claude_session_id(
-                    known_claude_id,
-                    |held| {
-                        claude_session::lookup_claude_session_id_by_cwd_any(
-                            &cwd.to_string_lossy(),
-                            held,
-                        )
-                    },
-                    &taken,
-                );
-                let (ansi_bytes, cols, rows, line_count) = {
-                    let session = session_arc.read();
-                    let term = &session.term;
-                    (
-                        scrollback_capture::extract_grid_as_ansi(term, None),
-                        term.columns() as u16,
-                        term.screen_lines() as u16,
-                        term.grid().history_size() + term.screen_lines(),
+        self.closed_session_saves.start(move || {
+            // First, before the capture: the terminal's Claude, closing
+            // with it, deletes its session file as it exits.
+            let claude_session_id = claude_session::pick_claude_session_id(
+                known_claude_id,
+                |held| {
+                    claude_session::lookup_claude_session_id_by_cwd_any(
+                        &cwd.to_string_lossy(),
+                        held,
                     )
-                };
-                drop(session_arc);
-                closed_sessions::save_closed_session(
-                    ansi_bytes,
-                    cwd,
-                    title,
-                    title_pinned,
-                    shell,
-                    workspace_id,
-                    workspace_name,
-                    cols,
-                    rows,
-                    line_count,
-                    max_sessions,
-                    claude_session_id,
-                );
-            })
-            .map_err(|e| log::warn!("failed to start the closed-session save: {e}"))
-            .ok();
+                },
+                &taken,
+            );
+            let (ansi_bytes, cols, rows, line_count) = {
+                let session = session_arc.read();
+                let term = &session.term;
+                (
+                    scrollback_capture::extract_grid_as_ansi(term, None),
+                    term.columns() as u16,
+                    term.screen_lines() as u16,
+                    term.grid().history_size() + term.screen_lines(),
+                )
+            };
+            drop(session_arc);
+            closed_sessions::save_closed_session(
+                ansi_bytes,
+                cwd,
+                title,
+                title_pinned,
+                shell,
+                workspace_id,
+                workspace_name,
+                cols,
+                rows,
+                line_count,
+                max_sessions,
+                claude_session_id,
+            );
+        });
     }
 
     /// Record a restored session that is being closed before it was ever
@@ -1435,7 +1433,7 @@ impl App {
         let title_pinned = *title_pinned;
         // Before the tab goes: the next session write deletes what no tab
         // names.
-        let output = scrollback_file
+        let held = scrollback_file
             .clone()
             .and_then(|file| self.workers.scrollback_saver.hold(file));
         let claude_session_id = pending_command
@@ -1449,27 +1447,28 @@ impl App {
         let (cols, rows) = state::RESTORED_TERMINAL_SIZE;
         let max_sessions = self.settings.max_closed_sessions;
 
-        std::thread::Builder::new()
-            .name("closed-session-save".into())
-            .spawn(move || {
-                let ansi_bytes = output.and_then(HeldOutput::read).unwrap_or_default();
-                let line_count = ansi_bytes.iter().filter(|&&b| b == b'\n').count();
-                closed_sessions::save_closed_session(
-                    ansi_bytes,
-                    cwd,
-                    title,
-                    title_pinned,
-                    shell,
-                    workspace_id,
-                    workspace_name,
-                    cols,
-                    rows,
-                    line_count,
-                    max_sessions,
-                    claude_session_id,
-                );
-            })
-            .ok();
+        self.closed_session_saves.start(move || {
+            let output = held.as_ref().and_then(HeldOutput::read);
+            let ansi_bytes = output.unwrap_or_default();
+            let line_count = ansi_bytes.iter().filter(|&&b| b == b'\n').count();
+            let stored = closed_sessions::save_closed_session(
+                ansi_bytes,
+                cwd,
+                title,
+                title_pinned,
+                shell,
+                workspace_id,
+                workspace_name,
+                cols,
+                rows,
+                line_count,
+                max_sessions,
+                claude_session_id,
+            );
+            if let Some(held) = held.filter(|_| !stored) {
+                held.keep();
+            }
+        });
     }
 
     /// True while a dialog or overlay owns the keyboard instead of the terminal.

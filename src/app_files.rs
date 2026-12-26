@@ -1,11 +1,15 @@
 //! The app's own JSON files (settings, open tabs, workspaces, …): every one
 //! is read and written here, so that a file that is damaged or can't be
 //! written is never only a line in the log. What went wrong is kept until it
-//! is put right or dismissed; `app/ui/app_files_notice.rs` shows it.
+//! is put right or dismissed; `app/ui/app_files_notice.rs` shows it. A save
+//! that failed is tried again ([`save_again`]), and nothing is ever written
+//! over a file that could be neither read nor kept.
 
+use std::collections::HashMap;
 use std::io::ErrorKind;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, LazyLock};
 
 use parking_lot::Mutex;
 use serde::{de::DeserializeOwned, Serialize};
@@ -57,9 +61,12 @@ impl Problems {
         }
     }
 
+    /// Each file once, with the last place it was kept in.
     fn add_lost(&mut self, lost: Lost) {
-        if !self.lost.iter().any(|l| l.what == lost.what) {
-            self.lost.push(lost);
+        match self.lost.iter_mut().find(|l| l.what == lost.what) {
+            Some(known) if lost.kept_as.is_some() => *known = lost,
+            Some(_) => {}
+            None => self.lost.push(lost),
         }
     }
 
@@ -81,6 +88,9 @@ impl Problems {
 }
 
 static PROBLEMS: Mutex<Problems> = Mutex::new(Problems::none());
+/// Every loss noted since the start: one the user dismissed isn't named again
+/// by whoever reads the file next.
+static NOTED: Mutex<Vec<Lost>> = Mutex::new(Vec::new());
 /// The window that shows them: saves are made on many threads.
 static SHOWN_IN: Mutex<Option<egui::Context>> = Mutex::new(None);
 /// Counts the changes of [`PROBLEMS`]: looked at every frame, without a lock.
@@ -96,8 +106,15 @@ pub fn problems() -> Problems {
 }
 
 /// The user has read which files were lost. A save that fails is still true.
-pub fn forget_lost() {
-    change(|problems| problems.lost.clear());
+/// The [`revision`] this makes, to tell what goes wrong after it.
+pub fn forget_lost() -> u64 {
+    change(|problems| problems.lost.clear())
+}
+
+/// Whether the latest save of the app's file `name` failed.
+pub fn is_unsaved(name: &str) -> bool {
+    let what = contents(Path::new(name));
+    PROBLEMS.lock().unsaved.iter().any(|u| u.what == what)
 }
 
 /// `ctx` draws the notice: a frame is asked for whenever it changes.
@@ -105,20 +122,23 @@ pub fn show_in(ctx: &egui::Context) {
     *SHOWN_IN.lock() = Some(ctx.clone());
 }
 
-fn change(edit: impl FnOnce(&mut Problems)) {
-    let changed = {
+fn change(edit: impl FnOnce(&mut Problems)) -> u64 {
+    let (changed, revision) = {
         let mut problems = PROBLEMS.lock();
         let before = problems.clone();
         edit(&mut problems);
-        *problems != before
+        let changed = *problems != before;
+        // Under the lock, so that each revision is of one change.
+        let earlier = REVISION.fetch_add(u64::from(changed), Ordering::Release);
+        (changed, earlier + u64::from(changed))
     };
     if changed {
-        REVISION.fetch_add(1, Ordering::Release);
         let shown_in = SHOWN_IN.lock().clone();
         if let Some(ctx) = shown_in {
             ctx.request_repaint_of(egui::ViewportId::ROOT);
         }
     }
+    revision
 }
 
 fn name_of(path: &Path) -> String {
@@ -139,7 +159,94 @@ pub fn note_lost(path: &Path, kept: Option<&Path>) {
 
 pub fn note_lost_contents(what: String, kept: Option<&Path>) {
     let kept_as = kept.map(name_of);
-    change(|problems| problems.add_lost(Lost { what, kept_as }));
+    let lost = Lost { what, kept_as };
+    let mut noted = NOTED.lock();
+    if !noted.contains(&lost) {
+        noted.push(lost.clone());
+        change(|problems| problems.add_lost(lost));
+    }
+}
+
+/// What a file needs beyond its text, held while it is written.
+#[derive(Default)]
+struct FileState {
+    /// What is there could be neither read nor kept: it is moved away before
+    /// anything is written.
+    in_the_way: bool,
+    /// What it should hold, when the latest save failed.
+    unsaved: Option<String>,
+}
+
+static FILES: LazyLock<Mutex<HashMap<PathBuf, Arc<Mutex<FileState>>>>> =
+    LazyLock::new(Mutex::default);
+
+fn state_of(path: &Path) -> Arc<Mutex<FileState>> {
+    let mut files = FILES.lock();
+    Arc::clone(files.entry(path.to_owned()).or_default())
+}
+
+/// The file at `path` can't be used: it is kept under another name (`copy`,
+/// if it is already) and noted. If that can't be done now, it is done before
+/// the first save.
+pub fn give_up(path: &Path, copy: Option<PathBuf>) {
+    let kept = copy.or_else(|| {
+        util::set_aside(path).unwrap_or_else(|e| {
+            log::error!("can't set aside {}: {e}", path.display());
+            state_of(path).lock().in_the_way = true;
+            None
+        })
+    });
+    note_lost(path, kept.as_deref());
+}
+
+/// Writes `text` to `path`, or keeps it to try again.
+fn write(path: &Path, file: &mut FileState, text: &str) -> bool {
+    let result = make_way(path, file).and_then(|()| util::atomic_write(path, text));
+    if let Err(e) = &result {
+        log::error!("can't save {}: {e}", path.display());
+    }
+    file.unsaved = result.is_err().then(|| text.to_owned());
+    let saved = result.is_ok();
+    note_save(contents(path), result);
+    saved
+}
+
+fn make_way(path: &Path, file: &mut FileState) -> std::io::Result<()> {
+    if file.in_the_way {
+        if let Some(kept) = util::set_aside(path)? {
+            note_lost(path, Some(&kept));
+        }
+        file.in_the_way = false;
+    }
+    Ok(())
+}
+
+/// Tries the saves that failed once more. Not on the UI thread, but at the
+/// end.
+pub fn save_again() {
+    let files: Vec<_> = FILES
+        .lock()
+        .iter()
+        .map(|(path, file)| (path.clone(), Arc::clone(file)))
+        .collect();
+    for (path, file) in files {
+        let mut file = file.lock();
+        if let Some(text) = file.unsaved.take() {
+            write(&path, &mut file, &text);
+        }
+    }
+}
+
+/// The value the file at `path` holds, or will once it can be saved.
+pub fn read<T: DeserializeOwned>(path: &Path) -> JsonFile<T> {
+    let unsaved = {
+        let file = state_of(path);
+        let file = file.lock();
+        file.unsaved
+            .as_deref()
+            .and_then(|text| serde_json::from_str(text).ok())
+    };
+    unsaved.map_or_else(|| util::load_json(path), JsonFile::Read)
 }
 
 /// Reads the app's file `name`. One that is damaged or can't be read is kept
@@ -152,17 +259,11 @@ pub fn load<T: DeserializeOwned>(name: &str) -> JsonFile<T> {
 }
 
 pub fn load_from<T: DeserializeOwned>(path: &Path) -> JsonFile<T> {
-    let loaded = util::load_json(path);
+    let loaded = read(path);
     match &loaded {
         JsonFile::Read(_) | JsonFile::Missing => {}
-        JsonFile::Damaged => note_lost(path, Some(&util::damaged_copy(path))),
-        JsonFile::Unreadable => {
-            let kept = util::set_aside(path).unwrap_or_else(|e| {
-                log::error!("can't set aside {}: {e}", path.display());
-                None
-            });
-            note_lost(path, kept.as_deref());
-        }
+        JsonFile::Damaged(copy) => give_up(path, copy.clone()),
+        JsonFile::Unreadable => give_up(path, None),
     }
     loaded
 }
@@ -170,20 +271,18 @@ pub fn load_from<T: DeserializeOwned>(path: &Path) -> JsonFile<T> {
 /// Keeps the app's file `name` under another one, noted: it can't be used
 /// without another that is lost.
 pub fn set_aside(name: &str) {
-    let Some(path) = util::data_file(name) else {
-        return;
-    };
-    match util::set_aside(&path) {
-        Ok(None) => {}
-        Ok(kept) => note_lost(&path, kept.as_deref()),
-        Err(e) => log::error!("can't set aside {}: {e}", path.display()),
+    if let Some(path) = util::data_file(name) {
+        give_up(&path, None);
     }
 }
 
 /// Writes `value` to the app's file `name`; false, and noted, if it can't be.
 pub fn save<T: Serialize + ?Sized>(name: &str, value: &T) -> bool {
     let Some(path) = util::data_file(name) else {
-        note_save(Path::new(name), Err(NO_HOME.to_owned()));
+        note_save(
+            contents(Path::new(name)),
+            Err(std::io::Error::other(NO_HOME)),
+        );
         return false;
     };
     save_to(&path, value)
@@ -194,20 +293,16 @@ pub fn save_to<T: Serialize + ?Sized>(path: &Path, value: &T) -> bool {
         Ok(text) => save_text(path, &text),
         Err(e) => {
             log::error!("can't put {} into words: {e}", path.display());
-            note_save(path, Err(e.to_string()));
+            note_save(contents(path), Err(e.into()));
             false
         }
     }
 }
 
 pub fn save_text(path: &Path, text: &str) -> bool {
-    let result = util::atomic_write(path, text);
-    if let Err(e) = &result {
-        log::error!("can't save {}: {e}", path.display());
-    }
-    let saved = result.is_ok();
-    note_save(path, result.map_err(|e| reason(&e)));
-    saved
+    let file = state_of(path);
+    let mut file = file.lock();
+    write(path, &mut file, text)
 }
 
 /// Why, without the system's error number where there is a plain name for it.
@@ -218,8 +313,9 @@ fn reason(e: &std::io::Error) -> String {
     }
 }
 
-fn note_save(path: &Path, result: Result<(), String>) {
-    let what = contents(path);
+/// Notes how the latest save of `what` went.
+pub fn note_save(what: String, result: std::io::Result<()>) {
+    let result = result.map_err(|e| reason(&e));
     change(|problems| problems.saved(&what, result));
 }
 
@@ -247,14 +343,84 @@ mod tests {
     }
 
     #[test]
-    fn a_lost_file_is_named_once() {
+    fn a_lost_file_is_named_once_where_it_was_kept_last() {
         let mut problems = Problems::none();
-        for kept_as in [Some("a.bak".to_owned()), None] {
-            let what = "settings".to_owned();
-            problems.add_lost(Lost { what, kept_as });
+        for (kept_as, named) in [
+            (Some("a.bak"), "a.bak"),
+            (None, "a.bak"),
+            (Some("b.bak"), "b.bak"),
+        ] {
+            problems.add_lost(Lost {
+                what: "settings".to_owned(),
+                kept_as: kept_as.map(str::to_owned),
+            });
+            assert_eq!(problems.lost.len(), 1);
+            assert_eq!(problems.lost[0].kept_as.as_deref(), Some(named));
         }
-        assert_eq!(problems.lost.len(), 1);
-        assert_eq!(problems.lost[0].kept_as.as_deref(), Some("a.bak"));
+    }
+
+    #[test]
+    fn a_loss_noted_again_changes_nothing() {
+        let lose = |kept: &str| {
+            note_lost_contents("noted-test".to_owned(), Some(Path::new(kept)));
+            let lost = problems().lost;
+            let lost = lost.into_iter().find(|l| l.what == "noted-test");
+            lost.and_then(|l| l.kept_as)
+        };
+        assert_eq!(lose("a.bak").as_deref(), Some("a.bak"));
+        assert_eq!(lose("b.bak").as_deref(), Some("b.bak"));
+        assert_eq!(lose("a.bak").as_deref(), Some("b.bak"), "known");
+    }
+
+    #[test]
+    fn a_failed_save_is_tried_again_and_read_meanwhile() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("again-test.json");
+        std::fs::create_dir(&path).unwrap();
+        std::fs::write(path.join("in it"), "").unwrap();
+        assert!(!save_to(&path, &1));
+        assert!(!save_to(&path, &2));
+        assert!(is_unsaved("again-test.json"));
+        assert_eq!(read(&path), JsonFile::Read(2), "the latest");
+        std::fs::remove_dir_all(&path).unwrap();
+        save_again();
+        assert_eq!(util::load_json(&path), JsonFile::Read(2));
+        assert!(!is_unsaved("again-test.json"));
+        // Nothing is left to try.
+        std::fs::write(&path, "3").unwrap();
+        save_again();
+        assert_eq!(read(&path), JsonFile::Read(3));
+    }
+
+    /// Only the first save after the start could still keep it.
+    #[test]
+    #[cfg(unix)]
+    fn a_file_that_could_be_neither_read_nor_kept_is_never_written_over() {
+        use crate::util::test_permissions::{are_enforced, while_not_writable};
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("in-the-way-test.json");
+        std::fs::write(&path, "{").unwrap();
+        while_not_writable(dir.path(), || {
+            let loaded = load_from::<u32>(&path);
+            if are_enforced() {
+                assert_eq!(loaded, JsonFile::Damaged(None));
+                assert!(!save_to(&path, &1));
+            }
+        });
+        if !are_enforced() {
+            return;
+        }
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "{");
+        save_again();
+        assert_eq!(util::load_json(&path), JsonFile::Read(1));
+        let kept = dir.path().join("in-the-way-test.json.bak");
+        assert_eq!(std::fs::read_to_string(kept).unwrap(), "{");
+        let lost = problems().lost;
+        let lost = lost.iter().find(|l| l.what == "in-the-way-test.json");
+        assert_eq!(
+            lost.and_then(|l| l.kept_as.as_deref()),
+            Some("in-the-way-test.json.bak")
+        );
     }
 
     #[test]
@@ -264,7 +430,10 @@ mod tests {
         let path = dir.path().join("damaged-test.json");
         std::fs::write(&path, "{").unwrap();
         let before = revision();
-        assert!(matches!(load_from::<u32>(&path), JsonFile::Damaged));
+        assert!(matches!(
+            load_from::<u32>(&path),
+            JsonFile::Damaged(Some(_))
+        ));
         assert!(revision() > before);
         let lost = problems().lost;
         let lost = lost.iter().find(|l| l.what == "damaged-test.json").unwrap();
