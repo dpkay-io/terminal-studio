@@ -5,7 +5,7 @@
 use egui::{Key, PointerButton, Pos2};
 
 use super::across_windows::{delete_workspace, keys_reach, windows_for, windows_left, CHORD};
-use super::session_list::{open_filter, pick_under};
+use super::session_list::open_filter;
 use crate::app::testkit::{Area, Harness, Scenario};
 use crate::shortcuts::AppAction;
 
@@ -137,7 +137,11 @@ fn file_elsewhere(h: &mut Harness) {
     h.settle("beta's window", |p| p.extra_windows.len() == 1);
     h.focus_window(1);
     let field = open_filter(h, "All Workspaces");
-    pick_under(h, field, "alpha");
+    // The menu is drawn over the row of alpha's terminal, after it.
+    let left = |r: &egui::Rect| r.max.x < 180.0 && r.min.y > field;
+    let entry = h.texts("alpha").into_iter().filter(left).next_back();
+    h.click(entry.expect("in the menu").center(), PointerButton::Primary);
+    assert!(h.texts("All Workspaces").is_empty(), "only alpha listed");
     keys_reach(h, "before", 1);
     pick(h, "Open File\u{2026}", "beta/first.txt");
     h.settle("all is quiet", |_| true);
