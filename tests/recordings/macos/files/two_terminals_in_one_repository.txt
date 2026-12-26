@@ -51,7 +51,7 @@ window 1 "alpha — alpha"
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
-    text 18,125.38 28.44×14.97 "work" #a6adc8
+    text 18,125.38 25.62×14.97 "beta" #a6adc8
   within 6,149 167×26
     box 6,149 167×26 r6 #313244
     box 6,149 3×26 r6,0,0,6 #89b4fa
@@ -163,6 +163,9 @@ new data/shell-integration/zsh/.zshrc
   precmd_functions+=(_terminal_studio_osc7)
 new work/alpha/sub/new.txt
   new
+new work/beta/
+new work/beta/other.txt
+  not in the repository
 -- window
 "alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 584 ms
   Title("alpha — alpha")
@@ -171,24 +174,24 @@ new work/alpha/sub/new.txt
 focus: pane 1 in split 1
 splits: 1
 split 1: panes [0, 1], shows 1
-pane 0: terminal "work", session 1, in no workspace
+pane 0: terminal "beta", session 1, in no workspace
 pane 1: terminal "alpha", session 2, in alpha
-session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/two_terminals_in_one_repository/work
+session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/two_terminals_in_one_repository/work/beta
 session 2: zsh "Session 2" 107×45 in /private/tmp/ts-scenarios/two_terminals_in_one_repository/work/alpha/sub
 panels: left shown, right shown with GitDiff
 workspaces: alpha; active: alpha
 
 == 2. out of the repository
 -- drawn
-window 1 "work — alpha"
+window 1 "beta — alpha"
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
     circle 18,13.5 r6 #6c7086
     circle 38,13.5 r6 #6c7086
     circle 58,13.5 r6 #6c7086
-    text 567.22,5.44 7×16.13 "←" #000000
-    text 595.22,5.44 7×16.13 "→" #475e83
+    text 568.52,5.44 7×16.13 "←" #000000
+    text 596.52,5.44 7×16.13 "→" #475e83
     box 72,0 28×27 r6 #364a6926
     box 79,8 5×11 r3,0,0,3 #2a364b
     box 79,8 14×11 r3 edge #2a364b 1.5 inside
@@ -205,11 +208,11 @@ window 1 "work — alpha"
     box 1268,8 5×11 r0,3,3,0 #2a364b
     box 1259,8 14×11 r3 edge #2a364b 1.5 inside
     line 1268,8 to 1268,19 #2a364b 1.5
-  within 616.72,0 106.56×27
-    text 616.72,5.88 28.43×14.97 "work" #000000
-    text 648.66,5.88 5.96×14.97 "· " #354662
-    text 654.78,5.88 31.62×14.97 "alpha" #354662
-    text 691.31,7.75 31.26×12.66 "⎇ main" #32415b
+  within 618.02,0 103.97×27
+    text 618.02,5.88 25.62×14.97 "beta" #000000
+    text 647.36,5.88 5.96×14.97 "· " #354662
+    text 653.48,5.88 31.62×14.97 "alpha" #354662
+    text 690.02,7.75 31.26×12.66 "⎇ main" #32415b
   within 0,0 1280×800
     line 0,27.5 to 1280,27.5 #3c3c3c 1
   within 0,28 180×772
@@ -231,7 +234,7 @@ window 1 "work — alpha"
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
-    text 18,125.38 28.44×14.97 "work" #a6adc8
+    text 18,125.38 25.62×14.97 "beta" #a6adc8
   within 6,149 167×26
     box 6,149 167×26 r6 #313244
     box 6,149 3×26 r6,0,0,6 #89b4fa
@@ -239,7 +242,7 @@ window 1 "work — alpha"
     box 149,149 24×26 r6 #11050814
     text 157.05,153.94 7.9×16.13 "×" #e7a1be
   within 6,149 167×26
-    text 18,154.38 28.44×14.97 "work" #cdd6f4
+    text 18,154.38 25.62×14.97 "beta" #cdd6f4
   within 0,28 180×772
     line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
     box 6,529.8 167×270.2 #191927
@@ -276,14 +279,14 @@ window 1 "work — alpha"
   within 1100,28 180×772
     line 1101,60 to 1280,60 #3c3c3c 1
   within 1101,66 179×455.81
-    text 1107,68.28 137.62×12.81 "…/two_terminals_in_o…" #89b4fa
-    box 1252.63,66 14.22×18 r6 #323232
-    text 1256.63,68.25 6.2×12.66 "+" #9dbef8
+    text 1107,68.28 72.62×12.81 "…/work/beta" #89b4fa
+    box 1187.84,66 14.22×18 r6 #323232
+    text 1191.84,68.25 6.2×12.66 "+" #9dbef8
     box 1107,87 167×22 r3 #292a3b
     box 1107,87 167×22 r3 edge #3b3c4f 1
     text 1113,91.25 11.31×12.66 "🔍" #6c7086
     text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
-    text 1107,115.88 47.62×14.97 "▶ alpha" #97b7f2
+    text 1107,115.88 60.03×14.97 "≡ other.txt" #b8c0e0
   within 1100,28 180×772
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
     box 1101,529.8 179×26 #191927
@@ -302,10 +305,10 @@ window 1 "work — alpha"
   within 180,28 920×772
     box 180,778 920×22 #89b4fa
   within 188,778 812×22
-    text 188,783.25 24.45×12.66 "work" #000000
-    text 214.5,783.25 5.51×12.66 "· " #354662
-    text 220.22,783.25 26.6×12.66 "alpha" #354662
-    text 251.91,783.25 31.26×12.66 "⎇ main" #32415b
+    text 188,783.25 21.6×12.66 "beta" #000000
+    text 212.31,783.25 5.51×12.66 "· " #354662
+    text 218.03,783.25 26.6×12.66 "alpha" #354662
+    text 249.72,783.25 31.26×12.66 "⎇ main" #32415b
   within 180,28 920×772
     text 1007.5,783.19 9×11.47 "⊞" #000000
     text 1025.5,783.19 9×11.47 "⊟" #000000
@@ -318,15 +321,15 @@ window 1 "work — alpha"
     text 184,30 25.43×16.31 "ts$" #cdd6f4
     box 217.71,30 8.43×16.31 #cececec8
 -- window
-"work — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 584 ms
-  Title("work — alpha")
+"beta — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 584 ms
+  Title("beta — alpha")
 -- state
 focus: pane 1 in split 1
 splits: 1
 split 1: panes [0, 1], shows 1
-pane 0: terminal "work", session 1, in no workspace
-pane 1: terminal "work", session 2, in alpha
-session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/two_terminals_in_one_repository/work
-session 2: zsh "Session 2" 107×45 in /private/tmp/ts-scenarios/two_terminals_in_one_repository/work
+pane 0: terminal "beta", session 1, in no workspace
+pane 1: terminal "beta", session 2, in alpha
+session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/two_terminals_in_one_repository/work/beta
+session 2: zsh "Session 2" 107×45 in /private/tmp/ts-scenarios/two_terminals_in_one_repository/work/beta
 panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha

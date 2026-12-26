@@ -106,10 +106,13 @@ fn one_repository_two_folders(h: &mut Harness) {
     h.repository("alpha", &[("sub/kept.txt", "kept\n")]);
     h.start_in_alpha();
     h.open_terminal();
+    h.write_file("beta/other.txt", "not in the repository\n");
     let sub = h.work().join("alpha/sub");
     h.change_folder(2, &sub);
-    let home = h.work();
-    h.change_folder(1, &home);
+    // Out of the repository, to a folder that doesn't contain it: nothing
+    // else watches it.
+    let outside = h.work().join("beta");
+    h.change_folder(1, &outside);
     h.press_shortcut(AppAction::RightTabGitDiff);
     h.write_file("alpha/sub/new.txt", "new\n");
     h.settle("the new file", |p| p.shows("new.txt"));
@@ -119,7 +122,7 @@ fn one_repository_two_folders(h: &mut Harness) {
     h.settle("it is staged", |p| p.shows("Staged"));
     h.record("staged outside, seen from the second folder");
 
-    h.change_folder(2, &home);
+    h.change_folder(2, &outside);
     assert!(!h.probe().shows("Staged"));
     h.record("out of the repository");
 }
