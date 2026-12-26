@@ -187,6 +187,10 @@ pub(super) fn key_to_pty_bytes(key: &egui::Key, modifiers: &egui::Modifiers) -> 
 /// Bracketed-paste start and end markers (`?2004h` mode).
 const PASTE_START: &[u8] = b"\x1b[200~";
 const PASTE_END: &[u8] = b"\x1b[201~";
+/// The control characters a bracketed paste keeps. ESC could begin an end
+/// marker, and Ctrl+C, Ctrl+Z or Ctrl+\ make a shell drop the paste: what
+/// follows would count as typed and run by itself.
+const PASTED_CONTROLS: [char; 3] = ['\t', '\n', '\r'];
 
 /// The bytes that paste `text` into a terminal: wrapped in bracketed-paste
 /// markers when the program running there turned that mode on, so it can
@@ -197,7 +201,9 @@ pub(super) fn paste_bytes(text: &str, bracketed: bool) -> Vec<u8> {
     }
     let mut bytes = Vec::with_capacity(PASTE_START.len() + text.len() + PASTE_END.len());
     bytes.extend_from_slice(PASTE_START);
-    bytes.extend_from_slice(text.as_bytes());
+    let may_be_pasted = |c: &char| !c.is_control() || PASTED_CONTROLS.contains(c);
+    let kept: String = text.chars().filter(may_be_pasted).collect();
+    bytes.extend_from_slice(kept.as_bytes());
     bytes.extend_from_slice(PASTE_END);
     bytes
 }
@@ -299,6 +305,25 @@ mod tests {
         assert_eq!(paste_bytes("a b", false), b"a b");
         assert_eq!(paste_bytes("a b", true), b"\x1b[200~a b\x1b[201~");
         assert_eq!(paste_bytes("", true), b"\x1b[200~\x1b[201~");
+    }
+
+    #[test]
+    fn pasted_text_can_not_end_the_paste_itself() {
+        let nested = "ls\x1b[20\x1b[201~1~\nrm x\n";
+        assert_eq!(
+            paste_bytes(nested, true),
+            b"\x1b[200~ls[20[201~1~\nrm x\n\x1b[201~"
+        );
+        // Every control character there is, Ctrl+C, Ctrl+Z and Ctrl+\ too.
+        let controls: String = (0..=0x9f_u8)
+            .map(char::from)
+            .filter(|c| c.is_control())
+            .collect();
+        assert_eq!(
+            paste_bytes(&format!("a{controls}é日"), true),
+            "\x1b[200~a\t\n\ré日\x1b[201~".as_bytes()
+        );
+        assert_eq!(paste_bytes("a\x1b[1m", false), b"a\x1b[1m");
     }
 
     #[test]
