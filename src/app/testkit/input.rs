@@ -12,6 +12,7 @@ use egui::{
     Event, Key, Modifiers, MouseWheelSource, MouseWheelUnit, PointerButton, Pos2, Rect, Vec2,
 };
 
+use super::features;
 use super::harness::Harness;
 use super::windows::put_pointer_on_screen;
 
@@ -107,6 +108,32 @@ impl Harness {
             .filter(|t| t.text.trim() == text)
             .map(|t| t.rect)
             .collect()
+    }
+
+    /// Every text of the focused window that begins above `height`, with its
+    /// place, from left to right.
+    pub fn texts_above(&mut self, height: f32) -> Vec<(String, Rect)> {
+        self.rest();
+        let at = self.windows().focused_index();
+        let texts = &self.rest().texts[at];
+        let mut above: Vec<_> = texts
+            .iter()
+            .filter(|t| t.rect.min.y < height)
+            .map(|t| (t.text.clone(), t.rect))
+            .collect();
+        above.sort_by(|a, b| a.1.min.x.total_cmp(&b.1.min.x));
+        above
+    }
+
+    /// The whole of each dialog, menu or the like in front of the main
+    /// window's panels, and of what dims behind it.
+    pub fn areas_in_front(&mut self) -> Vec<Rect> {
+        self.rest();
+        self.ctx().memory(|memory| {
+            let layers = memory.areas().visible_layer_ids();
+            let in_front = layers.iter().filter(|l| l.order >= egui::Order::Foreground);
+            in_front.filter_map(|l| memory.area_rect(l.id)).collect()
+        })
     }
 
     /// Drags with the left button from one place to another and lets go.
@@ -221,6 +248,11 @@ impl Harness {
     }
 
     fn press(&mut self, key: Key, text: Option<String>) {
+        if let Some(app) = &self.app {
+            if let Some(action) = app.shortcut_registry.match_event(&key, &self.modifiers) {
+                features::action(action);
+            }
+        }
         if let Some(event) = clipboard_event(self.modifiers, key) {
             match event {
                 Event::Paste(_) => {
@@ -333,6 +365,14 @@ impl Harness {
         self.windows().focused().info.events.push(close);
         self.touch();
         self.frame();
+    }
+
+    /// The window manager gives the focused window this size and keeps it
+    /// there, whatever the app asks for.
+    pub fn tile_window(&mut self, size: Vec2) {
+        self.rest();
+        self.windows().focused().tiled = true;
+        self.resize_window(size);
     }
 
     /// Resizes the focused window by its edge.

@@ -58,6 +58,9 @@ pub(super) struct Window {
     pub(super) next_frame: Duration,
     /// What the app asked of the window since the last recorded step.
     pub(super) commands: Vec<String>,
+    /// The window manager decides its size, as a tiling one does: what the
+    /// app asks for is not done.
+    pub(super) tiled: bool,
 }
 
 impl Window {
@@ -94,6 +97,7 @@ impl Window {
             text_box_cursor: None,
             next_frame: Duration::MAX,
             commands: Vec::new(),
+            tiled: false,
         }
     }
 
@@ -327,7 +331,11 @@ impl Windows {
         match command {
             ViewportCommand::Close => window.info.events.push(ViewportEvent::Close),
             ViewportCommand::Title(title) => window.info.title = Some(title),
-            ViewportCommand::InnerSize(size) => window.resize(size),
+            ViewportCommand::InnerSize(size) => {
+                if !window.tiled {
+                    window.resize(size);
+                }
+            }
             ViewportCommand::OuterPosition(at) => {
                 window.rect = Rect::from_min_size(at, window.rect.size());
                 window.restored = window.rect;

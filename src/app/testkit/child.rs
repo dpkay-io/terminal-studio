@@ -17,8 +17,9 @@ use crate::clock;
 /// process ([`super::runner`]) sets them.
 pub(super) const SCENARIO_VAR: &str = "TS_SCENARIO";
 pub(super) const RECORDING_VAR: &str = "TS_SCENARIO_RECORDING";
-/// Written after a recording once its scenario has come to its end. Without
-/// it the process ended somewhere on the way, whatever its exit code.
+/// The extension of the file beside a recording that names the features its
+/// scenario had.
+pub(super) const FEATURES: &str = "features";
 pub(super) const THE_END: &str = "== the end\n";
 
 /// 1 January 2100, midnight UTC: when every scenario starts. In the future,
@@ -77,7 +78,10 @@ fn play(scenario: &Scenario) -> Result<(), String> {
         text.push_str(THE_END);
     }
     // Also what a failed one got to: it shows how far that was.
-    std::fs::write(PathBuf::from(recording), text).map_err(|e| e.to_string())?;
+    let recording = PathBuf::from(recording);
+    let features = recording.with_extension(FEATURES);
+    std::fs::write(features, super::features::noted()).map_err(|e| e.to_string())?;
+    std::fs::write(recording, text).map_err(|e| e.to_string())?;
     result
 }
 

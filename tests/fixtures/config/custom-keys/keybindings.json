@@ -1,0 +1,34 @@
+[
+  {
+    "action": "split_horizontal",
+    "ctrl": true,
+    "shift": true,
+    "alt": false,
+    "control": false,
+    "key": "-"
+  },
+  {
+    "action": "split_vertical",
+    "ctrl": true,
+    "shift": true,
+    "alt": false,
+    "control": false,
+    "key": "\\"
+  },
+  {
+    "action": "new_terminal_tab",
+    "ctrl": true,
+    "shift": true,
+    "alt": false,
+    "control": false,
+    "key": "E"
+  },
+  {
+    "action": "command_palette",
+    "ctrl": true,
+    "shift": true,
+    "alt": false,
+    "control": false,
+    "key": "N"
+  }
+]

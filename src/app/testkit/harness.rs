@@ -10,6 +10,7 @@ use egui::{Modifiers, Pos2, ViewportId};
 use super::carets;
 use super::drawing::{DrawnText, Picture};
 use super::fake_desktop::FakeDesktop;
+use super::features;
 use super::file_reports::FileReports;
 use super::files::FileWatch;
 use super::probe::{self, Probe};
@@ -136,6 +137,12 @@ impl Harness {
         self.open_app();
     }
 
+    /// Starts the app again after it has quit.
+    pub fn open_again(&mut self) {
+        assert!(self.app.is_none(), "the app is running: use `restart`");
+        self.open_app();
+    }
+
     fn open_app(&mut self) {
         self.starts += 1;
         let ctx = egui::Context::default();
@@ -213,6 +220,7 @@ impl Harness {
             return;
         }
         if let Some(app) = &self.app {
+            features::on_screen(app);
             probe::follow_sizes(app);
         }
         let pictures = self.pictures();

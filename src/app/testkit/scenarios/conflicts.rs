@@ -1,9 +1,11 @@
 //! Merge, rebase and cherry-pick conflicts: resolving them in the app,
 //! continuing and aborting, and what goes wrong on the way.
 
-use egui::{PointerButton, Pos2};
+use egui::PointerButton;
 
-use super::git_steps::{back_to, commit, open_git, read, record_the_flash};
+use super::git_steps::{
+    back_to, commit, open_git, read, record_the_flash, widen, PANEL_EDGE, WIDE_PANEL_EDGE,
+};
 use crate::app::testkit::{Area, Harness, Scenario};
 
 pub(super) fn all() -> Vec<Scenario> {
@@ -32,11 +34,6 @@ pub(super) fn all() -> Vec<Scenario> {
 const STORY: &str = "story.txt";
 /// The panel's list of files ends above this.
 const LIST_BOTTOM: f32 = 500.0;
-/// Where the right panel's edge is, and where it is dragged to: far enough
-/// for the longest banner and its buttons.
-const PANEL_EDGE: Pos2 = Pos2::new(1100.0, 400.0);
-const WIDE_PANEL_EDGE: Pos2 = Pos2::new(700.0, 400.0);
-
 /// A story with two places far enough apart to conflict on their own.
 fn story(one: &str, two: &str) -> String {
     format!("title\n\n{one}\n\na\nb\nc\nd\ne\n\n{two}\n\nend\n")
@@ -64,14 +61,6 @@ fn two_stories(h: &mut Harness) {
     let ours = story("one of main", "two of main");
     let theirs = story("one of feature", "two of feature");
     diverged(h, &[(STORY, base, ours, theirs)]);
-}
-
-/// Widens the right panel by its edge. At its usual width the banner of a
-/// merge or a rebase pushes Continue and Abort out of it: see
-/// docs/restructure/bugs.md.
-fn widen(h: &mut Harness) {
-    h.drag(PANEL_EDGE, WIDE_PANEL_EDGE);
-    assert!(h.probe().shows("Abort"), "the buttons are in view");
 }
 
 /// Puts the panel back: beside a wide one the resolver's buttons are out of

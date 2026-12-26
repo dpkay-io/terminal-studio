@@ -15,6 +15,7 @@ pub(super) fn all() -> Vec<Scenario> {
             ("finding_in_a_file", finding_in_a_file),
             ("finding_a_file_by_name", finding_a_file_by_name),
             ("going_to_a_result_by_mouse", going_to_a_result_by_mouse),
+            ("the_session_filter_by_key", the_session_filter_by_key),
         ],
     )
 }
@@ -23,10 +24,6 @@ const BAR_BOTTOM: f32 = 100.0;
 const SHIFT: Modifiers = Modifiers::SHIFT;
 /// A point of the terminal outside every dialog that is not full screen.
 pub(super) const OUTSIDE: Pos2 = Pos2::new(230.0, 700.0);
-
-pub(super) fn enter(h: &mut Harness) {
-    h.key(Modifiers::NONE, Key::Enter);
-}
 
 pub(super) fn down(h: &mut Harness) {
     h.key(Modifiers::NONE, Key::ArrowDown);
@@ -60,13 +57,13 @@ fn finding_in_a_terminal(h: &mut Harness) {
     assert_eq!(says(h, "1/3"), 1);
     assert!(h.probe().sessions[0].scrolled_back > 0, "up to the first");
     h.record("the first match, scrolled to");
-    enter(h);
+    h.enter();
     assert_eq!(says(h, "2/3"), 1);
     assert_eq!(h.probe().sessions[0].scrolled_back, 0);
     h.record("the second");
     h.key(Modifiers::NONE, Key::F3);
     assert_eq!(says(h, "3/3"), 1);
-    enter(h);
+    h.enter();
     assert_eq!(says(h, "1/3"), 1, "round to the first");
     h.key(SHIFT, Key::Enter);
     assert_eq!(says(h, "3/3"), 1, "and back round");
@@ -114,7 +111,7 @@ fn finding_in_a_file(h: &mut Harness) {
     h.type_text("needle");
     assert_eq!(says(h, "1/3"), 1);
     h.record("the matches of a file");
-    enter(h);
+    h.enter();
     assert_eq!(says(h, "2/3"), 1);
     h.key(SHIFT, Key::Enter);
     assert_eq!(says(h, "1/3"), 1);
@@ -166,14 +163,14 @@ fn finding_a_file_by_name(h: &mut Harness) {
     assert!(h.typed(1).is_empty());
 
     down(h);
-    enter(h);
+    h.enter();
     assert!(!h.dialog_open("palette"));
     h.settle("the second in an editor", |p| p.panes.len() == 2);
     assert_eq!(h.probe().panes[1].label, "grape.txt", "the second found");
 
     h.press_shortcut(AppAction::OpenFileFinder);
     h.record("the file just opened is a recent one");
-    enter(h);
+    h.enter();
     assert_eq!(h.probe().panes.len(), 2, "it is open already");
 
     h.press_shortcut(AppAction::OpenFileFinder);
@@ -201,7 +198,7 @@ fn finding_a_file_by_name(h: &mut Harness) {
     h.type_text("zzz");
     h.settle("nothing", |p| p.shows("No matching files"));
     h.record("no file of that name");
-    enter(h);
+    h.enter();
     assert!(h.dialog_open("palette"), "nothing to open");
     h.escape();
     assert!(!h.dialog_open("palette"));
@@ -239,4 +236,22 @@ fn going_to_a_result_by_mouse(h: &mut Harness) {
     h.press_shortcut(AppAction::SearchAllSessions);
     assert!(!h.dialog_open("search everywhere"), "the chord closes it");
     assert!(h.typed(1).is_empty() && h.typed(2).is_empty());
+}
+
+/// The filter of the session list, reached by key. "Focus terminal" does not
+/// give the keyboard back from it: see docs/restructure/bugs.md.
+fn the_session_filter_by_key(h: &mut Harness) {
+    h.start_in_alpha();
+    h.press_shortcut(AppAction::ToggleLeftSidebar);
+    h.press_shortcut(AppAction::FocusSessionSearch);
+    assert!(h.probe().left_panel);
+    h.type_text("zz");
+    assert!(h.probe().shows("zz"));
+    h.record("the list shown and filtered");
+
+    h.press_shortcut(AppAction::FocusTerminal);
+    h.type_text("q");
+    assert!(h.probe().shows("zzq"), "still typed into the filter");
+    assert!(h.typed(1).is_empty());
+    h.record("typed after asking for the terminal");
 }

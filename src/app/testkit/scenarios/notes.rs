@@ -6,6 +6,7 @@ use egui::{Key, Modifiers, PointerButton};
 use super::git_steps::back_to;
 use crate::app::testkit::{Area, Harness, Scenario};
 use crate::app::ui::note_preview::NOTES_PLACEHOLDER;
+use crate::shortcuts::AppAction;
 use crate::util::REVEAL_IN_FILE_MANAGER_LABEL;
 
 pub(super) fn all() -> Vec<Scenario> {
@@ -22,6 +23,7 @@ pub(super) fn all() -> Vec<Scenario> {
             ),
             ("saving_that_fails", saving_that_fails),
             ("undo_after_an_outside_change", undo_after_an_outside_change),
+            ("hidden_and_shown_by_key", hidden_and_shown_by_key),
         ],
     )
 }
@@ -295,4 +297,22 @@ fn undo_after_an_outside_change(h: &mut Harness) {
     h.advance(SAVED_AFTER);
     assert_eq!(kept(h, "alpha.md").as_deref(), Some("as it was\n"));
     h.record("undo wrote the old text back");
+}
+
+/// The notes folded away and back by key, from the terminal and from the
+/// notes' own box.
+fn hidden_and_shown_by_key(h: &mut Harness) {
+    h.start_in_alpha();
+    h.press_shortcut(AppAction::ToggleNotes);
+    assert!(!h.probe().shows("Notes for this"));
+    h.record("the notes folded away");
+    h.press_shortcut(AppAction::ToggleNotes);
+    assert!(h.probe().shows("Notes for this"));
+
+    h.click_text("Notes for this");
+    h.type_text("kept");
+    h.press_shortcut(AppAction::ToggleNotes);
+    // The box keeps the chord: see docs/restructure/bugs.md.
+    assert!(h.probe().shows("kept"), "still open");
+    h.record("asked for from the notes' box");
 }

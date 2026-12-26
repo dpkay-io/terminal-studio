@@ -16,11 +16,14 @@ mod background;
 mod carets;
 mod child;
 mod colours;
+mod config_fixture;
 mod console_screen;
 mod diff;
 mod drawing;
 mod fake_desktop;
 mod fake_shell;
+mod faults;
+pub(in crate::app) mod features;
 mod file_reports;
 mod files;
 mod gestures;
@@ -52,7 +55,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 pub(crate) use background::updater_asked;
 pub use colours::{Readability, Shown};
 pub use harness::Harness;
-pub use probe::{PaneInfo, Probe, SessionInfo, SplitInfo};
+pub use probe::{Fold, PaneInfo, Panels, Probe, SessionInfo, SplitInfo};
 pub use shell_link::output_fed;
 pub(crate) use turns::{terminal_closes, terminal_turn, turn};
 #[cfg(test)]
@@ -83,6 +86,9 @@ pub enum Area {
     Menus,
     Settings,
     Themes,
+    Restore,
+    Failures,
+    Layout,
 }
 
 impl Area {
@@ -106,6 +112,9 @@ impl Area {
             Area::Menus => "menus",
             Area::Settings => "settings",
             Area::Themes => "themes",
+            Area::Restore => "restore",
+            Area::Failures => "failures",
+            Area::Layout => "layout",
         }
     }
 }
