@@ -149,7 +149,7 @@ pub(super) struct ExtraWindow {
     pub(super) title: String,
     pub(super) inner_size: [f32; 2],
     pub(super) view: WindowView,
-    /// Not drawn any more, and gone once the frame is over ([`take_closing`]).
+    /// Not drawn again, and gone once the frame is over ([`take_closing`]).
     pub(super) close_requested: bool,
 }
 

@@ -1339,7 +1339,7 @@ impl eframe::App for App {
             let open: Vec<crate::workspace::WindowId> =
                 self.extra_windows.iter().map(|w| w.id.clone()).collect();
             self.open_queue.forget_windows_except(&open);
-            // One that closed itself was still drawn in this frame.
+            // One already drawn in this frame goes away only in the next.
             ctx.request_repaint();
         }
         // Drops and focus actions run above with the main window's view in
