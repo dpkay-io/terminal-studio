@@ -19,6 +19,8 @@ pub(super) fn all() -> Vec<Scenario> {
                 "restored_terminals_that_cannot_start",
                 restored_cannot_start,
             ),
+            ("restored_terminals_opened_quickly", restored_quickly),
+            ("a_restored_terminal_beside_thirty", restored_beside_thirty),
             ("the_shell_of_the_settings", shell_of_the_settings),
             (
                 "a_shell_of_the_settings_that_is_not_there",
@@ -120,23 +122,95 @@ fn shell_cannot_start(h: &mut Harness) {
     h.record("nothing was started");
 }
 
-/// A restart on a machine where the shells are gone. The tabs are dropped,
-/// and the next save forgets them with their output: see
-/// docs/restructure/bugs.md.
+/// A tab named `name` whose terminal printed the name.
+fn named_tab(h: &mut Harness, session: u32, name: &str) {
+    h.shell_prints(session, format!("printed in {name}\r\n").as_bytes());
+    h.shell_prints(session, format!("\x1b]0;{name}\x07").as_bytes());
+    h.settle("its name", |p| p.shows(name));
+}
+
+/// A restart on a machine where the shells are gone, and come back later.
 fn restored_cannot_start(h: &mut Harness) {
     h.start_in_alpha();
-    h.show(1, "kept from before\r\n");
+    named_tab(h, 1, "first");
     h.open_terminal();
-    h.break_shells();
+    named_tab(h, 2, "second");
+    let shells = h.break_shells();
     h.restart();
-    h.settle("no tab is left", |p| p.panes.is_empty());
+    h.settle("said so", |p| p.shows("could not be started"));
+    let p = h.probe();
+    assert_eq!((p.panes.len(), p.sessions.len()), (2, 0));
     h.record("after the restart");
     h.restart();
-    assert!(h.probe().panes.is_empty());
-    let saved = h.data_file_text("session.json").expect("saved");
-    let saved: serde_json::Value = serde_json::from_str(&saved).expect("JSON");
-    assert_eq!(saved["panes"], serde_json::json!([]));
-    h.record("after another restart, the saved tabs and output are gone");
+    h.settle("said so again", |p| p.shows("could not be started"));
+
+    h.click_text("Try Again");
+    let p = h.probe();
+    assert_eq!((p.panes.len(), p.sessions.len()), (2, 0), "still gone");
+
+    shells.bring_back();
+    h.click_text("Try Again");
+    h.settle("its output from before", |p| p.shows("printed in second"));
+    let row = h.in_list("first");
+    h.click(row, PointerButton::Primary);
+    h.settle("that of the other", |p| p.shows("printed in first"));
+    assert_eq!(h.probe().sessions.len(), 2);
+    h.record("both as they were");
+}
+
+/// Going through restored tabs one after the other: more than may be started
+/// within five seconds. The others wait their turn.
+fn restored_quickly(h: &mut Harness) {
+    const TABS: usize = AT_ONCE + 2;
+    h.start_in_alpha();
+    named_tab(h, 1, "tab 1");
+    for n in 2..=TABS {
+        h.advance(WINDOW);
+        h.open_terminal();
+        named_tab(h, u32::try_from(n).expect("few"), &format!("tab {n}"));
+    }
+    h.restart();
+    assert_eq!(terminals(h), 1);
+    h.advance(WINDOW);
+    for _ in 1..TABS {
+        h.key_now(NEW_TERMINAL, Key::OpenBracket);
+    }
+    h.wait_for("the message", |p| p.shows("starts in a moment"));
+    h.record_frame("one more than may start at once");
+    h.advance(WINDOW);
+    h.settle("it started by itself", |p| p.shows("printed in tab 1"));
+    let p = h.probe();
+    assert_eq!(p.panes.len(), TABS, "none is lost");
+    assert_eq!(p.sessions.len(), TABS, "each was shown, and started");
+}
+
+/// Restored tabs beside as many terminals as may run.
+fn restored_beside_thirty(h: &mut Harness) {
+    h.start_in_alpha();
+    named_tab(h, 1, "waits");
+    h.open_terminal();
+    h.restart();
+    for n in 1..30 {
+        if n % AT_ONCE == 0 {
+            h.advance(WINDOW);
+        }
+        ask(h);
+    }
+    assert_eq!(terminals(h), 30);
+    h.advance(WINDOW);
+    // On from the last tab, which is to the first.
+    h.key(NEW_TERMINAL, Key::CloseBracket);
+    h.settle("the limit named", |p| p.shows("30 terminals are running"));
+    h.type_text("to nobody");
+    for session in h.probe().sessions.iter().map(|s| s.id).collect::<Vec<_>>() {
+        assert_eq!(h.typed(session), b"", "session {session}");
+    }
+    h.record("the restored one waits for a place");
+
+    let other = h.last_in_list("alpha");
+    h.click(other, PointerButton::Middle);
+    h.settle("it took the place", |p| p.shows("printed in waits"));
+    assert_eq!(terminals(h), 30);
 }
 
 /// The shell the settings name.

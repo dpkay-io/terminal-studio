@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
-const MAX_SESSIONS: usize = 30;
+pub(super) const MAX_SESSIONS: usize = 30;
 
 use crate::editor_group::EditorGroup;
 use crate::notes::NoteStore;
@@ -225,6 +225,7 @@ impl App {
             active_term_geo: None,
             last_focused_sid: None,
             focus_history: Default::default(),
+            not_started: Default::default(),
             active_term_ui_id: None,
             resize_debounce: Default::default(),
             scroll_accum: HashMap::new(),
@@ -924,6 +925,7 @@ impl App {
         swap(&mut self.last_focused_sid, &mut view.last_focused_sid);
         swap(&mut self.focus_history, &mut view.focus_history);
         swap(&mut self.last_title_sent, &mut view.last_title_sent);
+        swap(&mut self.not_started, &mut view.not_started);
         swap(&mut self.right_tab, &mut view.right_tab);
         swap(&mut self.shown_md_tabs, &mut view.shown_md_tabs);
         swap(

@@ -65,6 +65,8 @@ pub(super) struct WindowView {
     /// each find the other's here, send their own again in every frame, and
     /// with it ask for the next frame.
     pub(super) last_title_sent: Option<String>,
+    /// Per window: what it shows is what it starts.
+    pub(super) not_started: crate::app::not_started::NotStartedTabs,
 }
 
 impl WindowView {
@@ -109,6 +111,7 @@ impl WindowView {
             workspace_time_order: Default::default(),
             focus_history: Default::default(),
             last_title_sent: None,
+            not_started: Default::default(),
         }
     }
 }

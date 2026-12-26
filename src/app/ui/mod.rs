@@ -7,6 +7,7 @@ pub(crate) mod debounce;
 mod dialogs;
 mod info_bar;
 pub(in crate::app) mod left_panel;
+mod not_started_view;
 pub(in crate::app) mod note_preview;
 pub(in crate::app) mod notes_header;
 mod open_folders_dialog;

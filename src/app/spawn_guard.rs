@@ -29,6 +29,15 @@ pub(crate) enum SpawnDecision {
     },
 }
 
+/// When the next session may start, for one that can wait its turn.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum NextSpawn {
+    Now,
+    In(Duration),
+    /// The breaker tripped.
+    Never,
+}
+
 #[derive(Default)]
 pub(crate) struct SpawnGuard {
     recent: VecDeque<Instant>,
@@ -39,6 +48,27 @@ pub(crate) struct SpawnGuard {
 }
 
 impl SpawnGuard {
+    /// When a session may start next, as seen at `now`. Asking is no attempt:
+    /// it is never refused and never a strike.
+    pub(crate) fn next(&self, now: Instant) -> NextSpawn {
+        if self.tripped {
+            return NextSpawn::Never;
+        }
+        let elapsed_since = |t: &Instant| now.saturating_duration_since(*t);
+        let mut in_window = self
+            .recent
+            .iter()
+            .map(elapsed_since)
+            .filter(|elapsed| *elapsed < SPAWN_RATE_WINDOW);
+        // Oldest first: a place is free once enough of them left the window.
+        match in_window.clone().count().checked_sub(MAX_SPAWNS_IN_WINDOW) {
+            None => NextSpawn::Now,
+            Some(over) => in_window.nth(over).map_or(NextSpawn::Now, |elapsed| {
+                NextSpawn::In(SPAWN_RATE_WINDOW - elapsed)
+            }),
+        }
+    }
+
     /// Decide whether a session may spawn at `now`, recording it if allowed.
     pub(crate) fn check(&mut self, now: Instant) -> SpawnDecision {
         if self.tripped {
@@ -119,6 +149,33 @@ mod tests {
                 }
             );
         }
+    }
+
+    #[test]
+    fn one_that_waits_is_told_when_and_costs_no_strike() {
+        let mut guard = SpawnGuard::default();
+        let t0 = Instant::now();
+        assert_eq!(guard.next(t0), NextSpawn::Now);
+        fill_window(&mut guard, t0);
+
+        let late = t0 + SPAWN_RATE_WINDOW - TICK;
+        for _ in 0..50 {
+            assert_eq!(guard.next(late), NextSpawn::In(TICK));
+        }
+        let free = t0 + SPAWN_RATE_WINDOW;
+        assert_eq!(guard.next(free), NextSpawn::Now);
+        assert_eq!(guard.check(free), SpawnDecision::Allow);
+        assert_eq!(guard.next(free), NextSpawn::In(TICK), "the second oldest");
+        assert_eq!(guard.strikes, 0);
+    }
+
+    #[test]
+    fn nothing_starts_after_the_breaker_tripped() {
+        let guard = SpawnGuard {
+            tripped: true,
+            ..Default::default()
+        };
+        assert_eq!(guard.next(Instant::now()), NextSpawn::Never);
     }
 
     #[test]
