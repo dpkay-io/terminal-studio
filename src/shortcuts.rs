@@ -347,6 +347,13 @@ impl AppAction {
         ) || self.tab_index().is_some()
     }
 
+    /// Actions that also work while a file or note is being edited, besides
+    /// those that arrange the layout and the global ones, which have their
+    /// own rules. Copying is the text box's own.
+    pub fn works_while_writing(self) -> bool {
+        !self.arranges_layout() && !self.is_global() && self != Self::CopySelection
+    }
+
     /// Actions that stay available while a modal or dialog is open, and
     /// regardless of which widget has keyboard focus.
     pub fn is_global(self) -> bool {
@@ -1019,6 +1026,18 @@ impl ShortcutRegistry {
     ) -> Option<AppAction> {
         self.consume_binding(input, |shortcut, action| {
             action.is_global() && !(text_box_has_keyboard && shortcut.is_text_editing())
+        })
+    }
+
+    /// Removes the first pressed key whose action satisfies `wanted`, leaving
+    /// the chords a text box edits with to the one being typed in.
+    pub fn consume_beside_typing(
+        &self,
+        input: &mut egui::InputState,
+        wanted: impl Fn(AppAction) -> bool,
+    ) -> Option<AppAction> {
+        self.consume_binding(input, |shortcut, action| {
+            wanted(action) && !shortcut.is_text_editing()
         })
     }
 

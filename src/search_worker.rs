@@ -180,6 +180,8 @@ impl SearchWorker {
         *g += 1;
         let mut res = self.results.lock();
         res.matches.clear();
+        // The same words asked for again are a new search.
+        res.query.clear();
         res.completed = true;
     }
 }

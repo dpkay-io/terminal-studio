@@ -44,6 +44,7 @@ pub(super) struct WindowView {
     pub(super) active_term_geo: Option<TerminalGeometry>,
     pub(super) active_term_ui_id: Option<egui::Id>,
     pub(super) was_focused: bool,
+    pub(super) other_widget_had_keyboard: bool,
     pub(super) session_workspace_filter: Option<Option<u64>>,
     pub(super) focused_group_id: Option<crate::editor_group::GroupId>,
     /// Per window: every viewport renders its own session list in the same
@@ -95,6 +96,7 @@ impl WindowView {
             active_term_geo: None,
             active_term_ui_id: None,
             was_focused: true,
+            other_widget_had_keyboard: false,
             session_workspace_filter: None,
             focused_group_id: None,
             nav_order: Default::default(),

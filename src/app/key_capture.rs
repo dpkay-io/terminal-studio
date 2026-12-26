@@ -47,6 +47,13 @@ pub(super) fn other_widget_focused(focused: Option<egui::Id>, terminal: Option<e
     focused.is_some_and(|id| Some(id) != terminal)
 }
 
+/// Whether `event` is something typed (as opposed to the mouse, a dropped
+/// file, …).
+pub(super) fn is_typed(event: &egui::Event) -> bool {
+    use egui::Event::*;
+    matches!(event, Text(_) | Key { .. } | Ime(_) | Copy | Cut | Paste(_))
+}
+
 /// The keys egui would move the keyboard with.
 fn is_navigation_key(key: egui::Key) -> bool {
     matches!(

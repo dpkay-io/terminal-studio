@@ -10,22 +10,28 @@ use crate::search::SearchState;
 enum FindTarget {
     Terminal,
     Text,
-    /// A restored terminal whose shell is not running: nothing to find in
-    /// yet, and a find bar opened now would hold the keyboard unseen.
+    /// No tab, or a restored terminal whose shell is not running: nothing to
+    /// find in yet, and a find bar opened now would hold the keyboard unseen.
     Nothing,
 }
 
 impl FindTarget {
     fn of(focused: Option<&PaneContent>) -> Self {
         match focused {
-            None | Some(PaneContent::Terminal(_)) => FindTarget::Terminal,
-            Some(PaneContent::DeferredTerminal { .. }) => FindTarget::Nothing,
+            Some(PaneContent::Terminal(_)) => FindTarget::Terminal,
+            None | Some(PaneContent::DeferredTerminal { .. }) => FindTarget::Nothing,
             Some(_) => FindTarget::Text,
         }
     }
 }
 
 impl App {
+    /// Closes whichever find bar is open.
+    pub(super) fn close_find(&mut self) {
+        self.term_search = SearchState::new();
+        self.text_search.clear();
+    }
+
     /// Opens the find bar of the focused tab, or closes it when it is open.
     /// That of the other kind closes.
     pub(super) fn toggle_find(&mut self) {
@@ -56,7 +62,7 @@ mod tests {
 
     #[test]
     fn each_kind_of_tab_has_its_find_bar_and_a_waiting_terminal_none() {
-        assert_eq!(FindTarget::of(None), FindTarget::Terminal);
+        assert_eq!(FindTarget::of(None), FindTarget::Nothing);
         assert_eq!(
             FindTarget::of(Some(&PaneContent::Terminal(1))),
             FindTarget::Terminal
