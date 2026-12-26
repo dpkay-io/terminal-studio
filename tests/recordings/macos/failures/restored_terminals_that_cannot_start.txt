@@ -128,7 +128,7 @@ window 1 "Terminal Studio — alpha"
     text 1081.19,783.19 5.64×11.47 "−" #000000
     box 180,28 920×750 #1e1e2e
   within 180,28 920×750
-    text 471.06,257.22 337.2×14.97 "This terminal could not be started. Its saved output is kept." #cdd6f4
+    text 471,257.22 337.2×14.97 "This terminal could not be started. Its saved output is kept." #cdd6f4
     box 608.06,287.34 63.88×19 r6 #364a6926 edge #3f547832 1 inside
     text 613.06,289.22 53.4×14.97 "Try Again" #9dbef8
     text 600,313.22 79.86×14.97 "or press Enter" #a6adc8
