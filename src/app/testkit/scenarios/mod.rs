@@ -12,6 +12,7 @@ mod files;
 mod git;
 mod git_history;
 mod git_steps;
+mod keys_more;
 mod layout;
 mod limits;
 mod menus;
@@ -55,6 +56,7 @@ pub(super) fn all() -> Vec<Scenario> {
         terminal::all(),
         terminal_heavy::all(),
         terminal_more::all(),
+        keys_more::all(),
         tabs::all(),
         splits::all(),
         drag::all(),

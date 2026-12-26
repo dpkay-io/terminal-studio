@@ -224,9 +224,8 @@ impl Harness {
     }
 
     /// Presses several chords before one frame, so that it gets them all, and
-    /// lets go of them.
+    /// lets go of them. Like [`Harness::key_now`] it waits for nothing first.
     pub fn keys_at_once(&mut self, chords: &[(Modifiers, Key)]) {
-        self.rest();
         for &(modifiers, key) in chords {
             let held = self.press_now(modifiers, key);
             self.release(key);

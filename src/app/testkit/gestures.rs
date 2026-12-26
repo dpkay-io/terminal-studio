@@ -27,6 +27,25 @@ fn in_right_panel(r: &Rect) -> bool {
     r.min.x >= PANEL_LEFT && r.min.y >= TITLEBAR_H
 }
 
+/// The keys of `action` as it comes, on this system.
+fn chord_of(action: AppAction) -> (Modifiers, Key) {
+    let registry = ShortcutRegistry::new();
+    let chord = registry.find_shortcut(action);
+    let chord = chord.unwrap_or_else(|| panic!("no chord for {action:?}"));
+    let mut modifiers = Modifiers::NONE;
+    for (held, modifier) in [
+        (chord.ctrl, Modifiers::COMMAND),
+        (chord.shift, Modifiers::SHIFT),
+        (chord.alt, Modifiers::ALT),
+        (chord.control, Modifiers::CTRL),
+    ] {
+        if held {
+            modifiers |= modifier;
+        }
+    }
+    (modifiers, chord.key)
+}
+
 impl Harness {
     /// A workspace named `alpha` and the app started on it: one terminal,
     /// session 1, with the keyboard.
@@ -147,21 +166,14 @@ impl Harness {
 
     /// Presses the chord the app has for `action`.
     pub fn press_shortcut(&mut self, action: AppAction) {
-        let registry = ShortcutRegistry::new();
-        let chord = registry.find_shortcut(action);
-        let chord = chord.unwrap_or_else(|| panic!("no chord for {action:?}"));
-        let mut modifiers = Modifiers::NONE;
-        for (held, modifier) in [
-            (chord.ctrl, Modifiers::COMMAND),
-            (chord.shift, Modifiers::SHIFT),
-            (chord.alt, Modifiers::ALT),
-            (chord.control, Modifiers::CTRL),
-        ] {
-            if held {
-                modifiers |= modifier;
-            }
-        }
-        self.key(modifiers, chord.key);
+        let (modifiers, key) = chord_of(action);
+        self.key(modifiers, key);
+    }
+
+    /// The chords of `actions`, all pressed before one frame.
+    pub fn shortcuts_at_once(&mut self, actions: &[AppAction]) {
+        let chords: Vec<_> = actions.iter().map(|&action| chord_of(action)).collect();
+        self.keys_at_once(&chords);
     }
 
     pub fn escape(&mut self) {
