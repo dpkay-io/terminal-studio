@@ -217,6 +217,20 @@ impl Harness {
         worked
     }
 
+    /// Has all background work that is under way done with no frame drawn in
+    /// between: the next frame finds all of its results at once, as after a
+    /// frame that took long.
+    pub fn work_unseen(&mut self) {
+        let deadline = Instant::now() + PATIENCE;
+        self.at_rest = None;
+        while let Some(work) = self
+            .next_work(deadline)
+            .unwrap_or_else(|why| self.give_up("the work under way", &why))
+        {
+            self.heed(Some(work));
+        }
+    }
+
     /// Draws frames until two in a row show the same: whatever was done by
     /// the first of them has been drawn by the second. One more if the app
     /// still wants a frame at once: the second can have begun something too

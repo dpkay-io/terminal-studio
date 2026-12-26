@@ -50,8 +50,11 @@ fn quitting_with_nothing_open(h: &mut Harness) {
     h.settle("no tab left", |p| p.panes.is_empty());
     h.record("nothing open");
     // Nothing to split either.
-    h.key(CHORD, Key::Backslash);
-    assert!(h.probe().panes.is_empty());
+    h.press_shortcut(AppAction::CommandPalette);
+    h.type_text("split horizontal");
+    h.enter();
+    let p = h.probe();
+    assert!(p.panes.is_empty() && p.dialogs.is_empty());
     h.close_window();
     // Nothing would be lost, so nothing is asked.
     assert!(!h.probe().running, "it quit at once");
@@ -98,6 +101,16 @@ fn closed_while_git_reads(h: &mut Harness) {
     h.settle("closed", |p| p.panes.len() == 1);
     assert!(!h.probe().shows("twice"));
     h.record("closed while git read it");
+
+    // Git answers between the frame that closes the tab and the next one.
+    click_now(h, file);
+    h.advance(DOUBLE_CLICK);
+    let held = h.press_down_now(CHORD, Key::W);
+    h.work_unseen();
+    h.release_key(held, Key::W);
+    h.settle("closed", |p| p.panes.len() == 1);
+    assert!(!h.probe().shows("twice"));
+    h.record("closed just before git answered");
 
     // Closed and asked for again: two answers come, the tab takes one.
     click_now(h, file);

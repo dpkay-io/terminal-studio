@@ -204,9 +204,16 @@ impl Harness {
     /// [`Harness::key`] without waiting for anything first: for keys while
     /// something is under way.
     pub fn key_now(&mut self, modifiers: Modifiers, key: Key) {
+        let held = self.press_down_now(modifiers, key);
+        self.release_key(held, key);
+    }
+
+    /// The first half of [`Harness::key_now`]: one frame with `key` down.
+    /// Give what it returns to [`Harness::release_key`].
+    pub fn press_down_now(&mut self, modifiers: Modifiers, key: Key) -> Modifiers {
         let held = self.press_now(modifiers, key);
         self.frame();
-        self.release_key(held, key);
+        held
     }
 
     fn press_now(&mut self, modifiers: Modifiers, key: Key) -> Modifiers {
