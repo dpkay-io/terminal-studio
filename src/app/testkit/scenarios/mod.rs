@@ -12,6 +12,7 @@ mod git;
 mod git_history;
 mod git_steps;
 mod layout;
+mod limits;
 mod menus;
 mod menus_by_keyboard;
 mod notes;
@@ -44,6 +45,7 @@ pub(super) fn all() -> Vec<Scenario> {
         saved_by_hand::all(),
         failures::all(),
         layout::all(),
+        limits::all(),
         terminal::all(),
         terminal_heavy::all(),
         terminal_more::all(),

@@ -1,5 +1,5 @@
 //! What can be wrong on the machine: no `git`, a data folder that can't be
-//! written.
+//! written, shells that can't be run.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -25,6 +25,18 @@ impl Harness {
             Command::new("git").arg("--version").output().is_err(),
             "git"
         );
+    }
+
+    /// From now on no shell can be started, as when its program is gone.
+    pub fn break_shells(&mut self) {
+        // Where a shell is looked for: on `PATH`, and on Windows by the full
+        // path the home folder leads to.
+        let nowhere = self.places.data().join("no shells here");
+        std::env::set_var("PATH", &nowhere);
+        if cfg!(target_os = "windows") {
+            std::env::set_var("SystemRoot", &nowhere);
+            std::env::set_var("ProgramFiles", &nowhere);
+        }
     }
 
     /// Makes the app's data folder, and every folder in it, one that nothing
