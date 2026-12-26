@@ -280,19 +280,18 @@ impl App {
         window: Option<&WindowId>,
         group: Option<u64>,
     ) -> Option<u32> {
-        let there = |pane_id: u32| self.pane_state.other_window_of(pane_id) == Some(window);
-        let focused = window
+        let (sessions, store) = (&self.session_state.sessions, &self.workspace_store);
+        let panes = self.pane_state.panes.iter();
+        let tabs: Vec<u32> = panes
+            .filter(|p| self.pane_state.other_window_of(p.id) == Some(window))
+            .filter(|p| Self::pane_group(sessions, store, p) == group)
+            .map(|p| p.id)
+            .collect();
+        window
             .and_then(|id| self.extra_windows.iter().find(|w| w.id == *id))
-            .and_then(|w| w.view.active_pane_id);
-        focused.filter(|&pane_id| there(pane_id)).or_else(|| {
-            let (sessions, store) = (&self.session_state.sessions, &self.workspace_store);
-            let panes = self.pane_state.panes.iter();
-            let tabs: Vec<u32> = panes
-                .filter(|p| there(p.id) && Self::pane_group(sessions, store, p) == group)
-                .map(|p| p.id)
-                .collect();
-            self.pane_state.most_recent_of(&tabs, &[])
-        })
+            .and_then(|w| w.view.active_pane_id)
+            .filter(|focused| tabs.contains(focused))
+            .or_else(|| self.pane_state.most_recent_of(&tabs, &[]))
     }
 
     /// The size a new terminal starts at, before it is first drawn.
