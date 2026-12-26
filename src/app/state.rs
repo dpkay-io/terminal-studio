@@ -213,7 +213,6 @@ impl App {
             palette_debouncer: crate::app::ui::debounce::Debouncer::new(
                 std::time::Duration::from_millis(150),
             ),
-            pending_palette_open_file: None,
             show_closed_sessions: false,
             closed_sessions_query: String::new(),
             closed_sessions_selected: 0,
@@ -310,20 +309,13 @@ impl App {
             auto_opened_md: HashSet::new(),
             terminal_md_content: HashMap::new(),
             drag_state: drag::DragState::new(),
-            deferred_spawn: None,
-            deferred_new_file: false,
-            deferred_duplicate: false,
-            deferred_split: None,
-            deferred_close_pane: false,
-            deferred_unsplit: None,
+            next_frame: Default::default(),
             rename_pane_id: None,
             rename_text: String::new(),
             rename_site: Default::default(),
             tab_bar_actions: Default::default(),
             scroll_to_pane: None,
-            reveal_file_path: None,
             reveal_highlight: None,
-            deferred_open_workspace: None,
             show_close_all_confirm: false,
             pending_tab_close: None,
             close_all_frames_open: 0,
@@ -970,6 +962,7 @@ impl App {
         swap(&mut self.active_term_geo, &mut view.active_term_geo);
         swap(&mut self.active_term_ui_id, &mut view.active_term_ui_id);
         swap(&mut self.was_focused, &mut view.was_focused);
+        swap(&mut self.next_frame, &mut view.next_frame);
         swap(
             &mut self.other_widget_had_keyboard,
             &mut view.other_widget_had_keyboard,
@@ -1129,13 +1122,13 @@ impl App {
                 // Nothing to reveal for an untitled buffer: it has no file yet.
                 PaneContent::FileEditor(ed) if ed.untitled => {}
                 PaneContent::FileEditor(ed) => {
-                    self.reveal_file_path = Some(ed.path.clone());
+                    self.next_frame.reveal_file = Some(ed.path.clone());
                 }
                 PaneContent::FileDiff(d) => {
-                    self.reveal_file_path = Some(d.path.clone());
+                    self.next_frame.reveal_file = Some(d.path.clone());
                 }
                 PaneContent::ConflictResolver(cr) => {
-                    self.reveal_file_path = Some(cr.path.clone());
+                    self.next_frame.reveal_file = Some(cr.path.clone());
                 }
                 _ => {}
             }

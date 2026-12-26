@@ -398,7 +398,7 @@ impl App {
             crate::app::persistence::push_recent_file(&mut self.recent_files, &path);
             crate::app::persistence::save_recent_files(&self.recent_files);
             self.close_palette();
-            self.pending_palette_open_file = Some(path);
+            self.next_frame.open_file = Some(path);
         } else if let Some(path) = file_to_open_external {
             crate::app::persistence::push_recent_file(&mut self.recent_files, &path);
             crate::app::persistence::save_recent_files(&self.recent_files);

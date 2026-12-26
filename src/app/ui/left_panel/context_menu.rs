@@ -28,7 +28,7 @@ impl App {
         }
         self.process_spawn_session(&sess_actions, &active_fg);
         self.process_duplicate_session(sess_actions.duplicate_session, &active_fg);
-        if sess_actions.new_file | std::mem::replace(&mut self.deferred_new_file, false) {
+        if sess_actions.new_file | std::mem::replace(&mut self.next_frame.new_file, false) {
             self.create_new_file_pane();
         }
     }

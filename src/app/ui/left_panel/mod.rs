@@ -123,11 +123,11 @@ impl App {
 
         // ── Left panel: sessions (top) + workspaces (bottom) ───────────────
         let mut sess_actions = SessionListActions {
-            spawn_new_session: self.deferred_spawn.take(),
-            duplicate_session: std::mem::replace(&mut self.deferred_duplicate, false),
+            spawn_new_session: self.next_frame.spawn.take(),
+            duplicate_session: std::mem::replace(&mut self.next_frame.duplicate, false),
             ..Default::default()
         };
-        if let Some(ws_id) = self.deferred_open_workspace.take() {
+        if let Some(ws_id) = self.next_frame.open_workspace.take() {
             self.navigate_to_workspace(ws_id);
         }
         let mut ws_actions = WorkspaceSectionActions {

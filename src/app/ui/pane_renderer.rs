@@ -1224,8 +1224,8 @@ fn apply_info_bar_action(app: &mut App, action: InfoBarAction, ctx: &egui::Conte
                 // setting active_pane_id alone leaves them stale.
                 app.activate_pane(pid);
             }
-            app.deferred_split = Some(dir);
-            // deferred_split is consumed at the top of the *next* update(), so
+            app.next_frame.split = Some(dir);
+            // It is consumed at the top of the window's *next* frame, so
             // guarantee that frame happens instead of relying on the cursor
             // blink or a stray mouse move to schedule it.
             ctx.request_repaint();

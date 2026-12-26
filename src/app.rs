@@ -64,6 +64,7 @@ mod markdown;
 mod multi_window;
 mod nav_order_sync;
 mod new_pane_scope;
+mod next_frame;
 mod not_started;
 mod notes_link;
 mod open_paths;
@@ -186,7 +187,6 @@ pub struct App {
     palette_selected: usize,
     recent_files: Vec<std::path::PathBuf>,
     palette_debouncer: crate::app::ui::debounce::Debouncer,
-    pending_palette_open_file: Option<std::path::PathBuf>,
     show_closed_sessions: bool,
     closed_sessions_query: String,
     closed_sessions_selected: usize,
@@ -349,15 +349,8 @@ pub struct App {
     // Drag-and-drop state (tab reorder, session/file/diff/note/workspace drag)
     drag_state: drag::DragState,
 
-    // Deferred actions (set by keyboard shortcuts in central panel, consumed by left_panel next frame)
-    deferred_spawn: Option<ShellKind>,
-    deferred_new_file: bool,
-    deferred_duplicate: bool,
-    deferred_split: Option<crate::pane_tree::SplitDir>,
-    deferred_close_pane: bool,
-    /// An unsplit asked for by a button or menu, run with the next frame's
-    /// layout changes (`unsplit.rs`).
-    deferred_unsplit: Option<unsplit::Unsplit>,
+    /// Per window, like the view it is asked for in.
+    next_frame: next_frame::NextFrame,
     /// Tab currently being renamed inline, and its edit buffer.
     rename_pane_id: Option<u32>,
     rename_text: String,
@@ -371,13 +364,8 @@ pub struct App {
     /// left-panel render either way — a target that is filtered out or in a
     /// window that is not rendering must not latch here for later activations.
     pub(super) scroll_to_pane: Option<u32>,
-    /// File path to reveal (expand ancestors + highlight + scroll to) in the
-    /// directory tree. Set by auto-reveal on pane switch or explicit shortcut.
-    /// Consumed by `render_dir_tree` once the target entry is rendered.
-    reveal_file_path: Option<PathBuf>,
     /// Persisted highlight after reveal: (path, timestamp). Fades over ~1.5s.
     reveal_highlight: Option<(PathBuf, Instant)>,
-    deferred_open_workspace: Option<u64>,
 
     show_close_all_confirm: bool,
     close_all_frames_open: u32,
@@ -1644,6 +1632,17 @@ impl App {
         #[cfg(target_os = "macos")]
         self.sync_macos_menu(ctx);
 
+        // Before the panels, which open it: a new terminal is there in the
+        // same frame.
+        if ctx
+            .input_mut(|i| {
+                self.shortcut_registry
+                    .consume_where(i, |action| action == AppAction::NewTerminalTab)
+            })
+            .is_some()
+        {
+            self.run_action(AppAction::NewTerminalTab, ctx);
+        }
         self.hold_text_deleting_shortcuts(ctx);
 
         self.render_titlebar(ui);
@@ -2295,7 +2294,7 @@ impl App {
                                                     ctx: ctx.clone(),
                                                 };
                                                 let mut reveal = RevealState {
-                                                    path: self.reveal_file_path.take(),
+                                                    path: self.next_frame.reveal_file.take(),
                                                     highlight: self.reveal_highlight.take(),
                                                 };
                                                 render_dir_tree(
@@ -2307,7 +2306,7 @@ impl App {
                                                     &mut self.drag_state,
                                                     &mut reveal,
                                                 );
-                                                self.reveal_file_path = reveal.path;
+                                                self.next_frame.reveal_file = reveal.path;
                                                 self.reveal_highlight = reveal.highlight;
                                             }
                                         } else {
@@ -2783,9 +2782,9 @@ impl App {
         let mut resize_cell_w: f32 = 0.0;
         let mut resize_cell_h: f32 = 0.0;
         // Phase D: split / close-split requests collected from key handler
-        let mut split_request: Option<SplitDir> = self.deferred_split.take();
-        let mut close_split_pane: bool = std::mem::take(&mut self.deferred_close_pane);
-        let unsplit_request = self.deferred_unsplit.take();
+        let mut split_request: Option<SplitDir> = self.next_frame.split.take();
+        let mut close_split_pane: bool = std::mem::take(&mut self.next_frame.close_pane);
+        let unsplit_request = self.next_frame.unsplit.take();
         // Tab and split shortcuts pressed this frame (`layout_shortcuts`).
         let mut layout_requests = layout_shortcuts::LayoutRequests::default();
         // Phase D: split divider ratio changes (split_id, new_ratio)
@@ -3684,7 +3683,7 @@ impl App {
         // session-list row, except that closing a tab closes it as its
         // split's ✖ does.
         let mut tab_bar_actions = std::mem::take(&mut self.tab_bar_actions);
-        self.deferred_duplicate |= tab_bar_actions.duplicate_session;
+        self.next_frame.duplicate |= tab_bar_actions.duplicate_session;
         self.process_tab_actions(&mut tab_bar_actions, close_guard::TabClose::Pane);
 
         // Phase D-3: Handle pane context menu actions (3-dot menu on split panes)
@@ -4048,7 +4047,7 @@ impl App {
         }
 
         // 9b. File opened from palette
-        if let Some(path) = self.pending_palette_open_file.take() {
+        if let Some(path) = self.next_frame.open_file.take() {
             let preview = self.default_editor_preview(&path);
             self.open_file_in_editor(path, preview, ctx);
         }

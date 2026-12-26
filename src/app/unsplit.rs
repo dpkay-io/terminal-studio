@@ -155,7 +155,7 @@ impl App {
     /// Ask for `request` from a button or menu drawn this frame. It runs
     /// with the frame's other layout changes, after the splits are drawn.
     pub(super) fn request_unsplit(&mut self, request: Unsplit, ctx: &egui::Context) {
-        self.deferred_unsplit = Some(request);
+        self.next_frame.unsplit = Some(request);
         // Taken at the top of the next frame, so make sure there is one.
         ctx.request_repaint();
     }
