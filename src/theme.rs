@@ -412,7 +412,7 @@ impl ThemeDef {
                 .rev()
                 .map(selection)
                 .find(|bg| {
-                    [self.mantle, self.base].iter().all(|under| {
+                    [self.mantle, self.base, self.surface0].iter().all(|under| {
                         let bg = from_rgb(*under).blend(*bg);
                         contrast_between(from_rgb(self.text), rgb(bg)) >= CONTRAST_AA
                     })
@@ -1791,7 +1791,7 @@ mod tests {
                 theme.warning,
                 theme.success,
             ];
-            for under in [theme.mantle, theme.base] {
+            for under in [theme.mantle, theme.base, theme.surface0] {
                 let selected = super::rgb(under.blend(theme.ui_selection_bg));
                 let contrast = super::contrast_between(theme.text, selected);
                 assert!(contrast >= super::CONTRAST_AA, "{}", theme.id.name());
