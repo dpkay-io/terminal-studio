@@ -94,6 +94,7 @@ impl SearchState {
                     line.push(*mark, number);
                 }
             });
+            line.0.end_after((next - first) as usize, cols);
             self.matches
                 .extend(line.matches(&query).map(|m| CellRun::new(first, m, cols)));
         }

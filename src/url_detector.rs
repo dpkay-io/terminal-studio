@@ -25,16 +25,19 @@ pub fn detect_urls(text: &str) -> Vec<(Range<usize>, String)> {
 /// `url` without what ends the sentence or closes the brackets and quotes it
 /// stands in. A bracket opened within the address belongs to it.
 fn without_punctuation(url: &str) -> &str {
+    let count = |bracket: char| url.matches(bracket).count();
+    let (opened, mut closed) = (count('('), count(')'));
     let mut url = url;
     while let Some(last) = url.chars().last() {
         let is_around = match last {
             '.' | ',' | ';' | ':' | '!' | '?' | '\'' | '"' => true,
-            ')' => url.matches(')').count() > url.matches('(').count(),
+            ')' => closed > opened,
             _ => false,
         };
         if !is_around {
             break;
         }
+        closed -= usize::from(last == ')');
         url = &url[..url.len() - last.len_utf8()];
     }
     url
@@ -76,5 +79,7 @@ mod tests {
         let with_brackets = "http://a.b/wiki/Rust_(language)";
         assert_eq!(found(with_brackets), [with_brackets]);
         assert_eq!(found(&format!("({with_brackets})")), [with_brackets]);
+        let many = format!("http://a.b/({}", ")".repeat(200_000));
+        assert_eq!(found(&many), ["http://a.b/()"], "and at once");
     }
 }

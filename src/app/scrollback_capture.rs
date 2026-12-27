@@ -67,6 +67,8 @@ pub struct AnsiCapture {
     next_line: i32,
     end_line: i32,
     prev_empty: bool,
+    /// Whether the line being written wrapped and has a background colour.
+    wrapped_on_colour: bool,
 }
 
 impl AnsiCapture {
@@ -95,6 +97,7 @@ impl AnsiCapture {
             next_line: start_line,
             end_line,
             prev_empty: false,
+            wrapped_on_colour: false,
         }
     }
 
@@ -167,7 +170,12 @@ impl AnsiCapture {
             }
 
             text.clear();
-            push_cell_text(&mut text, cell);
+            // A tab's blanks are in the grid too; the tab would add its own.
+            if cell.c == '\t' {
+                text.push(' ');
+            } else {
+                push_cell_text(&mut text, cell);
+            }
             buf.extend_from_slice(text.as_bytes());
         }
 
@@ -176,11 +184,24 @@ impl AnsiCapture {
             buf.extend_from_slice(b"\x1b[0m");
         }
 
-        if !wraps {
-            buf.extend_from_slice(b"\r\n");
+        let has_colour = (0..line_end).any(|col| {
+            grid[Line(line_idx)][Column(col)].bg != Color::Named(NamedColor::Background)
+        });
+        if wraps {
+            self.wrapped_on_colour |= has_colour;
+            return;
         }
+        // A row begun by wrapping at the bottom of the screen is filled with
+        // the colour of the text that wraps: what the line leaves of it is
+        // cleared again.
+        if std::mem::take(&mut self.wrapped_on_colour) {
+            buf.extend_from_slice(CLEAR_TO_ROW_END);
+        }
+        buf.extend_from_slice(b"\r\n");
     }
 }
+
+const CLEAR_TO_ROW_END: &[u8] = b"\x1b[K";
 
 /// Capacity guess for the output: a character plus some SGR per cell.
 const ESTIMATED_BYTES_PER_CELL: usize = 3;

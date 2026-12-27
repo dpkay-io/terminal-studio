@@ -2230,11 +2230,12 @@ impl App {
                 );
 
             // ── Links and search overlay ───────────────────────────────
-            if let (Some(geo), Some(sid)) = (self.active_term_geo.clone(), self.session_state.active_id) {
-                let clicked_file = self.show_terminal_links(ui, &geo, sid);
-                if clicked_file.is_some() {
-                    open_md_in_editor = clicked_file;
-                }
+            let clicked_file = self.show_terminal_links(ui);
+            if clicked_file.is_some() {
+                open_md_in_editor = clicked_file;
+            }
+            let active_terminal = self.session_state.active_id;
+            if let Some((sid, geo)) = active_terminal.and_then(|sid| Some((sid, self.drawn_terminal(sid)?.clone()))) {
                 if let Some(entry) = self.session_state.find(sid) {
                     if self.term_search.active && !self.term_search.matches.is_empty() {
                         let session = entry.session.read();
@@ -2812,7 +2813,7 @@ impl App {
                     resize_cell_w,
                     resize_cell_h,
                 );
-                let target = (pty_resize::grid_dim(c), pty_resize::grid_dim(r));
+                let target = pty_resize::grid_size(c, r);
                 self.resize_debounce
                     .measure(sid, pane.last_size, target, now);
             }
