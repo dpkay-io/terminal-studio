@@ -15,7 +15,7 @@ use alacritty_terminal::term::cell::Cell;
 use alacritty_terminal::term::Term;
 
 use super::cell_text::{holds_no_text, is_second_half, push_cell_text};
-use super::written_lines::{first_row, goes_on, CellRun, MAX_ROWS};
+use super::written_lines::{first_row, goes_on, visit_line, CellRun, MAX_ROWS};
 
 /// One cell of the grid, wherever the view is scrolled.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -250,6 +250,28 @@ pub fn word_at<T>(term: &Term<T>, at: GridPoint) -> Option<TermSelection> {
         }
     };
     Some(TermSelection::new(point(start), point(end)))
+}
+
+/// The whole line at `at` (a triple click), every row it wraps over.
+pub fn line_at<T>(term: &Term<T>, at: GridPoint) -> TermSelection {
+    let lines = -(term.grid().history_size() as i32)..term.screen_lines() as i32;
+    let (first, after) = if lines.contains(&at.line) {
+        let first = first_row(term, at.line);
+        (first, visit_line(term, first, |_, _| {}))
+    } else {
+        (at.line, at.line + 1)
+    };
+    let last_col = term.columns().saturating_sub(1) as u16;
+    TermSelection::new(
+        GridPoint {
+            line: first,
+            col: 0,
+        },
+        GridPoint {
+            line: after - 1,
+            col: last_col,
+        },
+    )
 }
 
 /// How fast a dragged selection scrolls the view per row of distance
@@ -491,6 +513,8 @@ mod tests {
         for at in [point(1, 0), point(1, 18), point(1, 19), point(2, 0)] {
             let found = word_at(&session.term, at);
             assert_eq!(found.map(|s| s.ordered()), Some(word.ordered()), "{at:?}");
+            let line = line_at(&session.term, at);
+            assert_eq!(line, TermSelection::new(point(0, 0), point(2, 19)));
         }
     }
 

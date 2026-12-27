@@ -2526,14 +2526,12 @@ impl App {
                                                         }
                                                         3 => {
                                                             // Triple-click: select line
-                                                            let (cols, sel_offset) = {
+                                                            let line = {
                                                                 let session = self.session_state.sessions[idx].session.read();
-                                                                (session.term.columns() as u16, session.term.grid().display_offset())
+                                                                let offset = session.term.grid().display_offset();
+                                                                selection::line_at(&session.term, GridPoint::from_screen(col, row, offset))
                                                             };
-                                                            self.term_selection = Some(TermSelection::new(
-                                                                GridPoint::from_screen(0, row, sel_offset),
-                                                                GridPoint::from_screen(cols.saturating_sub(1), row, sel_offset),
-                                                            ));
+                                                            self.term_selection = Some(line);
                                                             self.term_selecting = false;
                                                             self.term_selection_sid = Some(sid);
                                                         }
