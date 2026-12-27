@@ -4,9 +4,9 @@ window 1 "home"
   within 0,0 1280×28
     box 0,0 1280×27 #282c37
     line 0,27 to 1280,27 #3f4758 1
-    circle 18,13.5 r6 #646e82
-    circle 38,13.5 r6 #646e82
-    circle 58,13.5 r6 #646e82
+    circle 18,13.5 r6 #acb4c2
+    circle 38,13.5 r6 #acb4c2
+    circle 58,13.5 r6 #acb4c2
     text 603.84,5.44 7×16.13 "←" #707681
     text 631.84,5.44 7×16.13 "→" #707681
     box 72,0 28×27 r6 #364f5626
@@ -39,38 +39,38 @@ window 1 "home"
     line 0,54.5 to 1280,54.5 #3c3c3c 1
   within 0,55 180×745
     box 118.81,59 54.19×18 r6 #323232
-    text 122.81,60.38 45.5×14.97 "+ New ▾" #cdd6f4
+    text 122.81,60.38 45.5×14.97 "+ New ▾" #d8dee9
     box 96.31,59 14.5×18 r6 #323232
-    text 100.31,60.38 6.5×14.97 "⇅" #cdd6f4
+    text 100.31,60.38 6.5×14.97 "⇅" #d8dee9
     text 6,60.38 67.03×14.97 "Sessions (1)" #ffffff
     line 6,87 to 173,87 #3c3c3c 1
     box 6,93 167×22 r3 #353c4a
     box 6,93 167×22 r3 edge #3f4758 1
-    text 12,97.25 11.31×12.66 "🔍" #646e82
-    text 31.31,96.75 78.96×12.66 "Filter sessions…" #cdd6f4
+    text 12,97.25 11.31×12.66 "🔍" #acb4c2
+    text 31.31,96.75 78.96×12.66 "Filter sessions…" #d8dee9
     box 6,120 167×22 r3 #353c4a
     box 6,120 167×22 r3 edge #3f4758 1
-    text 161.5,125.25 5.5×12.66 "▾" #646e82
+    text 161.5,125.25 5.5×12.66 "▾" #acb4c2
   within 12,120 145.5×22
     text 12,123.38 86.56×14.97 "All Workspaces" #d8dee9
   within 6,147 167×26
     box 6,147 167×26 r6 #3b4252
   within 0,147 180×384.25
-    box 149,147 24×26 r6 #0b020314
-    text 157.05,151.94 7.9×16.13 "×" #c68690
+    box 149,147 24×26 r6 #0c080914
+    text 157.05,151.94 7.9×16.13 "×" #ddc4cb
   within 6,147 167×26
     text 18,152.38 33.12×14.97 "home" #d8dee9
   within 0,55 180×745
     line 39.4,535.25 to 139.6,535.25 #3f4758 1
     box 6,539.25 167×260.75 #292e39
     text 6,544.63 87.03×14.97 "Workspaces (2)" #ffffff
-    text 156.75,544.63 6.5×14.97 "▼" #cdd6f4
+    text 156.75,544.63 6.5×14.97 "▼" #d8dee9
     box 124.5,543.25 14.5×18 r6 #323232
-    text 128.5,544.63 6.5×14.97 "⇅" #cdd6f4
+    text 128.5,544.63 6.5×14.97 "⇅" #d8dee9
     box 6,568.25 167×22 r3 #353c4a
     box 6,568.25 167×22 r3 edge #3f4758 1
-    text 12,572.5 11.31×12.66 "🔍" #646e82
-    text 31.31,572 95.96×12.66 "Filter workspaces…" #cdd6f4
+    text 12,572.5 11.31×12.66 "🔍" #acb4c2
+    text 31.31,572 95.96×12.66 "Filter workspaces…" #d8dee9
   within 0,595.25 180×204.75
     box 6,595 167×28 r6 #4c566a
     box 6,595 167×28 r6 edge #d8dee9 2
@@ -78,22 +78,18 @@ window 1 "home"
     text 14,599.94 17.19×16.13 "▶ " #d8dee9
     text 31,600.94 37.24×16.13 "Other" #d8dee9
     box 6,627 167×26 r6 #566d93
-  within 6,627 141×26
     text 17,632.38 31.62×14.97 "alpha" #ffffff
-  within 0,595.25 180×204.75
     text 129.63,632.38 13.37×14.97 "📝" #ffffff
-    text 154.16,633.38 11.7×14.97 "⚙" #66666666
+    text 154.16,633.38 11.7×14.97 "⚙" #bfc8d6
     box 6,657 167×26 r6 #64826b
-  within 6,657 141×26
     text 17,662.38 25.62×14.97 "beta" #000000
-  within 0,595.25 180×204.75
-    text 154.16,663.38 11.7×14.97 "⚙" #00000066
+    text 154.16,663.38 11.7×14.97 "⚙" #29352c
   within 0,0 1280×800
     line 179.5,55 to 179.5,800 #3c3c3c 1
   within 1100,55 180×745
     box 1101,55 62.06×26 #3b4252
   within 1101,55 179×745
-    box 1101,59 62.06×18 r6 #4154788c
+    box 1101,59 62.06×18 r6 #1c292f1a
     text 1105,60.38 54.16×14.97 "Directory" #d8dee9
     box 1105,75 54.06×2 r1 #88c0d0
   within 1100,55 180×745
@@ -104,22 +100,22 @@ window 1 "home"
     text 1256.63,95.25 6.2×12.66 "+" #a0c9d7
     box 1107,114 167×22 r3 #353c4a
     box 1107,114 167×22 r3 edge #3f4758 1
-    text 1113,118.25 11.31×12.66 "🔍" #646e82
-    text 1132.31,117.75 65.96×12.66 "Search files…" #cdd6f4
-    text 1107,142.88 100.03×14.97 "(empty directory)" #646e82 italic
+    text 1113,118.25 11.31×12.66 "🔍" #acb4c2
+    text 1132.31,117.75 65.96×12.66 "Search files…" #d8dee9
+    text 1107,142.88 100.03×14.97 "(empty directory)" #acb4c2 italic
   within 1100,55 180×745
     line 1136.8,535.25 to 1244.2,535.25 #3f4758 1
     box 1101,539.25 179×26 #292e39
     box 1101,564.25 179×1 #3f4758
     box 1101,565.25 179×234.75 #2e3440
-    text 1263.75,544.63 6.5×14.97 "▼" #cdd6f4
-    text 1232.31,544.63 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,545.63 11.7×14.97 "⚙" #646e82
+    text 1263.75,544.63 6.5×14.97 "▼" #d8dee9
+    text 1232.31,544.63 13.37×14.97 "⬜" #d8dee9
+    text 1205.16,545.63 11.7×14.97 "⚙" #acb4c2
     text 1105,544.63 34.56×14.97 "Notes" #d8dee9
-    text 1150.3,543.34 14.4×18.38 "👁" #646e82
+    text 1150.3,543.34 14.4×18.38 "👁" #acb4c2
   within 1101,568.25 179×231.75
-    text 1105,569.88 108.22×13.97 "Notes for this " #cdd6f4
-    text 1105,583.88 72.22×13.97 "workspace…" #cdd6f4
+    text 1105,569.88 108.22×13.97 "Notes for this " #d8dee9
+    text 1105,583.88 72.22×13.97 "workspace…" #d8dee9
   within 0,0 1280×800
     line 1100.5,55 to 1100.5,800 #3c3c3c 1
   within 180,55 920×745
@@ -130,8 +126,8 @@ window 1 "home"
     box 180,59 200×26 r6,6,0,0 edge #3f4758 1
     line 379.5,59 to 379.5,85 #3f4758 1
   within 180,55 920×26
-    box 356,59 24×26 r6 #0b020314
-    text 364.05,63.94 7.9×16.13 "×" #c68690
+    box 356,59 24×26 r6 #0c080914
+    text 364.05,63.94 7.9×16.13 "×" #ddc4cb
   within 180,59 200×22
     text 188,64.38 33.12×14.97 "home" #d8dee9
   within 180,55 920×745
@@ -141,34 +137,35 @@ window 1 "home"
   within 180,55 920×745
     text 1007.5,783.19 9×11.47 "⊞" #c0c8d4
     text 1025.5,783.19 9×11.47 "⊟" #c0c8d4
-    box 1040,781 16×16 r6 #0b020314
+    box 1040,781 16×16 r6 #0c080914
     text 1042.86,782.19 10.28×11.47 "✖" #c0c8d4
     text 1063.5,783.19 5×11.47 "▲" #c0c8d4
     text 1081.19,783.19 5.64×11.47 "−" #c0c8d4
   within 180,81 920×697
     box 180,81 920×697 #2e3440
-    text 184,83 27.03×17.47 "ts$" #d8dee9
-    box 220.12,83 9.03×17.47 #cececec8
+    text 184,83 759.03×17.47 "/private/tmp/ts-scenarios/saved_output_outlives_its_list/work/alpha no longer exists" #d8dee9
+    text 184,100 27.03×17.47 "ts$" #d8dee9
+    box 220.12,100.47 9.03×17.47 #cececec8
   within 0,0 1280×800
     box 0,0 1280×800 #0000008c
     box 360,80 562×92 r8 #2e3440 edge #4c566a 1 inside
     box 369,89 544×18 r6 #0a0a0a edge #c0deff 1 inside
-    text 373,89.88 138.2×14.97 "Search closed sessions..." #cdd6f4
+    text 373,89.88 138.2×14.97 "Search closed sessions..." #d8dee9
   within 372,89 140.78×17
     line 373,88.5 to 373,106.5 #c0deff 2
   within 0,116 1280×420
     box 369,116 544×47 r3 #434c5e
     text 375,121.38 53.33×14.97 "Session 2" #d8dee9
-    text 865,122.25 41.53×12.66 "just now" #a0aab9
-    text 375,143.25 245.03×12.66 "...s-scenarios/saved_output_outlives_its_list/home" #a0aab9
-    text 628.22,143.25 57.71×12.66 "zsh  39 lines" #a0aab9
+    text 865,122.25 41.53×12.66 "just now" #c4cad4
+    text 375,143.25 245.03×12.66 "...s-scenarios/saved_output_outlives_its_list/home" #c4cad4
+    text 628.22,143.25 57.71×12.66 "zsh  39 lines" #c4cad4
 window 2 "Terminal Studio — beta"
   within 0,0 1000×28
     box 0,0 1000×27 #a6e3a1
     line 0,27 to 1000,27 #3f4758 1
-    circle 18,13.5 r6 #646e82
-    circle 38,13.5 r6 #646e82
-    circle 58,13.5 r6 #646e82
+    circle 18,13.5 r6 #acb4c2
+    circle 38,13.5 r6 #acb4c2
+    circle 58,13.5 r6 #acb4c2
     text 417.52,5.44 7×16.13 "←" #5d7f5a
     text 445.52,5.44 7×16.13 "→" #5d7f5a
     box 72,0 28×27 r6 #364f5626
@@ -203,64 +200,64 @@ window 2 "Terminal Studio — beta"
     line 0,54.5 to 1000,54.5 #3c3c3c 1
   within 0,55 210×645
     box 148.81,59 54.19×18 r6 #323232
-    text 152.81,60.38 45.5×14.97 "+ New ▾" #cdd6f4
+    text 152.81,60.38 45.5×14.97 "+ New ▾" #d8dee9
     box 126.31,59 14.5×18 r6 #323232
-    text 130.31,60.38 6.5×14.97 "⇅" #cdd6f4
+    text 130.31,60.38 6.5×14.97 "⇅" #d8dee9
     text 6,60.38 67.03×14.97 "Sessions (1)" #ffffff
     line 6,87 to 203,87 #3c3c3c 1
     box 6,93 197×22 r3 #353c4a
     box 6,93 197×22 r3 edge #3f4758 1
-    text 12,97.25 11.31×12.66 "🔍" #646e82
-    text 31.31,96.75 78.96×12.66 "Filter sessions…" #cdd6f4
+    text 12,97.25 11.31×12.66 "🔍" #acb4c2
+    text 31.31,96.75 78.96×12.66 "Filter sessions…" #d8dee9
     box 6,120 197×22 r3 #353c4a
     box 6,120 197×22 r3 edge #3f4758 1
-    text 191.5,125.25 5.5×12.66 "▾" #646e82
+    text 191.5,125.25 5.5×12.66 "▾" #acb4c2
   within 12,120 175.5×22
     text 12,123.38 25.62×14.97 "beta" #d8dee9
   within 0,55 210×645
     line 45.4,670 to 163.6,670 #3f4758 1
     box 6,674 197×26 #292e39
     text 6,679.38 87.03×14.97 "Workspaces (2)" #ffffff
-    text 183.31,679.38 13.37×14.97 "▶" #cdd6f4
+    text 183.31,679.38 13.37×14.97 "▶" #d8dee9
     box 154.5,678 14.5×18 r6 #323232
-    text 158.5,679.38 6.5×14.97 "⇅" #cdd6f4
+    text 158.5,679.38 6.5×14.97 "⇅" #d8dee9
   within 0,0 1000×700
     line 209.5,55 to 209.5,700 #3c3c3c 1
   within 740,55 260×645
     box 741,55 62.06×26 #3b4252
   within 741,55 259×645
-    box 741,59 62.06×18 r6 #4154788c
+    box 741,59 62.06×18 r6 #1c292f1a
     text 745,60.38 54.16×14.97 "Directory" #d8dee9
     box 745,75 54.06×2 r1 #88c0d0
   within 740,55 260×645
     line 741,87 to 1000,87 #3c3c3c 1
   within 741,93 259×573
-    text 747,92.88 104.03×14.97 "(no active session)" #646e82 italic
+    text 747,92.88 104.03×14.97 "(no active session)" #acb4c2 italic
   within 740,55 260×645
     line 792.8,670 to 948.2,670 #3f4758 1
     box 741,674 259×26 #292e39
     box 741,699 259×1 #3f4758
-    text 980.31,679.38 13.37×14.97 "▶" #cdd6f4
-    text 952.31,679.38 13.37×14.97 "⬜" #cdd6f4
+    text 980.31,679.38 13.37×14.97 "▶" #d8dee9
+    text 952.31,679.38 13.37×14.97 "⬜" #d8dee9
     text 925.16,680.38 11.7×14.97 "⚙" #ebcb8b
     text 745,679.38 34.56×14.97 "Notes" #d8dee9
     text 784.81,679.38 13.37×14.97 "⚠" #ebcb8b
   within 0,0 1000×700
     line 740.5,55 to 740.5,700 #3c3c3c 1
   within 210,55 530×645
-    text 437,361.44 75.44×16.13 "No sessions." #646e82
-    text 336,377.44 278.44×16.13 "Use '+ New' in the Sessions panel to add one." #646e82
+    text 437,361.44 75.44×16.13 "No sessions." #acb4c2
+    text 336,377.44 278.44×16.13 "Use '+ New' in the Sessions panel to add one." #acb4c2
   within 0,0 1000×700
     box 0,0 1000×700 #0000008c
     box 250,80 502×92 r8 #2e3440 edge #4c566a 1 inside
     box 259,89 484×18 r6 #0a0a0a
-    text 263,89.88 138.2×14.97 "Search closed sessions..." #cdd6f4
+    text 263,89.88 138.2×14.97 "Search closed sessions..." #d8dee9
   within 0,116 1000×360
     box 259,116 484×47 r3 #434c5e
     text 265,121.38 53.33×14.97 "Session 2" #d8dee9
-    text 695,122.25 41.53×12.66 "just now" #a0aab9
-    text 265,143.25 245.03×12.66 "...s-scenarios/saved_output_outlives_its_list/home" #a0aab9
-    text 518.22,143.25 57.71×12.66 "zsh  39 lines" #a0aab9
+    text 695,122.25 41.53×12.66 "just now" #c4cad4
+    text 265,143.25 245.03×12.66 "...s-scenarios/saved_output_outlives_its_list/home" #c4cad4
+    text 518.22,143.25 57.71×12.66 "zsh  39 lines" #c4cad4
 -- files
 new data/active_scrollback.bak/
 new data/active_scrollback.bak/1798238991221-1.zst
@@ -478,9 +475,8 @@ deleted data/active_scrollback/1798239000005-2.zst
 deleted data/active_scrollback/1798239000005-4.zst
 -- window
 "home" 1280×800 at 100,60, focused, pointer Default, drawn again after 188 ms
-  Title("alpha — alpha")
-  SetTheme(Dark)
   Title("home")
+  SetTheme(Dark)
   Title("home — alpha")
   Title("home")
 "Terminal Studio — beta" 1000×700 at 140,100, pointer Default, not drawn again by itself
