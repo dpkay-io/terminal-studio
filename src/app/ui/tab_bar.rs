@@ -240,7 +240,7 @@ impl App {
                 close_rect,
                 CLOSE_ICON,
                 theme::FONT_TERM,
-                t.danger_fg.gamma_multiply(close_t),
+                ui_kit::danger_icon_color().gamma_multiply(close_t),
                 ui_kit::IconButtonStyle::Danger,
             )
             .on_hover_text(

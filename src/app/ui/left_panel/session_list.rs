@@ -1305,7 +1305,7 @@ impl App {
                 egui::pos2(row_rect.max.x - theme::BTN_W, row_rect.min.y),
                 egui::vec2(theme::BTN_W, row_rect.height()),
             );
-            let close_color = t.danger_fg.gamma_multiply(close_anim_t);
+            let close_color = ui_kit::danger_icon_color().gamma_multiply(close_anim_t);
             let result = ui_kit::icon_button(
                 ui,
                 egui::Id::unique(("pane_quit", pane.id, copy)),

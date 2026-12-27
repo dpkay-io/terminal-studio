@@ -1819,7 +1819,7 @@ impl App {
                                                         egui::Button::new(
                                                             egui::RichText::new("+")
                                                                 .size(theme::FONT_UI_SM)
-                                                                .color(theme::active().accent_strong),
+                                                                .color(crate::ui_kit::on_plain_button(ui, theme::active().accent_strong)),
                                                         )
                                                         .corner_radius(theme::R_MD),
                                                     );
