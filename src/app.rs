@@ -1368,6 +1368,8 @@ impl App {
     /// an extra window's viewport).
     fn render_window_body(&mut self, ui: &mut egui::Ui) {
         let ctx = &ui.ctx().clone();
+        // Also while it is minimized: the text is to be on disk.
+        self.finish_save_as();
         if ctx.input(|i| window_state::is_minimized(i.viewport())) {
             return;
         }
@@ -3084,8 +3086,6 @@ impl App {
                 self.save_session();
             }
         }
-
-        self.finish_save_as();
 
         for toggle_id in editor_preview_toggles {
             self.toggle_pane_preview(toggle_id);

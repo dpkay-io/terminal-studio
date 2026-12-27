@@ -338,7 +338,6 @@ pub(super) fn edge_zone(rect: egui::Rect, pos: egui::Pos2) -> Option<(SplitDir, 
 pub(super) fn resolve_drag(
     state: &mut DragState,
     pane_state: &super::pane_state::PaneState,
-    open_tab: Option<u32>,
 ) -> DragAction {
     let payload = match state.payload.take() {
         Some(p) => p,
@@ -361,7 +360,7 @@ pub(super) fn resolve_drag(
         DropTarget::GroupArea(_)
         | DropTarget::GroupTabBar { .. }
         | DropTarget::SplitEdge { .. } => resolve_group(payload, target, pane_state),
-        _ => resolve(payload, target, pane_state, open_tab),
+        _ => resolve(payload, target, pane_state),
     }
 }
 
@@ -390,19 +389,6 @@ fn existing_session_pane(
         .map(|p| p.id)
 }
 
-/// The editor pane already holding `path`. A second editor on the same file
-/// would hold a second buffer, and whichever saved last would win.
-fn existing_file_pane(
-    path: &std::path::Path,
-    pane_state: &super::pane_state::PaneState,
-) -> Option<u32> {
-    pane_state
-        .panes
-        .iter()
-        .find(|p| matches!(&p.content, PaneContent::FileEditor(ed) if ed.path == path))
-        .map(|p| p.id)
-}
-
 /// The pane already showing `payload`, for the payloads that are unique per
 /// pane (sessions and files). `None` for every other payload.
 fn existing_pane_for(
@@ -411,7 +397,7 @@ fn existing_pane_for(
 ) -> Option<u32> {
     match payload {
         DragPayload::Session(session_id) => existing_session_pane(*session_id, pane_state),
-        DragPayload::File(path) => existing_file_pane(path, pane_state),
+        DragPayload::File(path) => pane_state.find_file_editor(path),
         _ => None,
     }
 }
@@ -535,7 +521,7 @@ pub(super) fn resolve_group(
 
         // File → GroupArea
         (DragPayload::File(path), DropTarget::GroupArea(group_id)) => {
-            if let Some(pane_id) = existing_file_pane(&path, pane_state) {
+            if let Some(pane_id) = pane_state.find_file_editor(&path) {
                 return DragAction::FocusExistingTab { pane_id };
             }
             DragAction::InsertFileEditorInGroup {
@@ -639,7 +625,6 @@ fn resolve(
     payload: DragPayload,
     target: DropTarget,
     pane_state: &super::pane_state::PaneState,
-    open_tab: Option<u32>,
 ) -> DragAction {
     match (payload, target) {
         (DragPayload::Tab(pane_id), DropTarget::TabBar(to_index)) => {
@@ -696,7 +681,7 @@ fn resolve(
         (DragPayload::Session(_), _) => DragAction::Noop,
 
         (DragPayload::File(path), DropTarget::TabBar(idx)) => {
-            if let Some(pane_id) = open_tab {
+            if let Some(pane_id) = pane_state.find_file_editor(&path) {
                 return DragAction::FocusExistingTab { pane_id };
             }
             DragAction::InsertFileEditorPane {
@@ -705,7 +690,7 @@ fn resolve(
             }
         }
         (DragPayload::File(path), DropTarget::PaneArea) => {
-            if let Some(pane_id) = open_tab {
+            if let Some(pane_id) = pane_state.find_file_editor(&path) {
                 return DragAction::FocusExistingTab { pane_id };
             }
             DragAction::InsertFileEditorPane {
@@ -840,7 +825,7 @@ mod tests {
         state.set_payload(DragPayload::Tab(1), egui::pos2(0.0, 0.0), "");
         state.threshold_met = true;
         state.drop_target = Some(DropTarget::TabBar(2));
-        let action = resolve_drag(&mut state, &ps, None);
+        let action = resolve_drag(&mut state, &ps);
         assert!(matches!(
             action,
             DragAction::ReorderTab {
@@ -860,7 +845,7 @@ mod tests {
         state.set_payload(DragPayload::Tab(1), egui::pos2(0.0, 0.0), "");
         state.threshold_met = true;
         state.drop_target = Some(DropTarget::TabBar(0));
-        let action = resolve_drag(&mut state, &ps, None);
+        let action = resolve_drag(&mut state, &ps);
         assert!(matches!(action, DragAction::Noop));
     }
 
@@ -871,7 +856,7 @@ mod tests {
         state.set_payload(DragPayload::Tab(999), egui::pos2(0.0, 0.0), "");
         state.threshold_met = true;
         state.drop_target = Some(DropTarget::TabBar(0));
-        let action = resolve_drag(&mut state, &ps, None);
+        let action = resolve_drag(&mut state, &ps);
         assert!(matches!(action, DragAction::Noop));
     }
 
@@ -890,7 +875,7 @@ mod tests {
             state.set_payload(DragPayload::Tab(2), egui::pos2(0.0, 0.0), "");
             state.threshold_met = true;
             state.drop_target = Some(DropTarget::TabBar(1));
-            resolve_drag(&mut state, &ps, None)
+            resolve_drag(&mut state, &ps)
         };
         assert!(matches!(
             action,
@@ -909,7 +894,7 @@ mod tests {
         state.set_payload(DragPayload::Session(20), egui::pos2(0.0, 0.0), "");
         state.threshold_met = true;
         state.drop_target = Some(DropTarget::TabBar(1));
-        let action = resolve_drag(&mut state, &ps, None);
+        let action = resolve_drag(&mut state, &ps);
         assert!(matches!(
             action,
             DragAction::InsertTerminalPane {
@@ -926,7 +911,7 @@ mod tests {
         state.set_payload(DragPayload::Session(20), egui::pos2(0.0, 0.0), "");
         state.threshold_met = true;
         state.drop_target = Some(DropTarget::PaneArea);
-        let action = resolve_drag(&mut state, &ps, None);
+        let action = resolve_drag(&mut state, &ps);
         assert!(matches!(
             action,
             DragAction::InsertTerminalPane {
@@ -943,7 +928,7 @@ mod tests {
         state.set_payload(DragPayload::Session(10), egui::pos2(0.0, 0.0), "");
         state.threshold_met = true;
         state.drop_target = Some(DropTarget::TabBar(0));
-        let action = resolve_drag(&mut state, &ps, None);
+        let action = resolve_drag(&mut state, &ps);
         assert!(matches!(
             action,
             DragAction::FocusExistingTab { pane_id: 1 }
@@ -957,7 +942,7 @@ mod tests {
         state.set_payload(DragPayload::Session(10), egui::pos2(0.0, 0.0), "");
         state.threshold_met = true;
         state.drop_target = Some(DropTarget::PaneArea);
-        let action = resolve_drag(&mut state, &ps, None);
+        let action = resolve_drag(&mut state, &ps);
         assert!(matches!(
             action,
             DragAction::FocusExistingTab { pane_id: 1 }
@@ -976,7 +961,7 @@ mod tests {
         );
         state.threshold_met = true;
         state.drop_target = Some(DropTarget::TabBar(0));
-        let action = resolve_drag(&mut state, &ps, None);
+        let action = resolve_drag(&mut state, &ps);
         assert!(matches!(
             action,
             DragAction::InsertFileEditorPane {
@@ -1003,7 +988,7 @@ mod tests {
         );
         state.threshold_met = true;
         state.drop_target = Some(DropTarget::TabBar(0));
-        let action = resolve_drag(&mut state, &ps, Some(1));
+        let action = resolve_drag(&mut state, &ps);
         assert!(matches!(
             action,
             DragAction::FocusExistingTab { pane_id: 1 }
@@ -1022,7 +1007,7 @@ mod tests {
         );
         state.threshold_met = true;
         state.drop_target = Some(DropTarget::PaneArea);
-        let action = resolve_drag(&mut state, &ps, None);
+        let action = resolve_drag(&mut state, &ps);
         assert!(matches!(
             action,
             DragAction::InsertDiffPane { at_index: None, .. }
@@ -1037,7 +1022,7 @@ mod tests {
         state.set_payload(DragPayload::Note(100), egui::pos2(0.0, 0.0), "");
         state.threshold_met = true;
         state.drop_target = Some(DropTarget::TabBar(0));
-        let action = resolve_drag(&mut state, &ps, None);
+        let action = resolve_drag(&mut state, &ps);
         assert!(matches!(
             action,
             DragAction::InsertNotePane {
@@ -1055,7 +1040,7 @@ mod tests {
         state.set_payload(DragPayload::Workspace(42), egui::pos2(0.0, 0.0), "");
         state.threshold_met = true;
         state.drop_target = Some(DropTarget::NewWindow);
-        let action = resolve_drag(&mut state, &ps, None);
+        let action = resolve_drag(&mut state, &ps);
         assert!(matches!(
             action,
             DragAction::OpenWorkspaceWindow { workspace_id: 42 }
@@ -1069,7 +1054,7 @@ mod tests {
         state.set_payload(DragPayload::Workspace(42), egui::pos2(0.0, 0.0), "");
         state.threshold_met = true;
         state.drop_target = Some(DropTarget::TabBar(0));
-        let action = resolve_drag(&mut state, &ps, None);
+        let action = resolve_drag(&mut state, &ps);
         assert!(matches!(action, DragAction::Noop));
     }
 
@@ -1080,7 +1065,7 @@ mod tests {
         let mut state = DragState::new();
         state.set_payload(DragPayload::Session(20), egui::pos2(0.0, 0.0), "");
         state.threshold_met = true;
-        let action = resolve_drag(&mut state, &ps, None);
+        let action = resolve_drag(&mut state, &ps);
         assert!(matches!(action, DragAction::Noop));
     }
 
@@ -1464,7 +1449,7 @@ mod tests {
         state.set_payload(DragPayload::Workspace(42), egui::pos2(0.0, 0.0), "");
         state.threshold_met = true;
         state.drop_target = Some(DropTarget::NewWindow);
-        let action = resolve_drag(&mut state, &ps, None);
+        let action = resolve_drag(&mut state, &ps);
         assert!(matches!(
             action,
             DragAction::OpenWorkspaceWindow { workspace_id: 42 }
@@ -1478,7 +1463,7 @@ mod tests {
         state.set_payload(DragPayload::Tab(1), egui::pos2(0.0, 0.0), "");
         state.threshold_met = true;
         state.drop_target = Some(DropTarget::GroupArea(g2));
-        let action = resolve_drag(&mut state, &ps, None);
+        let action = resolve_drag(&mut state, &ps);
         // Pane 1 is in g1, dropping on g2 → MoveTabToGroup
         assert!(matches!(
             action,
@@ -1502,7 +1487,7 @@ mod tests {
             anchor: 2,
             after: true,
         });
-        let action = resolve_drag(&mut state, &ps, None);
+        let action = resolve_drag(&mut state, &ps);
         assert!(matches!(
             action,
             DragAction::PlaceNavRow {
@@ -1529,10 +1514,7 @@ mod tests {
                 anchor: 1,
                 after: false,
             });
-            assert!(matches!(
-                resolve_drag(&mut state, &ps, None),
-                DragAction::Noop
-            ));
+            assert!(matches!(resolve_drag(&mut state, &ps), DragAction::Noop));
         }
     }
 
@@ -1543,7 +1525,7 @@ mod tests {
         state.set_payload(DragPayload::Session(50), egui::pos2(0.0, 0.0), "");
         state.threshold_met = true;
         state.drop_target = Some(DropTarget::TabBar(0));
-        let action = resolve_drag(&mut state, &ps, None);
+        let action = resolve_drag(&mut state, &ps);
         assert!(matches!(
             action,
             DragAction::InsertTerminalPane {
@@ -2181,10 +2163,7 @@ mod tests {
         assert!(state.drop_target.is_none());
 
         let ps = make_pane_state(vec![(1, PaneContent::Terminal(1))]);
-        assert!(matches!(
-            resolve_drag(&mut state, &ps, None),
-            DragAction::Noop
-        ));
+        assert!(matches!(resolve_drag(&mut state, &ps), DragAction::Noop));
         assert!(state.payload.is_none(), "drag is over either way");
     }
 
@@ -2201,7 +2180,7 @@ mod tests {
 
         assert_eq!(state.arm_pending_drop(), Some(0));
         assert!(matches!(
-            resolve_drag(&mut state, &ps, None),
+            resolve_drag(&mut state, &ps),
             DragAction::MoveTabToGroup {
                 pane_id: 1,
                 target_group_id,
