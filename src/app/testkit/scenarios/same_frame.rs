@@ -224,19 +224,20 @@ fn clicked_away(h: &mut Harness) {
     h.record("asked by a click in the list");
 }
 
-/// The click opens a conflict in no repository: the tab whose it was is gone.
+/// The conflict clicked opens, though the tab beside it has closed.
 fn clicked_as_the_last_closes(h: &mut Harness) {
     stopped_merge(h);
     let listed = h.in_panel(PROBLEM_FILE);
     click_unseen(h, listed);
     close_at_once(h);
     let p = h.probe();
-    assert!(p.panes.is_empty(), "nothing opened: {:?}", p.panes);
-    h.record("the last tab closed, no resolver");
+    assert_eq!(p.panes.len(), 1);
+    assert_eq!(p.panes[0].kind, "conflicts");
+    h.record("the resolver alone");
 }
 
-/// A diff opens only once a second click can no longer come; by then the last
-/// tab has closed, and there is no repository to open it from.
+/// A diff opens only once a second click can no longer come: also when the
+/// last tab has closed by then.
 fn change_clicked_as_the_last_closes(h: &mut Harness) {
     h.repository("alpha", &[("story.txt", "once\n")]);
     h.write_file("alpha/story.txt", "twice\n");
@@ -246,8 +247,9 @@ fn change_clicked_as_the_last_closes(h: &mut Harness) {
     close_at_once(h);
     h.advance(DOUBLE_CLICK);
     let p = h.probe();
-    assert!(p.panes.is_empty(), "nothing opened: {:?}", p.panes);
-    h.record("the last tab closed, no diff");
+    assert_eq!(p.panes.len(), 1);
+    assert_eq!(p.panes[0].kind, "diff");
+    h.record("the diff alone");
 }
 
 /// The tab asked for is gone by the time it is activated: for that frame the
@@ -269,27 +271,20 @@ fn numbered_as_it_closes(h: &mut Harness) {
 /// The main window closes its tab in the frame in which beta's switcher picks
 /// it: there is nothing to go to, and nothing new is started.
 fn picked_as_it_closes(h: &mut Harness) {
-    h.start_in_alpha_beside(&["beta", "gamma"]);
+    h.start_in_alpha_beside(&["beta"]);
     let mine = h.name_of(1);
     h.rename_tab(&mine, "mine");
     h.card_menu("beta", "Open in new window");
     h.settle("a window for beta", |p| p.extra_windows.len() == 1);
-    h.focus_window(1);
-    h.card_menu("gamma", "Open in new window");
-    h.settle("a window for gamma", |p| p.extra_windows.len() == 2);
-    h.focus_window(3);
-    h.key(CHORD, Key::N);
-    h.settle("its terminal", |p| p.sessions.len() == 2);
-    h.shell_exits(2);
-    h.settle("its tab gone", |p| p.sessions.len() == 1);
     h.focus_window(2);
     h.press_shortcut(AppAction::OpenQuickSwitcher);
     let entry = h.in_dialog("mine");
     click_unseen(h, entry);
-    h.press_in_window(3, CHORD, Key::W);
+    h.press_in_window(1, CHORD, Key::W);
     h.frame();
-    h.settle("a new terminal", |p| p.sessions.iter().any(|s| s.id == 3));
-    h.record("gone to a tab just closed: the main window starts another");
+    h.settle("its tab gone", |p| p.sessions.is_empty());
+    assert!(h.probe().panes.is_empty(), "nothing started in its place");
+    h.record("gone to a tab just closed");
 }
 
 /// The ✕ of the tab bar finds the tab that ⇧⌘W has closed gone, and closes no
@@ -380,8 +375,8 @@ fn gone_to_as_it_is_deleted(h: &mut Harness) {
     go_to_as_it_is_deleted(h, "beta", Key::Num2);
     let p = h.probe();
     assert_eq!(p.workspaces, ["alpha", "gamma"], "beta is deleted");
-    assert_eq!(p.extra_windows, [("gamma".to_string(), Some(1))]);
-    h.record("beta's tab in gamma's window");
+    assert_eq!(p.extra_windows, [("gamma".to_string(), Some(2))]);
+    h.record("gamma's window keeps its own tab");
 
     go_to_as_it_is_deleted(h, "gamma", Key::Num2);
     let p = h.probe();

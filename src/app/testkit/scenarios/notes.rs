@@ -301,8 +301,7 @@ fn saving_that_fails(h: &mut Harness) {
     h.record("saved once it could be");
 }
 
-/// Undo reaches behind what another program wrote, with nothing typed, and
-/// the old text is saved over it: see docs/restructure/bugs.md.
+/// Undo does not reach behind what another program wrote.
 fn undo_after_an_outside_change(h: &mut Harness) {
     h.data_file("notes/alpha.md", "as it was\n");
     h.start_in_alpha();
@@ -313,8 +312,8 @@ fn undo_after_an_outside_change(h: &mut Harness) {
 
     h.key(Modifiers::COMMAND, Key::Z);
     h.advance(SAVED_AFTER);
-    assert_eq!(kept(h, "alpha.md").as_deref(), Some("as it was\n"));
-    h.record("undo wrote the old text back");
+    assert_eq!(kept(h, "alpha.md").as_deref(), Some("rewritten\n"));
+    h.record("undo leaves the other program's text");
 }
 
 /// The notes folded away and back by key, from the terminal and from the

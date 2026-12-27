@@ -111,8 +111,11 @@ fn rewritten_as_bytes(h: &mut Harness) {
     h.record("what is not text shows as question marks");
 }
 
+/// Clicks the file in the list of conflicts, which is below what may be said
+/// about it.
 fn click_listed(h: &mut Harness) {
-    let at = h.in_panel(PROBLEM_FILE);
+    let named = h.texts(PROBLEM_FILE);
+    let at = named.last().expect("listed").center();
     h.click(at, PointerButton::Primary);
 }
 
@@ -133,7 +136,7 @@ fn broken_conflicts(h: &mut Harness) {
 
     std::fs::write(&file, conflicted).expect("written");
     click_listed(h);
-    h.settle("the resolver", |p| p.shows("resolved"));
+    h.settle("the resolver", |p| p.shows("0/1 resolved"));
     // A folder where the file was: the choice can't be written.
     std::fs::remove_file(&file).expect("removed");
     std::fs::create_dir(&file).expect("made");

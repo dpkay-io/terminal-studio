@@ -128,12 +128,20 @@ fn search_emptied(h: &mut Harness) {
     h.record("nothing searched for");
 }
 
+/// The title bar's button that hides the list.
+const LIST_BUTTON: egui::Pos2 = if cfg!(target_os = "macos") {
+    egui::pos2(86.0, 13.0)
+} else {
+    egui::pos2(22.0, 13.0)
+};
+
 /// Escape closes the search also when the list it was in is hidden.
 fn search_without_list(h: &mut Harness) {
     h.start_in_alpha();
     h.press_shortcut(AppAction::SearchAllSessions);
     assert!(h.dialog_open("search everywhere"));
-    h.press_shortcut(AppAction::ToggleLeftSidebar);
+    // By the title bar's button: the box has the keyboard.
+    h.click(LIST_BUTTON, egui::PointerButton::Primary);
     assert!(!h.probe().left_panel);
     h.key(Modifiers::NONE, Key::Escape);
     assert!(!h.dialog_open("search everywhere"));

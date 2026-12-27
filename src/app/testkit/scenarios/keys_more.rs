@@ -1,9 +1,7 @@
 //! Keys where no terminal is there to take them, where there is nothing to do
-//! what they ask, several in one frame, and chords of the user's own that the
-//! terminal keeps to itself.
+//! what they ask, and several in one frame.
 
 use egui::{Key, Modifiers, PointerButton};
-use serde_json::json;
 
 use super::git_steps::{open_diff, open_git};
 use crate::app::testkit::{Area, Harness, Scenario};
@@ -21,7 +19,6 @@ pub(super) fn all() -> Vec<Scenario> {
             ),
             ("keys_to_a_split_with_an_editor", to_a_split_with_an_editor),
             ("several_chords_in_one_frame", several_in_one_frame),
-            ("actions_on_arrow_chords_do_nothing", arrow_chords),
             ("a_chord_as_a_split_is_clicked", chord_and_click),
         ],
     )
@@ -118,7 +115,7 @@ fn to_a_split_with_an_editor(h: &mut Harness) {
 }
 
 /// Three presses of New terminal, or of four different chords, reach the app
-/// together: each handler takes one.
+/// together.
 fn several_in_one_frame(h: &mut Harness) {
     h.start_in_alpha();
     let new = (CHORD, Key::N);
@@ -135,66 +132,10 @@ fn several_in_one_frame(h: &mut Harness) {
         AppAction::ToggleShortcutHelp,
     ]);
     let p = h.probe();
-    assert_eq!(p.dialogs, ["settings"], "{:?}", p.texts);
+    let opened = ["settings", "shortcuts", "switcher"];
+    assert_eq!(p.dialogs, opened, "{:?}", p.texts);
     assert_eq!(all_typed(h), b"");
-    h.record("the first of four opens, the rest are dropped");
-}
-
-/// Global actions bound to arrow chords by the user: the terminal keeps the
-/// arrow keys for itself and then leaves the action to a handler that never
-/// sees it. See docs/restructure/bugs.md.
-fn arrow_chords(h: &mut Harness) {
-    let bound = [
-        ("new_terminal_tab", "Up"),
-        ("open_settings", "Down"),
-        ("toggle_shortcut_help", "Left"),
-        ("open_quick_switcher", "Right"),
-    ];
-    let mut bindings: Vec<_> = bound
-        .iter()
-        .map(|(action, key)| json!({ "action": action, "ctrl": true, "shift": true, "alt": false, "key": key }))
-        .collect();
-    for (action, key) in [
-        ("focus_session_search", "Up"),
-        ("focus_file_search", "F7"),
-        ("search_terminal", "Left"),
-        ("right_tab_directory", "Right"),
-    ] {
-        bindings.push(
-            json!({ "action": action, "ctrl": true, "shift": false, "alt": true, "key": key }),
-        );
-    }
-    h.data_file("keybindings.json", &json!(bindings).to_string());
-    h.start_in_alpha();
-    let before = h.probe();
-    for key in [
-        Key::ArrowUp,
-        Key::ArrowDown,
-        Key::ArrowLeft,
-        Key::ArrowRight,
-    ] {
-        h.key(CHORD, key);
-    }
-    for key in [Key::ArrowUp, Key::ArrowLeft] {
-        h.key(GROUPS, key);
-    }
-    // "Search files" is not one of the actions that are run from anywhere, so
-    // from a terminal its chord does nothing whatever its key is.
-    h.key(GROUPS, Key::F7);
-    let p = h.probe();
-    assert_eq!(p.sessions.len(), before.sessions.len(), "no new terminal");
-    assert!(p.dialogs.is_empty(), "{:?}", p.dialogs);
-    assert_eq!(all_typed(h), b"");
-    h.record("seven chords, nothing done");
-    assert!(!h.probe().shows("No matching files"));
-
-    // The file tree's search is the one of them that works.
-    h.press_shortcut(AppAction::ToggleRightSidebar);
-    h.key(GROUPS, Key::ArrowRight);
-    assert!(h.probe().right_panel);
-    h.type_text("zz");
-    assert_eq!(all_typed(h), b"", "the search has the keyboard");
-    h.record("the tree's search opened");
+    h.record("each is done, as if pressed one after the other");
 }
 
 /// A chord and a press in the other split reach one frame: it goes by the

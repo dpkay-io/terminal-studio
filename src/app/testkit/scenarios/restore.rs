@@ -167,6 +167,16 @@ const TAB_INTO_ITS_WINDOW: [&str; 12] = [
     "window_nav_orders.0.shows.Workspace: absent -> 2",
 ];
 
+/// What is kept of a file's text on disk beside the text in its tab, so that
+/// a save never destroys what the tab has not shown: a file as it was read,
+/// and one with edits that the older version left.
+const TEXT_ON_DISK: [&str; 4] = [
+    "panes.3.content.FileEditor.saved_text_hash: absent -> 8621962155085618698",
+    "panes.3.content.FileEditor.unseen_file_text: absent -> false",
+    "panes.5.content.FileEditor.saved_text_hash: absent -> 15732855532823489821",
+    "panes.5.content.FileEditor.unseen_file_text: absent -> true",
+];
+
 /// Checks that what is saved now holds what the old version saved. `new` are
 /// the fields only today's version writes, with the values it gives them.
 fn assert_kept(h: &Harness, version: &str, new: &[(&str, Value)]) {
@@ -187,6 +197,7 @@ fn assert_kept(h: &Harness, version: &str, new: &[(&str, Value)]) {
         .map(|(path, value)| format!("{path}: absent -> {value}"));
     let mut expected: Vec<String> = added.collect();
     expected.extend(TAB_INTO_ITS_WINDOW.map(str::to_owned));
+    expected.extend(TEXT_ON_DISK.map(str::to_owned));
     expected.sort();
     found.sort();
     assert_eq!(found, expected, "session.json");

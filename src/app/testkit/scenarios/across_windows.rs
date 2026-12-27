@@ -205,7 +205,8 @@ fn asked_for_twice(h: &mut Harness) {
 }
 
 /// The window a workspace is in has no tab of it: "Open … instead" for a
-/// folder inside the workspace starts a terminal there.
+/// folder inside the workspace brings the window forward, and asked for in
+/// that window it starts a terminal there.
 fn empty_window(h: &mut Harness) {
     let sub = h.work().join("beta/sub");
     std::fs::create_dir_all(&sub).expect("a folder");
@@ -224,10 +225,10 @@ fn empty_window(h: &mut Harness) {
     let p = h.probe();
     assert!(!p.dialog("open folders"));
     assert_eq!((p.sessions.len(), p.extra_windows.len()), (1, 1));
-    keys_reach(h, "still here", 1);
-    h.record("nothing else happens");
+    h.type_text("in beta's window");
+    assert_eq!(h.typed(1), b"", "that window is in front, empty");
+    h.record("its window comes forward");
 
-    // Asked from the empty window itself, it has nothing to go to either.
     h.focus_window(2);
     let new = h.find_text("+ New \u{25be}").center();
     h.click(new, PointerButton::Primary);
