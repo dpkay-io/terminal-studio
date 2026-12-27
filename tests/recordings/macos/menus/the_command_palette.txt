@@ -221,7 +221,7 @@ new data/shell-integration/zsh/.zshrc
   }
   precmd_functions+=(_terminal_studio_osc7)
 -- window
-"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn without pause
+"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 68 ms
   Title("alpha — alpha")
   SetTheme(Dark)
 -- state
@@ -393,7 +393,7 @@ window 1 "alpha — alpha"
     box 389,489 504×1 #3b3c4f
     text 389,499.25 133.03×12.66 "↑↓ navigate  ⏎ run  Esc close" #969cb6
 -- window
-"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn without pause
+"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 284 ms
 -- state
 focus: pane 0 in split 1
 splits: 1

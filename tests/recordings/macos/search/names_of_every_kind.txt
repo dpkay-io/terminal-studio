@@ -1801,7 +1801,7 @@ window 1 "a tab with a name so long that no row of any list can show all of it, 
     text 487,500.25 9.9×12.66 "⌘" #969cb6
     text 497,499.25 164.71×12.66 "⏎ external  Esc close  > commands" #969cb6
 -- window
-"a tab with a name so long that no row of any list can show all of it, whichever list it is looked for in, ending in zebra — alpha" 1280×800 at 100,60, focused, pointer Default, drawn without pause
+"a tab with a name so long that no row of any list can show all of it, whichever list it is looked for in, ending in zebra — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 300 ms
 -- state
 focus: pane 4 in split 1
 splits: 1
@@ -1986,7 +1986,7 @@ new data/recent_files.json
   ]
   (no line break at the end)
 -- window
-"日本語.txt — alpha" 1280×800 at 100,60, focused, pointer Default, drawn without pause
+"日本語.txt — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 284 ms
   Title("日本語.txt — alpha")
 -- state
 focus: pane 5 in split 1

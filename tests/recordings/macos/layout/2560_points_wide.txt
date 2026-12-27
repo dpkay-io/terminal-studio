@@ -1280,7 +1280,7 @@ window 1 "a terminal with a name far too long for any narrow window — alpha"
     box 1029,434 512×1 #3b3c4f
     text 1029,444.25 133.03×12.66 "↑↓ navigate  ⏎ run  Esc close" #969cb6
 -- window
-"a terminal with a name far too long for any narrow window — alpha" 2560×700 at 100,60, focused, pointer Default, drawn without pause
+"a terminal with a name far too long for any narrow window — alpha" 2560×700 at 100,60, focused, pointer Default, drawn again after 428 ms
 -- state
 focus: pane 2 in split 2
 splits: (1 / 2 at 0.50)

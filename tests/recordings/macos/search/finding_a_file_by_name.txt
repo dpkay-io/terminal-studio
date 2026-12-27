@@ -332,7 +332,7 @@ window 1 "alpha — alpha"
     text 487,500.25 9.9×12.66 "⌘" #969cb6
     text 497,499.25 164.71×12.66 "⏎ external  Esc close  > commands" #969cb6
 -- window
-"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn without pause
+"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 284 ms
 -- state
 focus: pane 0 in split 1
 splits: 1
@@ -509,7 +509,7 @@ new data/recent_files.json
   ]
   (no line break at the end)
 -- window
-"grape.txt — alpha" 1280×800 at 100,60, focused, pointer Default, drawn without pause
+"grape.txt — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 388 ms
   Title("grape.txt — alpha")
 -- state
 focus: pane 1 in split 1

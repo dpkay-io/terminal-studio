@@ -324,7 +324,7 @@ window 1 "alpha — alpha"
     text 487,500.25 9.9×12.66 "⌘" #969cb6
     text 497,499.25 164.71×12.66 "⏎ external  Esc close  > commands" #969cb6
 -- window
-"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn without pause
+"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 300 ms
 -- state
 focus: pane 0 in split 1
 splits: 1

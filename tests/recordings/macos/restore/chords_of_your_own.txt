@@ -399,7 +399,7 @@ new data/shell-integration/zsh/.zshrc
   }
   precmd_functions+=(_terminal_studio_osc7)
 -- window
-"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn without pause
+"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 372 ms
   Title("alpha — alpha")
   SetTheme(Dark)
 -- state
@@ -1666,7 +1666,7 @@ changed data/session.json
   }
   (no line break at the end)
 -- window
-"plan.txt — alpha" 1280×800 at 100,60, focused, pointer Default, drawn without pause
+"plan.txt — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 108 ms
 -- state
 focus: pane 4 in split 3
 splits: (1 | (2 / (3 | 4 at 0.50) at 0.50) at 0.50)

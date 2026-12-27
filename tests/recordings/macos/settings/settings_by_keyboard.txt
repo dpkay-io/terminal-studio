@@ -282,7 +282,7 @@ panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha
 open: settings
 
-== 2. Space on what Tab reached behind the settings
+== 2. Space on the first setting, reached with Tab
 -- drawn
 window 1 "alpha — alpha"
   within 0,0 1280×800
