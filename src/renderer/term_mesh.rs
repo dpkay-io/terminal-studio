@@ -102,20 +102,44 @@ const LINE_STROKE: f32 = 1.0;
 /// Bold text is drawn twice, the second time this far to the right.
 const BOLD_OFFSET: f32 = 1.0;
 
-/// The shapes for `rows` × `cols` cells with the top-left cell at `origin`:
+/// `text` without the marks the fonts have no glyph for: each would be drawn
+/// as a box beside its character.
+fn drawable(fonts: &mut egui::epaint::FontsView<'_>, font: &FontId, text: &str) -> String {
+    let mut chars = text.chars();
+    chars
+        .next()
+        .into_iter()
+        .chain(chars.filter(|mark| fonts.has_glyph(font, *mark)))
+        .collect()
+}
+
+/// What a terminal's cells hold, row after row.
+pub(super) struct Cells<'a> {
+    pub(super) cells: &'a [CellInfo],
+    /// The text of those with combining marks, by place, in order.
+    pub(super) marked: &'a [(usize, String)],
+    pub(super) cols: usize,
+}
+
+/// The shapes for `rows` rows of cells with the top-left cell at `origin`:
 /// background runs, then each glyph at its exact grid position (no
 /// cumulative advance drift), then underline and strike-through runs.
 pub(super) fn cell_shapes(
     ui: &egui::Ui,
-    cells: &[CellInfo],
-    cols: usize,
+    shown: &Cells<'_>,
     rows: usize,
     origin: Pos2,
     cell: Vec2,
     font: &FontId,
 ) -> Vec<Shape> {
+    let Cells {
+        cells,
+        marked,
+        cols,
+    } = *shown;
     let mut shapes = Vec::new();
     let x_at = |col: usize| origin.x + col as f32 * cell.x;
+    let mut marked = marked.iter().peekable();
     ui.fonts_mut(|fonts| {
         for row in 0..rows {
             let row_off = row * cols;
@@ -153,7 +177,11 @@ pub(super) fn cell_shapes(
                 if c.ch == ' ' {
                     continue;
                 }
-                let galley = fonts.layout_no_wrap(c.ch.to_string(), font.clone(), c.fg);
+                let text = match marked.next_if(|(place, _)| *place == row_off + col) {
+                    Some((_, text)) => drawable(fonts, font, text),
+                    None => c.ch.to_string(),
+                };
+                let galley = fonts.layout_no_wrap(text, font.clone(), c.fg);
                 let x = x_at(col);
                 if c.wide {
                     let x = x + (2.0 * cell.x - galley.size().x) * 0.5;

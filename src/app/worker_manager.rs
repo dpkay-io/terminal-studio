@@ -20,6 +20,9 @@ pub(super) struct WorkerManager {
     pub(super) search_worker: crate::search_worker::SearchWorker,
     /// Background file search worker for directory panel.
     pub(super) file_search_worker: crate::file_search_worker::FileSearchWorker,
+    /// The command palette's own: the file panel asks again for what it
+    /// searches for whenever the results are another search's.
+    pub(super) palette_file_search: crate::file_search_worker::FileSearchWorker,
     /// System resource monitor (CPU / RAM / Network), polled every 2 s.
     pub(super) sys_monitor: Option<SysMonitor>,
     /// Self-update: background checker for new releases.
