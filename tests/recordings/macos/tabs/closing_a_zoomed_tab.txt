@@ -141,7 +141,7 @@ new data/closed_sessions/manifest.json
         "shell": "zsh",
         "workspace_id": 1,
         "workspace_name": "alpha",
-        "cols": 52,
+        "cols": 107,
         "rows": 45,
         "line_count": 45,
         "scrollback_file": "sb_00001.zst",

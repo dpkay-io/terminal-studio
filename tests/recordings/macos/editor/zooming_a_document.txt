@@ -269,6 +269,8 @@ new data/session.json
             "content": "read this\\n",
             "dirty": false,
             "path": "/private/tmp/ts-scenarios/zooming_a_document/work/alpha/big.txt",
+            "saved_text_hash": 12236926274923316865,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }
@@ -621,6 +623,8 @@ changed data/session.json
             "content": "read this\\n",
             "dirty": false,
             "path": "/private/tmp/ts-scenarios/zooming_a_document/work/alpha/big.txt",
+            "saved_text_hash": 12236926274923316865,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }
@@ -970,6 +974,8 @@ changed data/session.json
             "content": "read this\\n",
             "dirty": false,
             "path": "/private/tmp/ts-scenarios/zooming_a_document/work/alpha/big.txt",
+            "saved_text_hash": 12236926274923316865,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }

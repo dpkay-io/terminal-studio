@@ -252,8 +252,6 @@ new data/shell-integration/zsh/.zshrc
 "alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 584 ms
   Title("alpha — alpha")
   SetTheme(Dark)
-  Title("Terminal Studio — alpha")
-  Title("alpha — alpha")
 -- state
 focus: pane 1 in split 1
 splits: 1

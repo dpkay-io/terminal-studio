@@ -45,12 +45,11 @@ window 1 "alpha — alpha"
   within 30.31,69 113.44×15
     line 31.31,68.5 to 31.31,84.5 #c0deff 2
   within 0,28 180×772
-    text 6,90.75 57.71×12.66 "No matches" #a6adc8
-    box 6,109 167×22 r3 #292a3b
-    box 6,109 167×22 r3 edge #3b3c4f 1
-    text 161.5,114.25 5.5×12.66 "▾" #6c7086
-  within 12,109 145.5×22
-    text 12,112.38 86.56×14.97 "All Workspaces" #cdd6f4
+    box 6,93 167×22 r3 #292a3b
+    box 6,93 167×22 r3 edge #3b3c4f 1
+    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+  within 12,93 145.5×22
+    text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 0,28 180×772
     line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
     box 6,529.8 167×270.2 #191927

@@ -253,20 +253,8 @@ window 2 "Terminal Studio — beta"
   within 0,0 1280×800
     line 1100.5,28 to 1100.5,800 #3c3c3c 1
   within 180,28 920×772
-    box 180,778 920×22 #89b4fa
-  within 188,778 812×22
-    text 188,783.25 26.6×12.66 "alpha" #000000
-    text 216.69,783.25 5.51×12.66 "· " #354662
-    text 222.41,783.25 26.6×12.66 "alpha" #354662
-  within 180,28 920×772
-    text 1007.5,783.19 9×11.47 "⊞" #000000
-    text 1025.5,783.19 9×11.47 "⊟" #000000
-    box 1040,781 16×16 r6 #11050814
-    text 1042.86,782.19 10.28×11.47 "✖" #000000
-    text 1063.5,783.19 5×11.47 "▲" #000000
-    text 1081.19,783.19 5.64×11.47 "−" #000000
-    box 180,28 920×750 #1e1e2e
-    text 537,395.38 205.86×14.97 "No sessions match the current filter" #6c7086
+    text 602,397.94 75.44×16.13 "No sessions." #6c7086
+    text 501,413.94 278.44×16.13 "Use '+ New' in the Sessions panel to add one." #6c7086
   within 0,0 1280×800
     box 0,0 1280×800 #0000008c
     box 339,275 602×255 r12 blur 12 #0b0b1396
@@ -382,7 +370,7 @@ workspaces: alpha, beta; active: alpha
 window of beta: focus on pane none
 open: open folders
 
-== 2. nothing else happens
+== 2. its window comes forward
 -- drawn
 window 1 "alpha — alpha"
   within 0,0 1280×28
@@ -613,25 +601,11 @@ window 2 "Terminal Studio — beta"
   within 0,0 1280×800
     line 1100.5,28 to 1100.5,800 #3c3c3c 1
   within 180,28 920×772
-    box 180,778 920×22 #89b4fa
-  within 188,778 812×22
-    text 188,783.25 26.6×12.66 "alpha" #000000
-    text 216.69,783.25 5.51×12.66 "· " #354662
-    text 222.41,783.25 26.6×12.66 "alpha" #354662
-  within 180,28 920×772
-    text 1007.5,783.19 9×11.47 "⊞" #000000
-    text 1025.5,783.19 9×11.47 "⊟" #000000
-    box 1040,781 16×16 r6 #11050814
-    text 1042.86,782.19 10.28×11.47 "✖" #000000
-    text 1063.5,783.19 5×11.47 "▲" #000000
-    text 1081.19,783.19 5.64×11.47 "−" #000000
-    box 180,28 920×750 #1e1e2e
-    text 537,395.38 205.86×14.97 "No sessions match the current filter" #6c7086
--- shell
-session 1 zsh received "still here"
+    text 602,397.94 75.44×16.13 "No sessions." #6c7086
+    text 501,413.94 278.44×16.13 "Use '+ New' in the Sessions panel to add one." #6c7086
 -- files
 new data/active_scrollback/
-new data/active_scrollback/4102444811676-1.zst
+new data/active_scrollback/4102444811668-1.zst
   ts$\r
 new data/session.json
   {
@@ -692,7 +666,7 @@ new data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "/private/tmp/ts-scenarios/an_empty_window_gone_to_from_a_folder_in_it/work/alpha",
-        "scrollback_file": "4102444811676-1.zst",
+        "scrollback_file": "4102444811668-1.zst",
         "title": "alpha",
         "title_pinned": false
       }
@@ -700,10 +674,24 @@ new data/session.json
     "shown_md_tabs": [],
     "window_nav_orders": [
       {
+        "group_layout": {
+          "focused_group_id": 0,
+          "groups": [],
+          "layout": {
+            "Leaf": {
+              "group_id": 0
+            }
+          },
+          "next_group_id": 2,
+          "next_split_id": 1
+        },
         "order": [
           0
         ],
         "session_sort": "auto",
+        "shows": {
+          "Workspace": 2
+        },
         "window": 1,
         "workspace_order": [
           1,
@@ -722,8 +710,9 @@ new data/session.json
   }
   (no line break at the end)
 -- window
-"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 584 ms
-"Terminal Studio — beta" 1280×800 at 140,100, pointer Default, not drawn again by itself
+"alpha — alpha" 1280×800 at 100,60, pointer Default, not drawn again by itself
+"Terminal Studio — beta" 1280×800 at 140,100, focused, pointer Default, not drawn again by itself
+  Focus
 -- state
 focus: pane 0 in split 1
 splits: 1
@@ -794,11 +783,9 @@ window 1 "alpha — alpha"
   within 6,120 167×26
     text 18,125.38 31.62×14.97 "alpha" #cdd6f4
   within 6,149 167×26
-    box 6,149 167×26 r6 #19192280
     box 6,149 3×26 r6,0,0,6 #a6e3a1
-    box 9,149 2×26 #526c9699
     text 159.34,155.25 11.31×12.66 "↗" #89b4fa
-    text 18,154.38 25.62×14.97 "beta" #b8c0e0
+    text 18,154.38 25.62×14.97 "beta" #a6adc8
   within 0,28 180×772
     line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
     box 6,529.8 167×270.2 #191927
@@ -859,11 +846,11 @@ window 1 "alpha — alpha"
   within 0,0 1280×800
     line 1100.5,28 to 1100.5,800 #3c3c3c 1
   within 180,28 920×772
-    box 180,778 920×22 #a6e3a1
+    box 180,778 920×22 #89b4fa
   within 188,778 812×22
-    text 188,783.25 21.6×12.66 "beta" #000000
-    text 212.31,783.25 5.51×12.66 "· " #465f43
-    text 218.03,783.25 21.6×12.66 "beta" #465f43
+    text 188,783.25 26.6×12.66 "alpha" #000000
+    text 216.69,783.25 5.51×12.66 "· " #354662
+    text 222.41,783.25 26.6×12.66 "alpha" #354662
   within 180,28 920×772
     text 1007.5,783.19 9×11.47 "⊞" #000000
     text 1025.5,783.19 9×11.47 "⊟" #000000
@@ -1028,7 +1015,7 @@ changed data/workspaces.json
           161
         ],
         "host_window_id": 1,
-        "last_activated": 4102444815436
+        "last_activated": 4102444815628
       }
     ]
   }
@@ -1042,7 +1029,7 @@ pick folders
 -- state
 focus: pane 0 in split 1
 splits: 1
-split 1: panes [0, 1], shows 1
+split 1: panes [0], shows 0
 pane 0: terminal "alpha", session 1, in alpha
 pane 1: terminal "beta", session 2, in beta
 session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/an_empty_window_gone_to_from_a_folder_in_it/work/alpha

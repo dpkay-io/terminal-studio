@@ -659,6 +659,8 @@ changed data/session.json
             "content": "",
             "dirty": false,
             "path": "/private/tmp/ts-scenarios/a_file_onto_everything/work/alpha/a.txt",
+            "saved_text_hash": null,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }
@@ -1096,6 +1098,8 @@ changed data/session.json
             "content": "a.txt",
             "dirty": false,
             "path": "/private/tmp/ts-scenarios/a_file_onto_everything/work/alpha/a.txt",
+            "saved_text_hash": 2551123229343496903,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }
@@ -1111,6 +1115,8 @@ changed data/session.json
             "content": "b.txt",
             "dirty": false,
             "path": "/private/tmp/ts-scenarios/a_file_onto_everything/work/alpha/b.txt",
+            "saved_text_hash": 1401065916155602578,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }
@@ -1126,6 +1132,8 @@ changed data/session.json
             "content": "c.txt",
             "dirty": false,
             "path": "/private/tmp/ts-scenarios/a_file_onto_everything/work/alpha/c.txt",
+            "saved_text_hash": 2645898091588910584,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }
@@ -1141,6 +1149,8 @@ changed data/session.json
             "content": "",
             "dirty": false,
             "path": "/private/tmp/ts-scenarios/a_file_onto_everything/work/alpha/d.txt",
+            "saved_text_hash": null,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }
@@ -1594,6 +1604,8 @@ changed data/session.json
             "content": "a.txt",
             "dirty": false,
             "path": "/private/tmp/ts-scenarios/a_file_onto_everything/work/alpha/a.txt",
+            "saved_text_hash": 2551123229343496903,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }
@@ -1609,6 +1621,8 @@ changed data/session.json
             "content": "b.txt",
             "dirty": false,
             "path": "/private/tmp/ts-scenarios/a_file_onto_everything/work/alpha/b.txt",
+            "saved_text_hash": 1401065916155602578,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }
@@ -1624,6 +1638,8 @@ changed data/session.json
             "content": "c.txt",
             "dirty": false,
             "path": "/private/tmp/ts-scenarios/a_file_onto_everything/work/alpha/c.txt",
+            "saved_text_hash": 2645898091588910584,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }
@@ -1639,6 +1655,8 @@ changed data/session.json
             "content": "d.txt",
             "dirty": false,
             "path": "/private/tmp/ts-scenarios/a_file_onto_everything/work/alpha/d.txt",
+            "saved_text_hash": 5088830390483278161,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }

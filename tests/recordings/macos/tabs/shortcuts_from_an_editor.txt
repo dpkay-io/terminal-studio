@@ -276,6 +276,8 @@ new data/session.json
             "content": "a plan\\n",
             "dirty": false,
             "path": "/private/tmp/ts-scenarios/shortcuts_from_an_editor/work/alpha/plan.txt",
+            "saved_text_hash": 2028928811959209232,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }

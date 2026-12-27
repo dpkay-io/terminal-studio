@@ -514,6 +514,8 @@ changed data/session.json
             "content": "a planstill here \\n",
             "dirty": true,
             "path": "/private/tmp/ts-scenarios/the_working_folder_deleted/work/alpha/plan.txt",
+            "saved_text_hash": 2028928811959209232,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }
@@ -964,6 +966,8 @@ changed data/session.json
             "content": "a planstill here \\n",
             "dirty": true,
             "path": "/private/tmp/ts-scenarios/the_working_folder_deleted/work/alpha/plan.txt",
+            "saved_text_hash": 2028928811959209232,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }

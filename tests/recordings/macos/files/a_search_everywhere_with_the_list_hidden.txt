@@ -9,8 +9,9 @@ window 1 "alpha — alpha"
     circle 58,13.5 r6 #6c7086
     text 584.41,5.44 7×16.13 "←" #475e83
     text 612.41,5.44 7×16.13 "→" #475e83
-    box 79,8 14×11 r3 edge #000000 1.5 inside
-    line 84,8 to 84,19 #000000 1.5
+    box 72,0 28×27 r6 #45475a
+    box 79,8 14×11 r3 edge #c3c8da 1.5 inside
+    line 84,8 to 84,19 #c3c8da 1.5
     text 110.5,5.44 7×16.13 "⇆" #000000
     text 130,7.75 39.03×12.66 "⌃⇧Space" #354662
     circle 187.78,13.5 r5.69 edge #000000 1.5
@@ -100,7 +101,7 @@ new data/shell-integration/zsh/.zshrc
   }
   precmd_functions+=(_terminal_studio_osc7)
 -- window
-"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 584 ms
+"alpha — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 584 ms
   Title("alpha — alpha")
   SetTheme(Dark)
 -- state

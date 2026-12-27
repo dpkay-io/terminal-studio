@@ -105,14 +105,14 @@ window 1 "a terminal with a name far too long for any narrow window — alpha"
   within 247,28 180×672
     line 248,60 to 427,60 #3c3c3c 1
   within 248,66 179×390.81
-    text 254,68.28 137.62×12.81 "…/427_points_wide/ho…" #89b4fa
-    box 399.63,66 14.22×18 r6 #323232
-    text 403.63,68.25 6.2×12.66 "+" #9dbef8
+    text 254,68.25 26.6×12.66 "alpha" #89b4fa
+    text 288.69,68.25 3.02×12.66 "›" #6c7086
+    text 299.72,68.28 78.62×12.81 "…/work/alpha" #89b4fa
     box 254,87 167×22 r3 #292a3b
     box 254,87 167×22 r3 edge #3b3c4f 1
     text 260,91.25 11.31×12.66 "🔍" #6c7086
     text 279.31,90.75 65.96×12.66 "Search files…" #cdd6f4
-    text 254,115.88 100.03×14.97 "(empty directory)" #6c7086 italic
+    text 254,115.88 54.03×14.97 "≡ plan.txt" #b8c0e0
   within 247,28 180×672
     line 283.8,460.8 to 391.2,460.8 #3b3c4f 1
     box 248,464.8 179×26 #191927
@@ -130,15 +130,14 @@ window 1 "a terminal with a name far too long for any narrow window — alpha"
     line 247.5,28 to 247.5,700 #3c3c3c 1
   within 180,28 67×672
     box 180,339 67×22 #89b4fa
-  within 188,339 0×22
+  within 188,339 13×22
     text 188,344.25 37.26×12.66 "plan.txt" #000000
   within 180,28 67×672
-    box 172,339 16×22 #89b4fa
-    text 175.03,344.25 10.96×12.66 "…" #354662
-    box 187,342 16×16 r6 #11050814
-    text 189.86,343.19 10.28×11.47 "✖" #000000
-    text 210.5,344.19 5×11.47 "▲" #000000
-    text 228.19,344.19 5.64×11.47 "−" #000000
+    box 185,339 16×22 #89b4fa
+    text 188.03,344.25 10.96×12.66 "…" #354662
+    text 210.5,344.19 5×11.47 "⊡" #000000
+    box 223,342 16×16 r6 #11050814
+    text 225.86,343.19 10.28×11.47 "✖" #000000
     box 180,28 67×311 #1e1e2e
   within 180,28 67×303
     text 186.84,31.88 7.22×13.97 "1" #6c7086
@@ -149,15 +148,14 @@ window 1 "a terminal with a name far too long for any narrow window — alpha"
   within 180,28 67×672
     box 180,678 67×22 #7ea3e2
     box 180,678 67×2 #455a7d80
-  within 188,678 0×22
+  within 188,678 13×22
     text 188,683.25 286.52×12.66 "a terminal with a name far too long for any narrow window" #000000
   within 180,28 67×672
-    box 172,678 16×22 #7ea3e2
-    text 175.03,683.25 10.96×12.66 "…" #2a374c
-    box 187,681 16×16 r6 #11050814
-    text 189.86,682.19 10.28×11.47 "✖" #000000
-    text 210.5,683.19 5×11.47 "▲" #000000
-    text 228.19,683.19 5.64×11.47 "−" #000000
+    box 185,678 16×22 #7ea3e2
+    text 188.03,683.25 10.96×12.66 "…" #2a374c
+    text 210.5,683.19 5×11.47 "⊡" #000000
+    box 223,681 16×16 r6 #11050814
+    text 225.86,682.19 10.28×11.47 "✖" #000000
   within 180,367 67×311
     box 180,367 67×311 #1e1e2e
     text 184,369 25.43×16.31 "ts$" #cdd6f4
@@ -253,6 +251,8 @@ new data/session.json
             "content": "a line that is long enough to meet the edge of a narrow split\\n",
             "dirty": false,
             "path": "/private/tmp/ts-scenarios/427_points_wide/work/alpha/plan.txt",
+            "saved_text_hash": 18288266545283017017,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }
@@ -289,9 +289,9 @@ new data/session.json
       {
         "claude_session_id": null,
         "command": null,
-        "cwd": "/private/tmp/ts-scenarios/427_points_wide/home",
+        "cwd": "/private/tmp/ts-scenarios/427_points_wide/work/alpha",
         "scrollback_file": null,
-        "title": "home",
+        "title": "alpha",
         "title_pinned": false
       }
     ],
@@ -330,7 +330,7 @@ new data/shell-integration/zsh/.zshrc
   Title("alpha — alpha")
   SetTheme(Dark)
   Title("plan.txt — alpha")
-  Title("home — alpha")
+  Title("alpha — alpha")
   Title("a terminal with a name far too long for any narrow window — alpha")
   InnerSize([640.0 700.0])
 -- state
@@ -342,7 +342,7 @@ pane 0: terminal "alpha", session 1, in alpha
 pane 1: editor "plan.txt", in alpha
 pane 2: terminal "a terminal with a name far too long for any narrow window", session 2, in alpha
 session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/427_points_wide/work/alpha
-session 2: zsh "a terminal with a name far too long for any narrow window" 6×18 in /private/tmp/ts-scenarios/427_points_wide/home
+session 2: zsh "a terminal with a name far too long for any narrow window" 6×18 in /private/tmp/ts-scenarios/427_points_wide/work/alpha
 panels: left shown, right shown with Directory
 workspaces: alpha, beta; active: alpha
 
@@ -481,15 +481,14 @@ window 1 "plan.txt — alpha"
   within 180,28 67×672
     box 180,339 67×22 #7ea3e2
     box 180,339 67×2 #455a7d80
-  within 188,339 0×22
+  within 188,339 13×22
     text 188,344.25 37.26×12.66 "plan.txt" #000000
   within 180,28 67×672
-    box 172,339 16×22 #7ea3e2
-    text 175.03,344.25 10.96×12.66 "…" #2a374c
-    box 187,342 16×16 r6 #11050814
-    text 189.86,343.19 10.28×11.47 "✖" #000000
-    text 210.5,344.19 5×11.47 "▲" #000000
-    text 228.19,344.19 5.64×11.47 "−" #000000
+    box 185,339 16×22 #7ea3e2
+    text 188.03,344.25 10.96×12.66 "…" #2a374c
+    text 210.5,344.19 5×11.47 "⊡" #000000
+    box 223,342 16×16 r6 #11050814
+    text 225.86,343.19 10.28×11.47 "✖" #000000
     box 180,28 67×311 #1e1e2e
   within 180,28 67×303
     text 186.84,31.88 7.22×13.97 "1" #6c7086
@@ -500,15 +499,14 @@ window 1 "plan.txt — alpha"
     line 207.06,46.5 to 207.06,67.5 #c0deff 2
   within 180,28 67×672
     box 180,678 67×22 #89b4fa
-  within 188,678 0×22
+  within 188,678 13×22
     text 188,683.25 286.52×12.66 "a terminal with a name far too long for any narrow window" #000000
   within 180,28 67×672
-    box 172,678 16×22 #89b4fa
-    text 175.03,683.25 10.96×12.66 "…" #354662
-    box 187,681 16×16 r6 #11050814
-    text 189.86,682.19 10.28×11.47 "✖" #000000
-    text 210.5,683.19 5×11.47 "▲" #000000
-    text 228.19,683.19 5.64×11.47 "−" #000000
+    box 185,678 16×22 #89b4fa
+    text 188.03,683.25 10.96×12.66 "…" #354662
+    text 210.5,683.19 5×11.47 "⊡" #000000
+    box 223,681 16×16 r6 #11050814
+    text 225.86,682.19 10.28×11.47 "✖" #000000
   within 180,367 67×311
     box 180,367 67×311 #1e1e2e
     text 184,369 25.43×16.31 "ts$" #cdd6f4
@@ -529,7 +527,7 @@ pane 0: terminal "alpha", session 1, in alpha
 pane 1: editor "plan.txt", in alpha
 pane 2: terminal "a terminal with a name far too long for any narrow window", session 2, in alpha
 session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/427_points_wide/work/alpha
-session 2: zsh "a terminal with a name far too long for any narrow window" 6×18 in /private/tmp/ts-scenarios/427_points_wide/home
+session 2: zsh "a terminal with a name far too long for any narrow window" 6×18 in /private/tmp/ts-scenarios/427_points_wide/work/alpha
 panels: left shown, right shown with Directory
 workspaces: alpha, beta; active: alpha
 
@@ -669,15 +667,14 @@ window 1 "plan.txt — alpha"
   within 180,28 67×672
     box 180,339 67×22 #7ea3e2
     box 180,339 67×2 #455a7d80
-  within 188,339 0×22
+  within 188,339 13×22
     text 188,344.25 37.26×12.66 "plan.txt" #000000
   within 180,28 67×672
-    box 172,339 16×22 #7ea3e2
-    text 175.03,344.25 10.96×12.66 "…" #2a374c
-    box 187,342 16×16 r6 #11050814
-    text 189.86,343.19 10.28×11.47 "✖" #000000
-    text 210.5,344.19 5×11.47 "▲" #000000
-    text 228.19,344.19 5.64×11.47 "−" #000000
+    box 185,339 16×22 #7ea3e2
+    text 188.03,344.25 10.96×12.66 "…" #2a374c
+    text 210.5,344.19 5×11.47 "⊡" #000000
+    box 223,342 16×16 r6 #11050814
+    text 225.86,343.19 10.28×11.47 "✖" #000000
     box 180,28 67×311 #1e1e2e
   within 180,28 67×303
     text 186.84,31.88 7.22×13.97 "1" #6c7086
@@ -687,15 +684,14 @@ window 1 "plan.txt — alpha"
     text 207.06,31.88 440.22×13.97 "a line that is long enough to meet the edge of a narrow split" #cdd6f4
   within 180,28 67×672
     box 180,678 67×22 #89b4fa
-  within 188,678 0×22
+  within 188,678 13×22
     text 188,683.25 286.52×12.66 "a terminal with a name far too long for any narrow window" #000000
   within 180,28 67×672
-    box 172,678 16×22 #89b4fa
-    text 175.03,683.25 10.96×12.66 "…" #354662
-    box 187,681 16×16 r6 #11050814
-    text 189.86,682.19 10.28×11.47 "✖" #000000
-    text 210.5,683.19 5×11.47 "▲" #000000
-    text 228.19,683.19 5.64×11.47 "−" #000000
+    box 185,678 16×22 #89b4fa
+    text 188.03,683.25 10.96×12.66 "…" #354662
+    text 210.5,683.19 5×11.47 "⊡" #000000
+    box 223,681 16×16 r6 #11050814
+    text 225.86,682.19 10.28×11.47 "✖" #000000
   within 180,367 67×311
     box 180,367 67×311 #1e1e2e
     text 184,369 25.43×16.31 "ts$" #cdd6f4
@@ -862,7 +858,7 @@ pane 0: terminal "alpha", session 1, in alpha
 pane 1: editor "plan.txt", in alpha
 pane 2: terminal "a terminal with a name far too long for any narrow window", session 2, in alpha
 session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/427_points_wide/work/alpha
-session 2: zsh "a terminal with a name far too long for any narrow window" 6×18 in /private/tmp/ts-scenarios/427_points_wide/home
+session 2: zsh "a terminal with a name far too long for any narrow window" 6×18 in /private/tmp/ts-scenarios/427_points_wide/work/alpha
 panels: left shown, right shown with Directory
 workspaces: alpha, beta; active: alpha
 open: settings
@@ -1003,15 +999,14 @@ window 1 "plan.txt — alpha"
   within 180,28 67×672
     box 180,339 67×22 #7ea3e2
     box 180,339 67×2 #455a7d80
-  within 188,339 0×22
+  within 188,339 13×22
     text 188,344.25 37.26×12.66 "plan.txt" #000000
   within 180,28 67×672
-    box 172,339 16×22 #7ea3e2
-    text 175.03,344.25 10.96×12.66 "…" #2a374c
-    box 187,342 16×16 r6 #11050814
-    text 189.86,343.19 10.28×11.47 "✖" #000000
-    text 210.5,344.19 5×11.47 "▲" #000000
-    text 228.19,344.19 5.64×11.47 "−" #000000
+    box 185,339 16×22 #7ea3e2
+    text 188.03,344.25 10.96×12.66 "…" #2a374c
+    text 210.5,344.19 5×11.47 "⊡" #000000
+    box 223,342 16×16 r6 #11050814
+    text 225.86,343.19 10.28×11.47 "✖" #000000
     box 180,28 67×311 #1e1e2e
   within 180,28 67×303
     text 186.84,31.88 7.22×13.97 "1" #6c7086
@@ -1021,15 +1016,14 @@ window 1 "plan.txt — alpha"
     text 207.06,31.88 440.22×13.97 "a line that is long enough to meet the edge of a narrow split" #cdd6f4
   within 180,28 67×672
     box 180,678 67×22 #89b4fa
-  within 188,678 0×22
+  within 188,678 13×22
     text 188,683.25 286.52×12.66 "a terminal with a name far too long for any narrow window" #000000
   within 180,28 67×672
-    box 172,678 16×22 #89b4fa
-    text 175.03,683.25 10.96×12.66 "…" #354662
-    box 187,681 16×16 r6 #11050814
-    text 189.86,682.19 10.28×11.47 "✖" #000000
-    text 210.5,683.19 5×11.47 "▲" #000000
-    text 228.19,683.19 5.64×11.47 "−" #000000
+    box 185,678 16×22 #89b4fa
+    text 188.03,683.25 10.96×12.66 "…" #354662
+    text 210.5,683.19 5×11.47 "⊡" #000000
+    box 223,681 16×16 r6 #11050814
+    text 225.86,682.19 10.28×11.47 "✖" #000000
   within 180,367 67×311
     box 180,367 67×311 #1e1e2e
     text 184,369 25.43×16.31 "ts$" #cdd6f4
@@ -1195,7 +1189,7 @@ pane 0: terminal "alpha", session 1, in alpha
 pane 1: editor "plan.txt", in alpha
 pane 2: terminal "a terminal with a name far too long for any narrow window", session 2, in alpha
 session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/427_points_wide/work/alpha
-session 2: zsh "a terminal with a name far too long for any narrow window" 6×18 in /private/tmp/ts-scenarios/427_points_wide/home
+session 2: zsh "a terminal with a name far too long for any narrow window" 6×18 in /private/tmp/ts-scenarios/427_points_wide/work/alpha
 panels: left shown, right shown with Directory
 workspaces: alpha, beta; active: alpha
 open: shortcuts
@@ -1335,15 +1329,14 @@ window 1 "plan.txt — alpha"
   within 180,28 67×672
     box 180,339 67×22 #7ea3e2
     box 180,339 67×2 #455a7d80
-  within 188,339 0×22
+  within 188,339 13×22
     text 188,344.25 37.26×12.66 "plan.txt" #000000
   within 180,28 67×672
-    box 172,339 16×22 #7ea3e2
-    text 175.03,344.25 10.96×12.66 "…" #2a374c
-    box 187,342 16×16 r6 #11050814
-    text 189.86,343.19 10.28×11.47 "✖" #000000
-    text 210.5,344.19 5×11.47 "▲" #000000
-    text 228.19,344.19 5.64×11.47 "−" #000000
+    box 185,339 16×22 #7ea3e2
+    text 188.03,344.25 10.96×12.66 "…" #2a374c
+    text 210.5,344.19 5×11.47 "⊡" #000000
+    box 223,342 16×16 r6 #11050814
+    text 225.86,343.19 10.28×11.47 "✖" #000000
     box 180,28 67×311 #1e1e2e
   within 180,28 67×303
     text 186.84,31.88 7.22×13.97 "1" #6c7086
@@ -1353,15 +1346,14 @@ window 1 "plan.txt — alpha"
     text 207.06,31.88 440.22×13.97 "a line that is long enough to meet the edge of a narrow split" #cdd6f4
   within 180,28 67×672
     box 180,678 67×22 #89b4fa
-  within 188,678 0×22
+  within 188,678 13×22
     text 188,683.25 286.52×12.66 "a terminal with a name far too long for any narrow window" #000000
   within 180,28 67×672
-    box 172,678 16×22 #89b4fa
-    text 175.03,683.25 10.96×12.66 "…" #354662
-    box 187,681 16×16 r6 #11050814
-    text 189.86,682.19 10.28×11.47 "✖" #000000
-    text 210.5,683.19 5×11.47 "▲" #000000
-    text 228.19,683.19 5.64×11.47 "−" #000000
+    box 185,678 16×22 #89b4fa
+    text 188.03,683.25 10.96×12.66 "…" #354662
+    text 210.5,683.19 5×11.47 "⊡" #000000
+    box 223,681 16×16 r6 #11050814
+    text 225.86,682.19 10.28×11.47 "✖" #000000
   within 180,367 67×311
     box 180,367 67×311 #1e1e2e
     text 184,369 25.43×16.31 "ts$" #cdd6f4
@@ -1514,6 +1506,8 @@ changed data/session.json
             "content": "a line that is long enough to meet the edge of a narrow split\\n",
             "dirty": false,
             "path": "/private/tmp/ts-scenarios/427_points_wide/work/alpha/plan.txt",
+            "saved_text_hash": 18288266545283017017,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }
@@ -1550,7 +1544,7 @@ changed data/session.json
       {
         "claude_session_id": null,
         "command": null,
-        "cwd": "/private/tmp/ts-scenarios/427_points_wide/home",
+        "cwd": "/private/tmp/ts-scenarios/427_points_wide/work/alpha",
         "scrollback_file": "4102444823552-2.zst",
         "title": "a terminal with a name far too long for any narrow window",
         "title_pinned": true
@@ -1579,7 +1573,7 @@ pane 0: terminal "alpha", session 1, in alpha
 pane 1: editor "plan.txt", in alpha
 pane 2: terminal "a terminal with a name far too long for any narrow window", session 2, in alpha
 session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/427_points_wide/work/alpha
-session 2: zsh "a terminal with a name far too long for any narrow window" 6×18 in /private/tmp/ts-scenarios/427_points_wide/home
+session 2: zsh "a terminal with a name far too long for any narrow window" 6×18 in /private/tmp/ts-scenarios/427_points_wide/work/alpha
 panels: left shown, right shown with Directory
 workspaces: alpha, beta; active: alpha
 open: palette
@@ -1773,6 +1767,6 @@ pane 0: terminal "alpha", session 1, in alpha
 pane 1: editor "plan.txt", in alpha
 pane 2: terminal "a terminal with a name far too long for any narrow window", session 2, in alpha
 session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/427_points_wide/work/alpha
-session 2: zsh "a terminal with a name far too long for any narrow window" 107×18 in /private/tmp/ts-scenarios/427_points_wide/home
+session 2: zsh "a terminal with a name far too long for any narrow window" 107×18 in /private/tmp/ts-scenarios/427_points_wide/work/alpha
 panels: left shown, right shown with Directory
 workspaces: alpha, beta; active: alpha

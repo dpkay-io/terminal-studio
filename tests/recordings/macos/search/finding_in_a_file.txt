@@ -397,6 +397,8 @@ new data/session.json
             "content": "a needle\\nhay\\nneedle and needle\\n",
             "dirty": false,
             "path": "/private/tmp/ts-scenarios/finding_in_a_file/work/alpha/stack.txt",
+            "saved_text_hash": 562908829532551082,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }

@@ -58,7 +58,6 @@ window 1 "alpha — alpha"
   within 6,120 167×26
     text 18,125.38 31.62×14.97 "alpha" #cdd6f4
   within 6,149 167×26
-    text 159.34,155.25 11.31×12.66 "↗" #89b4fa
     text 18,154.38 39.62×14.97 "in beta" #a6adc8
   within 6,178 167×26
     box 6,178 3×26 r6,0,0,6 #f9e2af
@@ -417,6 +416,9 @@ new data/session.json
           2
         ],
         "session_sort": "auto",
+        "shows": {
+          "Workspace": 2
+        },
         "window": 1,
         "workspace_order": [
           1,
@@ -452,6 +454,9 @@ new data/session.json
           0
         ],
         "session_sort": "auto",
+        "shows": {
+          "Workspace": 3
+        },
         "window": 2,
         "workspace_order": [
           1,
@@ -552,7 +557,7 @@ changed data/workspaces.json
 -- state
 focus: pane 0 in split 1
 splits: 1
-split 1: panes [0], shows 0
+split 1: panes [0, 1], shows 0
 pane 0: terminal "alpha", session 1, in alpha
 pane 1: terminal "in beta", session 2, in no workspace
 pane 2: terminal "in gamma", session 3, in gamma

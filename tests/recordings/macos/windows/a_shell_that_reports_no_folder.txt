@@ -85,7 +85,7 @@ window 1 "Zsh"
   within 1100,28 180×772
     line 1101,60 to 1280,60 #3c3c3c 1
   within 1101,66 179×455.81
-    text 1107,65.88 104.03×14.97 "(no active session)" #6c7086 italic
+    text 1107,65.88 151.03×14.97 "(this tab has no folder yet)" #6c7086 italic
   within 1100,28 180×772
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
     box 1101,529.8 179×26 #191927

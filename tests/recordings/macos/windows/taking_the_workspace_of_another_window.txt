@@ -600,6 +600,9 @@ new data/session.json
           3
         ],
         "session_sort": "auto",
+        "shows": {
+          "Workspace": 3
+        },
         "window": 2,
         "workspace_order": [
           1,
@@ -638,6 +641,9 @@ new data/session.json
           0
         ],
         "session_sort": "auto",
+        "shows": {
+          "Workspace": 2
+        },
         "window": 3,
         "workspace_order": [
           1,
@@ -969,6 +975,9 @@ changed data/session.json
           3
         ],
         "session_sort": "auto",
+        "shows": {
+          "Workspace": 3
+        },
         "window": 2,
         "workspace_order": [
           1,
@@ -1007,6 +1016,9 @@ changed data/session.json
           0
         ],
         "session_sort": "auto",
+        "shows": {
+          "Workspace": 2
+        },
         "window": 3,
         "workspace_order": [
           1,

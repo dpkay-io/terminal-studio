@@ -568,7 +568,7 @@ window 1 "diff: new.rs — alpha"
     text 335,90.3 33.62×12.81 "() {}" #aeb2c2
 -- files
 new data/active_scrollback/
-new data/active_scrollback/4102444811686-1.zst
+new data/active_scrollback/4102444811838-1.zst
   ts$\r
 new data/session.json
   {
@@ -631,7 +631,7 @@ new data/session.json
           }
         },
         "labels": [],
-        "last_active_at": 4102444811270,
+        "last_active_at": 4102444811238,
         "manual_width": null,
         "workspace_id": 1
       },
@@ -642,7 +642,7 @@ new data/session.json
           }
         },
         "labels": [],
-        "last_active_at": 4102444805944,
+        "last_active_at": 4102444805928,
         "manual_width": null,
         "workspace_id": 1
       }
@@ -655,7 +655,7 @@ new data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "/private/tmp/ts-scenarios/diffs_of_a_new_and_a_deleted_file_in_another_theme/work/alpha",
-        "scrollback_file": "4102444811686-1.zst",
+        "scrollback_file": "4102444811838-1.zst",
         "title": "alpha",
         "title_pinned": false
       }

@@ -746,6 +746,8 @@ new data/session.json
             "content": "a grape\\n",
             "dirty": false,
             "path": "/private/tmp/ts-scenarios/finding_a_file_by_name/work/alpha/grape.txt",
+            "saved_text_hash": 8470569706575303478,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }

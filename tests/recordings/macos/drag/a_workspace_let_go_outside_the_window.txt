@@ -313,6 +313,9 @@ new data/session.json
         },
         "order": [],
         "session_sort": "auto",
+        "shows": {
+          "Workspace": 2
+        },
         "window": 1,
         "workspace_order": [],
         "workspace_sort": "auto"

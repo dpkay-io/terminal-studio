@@ -1,4 +1,4 @@
-== 1. named in the further window: no tab
+== 1. named in the further window: its tab is there
 -- drawn
 window 1 "alpha — alpha"
   within 0,0 1280×28
@@ -58,11 +58,9 @@ window 1 "alpha — alpha"
   within 6,120 167×26
     text 18,125.38 31.62×14.97 "alpha" #cdd6f4
   within 6,149 167×26
-    box 6,149 167×26 r6 #19192280
     box 6,149 3×26 r6,0,0,6 #a6e3a1
-    box 9,149 2×26 #526c9699
     text 159.34,155.25 11.31×12.66 "↗" #89b4fa
-    text 18,154.38 25.62×14.97 "beta" #b8c0e0
+    text 18,154.38 25.62×14.97 "beta" #a6adc8
   within 0,28 180×772
     line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
     box 6,529.8 167×270.2 #191927
@@ -123,11 +121,11 @@ window 1 "alpha — alpha"
   within 0,0 1280×800
     line 1100.5,28 to 1100.5,800 #3c3c3c 1
   within 180,28 920×772
-    box 180,778 920×22 #a6e3a1
+    box 180,778 920×22 #89b4fa
   within 188,778 812×22
-    text 188,783.25 21.6×12.66 "beta" #000000
-    text 212.31,783.25 5.51×12.66 "· " #465f43
-    text 218.03,783.25 21.6×12.66 "beta" #465f43
+    text 188,783.25 26.6×12.66 "alpha" #000000
+    text 216.69,783.25 5.51×12.66 "· " #354662
+    text 222.41,783.25 26.6×12.66 "alpha" #354662
   within 180,28 920×772
     text 1007.5,783.19 9×11.47 "⊞" #000000
     text 1025.5,783.19 9×11.47 "⊟" #000000
@@ -137,8 +135,8 @@ window 1 "alpha — alpha"
     text 1081.19,783.19 5.64×11.47 "−" #000000
   within 180,28 920×750
     box 180,28 920×750 #1e1e2e
-    text 184,30 151.43×16.31 "ts$ wrote there.md" #cdd6f4
-    box 184,46.31 8.43×16.31 #cececec8
+    text 184,30 25.43×16.31 "ts$" #cdd6f4
+    box 217.71,30 8.43×16.31 #cececec8
 window 2 "beta — beta"
   within 0,0 1280×28
     box 0,0 1280×27 #a6e3a1
@@ -218,22 +216,22 @@ window 2 "beta — beta"
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
-    box 1101,28 62.06×26 #313244
+    box 1101,28 151.59×26 #313244
   within 1101,28 179×772
-    box 1101,32 62.06×18 r6 #4154788c
-    text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
-    box 1105,48 54.06×2 r1 #89b4fa
+    text 1105,33.38 54.16×14.97 "Directory" #6c7086
+    box 1163.06,32 61.53×18 r6 #4154788c
+    text 1167.06,33.38 53.58×14.97 "there.md" #cdd6f4
+    box 1167.06,48 53.53×2 r1 #89b4fa
+    text 1235.92,33.38 7.33×14.97 "×" #7f849c
   within 1100,28 180×772
     line 1101,60 to 1280,60 #3c3c3c 1
   within 1101,66 179×494.41
-    text 1107,68.25 21.6×12.66 "beta" #a6e3a1
-    text 1137.31,68.25 3.03×12.66 "›" #6c7086
-    text 1148.34,68.28 72.62×12.81 "…/work/beta" #89b4fa
-    box 1107,87 167×22 r3 #292a3b
-    box 1107,87 167×22 r3 edge #3b3c4f 1
-    text 1113,91.25 11.31×12.66 "🔍" #6c7086
-    text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
-    text 1107,115.88 69.58×14.97 "📝 there.md" #a6e3a1
+    text 1254.31,71.38 13.37×14.97 "⬜" #cdd6f4
+    text 1111,71.38 53.58×14.97 "there.md" #cdd6f4
+    line 1107,98 to 1274,98 #3c3c3c 1
+    text 1111,113.78 73.93×29.84 "Inside " #bccdf5
+    text 1111,146.78 107.16×29.84 "there.md" #bccdf5
+    box 1111,184 159×1 #3d3e51
   within 1100,28 180×772
     line 1136.8,564.4 to 1244.2,564.4 #3b3c4f 1
     box 1101,568.4 179×26 #191927
@@ -350,7 +348,7 @@ new work/beta/there.md
 -- state
 focus: pane 0 in split 1
 splits: 1
-split 1: panes [0, 1], shows 1
+split 1: panes [0], shows 0
 pane 0: terminal "alpha", session 1, in alpha
 pane 1: terminal "beta", session 2, in beta
 session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/a_markdown_file_named_in_a_further_window/work/alpha
@@ -498,7 +496,7 @@ deleted work/beta/there.md
 -- state
 focus: pane 0 in split 1
 splits: 1
-split 1: panes [0, 1], shows 1
+split 1: panes [0], shows 0
 pane 0: terminal "alpha", session 1, in alpha
 pane 1: terminal "beta", session 2, in beta
 session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/a_markdown_file_named_in_a_further_window/work/alpha

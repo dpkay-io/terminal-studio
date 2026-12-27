@@ -1532,6 +1532,8 @@ changed data/session.json
             "content": "a plan\\n",
             "dirty": false,
             "path": "/private/tmp/ts-scenarios/actions_on_chords_of_your_own/work/alpha/plan.txt",
+            "saved_text_hash": 2028928811959209232,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }

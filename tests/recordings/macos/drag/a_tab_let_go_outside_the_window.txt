@@ -609,6 +609,9 @@ new data/session.json
           0
         ],
         "session_sort": "auto",
+        "shows": {
+          "Workspace": 2
+        },
         "window": 1,
         "workspace_order": [
           1,

@@ -275,6 +275,8 @@ new data/session.json
             "content": "typed",
             "dirty": true,
             "path": "/private/tmp/ts-scenarios/keys_to_a_split_with_an_editor/work/alpha/Untitled-1",
+            "saved_text_hash": 3476900567878811119,
+            "unseen_file_text": false,
             "untitled": true,
             "workspace_id": 1
           }

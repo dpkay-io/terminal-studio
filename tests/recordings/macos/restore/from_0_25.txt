@@ -917,6 +917,8 @@ changed data/session.json
             "content": "first line of the plan\\nsecond line of the plan\\n",
             "dirty": false,
             "path": "/private/tmp/ts-scenarios/from_0_25/work/alpha/plan.txt",
+            "saved_text_hash": 8621962155085618698,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }
@@ -945,6 +947,8 @@ changed data/session.json
             "content": "a draft\\nand what no file holds yet\\n",
             "dirty": true,
             "path": "/private/tmp/ts-scenarios/from_0_25/work/alpha/draft.txt",
+            "saved_text_hash": 15732855532823489821,
+            "unseen_file_text": true,
             "untitled": false,
             "workspace_id": 1
           }
@@ -1020,6 +1024,9 @@ changed data/session.json
           0
         ],
         "session_sort": "splits",
+        "shows": {
+          "Workspace": 2
+        },
         "window": 1,
         "workspace_order": [
           2,
@@ -1463,6 +1470,8 @@ changed data/session.json
             "content": "first line of the plan\\nsecond line of the plan\\n",
             "dirty": false,
             "path": "/private/tmp/ts-scenarios/from_0_25/work/alpha/plan.txt",
+            "saved_text_hash": 8621962155085618698,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }
@@ -1491,6 +1500,8 @@ changed data/session.json
             "content": "a draft\\nand what no file holds yet\\n",
             "dirty": true,
             "path": "/private/tmp/ts-scenarios/from_0_25/work/alpha/draft.txt",
+            "saved_text_hash": 15732855532823489821,
+            "unseen_file_text": true,
             "untitled": false,
             "workspace_id": 1
           }

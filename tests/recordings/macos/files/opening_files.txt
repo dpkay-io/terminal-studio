@@ -558,6 +558,8 @@ new data/session.json
             "content": "the first\\n",
             "dirty": false,
             "path": "/private/tmp/ts-scenarios/opening_files/work/alpha/one.txt",
+            "saved_text_hash": 307454519920155938,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }
@@ -573,6 +575,8 @@ new data/session.json
             "content": "the second\\n",
             "dirty": false,
             "path": "/private/tmp/ts-scenarios/opening_files/work/alpha/two.txt",
+            "saved_text_hash": 18170707632926065899,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }

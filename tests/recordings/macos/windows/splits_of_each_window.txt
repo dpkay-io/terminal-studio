@@ -540,6 +540,9 @@ new data/session.json
           0
         ],
         "session_sort": "splits",
+        "shows": {
+          "Workspace": 2
+        },
         "window": 1,
         "workspace_order": [
           1,
@@ -1151,6 +1154,9 @@ changed data/session.json
           0
         ],
         "session_sort": "splits",
+        "shows": {
+          "Workspace": 2
+        },
         "window": 1,
         "workspace_order": [
           1,

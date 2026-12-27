@@ -519,7 +519,7 @@ window 1 "plan.txt — alpha"
     box 6,410 167×26 r6 #19192280
     box 6,410 3×26 r6,0,0,6 #89b4fa
     box 9,410 2×26 #526c9699
-    text 18,415.38 33.12×14.97 "home" #b8c0e0
+    text 18,415.38 31.62×14.97 "alpha" #b8c0e0
   within 0,28 180×772
     line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
     box 6,529.8 167×270.2 #191927
@@ -635,9 +635,9 @@ window 1 "plan.txt — alpha"
   within 180,28 920×772
     box 875,778 225×22 #89b4fa
   within 883,778 99×22
-    text 883,783.25 28.03×12.66 "home" #000000
-    text 913.19,783.25 5.51×12.66 "· " #354662
-    text 918.91,783.25 26.6×12.66 "alpha" #354662
+    text 883,783.25 26.6×12.66 "alpha" #000000
+    text 911.69,783.25 5.51×12.66 "· " #354662
+    text 917.41,783.25 26.6×12.66 "alpha" #354662
   within 180,28 920×772
     text 989.5,783.19 9×11.47 "⊞" #000000
     text 1007.5,783.19 9×11.47 "⊟" #000000
@@ -827,6 +827,8 @@ changed data/session.json
             "content": "a plan\\n",
             "dirty": false,
             "path": "/private/tmp/ts-scenarios/chords_of_your_own/work/alpha/plan.txt",
+            "saved_text_hash": 2028928811959209232,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }
@@ -898,9 +900,9 @@ changed data/session.json
       {
         "claude_session_id": null,
         "command": null,
-        "cwd": "/private/tmp/ts-scenarios/chords_of_your_own/home",
+        "cwd": "/private/tmp/ts-scenarios/chords_of_your_own/work/alpha",
         "scrollback_file": null,
-        "title": "home",
+        "title": "alpha",
         "title_pinned": false
       },
       {
@@ -925,7 +927,7 @@ changed data/session.json
 -- window
 "plan.txt — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 36 ms
   Title("plan.txt — alpha")
-  Title("home — alpha")
+  Title("alpha — alpha")
   Title("plan.txt — alpha")
   Title("alpha — alpha")
   Title("plan.txt — alpha")
@@ -941,13 +943,13 @@ pane 1: terminal "alpha", session 2, in alpha
 pane 2: terminal "alpha", session 3, in alpha
 pane 3: terminal "alpha", session 4, in alpha
 pane 4: editor "plan.txt", in alpha
-pane 5: terminal "home", session 5, in alpha
+pane 5: terminal "alpha", session 5, in alpha
 pane 6: terminal "alpha", session 6, in alpha
 session 1: zsh "Session 1" 52×45 in /private/tmp/ts-scenarios/chords_of_your_own/work/alpha
 session 2: zsh "Session 2" 52×21 in /private/tmp/ts-scenarios/chords_of_your_own/work/alpha
 session 3: zsh "Session 3" 52×21 in /private/tmp/ts-scenarios/chords_of_your_own/work/alpha
 session 4: zsh "Session 4" 52×21 in /private/tmp/ts-scenarios/chords_of_your_own/work/alpha
-session 5: zsh "Session 5" 25×21 in /private/tmp/ts-scenarios/chords_of_your_own/home
+session 5: zsh "Session 5" 25×21 in /private/tmp/ts-scenarios/chords_of_your_own/work/alpha
 session 6: zsh "Session 6" 25×21 in /private/tmp/ts-scenarios/chords_of_your_own/work/alpha
 panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha
@@ -1052,7 +1054,7 @@ window 1 "plan.txt — alpha"
     box 6,410 167×26 r6 #19192280
     box 6,410 3×26 r6,0,0,6 #89b4fa
     box 9,410 2×26 #526c9699
-    text 18,415.38 33.12×14.97 "home" #b8c0e0
+    text 18,415.38 31.62×14.97 "alpha" #b8c0e0
   within 0,28 180×772
     line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
     box 6,529.8 167×270.2 #191927
@@ -1167,9 +1169,9 @@ window 1 "plan.txt — alpha"
   within 180,28 920×772
     box 875,778 225×22 #89b4fa
   within 883,778 99×22
-    text 883,783.25 28.03×12.66 "home" #000000
-    text 913.19,783.25 5.51×12.66 "· " #354662
-    text 918.91,783.25 26.6×12.66 "alpha" #354662
+    text 883,783.25 26.6×12.66 "alpha" #000000
+    text 911.69,783.25 5.51×12.66 "· " #354662
+    text 917.41,783.25 26.6×12.66 "alpha" #354662
   within 180,28 920×772
     text 989.5,783.19 9×11.47 "⊞" #000000
     text 1007.5,783.19 9×11.47 "⊟" #000000
@@ -1588,6 +1590,8 @@ changed data/session.json
             "content": "a plan\\n",
             "dirty": false,
             "path": "/private/tmp/ts-scenarios/chords_of_your_own/work/alpha/plan.txt",
+            "saved_text_hash": 2028928811959209232,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }
@@ -1659,9 +1663,9 @@ changed data/session.json
       {
         "claude_session_id": null,
         "command": null,
-        "cwd": "/private/tmp/ts-scenarios/chords_of_your_own/home",
+        "cwd": "/private/tmp/ts-scenarios/chords_of_your_own/work/alpha",
         "scrollback_file": "4102444820828-5.zst",
-        "title": "home",
+        "title": "alpha",
         "title_pinned": false
       },
       {
@@ -1697,13 +1701,13 @@ pane 1: terminal "alpha", session 2, in alpha
 pane 2: terminal "alpha", session 3, in alpha
 pane 3: terminal "alpha", session 4, in alpha
 pane 4: editor "plan.txt", in alpha
-pane 5: terminal "home", session 5, in alpha
+pane 5: terminal "alpha", session 5, in alpha
 pane 6: terminal "alpha", session 6, in alpha
 session 1: zsh "Session 1" 52×45 in /private/tmp/ts-scenarios/chords_of_your_own/work/alpha
 session 2: zsh "Session 2" 52×21 in /private/tmp/ts-scenarios/chords_of_your_own/work/alpha
 session 3: zsh "Session 3" 52×21 in /private/tmp/ts-scenarios/chords_of_your_own/work/alpha
 session 4: zsh "Session 4" 52×21 in /private/tmp/ts-scenarios/chords_of_your_own/work/alpha
-session 5: zsh "Session 5" 25×21 in /private/tmp/ts-scenarios/chords_of_your_own/home
+session 5: zsh "Session 5" 25×21 in /private/tmp/ts-scenarios/chords_of_your_own/work/alpha
 session 6: zsh "Session 6" 25×21 in /private/tmp/ts-scenarios/chords_of_your_own/work/alpha
 panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha
@@ -1812,7 +1816,7 @@ window 1 "alpha — alpha"
     box 6,439 167×26 r6 #19192280
     box 6,439 3×26 r6,0,0,6 #89b4fa
     box 9,439 2×26 #526c9699
-    text 18,444.38 33.12×14.97 "home" #b8c0e0
+    text 18,444.38 31.62×14.97 "alpha" #b8c0e0
   within 0,28 180×772
     line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
     box 6,529.8 167×270.2 #191927
@@ -1924,9 +1928,9 @@ window 1 "alpha — alpha"
   within 180,28 920×772
     box 875,778 225×22 #89b4fa
   within 883,778 99×22
-    text 883,783.25 28.03×12.66 "home" #000000
-    text 913.19,783.25 5.51×12.66 "· " #354662
-    text 918.91,783.25 26.6×12.66 "alpha" #354662
+    text 883,783.25 26.6×12.66 "alpha" #000000
+    text 911.69,783.25 5.51×12.66 "· " #354662
+    text 917.41,783.25 26.6×12.66 "alpha" #354662
   within 180,28 920×772
     text 989.5,783.19 9×11.47 "⊞" #000000
     text 1007.5,783.19 9×11.47 "⊟" #000000
@@ -2127,14 +2131,14 @@ pane 1: terminal "alpha", session 2, in alpha
 pane 2: terminal "alpha", session 3, in alpha
 pane 3: terminal "alpha", session 4, in alpha
 pane 4: editor "plan.txt", in alpha
-pane 5: terminal "home", session 5, in alpha
+pane 5: terminal "alpha", session 5, in alpha
 pane 6: terminal "alpha", session 6, in alpha
 pane 7: terminal "alpha", session 7, in alpha
 session 1: zsh "Session 1" 52×45 in /private/tmp/ts-scenarios/chords_of_your_own/work/alpha
 session 2: zsh "Session 2" 52×21 in /private/tmp/ts-scenarios/chords_of_your_own/work/alpha
 session 3: zsh "Session 3" 52×21 in /private/tmp/ts-scenarios/chords_of_your_own/work/alpha
 session 4: zsh "Session 4" 52×21 in /private/tmp/ts-scenarios/chords_of_your_own/work/alpha
-session 5: zsh "Session 5" 25×21 in /private/tmp/ts-scenarios/chords_of_your_own/home
+session 5: zsh "Session 5" 25×21 in /private/tmp/ts-scenarios/chords_of_your_own/work/alpha
 session 6: zsh "Session 6" 25×21 in /private/tmp/ts-scenarios/chords_of_your_own/work/alpha
 session 7: zsh "Session 7" 25×21 in /private/tmp/ts-scenarios/chords_of_your_own/work/alpha
 panels: left shown, right shown with Directory
