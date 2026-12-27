@@ -26,18 +26,30 @@ impl OpenOverlays {
     }
 }
 
-/// Whether Escape was pressed for the overlay `id`, taking the key if so.
-/// Every overlay calls this once in each frame it is open.
-pub fn escape_closes(ctx: &egui::Context, id: egui::Id) -> bool {
-    let slot = egui::Id::unique("open_overlays").with(ctx.viewport_id());
+fn slot(ctx: &egui::Context) -> egui::Id {
+    egui::Id::unique("open_overlays").with(ctx.viewport_id())
+}
+
+/// Whether the overlay `id` is the one opened last of those open, the one
+/// that has the keyboard.
+pub fn is_top_overlay(ctx: &egui::Context, id: egui::Id) -> bool {
+    let slot = slot(ctx);
+    ctx.data_mut(|data| data.get_temp_mut_or_default::<OpenOverlays>(slot).on_top() == Some(id))
+}
+
+/// Whether Escape was pressed for the overlay `id`, taking the key if so. An
+/// open menu or drop-down takes it first. Every overlay calls this once in
+/// each frame it is open.
+pub(super) fn escape_closes(ctx: &egui::Context, id: egui::Id) -> bool {
+    let slot = slot(ctx);
     let pass = ctx.cumulative_pass_nr();
-    let on_top = ctx.data_mut(|data| {
-        let open = data.get_temp_mut_or_default::<OpenOverlays>(slot);
-        open.seen(id, pass);
-        open.on_top() == Some(id)
+    ctx.data_mut(|data| {
+        data.get_temp_mut_or_default::<OpenOverlays>(slot)
+            .seen(id, pass)
     });
-    let closes =
-        on_top && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
+    let closes = is_top_overlay(ctx, id)
+        && !egui::Popup::is_any_open(ctx)
+        && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
     if closes {
         ctx.data_mut(|data| {
             data.get_temp_mut_or_default::<OpenOverlays>(slot).close(id);

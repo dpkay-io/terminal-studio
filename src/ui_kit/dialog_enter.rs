@@ -2,11 +2,22 @@
 
 /// Whether Enter was pressed for the dialog `id`, which uses the key up.
 /// Not in the frame that opens it: that Enter was pressed before the dialog
-/// was there, for what had the keyboard then. Call it once in every frame
-/// the dialog is drawn.
+/// was there, for what had the keyboard then. Nor with another overlay on top
+/// of it, nor for a button reached by Tab: that one is pressed. Call it once
+/// in every frame the dialog is drawn.
 pub fn enter_answers(ctx: &egui::Context, id: egui::Id) -> bool {
     let opened_now = super::just_shown(ctx, id.with("enter"));
-    !opened_now && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter))
+    !opened_now
+        && super::is_top_overlay(ctx, id)
+        && !button_has_keyboard(ctx)
+        && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter))
+}
+
+/// Whether something other than a text box has the keyboard. A box that Enter
+/// just took it from counts as none.
+fn button_has_keyboard(ctx: &egui::Context) -> bool {
+    let focused = ctx.memory(|m| m.focused());
+    focused.is_some_and(|id| egui::text_edit::TextEditState::load(ctx, id).is_none())
 }
 
 #[cfg(test)]

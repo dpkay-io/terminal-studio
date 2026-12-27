@@ -275,7 +275,7 @@ impl App {
         });
 
         // Enter opens, checked against this frame's edits.
-        if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter))
+        if ui_kit::enter_answers(ctx, self.vp_id("open_folder"))
             && dialog.can_open(&self.workspace_store)
         {
             open_it = true;

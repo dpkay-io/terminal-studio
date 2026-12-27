@@ -23,42 +23,20 @@ impl App {
         let screen_rect = ctx.content_rect();
         let t = theme::active();
 
-        // Dim background
-        egui::Area::new(self.vp_id("cmd_palette_dim"))
-            .fixed_pos(screen_rect.min)
-            .order(egui::Order::Foreground)
-            .show(ctx, |ui| {
-                let resp = ui.interact(
-                    screen_rect,
-                    self.vp_id("cmd_palette_dim_click"),
-                    egui::Sense::click(),
-                );
-                ui.painter().rect_filled(
-                    screen_rect,
-                    0.0,
-                    egui::Color32::from_black_alpha(theme::ALPHA_OVERLAY_DIM),
-                );
-                if resp.clicked() {
-                    self.close_palette();
-                }
-            });
-
-        let dialog_w = (screen_rect.width() * 0.45).clamp(320.0, 520.0);
-        let dialog_h = (screen_rect.height() * 0.55).clamp(200.0, 480.0);
-        let dialog_pos = egui::pos2(
-            screen_rect.center().x - dialog_w / 2.0,
-            screen_rect.min.y + theme::DIALOG_TOP_OFFSET,
-        );
+        let room = ui_kit::overlay_room(ctx);
+        let dialog_w = (screen_rect.width() * 0.45).clamp(320.0, 520.0).min(room.x);
+        let dialog_h = (screen_rect.height() * 0.55)
+            .clamp(200.0, 480.0)
+            .min(room.y);
 
         let mut action_to_run: Option<AppAction> = None;
         let mut file_to_open: Option<std::path::PathBuf> = None;
         let mut file_to_open_external: Option<std::path::PathBuf> = None;
 
-        egui::Area::new(self.vp_id("cmd_palette_dialog"))
-            .fixed_pos(dialog_pos)
-            .order(egui::Order::Tooltip)
-            .show(ctx, |ui| {
-                egui::Frame::NONE
+        let id = self.vp_id("cmd_palette_dialog");
+        let place = ui_kit::OverlayPlace::Top { width: dialog_w };
+        let closes = ui_kit::overlay(ctx, id, place, true, |ui, keys| {
+            egui::Frame::NONE
                     .fill(t.bg_term)
                     .corner_radius(egui::CornerRadius::same(theme::R_LG))
                     .stroke(egui::Stroke::new(theme::STROKE_THIN, t.surface2))
@@ -75,26 +53,11 @@ impl App {
                         ui.set_max_width(inner_w);
                         ui.set_max_height(dialog_h);
 
-                        // Escape to close
-                        let esc = ui_kit::escape_closes(ctx, self.vp_id("cmd_palette_dialog"));
-                        if esc {
-                            self.close_palette();
-                            return;
-                        }
-
                         // Navigation keys
-                        let up = ctx.input_mut(|i| {
-                            i.consume_key(egui::Modifiers::NONE, egui::Key::ArrowUp)
-                        });
-                        let down = ctx.input_mut(|i| {
-                            i.consume_key(egui::Modifiers::NONE, egui::Key::ArrowDown)
-                        });
-                        let enter = ctx.input_mut(|i| {
-                            i.consume_key(egui::Modifiers::NONE, egui::Key::Enter)
-                        });
-                        let ctrl_enter = ctx.input_mut(|i| {
-                            i.consume_key(egui::Modifiers::COMMAND, egui::Key::Enter)
-                        });
+                        let up = keys.take(egui::Modifiers::NONE, egui::Key::ArrowUp);
+                        let down = keys.take(egui::Modifiers::NONE, egui::Key::ArrowDown);
+                        let enter = keys.take(egui::Modifiers::NONE, egui::Key::Enter);
+                        let ctrl_enter = keys.take(egui::Modifiers::COMMAND, egui::Key::Enter);
 
                         // Search input
                         let placeholder = if command_query(&self.palette_query).is_some() {
@@ -112,14 +75,8 @@ impl App {
                         if resp.changed() {
                             self.palette_selected = 0;
                         }
-                        if resp.lost_focus()
-                            && !esc
-                            && !ui.input(|i| i.key_pressed(egui::Key::Escape))
-                        {
+                        if !resp.has_focus() && keys.on_top() {
                             resp.request_focus();
-                        }
-                        if !resp.has_focus() && !esc {
-                            ui.memory_mut(|m| m.request_focus(search_id));
                         }
 
                         ui.add_space(theme::SP_2);
@@ -396,7 +353,7 @@ impl App {
                             );
                         });
                     });
-            });
+        });
 
         // Handle file opens after render (to avoid borrow issues)
         if let Some(path) = file_to_open {
@@ -411,6 +368,9 @@ impl App {
             let _ = open::that(&path);
         }
 
+        if closes.is_some() {
+            self.close_palette();
+        }
         if let Some(action) = action_to_run {
             self.close_palette();
             self.run_action(action, ctx);

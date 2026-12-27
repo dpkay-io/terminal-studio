@@ -98,319 +98,238 @@ impl App {
         let screen_rect = ctx.content_rect();
         let t = theme::active();
 
-        // Dim background
-        egui::Area::new(self.vp_id("quick_switcher_dim"))
-            .fixed_pos(screen_rect.min)
-            .order(egui::Order::Foreground)
-            .show(ctx, |ui| {
-                let resp = ui.interact(
-                    screen_rect,
-                    self.vp_id("quick_switcher_dim_click"),
-                    egui::Sense::click(),
-                );
-                ui.painter().rect_filled(
-                    screen_rect,
-                    0.0,
-                    egui::Color32::from_black_alpha(theme::ALPHA_OVERLAY_DIM),
-                );
-                if resp.clicked() {
-                    close_switcher = true;
-                }
-            });
+        let margins = egui::Vec2::splat(2.0 * theme::SP_6);
+        let egui::Vec2 {
+            x: dialog_w,
+            y: dialog_h,
+        } = (ui_kit::overlay_room(ctx) - margins).min(screen_rect.size() * 0.95);
 
-        let dialog_w = (screen_rect.width() * 0.95)
-            .min(screen_rect.width() - 20.0)
-            .max(200.0);
-        let dialog_h = (screen_rect.height() * 0.95)
-            .min(screen_rect.height() - 20.0)
-            .max(200.0);
+        let id = self.vp_id("quick_switcher_dialog");
+        let closes = ui_kit::overlay(ctx, id, ui_kit::OverlayPlace::Center, true, |ui, keys| {
+            egui::Frame::window(&ctx.global_style())
+                .inner_margin(theme::margin_same(theme::SP_6))
+                .show(ui, |ui| {
+                    ui.set_min_width(dialog_w);
+                    ui.set_min_height(dialog_h);
+                    ui.set_max_height(dialog_h);
 
-        egui::Area::new(self.vp_id("quick_switcher_dialog"))
-            .anchor(egui::Align2::CENTER_CENTER, egui::vec2(0.0, 0.0))
-            .order(egui::Order::Tooltip)
-            .show(ctx, |ui| {
-                egui::Frame::window(&ctx.global_style())
-                    .inner_margin(theme::margin_same(theme::SP_6))
-                    .show(ui, |ui| {
-                        ui.set_min_width(dialog_w);
-                        ui.set_min_height(dialog_h);
-                        ui.set_max_height(dialog_h);
+                    // ── Consume keys BEFORE TextEdit ─────────────────
+                    // Consume number keys 1-9 when NOT in search mode
+                    let mut number_pressed: Option<usize> = None;
+                    if !self.quick_switcher_search_active {
+                        let num_keys = [
+                            egui::Key::Num1,
+                            egui::Key::Num2,
+                            egui::Key::Num3,
+                            egui::Key::Num4,
+                            egui::Key::Num5,
+                            egui::Key::Num6,
+                            egui::Key::Num7,
+                            egui::Key::Num8,
+                            egui::Key::Num9,
+                        ];
+                        for (i, nk) in num_keys.iter().enumerate() {
+                            if keys.take(egui::Modifiers::NONE, *nk) {
+                                number_pressed = Some(i);
+                                break;
+                            }
+                        }
+                        // Also consume the text event so it doesn't go to TextEdit
+                        if number_pressed.is_some() {
+                            ctx.input_mut(|inp| {
+                                inp.events.retain(|e| !matches!(e, egui::Event::Text(_)));
+                            });
+                        }
+                    }
 
-                        // ── Consume keys BEFORE TextEdit ─────────────────
-                        let esc = ui_kit::escape_closes(ctx, self.vp_id("quick_switcher_dialog"));
-                        if esc {
-                            if self.quick_switcher_search_active
-                                && !self.quick_switcher_query.is_empty()
+                    // Consume letter keys a-z when a workspace is selected
+                    let mut letter_pressed: Option<u8> = None;
+                    if !self.quick_switcher_search_active
+                        && self.quick_switcher_selected_ws.is_some()
+                    {
+                        let letter_keys = [
+                            egui::Key::A,
+                            egui::Key::B,
+                            egui::Key::C,
+                            egui::Key::D,
+                            egui::Key::E,
+                            egui::Key::F,
+                            egui::Key::G,
+                            egui::Key::H,
+                            egui::Key::I,
+                            egui::Key::J,
+                            egui::Key::K,
+                            egui::Key::L,
+                            egui::Key::M,
+                            egui::Key::N,
+                            egui::Key::O,
+                            egui::Key::P,
+                            egui::Key::Q,
+                            egui::Key::R,
+                            egui::Key::S,
+                            egui::Key::T,
+                            egui::Key::U,
+                            egui::Key::V,
+                            egui::Key::W,
+                            egui::Key::X,
+                            egui::Key::Y,
+                            egui::Key::Z,
+                        ];
+                        for (i, lk) in letter_keys.iter().enumerate() {
+                            if keys.take(egui::Modifiers::NONE, *lk) {
+                                letter_pressed = Some(i as u8);
+                                break;
+                            }
+                        }
+                        if letter_pressed.is_some() {
+                            ctx.input_mut(|inp| {
+                                inp.events.retain(|e| !matches!(e, egui::Event::Text(_)));
+                            });
+                        }
+                    }
+
+                    // '/' activates search mode
+                    let slash_pressed = if !self.quick_switcher_search_active {
+                        let pressed = keys.take(egui::Modifiers::NONE, egui::Key::Slash);
+                        if pressed {
+                            ctx.input_mut(|inp| {
+                                inp.events.retain(|e| !matches!(e, egui::Event::Text(_)));
+                            });
+                        }
+                        pressed
+                    } else {
+                        false
+                    };
+
+                    if slash_pressed {
+                        self.quick_switcher_search_active = true;
+                        self.quick_switcher_selected_ws = None;
+                    }
+
+                    // Enter key
+                    let enter = keys.take(egui::Modifiers::NONE, egui::Key::Enter);
+
+                    // ── Header ───────────────────────────────────────
+                    ui.horizontal(|ui| {
+                        ui.label(ui_kit::heading("Quick Switcher").color(t.text));
+                        ui.add_space(theme::SP_6);
+                        ui_kit::shortcut_badge(
+                            ui,
+                            self.shortcut_registry
+                                .label_for(AppAction::OpenQuickSwitcher)
+                                .unwrap_or_default(),
+                        );
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            if ui
+                                .add(
+                                    egui::Button::new(
+                                        egui::RichText::new("×").size(theme::FONT_UI_LG),
+                                    )
+                                    .min_size(egui::vec2(theme::BTN_W, theme::BTN_W)),
+                                )
+                                .clicked()
                             {
-                                self.quick_switcher_query.clear();
-                            } else {
                                 close_switcher = true;
                             }
-                        }
-
-                        // Consume number keys 1-9 when NOT in search mode
-                        let mut number_pressed: Option<usize> = None;
-                        if !self.quick_switcher_search_active {
-                            let num_keys = [
-                                egui::Key::Num1,
-                                egui::Key::Num2,
-                                egui::Key::Num3,
-                                egui::Key::Num4,
-                                egui::Key::Num5,
-                                egui::Key::Num6,
-                                egui::Key::Num7,
-                                egui::Key::Num8,
-                                egui::Key::Num9,
-                            ];
-                            for (i, nk) in num_keys.iter().enumerate() {
-                                if ctx.input_mut(|inp| inp.consume_key(egui::Modifiers::NONE, *nk))
-                                {
-                                    number_pressed = Some(i);
-                                    break;
-                                }
-                            }
-                            // Also consume the text event so it doesn't go to TextEdit
-                            if number_pressed.is_some() {
-                                ctx.input_mut(|inp| {
-                                    inp.events.retain(|e| !matches!(e, egui::Event::Text(_)));
-                                });
-                            }
-                        }
-
-                        // Consume letter keys a-z when a workspace is selected
-                        let mut letter_pressed: Option<u8> = None;
-                        if !self.quick_switcher_search_active
-                            && self.quick_switcher_selected_ws.is_some()
-                        {
-                            let letter_keys = [
-                                egui::Key::A,
-                                egui::Key::B,
-                                egui::Key::C,
-                                egui::Key::D,
-                                egui::Key::E,
-                                egui::Key::F,
-                                egui::Key::G,
-                                egui::Key::H,
-                                egui::Key::I,
-                                egui::Key::J,
-                                egui::Key::K,
-                                egui::Key::L,
-                                egui::Key::M,
-                                egui::Key::N,
-                                egui::Key::O,
-                                egui::Key::P,
-                                egui::Key::Q,
-                                egui::Key::R,
-                                egui::Key::S,
-                                egui::Key::T,
-                                egui::Key::U,
-                                egui::Key::V,
-                                egui::Key::W,
-                                egui::Key::X,
-                                egui::Key::Y,
-                                egui::Key::Z,
-                            ];
-                            for (i, lk) in letter_keys.iter().enumerate() {
-                                if ctx.input_mut(|inp| inp.consume_key(egui::Modifiers::NONE, *lk))
-                                {
-                                    letter_pressed = Some(i as u8);
-                                    break;
-                                }
-                            }
-                            if letter_pressed.is_some() {
-                                ctx.input_mut(|inp| {
-                                    inp.events.retain(|e| !matches!(e, egui::Event::Text(_)));
-                                });
-                            }
-                        }
-
-                        // '/' activates search mode
-                        let slash_pressed = if !self.quick_switcher_search_active {
-                            let pressed = ctx.input_mut(|inp| {
-                                inp.consume_key(egui::Modifiers::NONE, egui::Key::Slash)
-                            });
-                            if pressed {
-                                ctx.input_mut(|inp| {
-                                    inp.events.retain(|e| !matches!(e, egui::Event::Text(_)));
-                                });
-                            }
-                            pressed
-                        } else {
-                            false
-                        };
-
-                        if slash_pressed {
-                            self.quick_switcher_search_active = true;
-                            self.quick_switcher_selected_ws = None;
-                        }
-
-                        // Enter key
-                        let enter = ctx
-                            .input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
-
-                        // ── Header ───────────────────────────────────────
-                        ui.horizontal(|ui| {
-                            ui.label(ui_kit::heading("Quick Switcher").color(t.text));
-                            ui.add_space(theme::SP_6);
-                            ui_kit::shortcut_badge(
-                                ui,
-                                self.shortcut_registry
-                                    .label_for(AppAction::OpenQuickSwitcher)
-                                    .unwrap_or_default(),
-                            );
-                            ui.with_layout(
-                                egui::Layout::right_to_left(egui::Align::Center),
-                                |ui| {
-                                    if ui
-                                        .add(
-                                            egui::Button::new(
-                                                egui::RichText::new("×").size(theme::FONT_UI_LG),
-                                            )
-                                            .min_size(egui::vec2(theme::BTN_W, theme::BTN_W)),
-                                        )
-                                        .clicked()
-                                    {
-                                        close_switcher = true;
-                                    }
-                                },
-                            );
                         });
-                        ui.add_space(theme::SP_4);
+                    });
+                    ui.add_space(theme::SP_4);
 
-                        // ── Search input (only visible/focused in search mode) ───
-                        if self.quick_switcher_search_active {
-                            let search_id = self.vp_id("quick_switcher_search");
-                            let search_resp = ui.add(
-                                egui::TextEdit::singleline(&mut self.quick_switcher_query)
-                                    .id(search_id)
-                                    .desired_width(dialog_w - 40.0)
-                                    .font_with_hint(
-                                        egui::TextStyle::Body,
-                                        "Type to search sessions...",
-                                    ),
-                            );
-                            if !search_resp.has_focus() {
-                                search_resp.request_focus();
-                            }
-                            ui.add_space(theme::SP_2);
+                    // ── Search input (only visible/focused in search mode) ───
+                    if self.quick_switcher_search_active {
+                        let search_id = self.vp_id("quick_switcher_search");
+                        let search_resp = ui.add(
+                            egui::TextEdit::singleline(&mut self.quick_switcher_query)
+                                .id(search_id)
+                                .desired_width(dialog_w - 40.0)
+                                .font_with_hint(
+                                    egui::TextStyle::Body,
+                                    "Type to search sessions...",
+                                ),
+                        );
+                        if !search_resp.has_focus() && keys.on_top() {
+                            search_resp.request_focus();
                         }
-
-                        // ── Hotkey hints ─────────────────────────────────
-                        ui.horizontal(|ui| {
-                            let active_theme = theme::active();
-                            let hint = |ui: &mut egui::Ui, key: &str, desc: &str, active: bool| {
-                                let (fg, bg) = if active {
-                                    (active_theme.text, active_theme.accent_muted)
-                                } else {
-                                    let hint_fg =
-                                        theme::ensure_readable(t.base_rgb, t.overlay0_rgb);
-                                    (hint_fg, t.overlay0)
-                                };
-                                ui.label(
-                                    egui::RichText::new(key)
-                                        .size(theme::FONT_UI_SM)
-                                        .strong()
-                                        .color(fg)
-                                        .background_color(bg),
-                                );
-                                ui.label(
-                                    egui::RichText::new(desc)
-                                        .size(theme::FONT_UI_SM)
-                                        .color(t.subtext0),
-                                );
-                                ui.add_space(theme::SP_5);
-                            };
-                            let in_letter_mode = self.quick_switcher_selected_ws.is_some();
-                            if let Some(ws_idx) = self.quick_switcher_selected_ws {
-                                hint(ui, " a-z ", "select session", true);
-                                let badge = format!(" {} ", ws_idx + 1);
-                                let ws_badge_fg = theme::ensure_readable(t.base_rgb, t.green_rgb);
-                                ui.label(
-                                    egui::RichText::new(&badge)
-                                        .size(theme::FONT_UI_SM)
-                                        .strong()
-                                        .color(ws_badge_fg)
-                                        .background_color(t.green),
-                                );
-                                ui.label(
-                                    egui::RichText::new("selected")
-                                        .size(theme::FONT_UI_SM)
-                                        .color(t.subtext0),
-                                );
-                                ui.add_space(theme::SP_5);
-                            } else {
-                                hint(ui, " 1-9 ", "select workspace", !in_letter_mode);
-                            }
-                            hint(ui, " / ", "search", false);
-                            hint(ui, " Enter ", "first match", false);
-                            hint(ui, " Esc ", "close", false);
-                        });
-
                         ui.add_space(theme::SP_2);
-                        ui.separator();
-                        ui.add_space(theme::SP_4);
+                    }
 
-                        // ── Build data: groups with sessions only ────────
-                        let matcher = SkimMatcherV2::default();
-                        let query = self.quick_switcher_query.trim().to_lowercase();
-
-                        struct SwitcherEntry {
-                            pane_id: u32,
-                            label: String,
-                            cwd: String,
-                            is_active: bool,
+                    // ── Hotkey hints ─────────────────────────────────
+                    ui.horizontal(|ui| {
+                        let active_theme = theme::active();
+                        let hint = |ui: &mut egui::Ui, key: &str, desc: &str, active: bool| {
+                            let (fg, bg) = if active {
+                                (active_theme.text, active_theme.accent_muted)
+                            } else {
+                                let hint_fg = theme::ensure_readable(t.base_rgb, t.overlay0_rgb);
+                                (hint_fg, t.overlay0)
+                            };
+                            ui.label(
+                                egui::RichText::new(key)
+                                    .size(theme::FONT_UI_SM)
+                                    .strong()
+                                    .color(fg)
+                                    .background_color(bg),
+                            );
+                            ui.label(
+                                egui::RichText::new(desc)
+                                    .size(theme::FONT_UI_SM)
+                                    .color(t.subtext0),
+                            );
+                            ui.add_space(theme::SP_5);
+                        };
+                        let in_letter_mode = self.quick_switcher_selected_ws.is_some();
+                        if let Some(ws_idx) = self.quick_switcher_selected_ws {
+                            hint(ui, " a-z ", "select session", true);
+                            let badge = format!(" {} ", ws_idx + 1);
+                            let ws_badge_fg = theme::ensure_readable(t.base_rgb, t.green_rgb);
+                            ui.label(
+                                egui::RichText::new(&badge)
+                                    .size(theme::FONT_UI_SM)
+                                    .strong()
+                                    .color(ws_badge_fg)
+                                    .background_color(t.green),
+                            );
+                            ui.label(
+                                egui::RichText::new("selected")
+                                    .size(theme::FONT_UI_SM)
+                                    .color(t.subtext0),
+                            );
+                            ui.add_space(theme::SP_5);
+                        } else {
+                            hint(ui, " 1-9 ", "select workspace", !in_letter_mode);
                         }
-                        struct SwitcherGroup {
-                            ws_id: Option<u64>,
-                            name: String,
-                            color: [u8; 3],
-                            entries: Vec<SwitcherEntry>,
-                            last_activated: u64,
-                        }
+                        hint(ui, " / ", "search", false);
+                        hint(ui, " Enter ", "first match", false);
+                        hint(ui, " Esc ", "close", false);
+                    });
 
-                        let mut groups: Vec<SwitcherGroup> = Vec::new();
+                    ui.add_space(theme::SP_2);
+                    ui.separator();
+                    ui.add_space(theme::SP_4);
 
-                        // Collect workspaces — only those with sessions
-                        for ws in &self.workspace_store.workspaces {
-                            let panes_in_ws: Vec<SwitcherEntry> = self
-                                .pane_state
-                                .panes
-                                .iter()
-                                .filter(|p| {
-                                    Self::pane_group(
-                                        &self.session_state.sessions,
-                                        &self.workspace_store,
-                                        p,
-                                    ) == Some(ws.id)
-                                })
-                                .filter_map(|p| {
-                                    let (label, cwd) = self.switcher_collect_entries(p)?;
-                                    if !query.is_empty() {
-                                        let haystack = format!("{} {} {}", ws.name, label, cwd);
-                                        matcher.fuzzy_match(&haystack, &query)?;
-                                    }
-                                    Some(SwitcherEntry {
-                                        pane_id: p.id,
-                                        label,
-                                        cwd,
-                                        is_active: self.is_pane_active_in_any_window(p.id),
-                                    })
-                                })
-                                .collect();
+                    // ── Build data: groups with sessions only ────────
+                    let matcher = SkimMatcherV2::default();
+                    let query = self.quick_switcher_query.trim().to_lowercase();
 
-                            if !panes_in_ws.is_empty() {
-                                groups.push(SwitcherGroup {
-                                    ws_id: Some(ws.id),
-                                    name: ws.name.clone(),
-                                    color: ws.color,
-                                    entries: panes_in_ws,
-                                    last_activated: ws.last_activated,
-                                });
-                            }
-                        }
+                    struct SwitcherEntry {
+                        pane_id: u32,
+                        label: String,
+                        cwd: String,
+                        is_active: bool,
+                    }
+                    struct SwitcherGroup {
+                        ws_id: Option<u64>,
+                        name: String,
+                        color: [u8; 3],
+                        entries: Vec<SwitcherEntry>,
+                        last_activated: u64,
+                    }
 
-                        // "Other" group (unaffiliated panes)
-                        let other_panes: Vec<SwitcherEntry> = self
+                    let mut groups: Vec<SwitcherGroup> = Vec::new();
+
+                    // Collect workspaces — only those with sessions
+                    for ws in &self.workspace_store.workspaces {
+                        let panes_in_ws: Vec<SwitcherEntry> = self
                             .pane_state
                             .panes
                             .iter()
@@ -419,18 +338,12 @@ impl App {
                                     &self.session_state.sessions,
                                     &self.workspace_store,
                                     p,
-                                )
-                                .is_none()
+                                ) == Some(ws.id)
                             })
                             .filter_map(|p| {
                                 let (label, cwd) = self.switcher_collect_entries(p)?;
                                 if !query.is_empty() {
-                                    let haystack = format!(
-                                        "{} {} {}",
-                                        crate::app::ui::pane_labels::OTHER_GROUP_NAME,
-                                        label,
-                                        cwd
-                                    );
+                                    let haystack = format!("{} {} {}", ws.name, label, cwd);
                                     matcher.fuzzy_match(&haystack, &query)?;
                                 }
                                 Some(SwitcherEntry {
@@ -442,96 +355,192 @@ impl App {
                             })
                             .collect();
 
-                        if !other_panes.is_empty() {
+                        if !panes_in_ws.is_empty() {
                             groups.push(SwitcherGroup {
-                                ws_id: None,
-                                name: crate::app::ui::pane_labels::OTHER_GROUP_NAME.to_string(),
-                                color: [127, 127, 127],
-                                entries: other_panes,
-                                last_activated: 0,
+                                ws_id: Some(ws.id),
+                                name: ws.name.clone(),
+                                color: ws.color,
+                                entries: panes_in_ws,
+                                last_activated: ws.last_activated,
                             });
                         }
+                    }
 
-                        // Filter out empty groups when searching
-                        if !query.is_empty() {
-                            groups.retain(|g| !g.entries.is_empty());
-                        }
-
-                        // Sort by last_activated descending (most recent first)
-                        groups.sort_by_key(|b| std::cmp::Reverse(b.last_activated));
-
-                        // ── Process number key → select workspace column ─
-                        if let Some(idx) = number_pressed {
-                            if idx < groups.len() {
-                                self.quick_switcher_selected_ws = Some(idx);
+                    // "Other" group (unaffiliated panes)
+                    let other_panes: Vec<SwitcherEntry> = self
+                        .pane_state
+                        .panes
+                        .iter()
+                        .filter(|p| {
+                            Self::pane_group(&self.session_state.sessions, &self.workspace_store, p)
+                                .is_none()
+                        })
+                        .filter_map(|p| {
+                            let (label, cwd) = self.switcher_collect_entries(p)?;
+                            if !query.is_empty() {
+                                let haystack = format!(
+                                    "{} {} {}",
+                                    crate::app::ui::pane_labels::OTHER_GROUP_NAME,
+                                    label,
+                                    cwd
+                                );
+                                matcher.fuzzy_match(&haystack, &query)?;
                             }
-                        }
+                            Some(SwitcherEntry {
+                                pane_id: p.id,
+                                label,
+                                cwd,
+                                is_active: self.is_pane_active_in_any_window(p.id),
+                            })
+                        })
+                        .collect();
 
-                        // ── Process letter key → select session in selected ws ─
-                        if let Some(letter_idx) = letter_pressed {
-                            if let Some(ws_idx) = self.quick_switcher_selected_ws {
-                                if let Some(group) = groups.get(ws_idx) {
-                                    if let Some(entry) = group.entries.get(letter_idx as usize) {
-                                        switch_to_pane = Some(entry.pane_id);
-                                    }
+                    if !other_panes.is_empty() {
+                        groups.push(SwitcherGroup {
+                            ws_id: None,
+                            name: crate::app::ui::pane_labels::OTHER_GROUP_NAME.to_string(),
+                            color: [127, 127, 127],
+                            entries: other_panes,
+                            last_activated: 0,
+                        });
+                    }
+
+                    // Filter out empty groups when searching
+                    if !query.is_empty() {
+                        groups.retain(|g| !g.entries.is_empty());
+                    }
+
+                    // Sort by last_activated descending (most recent first)
+                    groups.sort_by_key(|b| std::cmp::Reverse(b.last_activated));
+
+                    // ── Process number key → select workspace column ─
+                    if let Some(idx) = number_pressed {
+                        if idx < groups.len() {
+                            self.quick_switcher_selected_ws = Some(idx);
+                        }
+                    }
+
+                    // ── Process letter key → select session in selected ws ─
+                    if let Some(letter_idx) = letter_pressed {
+                        if let Some(ws_idx) = self.quick_switcher_selected_ws {
+                            if let Some(group) = groups.get(ws_idx) {
+                                if let Some(entry) = group.entries.get(letter_idx as usize) {
+                                    switch_to_pane = Some(entry.pane_id);
                                 }
                             }
                         }
+                    }
 
-                        // Enter: select first visible entry
-                        if enter {
-                            if let Some(first_entry) =
-                                groups.iter().flat_map(|g| g.entries.iter()).next()
-                            {
-                                switch_to_pane = Some(first_entry.pane_id);
-                            }
+                    // Enter: select first visible entry
+                    if enter {
+                        if let Some(first_entry) =
+                            groups.iter().flat_map(|g| g.entries.iter()).next()
+                        {
+                            switch_to_pane = Some(first_entry.pane_id);
                         }
+                    }
 
-                        // ── Render columns ───────────────────────────────
-                        let scroll_h = (dialog_h - 120.0).max(60.0);
-                        ui.spacing_mut().scroll.floating_allocated_width = 0.0;
-                        egui::ScrollArea::horizontal()
-                            .id_salt("quick_switcher_scroll")
-                            .min_scrolled_height(scroll_h)
-                            .max_height(scroll_h)
-                            .show(ui, |ui| {
-                                ui.set_min_height(scroll_h);
-                                if groups.is_empty() {
-                                    ui.centered_and_justified(|ui| {
-                                        ui.label(
-                                            egui::RichText::new("No active sessions")
-                                                .size(theme::FONT_TERM)
-                                                .color(t.overlay0),
+                    // ── Render columns ───────────────────────────────
+                    let scroll_h = (dialog_h - 120.0).max(60.0);
+                    ui.spacing_mut().scroll.floating_allocated_width = 0.0;
+                    egui::ScrollArea::horizontal()
+                        .id_salt("quick_switcher_scroll")
+                        .min_scrolled_height(scroll_h)
+                        .max_height(scroll_h)
+                        .show(ui, |ui| {
+                            ui.set_min_height(scroll_h);
+                            if groups.is_empty() {
+                                ui.centered_and_justified(|ui| {
+                                    ui.label(
+                                        egui::RichText::new("No active sessions")
+                                            .size(theme::FONT_TERM)
+                                            .color(t.overlay0),
+                                    );
+                                });
+                                return;
+                            }
+
+                            let num_cols = groups.len();
+                            let available_w =
+                                dialog_w - 40.0 - (num_cols.saturating_sub(1) as f32 * theme::SP_2);
+                            let col_width = (available_w / num_cols as f32).clamp(160.0, 240.0);
+
+                            ui.horizontal_top(|ui| {
+                                for (ws_number, group) in (1u8..).zip(groups.iter()) {
+                                    let col_idx = (ws_number - 1) as usize;
+                                    let is_selected =
+                                        self.quick_switcher_selected_ws == Some(col_idx);
+
+                                    ui.vertical(|ui| {
+                                        ui.set_min_width(col_width);
+                                        ui.set_max_width(col_width);
+
+                                        // ── Workspace header ─────────────
+                                        let header_bg_rgb = theme::tinted(
+                                            group.color,
+                                            if is_selected { 0.75 } else { 0.55 },
                                         );
-                                    });
-                                    return;
-                                }
+                                        let header_fg = theme::text_on(header_bg_rgb);
 
-                                let num_cols = groups.len();
-                                let available_w = dialog_w
-                                    - 40.0
-                                    - (num_cols.saturating_sub(1) as f32 * theme::SP_2);
-                                let col_width = (available_w / num_cols as f32).clamp(160.0, 240.0);
+                                        let hdr_resp = egui::Frame::NONE
+                                            .fill(theme::from_rgb(header_bg_rgb))
+                                            .corner_radius(theme::R_MD)
+                                            .inner_margin(theme::margin_xy(
+                                                theme::SP_3,
+                                                theme::SP_2,
+                                            ))
+                                            .show(ui, |ui| {
+                                                ui.horizontal(|ui| {
+                                                    ui.label(
+                                                        egui::RichText::new(format!(
+                                                            " {} ",
+                                                            ws_number
+                                                        ))
+                                                        .size(theme::FONT_UI_SM)
+                                                        .strong()
+                                                        .color(header_fg)
+                                                        .background_color(
+                                                            egui::Color32::from_black_alpha(40),
+                                                        ),
+                                                    );
+                                                    ui.label(
+                                                        ui_kit::heading(&group.name)
+                                                            .color(header_fg),
+                                                    );
+                                                });
+                                            })
+                                            .response;
 
-                                ui.horizontal_top(|ui| {
-                                    for (ws_number, group) in (1u8..).zip(groups.iter()) {
-                                        let col_idx = (ws_number - 1) as usize;
-                                        let is_selected =
-                                            self.quick_switcher_selected_ws == Some(col_idx);
+                                        let hdr_click = hdr_resp.interact(egui::Sense::click());
+                                        if hdr_click.hovered() {
+                                            ui.ctx()
+                                                .set_cursor_icon(egui::CursorIcon::PointingHand);
+                                        }
+                                        if hdr_click.clicked() {
+                                            if let Some(wid) = group.ws_id {
+                                                switch_to_workspace = Some(wid);
+                                            } else {
+                                                switch_to_workspace = Some(u64::MAX);
+                                            }
+                                        }
 
-                                        ui.vertical(|ui| {
-                                            ui.set_min_width(col_width);
-                                            ui.set_max_width(col_width);
+                                        ui.add_space(theme::SP_2);
 
-                                            // ── Workspace header ─────────────
-                                            let header_bg_rgb = theme::tinted(
-                                                group.color,
-                                                if is_selected { 0.75 } else { 0.55 },
-                                            );
-                                            let header_fg = theme::text_on(header_bg_rgb);
+                                        // ── Session entries ──────────────
+                                        for (letter_idx, entry) in group.entries.iter().enumerate()
+                                        {
+                                            if letter_idx >= 26 {
+                                                break;
+                                            }
+                                            let letter = (b'a' + letter_idx as u8) as char;
+                                            let fill = if entry.is_active {
+                                                t.surface1
+                                            } else {
+                                                t.surface0
+                                            };
 
-                                            let hdr_resp = egui::Frame::NONE
-                                                .fill(theme::from_rgb(header_bg_rgb))
+                                            let resp = egui::Frame::NONE
+                                                .fill(fill)
                                                 .corner_radius(theme::R_MD)
                                                 .inner_margin(theme::margin_xy(
                                                     theme::SP_3,
@@ -539,123 +548,61 @@ impl App {
                                                 ))
                                                 .show(ui, |ui| {
                                                     ui.horizontal(|ui| {
+                                                        let badge_bg = if is_selected {
+                                                            t.blue
+                                                        } else {
+                                                            t.overlay0
+                                                        };
+                                                        let badge_bg_rgb = [
+                                                            badge_bg.r(),
+                                                            badge_bg.g(),
+                                                            badge_bg.b(),
+                                                        ];
+                                                        let session_badge_fg =
+                                                            theme::ensure_readable(
+                                                                t.base_rgb,
+                                                                badge_bg_rgb,
+                                                            );
                                                         ui.label(
                                                             egui::RichText::new(format!(
                                                                 " {} ",
-                                                                ws_number
+                                                                letter
                                                             ))
                                                             .size(theme::FONT_UI_SM)
                                                             .strong()
-                                                            .color(header_fg)
-                                                            .background_color(
-                                                                egui::Color32::from_black_alpha(40),
-                                                            ),
+                                                            .color(session_badge_fg)
+                                                            .background_color(badge_bg),
                                                         );
-                                                        ui.label(
-                                                            ui_kit::heading(&group.name)
-                                                                .color(header_fg),
-                                                        );
+                                                        ui.vertical(|ui| {
+                                                            ui.label(
+                                                                ui_kit::label(&entry.label)
+                                                                    .color(t.text),
+                                                            );
+                                                            if !entry.cwd.is_empty() {
+                                                                ui.label(ui_kit::hint(&entry.cwd));
+                                                            }
+                                                        });
                                                     });
                                                 })
                                                 .response;
 
-                                            let hdr_click = hdr_resp.interact(egui::Sense::click());
-                                            if hdr_click.hovered() {
+                                            let entry_click = resp.interact(egui::Sense::click());
+                                            if entry_click.hovered() {
                                                 ui.ctx().set_cursor_icon(
                                                     egui::CursorIcon::PointingHand,
                                                 );
                                             }
-                                            if hdr_click.clicked() {
-                                                if let Some(wid) = group.ws_id {
-                                                    switch_to_workspace = Some(wid);
-                                                } else {
-                                                    switch_to_workspace = Some(u64::MAX);
-                                                }
+                                            if entry_click.clicked() {
+                                                switch_to_pane = Some(entry.pane_id);
                                             }
-
-                                            ui.add_space(theme::SP_2);
-
-                                            // ── Session entries ──────────────
-                                            for (letter_idx, entry) in
-                                                group.entries.iter().enumerate()
-                                            {
-                                                if letter_idx >= 26 {
-                                                    break;
-                                                }
-                                                let letter = (b'a' + letter_idx as u8) as char;
-                                                let fill = if entry.is_active {
-                                                    t.surface1
-                                                } else {
-                                                    t.surface0
-                                                };
-
-                                                let resp = egui::Frame::NONE
-                                                    .fill(fill)
-                                                    .corner_radius(theme::R_MD)
-                                                    .inner_margin(theme::margin_xy(
-                                                        theme::SP_3,
-                                                        theme::SP_2,
-                                                    ))
-                                                    .show(ui, |ui| {
-                                                        ui.horizontal(|ui| {
-                                                            let badge_bg = if is_selected {
-                                                                t.blue
-                                                            } else {
-                                                                t.overlay0
-                                                            };
-                                                            let badge_bg_rgb = [
-                                                                badge_bg.r(),
-                                                                badge_bg.g(),
-                                                                badge_bg.b(),
-                                                            ];
-                                                            let session_badge_fg =
-                                                                theme::ensure_readable(
-                                                                    t.base_rgb,
-                                                                    badge_bg_rgb,
-                                                                );
-                                                            ui.label(
-                                                                egui::RichText::new(format!(
-                                                                    " {} ",
-                                                                    letter
-                                                                ))
-                                                                .size(theme::FONT_UI_SM)
-                                                                .strong()
-                                                                .color(session_badge_fg)
-                                                                .background_color(badge_bg),
-                                                            );
-                                                            ui.vertical(|ui| {
-                                                                ui.label(
-                                                                    ui_kit::label(&entry.label)
-                                                                        .color(t.text),
-                                                                );
-                                                                if !entry.cwd.is_empty() {
-                                                                    ui.label(ui_kit::hint(
-                                                                        &entry.cwd,
-                                                                    ));
-                                                                }
-                                                            });
-                                                        });
-                                                    })
-                                                    .response;
-
-                                                let entry_click =
-                                                    resp.interact(egui::Sense::click());
-                                                if entry_click.hovered() {
-                                                    ui.ctx().set_cursor_icon(
-                                                        egui::CursorIcon::PointingHand,
-                                                    );
-                                                }
-                                                if entry_click.clicked() {
-                                                    switch_to_pane = Some(entry.pane_id);
-                                                }
-                                                ui.add_space(theme::SP_1);
-                                            }
-                                        });
-                                    }
-                                });
+                                            ui.add_space(theme::SP_1);
+                                        }
+                                    });
+                                }
                             });
-                    });
-            });
+                        });
+                });
+        });
 
         // Process actions
         if let Some(ws_id) = switch_to_workspace {
@@ -665,6 +612,16 @@ impl App {
         if let Some(pane_id) = switch_to_pane {
             self.navigate_to_pane(pane_id);
             close_switcher = true;
+        }
+        match closes {
+            // The first Escape only empties the search.
+            Some(ui_kit::CloseRequest::Escape)
+                if self.quick_switcher_search_active && !self.quick_switcher_query.is_empty() =>
+            {
+                self.quick_switcher_query.clear();
+            }
+            Some(_) => close_switcher = true,
+            None => {}
         }
         if close_switcher {
             self.show_quick_switcher = false;
@@ -680,6 +637,7 @@ impl App {
         }
 
         let mut save_it = false;
+        let mut cancel_clicked = false;
         let config = ui_kit::DialogConfig {
             width: ui_kit::DialogWidth::Responsive {
                 pct: 0.4,
@@ -746,7 +704,7 @@ impl App {
                     if ui_kit::action_button(ui, "Cancel", true, ui_kit::ActionButtonStyle::Cancel)
                         .clicked()
                     {
-                        save_it = false;
+                        cancel_clicked = true;
                     }
                 });
             }
@@ -777,7 +735,7 @@ impl App {
                 self.workspace_store.save();
                 self.navigate_to_workspace(id);
             }
-        } else if resp.dismissed {
+        } else if resp.dismissed || cancel_clicked {
             self.workspace_dialog = None;
         }
     }
@@ -1479,7 +1437,8 @@ impl App {
         });
 
         // Primary+Enter shortcut (outside dialog closure)
-        if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::Enter))
+        if ui_kit::is_top_overlay(ctx, self.vp_id("commit"))
+            && ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::Enter))
             && dialog.can_commit()
         {
             do_commit = true;
