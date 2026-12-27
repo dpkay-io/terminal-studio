@@ -17,6 +17,9 @@ use alacritty_terminal::term::Term;
 use super::cell_text::{holds_no_text, is_second_half, push_cell_text};
 use super::written_lines::{first_row, goes_on, visit_line, CellRun, MAX_ROWS};
 
+/// Columns between tab stops.
+const TAB_STOP: usize = 8;
+
 /// One cell of the grid, wherever the view is scrolled.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct GridPoint {
@@ -163,8 +166,14 @@ pub fn selected_text<T>(term: &Term<T>, sel: &TermSelection) -> String {
             0
         };
         let mut line_text = String::with_capacity(to.saturating_sub(from));
+        let mut after_tab = false;
         for col in from..to {
             let cell = &row[Column(col)];
+            // A tab is a cell of its own and blanks up to the next stop.
+            if after_tab && cell.c == ' ' && col % TAB_STOP != 0 {
+                continue;
+            }
+            after_tab = cell.c == '\t';
             if !holds_no_text(cell) {
                 push_cell_text(&mut line_text, cell);
             }
@@ -459,6 +468,28 @@ mod tests {
         let mut processor: Processor<StdSyncHandler> = Processor::new();
         processor.advance(&mut session.term, text.as_bytes());
         session
+    }
+
+    #[test]
+    fn a_click_deep_in_an_endless_line_selects_what_was_clicked() {
+        let session = terminal_showing(&"x".repeat(40 * (MAX_ROWS + 20)));
+        for line in [0, 2] {
+            let at = point(line, 3);
+            let holds_it = |sel: TermSelection| {
+                let (start, end) = sel.ordered();
+                start.line < line && end >= point(line, 39)
+            };
+            assert!(holds_it(line_at(&session.term, at)), "line {line}");
+            assert!(word_at(&session.term, at).is_some_and(holds_it));
+        }
+    }
+
+    /// The bug: a tab was copied with the blanks it was drawn as.
+    #[test]
+    fn a_tab_is_copied_as_a_tab() {
+        let session = terminal_showing("a\tb\t\tc  d");
+        let all = TermSelection::new(point(0, 0), point(0, 39));
+        assert_eq!(selected_text(&session.term, &all), "a\tb\t\tc  d");
     }
 
     #[test]

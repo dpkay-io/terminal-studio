@@ -1,4 +1,4 @@
-//! Links in the active terminal: web addresses and Markdown files, underlined
+//! Links in the terminals: web addresses and Markdown files, underlined
 //! while the link key (⌘ / Ctrl) is held over them and opened by a click.
 
 use std::collections::HashMap;
@@ -152,23 +152,25 @@ fn links_in(first: i32, line: &TextCells, view: &View) -> Vec<Link> {
 }
 
 impl App {
-    /// Finds the links the active terminal `sid` shows, underlines the one
-    /// under the pointer and opens it on a click. Returns the Markdown file
-    /// to open in an editor.
-    pub(super) fn show_terminal_links(
-        &mut self,
-        ui: &egui::Ui,
-        geo: &TerminalGeometry,
-        sid: u32,
-    ) -> Option<PathBuf> {
-        self.read_terminal_links(ui.ctx(), geo, sid);
+    /// Finds the links the terminals show, underlines the one under the
+    /// pointer and opens it on a click. Returns the Markdown file to open in
+    /// an editor.
+    pub(super) fn show_terminal_links(&mut self, ui: &egui::Ui) -> Option<PathBuf> {
+        self.open_markdown_just_written(ui.ctx());
 
-        let held = ui.input(|i| input::is_link_modifier(&i.modifiers));
-        // Not through a dialog or menu over the terminal.
-        if !held || !ui.rect_contains_pointer(geo.rect) {
+        if !ui.input(|i| input::is_link_modifier(&i.modifiers)) {
             return None;
         }
-        let (col, row) = geo.to_cell(ui.input(|i| i.pointer.hover_pos())?)?;
+        // The terminal under the pointer, which need not be the active one.
+        let pos = ui.input(|i| i.pointer.hover_pos())?;
+        let geo = self.drawn_terminals.iter().find(|g| g.rect.contains(pos))?;
+        // Not through a dialog or menu over it.
+        if !ui.rect_contains_pointer(geo.rect) {
+            return None;
+        }
+        let (geo, sid) = (geo.clone(), geo.session_id?);
+        self.read_terminal_links(sid, &geo);
+        let (col, row) = geo.to_cell(pos)?;
         let scrolled_by = self.terminal_links.by_terminal.get(&sid)?.view.scrolled_by;
         let line = crate::terminal::selection::grid_line(row, scrolled_by);
         let (link, view) = self.terminal_links.at(sid, line, usize::from(col))?;
@@ -207,20 +209,29 @@ impl App {
         }
     }
 
-    /// Reads the links of `sid`. A Markdown file just written that new output
-    /// names is opened in the side panel by itself, once.
-    fn read_terminal_links(&mut self, ctx: &egui::Context, geo: &TerminalGeometry, sid: u32) {
+    /// Reads the links of terminal `sid`. Whether it shows something new.
+    fn read_terminal_links(&mut self, sid: u32, geo: &TerminalGeometry) -> bool {
         let sessions = &self.session_state;
         self.terminal_links
             .by_terminal
             .retain(|seen, _| sessions.find(*seen).is_some());
         let Some(session) = sessions.find(sid).and_then(|e| e.session.try_read()) else {
-            return;
+            return false;
         };
         let rows = (geo.rect.height() / geo.cell_h) as usize;
-        let is_new = self.terminal_links.read(sid, &session, rows);
-        drop(session);
-        if !is_new {
+        self.terminal_links.read(sid, &session, rows)
+    }
+
+    /// Opens a Markdown file that was just written, and that new output of
+    /// the active terminal names, in the side panel by itself, once.
+    fn open_markdown_just_written(&mut self, ctx: &egui::Context) {
+        let Some(sid) = self.session_state.active_id else {
+            return;
+        };
+        let Some(geo) = self.drawn_terminal(sid).cloned() else {
+            return;
+        };
+        if !self.read_terminal_links(sid, &geo) {
             return;
         }
 

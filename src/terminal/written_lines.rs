@@ -17,16 +17,28 @@ use super::cell_text::{holds_no_text, marks};
 /// as long as the whole scrollback.
 pub const MAX_ROWS: usize = 256;
 
+/// The blanks at the end of a wrapped row from which on it is taken for the
+/// end of its line: zsh fills the row after output without a line break, to
+/// begin its prompt in the next one.
+const BLANKS_THAT_END_A_LINE: usize = 2;
+
 /// Whether the line in `row` was too long for it and goes on in the next.
 pub fn goes_on(row: &Row<Cell>) -> bool {
-    row.last()
-        .is_some_and(|cell| cell.flags.contains(Flags::WRAPLINE))
+    let wraps = row
+        .last()
+        .is_some_and(|cell| cell.flags.contains(Flags::WRAPLINE));
+    let with_text = row[..].iter().rev().filter(|cell| !holds_no_text(cell));
+    wraps
+        && with_text
+            .take(BLANKS_THAT_END_A_LINE)
+            .any(|cell| cell.c != ' ')
 }
 
-/// The first row of the line that `line` is a row of, at most `MAX_ROWS` up.
+/// The first row of the line that `line` is a row of, or a later one from
+/// which [`visit_line`] still reaches `line`.
 pub fn first_row<T>(term: &Term<T>, line: i32) -> i32 {
     let grid = term.grid();
-    let oldest = (-(grid.history_size() as i32)).max(line.saturating_sub(MAX_ROWS as i32));
+    let oldest = (-(grid.history_size() as i32)).max(line.saturating_sub(MAX_ROWS as i32 - 1));
     let mut first = line;
     while first > oldest && goes_on(&grid[Line(first - 1)]) {
         first -= 1;
@@ -67,6 +79,8 @@ pub struct TextCells {
     text: String,
     /// Where each character begins in `text`, and its cell; both only grow.
     chars: Vec<(usize, usize)>,
+    /// The cell after the last row's, for the lines of a terminal.
+    end: Option<usize>,
 }
 
 impl TextCells {
@@ -79,7 +93,13 @@ impl TextCells {
                 line.push(*mark, number);
             }
         });
+        line.end_after((next - first) as usize, term.columns());
         (line, next)
+    }
+
+    /// The line takes `rows` rows of `cols` columns.
+    pub fn end_after(&mut self, rows: usize, cols: usize) {
+        self.end = Some(rows * cols);
     }
 
     pub fn push(&mut self, c: char, cell: usize) {
@@ -98,10 +118,10 @@ impl TextCells {
         let first = self.chars.partition_point(|(at, _)| *at < bytes.start);
         let last_cell = self.chars[first..after].last()?.1;
         let next = after + self.chars[after..].partition_point(|(_, cell)| *cell == last_cell);
-        let end = self
-            .chars
-            .get(next)
-            .map_or(last_cell + 1, |(_, cell)| *cell);
+        let end = match self.chars.get(next) {
+            Some((_, cell)) => *cell,
+            None => self.end.unwrap_or(last_cell + 1),
+        };
         Some(self.chars[first].1..end)
     }
 }
@@ -194,6 +214,31 @@ mod tests {
     }
 
     #[test]
+    fn a_wide_character_at_the_very_end_has_both_halves() {
+        let session = showing(4, 1, "ab日");
+        let (line, _) = TextCells::of_line(&session.term, 0);
+        assert_eq!(line.cells_of(2..5), Some(2..4));
+    }
+
+    /// The bug: `curl` output without a line break at its end became one line
+    /// with the prompt after it.
+    #[test]
+    fn the_blanks_zsh_puts_before_its_prompt_end_the_line() {
+        let zsh = format!("foo%{}\r \r$ next", " ".repeat(9));
+        let session = showing(10, 4, &zsh);
+        let (line, next) = TextCells::of_line(&session.term, 0);
+        assert_eq!((line.text().trim_end(), next), ("foo%", 1));
+        // One blank is a word's end; one before a wide character too.
+        for text in ["one words and more", "one words日 more"] {
+            let session = showing(10, 4, text);
+            assert_eq!(
+                TextCells::of_line(&session.term, 0).0.text().trim_end(),
+                text
+            );
+        }
+    }
+
+    #[test]
     fn output_without_line_breaks_is_read_in_parts() {
         let rows = MAX_ROWS + 10;
         let session = showing(2, 4, &"x".repeat(rows * 2));
@@ -201,7 +246,9 @@ mod tests {
         let (line, next) = TextCells::of_line(&session.term, oldest);
         assert_eq!(line.text().len(), MAX_ROWS * 2);
         assert_eq!(next, oldest + MAX_ROWS as i32);
-        assert_eq!(first_row(&session.term, 3), 3 - MAX_ROWS as i32);
+        let first = first_row(&session.term, 3);
+        assert_eq!(first, 4 - MAX_ROWS as i32);
+        assert_eq!(TextCells::of_line(&session.term, first).1, 4, "with row 3");
     }
 
     #[test]

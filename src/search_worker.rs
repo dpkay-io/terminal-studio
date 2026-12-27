@@ -46,14 +46,19 @@ const SHOWN_FROM_START: usize = 24;
 /// How much is shown before a match further on.
 const SHOWN_BEFORE_MATCH: usize = 8;
 
+/// More than a list as wide as the screen shows of a line.
+const MAX_SHOWN: usize = 400;
+
 /// `line` as a result shows it: from its start, or from a little before the
 /// match when that is far along (`first_match` counts characters).
 fn excerpt(line: &str, first_match: usize) -> String {
     if first_match <= SHOWN_FROM_START {
-        return line.to_string();
+        return line.chars().take(MAX_SHOWN).collect();
     }
     let rest = line.chars().skip(first_match - SHOWN_BEFORE_MATCH);
-    std::iter::once('\u{2026}').chain(rest).collect()
+    std::iter::once('\u{2026}')
+        .chain(rest.take(MAX_SHOWN))
+        .collect()
 }
 
 impl SearchWorker {
@@ -352,6 +357,7 @@ mod tests {
     #[test]
     fn a_result_shows_its_match() {
         assert_eq!(excerpt("日本 abc", 3), "日本 abc");
+        assert_eq!(excerpt(&"x".repeat(5000), 0).len(), MAX_SHOWN);
         let far = format!("{}match", "日".repeat(30));
         assert_eq!(
             excerpt(&far, 30),
