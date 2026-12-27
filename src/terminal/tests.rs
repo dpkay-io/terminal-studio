@@ -186,4 +186,20 @@ mod terminal_tests {
         assert_eq!(s.term.grid().history_size(), 2);
         assert_eq!(shown(&s), ["18 chars", "a line of", "18 more", "$"]);
     }
+
+    /// Older output that wraps, too, must not come back with it.
+    #[cfg(not(target_os = "windows"))]
+    #[test]
+    fn narrowing_a_cleared_terminal_leaves_it_cleared() {
+        let mut s = make_session(40, 8);
+        let old = "a long line of output that was shown\r\n".repeat(20);
+        let mut processor = Processor::<StdSyncHandler>::new();
+        processor.advance(&mut s.term, old.as_bytes());
+        processor.advance(&mut s.term, b"\x1b[H\x1b[2J$ prompt");
+        for cols in [30, 20, 40, 10] {
+            s.resize(cols, 8);
+            assert_eq!(s.term.grid().cursor.point.line, Line(0), "{cols} columns");
+            assert_eq!(s.term.grid()[Line(0)][Column(2)].c, 'p');
+        }
+    }
 }
