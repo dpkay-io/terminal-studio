@@ -5,7 +5,7 @@
 use egui::{Key, PointerButton, Pos2};
 
 use super::across_windows::{delete_workspace, keys_reach, windows_for, windows_left, CHORD};
-use super::session_list::open_filter;
+use super::session_list::{open_filter, pick_under};
 use crate::app::testkit::{Area, Harness, Scenario};
 use crate::shortcuts::AppAction;
 
@@ -251,8 +251,8 @@ fn filter_hides_the_focus(h: &mut Harness) {
     keys_reach(h, "alpha's", 1);
     h.key(CHORD, Key::Z);
     h.settle("it fills the window", |p| p.zoomed.is_some());
-    let filter = h.in_list("All Workspaces");
-    h.choose(filter, "beta");
+    let field = open_filter(h, "All Workspaces");
+    pick_under(h, field, "beta");
     h.settle("no longer", |p| p.zoomed.is_none());
     keys_reach(h, "again", 3);
     h.record("beta's terminal shown, with the keyboard");

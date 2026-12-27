@@ -382,8 +382,12 @@ fn gone_to_as_it_is_deleted(h: &mut Harness) {
     let p = h.probe();
     assert_eq!(p.workspaces, ["alpha"], "gamma is deleted");
     assert_eq!(p.extra_windows, []);
-    assert_eq!(p.focused_pane, Some(0), "the main window keeps its tab");
-    h.record("no window left to go to");
+    assert_eq!(
+        p.focused_pane,
+        Some(2),
+        "gamma's tab, asked for, is here now"
+    );
+    h.record("no window left: the main one shows the tab");
 }
 
 fn dragged_out_as_it_is_deleted(h: &mut Harness) {
