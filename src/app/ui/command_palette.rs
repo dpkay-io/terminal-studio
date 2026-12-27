@@ -75,6 +75,7 @@ impl App {
                         if resp.changed() {
                             self.palette_selected = 0;
                         }
+                        let keys_select = up || down || resp.changed();
                         if !resp.has_focus() && keys.on_top() {
                             resp.request_focus();
                         }
@@ -109,15 +110,7 @@ impl App {
                                         .color(t.overlay0),
                                 );
                             } else {
-                                if self.palette_selected >= count {
-                                    self.palette_selected = count.saturating_sub(1);
-                                }
-                                if up && self.palette_selected > 0 {
-                                    self.palette_selected -= 1;
-                                }
-                                if down && self.palette_selected + 1 < count {
-                                    self.palette_selected += 1;
-                                }
+                                ui_kit::step_selection(&mut self.palette_selected, count, up, down);
                                 if enter {
                                     action_to_run =
                                         Some(filtered[self.palette_selected].action);
@@ -148,14 +141,9 @@ impl App {
                                                 },
                                             );
 
-                                            if resp.hovered() && !is_selected {
-                                                self.palette_selected = idx;
-                                            }
+                                            ui_kit::select_row(&resp, idx, &mut self.palette_selected, keys_select);
                                             if resp.clicked() {
                                                 action_to_run = Some(entry.action);
-                                            }
-                                            if is_selected {
-                                                resp.scroll_to_me(Some(egui::Align::Center));
                                             }
                                         }
                                     });
@@ -185,15 +173,7 @@ impl App {
                                     ui.add_space(theme::SP_1);
 
                                     let count = self.recent_files.len();
-                                    if self.palette_selected >= count {
-                                        self.palette_selected = count.saturating_sub(1);
-                                    }
-                                    if up && self.palette_selected > 0 {
-                                        self.palette_selected -= 1;
-                                    }
-                                    if down && self.palette_selected + 1 < count {
-                                        self.palette_selected += 1;
-                                    }
+                                    ui_kit::step_selection(&mut self.palette_selected, count, up, down);
 
                                     // Clone paths to avoid borrow issues
                                     let recent_snapshot: Vec<std::path::PathBuf> =
@@ -219,20 +199,13 @@ impl App {
                                                     t,
                                                 );
 
-                                                if resp.hovered() && !is_selected {
-                                                    self.palette_selected = idx;
-                                                }
+                                                ui_kit::select_row(&resp, idx, &mut self.palette_selected, keys_select);
                                                 if resp.clicked() || (enter && is_selected) {
                                                     file_to_open = Some(path.clone());
                                                 }
                                                 if ctrl_enter && is_selected {
                                                     file_to_open_external =
                                                         Some(path.clone());
-                                                }
-                                                if is_selected {
-                                                    resp.scroll_to_me(Some(
-                                                        egui::Align::Center,
-                                                    ));
                                                 }
                                             }
                                         });
@@ -271,15 +244,7 @@ impl App {
                                             .color(t.overlay0),
                                     );
                                 } else {
-                                    if self.palette_selected >= count {
-                                        self.palette_selected = count.saturating_sub(1);
-                                    }
-                                    if up && self.palette_selected > 0 {
-                                        self.palette_selected -= 1;
-                                    }
-                                    if down && self.palette_selected + 1 < count {
-                                        self.palette_selected += 1;
-                                    }
+                                    ui_kit::step_selection(&mut self.palette_selected, count, up, down);
 
                                     egui::ScrollArea::vertical()
                                         .id_salt(self.vp_id("cmd_palette_scroll"))
@@ -301,20 +266,13 @@ impl App {
                                                     t,
                                                 );
 
-                                                if resp.hovered() && !is_selected {
-                                                    self.palette_selected = idx;
-                                                }
+                                                ui_kit::select_row(&resp, idx, &mut self.palette_selected, keys_select);
                                                 if resp.clicked() || (enter && is_selected) {
                                                     file_to_open = Some(path.clone());
                                                 }
                                                 if ctrl_enter && is_selected {
                                                     file_to_open_external =
                                                         Some(path.clone());
-                                                }
-                                                if is_selected {
-                                                    resp.scroll_to_me(Some(
-                                                        egui::Align::Center,
-                                                    ));
                                                 }
                                             }
                                         });
