@@ -103,7 +103,8 @@ pub fn overlay(
     let has_changed = |size: &egui::Vec2| {
         placed_for.is_none_or(|PlacedFor(old)| (*size - old).abs().max_elem() > same_size(ctx))
     };
-    if let Some(size) = size.filter(has_changed) {
+    let is_centered = matches!(place, OverlayPlace::Center);
+    if let Some(size) = size.filter(|size| is_centered && has_changed(size)) {
         ctx.data_mut(|data| data.insert_temp(place_slot, PlacedFor(size)));
         ctx.request_repaint();
     }

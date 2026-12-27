@@ -6,15 +6,17 @@ use crate::ui_kit::{self, IconButtonStyle, TextEditFontHint as _};
 
 const BAR_W: f32 = 320.0;
 const BAR_H: f32 = 30.0;
-/// In a narrow tab the bar gives way down to this.
-const BAR_MIN_W: f32 = 120.0;
+/// In a narrow tab the bar gives way down to this: what the narrowest
+/// split has room for.
+const BAR_MIN_W: f32 = 56.0;
 /// Kept free beside the bar in a narrow tab, both sides together.
 const BAR_MARGINS: f32 = 24.0;
 /// From the tab's top right corner.
 const BAR_INSET: f32 = 8.0;
 /// Room for ▲ ▼ and the count.
 const CONTROLS_W: f32 = 110.0;
-/// The count gives way to a box narrower than this.
+/// First the count, then the buttons give way to a box narrower than this
+/// (Enter goes from match to match too).
 const INPUT_MIN_W: f32 = 60.0;
 const BUTTON_SIZE: f32 = 18.0;
 const BUTTONS_INDENT: f32 = 4.0;
@@ -33,6 +35,7 @@ pub(in crate::app) struct FindBar {
     /// The text was edited.
     pub(in crate::app) changed: bool,
     pub(in crate::app) step: Option<FindStep>,
+    bar: egui::Rect,
     /// `None` in a tab too narrow for the count.
     count_center: Option<egui::Pos2>,
 }
@@ -51,13 +54,28 @@ fn bar_rect(tab: egui::Rect) -> egui::Rect {
     )
 }
 
-/// How much of a bar this wide its buttons take, with the count or without.
-fn controls_width(bar_w: f32) -> (f32, bool) {
-    const BUTTONS_W: f32 = 2.0 * (BUTTONS_INDENT + BUTTON_SIZE) + BUTTON_GAP;
-    if bar_w - INPUT_INDENT.x - CONTROLS_W < INPUT_MIN_W {
-        (BUTTONS_W, false)
-    } else {
-        (CONTROLS_W, true)
+/// What is beside the box.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Controls {
+    ButtonsAndCount,
+    Buttons,
+    Nothing,
+}
+
+impl Controls {
+    fn of_bar(bar_w: f32) -> Self {
+        [Self::ButtonsAndCount, Self::Buttons]
+            .into_iter()
+            .find(|c| bar_w - INPUT_INDENT.x - c.width() >= INPUT_MIN_W)
+            .unwrap_or(Self::Nothing)
+    }
+
+    fn width(self) -> f32 {
+        match self {
+            Self::ButtonsAndCount => CONTROLS_W,
+            Self::Buttons => 2.0 * (BUTTONS_INDENT + BUTTON_SIZE) + BUTTON_GAP,
+            Self::Nothing => INPUT_INDENT.x,
+        }
     }
 }
 
@@ -81,8 +99,8 @@ impl FindBar {
             egui::StrokeKind::Middle,
         );
 
-        let (controls_w, has_count) = controls_width(bar.width());
-        let controls_x = bar.max.x - controls_w;
+        let controls = Controls::of_bar(bar.width());
+        let controls_x = bar.max.x - controls.width();
         let input = egui::Rect::from_min_max(
             bar.min + INPUT_INDENT,
             egui::pos2(controls_x, bar.max.y - INPUT_INDENT.y),
@@ -98,46 +116,48 @@ impl FindBar {
         let has_keys = field.has_focus() || field.lost_focus();
         keep_keyboard(&field, own_box, modal_open);
 
-        ui.painter().line_segment(
-            [
-                egui::pos2(controls_x, bar.min.y + theme::SP_2),
-                egui::pos2(controls_x, bar.max.y - theme::SP_2),
-            ],
-            egui::Stroke::new(theme::STROKE_THIN, t.border_subtle),
-        );
-        let previous = egui::Rect::from_min_size(
-            egui::pos2(
-                controls_x + BUTTONS_INDENT,
-                bar.center().y - BUTTON_SIZE / 2.0,
-            ),
-            egui::Vec2::splat(BUTTON_SIZE),
-        );
-        let next = previous.translate(egui::vec2(BUTTON_SIZE + BUTTON_GAP, 0.0));
-        let button = |ui: &mut egui::Ui, name: &str, rect: egui::Rect, icon: &str| {
-            let id = find_box_id(ui.ctx()).with(name);
-            let style = IconButtonStyle::Default;
-            ui_kit::icon_button(ui, id, rect, icon, theme::FONT_UI_SM, t.subtext0, style).clicked()
-        };
-        let go_back = button(ui, "previous", previous, "\u{25B2}");
-        let go_on = button(ui, "next", next, "\u{25BC}");
+        let mut clicked = None;
+        let mut count_center = None;
+        if controls != Controls::Nothing {
+            ui.painter().line_segment(
+                [
+                    egui::pos2(controls_x, bar.min.y + theme::SP_2),
+                    egui::pos2(controls_x, bar.max.y - theme::SP_2),
+                ],
+                egui::Stroke::new(theme::STROKE_THIN, t.border_subtle),
+            );
+            let previous = egui::Rect::from_min_size(
+                egui::pos2(
+                    controls_x + BUTTONS_INDENT,
+                    bar.center().y - BUTTON_SIZE / 2.0,
+                ),
+                egui::Vec2::splat(BUTTON_SIZE),
+            );
+            let next = previous.translate(egui::vec2(BUTTON_SIZE + BUTTON_GAP, 0.0));
+            let mut button = |name: &str, rect: egui::Rect, icon: &str, step: FindStep| {
+                let id = find_box_id(ui.ctx()).with(name);
+                let (size, style) = (theme::FONT_UI_SM, IconButtonStyle::Default);
+                if ui_kit::icon_button(ui, id, rect, icon, size, t.subtext0, style).clicked() {
+                    clicked = Some(step);
+                }
+            };
+            button("previous", previous, "\u{25B2}", FindStep::Previous);
+            button("next", next, "\u{25BC}", FindStep::Next);
+            count_center = (controls == Controls::ButtonsAndCount)
+                .then(|| egui::pos2((next.max.x + bar.max.x) / 2.0, bar.center().y));
+        }
         let by_key = has_keys.then(|| step_by_key(ui)).flatten();
 
         Self {
             changed: field.changed(),
-            step: if go_back {
-                Some(FindStep::Previous)
-            } else if go_on {
-                Some(FindStep::Next)
-            } else {
-                by_key
-            },
-            count_center: has_count
-                .then(|| egui::pos2((next.max.x + bar.max.x) / 2.0, bar.center().y)),
+            step: clicked.or(by_key),
+            bar,
+            count_center,
         }
     }
 
     /// Draws "3/12" once the caller has searched: the `current` of `found`
-    /// matches for `query`.
+    /// matches for `query`. Without room for it, a red edge says "none".
     pub(in crate::app) fn show_count(
         &self,
         ui: &egui::Ui,
@@ -145,7 +165,16 @@ impl FindBar {
         current: Option<usize>,
         found: usize,
     ) {
-        let Some(center) = self.count_center.filter(|_| !query.is_empty()) else {
+        if query.is_empty() {
+            return;
+        }
+        let Some(center) = self.count_center else {
+            if found == 0 {
+                let edge = egui::Stroke::new(theme::STROKE_THIN, theme::active().error);
+                let inside = egui::StrokeKind::Middle;
+                ui.painter()
+                    .rect_stroke(self.bar, theme::R_MD, edge, inside);
+            }
             return;
         };
         ui.painter().text(
@@ -250,11 +279,19 @@ mod tests {
         assert_eq!(bar_rect(tab(900.0)).width(), BAR_W);
         assert!(tab(200.0).contains_rect(bar_rect(tab(200.0))));
         assert_eq!(bar_rect(tab(50.0)).width(), BAR_MIN_W);
-        assert_eq!(controls_width(BAR_W), (CONTROLS_W, true));
-        // The bug: the box was four points wide.
-        for width in (BAR_MIN_W as u16..=BAR_W as u16).map(f32::from) {
-            let (controls, _) = controls_width(width);
-            assert!(width - INPUT_INDENT.x - controls >= INPUT_MIN_W, "{width}");
+        assert!(
+            tab(80.0).contains_rect(bar_rect(tab(80.0))),
+            "the narrowest"
+        );
+        for (width, beside) in [
+            (BAR_W, Controls::ButtonsAndCount),
+            (176.0, Controls::ButtonsAndCount),
+            // The bug: the box was four points wide.
+            (120.0, Controls::Buttons),
+            (100.0, Controls::Nothing),
+        ] {
+            assert_eq!(Controls::of_bar(width), beside, "{width}");
+            assert!(width - INPUT_INDENT.x - beside.width() >= INPUT_MIN_W);
         }
     }
 
