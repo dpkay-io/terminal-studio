@@ -291,7 +291,7 @@ pub fn is_missing(path: &Path) -> bool {
 }
 
 /// `path` with its links followed, in the form people use: on Windows,
-/// without the `\\\\?\\` that `canonicalize` puts before it. As it is when it
+/// without the `\\?\` that `canonicalize` puts before it. As it is when it
 /// can't be followed.
 pub fn resolved(path: &Path) -> PathBuf {
     let Ok(resolved) = path.canonicalize() else {

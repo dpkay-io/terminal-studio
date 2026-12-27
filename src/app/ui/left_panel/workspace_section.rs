@@ -5,6 +5,9 @@ use crate::shortcuts::AppAction;
 use crate::theme;
 use crate::ui_kit;
 
+/// How far a card's gear steps back while the pointer is elsewhere.
+const IDLE_GEAR_FADE: f32 = 0.6;
+
 /// What the workspace list reuses from frame to frame
 /// (`App.workspace_list_bufs`), so ordering and filtering it builds no lists
 /// once these have grown: names and branches are copied into the cards' own
@@ -364,7 +367,7 @@ impl App {
                 let gear_fg = if gear_resp.hovered() {
                     fg
                 } else {
-                    text.tertiary
+                    theme::faded_icon_on(fg, card_rgb, IDLE_GEAR_FADE)
                 };
                 ui.painter().text(
                     egui::pos2(
