@@ -196,11 +196,12 @@ window 1 "two — alpha"
     text 450.19,783.19 5.64×11.47 "−" #000000
   within 220,81 249×697
     box 220,81 249×697 #2e3440
-    text 224,83 235.03×17.47 "e_read/work/alpha no longe" #d8dee9
-    text 224,100 72.03×17.47 "r exists" #d8dee9
-    text 224,118 27.03×17.47 "ts$" #d8dee9
-    box 260.12,117.94 9.03×17.47 #cececec8
-    box 465,115 4×663 r2 #767676a0
+    text 224,83 235.03×17.47 "/private/tmp/ts-scenarios/" #d8dee9
+    text 224,100 235.03×17.47 "saved_output_that_cannot_b" #d8dee9
+    text 224,118 235.03×17.47 "e_read/work/alpha no longe" #d8dee9
+    text 224,135 72.03×17.47 "r exists" #d8dee9
+    text 224,153 27.03×17.47 "ts$" #d8dee9
+    box 260.12,152.88 9.03×17.47 #cececec8
   within 220,55 720×745
     box 475,55 465×26 #282c37
     line 475,80.5 to 940,80.5 #3f4758 1
@@ -462,7 +463,7 @@ pane 3: editor "plan.txt", in alpha
 pane 4: notes "Notes · alpha", in alpha
 pane 5: editor "* draft.txt", in alpha, unsaved
 pane 6: terminal "four", session 2, in beta
-session 1: zsh "two" 26×39 in /private/tmp/ts-scenarios/saved_output_that_cannot_be_read/home, 2 lines of history
+session 1: zsh "two" 26×39 in /private/tmp/ts-scenarios/saved_output_that_cannot_be_read/home
 session 2: zsh "four" 57×33 in /private/tmp/ts-scenarios/saved_output_that_cannot_be_read/home
 panels: left shown, right shown with Directory
 workspaces: alpha, beta; active: alpha
