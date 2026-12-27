@@ -229,6 +229,14 @@ pub struct Theme {
     pub shadow_md: Color32,
 }
 
+impl Theme {
+    /// The error colour, made readable as small text on a dialog.
+    pub fn dialog_error_text(&self) -> Color32 {
+        let rgb = |c: Color32| [c.r(), c.g(), c.b()];
+        ensure_readable(rgb(self.error), rgb(self.bg_term))
+    }
+}
+
 impl ThemeDef {
     fn build(&self) -> Theme {
         let c = |rgb: [u8; 3]| Color32::from_rgb(rgb[0], rgb[1], rgb[2]);
@@ -1986,6 +1994,15 @@ mod tests {
             }
         }
         set_theme(ThemeId::CatppuccinMocha);
+    }
+
+    #[test]
+    fn an_error_on_a_dialog_reads_in_every_theme() {
+        for theme in all_themes() {
+            let bg = theme.bg_term;
+            let contrast = contrast_between(theme.dialog_error_text(), [bg.r(), bg.g(), bg.b()]);
+            assert!(contrast >= CONTRAST_AA, "{:?}: {contrast}", theme.id);
+        }
     }
 
     #[test]

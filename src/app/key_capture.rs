@@ -47,6 +47,13 @@ pub(super) fn other_widget_focused(focused: Option<egui::Id>, terminal: Option<e
     focused.is_some_and(|id| Some(id) != terminal)
 }
 
+/// Whether `event` is something typed (as opposed to the mouse, a dropped
+/// file, …).
+pub(super) fn is_typed(event: &egui::Event) -> bool {
+    use egui::Event::*;
+    matches!(event, Text(_) | Key { .. } | Ime(_) | Copy | Cut | Paste(_))
+}
+
 /// The keys egui would move the keyboard with.
 fn is_navigation_key(key: egui::Key) -> bool {
     matches!(
@@ -60,9 +67,28 @@ fn is_navigation_key(key: egui::Key) -> bool {
     )
 }
 
+/// Whether `event` is the Escape key.
+pub(super) fn is_escape(event: &egui::Event) -> bool {
+    matches!(
+        event,
+        egui::Event::Key {
+            key: egui::Key::Escape,
+            ..
+        }
+    )
+}
+
 /// Moves the navigation key events from `events` into `taken`, in order.
-pub(super) fn take_navigation_keys(events: &mut Vec<egui::Event>, taken: &mut Vec<egui::Event>) {
+/// While a tab or file is dragged (`dragging`) Escape stays: it ends the drag.
+pub(super) fn take_navigation_keys(
+    events: &mut Vec<egui::Event>,
+    taken: &mut Vec<egui::Event>,
+    dragging: bool,
+) {
     events.retain(|event| {
+        if dragging && is_escape(event) {
+            return true;
+        }
         if let egui::Event::Key { key, .. } = event {
             if is_navigation_key(*key) {
                 taken.push(event.clone());
@@ -237,8 +263,32 @@ mod tests {
         events.push(key(A));
         events.push(egui::Event::Text("a".into()));
         let mut taken = Vec::new();
-        take_navigation_keys(&mut events, &mut taken);
+        take_navigation_keys(&mut events, &mut taken, false);
         assert_eq!(taken, nav.iter().map(|&k| key(k)).collect::<Vec<_>>());
         assert_eq!(events, vec![key(A), egui::Event::Text("a".into())]);
+    }
+
+    #[test]
+    fn escape_is_left_to_a_drag() {
+        let mut events = vec![key(egui::Key::Escape), key(egui::Key::Tab)];
+        let mut taken = Vec::new();
+        take_navigation_keys(&mut events, &mut taken, true);
+        assert_eq!(events, vec![key(egui::Key::Escape)]);
+        assert_eq!(taken, vec![key(egui::Key::Tab)]);
+        assert!(is_escape(&events[0]) && !is_escape(&taken[0]));
+    }
+
+    #[test]
+    fn typing_is_keys_text_and_the_clipboard_but_not_the_pointer() {
+        let typed = [
+            key(egui::Key::Escape),
+            egui::Event::Text("a".into()),
+            egui::Event::Paste("b".into()),
+            egui::Event::Copy,
+            egui::Event::Cut,
+        ];
+        assert!(typed.iter().all(is_typed));
+        assert!(!is_typed(&egui::Event::PointerMoved(egui::Pos2::ZERO)));
+        assert!(!is_typed(&egui::Event::PointerGone));
     }
 }

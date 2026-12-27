@@ -21,53 +21,91 @@ const CLOSE_ALL_HINT: &str = "Right-click to close all tabs in this split";
 const HIDE_TOOLTIP: &str = "Hide info bar (point at a pane's top-right corner to show it again)";
 /// One box: what is left once the split is gone (⊞ ⊟ are its split buttons).
 const UNSPLIT_ICON: &str = "\u{22A1}";
+/// One box over another: the other splits are behind this one.
+const SHOW_SPLITS_ICON: &str = "\u{2750}";
+const SHOW_SPLITS_LABEL: &str = "Show all splits";
 const UNSPLIT_HINT: &str = "Its tabs join the split beside it; nothing is closed.\n\
                             Right-click to unsplit all";
 
-/// Where everything in one info bar goes. The buttons are right-aligned in
-/// this order from the right edge: hide, move, close, unsplit (only while
-/// there are splits), split vertical, split horizontal. The text gets
-/// whatever is left of them, so it can never run under a button however many
-/// there are.
+/// A button of the info bar.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum BarButton {
+    Hide,
+    Toggle,
+    Close,
+    Unsplit,
+    SplitV,
+    SplitH,
+}
+
+/// The buttons from the right edge.
+const FROM_THE_RIGHT: [BarButton; 6] = [
+    BarButton::Hide,
+    BarButton::Toggle,
+    BarButton::Close,
+    BarButton::Unsplit,
+    BarButton::SplitV,
+    BarButton::SplitH,
+];
+
+/// Which stay when the split is too narrow for all, the first the longest.
+const MOST_NEEDED: [BarButton; 6] = [
+    BarButton::Close,
+    BarButton::Unsplit,
+    BarButton::Hide,
+    BarButton::Toggle,
+    BarButton::SplitV,
+    BarButton::SplitH,
+];
+
+/// Where everything in one info bar goes. The buttons are right-aligned
+/// ([`FROM_THE_RIGHT`]; unsplit only while there are splits), and those that
+/// don't fit are left out. The text gets whatever is left of them, so it can
+/// never run under a button however many there are.
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct InfoBarLayout {
     text: egui::Rect,
-    hide: egui::Rect,
-    toggle: egui::Rect,
-    close: egui::Rect,
+    hide: Option<egui::Rect>,
+    toggle: Option<egui::Rect>,
+    close: Option<egui::Rect>,
     unsplit: Option<egui::Rect>,
-    split_v: egui::Rect,
-    split_h: egui::Rect,
+    split_v: Option<egui::Rect>,
+    split_h: Option<egui::Rect>,
 }
 
 fn info_bar_layout(rect: egui::Rect, with_unsplit: bool) -> InfoBarLayout {
     let pad_x = theme::SP_4;
-    let btn_y = rect.center().y - BTN_SIZE / 2.0;
     let step = BTN_SIZE + theme::SP_1;
-    let button = |slot: usize| {
-        egui::Rect::from_min_size(
-            egui::pos2(rect.max.x - pad_x - BTN_SIZE - step * slot as f32, btn_y),
-            egui::vec2(BTN_SIZE, BTN_SIZE),
-        )
+    // The last one needs no gap. A negative width fits none.
+    let fits = ((rect.width() - pad_x * 2.0 + theme::SP_1) / step) as usize;
+    let wanted = |button: &BarButton| with_unsplit || *button != BarButton::Unsplit;
+    let kept = || MOST_NEEDED.into_iter().filter(wanted).take(fits);
+    let size = egui::vec2(BTN_SIZE, BTN_SIZE);
+    let btn_y = rect.center().y - BTN_SIZE / 2.0;
+    let first_x = rect.max.x - pad_x - BTN_SIZE;
+    let place = |button: BarButton| {
+        let mut shown = FROM_THE_RIGHT
+            .into_iter()
+            .filter(|&button| kept().any(|b| b == button));
+        let slot = shown.position(|b| b == button)?;
+        let min = egui::pos2(first_x - step * slot as f32, btn_y);
+        Some(egui::Rect::from_min_size(min, size))
     };
-    // The split buttons sit after the unsplit slot when it is there.
-    let split_slot = if with_unsplit { 4 } else { 3 };
-    let split_h = button(split_slot + 1);
     let text_min_x = rect.min.x + pad_x;
-    // A narrow split can push the buttons past the left edge; clamping keeps
-    // the text rect from inverting, which egui would not draw correctly.
-    let text_max_x = (split_h.min.x - theme::SP_2).max(text_min_x);
+    let buttons_min_x = rect.max.x - pad_x - step * kept().count() as f32 + theme::SP_1;
+    // Never inverted, which egui would not draw correctly.
+    let text_max_x = (buttons_min_x - theme::SP_2).max(text_min_x);
     InfoBarLayout {
         text: egui::Rect::from_min_max(
             egui::pos2(text_min_x, rect.min.y),
             egui::pos2(text_max_x, rect.max.y),
         ),
-        hide: button(0),
-        toggle: button(1),
-        close: button(2),
-        unsplit: with_unsplit.then(|| button(3)),
-        split_v: button(split_slot),
-        split_h,
+        hide: place(BarButton::Hide),
+        toggle: place(BarButton::Toggle),
+        close: place(BarButton::Close),
+        unsplit: place(BarButton::Unsplit),
+        split_v: place(BarButton::SplitV),
+        split_h: place(BarButton::SplitH),
     }
 }
 
@@ -106,6 +144,8 @@ pub(in crate::app) enum InfoBarAction {
     /// Leave split mode: this split's tabs, or every split's, join one
     /// split. Nothing is closed.
     Unsplit(Unsplit),
+    /// The zoomed split no longer fills the window.
+    ShowAllSplits,
     CloseAllInGroup(GroupId),
 }
 
@@ -263,54 +303,58 @@ impl App {
         };
 
         // Widget ids carry `group_id`: sibling splits render two info bars per frame.
-        if icon_button(
-            ui,
-            ui.scope_id().with(("info_bar_split_h", group_id)),
-            layout.split_h,
-            "⊞",
-            theme::ICON_SM,
-            fg,
-            IconButtonStyle::Default,
-        )
-        .on_hover_text(self.shortcut_tooltip("Split horizontal", AppAction::SplitHorizontal))
-        .clicked()
-        {
-            action = InfoBarAction::Split(group_id, SplitDir::Horizontal);
+        let button = |ui: &mut egui::Ui, id: &str, rect, icon, style| {
+            let id = ui.scope_id().with((id, group_id));
+            icon_button(ui, id, rect, icon, theme::ICON_SM, fg, style)
+        };
+
+        if let Some(rect) = layout.split_h {
+            let tip = self.shortcut_tooltip("Split horizontal", AppAction::SplitHorizontal);
+            let split = button(ui, "info_bar_split_h", rect, "⊞", IconButtonStyle::Default);
+            if split.on_hover_text(tip).clicked() {
+                action = InfoBarAction::Split(group_id, SplitDir::Horizontal);
+            }
         }
 
-        if icon_button(
-            ui,
-            ui.scope_id().with(("info_bar_split_v", group_id)),
-            layout.split_v,
-            "⊟",
-            theme::ICON_SM,
-            fg,
-            IconButtonStyle::Default,
-        )
-        .on_hover_text(self.shortcut_tooltip("Split vertical", AppAction::SplitVertical))
-        .clicked()
-        {
-            action = InfoBarAction::Split(group_id, SplitDir::Vertical);
+        if let Some(rect) = layout.split_v {
+            let tip = self.shortcut_tooltip("Split vertical", AppAction::SplitVertical);
+            let split = button(ui, "info_bar_split_v", rect, "⊟", IconButtonStyle::Default);
+            if split.on_hover_text(tip).clicked() {
+                action = InfoBarAction::Split(group_id, SplitDir::Vertical);
+            }
         }
 
-        if let Some(unsplit_rect) = layout.unsplit {
-            let unsplit_resp = icon_button(
+        let zoomed = self.pane_state.zoomed_split() == Some(group_id);
+        if let Some(rect) = layout.unsplit.filter(|_| zoomed) {
+            // The way back, where the button for splits is: they are out of
+            // sight.
+            let tip = self.shortcut_tooltip(SHOW_SPLITS_LABEL, AppAction::ZoomPane);
+            let show = button(
                 ui,
-                ui.scope_id().with(("info_bar_unsplit", group_id)),
-                unsplit_rect,
+                "info_bar_show_splits",
+                rect,
+                SHOW_SPLITS_ICON,
+                IconButtonStyle::Default,
+            );
+            if show.on_hover_text(tip).clicked() {
+                action = InfoBarAction::ShowAllSplits;
+            }
+        } else if let Some(rect) = layout.unsplit {
+            let unsplit = button(
+                ui,
+                "info_bar_unsplit",
+                rect,
                 UNSPLIT_ICON,
-                theme::ICON_SM,
-                fg,
                 IconButtonStyle::Default,
             )
             .on_hover_text(format!(
                 "{}\n{UNSPLIT_HINT}",
                 self.shortcut_tooltip(UNSPLIT_LABEL, AppAction::Unsplit)
             ));
-            if unsplit_resp.clicked() {
+            if unsplit.clicked() {
                 action = InfoBarAction::Unsplit(Unsplit::Split(group_id));
             }
-            unsplit_resp.context_menu(|ui| {
+            unsplit.context_menu(|ui| {
                 if ui.button(UNSPLIT_LABEL).clicked() {
                     action = InfoBarAction::Unsplit(Unsplit::Split(group_id));
                     ui.close();
@@ -322,62 +366,48 @@ impl App {
             });
         }
 
-        let close_resp = icon_button(
-            ui,
-            ui.scope_id().with(("info_bar_close", group_id)),
-            layout.close,
-            "✖",
-            theme::ICON_SM,
-            fg,
-            IconButtonStyle::Danger,
-        )
-        .on_hover_text(format!(
-            "{}\n{CLOSE_ALL_HINT}",
-            self.shortcut_tooltip("Close tab", AppAction::CloseCurrentPane)
-        ));
-        if close_resp.clicked() {
-            if let Some(pane_id) = active_pane_id {
-                action = InfoBarAction::CloseTab(pane_id);
+        if let Some(rect) = layout.close {
+            let close = button(ui, "info_bar_close", rect, "✖", IconButtonStyle::Danger)
+                .on_hover_text(format!(
+                    "{}\n{CLOSE_ALL_HINT}",
+                    self.shortcut_tooltip("Close tab", AppAction::CloseCurrentPane)
+                ));
+            if close.clicked() {
+                if let Some(pane_id) = active_pane_id {
+                    action = InfoBarAction::CloseTab(pane_id);
+                }
             }
-        }
-        close_resp.context_menu(|ui| {
-            if ui.button(CLOSE_ALL_LABEL).clicked() {
-                action = InfoBarAction::CloseAllInGroup(group_id);
-                ui.close();
-            }
-        });
-
-        let toggle_resp = icon_button(
-            ui,
-            ui.scope_id().with("info_bar_toggle"),
-            layout.toggle,
-            toggle_icon,
-            theme::ICON_SM,
-            fg,
-            IconButtonStyle::Default,
-        )
-        .on_hover_text(toggle_tooltip);
-        if toggle_resp.clicked() {
-            let new_pos = if is_top {
-                InfoBarPosition::Bottom
-            } else {
-                InfoBarPosition::Top
-            };
-            action = InfoBarAction::SetPosition(group_id, new_pos);
+            close.context_menu(|ui| {
+                if ui.button(CLOSE_ALL_LABEL).clicked() {
+                    action = InfoBarAction::CloseAllInGroup(group_id);
+                    ui.close();
+                }
+            });
         }
 
-        let hide_resp = icon_button(
-            ui,
-            ui.scope_id().with("info_bar_hide"),
-            layout.hide,
-            "−",
-            theme::ICON_SM,
-            fg,
-            IconButtonStyle::Default,
-        )
-        .on_hover_text(HIDE_TOOLTIP);
-        if hide_resp.clicked() {
-            action = InfoBarAction::SetPosition(group_id, InfoBarPosition::Hidden);
+        if let Some(rect) = layout.toggle {
+            let toggle = button(
+                ui,
+                "info_bar_toggle",
+                rect,
+                toggle_icon,
+                IconButtonStyle::Default,
+            );
+            if toggle.on_hover_text(toggle_tooltip).clicked() {
+                let new_pos = if is_top {
+                    InfoBarPosition::Bottom
+                } else {
+                    InfoBarPosition::Top
+                };
+                action = InfoBarAction::SetPosition(group_id, new_pos);
+            }
+        }
+
+        if let Some(rect) = layout.hide {
+            let hide = button(ui, "info_bar_hide", rect, "−", IconButtonStyle::Default);
+            if hide.on_hover_text(HIDE_TOOLTIP).clicked() {
+                action = InfoBarAction::SetPosition(group_id, InfoBarPosition::Hidden);
+            }
         }
 
         action
@@ -567,17 +597,10 @@ mod tests {
 
     /// Every button drawn, right to left.
     fn buttons(l: &InfoBarLayout) -> Vec<egui::Rect> {
-        [
-            Some(l.hide),
-            Some(l.toggle),
-            Some(l.close),
-            l.unsplit,
-            Some(l.split_v),
-            Some(l.split_h),
-        ]
-        .into_iter()
-        .flatten()
-        .collect()
+        [l.hide, l.toggle, l.close, l.unsplit, l.split_v, l.split_h]
+            .into_iter()
+            .flatten()
+            .collect()
     }
 
     #[test]
@@ -587,7 +610,7 @@ mod tests {
             let l = info_bar_layout(rect, with_unsplit);
             let b = buttons(&l);
             assert_eq!(b.len(), if with_unsplit { 6 } else { 5 });
-            assert_eq!(l.hide.max.x, rect.max.x - theme::SP_4);
+            assert_eq!(b[0].max.x, rect.max.x - theme::SP_4);
             for pair in b.windows(2) {
                 // Each button sits left of the previous one, with a gap.
                 assert!(pair[1].max.x < pair[0].min.x, "{pair:?}");
@@ -604,12 +627,12 @@ mod tests {
     fn layout_unsplit_sits_between_close_and_the_split_buttons() {
         let l = info_bar_layout(bar(600.0), true);
         let unsplit = l.unsplit.expect("unsplit slot while there are splits");
-        assert!(unsplit.max.x < l.close.min.x);
-        assert!(l.split_v.max.x < unsplit.min.x);
+        assert!(unsplit.max.x < l.close.unwrap().min.x);
+        assert!(l.split_v.unwrap().max.x < unsplit.min.x);
         // Without splits there is no gap where it would be.
         let alone = info_bar_layout(bar(600.0), false);
         assert!(alone.unsplit.is_none());
-        assert_eq!(alone.split_v, unsplit);
+        assert_eq!(alone.split_v, Some(unsplit));
     }
 
     #[test]
@@ -632,10 +655,50 @@ mod tests {
     #[test]
     fn layout_text_rect_never_inverts_on_a_narrow_split() {
         for with_unsplit in [false, true] {
-            let l = info_bar_layout(bar(40.0), with_unsplit);
-            assert!(l.text.width() >= 0.0);
-            assert_eq!(l.text.width(), 0.0);
+            for width in 0..200 {
+                let l = info_bar_layout(bar(width as f32), with_unsplit);
+                assert!(l.text.width() >= 0.0, "width {width}");
+            }
         }
+    }
+
+    /// Five splits side by side: the buttons ran past the left edge, over
+    /// the split beside it.
+    #[test]
+    fn buttons_never_leave_their_split() {
+        for with_unsplit in [false, true] {
+            for width in 0..200 {
+                let rect = bar(width as f32);
+                let l = info_bar_layout(rect, with_unsplit);
+                for b in buttons(&l) {
+                    assert!(rect.contains_rect(b), "width {width}: {b:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_narrow_split_keeps_the_buttons_most_needed() {
+        let shown = |width| {
+            let l = info_bar_layout(bar(width), true);
+            [
+                l.close.is_some(),
+                l.unsplit.is_some(),
+                l.hide.is_some(),
+                l.toggle.is_some(),
+                l.split_v.is_some(),
+                l.split_h.is_some(),
+            ]
+        };
+        assert_eq!(
+            shown(theme::MIN_PANE_W),
+            [true, true, true, false, false, false]
+        );
+        assert_eq!(shown(40.0), [true, false, false, false, false, false]);
+        assert_eq!(shown(20.0), [false; 6]);
+        // Those that stay close up to the right edge.
+        let l = info_bar_layout(bar(40.0), true);
+        assert_eq!(l.close.unwrap().max.x, bar(40.0).max.x - theme::SP_4);
     }
 
     #[test]

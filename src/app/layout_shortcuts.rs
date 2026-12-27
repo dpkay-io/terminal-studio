@@ -134,6 +134,21 @@ impl App {
         seen_focus(self.parked_focus, ctx.memory(|m| m.focused()))
     }
 
+    /// End of a window's frame: notes what has the keyboard, if not the
+    /// terminal. egui takes it from a box at the start of the frame Escape is
+    /// pressed in, or as Enter ends the box, when the terminal's keys are yet
+    /// to be read.
+    ///
+    /// A widget not drawn this frame (a find bar just closed, the terminal
+    /// switched away from) doesn't count: it takes no more keys, and egui
+    /// forgets it right after this.
+    pub(super) fn remember_keyboard(&mut self, ctx: &egui::Context) {
+        let focused = ctx.memory(|m| m.focused());
+        self.widget_with_keyboard = focused
+            .filter(|_| super::key_capture::other_widget_focused(focused, self.active_term_ui_id))
+            .filter(|id| ctx.viewport(|v| v.this_pass.used_ids.contains_key(id)));
+    }
+
     /// The active pane is a file or note editor, which keeps every key for
     /// typing unless a layout shortcut claims it.
     pub(super) fn active_pane_is_text_editor(&self) -> bool {

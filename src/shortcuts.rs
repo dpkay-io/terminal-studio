@@ -347,6 +347,13 @@ impl AppAction {
         ) || self.tab_index().is_some()
     }
 
+    /// Actions that also work while a file or note is being edited, besides
+    /// those that arrange the layout and the global ones, which have their
+    /// own rules. Copying is the text box's own.
+    pub fn works_while_writing(self) -> bool {
+        !self.arranges_layout() && !self.is_global() && self != Self::CopySelection
+    }
+
     /// Actions that stay available while a modal or dialog is open, and
     /// regardless of which widget has keyboard focus.
     pub fn is_global(self) -> bool {
@@ -384,6 +391,13 @@ pub const TEXT_EDITING_PRIMARY_KEYS: [egui::Key; 6] = [
     egui::Key::Y,
     egui::Key::Z,
 ];
+
+/// The keys egui's text box deletes text on with Ctrl held, whatever else is.
+const TEXT_DELETING_CTRL_KEYS: [egui::Key; 4] =
+    [egui::Key::H, egui::Key::K, egui::Key::U, egui::Key::W];
+
+/// The keys egui's text box deletes text on with any modifier.
+const TEXT_DELETING_KEYS: [egui::Key; 2] = [egui::Key::Backspace, egui::Key::Delete];
 
 const IS_MAC: bool = cfg!(target_os = "macos");
 
@@ -496,6 +510,19 @@ impl Shortcut {
     /// copy…), so a shortcut on it would take that from the text box.
     pub fn is_text_editing(&self) -> bool {
         self.ctrl && TEXT_EDITING_PRIMARY_KEYS.contains(&self.key)
+    }
+
+    /// Whether the chord types a character too, on some systems: "R" for
+    /// Alt+Shift+R on Linux, "®" for ⌥R on macOS.
+    fn types_text(&self) -> bool {
+        self.alt && !self.ctrl && !self.control
+    }
+
+    /// Whether a focused text box would delete text on this chord.
+    fn deletes_text(&self) -> bool {
+        let with_ctrl = self.ctrl || self.control;
+        (with_ctrl && TEXT_DELETING_CTRL_KEYS.contains(&self.key))
+            || ((with_ctrl || self.alt || self.shift) && TEXT_DELETING_KEYS.contains(&self.key))
     }
 
     fn label_on(&self, is_mac: bool) -> String {
@@ -1008,6 +1035,32 @@ impl ShortcutRegistry {
         })
     }
 
+    /// Removes the first pressed key whose action satisfies `wanted`, leaving
+    /// the chords a text box edits with to the one being typed in.
+    pub fn consume_beside_typing(
+        &self,
+        input: &mut egui::InputState,
+        wanted: impl Fn(AppAction) -> bool,
+    ) -> Option<AppAction> {
+        self.consume_binding(input, |shortcut, action| {
+            wanted(action) && !shortcut.is_text_editing()
+        })
+    }
+
+    /// Moves every pressed shortcut that would change a text box (delete text,
+    /// or type its character) out of `events`, in order, with the text typed
+    /// by it.
+    pub fn take_text_changing(&self, events: &mut Vec<egui::Event>) -> Vec<egui::Event> {
+        let mut after_typing_chord = false;
+        let changes = |event: &mut egui::Event| {
+            let typed_by_chord = after_typing_chord && matches!(event, egui::Event::Text(_));
+            let shortcut = self.pressed_binding(event).map(|(shortcut, _)| shortcut);
+            after_typing_chord = shortcut.is_some_and(Shortcut::types_text);
+            typed_by_chord || after_typing_chord || shortcut.is_some_and(Shortcut::deletes_text)
+        };
+        events.extract_if(.., changes).collect()
+    }
+
     /// Removes the first pressed key whose chord and action satisfy `wanted`.
     fn consume_binding(
         &self,
@@ -1019,11 +1072,12 @@ impl ShortcutRegistry {
                 .is_some_and(|(shortcut, action)| wanted(shortcut, action))
         })?;
         let event = input.events.remove(index);
-        self.pressed_action(&event)
-    }
-
-    fn pressed_action(&self, event: &egui::Event) -> Option<AppAction> {
-        self.pressed_binding(event).map(|(_, action)| action)
+        let (shortcut, action) = self.pressed_binding(&event)?;
+        // The character the chord types comes right after it.
+        if shortcut.types_text() && matches!(input.events.get(index), Some(egui::Event::Text(_))) {
+            input.events.remove(index);
+        }
+        Some(action)
     }
 
     /// The binding a key press matches.
@@ -1679,6 +1733,94 @@ mod tests {
     }
 
     #[test]
+    fn only_shortcuts_a_text_box_deletes_on_are_taken() {
+        let registry = ShortcutRegistry::for_tests(standard_default_bindings());
+        // The modifier `Shortcut::primary` stands for on this system.
+        let primary = egui::Modifiers {
+            ctrl: !IS_MAC,
+            mac_cmd: IS_MAC,
+            command: true,
+            ..Default::default()
+        };
+        let press = |key, modifiers, pressed| egui::Event::Key {
+            key,
+            physical_key: None,
+            pressed,
+            repeat: false,
+            modifiers,
+        };
+        let with_shift = primary | egui::Modifiers::SHIFT;
+        let close = press(egui::Key::W, with_shift, true);
+        let duplicate = press(egui::Key::K, with_shift, true);
+        let kept = vec![
+            press(egui::Key::W, with_shift, false),
+            press(egui::Key::W, primary, true),
+            press(egui::Key::Backslash, with_shift, true),
+            egui::Event::Text("w".into()),
+        ];
+        let mut events = kept.clone();
+        events.insert(1, close.clone());
+        events.push(duplicate.clone());
+        assert_eq!(
+            registry.take_text_changing(&mut events),
+            vec![close, duplicate]
+        );
+        assert_eq!(events, kept);
+    }
+
+    #[test]
+    fn a_chord_that_types_its_letter_takes_the_letter_with_it() {
+        let registry = ShortcutRegistry::for_tests(standard_default_bindings());
+        let chord = egui::Event::Key {
+            key: egui::Key::R,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: egui::Modifiers::ALT | egui::Modifiers::SHIFT,
+        };
+        let text = |typed: &str| egui::Event::Text(typed.to_owned());
+        let mut events = vec![text("a"), chord.clone(), text("R"), text("b")];
+        let held = registry.take_text_changing(&mut events);
+        assert_eq!(held, vec![chord, text("R")]);
+        assert_eq!(events, vec![text("a"), text("b")]);
+
+        // Given back, the shortcut runs and its letter goes nowhere.
+        events.extend(held);
+        let ctx = egui::Context::default();
+        let input = egui::RawInput {
+            events,
+            ..Default::default()
+        };
+        crate::egui_test_frames::run_pass(&ctx, input, |ctx| {
+            ctx.input_mut(|i| {
+                let action = registry.consume_beside_typing(i, |_| true);
+                assert_eq!(action, Some(AppAction::RevealInExplorer));
+                assert_eq!(i.events, vec![text("a"), text("b")]);
+            });
+        });
+    }
+
+    #[test]
+    fn shortcuts_that_delete_text() {
+        use egui::Key::*;
+        for shortcut in [
+            Shortcut::primary(U),
+            Shortcut::key(H).with_control(),
+            Shortcut::key(Backspace).with_alt(),
+            Shortcut::primary(Delete),
+        ] {
+            assert!(shortcut.deletes_text(), "{}", shortcut.label());
+        }
+        for shortcut in [
+            Shortcut::key(Backspace),
+            Shortcut::key(W).with_alt(),
+            Shortcut::primary(D).with_shift(),
+        ] {
+            assert!(!shortcut.deletes_text(), "{}", shortcut.label());
+        }
+    }
+
+    #[test]
     fn layout_chords_never_take_a_text_editing_key() {
         // Editors keep these for typing; a layout shortcut on one of them
         // would break copy, paste, undo or cursor movement in a file.
@@ -1787,6 +1929,20 @@ mod tests {
     fn each_numbered_tab_action_has_its_own_index() {
         for (i, action) in NUMBERED_TAB_ACTIONS.iter().enumerate() {
             assert_eq!(action.tab_index(), Some(i));
+        }
+    }
+
+    #[test]
+    fn an_action_works_while_writing_under_one_rule_only() {
+        for action in ALL_ACTIONS {
+            let rules = [
+                action.arranges_layout(),
+                action.is_global(),
+                action.works_while_writing(),
+            ];
+            let held = rules.iter().filter(|rule| **rule).count();
+            let copies = *action == AppAction::CopySelection;
+            assert_eq!(held, usize::from(!copies), "{action:?}: {rules:?}");
         }
     }
 }

@@ -317,23 +317,15 @@ mod tests {
     }
 
     use super::*;
-    use crate::app::conflict_parser::ConflictFile;
-    use crate::app::pane::{
-        ConflictResolverState, FileDiffState, FileEditorState, NoteEditorState,
-    };
+    use crate::app::conflict_pane::ConflictResolverState;
+    use crate::app::pane::{FileDiffState, FileEditorState, NoteEditorState};
 
     fn conflict(path: &str) -> PaneContent {
-        let path = PathBuf::from(path);
-        PaneContent::ConflictResolver(ConflictResolverState {
-            path: path.clone(),
-            content: ConflictFile {
-                path,
-                blocks: Vec::new(),
-                total_conflicts: 0,
-            },
-            resolved_count: 0,
-            side_by_side: false,
-        })
+        PaneContent::ConflictResolver(ConflictResolverState::showing(
+            PathBuf::from(path),
+            "",
+            crate::app::conflict_parser::MARKER_LEN,
+        ))
     }
 
     fn note(workspace_id: Option<u64>) -> PaneContent {
@@ -358,34 +350,18 @@ mod tests {
 
     fn editor(path: &str, dirty: bool, save_error: bool) -> PaneContent {
         PaneContent::FileEditor(FileEditorState {
-            path: PathBuf::from(path),
-            content: String::new(),
             dirty,
             save_error,
-            workspace_id: None,
-            show_preview: false,
-            stale: false,
-            loading: false,
-            untitled: false,
-            saved_text_hash: None,
+            ..FileEditorState::opening(PathBuf::from(path), None)
         })
     }
 
     fn diff(path: &str) -> PaneContent {
-        PaneContent::FileDiff(FileDiffState {
-            path: PathBuf::from(path),
-            old_content: String::new(),
-            new_content: String::new(),
-            hunks: Vec::new(),
-            diff_mode: crate::app::diff_parser::DiffViewMode::Inline,
-            current_hunk: 0,
-            old_highlights: None,
-            new_highlights: None,
-            highlight_theme: crate::theme::active().id,
-            loading: false,
-            workspace_id: None,
-            scroll_to_first_hunk: false,
-        })
+        PaneContent::FileDiff(FileDiffState::loading(
+            PathBuf::from(path),
+            crate::app::diff_parser::DiffViewMode::Inline,
+            None,
+        ))
     }
 
     fn deferred(cwd: Option<&str>, saved_title: Option<&str>) -> PaneContent {
@@ -630,6 +606,7 @@ mod tests {
                 ws(NESTED, "/ws/project/packages/app"),
                 ws(OPENED_IN, "/ws/other"),
             ],
+            ..Default::default()
         }
     }
 

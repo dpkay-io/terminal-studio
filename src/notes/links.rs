@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use super::target::NoteKey;
+use crate::util::JsonFile;
 
 /// Name of the file links are kept in, inside the notes folder.
 pub const LINKS_FILENAME: &str = "links.json";
@@ -16,12 +17,13 @@ const GENERAL_KEY: &str = "general";
 pub struct NoteLinks(HashMap<NoteKey, PathBuf>);
 
 impl NoteLinks {
-    /// Links saved in `path`; none when it is missing or unreadable (logged).
+    /// Links saved in `path`; none when it is missing or unreadable (noted).
     /// Entries whose key is neither `general` nor a workspace id are skipped.
     pub fn load(path: &Path) -> Self {
-        crate::util::safe_json_load::<HashMap<String, PathBuf>>(path)
-            .map(Self::from_saved)
-            .unwrap_or_default()
+        match crate::app_files::load_from::<HashMap<String, PathBuf>>(path) {
+            JsonFile::Read(saved) => Self::from_saved(saved),
+            _ => Self::default(),
+        }
     }
 
     pub fn get(&self, key: NoteKey) -> Option<&Path> {

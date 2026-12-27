@@ -158,6 +158,8 @@ impl FileSearchWorker {
         *g += 1;
         let mut res = self.results.lock();
         res.matches.clear();
+        // The same words asked for again are a new search.
+        res.query.clear();
         res.completed = true;
     }
 }
@@ -399,5 +401,13 @@ mod tests {
         assert!(out.is_empty(), "empty dir should produce no results");
 
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_cancelled_search_can_be_asked_for_again() {
+        let worker = FileSearchWorker::spawn(egui::Context::default());
+        worker.results.lock().query = "same words".into();
+        worker.cancel();
+        assert!(worker.results().query.is_empty());
     }
 }

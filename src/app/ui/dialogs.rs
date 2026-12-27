@@ -1,6 +1,9 @@
+use super::super::git_change::Change;
+use super::super::git_dialogs::RevertQuestion;
 use super::super::pane::{PaneContent, PaneEntry};
 use super::super::{App, CloseAllTarget};
 use super::color_choice::color_choices;
+use super::failure_box::{failure_box, InView};
 use crate::pane_tree::PaneNode;
 use crate::shortcuts::{AppAction, Shortcut};
 use crate::theme;
@@ -134,8 +137,7 @@ impl App {
                         ui.set_max_height(dialog_h);
 
                         // ── Consume keys BEFORE TextEdit ─────────────────
-                        let esc = ctx
-                            .input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
+                        let esc = ui_kit::escape_closes(ctx, self.vp_id("quick_switcher_dialog"));
                         if esc {
                             if self.quick_switcher_search_active
                                 && !self.quick_switcher_query.is_empty()
@@ -698,9 +700,8 @@ impl App {
                         .hint_text("e.g. My Project")
                         .desired_width(f32::INFINITY),
                 );
-                if !dlg.focus_requested {
+                if ui_kit::just_shown(ui.ctx(), name_resp.id) {
                     name_resp.request_focus();
-                    dlg.focus_requested = true;
                 }
                 let ws_name_conflict = {
                     let trimmed = dlg.name.trim();
@@ -752,7 +753,8 @@ impl App {
         });
 
         // Enter shortcut (outside dialog closure)
-        if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter))
+        let enter = ui_kit::enter_answers(ctx, self.vp_id("ws_dialog"));
+        if enter
             && self.workspace_dialog.as_ref().is_some_and(|d| {
                 let trimmed = d.name.trim();
                 !trimmed.is_empty() && !self.workspace_store.is_name_taken(trimmed, None)
@@ -808,9 +810,8 @@ impl App {
                         .hint_text("Workspace name")
                         .desired_width(f32::INFINITY),
                 );
-                if !dlg.focus_requested {
+                if ui_kit::just_shown(ui.ctx(), name_resp.id) {
                     name_resp.request_focus();
-                    dlg.focus_requested = true;
                 }
                 let edit_name_conflict = {
                     let trimmed = dlg.name.trim();
@@ -910,7 +911,8 @@ impl App {
         });
 
         // Enter shortcut (outside dialog closure)
-        if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter)) {
+        let enter = ui_kit::enter_answers(ctx, self.vp_id("ws_edit"));
+        if enter {
             let in_confirm = self
                 .workspace_edit_dialog
                 .as_ref()
@@ -958,14 +960,6 @@ impl App {
                     .workspaces
                     .retain(|w| w.id != dlg.workspace_id);
                 self.workspace_store.save();
-                if self.active_group == Some(dlg.workspace_id) {
-                    self.active_group = None;
-                }
-                for ew in &mut self.extra_windows {
-                    if ew.view.active_group == Some(dlg.workspace_id) {
-                        ew.view.active_group = None;
-                    }
-                }
             }
         } else if resp.dismissed || cancel_clicked {
             self.workspace_edit_dialog = None;
@@ -998,16 +992,13 @@ impl App {
             .collect()
     }
 
-    /// Closes the panes `target` covers. Several are confirmed first, and so
-    /// is any that holds unsaved edits; a single saved tab closes at once,
-    /// the same as closing it on its own.
-    pub(in crate::app) fn request_close_all(&mut self, target: CloseAllTarget) {
+    /// See [`App::request_close_all`].
+    pub(in crate::app) fn close_all_or_ask(&mut self, target: CloseAllTarget) {
         let pane_ids = self.close_all_pane_ids(target);
         if pane_ids.len() > MAX_CLOSED_WITHOUT_ASKING || self.unsaved_count(&pane_ids) > 0 {
             log::debug!("close: asking before closing {} tabs", pane_ids.len());
             self.close_all_target = target;
             self.show_close_all_confirm = true;
-            self.close_all_frames_open = 0;
         } else if !pane_ids.is_empty() {
             self.close_panes(&pane_ids);
         }
@@ -1203,18 +1194,12 @@ impl App {
             });
         });
 
-        // Enter shortcut — require at least one repaint cycle so the user
-        // has time to read the dialog before a stale Enter key fires.
-        self.close_all_frames_open = self.close_all_frames_open.saturating_add(1);
-        if self.close_all_frames_open >= 2
-            && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter))
-        {
+        if ui_kit::enter_answers(ctx, self.vp_id("close_all")) {
             do_close = true;
         }
 
         if do_close {
             self.show_close_all_confirm = false;
-            self.close_all_frames_open = 0;
 
             let target = std::mem::take(&mut self.close_all_target);
 
@@ -1222,7 +1207,6 @@ impl App {
             self.close_panes(&pane_ids);
         } else if resp.dismissed || cancel_clicked {
             self.show_close_all_confirm = false;
-            self.close_all_frames_open = 0;
             self.close_all_target = CloseAllTarget::default();
         }
     }
@@ -1287,21 +1271,14 @@ impl App {
         });
         // Enter saves a file, the safe default; for an untitled buffer it does
         // nothing, so a stray Enter can never throw the text away.
-        if !untitled && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter)) {
+        let enter = ui_kit::enter_answers(ctx, self.vp_id("unsaved_close"));
+        if !untitled && enter {
             save = true;
         }
 
         if save {
-            let saved = match &mut self.pane_state.panes[idx].content {
-                PaneContent::FileEditor(ed) => ed.write_to_disk(),
-                _ => false,
-            };
             self.pending_tab_close = None;
-            // A failed save keeps the tab open with its edits; the editor
-            // shows the save error.
-            if saved {
-                self.close_tab_now(pane_id, via);
-            }
+            self.save_file_pane(pane_id, Some(via));
         } else if discard {
             self.pending_tab_close = None;
             self.close_tab_now(pane_id, via);
@@ -1422,7 +1399,8 @@ impl App {
         });
 
         // Enter shortcut
-        if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter)) {
+        let enter = ui_kit::enter_answers(ctx, self.vp_id("quit"));
+        if enter {
             do_quit = true;
         }
 
@@ -1434,11 +1412,12 @@ impl App {
     }
 
     pub(in crate::app) fn render_commit_dialog(&mut self, ctx: &egui::Context) {
-        if !self.show_commit_dialog {
+        let Some(mut dialog) = self.git_dialogs.commit.take() else {
             return;
-        }
+        };
 
         let mut do_commit = false;
+        let msg_id = self.vp_id("commit_msg_input");
         let config = ui_kit::DialogConfig {
             width: ui_kit::DialogWidth::Responsive {
                 pct: 0.4,
@@ -1454,29 +1433,28 @@ impl App {
             ui_kit::dialog_header(ui, "Commit");
 
             ui.label(ui_kit::label_secondary("Message"));
-            let msg_id = self.vp_id("commit_msg_input");
             let msg_resp = ui.add(
-                egui::TextEdit::multiline(&mut self.commit_message)
+                egui::TextEdit::multiline(&mut dialog.message)
                     .id(msg_id)
                     .desired_width(f32::INFINITY)
                     .desired_rows(2)
                     .font_with_hint(egui::TextStyle::Monospace, "Commit message..."),
             );
-            if !self.commit_dialog_focus_requested {
+            if ui_kit::just_shown(ui.ctx(), msg_id) {
                 msg_resp.request_focus();
-                self.commit_dialog_focus_requested = true;
+            }
+            if let Some(reason) = dialog.reason() {
+                ui.add_space(theme::SP_2);
+                failure_box(ui, "Commit failed", reason, InView::End);
             }
             ui.add_space(theme::SP_3);
 
-            let prev_amend = self.commit_amend;
-            ui.checkbox(&mut self.commit_amend, "Amend last commit");
-            if self.commit_amend && !prev_amend {
-                if let Some(cwd) = self.active_pane_cwd() {
-                    self.workers.git_worker.enqueue_last_commit_msg(&cwd);
-                }
+            let amend = ui.checkbox(&mut dialog.amend, "Amend last commit");
+            if amend.changed() {
+                dialog.amend_clicked();
             }
 
-            let can_commit = !self.commit_message.trim().is_empty();
+            let can_commit = dialog.can_commit();
             ui_kit::dialog_footer(ui, |ui| {
                 if ui_kit::action_button(
                     ui,
@@ -1502,33 +1480,27 @@ impl App {
 
         // Primary+Enter shortcut (outside dialog closure)
         if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::Enter))
-            && !self.commit_message.trim().is_empty()
+            && dialog.can_commit()
         {
             do_commit = true;
         }
 
         if do_commit {
-            let message = self.commit_message.trim().to_string();
-            let amend = self.commit_amend;
-            if let Some(cwd) = self.active_pane_cwd() {
-                self.workers.git_worker.enqueue_commit(&cwd, message, amend);
-            }
-            self.show_commit_dialog = false;
-            self.commit_message.clear();
-            self.commit_amend = false;
-            self.commit_dialog_focus_requested = false;
+            self.commit_from(dialog);
         } else if resp.dismissed || cancel_clicked {
-            self.show_commit_dialog = false;
-            self.commit_message.clear();
-            self.commit_amend = false;
-            self.commit_dialog_focus_requested = false;
+            self.keep_refused(dialog);
+        } else {
+            if dialog.listen() {
+                ctx.request_repaint();
+            }
+            self.git_dialogs.commit = Some(dialog);
         }
     }
 
     pub(in crate::app) fn render_push_dialog(&mut self, ctx: &egui::Context) {
-        if !self.show_push_dialog {
+        let Some(mut dialog) = self.git_dialogs.push.take() else {
             return;
-        }
+        };
 
         let mut do_push = false;
         let config = ui_kit::DialogConfig {
@@ -1544,8 +1516,8 @@ impl App {
             ui.label("Push commits to the remote branch?");
             ui.add_space(theme::SP_3);
 
-            ui.checkbox(&mut self.push_force, "Force push");
-            if self.push_force {
+            ui.checkbox(&mut dialog.force, "Force push");
+            if dialog.force {
                 ui.add_space(theme::SP_1);
                 ui.label(
                     egui::RichText::new("\u{26a0} This will overwrite remote history. Commits others have pulled may be lost.")
@@ -1555,7 +1527,7 @@ impl App {
             }
 
             ui_kit::dialog_footer(ui, |ui| {
-                if self.push_force {
+                if dialog.force {
                     if ui_kit::action_button(
                         ui,
                         "Force Push",
@@ -1585,76 +1557,22 @@ impl App {
         });
 
         // Enter shortcut
-        if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter)) {
+        let enter = ui_kit::enter_answers(ctx, self.vp_id("push"));
+        if enter {
             do_push = true;
         }
 
         if do_push {
-            let force = self.push_force;
-            if let Some(cwd) = self.active_pane_cwd() {
-                self.push_in_progress = true;
-                self.push_error = None;
-                self.workers.git_worker.enqueue_push(&cwd, force);
-            }
-            self.show_push_dialog = false;
-            self.push_force = false;
-        } else if resp.dismissed || cancel_clicked {
-            self.show_push_dialog = false;
-            self.push_force = false;
-        }
-    }
-
-    pub(in crate::app) fn render_stage_all_confirm(&mut self, ctx: &egui::Context) {
-        if !self.show_stage_all_confirm {
-            return;
-        }
-
-        let mut do_stage = false;
-        let config = ui_kit::DialogConfig {
-            width: ui_kit::DialogWidth::Fixed(340.0),
-            max_height: 120.0,
-            ..Default::default()
-        };
-
-        let mut cancel_clicked = false;
-        let resp = ui_kit::dialog(ctx, self.vp_id("stage_all"), config, |ui| {
-            ui_kit::dialog_header(ui, "Stage All Changes");
-
-            ui.label("Stage all modified and untracked files?");
-
-            ui_kit::dialog_footer(ui, |ui| {
-                if ui_kit::action_button(ui, "Yes", true, ui_kit::ActionButtonStyle::Primary)
-                    .clicked()
-                {
-                    do_stage = true;
-                }
-                if ui_kit::action_button(ui, "No", true, ui_kit::ActionButtonStyle::Cancel)
-                    .clicked()
-                {
-                    cancel_clicked = true;
-                }
-            });
-        });
-
-        // Enter shortcut
-        if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter)) {
-            do_stage = true;
-        }
-
-        if do_stage {
-            if let Some(cwd) = self.active_pane_cwd() {
-                self.workers.git_worker.enqueue_stage_all(&cwd);
-            }
-            self.show_stage_all_confirm = false;
-        } else if resp.dismissed || cancel_clicked {
-            self.show_stage_all_confirm = false;
+            let force = dialog.force;
+            self.change_repository(dialog.place, Change::Push { force });
+        } else if !resp.dismissed && !cancel_clicked {
+            self.git_dialogs.push = Some(dialog);
         }
     }
 
     pub(in crate::app) fn render_revert_confirm(&mut self, ctx: &egui::Context) {
-        let file_path = match &self.revert_confirm_file {
-            Some(p) => p.clone(),
-            None => return,
+        let Some(question) = self.git_dialogs.revert.take() else {
+            return;
         };
 
         let mut do_revert = false;
@@ -1668,8 +1586,14 @@ impl App {
         let resp = ui_kit::dialog(ctx, self.vp_id("revert_confirm"), config, |ui| {
             ui_kit::dialog_header(ui, "Revert Changes");
 
+            let path = &question.file.path;
+            let staged = if question.staged {
+                ", the staged ones too"
+            } else {
+                ""
+            };
             ui.label(
-                egui::RichText::new(format!("Discard all changes to \"{}\"?", file_path))
+                egui::RichText::new(format!("Discard all changes to \"{path}\"{staged}?"))
                     .size(crate::theme::FONT_UI_MD),
             );
             ui.add_space(crate::theme::SP_1);
@@ -1694,19 +1618,17 @@ impl App {
         });
 
         if do_revert {
-            if let Some(cwd) = self.active_pane_cwd() {
-                self.workers.git_worker.enqueue_revert(&cwd, file_path);
-            }
-            self.revert_confirm_file = None;
-        } else if resp.dismissed || cancel_clicked {
-            self.revert_confirm_file = None;
+            let RevertQuestion { file, staged } = question;
+            let path = file.path;
+            self.change_repository(file.place, Change::Revert { path, staged });
+        } else if !resp.dismissed && !cancel_clicked {
+            self.git_dialogs.revert = Some(question);
         }
     }
 
     pub(in crate::app) fn render_delete_confirm(&mut self, ctx: &egui::Context) {
-        let file_path = match &self.delete_confirm_file {
-            Some(p) => p.clone(),
-            None => return,
+        let Some(question) = self.git_dialogs.delete.take() else {
+            return;
         };
 
         let mut do_delete = false;
@@ -1721,7 +1643,7 @@ impl App {
             ui_kit::dialog_header(ui, "Delete File");
 
             ui.label(
-                egui::RichText::new(format!("Delete \"{}\"?", file_path))
+                egui::RichText::new(format!("Delete \"{}\"?", question.path))
                     .size(crate::theme::FONT_UI_MD),
             );
             ui.add_space(crate::theme::SP_1);
@@ -1746,12 +1668,9 @@ impl App {
         });
 
         if do_delete {
-            if let Some(cwd) = self.active_pane_cwd() {
-                self.workers.git_worker.enqueue_delete(&cwd, file_path);
-            }
-            self.delete_confirm_file = None;
-        } else if resp.dismissed || cancel_clicked {
-            self.delete_confirm_file = None;
+            self.change_repository(question.place, Change::Delete(question.path));
+        } else if !resp.dismissed && !cancel_clicked {
+            self.git_dialogs.delete = Some(question);
         }
     }
 }

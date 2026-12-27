@@ -7,9 +7,13 @@ use std::time::{Duration, Instant};
 
 use parking_lot::Mutex;
 
+use notify::event::ModifyKind;
 use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 
 use super::file_browser::{list_dir_entries, DirData};
+use super::git_commits::CommitLine;
+use super::git_state::GitState;
+use super::git_worker::GitPlace;
 
 /// Results produced by the watcher worker thread, consumed by the UI thread.
 pub(super) enum WatchResult {
@@ -36,20 +40,26 @@ pub(super) enum WatchResult {
     GitRefreshNeeded(PathBuf),
 }
 
+/// The worker's end of the results. A result is only taken in when a frame is
+/// drawn, so sending one always asks for a frame.
+struct ResultSender {
+    results: mpsc::Sender<WatchResult>,
+    ctx: egui::Context,
+}
+
+impl ResultSender {
+    fn send(&self, result: WatchResult) {
+        // Nobody receives any more once the app is quitting.
+        if self.results.send(result).is_ok() {
+            self.ctx.request_repaint();
+        }
+    }
+}
+
 /// Commands sent from the UI thread to the watcher worker.
 enum WatchCommand {
     /// Update the set of CWDs to watch.
     SyncCwds(Vec<PathBuf>),
-    /// Apply git results back (so worker's local state stays consistent for git_refresh_at).
-    ApplyGitResult {
-        dir: PathBuf,
-        diff: String,
-        status: String,
-    },
-    ApplyUnpushedResult {
-        dir: PathBuf,
-        commits: Vec<(String, String)>,
-    },
     SyncEditorFiles(HashSet<PathBuf>),
     Shutdown,
 }
@@ -63,6 +73,8 @@ pub(super) struct WatchState {
     pub(super) dir_data: HashMap<PathBuf, DirData>,
     pub(super) last_sync: Instant,
     pub(super) last_session_count: usize,
+    /// What the worker was last told to watch.
+    asked: HashSet<PathBuf>,
 }
 
 impl Drop for WatchState {
@@ -78,11 +90,14 @@ impl WatchState {
         let alive = Arc::new(std::sync::atomic::AtomicBool::new(true));
         let alive_clone = Arc::clone(&alive);
 
-        let ctx_clone = ctx.clone();
+        let results = ResultSender {
+            results: result_tx,
+            ctx,
+        };
         thread::Builder::new()
             .name("watcher-sync".into())
             .spawn(move || {
-                watcher_thread(cmd_rx, result_tx, ctx_clone, alive_clone);
+                watcher_thread(cmd_rx, results, alive_clone);
             })
             .ok()?;
 
@@ -93,13 +108,21 @@ impl WatchState {
             dir_data: HashMap::new(),
             last_sync: Instant::now(),
             last_session_count: 0,
+            asked: HashSet::new(),
         })
     }
 
     /// Send the current session CWDs to the worker for sync.
     /// This is cheap — just sends a Vec over a channel.
-    pub(super) fn request_sync(&self, cwds: Vec<PathBuf>) {
+    pub(super) fn request_sync(&mut self, cwds: Vec<PathBuf>) {
+        self.asked = cwds.iter().cloned().collect();
         let _ = self.cmd_tx.send(WatchCommand::SyncCwds(cwds));
+    }
+
+    /// Whether `folder` was in the last sync; one that is gone is not read,
+    /// but was asked for.
+    pub(super) fn was_asked_for(&self, folder: &Path) -> bool {
+        self.asked.contains(folder)
     }
 
     pub(super) fn sync_editor_files(&self, paths: HashSet<PathBuf>) {
@@ -118,10 +141,8 @@ impl WatchState {
             match result {
                 WatchResult::DirAdded { path, mut data } => {
                     if let Some(existing) = self.dir_data.get(&path) {
-                        data.git_diff = existing.git_diff.clone();
-                        data.git_status = existing.git_status.clone();
+                        data.git = existing.git.clone();
                         data.git_unpushed = existing.git_unpushed.clone();
-                        data.merge_operation = existing.merge_operation.clone();
                     }
                     self.dir_data.insert(path, data);
                 }
@@ -178,33 +199,21 @@ impl WatchState {
         dirs
     }
 
-    pub(super) fn apply_git_result(
-        &mut self,
-        dir: &Path,
-        diff: String,
-        status: String,
-        merge_op: super::git_worker::MergeOperation,
-    ) {
-        if let Some(data) = self.dir_data.get_mut(dir) {
-            data.git_diff = diff.clone();
-            data.git_status = status.clone();
-            data.merge_operation = merge_op;
+    /// The state read for a folder is that of every folder of its repository.
+    /// Why it can't be read may be the folder's own: it may be gone.
+    pub(super) fn apply_git_state(&mut self, place: &GitPlace, state: &Result<GitState, String>) {
+        for (dir, data) in &mut self.dir_data {
+            let same_repository = data.git_root.as_ref() == Some(&place.root);
+            if *dir == place.cwd || (same_repository && state.is_ok()) {
+                data.git = Some(state.clone());
+            }
         }
-        let _ = self.cmd_tx.send(WatchCommand::ApplyGitResult {
-            dir: dir.to_path_buf(),
-            diff,
-            status,
-        });
     }
 
-    pub(super) fn apply_unpushed_result(&mut self, dir: &Path, commits: Vec<(String, String)>) {
+    pub(super) fn apply_unpushed(&mut self, dir: &Path, commits: Vec<CommitLine>) {
         if let Some(data) = self.dir_data.get_mut(dir) {
-            data.git_unpushed = commits.clone();
+            data.git_unpushed = commits;
         }
-        let _ = self.cmd_tx.send(WatchCommand::ApplyUnpushedResult {
-            dir: dir.to_path_buf(),
-            commits,
-        });
     }
 }
 
@@ -221,6 +230,7 @@ impl WatchState {
             dir_data: HashMap::new(),
             last_sync: Instant::now(),
             last_session_count: 0,
+            asked: HashSet::new(),
         };
         (ws, result_tx)
     }
@@ -246,13 +256,11 @@ struct WorkerState {
 
 fn watcher_thread(
     cmd_rx: mpsc::Receiver<WatchCommand>,
-    result_tx: mpsc::Sender<WatchResult>,
-    ctx: egui::Context,
+    results: ResultSender,
     alive: Arc<std::sync::atomic::AtomicBool>,
 ) {
     let events: Arc<Mutex<Vec<Event>>> = Arc::new(Mutex::new(Vec::new()));
     let ev = Arc::clone(&events);
-    let ctx_repaint = ctx.clone();
 
     const MAX_PENDING_EVENTS: usize = 500;
     let watcher = match notify::recommended_watcher(move |res: notify::Result<Event>| {
@@ -261,8 +269,6 @@ fn watcher_thread(
             if events.len() < MAX_PENDING_EVENTS {
                 events.push(event);
             }
-            drop(events);
-            ctx_repaint.request_repaint_after(Duration::from_millis(100));
         }
     }) {
         Ok(w) => w,
@@ -293,18 +299,12 @@ fn watcher_thread(
                 Ok(WatchCommand::SyncCwds(cwds)) => {
                     sync_cwds(
                         &mut state,
-                        &result_tx,
+                        &results,
                         &cwds,
                         &mut is_git,
                         &mut known_md,
                         &mut git_root_cache,
                     );
-                }
-                Ok(WatchCommand::ApplyGitResult { dir, diff, status }) => {
-                    let _ = (&dir, &diff, &status);
-                }
-                Ok(WatchCommand::ApplyUnpushedResult { dir, commits }) => {
-                    let _ = (&dir, &commits);
                 }
                 Ok(WatchCommand::SyncEditorFiles(paths)) => {
                     editor_files = paths;
@@ -324,7 +324,7 @@ fn watcher_thread(
         if !pending_events.is_empty() {
             let newly_git = process_fs_events(
                 &state,
-                &result_tx,
+                &results,
                 pending_events,
                 &mut git_refresh_pending,
                 &mut is_git,
@@ -349,8 +349,7 @@ fn watcher_thread(
                     }
                 }
                 let data = DirData::new(&dir);
-                let _ = result_tx.send(WatchResult::DirAdded { path: dir, data });
-                ctx.request_repaint();
+                results.send(WatchResult::DirAdded { path: dir, data });
             }
         }
 
@@ -363,8 +362,7 @@ fn watcher_thread(
             .collect();
         for dir in matured {
             git_refresh_pending.remove(&dir);
-            let _ = result_tx.send(WatchResult::GitRefreshNeeded(dir));
-            ctx.request_repaint();
+            results.send(WatchResult::GitRefreshNeeded(dir));
         }
 
         // Sleep briefly to avoid busy-spinning; wake on events or commands.
@@ -372,9 +370,42 @@ fn watcher_thread(
     }
 }
 
+/// Stops watching the folders `gone`, already out of `state`'s lists. On
+/// Linux (`notify`'s inotify watches are one per folder) that would also end
+/// the watch of every folder below them, whoever asked for it. So one inside a
+/// folder still watched is left to it, and what was below the others is
+/// watched again.
+fn unwatch(state: &mut WorkerState, gone: Vec<PathBuf>) {
+    let shares_watches = cfg!(target_os = "linux");
+    let ended: Vec<PathBuf> = gone
+        .into_iter()
+        .filter(|dir| !(shares_watches && is_inside_one_of(dir, state.watched.iter())))
+        .collect();
+    for dir in &ended {
+        let _ = state.watcher.unwatch(dir);
+    }
+    if !shares_watches {
+        return;
+    }
+    for dir in state.watched.iter() {
+        if is_inside_one_of(dir, ended.iter()) {
+            let _ = state.watcher.watch(dir, RecursiveMode::Recursive);
+        }
+    }
+    for git_dir in state.git_dirs.keys() {
+        if is_inside_one_of(git_dir, ended.iter()) {
+            let _ = state.watcher.watch(git_dir, RecursiveMode::NonRecursive);
+        }
+    }
+}
+
+fn is_inside_one_of<'a>(dir: &Path, mut folders: impl Iterator<Item = &'a PathBuf>) -> bool {
+    folders.any(|folder| dir.starts_with(folder))
+}
+
 fn sync_cwds(
     state: &mut WorkerState,
-    result_tx: &mpsc::Sender<WatchResult>,
+    results: &ResultSender,
     cwds: &[PathBuf],
     is_git: &mut HashMap<PathBuf, bool>,
     known_md: &mut HashMap<PathBuf, HashSet<PathBuf>>,
@@ -400,8 +431,10 @@ fn sync_cwds(
         .filter(|d| !current.contains(*d))
         .cloned()
         .collect();
+    let mut let_go = Vec::new();
     for dir in to_remove {
-        let _ = state.watcher.unwatch(&dir);
+        state.watched.remove(&dir);
+        let_go.push(dir.clone());
         if let Some(gd) = state
             .git_dirs
             .iter()
@@ -419,16 +452,16 @@ fn sync_cwds(
             if let Some(reassign_to) = other {
                 state.git_dirs.insert(gd, reassign_to.clone());
             } else {
-                let _ = state.watcher.unwatch(&gd);
                 state.git_dirs.remove(&gd);
+                let_go.push(gd);
             }
         }
-        state.watched.remove(&dir);
         is_git.remove(&dir);
         git_root_cache.remove(&dir);
         known_md.remove(&dir);
-        let _ = result_tx.send(WatchResult::DirRemoved(dir));
+        results.send(WatchResult::DirRemoved(dir));
     }
+    unwatch(state, let_go);
 
     // Add new dirs.
     let to_add: Vec<PathBuf> = current
@@ -454,7 +487,7 @@ fn sync_cwds(
             known_md.insert(dir.clone(), HashSet::new());
 
             let data = DirData::new(&dir);
-            let _ = result_tx.send(WatchResult::DirAdded {
+            results.send(WatchResult::DirAdded {
                 path: dir.clone(),
                 data,
             });
@@ -466,7 +499,7 @@ fn sync_cwds(
 #[allow(clippy::too_many_arguments)]
 fn process_fs_events(
     state: &WorkerState,
-    result_tx: &mpsc::Sender<WatchResult>,
+    results: &ResultSender,
     events: Vec<Event>,
     git_refresh_pending: &mut HashMap<PathBuf, Instant>,
     is_git: &mut HashMap<PathBuf, bool>,
@@ -487,7 +520,7 @@ fn process_fs_events(
                 && !editor_files_sent.contains(path)
             {
                 editor_files_sent.insert(path.clone());
-                let _ = result_tx.send(WatchResult::FileModified(path.clone()));
+                results.send(WatchResult::FileModified(path.clone()));
             }
             // If the event is inside a .git directory, resolve to all CWDs
             // sharing that git root so they all get refreshed.
@@ -555,7 +588,7 @@ fn process_fs_events(
                                 if let Some(set) = known_md.get_mut(&dir) {
                                     set.insert(path.clone());
                                 }
-                                let _ = result_tx.send(WatchResult::MdCreated {
+                                results.send(WatchResult::MdCreated {
                                     dir: dir.clone(),
                                     path: path.clone(),
                                     content: Arc::new(content),
@@ -569,7 +602,10 @@ fn process_fs_events(
                                 .or_insert(now + debounce);
                         }
                     }
-                    EventKind::Modify(_) => {
+                    EventKind::Modify(change) => {
+                        if matches!(change, ModifyKind::Name(_)) {
+                            dirs_needing_refresh.insert(dir.clone());
+                        }
                         let is_known_md = known_md
                             .get(&dir)
                             .map(|s| s.contains(path))
@@ -578,7 +614,7 @@ fn process_fs_events(
                             let size = std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);
                             if size <= 1_048_576 {
                                 let content = std::fs::read_to_string(path).unwrap_or_default();
-                                let _ = result_tx.send(WatchResult::MdCreated {
+                                results.send(WatchResult::MdCreated {
                                     dir: dir.clone(),
                                     path: path.clone(),
                                     content: Arc::new(content),
@@ -597,7 +633,7 @@ fn process_fs_events(
                             .map(|s| s.remove(path))
                             .unwrap_or(false);
                         if was_known {
-                            let _ = result_tx.send(WatchResult::MdRemoved {
+                            results.send(WatchResult::MdRemoved {
                                 dir: dir.clone(),
                                 path: path.clone(),
                             });
@@ -618,7 +654,7 @@ fn process_fs_events(
     // Batch dir refreshes — one scan per dir.
     for dir in dirs_needing_refresh {
         let entries = Arc::new(list_dir_entries(&dir));
-        let _ = result_tx.send(WatchResult::DirEntriesRefreshed { dir, entries });
+        results.send(WatchResult::DirEntriesRefreshed { dir, entries });
     }
 
     newly_git
@@ -627,19 +663,94 @@ fn process_fs_events(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::app::git_worker::MergeOperation;
+
+    #[test]
+    fn a_folder_is_asked_for_until_the_next_sync_leaves_it_out() {
+        let (mut watched, _results) = WatchState::new_for_test();
+        assert!(!watched.was_asked_for(Path::new("/a")));
+        watched.request_sync(vec!["/a".into(), "/b".into()]);
+        assert!(watched.was_asked_for(Path::new("/a")));
+        watched.request_sync(vec!["/b".into()]);
+        assert!(!watched.was_asked_for(Path::new("/a")));
+    }
+
+    #[test]
+    fn a_folder_is_inside_itself_and_those_above_it_only() {
+        let folders = ["/w/repo", "/x"].map(PathBuf::from);
+        let inside = |dir: &str| is_inside_one_of(Path::new(dir), folders.iter());
+        assert!(inside("/w/repo") && inside("/w/repo/src/deep"));
+        assert!(!inside("/w") && !inside("/w/repo-two") && !inside("/y"));
+    }
+
+    /// Two folders watched, one inside the other; `let_go` picks the one no
+    /// longer needed. Whether a change in the other is still reported.
+    fn other_is_still_watched(name: &str, let_go: fn(PathBuf, PathBuf) -> (PathBuf, PathBuf)) {
+        let dir = std::env::temp_dir().join(format!("ts-{name}-{}", std::process::id()));
+        let below = dir.join("below");
+        std::fs::create_dir_all(&below).unwrap();
+        let (dir, below) = (dir.canonicalize().unwrap(), below.canonicalize().unwrap());
+        let (seen, sees) = mpsc::channel();
+        let watcher = notify::recommended_watcher(move |event: notify::Result<Event>| {
+            let _ = seen.send(event);
+        })
+        .unwrap();
+        let mut state = WorkerState {
+            watcher,
+            watched: HashSet::from([dir.clone(), below.clone()]),
+            git_dirs: HashMap::new(),
+            events: Arc::default(),
+        };
+        for watched in [&dir, &below] {
+            let recursive = RecursiveMode::Recursive;
+            state.watcher.watch(watched, recursive).unwrap();
+        }
+        let changed = below.join("changed.txt");
+        let (gone, kept) = let_go(dir.clone(), below);
+        state.watched.remove(&gone);
+        unwatch(&mut state, vec![gone]);
+        assert!(state.watched.contains(&kept));
+        std::fs::write(&changed, "by another program").unwrap();
+        let until = Instant::now() + Duration::from_secs(10);
+        let seen = std::iter::from_fn(|| {
+            let left = until.checked_duration_since(Instant::now())?;
+            sees.recv_timeout(left).ok()
+        })
+        .any(|event| event.is_ok_and(|event| event.paths.contains(&changed)));
+        std::fs::remove_dir_all(&dir).ok();
+        assert!(seen, "the change was not reported");
+    }
+
+    /// One of two terminals leaves a repository; the other, in a folder
+    /// below, still sees what other programs change.
+    #[test]
+    fn letting_go_of_a_folder_keeps_the_watch_of_one_below() {
+        other_is_still_watched("watch-below", |dir, below| (dir, below));
+    }
+
+    #[test]
+    fn letting_go_of_a_folder_keeps_the_watch_of_the_one_it_is_in() {
+        other_is_still_watched("watch-above", |dir, below| (below, dir));
+    }
+    use crate::app::git_state::Operation;
+    use crate::git::parser::parse_git_status;
 
     fn empty_dir_data() -> DirData {
         DirData {
             git_root: Some(PathBuf::from("/test/project")),
-            git_diff: String::new(),
-            git_status: String::new(),
+            git: None,
             git_unpushed: Vec::new(),
             git_refresh_at: None,
-            merge_operation: MergeOperation::None,
             md_files: HashMap::new(),
             dir_entries: Arc::new(Vec::new()),
         }
+    }
+
+    fn git_state(status: &str) -> Result<GitState, String> {
+        Ok(GitState {
+            marker_lens: Default::default(),
+            files: Arc::new(parse_git_status(status)),
+            operation: Operation::None,
+        })
     }
 
     #[test]
@@ -647,14 +758,14 @@ mod tests {
         let (mut ws, tx) = WatchState::new_for_test();
         let path = PathBuf::from("/test/project");
         let mut data = empty_dir_data();
-        data.git_status = "M file.rs".to_string();
+        data.git = Some(git_state(" M file.rs"));
         tx.send(WatchResult::DirAdded {
             path: path.clone(),
             data,
         })
         .unwrap();
         ws.drain_results();
-        assert_eq!(ws.dir_data[&path].git_status, "M file.rs");
+        assert_eq!(ws.dir_data[&path].git, Some(git_state(" M file.rs")));
     }
 
     #[test]
@@ -663,13 +774,12 @@ mod tests {
         let path = PathBuf::from("/test/project");
 
         let mut existing = empty_dir_data();
-        existing.git_status = "M src/main.rs".to_string();
-        existing.git_diff = "diff --git a/src/main.rs".to_string();
+        existing.git = Some(git_state(" M src/main.rs"));
         existing.git_unpushed = vec![("abc123".into(), "fix bug".into())];
         ws.dir_data.insert(path.clone(), existing);
 
         let fresh = empty_dir_data();
-        assert!(fresh.git_status.is_empty());
+        assert!(fresh.git.is_none());
         tx.send(WatchResult::DirAdded {
             path: path.clone(),
             data: fresh,
@@ -677,8 +787,7 @@ mod tests {
         .unwrap();
         ws.drain_results();
 
-        assert_eq!(ws.dir_data[&path].git_status, "M src/main.rs");
-        assert_eq!(ws.dir_data[&path].git_diff, "diff --git a/src/main.rs");
+        assert_eq!(ws.dir_data[&path].git, Some(git_state(" M src/main.rs")));
         assert_eq!(ws.dir_data[&path].git_unpushed.len(), 1);
     }
 
@@ -688,7 +797,7 @@ mod tests {
         let path = PathBuf::from("/test/project");
 
         let mut existing = empty_dir_data();
-        existing.git_status = "M old.rs".to_string();
+        existing.git = Some(git_state(" M old.rs"));
         existing.git_root = None;
         ws.dir_data.insert(path.clone(), existing);
 
@@ -702,7 +811,7 @@ mod tests {
         ws.drain_results();
 
         assert!(ws.dir_data[&path].is_git());
-        assert_eq!(ws.dir_data[&path].git_status, "M old.rs");
+        assert_eq!(ws.dir_data[&path].git, Some(git_state(" M old.rs")));
     }
 
     #[test]
@@ -711,7 +820,7 @@ mod tests {
         let path = PathBuf::from("/test/project");
 
         let mut existing = empty_dir_data();
-        existing.git_status = "M old.rs".to_string();
+        existing.git = Some(git_state(" M old.rs"));
         ws.dir_data.insert(path.clone(), existing);
 
         tx.send(WatchResult::DirRemoved(path.clone())).unwrap();
@@ -723,31 +832,61 @@ mod tests {
         .unwrap();
         ws.drain_results();
 
-        assert!(ws.dir_data[&path].git_status.is_empty());
+        assert!(ws.dir_data[&path].git.is_none());
+    }
+
+    fn place(top: &Path) -> GitPlace {
+        GitPlace {
+            cwd: top.to_path_buf(),
+            root: top.to_path_buf(),
+        }
     }
 
     #[test]
-    fn apply_git_result_populates_data() {
+    fn apply_git_state_populates_data() {
         let (mut ws, _tx) = WatchState::new_for_test();
         let path = PathBuf::from("/test/project");
         ws.dir_data.insert(path.clone(), empty_dir_data());
 
-        ws.apply_git_result(
-            &path,
-            "staged diff".into(),
-            "M file.rs".into(),
-            MergeOperation::None,
-        );
+        ws.apply_git_state(&place(&path), &git_state(" M file.rs"));
 
-        assert_eq!(ws.dir_data[&path].git_status, "M file.rs");
-        assert_eq!(ws.dir_data[&path].git_diff, "staged diff");
+        assert_eq!(ws.dir_data[&path].git, Some(git_state(" M file.rs")));
+    }
+
+    /// The bug: after a change made in one folder, a terminal in another of
+    /// the same repository showed what was there before.
+    #[test]
+    fn a_state_is_that_of_every_folder_of_the_repository() {
+        let (mut ws, _tx) = WatchState::new_for_test();
+        let root = PathBuf::from("/repo");
+        let dirs = [root.clone(), root.join("sub"), PathBuf::from("/other")];
+        for dir in &dirs {
+            let mut data = empty_dir_data();
+            data.git_root = dir.starts_with(&root).then(|| root.clone());
+            ws.dir_data.insert(dir.clone(), data);
+        }
+        let state = git_state(" M file.rs");
+        let sub = GitPlace {
+            cwd: dirs[1].clone(),
+            root,
+        };
+        ws.apply_git_state(&sub, &state);
+        assert_eq!(ws.dir_data[&dirs[0]].git, Some(state.clone()));
+        assert_eq!(ws.dir_data[&dirs[1]].git, Some(state.clone()));
+        assert_eq!(ws.dir_data[&dirs[2]].git, None);
+
+        // The folder is gone, the repository is not.
+        let gone = Err("This folder is gone".to_string());
+        ws.apply_git_state(&sub, &gone);
+        assert_eq!(ws.dir_data[&dirs[1]].git, Some(gone));
+        assert_eq!(ws.dir_data[&dirs[0]].git, Some(state));
     }
 
     #[test]
-    fn apply_git_result_ignores_missing_dir() {
+    fn apply_git_state_ignores_missing_dir() {
         let (mut ws, _tx) = WatchState::new_for_test();
         let path = PathBuf::from("/nonexistent");
-        ws.apply_git_result(&path, "diff".into(), "status".into(), MergeOperation::None);
+        ws.apply_git_state(&place(&path), &git_state(" status"));
         assert!(!ws.dir_data.contains_key(&path));
     }
 
@@ -772,13 +911,8 @@ mod tests {
         let path = PathBuf::from("/test/project");
         ws.dir_data.insert(path.clone(), empty_dir_data());
 
-        ws.apply_git_result(
-            &path,
-            "real diff".into(),
-            "M real.rs".into(),
-            MergeOperation::None,
-        );
-        assert_eq!(ws.dir_data[&path].git_status, "M real.rs");
+        ws.apply_git_state(&place(&path), &git_state(" M real.rs"));
+        assert_eq!(ws.dir_data[&path].git, Some(git_state(" M real.rs")));
 
         let fresh = empty_dir_data();
         tx.send(WatchResult::DirAdded {
@@ -788,8 +922,56 @@ mod tests {
         .unwrap();
         ws.drain_results();
 
-        assert_eq!(ws.dir_data[&path].git_status, "M real.rs");
-        assert_eq!(ws.dir_data[&path].git_diff, "real diff");
+        assert_eq!(ws.dir_data[&path].git, Some(git_state(" M real.rs")));
+    }
+
+    /// What the watcher knows of one folder, and what it sends about it.
+    struct Folder {
+        path: PathBuf,
+        is_git: HashMap<PathBuf, bool>,
+        git_refresh_pending: HashMap<PathBuf, Instant>,
+    }
+
+    impl Folder {
+        fn outside_git(path: &Path) -> Self {
+            Self {
+                path: path.to_path_buf(),
+                is_git: HashMap::from([(path.to_path_buf(), false)]),
+                git_refresh_pending: HashMap::new(),
+            }
+        }
+
+        /// Reports one change to it: folders new in git, and what is sent.
+        fn report(
+            &mut self,
+            ctx: &egui::Context,
+            kind: EventKind,
+            changed: &str,
+        ) -> (HashSet<PathBuf>, Vec<WatchResult>) {
+            let state = WorkerState {
+                watcher: notify::recommended_watcher(|_: Result<Event, notify::Error>| {}).unwrap(),
+                watched: HashSet::from([self.path.clone()]),
+                git_dirs: HashMap::new(),
+                events: Arc::default(),
+            };
+            let (result_tx, result_rx) = mpsc::channel();
+            let results = ResultSender {
+                results: result_tx,
+                ctx: ctx.clone(),
+            };
+            let newly_git = process_fs_events(
+                &state,
+                &results,
+                vec![Event::new(kind).add_path(self.path.join(changed))],
+                &mut self.git_refresh_pending,
+                &mut self.is_git,
+                &mut HashMap::from([(self.path.clone(), HashSet::new())]),
+                Duration::from_millis(500),
+                &mut HashMap::from([(self.path.clone(), None)]),
+                &HashSet::new(),
+            );
+            (newly_git, result_rx.try_iter().collect())
+        }
     }
 
     #[test]
@@ -798,52 +980,17 @@ mod tests {
         let _ = std::fs::remove_dir_all(&tmp);
         std::fs::create_dir_all(&tmp).unwrap();
 
-        let mut is_git: HashMap<PathBuf, bool> = HashMap::new();
-        is_git.insert(tmp.clone(), false);
-
-        let mut git_root_cache: HashMap<PathBuf, Option<PathBuf>> = HashMap::new();
-        git_root_cache.insert(tmp.clone(), None);
-
-        let mut watched = HashSet::new();
-        watched.insert(tmp.clone());
-
-        let events_store: Arc<Mutex<Vec<Event>>> = Arc::new(Mutex::new(Vec::new()));
-        let ev = Arc::clone(&events_store);
-        let watcher =
-            notify::recommended_watcher(move |_res: Result<Event, notify::Error>| {}).unwrap();
-        let state = WorkerState {
-            watcher,
-            watched,
-            git_dirs: HashMap::new(),
-            events: ev,
-        };
-        let (result_tx, _result_rx) = mpsc::channel();
-        let mut git_refresh_pending: HashMap<PathBuf, Instant> = HashMap::new();
-        let mut known_md: HashMap<PathBuf, HashSet<PathBuf>> = HashMap::new();
-        known_md.insert(tmp.clone(), HashSet::new());
-        let debounce = Duration::from_millis(500);
-        let editor_files: HashSet<PathBuf> = HashSet::new();
-
         // Create .git directory to simulate git init
         std::fs::create_dir_all(tmp.join(".git")).unwrap();
 
-        let git_create_event = Event {
-            kind: EventKind::Create(notify::event::CreateKind::Folder),
-            paths: vec![tmp.join(".git")],
-            attrs: Default::default(),
-        };
-
-        let newly_git = process_fs_events(
-            &state,
-            &result_tx,
-            vec![git_create_event],
-            &mut git_refresh_pending,
-            &mut is_git,
-            &mut known_md,
-            debounce,
-            &mut git_root_cache,
-            &editor_files,
-        );
+        let mut folder = Folder::outside_git(&tmp);
+        let created = EventKind::Create(notify::event::CreateKind::Folder);
+        let (newly_git, _) = folder.report(&egui::Context::default(), created, ".git");
+        let Folder {
+            is_git,
+            git_refresh_pending,
+            ..
+        } = folder;
 
         assert!(newly_git.contains(&tmp));
         assert_eq!(is_git.get(&tmp), Some(&true));
@@ -852,5 +999,66 @@ mod tests {
         // Verify DirAdded was NOT sent from process_fs_events
         // (that's the main loop's job), but GitRefreshNeeded is queued via pending
         let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    /// Draws until nothing asks for a frame any more.
+    fn rest(ctx: &egui::Context) {
+        for _ in 0..10 {
+            crate::egui_test_frames::run_pass(ctx, Default::default(), |_| {});
+            if !ctx.has_requested_repaint() {
+                return;
+            }
+        }
+        panic!("never at rest");
+    }
+
+    /// Whether the app is asked for a frame within a few seconds.
+    fn asks_for_a_frame(ctx: &egui::Context) -> bool {
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while Instant::now() < deadline {
+            if ctx.has_requested_repaint() {
+                return true;
+            }
+            thread::sleep(Duration::from_millis(5));
+        }
+        false
+    }
+
+    #[test]
+    fn a_folder_watched_or_let_go_is_shown_without_waiting_for_the_mouse() {
+        const LONG: Duration = Duration::from_secs(20);
+        let folder = tempfile::tempdir().unwrap();
+        let ctx = egui::Context::default();
+        let mut watch = WatchState::new(ctx.clone()).unwrap();
+
+        rest(&ctx);
+        watch.request_sync(vec![folder.path().to_path_buf()]);
+        let added = watch.result_rx.recv_timeout(LONG).unwrap();
+        assert!(matches!(added, WatchResult::DirAdded { .. }));
+        assert!(asks_for_a_frame(&ctx));
+
+        rest(&ctx);
+        watch.request_sync(Vec::new());
+        let removed = watch.result_rx.recv_timeout(LONG).unwrap();
+        assert!(matches!(removed, WatchResult::DirRemoved(_)));
+        assert!(asks_for_a_frame(&ctx));
+    }
+
+    /// Outside a git repository nothing else would bring a frame.
+    #[test]
+    fn a_renamed_file_is_shown_without_waiting_for_the_mouse() {
+        let folder = tempfile::tempdir().unwrap();
+        std::fs::write(folder.path().join("new.txt"), "").unwrap();
+        let ctx = egui::Context::default();
+
+        rest(&ctx);
+        let renamed = EventKind::Modify(ModifyKind::Name(notify::event::RenameMode::Any));
+        let (_, sent) = Folder::outside_git(folder.path()).report(&ctx, renamed, "new.txt");
+        let [WatchResult::DirEntriesRefreshed { dir, entries }] = sent.as_slice() else {
+            panic!("a rename refreshes the folder, once");
+        };
+        assert_eq!(dir, folder.path());
+        assert_eq!(entries[0].name, "new.txt");
+        assert!(asks_for_a_frame(&ctx));
     }
 }
