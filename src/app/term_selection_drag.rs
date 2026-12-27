@@ -2,12 +2,13 @@
 //! held, the selection's end follows the pointer, and past the terminal's
 //! top or bottom edge the view scrolls (`SelectionAutoscroll`) so the
 //! selection can take in more than the visible rows. The drag is measured
-//! against the selecting terminal's own geometry (`selection_term_geo`),
+//! against the selecting terminal's own geometry (`drawn_terminal`),
 //! wherever the pointer is.
 
 use alacritty_terminal::grid::Scroll;
 
 use super::App;
+use crate::renderer::terminal_pass::TerminalGeometry;
 use crate::terminal::selection::GridPoint;
 
 impl App {
@@ -25,7 +26,9 @@ impl App {
             self.cancel_terminal_selection();
             return;
         }
-        let (Some(geo), Some(sid)) = (self.selection_term_geo.as_ref(), self.term_selection_sid)
+        let Some((geo, sid)) = self
+            .term_selection_sid
+            .and_then(|sid| Some((self.drawn_terminal(sid)?.clone(), sid)))
         else {
             // The selecting terminal is in another window: that window's
             // frame follows its pointer.
@@ -76,6 +79,13 @@ impl App {
             // Keeps scrolling while the pointer holds still.
             ctx.request_repaint();
         }
+    }
+
+    /// Where this window drew terminal `sid` this frame.
+    pub(super) fn drawn_terminal(&self, sid: u32) -> Option<&TerminalGeometry> {
+        self.drawn_terminals
+            .iter()
+            .find(|geo| geo.session_id == Some(sid))
     }
 
     /// Drops the terminal selection and any drag of it.

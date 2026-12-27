@@ -1,8 +1,25 @@
+use std::borrow::Cow;
+
 use crate::app::closed_sessions::ClosedSessionManifest;
 use crate::theme;
 use crate::ui_kit::TextEditFontHint as _;
 
 use super::super::App;
+
+/// The longest folder path shown whole, in bytes.
+const MAX_CWD_BYTES: usize = 50;
+const CUT_MARK: &str = "...";
+
+/// A folder path as its row shows it: the end of a long one.
+fn shown_cwd(cwd: &str) -> Cow<'_, str> {
+    if cwd.len() <= MAX_CWD_BYTES {
+        return cwd.into();
+    }
+    let from = cwd.len() + CUT_MARK.len() - MAX_CWD_BYTES;
+    // The cut may fall inside a character of several bytes: leave that one out.
+    let from = cwd.ceil_char_boundary(from);
+    format!("{CUT_MARK}{}", &cwd[from..]).into()
+}
 
 impl App {
     pub(in crate::app) fn render_closed_sessions_picker(&mut self, ctx: &egui::Context) {
@@ -17,41 +34,17 @@ impl App {
         let screen_rect = ctx.content_rect();
         let t = theme::active();
 
-        // Dim background
-        egui::Area::new(self.vp_id("closed_sessions_dim"))
-            .fixed_pos(screen_rect.min)
-            .order(egui::Order::Foreground)
-            .show(ctx, |ui| {
-                let resp = ui.interact(
-                    screen_rect,
-                    self.vp_id("closed_sessions_dim_click"),
-                    egui::Sense::click(),
-                );
-                ui.painter().rect_filled(
-                    screen_rect,
-                    0.0,
-                    egui::Color32::from_black_alpha(theme::ALPHA_OVERLAY_DIM),
-                );
-                if resp.clicked() {
-                    self.close_closed_sessions_picker();
-                }
-            });
-
-        let dialog_w = (screen_rect.width() * 0.5).clamp(360.0, 560.0);
-        let dialog_h = (screen_rect.height() * 0.6).clamp(240.0, 520.0);
-        let dialog_pos = egui::pos2(
-            screen_rect.center().x - dialog_w / 2.0,
-            screen_rect.min.y + theme::DIALOG_TOP_OFFSET,
-        );
+        let room = crate::ui_kit::overlay_room(ctx);
+        let dialog_w = (screen_rect.width() * 0.5).clamp(360.0, 560.0).min(room.x);
+        let dialog_h = (screen_rect.height() * 0.6).clamp(240.0, 520.0).min(room.y);
 
         let mut restore_id: Option<u64> = None;
         let mut delete_id: Option<u64> = None;
 
-        egui::Area::new(self.vp_id("closed_sessions_dialog"))
-            .fixed_pos(dialog_pos)
-            .order(egui::Order::Tooltip)
-            .show(ctx, |ui| {
-                egui::Frame::popup(ui.style())
+        let id = self.vp_id("closed_sessions_dialog");
+        let place = crate::ui_kit::OverlayPlace::Top { width: dialog_w };
+        let closes = crate::ui_kit::overlay(ctx, id, place, true, |ui, keys| {
+            egui::Frame::popup(ui.style())
                     .fill(t.bg_term)
                     .corner_radius(egui::CornerRadius::same(theme::R_LG))
                     .stroke(egui::Stroke::new(theme::STROKE_THIN, t.surface2))
@@ -62,25 +55,10 @@ impl App {
                         ui.set_max_width(inner_w);
                         ui.set_max_height(dialog_h);
 
-                        // Escape to close
-                        let esc = ctx.input_mut(|i| {
-                            i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)
-                        });
-                        if esc {
-                            self.close_closed_sessions_picker();
-                            return;
-                        }
-
                         // Up/down/enter navigation
-                        let up = ctx.input_mut(|i| {
-                            i.consume_key(egui::Modifiers::NONE, egui::Key::ArrowUp)
-                        });
-                        let down = ctx.input_mut(|i| {
-                            i.consume_key(egui::Modifiers::NONE, egui::Key::ArrowDown)
-                        });
-                        let enter = ctx.input_mut(|i| {
-                            i.consume_key(egui::Modifiers::NONE, egui::Key::Enter)
-                        });
+                        let up = keys.take(egui::Modifiers::NONE, egui::Key::ArrowUp);
+                        let down = keys.take(egui::Modifiers::NONE, egui::Key::ArrowDown);
+                        let enter = keys.take(egui::Modifiers::NONE, egui::Key::Enter);
 
                         // Search input
                         let search_id = self.vp_id("closed_sessions_search");
@@ -91,7 +69,7 @@ impl App {
                                 .font_with_hint(egui::FontId::proportional(theme::FONT_UI_MD), "Search closed sessions...")
                                 .text_color(t.text),
                         );
-                        if !resp.has_focus() {
+                        if !resp.has_focus() && keys.on_top() {
                             resp.request_focus();
                         }
 
@@ -177,6 +155,9 @@ impl App {
                                                     egui::Color32::TRANSPARENT
                                                 };
 
+                                                let on_row = |colour| {
+                                                    theme::readable_on(colour, t.bg_term.blend(bg))
+                                                };
                                                 let frame = egui::Frame::NONE
                                                     .fill(bg)
                                                     .corner_radius(egui::CornerRadius::same(theme::R_SM))
@@ -194,7 +175,7 @@ impl App {
                                                         ui.horizontal(|ui| {
                                                             ui.label(
                                                                 egui::RichText::new(&record.title)
-                                                                    .color(t.text)
+                                                                    .color(on_row(t.text))
                                                                     .font(egui::FontId::proportional(
                                                                         theme::FONT_UI_MD,
                                                                     )),
@@ -210,7 +191,7 @@ impl App {
                                                                                 record.closed_at,
                                                                             ),
                                                                         )
-                                                                        .color(t.subtext0)
+                                                                        .color(on_row(t.subtext0))
                                                                         .font(
                                                                             egui::FontId::proportional(
                                                                                 theme::FONT_UI_SM,
@@ -224,7 +205,7 @@ impl App {
                                                                             egui::RichText::new(
                                                                                 ws_name,
                                                                             )
-                                                                            .color(t.accent)
+                                                                            .color(on_row(t.fg_path))
                                                                             .font(
                                                                                 egui::FontId::proportional(
                                                                                     theme::FONT_UI_SM,
@@ -239,18 +220,9 @@ impl App {
                                                         ui.horizontal(|ui| {
                                                             let cwd_str =
                                                                 record.cwd.to_string_lossy();
-                                                            let display_cwd = if cwd_str.len() > 50
-                                                            {
-                                                                format!(
-                                                                    "...{}",
-                                                                    &cwd_str[cwd_str.len() - 47..]
-                                                                )
-                                                            } else {
-                                                                cwd_str.to_string()
-                                                            };
                                                             ui.label(
-                                                                egui::RichText::new(display_cwd)
-                                                                    .color(t.subtext0)
+                                                                egui::RichText::new(shown_cwd(&cwd_str))
+                                                                    .color(on_row(t.subtext0))
                                                                     .font(
                                                                         egui::FontId::proportional(
                                                                             theme::FONT_UI_SM,
@@ -265,7 +237,7 @@ impl App {
                                                                         record.line_count
                                                                     ),
                                                                 ))
-                                                                .color(t.subtext0)
+                                                                .color(on_row(t.subtext0))
                                                                 .font(
                                                                     egui::FontId::proportional(
                                                                         theme::FONT_UI_SM,
@@ -303,8 +275,11 @@ impl App {
                                 });
                         }
                     });
-            });
+        });
 
+        if closes.is_some() {
+            self.close_closed_sessions_picker();
+        }
         if let Some(id) = restore_id {
             self.close_closed_sessions_picker();
             self.restore_closed_session(id);
@@ -349,5 +324,36 @@ fn format_line_count(count: usize) -> String {
         format!("{:.1}k", count as f64 / 1000.0)
     } else {
         count.to_string()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_short_folder_is_shown_whole() {
+        assert_eq!(shown_cwd(""), "");
+        let longest = "a".repeat(MAX_CWD_BYTES);
+        assert_eq!(shown_cwd(&longest), longest);
+    }
+
+    #[test]
+    fn a_long_folder_shows_its_end() {
+        let shown = shown_cwd("/Users/someone/projects/with/a/long/path/to/the/folder/alpha");
+        assert_eq!(shown, "...e/projects/with/a/long/path/to/the/folder/alpha");
+        assert_eq!(shown.len(), MAX_CWD_BYTES);
+    }
+
+    #[test]
+    fn a_long_folder_is_never_cut_inside_a_character() {
+        for name in ["\u{30c6}", "\u{e9}", "\u{1f600}"] {
+            for ascii in 0..5 {
+                let cwd = format!("{}{}", "a".repeat(ascii), name.repeat(40));
+                let shown = shown_cwd(&cwd);
+                assert!(shown.len() <= MAX_CWD_BYTES);
+                assert!(cwd.ends_with(shown.strip_prefix(CUT_MARK).expect("cut")));
+            }
+        }
     }
 }

@@ -5,6 +5,8 @@ use alacritty_terminal::{
     vte::ansi::{Color, NamedColor},
 };
 
+use crate::terminal::cell_text::{holds_no_text, push_cell_text};
+use crate::terminal::written_lines::{goes_on, MAX_ROWS};
 use crate::terminal::EventProxy;
 
 /// Extracts the full grid content (history + visible screen) as an ANSI byte stream.
@@ -65,6 +67,8 @@ pub struct AnsiCapture {
     next_line: i32,
     end_line: i32,
     prev_empty: bool,
+    /// Whether the line being written wrapped and has a background colour.
+    wrapped_on_colour: bool,
 }
 
 impl AnsiCapture {
@@ -93,6 +97,7 @@ impl AnsiCapture {
             next_line: start_line,
             end_line,
             prev_empty: false,
+            wrapped_on_colour: false,
         }
     }
 
@@ -123,6 +128,11 @@ impl AnsiCapture {
     ) {
         let buf = &mut self.buf;
         let line_end = find_line_end(grid, line_idx, cols);
+        // A line that goes on in the next row is written as one: the terminal
+        // it is restored in wraps it by its own width.
+        let wraps = goes_on(&grid[Line(line_idx)])
+            && has_text_in_next_rows(grid, line_idx, self.end_line, cols);
+        let line_end = if wraps { cols } else { line_end };
 
         // Collapse runs of empty lines to a single blank line.
         if line_end == 0 {
@@ -135,10 +145,11 @@ impl AnsiCapture {
         self.prev_empty = false;
 
         let mut pen = Pen::DEFAULT;
+        let mut text = String::new();
         for col in 0..line_end {
             let cell = &grid[Line(line_idx)][Column(col)];
 
-            if cell.flags.contains(Flags::WIDE_CHAR_SPACER) {
+            if holds_no_text(cell) {
                 continue;
             }
 
@@ -157,9 +168,14 @@ impl AnsiCapture {
                 pen = cell_pen;
             }
 
-            let mut char_buf = [0u8; 4];
-            let encoded = cell.c.encode_utf8(&mut char_buf);
-            buf.extend_from_slice(encoded.as_bytes());
+            text.clear();
+            // A tab's blanks are in the grid too; the tab would add its own.
+            if cell.c == '\t' {
+                text.push(' ');
+            } else {
+                push_cell_text(&mut text, cell);
+            }
+            buf.extend_from_slice(text.as_bytes());
         }
 
         // Reset attributes at end of line if any are active
@@ -167,12 +183,46 @@ impl AnsiCapture {
             buf.extend_from_slice(b"\x1b[0m");
         }
 
+        let has_colour = (0..line_end).any(|col| {
+            grid[Line(line_idx)][Column(col)].bg != Color::Named(NamedColor::Background)
+        });
+        if wraps {
+            self.wrapped_on_colour |= has_colour;
+            return;
+        }
+        // A row begun by wrapping at the bottom of the screen is filled with
+        // the colour of the text that wraps: what the line leaves of it is
+        // cleared again.
+        if std::mem::take(&mut self.wrapped_on_colour) {
+            buf.extend_from_slice(CLEAR_TO_ROW_END);
+        }
         buf.extend_from_slice(b"\r\n");
     }
 }
 
+const CLEAR_TO_ROW_END: &[u8] = b"\x1b[K";
+
 /// Capacity guess for the output: a character plus some SGR per cell.
 const ESTIMATED_BYTES_PER_CELL: usize = 3;
+
+/// Whether the line that goes on after `line_idx` has any text there: rows of
+/// blanks can be part of it, or be all that is left of it.
+fn has_text_in_next_rows(
+    grid: &alacritty_terminal::grid::Grid<alacritty_terminal::term::cell::Cell>,
+    line_idx: i32,
+    end_line: i32,
+    cols: usize,
+) -> bool {
+    for next in line_idx + 1..end_line.min(line_idx + MAX_ROWS as i32) {
+        if find_line_end(grid, next, cols) > 0 {
+            return true;
+        }
+        if !goes_on(&grid[Line(next)]) {
+            return false;
+        }
+    }
+    false
+}
 
 /// Find the rightmost non-default column in a line (trims trailing whitespace).
 fn find_line_end(

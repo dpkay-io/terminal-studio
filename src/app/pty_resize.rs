@@ -22,10 +22,16 @@ pub(super) const REPAINT_AFTER: Duration = SETTLE.saturating_add(Duration::from_
 /// A grid size: (columns, rows).
 pub(super) type GridSize = (u16, u16);
 
-/// A measured column or row count as the PTY takes it: at least 1, and
+/// The fewest columns of a grid: a wide character takes two, and the
+/// emulator never finishes wrapping one in fewer.
+const MIN_COLS: u16 = 2;
+const MIN_ROWS: u16 = 1;
+
+/// The measured columns and rows as the PTY takes them: never too few, and
 /// `u16::MAX` rather than wrapping for an absurdly large pane.
-pub(super) fn grid_dim(cells: usize) -> u16 {
-    u16::try_from(cells).unwrap_or(u16::MAX).max(1)
+pub(super) fn grid_size(cols: usize, rows: usize) -> GridSize {
+    let dim = |cells: usize| u16::try_from(cells).unwrap_or(u16::MAX);
+    (dim(cols).max(MIN_COLS), dim(rows).max(MIN_ROWS))
 }
 
 /// The sizes waiting to be applied, by session id.
@@ -151,10 +157,10 @@ mod tests {
     }
 
     #[test]
-    fn grid_dims_are_at_least_one_and_never_wrap() {
-        assert_eq!(grid_dim(0), 1);
-        assert_eq!(grid_dim(132), 132);
-        assert_eq!(grid_dim(70_000), u16::MAX);
+    fn a_grid_has_room_for_a_wide_character_and_never_wraps() {
+        assert_eq!(grid_size(0, 0), (2, 1));
+        assert_eq!(grid_size(132, 40), (132, 40));
+        assert_eq!(grid_size(70_000, 70_000), (u16::MAX, u16::MAX));
     }
 
     #[test]

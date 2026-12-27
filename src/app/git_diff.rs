@@ -1,782 +1,5 @@
-use std::collections::HashMap;
-
 use super::diff_parser::{DiffLineKind, DiffViewMode};
-use crate::git::parser::{parse_git_status, FileChangeKind};
 use crate::theme;
-
-pub(super) enum GitStageAction {
-    Stage(String),
-    StageAll,
-    Unstage(String),
-    UnstageAll,
-}
-
-pub(super) struct GitDiffResult {
-    pub(super) stage_action: Option<GitStageAction>,
-    pub(super) open_diff_file: Option<String>,
-    pub(super) open_file: Option<String>,
-    pub(super) open_conflict_file: Option<String>,
-    pub(super) show_commit_dialog: bool,
-    pub(super) show_push_dialog: bool,
-    pub(super) show_stage_all_confirm: bool,
-    pub(super) gitignore_pattern: Option<String>,
-    pub(super) request_refresh: bool,
-    pub(super) revert_file: Option<String>,
-    pub(super) delete_file: Option<String>,
-    pub(super) merge_abort: bool,
-    pub(super) merge_continue: bool,
-}
-
-fn kind_to_tag(kind: FileChangeKind) -> &'static str {
-    match kind {
-        FileChangeKind::Modified => "M",
-        FileChangeKind::Added => "A",
-        FileChangeKind::Deleted => "D",
-        FileChangeKind::Renamed => "R",
-        FileChangeKind::Untracked => "?",
-        FileChangeKind::Conflicted => "!",
-    }
-}
-
-fn kind_to_color(kind: FileChangeKind) -> egui::Color32 {
-    match kind {
-        FileChangeKind::Modified => theme::active().git_modified,
-        FileChangeKind::Added => theme::active().git_added,
-        FileChangeKind::Deleted => theme::active().git_removed,
-        FileChangeKind::Renamed => theme::active().git_renamed,
-        FileChangeKind::Untracked => theme::active().git_untracked,
-        FileChangeKind::Conflicted => theme::active().warning,
-    }
-}
-
-#[allow(clippy::too_many_arguments)]
-pub(super) fn render_git_diff(
-    ui: &mut egui::Ui,
-    status: &str,
-    unpushed: &[(String, String)],
-    push_in_progress: bool,
-    push_error: Option<&str>,
-    git_refreshing: bool,
-    root_dir: Option<&std::path::Path>,
-    drag_state: &mut super::drag::DragState,
-    merge_operation: &super::git_worker::MergeOperation,
-    optimistic_overrides: &HashMap<String, bool>,
-) -> GitDiffResult {
-    let mut action: Option<GitStageAction> = None;
-    let mut open_diff_file: Option<String> = None;
-    let mut open_file: Option<String> = None;
-    let mut open_conflict_file: Option<String> = None;
-    let mut show_commit_dialog = false;
-    let mut show_push_dialog = false;
-    let show_stage_all_confirm = false;
-    let mut gitignore_pattern: Option<String> = None;
-    let mut request_refresh = false;
-    let mut revert_file: Option<String> = None;
-    let mut delete_file: Option<String> = None;
-    let mut merge_abort = false;
-    let mut merge_continue = false;
-
-    let panel_width = ui.available_width();
-    ui.set_min_width(0.0);
-    ui.set_max_width(panel_width);
-
-    let t = theme::active();
-    ui.horizontal(|ui| {
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            ui.add_space(theme::SP_2);
-            if git_refreshing {
-                ui.add(egui::Spinner::new().size(14.0));
-                ui.label(
-                    egui::RichText::new("Refreshing\u{2026}")
-                        .size(theme::FONT_UI_SM)
-                        .color(t.subtext0),
-                );
-            } else {
-                let btn = ui.add(
-                    egui::Button::new(
-                        egui::RichText::new("\u{21BB}")
-                            .size(theme::FONT_UI_MD)
-                            .color(t.text),
-                    )
-                    .frame(false),
-                );
-                if btn.clicked() {
-                    request_refresh = true;
-                }
-                btn.on_hover_text("Refresh git status");
-            }
-        });
-    });
-
-    let has_status = !status.is_empty() || !optimistic_overrides.is_empty();
-    let mut parsed = if !status.is_empty() {
-        parse_git_status(status)
-    } else {
-        Vec::new()
-    };
-    for fs in &mut parsed {
-        if let Some(&target_staged) = optimistic_overrides.get(&fs.path) {
-            fs.staged = target_staged;
-        }
-    }
-    let has_conflicts = parsed.iter().any(|f| f.kind == FileChangeKind::Conflicted);
-
-    // ── Merge/rebase/cherry-pick status banner ─────────────────────────
-    if *merge_operation != super::git_worker::MergeOperation::None {
-        let t = theme::active();
-        let banner_bg = theme::blend_colors(t.surface0, t.warning, theme::BLEND_SUBTLE);
-        egui::Frame::NONE
-            .fill(banner_bg)
-            .corner_radius(theme::R_MD)
-            .inner_margin(theme::margin_xy(theme::SP_3, theme::SP_2))
-            .show(ui, |ui| {
-                ui.set_max_width(ui.available_width());
-                ui.horizontal(|ui| {
-                    // Left: icon + label
-                    let (icon, label) = match merge_operation {
-                        super::git_worker::MergeOperation::Merge { source_branch } => {
-                            ("\u{1F500}", format!("Merging branch '{source_branch}'"))
-                        }
-                        super::git_worker::MergeOperation::Rebase {
-                            onto,
-                            current_step,
-                            total_steps,
-                        } => (
-                            "\u{1F504}",
-                            format!("Rebasing '{onto}' \u{2014} step {current_step}/{total_steps}"),
-                        ),
-                        super::git_worker::MergeOperation::CherryPick { commit } => {
-                            let short = if commit.len() >= 7 {
-                                &commit[..7]
-                            } else {
-                                commit.as_str()
-                            };
-                            ("\u{1F352}", format!("Cherry-picking {short}"))
-                        }
-                        super::git_worker::MergeOperation::None => unreachable!(),
-                    };
-                    ui.label(
-                        egui::RichText::new(format!("{icon} {label}"))
-                            .size(theme::FONT_UI_MD)
-                            .color(t.warning),
-                    );
-
-                    // Right: Continue + Abort buttons (right-to-left)
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        let abort_btn = ui.add(
-                            egui::Button::new(
-                                egui::RichText::new("Abort")
-                                    .size(theme::FONT_UI_SM)
-                                    .color(t.text),
-                            )
-                            .fill(t.error)
-                            .corner_radius(theme::R_SM),
-                        );
-                        if abort_btn.clicked() {
-                            merge_abort = true;
-                        }
-
-                        let continue_btn = ui.add_enabled(
-                            !has_conflicts,
-                            egui::Button::new(
-                                egui::RichText::new("Continue")
-                                    .size(theme::FONT_UI_SM)
-                                    .color(if has_conflicts { t.overlay0 } else { t.text }),
-                            )
-                            .fill(if has_conflicts { t.surface1 } else { t.success })
-                            .corner_radius(theme::R_SM),
-                        );
-                        if has_conflicts {
-                            continue_btn.on_hover_text("Resolve all conflicts first");
-                        } else if continue_btn.clicked() {
-                            merge_continue = true;
-                        }
-                    });
-                });
-            });
-        ui.add_space(theme::SP_2);
-    }
-
-    let has_unpushed = !unpushed.is_empty();
-
-    if has_status || has_unpushed {
-        struct StatusEntry {
-            tag: &'static str,
-            path: String,
-            color: egui::Color32,
-            kind: FileChangeKind,
-        }
-
-        let mut staged: Vec<StatusEntry> = Vec::new();
-        let mut unstaged: Vec<StatusEntry> = Vec::new();
-        let mut conflicted: Vec<StatusEntry> = Vec::new();
-
-        for fs in &parsed {
-            if fs.kind == FileChangeKind::Conflicted {
-                conflicted.push(StatusEntry {
-                    tag: kind_to_tag(fs.kind),
-                    path: fs.path.clone(),
-                    color: kind_to_color(fs.kind),
-                    kind: fs.kind,
-                });
-                continue;
-            }
-            let entry = StatusEntry {
-                tag: kind_to_tag(fs.kind),
-                path: fs.path.clone(),
-                color: kind_to_color(fs.kind),
-                kind: fs.kind,
-            };
-            if fs.staged {
-                staged.push(entry);
-            } else {
-                unstaged.push(entry);
-            }
-        }
-
-        // ── Conflicts section ──────────────────────────────────────
-        if !conflicted.is_empty() {
-            let t = theme::active();
-            ui.horizontal(|ui| {
-                ui.label(
-                    egui::RichText::new(format!("Conflicts ({})", conflicted.len()))
-                        .strong()
-                        .size(theme::FONT_UI_MD)
-                        .color(t.warning),
-                );
-            });
-            ui.add_space(theme::SP_2);
-            for entry in &conflicted {
-                ui.horizontal(|ui| {
-                    ui.set_max_width(panel_width);
-                    let (badge_rect, _) =
-                        ui.allocate_exact_size(egui::vec2(16.0, 14.0), egui::Sense::hover());
-                    let badge_bg = entry.color.gamma_multiply(0.25);
-                    ui.painter().rect_filled(badge_rect, theme::R_MD, badge_bg);
-                    let badge_bg_rgb = [badge_bg.r(), badge_bg.g(), badge_bg.b()];
-                    let badge_fg_rgb = [entry.color.r(), entry.color.g(), entry.color.b()];
-                    let badge_fg = theme::ensure_readable(badge_fg_rgb, badge_bg_rgb);
-                    ui.painter().text(
-                        badge_rect.center(),
-                        egui::Align2::CENTER_CENTER,
-                        entry.tag,
-                        egui::FontId::monospace(theme::GIT_FONT_SZ),
-                        badge_fg,
-                    );
-                    let label_max = (ui.available_width()).max(20.0);
-                    let label_resp = ui
-                        .allocate_ui(egui::vec2(label_max, 14.0), |ui| {
-                            ui.add(
-                                egui::Label::new(
-                                    egui::RichText::new(&entry.path)
-                                        .monospace()
-                                        .size(theme::FONT_UI_MD),
-                                )
-                                .truncate()
-                                .sense(egui::Sense::click()),
-                            )
-                        })
-                        .inner;
-                    if label_resp.hovered() {
-                        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-                    }
-                    if label_resp.clicked() {
-                        open_conflict_file = Some(entry.path.clone());
-                    }
-                });
-            }
-            ui.add_space(theme::SP_3);
-            ui.separator();
-            ui.add_space(theme::SP_2);
-        }
-
-        // ── Committed (unpushed) section ────────────────────────────
-        if !unpushed.is_empty() || push_in_progress {
-            let t = theme::active();
-            ui.horizontal(|ui| {
-                let header_text = if push_in_progress && unpushed.is_empty() {
-                    "Committed".to_string()
-                } else {
-                    format!("Committed ({})", unpushed.len())
-                };
-                ui.label(
-                    egui::RichText::new(header_text)
-                        .strong()
-                        .size(theme::FONT_UI_MD)
-                        .color(t.blue),
-                );
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.add_space(theme::SP_4);
-                    if push_in_progress {
-                        ui.add(egui::Spinner::new().size(14.0));
-                        ui.label(
-                            egui::RichText::new("Pushing\u{2026}")
-                                .size(theme::FONT_UI_SM)
-                                .color(t.subtext0),
-                        );
-                    } else if ui
-                        .add(
-                            egui::Button::new(
-                                egui::RichText::new("Push")
-                                    .size(theme::FONT_UI_SM)
-                                    .color(t.accent_strong),
-                            )
-                            .corner_radius(theme::R_SM),
-                        )
-                        .on_hover_text("Push to remote")
-                        .clicked()
-                    {
-                        show_push_dialog = true;
-                    }
-                });
-            });
-            ui.add_space(theme::SP_2);
-            for (hash, msg) in unpushed {
-                ui.horizontal(|ui| {
-                    ui.set_max_width(panel_width);
-                    ui.label(
-                        egui::RichText::new(hash)
-                            .monospace()
-                            .size(theme::FONT_UI_SM)
-                            .color(t.yellow),
-                    );
-                    ui.add(
-                        egui::Label::new(
-                            egui::RichText::new(msg)
-                                .size(theme::FONT_UI_SM)
-                                .color(t.text),
-                        )
-                        .truncate(),
-                    );
-                });
-            }
-            ui.add_space(theme::SP_3);
-            ui.separator();
-            ui.add_space(theme::SP_2);
-        }
-
-        // ── Push error display ─────────────────────────────────────
-        if let Some(err) = push_error {
-            let t = theme::active();
-            egui::Frame::NONE
-                .fill(t.error.gamma_multiply(0.15))
-                .corner_radius(theme::R_MD)
-                .inner_margin(theme::margin_xy(theme::SP_3, theme::SP_2))
-                .show(ui, |ui| {
-                    ui.set_max_width(panel_width);
-                    ui.label(
-                        egui::RichText::new("Push failed")
-                            .strong()
-                            .size(theme::FONT_UI_SM)
-                            .color(t.error),
-                    );
-                    let lines: Vec<&str> = err.lines().take(5).collect();
-                    let display = lines.join("\n");
-                    ui.label(
-                        egui::RichText::new(display)
-                            .monospace()
-                            .size(theme::FONT_UI_SM)
-                            .color(t.text),
-                    );
-                });
-            ui.add_space(theme::SP_3);
-        }
-
-        // ── Staged section ──────────────────────────────────────────
-        if !staged.is_empty() {
-            ui.horizontal(|ui| {
-                ui.label(
-                    egui::RichText::new(format!("Staged ({})", staged.len()))
-                        .strong()
-                        .size(theme::FONT_UI_MD)
-                        .color(theme::active().git_added),
-                );
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.add_space(theme::SP_4);
-                    if ui
-                        .add(
-                            egui::Button::new(
-                                egui::RichText::new("\u{2212}")
-                                    .monospace()
-                                    .size(theme::FONT_TERM)
-                                    .color(theme::active().git_removed),
-                            )
-                            .frame(false),
-                        )
-                        .on_hover_text("Unstage All")
-                        .clicked()
-                    {
-                        action = Some(GitStageAction::UnstageAll);
-                    }
-                    let t = theme::active();
-                    if ui
-                        .add(
-                            egui::Button::new(
-                                egui::RichText::new("Commit")
-                                    .size(theme::FONT_UI_SM)
-                                    .color(t.accent_strong),
-                            )
-                            .corner_radius(theme::R_SM),
-                        )
-                        .on_hover_text("Commit staged changes")
-                        .clicked()
-                    {
-                        show_commit_dialog = true;
-                    }
-                });
-            });
-            ui.add_space(theme::SP_2);
-            for entry in &staged {
-                let resp = ui.horizontal(|ui| {
-                    ui.set_max_width(panel_width);
-                    let (badge_rect, _) =
-                        ui.allocate_exact_size(egui::vec2(16.0, 14.0), egui::Sense::hover());
-                    let badge_bg = entry.color.gamma_multiply(0.25);
-                    ui.painter().rect_filled(badge_rect, theme::R_MD, badge_bg);
-                    let badge_bg_rgb = [badge_bg.r(), badge_bg.g(), badge_bg.b()];
-                    let badge_fg_rgb = [entry.color.r(), entry.color.g(), entry.color.b()];
-                    let badge_fg = theme::ensure_readable(badge_fg_rgb, badge_bg_rgb);
-                    ui.painter().text(
-                        badge_rect.center(),
-                        egui::Align2::CENTER_CENTER,
-                        entry.tag,
-                        egui::FontId::monospace(theme::GIT_FONT_SZ),
-                        badge_fg,
-                    );
-                    let btn_reserve = theme::SP_4 + 20.0;
-                    let label_max = (ui.available_width() - btn_reserve).max(20.0);
-                    let label_resp = ui
-                        .allocate_ui(egui::vec2(label_max, 14.0), |ui| {
-                            ui.add(
-                                egui::Label::new(
-                                    egui::RichText::new(&entry.path)
-                                        .monospace()
-                                        .size(theme::FONT_UI_MD),
-                                )
-                                .truncate()
-                                .sense(egui::Sense::click_and_drag()),
-                            )
-                        })
-                        .inner;
-                    if label_resp.hovered() {
-                        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-                    }
-                    if label_resp.double_clicked() {
-                        open_file = Some(entry.path.clone());
-                    } else if label_resp.clicked() {
-                        open_diff_file = Some(entry.path.clone());
-                    }
-                    if label_resp.drag_started() {
-                        let origin = label_resp.interact_pointer_pos().unwrap_or_default();
-                        drag_state.set_payload(
-                            super::drag::DragPayload::Diff(entry.path.clone()),
-                            origin,
-                            &entry.path,
-                        );
-                    }
-                    label_resp.context_menu(|ui| {
-                        file_context_menu(
-                            ui,
-                            &entry.path,
-                            true,
-                            entry.kind,
-                            root_dir,
-                            &mut ContextMenuOutputs {
-                                action: &mut action,
-                                open_diff_file: &mut open_diff_file,
-                                open_file: &mut open_file,
-                                gitignore_pattern: &mut gitignore_pattern,
-                                revert_file: &mut revert_file,
-                                delete_file: &mut delete_file,
-                            },
-                        );
-                    });
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.add_space(theme::SP_4);
-                        let btn = ui.add(
-                            egui::Button::new(
-                                egui::RichText::new("\u{2212}")
-                                    .monospace()
-                                    .size(theme::FONT_TERM)
-                                    .color(theme::active().git_removed),
-                            )
-                            .frame(false),
-                        );
-                        if btn.on_hover_text("Unstage").clicked() {
-                            return Some(entry.path.clone());
-                        }
-                        None
-                    })
-                    .inner
-                });
-                if let Some(path) = resp.inner {
-                    action = Some(GitStageAction::Unstage(path));
-                }
-            }
-            ui.add_space(theme::SP_3);
-            ui.separator();
-            ui.add_space(theme::SP_2);
-        }
-
-        // ── Changes (unstaged) section ──────────────────────────────
-        if !unstaged.is_empty() {
-            ui.horizontal(|ui| {
-                ui.label(
-                    egui::RichText::new(format!("Changes ({})", unstaged.len()))
-                        .strong()
-                        .size(theme::FONT_UI_MD),
-                );
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.add_space(theme::SP_4);
-                    if ui
-                        .add(
-                            egui::Button::new(
-                                egui::RichText::new("+")
-                                    .monospace()
-                                    .size(theme::FONT_TERM)
-                                    .color(theme::active().git_added),
-                            )
-                            .frame(false),
-                        )
-                        .on_hover_text("Stage All")
-                        .clicked()
-                    {
-                        action = Some(GitStageAction::StageAll);
-                    }
-                });
-            });
-            ui.add_space(theme::SP_2);
-            for entry in &unstaged {
-                let resp = ui.horizontal(|ui| {
-                    ui.set_max_width(panel_width);
-                    let (badge_rect, _) =
-                        ui.allocate_exact_size(egui::vec2(16.0, 14.0), egui::Sense::hover());
-                    let badge_bg = entry.color.gamma_multiply(0.25);
-                    ui.painter().rect_filled(badge_rect, theme::R_MD, badge_bg);
-                    let badge_bg_rgb = [badge_bg.r(), badge_bg.g(), badge_bg.b()];
-                    let badge_fg_rgb = [entry.color.r(), entry.color.g(), entry.color.b()];
-                    let badge_fg = theme::ensure_readable(badge_fg_rgb, badge_bg_rgb);
-                    ui.painter().text(
-                        badge_rect.center(),
-                        egui::Align2::CENTER_CENTER,
-                        entry.tag,
-                        egui::FontId::monospace(theme::GIT_FONT_SZ),
-                        badge_fg,
-                    );
-                    let can_revert = entry.kind != FileChangeKind::Untracked;
-                    let btn_reserve = theme::SP_4 + 40.0;
-                    let label_max = (ui.available_width() - btn_reserve).max(20.0);
-                    let label_resp = ui
-                        .allocate_ui(egui::vec2(label_max, 14.0), |ui| {
-                            ui.add(
-                                egui::Label::new(
-                                    egui::RichText::new(&entry.path)
-                                        .monospace()
-                                        .size(theme::FONT_UI_MD),
-                                )
-                                .truncate()
-                                .sense(egui::Sense::click_and_drag()),
-                            )
-                        })
-                        .inner;
-                    if label_resp.hovered() {
-                        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-                    }
-                    if label_resp.double_clicked() {
-                        open_file = Some(entry.path.clone());
-                    } else if label_resp.clicked() {
-                        open_diff_file = Some(entry.path.clone());
-                    }
-                    if label_resp.drag_started() {
-                        let origin = label_resp.interact_pointer_pos().unwrap_or_default();
-                        drag_state.set_payload(
-                            super::drag::DragPayload::Diff(entry.path.clone()),
-                            origin,
-                            &entry.path,
-                        );
-                    }
-                    label_resp.context_menu(|ui| {
-                        file_context_menu(
-                            ui,
-                            &entry.path,
-                            false,
-                            entry.kind,
-                            root_dir,
-                            &mut ContextMenuOutputs {
-                                action: &mut action,
-                                open_diff_file: &mut open_diff_file,
-                                open_file: &mut open_file,
-                                gitignore_pattern: &mut gitignore_pattern,
-                                revert_file: &mut revert_file,
-                                delete_file: &mut delete_file,
-                            },
-                        );
-                    });
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.add_space(theme::SP_4);
-                        let stage_btn = ui.add(
-                            egui::Button::new(
-                                egui::RichText::new("+")
-                                    .monospace()
-                                    .size(theme::FONT_TERM)
-                                    .color(theme::active().git_added),
-                            )
-                            .frame(false),
-                        );
-                        if stage_btn.on_hover_text("Stage").clicked() {
-                            return Some(entry.path.clone());
-                        }
-                        if can_revert {
-                            let revert_btn = ui.add(
-                                egui::Button::new(
-                                    egui::RichText::new("\u{21BA}")
-                                        .monospace()
-                                        .size(theme::FONT_TERM)
-                                        .color(theme::active().error),
-                                )
-                                .frame(false),
-                            );
-                            if revert_btn.on_hover_text("Revert changes").clicked() {
-                                revert_file = Some(entry.path.clone());
-                            }
-                        } else {
-                            let del_btn = ui.add(
-                                egui::Button::new(
-                                    egui::RichText::new("\u{2715}")
-                                        .monospace()
-                                        .size(theme::FONT_TERM)
-                                        .color(theme::active().error),
-                                )
-                                .frame(false),
-                            );
-                            if del_btn.on_hover_text("Delete file").clicked() {
-                                delete_file = Some(entry.path.clone());
-                            }
-                        }
-                        None
-                    })
-                    .inner
-                });
-                if let Some(path) = resp.inner {
-                    action = Some(GitStageAction::Stage(path));
-                }
-            }
-        }
-    }
-
-    if status.is_empty() && unpushed.is_empty() && !push_in_progress && push_error.is_none() {
-        ui.add_space(theme::SP_4);
-        ui.vertical_centered(|ui| {
-            ui.label(
-                egui::RichText::new("No changes")
-                    .italics()
-                    .color(theme::active().overlay0)
-                    .size(theme::FONT_UI_LG),
-            );
-            ui.label(
-                egui::RichText::new("Working tree is clean")
-                    .size(theme::FONT_UI_SM)
-                    .color(theme::active().overlay0),
-            );
-        });
-    }
-
-    GitDiffResult {
-        stage_action: action,
-        open_diff_file,
-        open_file,
-        open_conflict_file,
-        show_commit_dialog,
-        show_push_dialog,
-        show_stage_all_confirm,
-        gitignore_pattern,
-        request_refresh,
-        revert_file,
-        delete_file,
-        merge_abort,
-        merge_continue,
-    }
-}
-
-struct ContextMenuOutputs<'a> {
-    action: &'a mut Option<GitStageAction>,
-    open_diff_file: &'a mut Option<String>,
-    open_file: &'a mut Option<String>,
-    gitignore_pattern: &'a mut Option<String>,
-    revert_file: &'a mut Option<String>,
-    delete_file: &'a mut Option<String>,
-}
-
-fn file_context_menu(
-    ui: &mut egui::Ui,
-    path: &str,
-    is_staged: bool,
-    kind: FileChangeKind,
-    root_dir: Option<&std::path::Path>,
-    out: &mut ContextMenuOutputs,
-) {
-    if kind != FileChangeKind::Untracked && ui.button("View diff").clicked() {
-        *out.open_diff_file = Some(path.to_string());
-        ui.close();
-    }
-    if ui.button("Open file").clicked() {
-        *out.open_file = Some(path.to_string());
-        ui.close();
-    }
-    if ui.button("Copy path").clicked() {
-        let copy_text = match root_dir {
-            Some(root) => root.join(path).display().to_string(),
-            None => path.to_string(),
-        };
-        std::thread::spawn(move || {
-            if let Ok(mut clip) = arboard::Clipboard::new() {
-                let _ = clip.set_text(copy_text);
-            }
-        });
-        ui.close();
-    }
-    if ui
-        .button(crate::util::REVEAL_IN_FILE_MANAGER_LABEL)
-        .clicked()
-    {
-        let full = match root_dir {
-            Some(root) => root.join(path),
-            None => std::path::PathBuf::from(path),
-        };
-        crate::util::reveal_in_file_manager(&full);
-        ui.close();
-    }
-    ui.separator();
-    if is_staged {
-        if ui.button("Unstage").clicked() {
-            *out.action = Some(GitStageAction::Unstage(path.to_string()));
-            ui.close();
-        }
-    } else if ui.button("Stage").clicked() {
-        *out.action = Some(GitStageAction::Stage(path.to_string()));
-        ui.close();
-    }
-    if kind != FileChangeKind::Untracked {
-        ui.separator();
-        let revert_label = egui::RichText::new("Revert changes").color(theme::active().error);
-        if ui.button(revert_label).clicked() {
-            *out.revert_file = Some(path.to_string());
-            ui.close();
-        }
-    } else {
-        ui.separator();
-        let delete_label = egui::RichText::new("Delete file").color(theme::active().error);
-        if ui.button(delete_label).clicked() {
-            *out.delete_file = Some(path.to_string());
-            ui.close();
-        }
-    }
-    ui.separator();
-    if ui.button("Add to .gitignore").clicked() {
-        *out.gitignore_pattern = Some(path.to_string());
-        ui.close();
-    }
-}
 
 const HUNK_PREV_ICON: &str = "\u{2191}";
 const HUNK_NEXT_ICON: &str = "\u{2193}";
@@ -849,24 +72,8 @@ pub(super) fn render_diff_toolbar(
 
         for (mode, label) in &modes {
             let is_active = current_mode == *mode;
-            let (bg, fg) = if is_active {
-                (t.accent, t.text)
-            } else {
-                (t.surface1, t.subtext0)
-            };
-            let btn = ui.add(
-                egui::Button::new(
-                    egui::RichText::new(*label)
-                        .size(theme::FONT_UI_SM)
-                        .color(fg),
-                )
-                .fill(bg)
-                .corner_radius(theme::R_SM),
-            );
-            if btn.hovered() {
-                ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-            }
-            if btn.clicked() && !is_active {
+            let fill = if is_active { t.accent } else { t.surface1 };
+            if crate::ui_kit::choice_button(ui, label, fill, theme::FONT_UI_SM) && !is_active {
                 mode_change = Some(*mode);
             }
         }
@@ -918,18 +125,21 @@ pub(super) fn render_diff_toolbar(
     }
 }
 
-fn diff_bg_rgb(kind: DiffLineKind, t: &theme::Theme) -> [u8; 3] {
+/// How strongly a changed line is tinted.
+const CHANGED_LINE_TINT: f32 = 0.12;
+
+/// What a line is tinted with: nothing where it didn't change.
+fn line_tint(kind: DiffLineKind, t: &theme::Theme) -> Option<egui::Color32> {
     match kind {
-        DiffLineKind::Added => {
-            let bg = t.git_added.gamma_multiply(0.12);
-            [bg.r(), bg.g(), bg.b()]
-        }
-        DiffLineKind::Removed => {
-            let bg = t.git_removed.gamma_multiply(0.12);
-            [bg.r(), bg.g(), bg.b()]
-        }
-        DiffLineKind::Context => [t.bg_term.r(), t.bg_term.g(), t.bg_term.b()],
+        DiffLineKind::Added => Some(t.git_added.gamma_multiply(CHANGED_LINE_TINT)),
+        DiffLineKind::Removed => Some(t.git_removed.gamma_multiply(CHANGED_LINE_TINT)),
+        DiffLineKind::Context => None,
     }
+}
+
+/// The colour a line's text is on.
+fn line_background(kind: DiffLineKind, t: &theme::Theme) -> egui::Color32 {
+    line_tint(kind, t).map_or(t.bg_term, |tint| t.bg_term.blend(tint))
 }
 
 fn paint_highlighted_line(
@@ -941,14 +151,14 @@ fn paint_highlighted_line(
     t: &theme::Theme,
     font: &egui::FontId,
 ) {
-    let bg_rgb = diff_bg_rgb(kind, t);
+    let background = line_background(kind, t);
     let painter = ui.painter().with_clip_rect(rect);
 
     if let Some(segs) = segments {
         let mut job = egui::text::LayoutJob::default();
         job.wrap.max_width = f32::INFINITY;
         for (raw_color, text) in segs {
-            let fg = theme::ensure_readable([raw_color.r(), raw_color.g(), raw_color.b()], bg_rgb);
+            let fg = theme::readable_on(*raw_color, background);
             job.append(text, 0.0, egui::TextFormat::simple(font.clone(), fg));
         }
         let galley = ui.fonts_mut(|f| f.layout_job(job));
@@ -960,7 +170,7 @@ fn paint_highlighted_line(
             DiffLineKind::Removed => t.git_removed,
             DiffLineKind::Context => t.text,
         };
-        let fg = theme::ensure_readable([fg.r(), fg.g(), fg.b()], bg_rgb);
+        let fg = theme::readable_on(fg, background);
         painter.text(
             egui::pos2(rect.min.x + 4.0, rect.center().y),
             egui::Align2::LEFT_CENTER,
@@ -1071,11 +281,7 @@ pub(super) fn render_inline_diff_full(
     }
 
     for line in lines.iter().take(last_visible).skip(first_visible) {
-        let bg_color = match line.kind {
-            DiffLineKind::Added => Some(t.git_added.gamma_multiply(0.12)),
-            DiffLineKind::Removed => Some(t.git_removed.gamma_multiply(0.12)),
-            DiffLineKind::Context => None,
-        };
+        let bg_color = line_tint(line.kind, t);
 
         ui.horizontal(|ui| {
             let old_text = line.old_lineno.map(|n| format!("{n}")).unwrap_or_default();
@@ -1107,6 +313,7 @@ pub(super) fn render_inline_diff_full(
                 DiffLineKind::Removed => ("\u{2212}", t.git_removed),
                 DiffLineKind::Context => ("", t.overlay0),
             };
+            let ind_color = theme::readable_on(ind_color, line_background(line.kind, t));
             if !ind_char.is_empty() {
                 if let Some(bg) = bg_color {
                     ui.painter().rect_filled(ind_rect, 0.0, bg);
@@ -1323,17 +530,8 @@ fn render_sbs_cell(
     t: &theme::Theme,
     segments: Option<&[(egui::Color32, String)]>,
 ) {
-    let bg_color = match line.kind {
-        DiffLineKind::Added => Some(t.git_added.gamma_multiply(0.12)),
-        DiffLineKind::Removed => Some(t.git_removed.gamma_multiply(0.12)),
-        DiffLineKind::Context => {
-            if line.content.is_none() {
-                Some(t.surface0)
-            } else {
-                None
-            }
-        }
-    };
+    let no_line = line.kind == DiffLineKind::Context && line.content.is_none();
+    let bg_color = line_tint(line.kind, t).or(no_line.then_some(t.surface0));
 
     let num_text = line.lineno.map(|n| format!("{n}")).unwrap_or_default();
     let (gutter_rect, _) =
@@ -1355,6 +553,7 @@ fn render_sbs_cell(
         DiffLineKind::Removed => ("\u{2212}", t.git_removed),
         DiffLineKind::Context => ("", t.overlay0),
     };
+    let ind_color = theme::readable_on(ind_color, line_background(line.kind, t));
     if !ind_char.is_empty() {
         if let Some(bg) = bg_color {
             ui.painter().rect_filled(ind_rect, 0.0, bg);

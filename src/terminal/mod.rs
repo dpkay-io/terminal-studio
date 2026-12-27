@@ -1,6 +1,8 @@
 mod tests;
 
+pub mod cell_text;
 pub mod selection;
+pub mod written_lines;
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -8,8 +10,9 @@ use std::sync::{mpsc, Arc};
 
 use alacritty_terminal::{
     event::{Event, EventListener},
-    grid::Dimensions,
-    term::{Config, Term},
+    grid::{Dimensions, GridCell},
+    index::Line,
+    term::{Config, Term, TermMode},
 };
 use egui::Context;
 use parking_lot::Mutex;
@@ -99,7 +102,11 @@ pub struct Session {
     pub id: u32,
     pub term: Term<EventProxy>,
     pub cwd: PathBuf,
+    /// The shell reported a prompt and no command was typed since.
     pub prompt_ready: bool,
+    /// New output brings a scrolled-up view back to the live screen
+    /// (`scroll_on_output`); otherwise it stays on its lines.
+    pub follow_output: bool,
     title: Arc<Mutex<String>>,
     title_locked: Arc<AtomicBool>,
     /// A name the user gave the session. It wins over every title the shell
@@ -147,6 +154,7 @@ impl Session {
             term,
             cwd: cwd.unwrap_or_default(),
             prompt_ready: false,
+            follow_output: false,
             title,
             title_locked,
             pinned_title: Mutex::new(None),
@@ -181,6 +189,7 @@ impl Session {
             term,
             cwd: PathBuf::new(),
             prompt_ready: false,
+            follow_output: false,
             title,
             title_locked,
             pinned_title: Mutex::new(None),
@@ -248,7 +257,62 @@ impl Session {
             cols: cols as usize,
             lines: rows as usize,
         };
+        let history_before = self.term.grid().history_size();
+        // On Windows the console keeps a screen of its own and draws it again.
+        let may_refill =
+            !cfg!(target_os = "windows") && !self.term.mode().contains(TermMode::ALT_SCREEN);
+        let gained = if may_refill {
+            self.rows_gained_at(cols.into())
+        } else {
+            0
+        };
         self.term.resize(size);
+        let history = self.term.grid().history_size();
+        let added = history.saturating_sub(history_before);
+        self.fill_empty_end(added.min(gained));
         self.mark_content_changed();
+    }
+
+    /// How many rows more the lines on screen take in a terminal `cols` wide.
+    fn rows_gained_at(&self, cols: usize) -> usize {
+        let grid = self.term.grid();
+        let old_cols = self.term.columns();
+        let (mut before, mut after) = (0, 0);
+        let mut full_rows = 0;
+        for line in 0..self.term.screen_lines() as i32 {
+            let row = &grid[Line(line)];
+            before += 1;
+            if written_lines::is_wrapped(row) {
+                full_rows += 1;
+                continue;
+            }
+            let in_last_row = row[..].iter().rev().skip_while(|c| c.is_empty()).count();
+            let cells = std::mem::take(&mut full_rows) * old_cols + in_last_row;
+            after += cells.div_ceil(cols).max(1);
+        }
+        after += (full_rows * old_cols).div_ceil(cols);
+        after.saturating_sub(before)
+    }
+
+    /// Narrowed, the lines that wrap push the first ones out of view, even
+    /// with nothing below the last. Brings back what fits of `scrolled_out`.
+    fn fill_empty_end(&mut self, scrolled_out: usize) {
+        let grid = self.term.grid();
+        let (cols, lines) = (self.term.columns(), self.term.screen_lines());
+        let cursor = grid.cursor.point.line.0;
+        let is_empty = |line: i32| line > cursor && grid[Line(line)].is_clear();
+        let empty = (0..lines as i32)
+            .rev()
+            .take_while(|line| is_empty(*line))
+            .count();
+        let fits = scrolled_out.min(empty).min(lines.saturating_sub(1));
+        if fits == 0 {
+            return;
+        }
+        // Shorter, the screen loses its empty end; tall again, it is filled
+        // from the scrollback.
+        for lines in [lines - fits, lines] {
+            self.term.resize(TermSize { cols, lines });
+        }
     }
 }
