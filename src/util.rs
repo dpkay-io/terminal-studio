@@ -486,7 +486,7 @@ mod tests {
     #[test]
     fn a_missing_file_is_revealed_by_its_folder() {
         let dir = tempfile::tempdir().unwrap();
-        let real = dir.path().canonicalize().unwrap();
+        let real = resolved(dir.path());
         assert_eq!(nearest_existing(&dir.path().join("gone/x.md")), real);
         let file = dir.path().join("here.md");
         std::fs::write(&file, "x").unwrap();
