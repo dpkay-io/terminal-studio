@@ -316,10 +316,11 @@ impl App {
                                                 }
 
                                                 let name_color = if is_selected {
-                                                    theme::text_on(t_cur.surface1_rgb)
+                                                    t_cur.text
                                                 } else {
                                                     t_cur.fg_muted
                                                 };
+                                                let name_color = theme::readable_on(name_color, bg_color);
                                                 let name_pos = egui::pos2(
                                                     color_rect.min.x,
                                                     color_rect.max.y + theme::SP_1,

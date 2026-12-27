@@ -23,16 +23,19 @@ pub(crate) fn icon_color(
             theme::lerp_color(fg, theme::faded_text_on(t.fg_secondary, on, 0.0), hover_t)
         }
         IconButtonStyle::Danger => {
-            let on = t.surface0.blend(danger_fill(t, 1.0));
-            theme::lerp_color(fg, theme::readable_on(t.error, on), hover_t)
+            let hovered = theme::readable_on(t.error, danger_fill(t, 1.0));
+            theme::lerp_color(fg, hovered, hover_t)
         }
     }
 }
 
-/// Behind a Danger icon.
+/// Behind a Danger icon: a tint of what it is on, and opaque once hovered,
+/// so the icon reads on any workspace colour.
 fn danger_fill(t: &theme::Theme, hover_t: f32) -> egui::Color32 {
     let idle = theme::with_alpha(t.error, theme::ALPHA_BTN_IDLE);
-    let hovered = theme::with_alpha(t.error, theme::ALPHA_BTN_HOVER);
+    let hovered = t
+        .surface0
+        .blend(theme::with_alpha(t.error, theme::ALPHA_BTN_HOVER));
     theme::lerp_color(idle, hovered, hover_t)
 }
 
@@ -45,6 +48,18 @@ pub fn danger_icon_color() -> egui::Color32 {
 /// `colour` as the text of a plain button, which egui fills itself.
 pub fn on_plain_button(ui: &egui::Ui, colour: egui::Color32) -> egui::Color32 {
     theme::readable_on(colour, ui.visuals().widgets.inactive.weak_bg_fill)
+}
+
+/// The text of a tab or toggle egui fills while hovered, `hover_t` of the
+/// way there: quiet at rest.
+pub fn hovered_tab_text(ui: &egui::Ui, hover_t: f32) -> egui::Color32 {
+    let t = theme::active();
+    let fill = ui.visuals().widgets.hovered.weak_bg_fill;
+    theme::lerp_color(
+        t.fg_muted,
+        theme::readable_on(t.fg_secondary, fill),
+        hover_t,
+    )
 }
 
 /// A clickable icon in `rect`, drawn in `fg` at rest (see [`icon_color`]).
@@ -255,7 +270,7 @@ mod tests {
     fn a_danger_icon_reads_on_its_tint() {
         for t in theme::all_themes() {
             let c = icon_color(t, &IconButtonStyle::Danger, egui::Color32::BLACK, 1.0);
-            let on = t.surface0.blend(danger_fill(t, 1.0));
+            let on = danger_fill(t, 1.0);
             let contrast = theme::contrast_between(c, theme::rgb(on));
             assert!(contrast >= theme::CONTRAST_AA, "{:?}: {contrast}", t.id);
         }
