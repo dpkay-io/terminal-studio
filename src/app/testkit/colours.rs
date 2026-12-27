@@ -136,9 +136,12 @@ impl Shown {
             let line = line.trim_start();
             let shape = line.strip_prefix("box ");
             if let Some(rest) = shape.or_else(|| line.strip_prefix("fill ")) {
-                let fill = rest.split_whitespace().skip(2).find(|w| w.starts_with('#'));
-                let edge_only = rest.contains(" edge ");
-                if let (Some(rect), Some(fill), false) = (place(rest), fill, edge_only) {
+                // The colour after "edge" is that of its outline.
+                let inside = rest.split_whitespace().skip(2);
+                let fill = inside
+                    .take_while(|w| *w != "edge")
+                    .find(|w| w.starts_with('#'));
+                if let (Some(rect), Some(fill)) = (place(rest), fill) {
                     boxes.push((rect, colour(fill)));
                 }
             } else if let Some(rest) = line.strip_prefix("text ") {
@@ -210,9 +213,10 @@ fn colour(written: &str) -> Color32 {
     Color32::from_rgba_premultiplied(part(1), part(3), part(5), part(7))
 }
 
-/// `top` painted on `under` (black where there is nothing yet).
+/// `top` painted on `under`: the window's own background where there is
+/// nothing yet (`App::clear_color`).
 fn over(top: Color32, under: Option<Color32>) -> Color32 {
-    let under = under.unwrap_or(Color32::BLACK);
+    let under = under.unwrap_or(theme::active().bg_panel_fill);
     under.blend(top)
 }
 

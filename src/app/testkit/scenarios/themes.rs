@@ -142,6 +142,9 @@ fn check_bars_and_terminal(h: &mut Harness, shown: &Shown, theme: &str) {
 }
 
 fn say(h: &mut Harness, theme: &str, what: &str) {
+    if theme == "Catppuccin Latte" && ["main", "switcher"].contains(&what) {
+        println!("DUMP {what}\n{:#?}\nEND", h.shown());
+    }
     for read in h.shown().readability() {
         if read.contrast < TEXT {
             println!("LOW|{theme}|{what}|{:?}|{:.1}", read.text, read.contrast);
