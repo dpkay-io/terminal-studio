@@ -316,13 +316,6 @@ impl Harness {
         self.rest();
         let seen = self.at_rest.take().expect("just came to rest");
         self.write_down(step, &seen);
-        for picture in self.pictures() {
-            for read in super::colours::Shown::of(picture.lines).readability() {
-                if read.contrast < 4.5 {
-                    println!("LOW|{step}|{:?}|{:.1}|{:?}", read.text, read.contrast, read.rect);
-                }
-            }
-        }
         self.at_rest = Some(seen);
     }
 

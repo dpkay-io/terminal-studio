@@ -20,6 +20,7 @@ pub(super) fn all() -> Vec<Scenario> {
             ("themes_from_catppuccin_mocha", |h| themes(h, 0)),
             ("themes_from_tokyo_night", |h| themes(h, EACH)),
             ("themes_from_github_dark", |h| themes(h, 2 * EACH)),
+            ("a_light_theme_saved", light_theme_saved),
         ],
     )
 }
@@ -124,6 +125,17 @@ fn themes(h: &mut Harness, from: usize) {
         }
         firsts.get_or_insert((main, dialog));
     }
+}
+
+/// The bug: egui's own texts kept the dark theme's pale colour until a theme
+/// was picked again.
+fn light_theme_saved(h: &mut Harness) {
+    let light = serde_json::to_value(ThemeId::SolarizedLight).expect("a name");
+    h.setting("theme_id", light);
+    screen(h);
+    h.record("in the theme that was saved");
+    let shown = h.shown();
+    check_readable(h, &shown, "as saved");
 }
 
 /// How much `read` has to stand out where it isn't in a terminal.

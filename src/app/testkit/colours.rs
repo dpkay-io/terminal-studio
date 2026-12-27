@@ -127,16 +127,19 @@ pub struct Readability {
 }
 
 impl Shown {
-    pub fn of(lines: Vec<String>) -> Self {
-        Self(lines)
-    }
     /// Every text, with its contrast against the boxes and fills painted
     /// before it under its characters. Texts on nothing filled are left out.
     pub fn readability(&self) -> Vec<Readability> {
         let mut boxes: Vec<(Rect, Color32)> = Vec::new();
         let mut found = Vec::new();
+        // What is drawn beyond it doesn't show.
+        let mut clip = Rect::EVERYTHING;
         for line in &self.0 {
             let line = line.trim_start();
+            if let Some(rest) = line.strip_prefix("within ") {
+                clip = place(rest).unwrap_or(Rect::EVERYTHING);
+                continue;
+            }
             let shape = line.strip_prefix("box ");
             if let Some(rest) = shape.or_else(|| line.strip_prefix("fill ")) {
                 // The colour after "edge" is that of its outline.
@@ -145,7 +148,7 @@ impl Shown {
                     .take_while(|w| *w != "edge")
                     .find(|w| w.starts_with('#'));
                 if let (Some(rect), Some(fill)) = (place(rest), fill) {
-                    boxes.push((rect, colour(fill)));
+                    boxes.push((rect.intersect(clip), colour(fill)));
                 }
             } else if let Some(rest) = line.strip_prefix("text ") {
                 let (Some(rect), Some(open), Some(close)) =
@@ -159,8 +162,9 @@ impl Shown {
                 };
                 let text = &rest[open + 1..close];
                 let written = colour(written);
-                let contrast =
-                    character_centres(rect, text).filter_map(|at| contrast_at(&boxes, at, written));
+                let contrast = character_centres(rect, text)
+                    .filter(|at| clip.contains(*at))
+                    .filter_map(|at| contrast_at(&boxes, at, written));
                 if let Some(contrast) = contrast.min_by(f32::total_cmp) {
                     found.push(Readability {
                         text: text.to_owned(),
