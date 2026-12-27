@@ -153,4 +153,37 @@ mod terminal_tests {
         let cell = &s.term.grid()[Line(0)][Column(0)];
         assert!(cell.flags.contains(Flags::BOLD));
     }
+
+    /// The bug: narrowed, a terminal with a few lines hid the first of them above
+    /// the view and left as many rows empty at the end.
+    #[cfg(not(target_os = "windows"))]
+    #[test]
+    fn narrowing_keeps_the_first_lines_in_view_while_there_is_room() {
+        let shown = |s: &Session| {
+            let row = |line: usize| {
+                let text: String = (0..s.term.columns())
+                    .map(|col| s.term.grid()[Line(line as i32)][Column(col)].c)
+                    .collect();
+                text.trim_end().to_string()
+            };
+            (0..s.term.screen_lines()).map(row).collect::<Vec<_>>()
+        };
+        let mut s = make_session(20, 6);
+        Processor::<StdSyncHandler>::new()
+            .advance(&mut s.term, b"first\r\na line of 18 chars\r\n$ ");
+        s.resize(10, 6);
+        assert_eq!(s.term.grid().history_size(), 0);
+        assert_eq!(shown(&s), ["first", "a line of", "18 chars", "$", "", ""]);
+        assert_eq!(s.term.grid().cursor.point.line, Line(3));
+
+        // As many as fit.
+        let mut s = Session::new_for_test(1, 20, 4);
+        Processor::<StdSyncHandler>::new().advance(
+            &mut s.term,
+            b"first\r\na line of 18 chars\r\na line of 18 more\r\n$ ",
+        );
+        s.resize(10, 4);
+        assert_eq!(s.term.grid().history_size(), 2);
+        assert_eq!(shown(&s), ["18 chars", "a line of", "18 more", "$"]);
+    }
 }

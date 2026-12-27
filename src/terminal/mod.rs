@@ -11,7 +11,8 @@ use std::sync::{mpsc, Arc};
 use alacritty_terminal::{
     event::{Event, EventListener},
     grid::Dimensions,
-    term::{Config, Term},
+    index::Line,
+    term::{Config, Term, TermMode},
 };
 use egui::Context;
 use parking_lot::Mutex;
@@ -256,7 +257,39 @@ impl Session {
             cols: cols as usize,
             lines: rows as usize,
         };
+        let history_before = self.term.grid().history_size();
         self.term.resize(size);
+        // On Windows the console keeps a screen of its own and draws it again.
+        if !cfg!(target_os = "windows") && !self.term.mode().contains(TermMode::ALT_SCREEN) {
+            let scrolled_out = self
+                .term
+                .grid()
+                .history_size()
+                .saturating_sub(history_before);
+            self.fill_empty_end(scrolled_out);
+        }
         self.mark_content_changed();
+    }
+
+    /// Narrowed, the lines that wrap push the first ones out of view, even
+    /// with nothing below the last. Brings back what fits of `scrolled_out`.
+    fn fill_empty_end(&mut self, scrolled_out: usize) {
+        let grid = self.term.grid();
+        let (cols, lines) = (self.term.columns(), self.term.screen_lines());
+        let cursor = grid.cursor.point.line.0;
+        let is_empty = |line: i32| line > cursor && grid[Line(line)].is_clear();
+        let empty = (0..lines as i32)
+            .rev()
+            .take_while(|line| is_empty(*line))
+            .count();
+        let fits = scrolled_out.min(empty).min(lines.saturating_sub(1));
+        if fits == 0 {
+            return;
+        }
+        // Shorter, the screen loses its empty end; tall again, it is filled
+        // from the scrollback.
+        for lines in [lines - fits, lines] {
+            self.term.resize(TermSize { cols, lines });
+        }
     }
 }
