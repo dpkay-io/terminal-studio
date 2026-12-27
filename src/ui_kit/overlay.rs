@@ -91,8 +91,22 @@ pub fn overlay(
     // Directly above its dimmed background, wherever that is: a click on
     // either never puts the one over the other, nor over an open menu.
     ctx.set_sublayer(dim_layer, area.layer());
+    let area_id = area.layer().id;
+    let placed_for = area_size(ctx, area_id);
     area.show(ctx, |ui| add_contents(ui, &OverlayKeys { ctx, id }));
+    // egui placed it by the size it had last: with another one now, it is off
+    // its place until the next frame.
+    if area_size(ctx, area_id) != placed_for {
+        ctx.request_repaint();
+    }
     close
+}
+
+/// The size an area was drawn with last, in whole points.
+fn area_size(ctx: &egui::Context, area: egui::Id) -> Option<egui::Vec2> {
+    egui::AreaState::load(ctx, area)?
+        .size
+        .map(|size| size.round())
 }
 
 /// The widget of overlay `id` that had the keyboard last.
@@ -217,6 +231,34 @@ mod tests {
         assert_eq!(window.focused(), Some(window.behind));
         window.rest(true);
         assert_eq!(window.focused(), None);
+    }
+
+    /// The bug: after the window was resized its dialog stayed beside the
+    /// middle until the mouse moved.
+    #[test]
+    fn a_dialog_with_another_size_is_put_back_in_the_middle() {
+        let ctx = egui::Context::default();
+        let id = egui::Id::unique("overlay");
+        let mut frame = |width: f32| {
+            let mut drawn = egui::Rect::NOTHING;
+            let output = run_ui(&ctx, Default::default(), |ui| {
+                overlay(ui.ctx(), id, OverlayPlace::Center, true, |ui, _| {
+                    ui.set_width(width);
+                    drawn = ui.allocate_space(egui::vec2(width, 50.0)).1;
+                });
+            });
+            let main = &output.viewport_output[&egui::ViewportId::ROOT];
+            (drawn.center().x, main.repaint_delay.is_zero())
+        };
+        for _ in 0..60 {
+            frame(400.0);
+        }
+        let (middle, wants_another) = frame(400.0);
+        assert!(!wants_another, "at rest");
+        for width in [200.0, 300.0] {
+            assert!(frame(width).1, "asks for the frame that moves it");
+            assert!((frame(width).0 - middle).abs() < 1.0);
+        }
     }
 
     #[test]
