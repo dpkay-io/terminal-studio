@@ -314,19 +314,11 @@ fn read_only_folder(h: &mut Harness) {
     h.record("saved once the folder can be written");
 }
 
-/// Waits until the tree shows what each system makes of the deletion of the
-/// folder that listed `entry`. macOS keeps listing it: the row "The file tree
-/// keeps listing the files of a folder that was deleted" of
-/// docs/restructure/bugs.md. Elsewhere the folder is listed again, as empty.
+/// Waits until the tree says that the folder that listed `entry` is gone.
 fn see_the_deletion(h: &mut Harness, entry: &str) {
-    if cfg!(target_os = "macos") {
-        h.settle("the app at rest", |_| true);
-        assert!(h.probe().shows(entry), "still listed");
-    } else {
-        h.settle("the tree emptied", |p| {
-            !p.shows(entry) && p.shows("(empty directory)")
-        });
-    }
+    h.settle("the tree says so", |p| {
+        !p.shows(entry) && p.shows("This folder no longer exists")
+    });
 }
 
 /// The folder a terminal, a workspace and a file are in is deleted, first

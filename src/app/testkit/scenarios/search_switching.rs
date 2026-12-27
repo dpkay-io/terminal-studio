@@ -89,12 +89,12 @@ fn searching_closed_sessions(h: &mut Harness) {
     h.press_shortcut(AppAction::ReopenClosedSession);
     let row = h.find_text("apple").center();
     h.click(row, PointerButton::Secondary);
-    // The menu opens under the picker: see docs/restructure/bugs.md.
-    h.record("a row's menu, hidden behind the picker");
+    h.record("a row's menu, over the picker");
+    h.escape();
+    assert!(h.dialog_open("closed sessions"), "only the menu closed");
     h.escape();
     assert!(!h.dialog_open("closed sessions"));
 
-    // Only what sticks out past the picker can be seen and clicked.
     h.press_shortcut(AppAction::ReopenClosedSession);
     closed_menu(h, "apple", "Delete from history");
     assert!(h.dialog_open("closed sessions"));

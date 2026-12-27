@@ -14,9 +14,9 @@ pub(super) fn all() -> Vec<Scenario> {
             ("427_points_wide", narrowest),
             // Settings is 1054 points wide whatever the window: see
             // docs/restructure/bugs.md.
-            ("800_points_wide", |h| at_width(h, 800.0, &["settings"])),
-            ("1280_points_wide", |h| at_width(h, 1280.0, &[])),
-            ("2560_points_wide", |h| at_width(h, 2560.0, &[])),
+            ("800_points_wide", |h| at_width(h, 800.0)),
+            ("1280_points_wide", |h| at_width(h, 1280.0)),
+            ("2560_points_wide", |h| at_width(h, 2560.0)),
         ],
     )
 }
@@ -43,14 +43,17 @@ fn busy(h: &mut Harness) {
 }
 
 /// What the title bar says is inside the window, in order, none over another.
-/// A title too long for its place is cut off there by clipping, which leaves
-/// its rectangle as long as the name (no "…": docs/restructure/bugs.md), so
-/// only where it begins is checked.
+/// A title too long for its place ends in "…".
 fn assert_title_bar(h: &mut Harness, width: f32) -> Vec<String> {
-    let mut bar = h.texts_above(TITLEBAR_H);
+    let bar = h.texts_above(TITLEBAR_H);
     let front = h.front();
-    let title = bar.iter().position(|(text, _)| *text == front);
-    let (_, title) = bar.remove(title.expect("the title is there"));
+    let title = bar
+        .iter()
+        .find(|(text, _)| match text.strip_suffix('\u{2026}') {
+            Some(cut) => !cut.is_empty() && front.starts_with(cut),
+            None => *text == front,
+        });
+    let title = title.expect("the title is there").1;
     let arrow = bar.iter().find(|(text, _)| text == "\u{2192}");
     assert!(arrow.expect("Forward is there").1.max.x <= title.min.x);
     let window = Rect::from_min_size(egui::Pos2::ZERO, vec2(width, TITLEBAR_H));
@@ -67,9 +70,8 @@ fn assert_title_bar(h: &mut Harness, width: f32) -> Vec<String> {
     bar.into_iter().map(|(text, _)| text).collect()
 }
 
-/// The dialogs, open in turn. Those of `cut` reach over the window's sides
-/// today; every other one is whole.
-fn dialogs(h: &mut Harness, width: f32, cut: &[&str]) {
+/// The dialogs, open in turn, each of them whole.
+fn dialogs(h: &mut Harness, width: f32) {
     for (action, name) in [
         (AppAction::OpenSettings, "settings"),
         (AppAction::ToggleShortcutHelp, "shortcuts"),
@@ -80,13 +82,13 @@ fn dialogs(h: &mut Harness, width: f32, cut: &[&str]) {
         let areas = h.areas_in_front();
         assert!(!areas.is_empty(), "{name}");
         let whole = areas.iter().all(|a| a.min.x >= 0.0 && a.max.x <= width);
-        assert_eq!(whole, !cut.contains(&name), "{name}: {areas:?}");
+        assert!(whole, "{name}: {areas:?}");
         h.record(&format!("{name}, open"));
         h.escape();
     }
 }
 
-fn at_width(h: &mut Harness, width: f32, cut: &[&str]) {
+fn at_width(h: &mut Harness, width: f32) {
     busy(h);
     h.resize_window(vec2(width, HEIGHT));
     let bar = assert_title_bar(h, width);
@@ -94,7 +96,7 @@ fn at_width(h: &mut Harness, width: f32, cut: &[&str]) {
         assert!(bar.iter().any(|t| t == part), "{part} is gone: {bar:?}");
     }
     h.record("the work");
-    dialogs(h, width, cut);
+    dialogs(h, width);
     assert!(h.typed(1).is_empty() && h.typed(2).is_empty());
 }
 
@@ -125,9 +127,7 @@ fn narrowest(h: &mut Harness) {
     assert_eq!(h.front(), "plan.txt");
     h.key(Modifiers::NONE, egui::Key::Escape);
     h.record("the file brought to the front");
-    // Settings is 450 points wide here, the shortcut sheet 400 at least and
-    // its margins.
-    dialogs(h, 427.0, &["settings", "shortcuts"]);
+    dialogs(h, 427.0);
 
     h.resize_window(vec2(1280.0, HEIGHT));
     assert_eq!(assert_title_bar(h, 1280.0).len(), wide.len(), "all back");

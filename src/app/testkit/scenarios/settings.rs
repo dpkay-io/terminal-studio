@@ -40,7 +40,8 @@ pub(super) fn settings(h: &mut Harness) {
 
 /// Brings the lower settings into view.
 pub(super) fn scroll_to_end(h: &mut Harness) {
-    let at = h.find_text("THEME").center();
+    let title = h.in_dialog("Settings");
+    let at = title + Vec2::new(0.0, 40.0);
     h.scroll(at, Vec2::new(0.0, -100.0), MouseWheelUnit::Line);
 }
 
@@ -256,18 +257,17 @@ fn of_the_terminal(h: &mut Harness) {
     h.record("a beam cursor, at what was printed");
 }
 
-/// The lists of the two drop-downs open under the settings, so a click can't
-/// reach them: see docs/restructure/bugs.md. The keyboard can, unseen.
+/// The lists of the two drop-downs open over the settings.
 fn the_drop_downs(h: &mut Harness) {
     h.start_in_alpha();
     settings(h);
     scroll_to_end(h);
     h.click_text("Auto-detect");
-    h.record("the list of shells, behind the settings");
-    let first = h.texts("Auto-detect")[0].center();
-    h.click(first + Vec2::new(0.0, 21.0), PointerButton::Primary);
+    h.record("the list of shells, over the settings");
+    h.escape();
     assert_eq!(saved(h, "default_shell"), Value::Null, "nothing picked");
     assert_eq!(h.texts("Auto-detect").len(), 1, "the list closed");
+    assert!(h.dialog_open("settings"), "and only the list");
 
     h.click_text("Auto-detect");
     back_tab(h, 4);
@@ -277,10 +277,10 @@ fn the_drop_downs(h: &mut Harness) {
     h.record("the last shell of the list, picked by keyboard");
 
     h.click_text("Warn");
-    h.record("the list of log levels, behind the settings");
+    h.record("the list of log levels, over the settings");
     let first = h.texts("Off \u{2014} No logging")[0].center();
     h.click(first, PointerButton::Primary);
-    assert_eq!(saved(h, "log_level"), json!("Warn"), "nothing picked");
+    assert_eq!(saved(h, "log_level"), json!("Off"), "picked by a click");
     h.click_text("Open log folder");
     let asked = h.asked();
     assert_eq!(asked.len(), 1, "{asked:?}");

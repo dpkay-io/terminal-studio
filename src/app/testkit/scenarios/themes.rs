@@ -3,7 +3,7 @@
 //! one as the colours that differ from it, which also fails on anything else
 //! that differs. What is drawn is checked for being readable.
 
-use egui::{Key, Modifiers};
+use egui::{Key, Modifiers, MouseWheelUnit, Vec2};
 
 use super::git_steps::{open_diff, open_git};
 use crate::app::testkit::{Area, Harness, Scenario, Shown};
@@ -59,6 +59,11 @@ fn screen(h: &mut Harness) {
 
 fn pick_theme(h: &mut Harness, theme: ThemeId) {
     h.press_shortcut(AppAction::OpenSettings);
+    // One of the last, in a list that shows a few rows.
+    if h.texts(theme.name()).is_empty() {
+        let list = h.find_text(ThemeId::ALL[0].name()).center();
+        h.scroll(list, Vec2::new(0.0, -100.0), MouseWheelUnit::Line);
+    }
     h.click_text(theme.name());
     h.key(Modifiers::NONE, Key::Escape);
     let saved = h.data_file_text("settings.json").expect("saved");

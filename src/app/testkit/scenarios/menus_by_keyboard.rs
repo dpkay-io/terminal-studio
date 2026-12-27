@@ -92,10 +92,6 @@ fn by_keyboard(h: &mut Harness) {
     tabs(h, Modifiers::NONE, 3);
     press(h, Key::Enter);
     assert_eq!(listed(h, "cherry"), 0, "beta has no tab");
-    // Unlike a click, a pick by keyboard leaves the list open
-    // (docs/restructure/bugs.md).
-    assert_eq!(h.texts("Other").len(), 1, "still open");
+    assert!(h.texts("Other").is_empty(), "closed by the pick");
     h.record("filtered by keyboard");
-    press(h, Key::Escape);
-    assert!(h.texts("Other").is_empty(), "until Escape");
 }

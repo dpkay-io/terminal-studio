@@ -10,6 +10,10 @@ use std::sync::{mpsc, Arc};
 /// A file's text, or why it can't be shown.
 pub(super) type MarkdownText = Result<Arc<String>, String>;
 
+/// More than these, and the texts drawn longest ago are read again when their
+/// tabs are next drawn.
+const MAX_KEPT: usize = 64;
+
 #[derive(Default)]
 struct Tab {
     /// None until it was read.
@@ -17,10 +21,13 @@ struct Tab {
     reading: bool,
     /// The file changed since the reading began.
     changed: bool,
+    /// Larger for the one used later (`MarkdownTexts::uses`).
+    last_use: u64,
 }
 
 pub(super) struct MarkdownTexts {
     tabs: HashMap<PathBuf, Tab>,
+    uses: u64,
     done: mpsc::Receiver<(PathBuf, io::Result<String>)>,
     send_done: mpsc::Sender<(PathBuf, io::Result<String>)>,
 }
@@ -30,6 +37,7 @@ impl Default for MarkdownTexts {
         let (send_done, done) = mpsc::channel();
         Self {
             tabs: HashMap::new(),
+            uses: 0,
             done,
             send_done,
         }
@@ -54,12 +62,18 @@ impl MarkdownTexts {
         if !self.tabs.contains_key(path) {
             self.read(path, ctx);
         }
-        self.tabs.get(path)?.text.clone()
+        let tab = self.tabs.get_mut(path)?;
+        self.uses += 1;
+        tab.last_use = self.uses;
+        tab.text.clone()
     }
 
     /// The text of a file just read for its tab.
     pub(super) fn set(&mut self, path: PathBuf, text: String) {
-        self.tabs.entry(path).or_default().text = Some(Ok(Arc::new(text)));
+        let tab = self.tabs.entry(path).or_default();
+        tab.text = Some(Ok(Arc::new(text)));
+        self.uses += 1;
+        tab.last_use = self.uses;
     }
 
     /// The file at `path` changed on disk.
@@ -118,9 +132,17 @@ impl MarkdownTexts {
         missing
     }
 
-    /// Forgets the texts of closed tabs.
+    /// Forgets the texts of closed tabs, and those over [`MAX_KEPT`].
     pub(super) fn keep_only(&mut self, has_tab: impl Fn(&Path) -> bool) {
         self.tabs.retain(|path, _| has_tab(path));
+        while self.tabs.len() > MAX_KEPT {
+            let read = self.tabs.iter().filter(|(_, tab)| !tab.reading);
+            let Some((oldest, _)) = read.min_by_key(|(_, tab)| tab.last_use) else {
+                return;
+            };
+            let oldest = oldest.clone();
+            self.tabs.remove(&oldest);
+        }
     }
 }
 
@@ -206,5 +228,21 @@ mod tests {
         }
         texts.keep_only(|path| path == Path::new("b.md"));
         assert_eq!(texts.tabs.keys().collect::<Vec<_>>(), ["b.md"]);
+    }
+
+    #[test]
+    fn only_so_many_texts_are_kept_those_drawn_last() {
+        let ctx = egui::Context::default();
+        let mut texts = MarkdownTexts::default();
+        let path = |i: usize| PathBuf::from(format!("{i}.md"));
+        for i in 0..=MAX_KEPT {
+            texts.set(path(i), i.to_string());
+        }
+        // The first is drawn again, so the second is the one to go.
+        assert!(texts.get(&path(0), &ctx).is_some());
+        texts.keep_only(|_| true);
+        assert_eq!(texts.tabs.len(), MAX_KEPT);
+        assert!(!texts.tabs.contains_key(&path(1)));
+        assert!(texts.tabs.contains_key(&path(0)));
     }
 }

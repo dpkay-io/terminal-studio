@@ -101,12 +101,8 @@ fn workspace_dialogs(h: &mut Harness) {
         &[Way::Escape, Way::ClickOutside],
         named,
     );
-    // Its Cancel button does nothing: see docs/restructure/bugs.md.
     save(h);
     dialog_button(h, "Cancel");
-    assert!(h.dialog_open("new workspace"), "still open");
-    h.record("Cancel leaves it open");
-    take(h, Way::Escape);
     assert!(!h.dialog_open("new workspace"));
     named(h);
 

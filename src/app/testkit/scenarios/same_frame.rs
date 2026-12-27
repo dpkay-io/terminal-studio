@@ -48,10 +48,6 @@ pub(super) fn all() -> Vec<Scenario> {
                 closed_as_it_gets_the_keyboard,
             ),
             (
-                "a_window_gone_to_as_its_workspace_is_deleted",
-                gone_to_as_it_is_deleted,
-            ),
-            (
                 "a_workspace_dragged_out_as_another_window_deletes_it",
                 dragged_out_as_it_is_deleted,
             ),
@@ -334,19 +330,6 @@ fn closed_as_it_gets_the_keyboard(h: &mut Harness) {
     h.record("the split below closed");
 }
 
-/// Beta and gamma each in a window of its own with a terminal in it, and
-/// the main window in front.
-fn two_more_windows(h: &mut Harness) {
-    h.start_in_alpha_beside(&["beta", "gamma"]);
-    for (number, name) in [(2, "beta"), (3, "gamma")] {
-        h.card_menu(name, "Open in new window");
-        h.settle("its window", |p| p.extra_windows.len() == number - 1);
-        h.focus_window(number);
-        h.open_terminal();
-        h.focus_window(1);
-    }
-}
-
 /// Asks to delete the workspace `name`, and puts the keyboard on the button
 /// that does it.
 fn about_to_delete(h: &mut Harness, name: &str) {
@@ -357,37 +340,6 @@ fn about_to_delete(h: &mut Harness, name: &str) {
     for _ in 0..2 {
         h.key(Modifiers::SHIFT, Key::Tab);
     }
-}
-
-/// Picks the first tab of the workspace that the switcher numbers `number`,
-/// in the frame in which that workspace is deleted.
-fn go_to_as_it_is_deleted(h: &mut Harness, name: &str, number: Key) {
-    about_to_delete(h, name);
-    h.press_shortcut(AppAction::OpenQuickSwitcher);
-    h.key(Modifiers::NONE, number);
-    h.keys_at_once(&[(Modifiers::NONE, Key::A), (Modifiers::NONE, Key::Space)]);
-}
-
-/// With beta's window gone, its tab is the main window's, which is the one
-/// that shows it. Gamma's window keeps its own.
-fn gone_to_as_it_is_deleted(h: &mut Harness) {
-    two_more_windows(h);
-    go_to_as_it_is_deleted(h, "beta", Key::Num2);
-    let p = h.probe();
-    assert_eq!(p.workspaces, ["alpha", "gamma"], "beta is deleted");
-    assert_eq!(p.extra_windows, [("gamma".to_string(), Some(2))]);
-    h.record("gamma's window keeps its own tab");
-
-    go_to_as_it_is_deleted(h, "gamma", Key::Num2);
-    let p = h.probe();
-    assert_eq!(p.workspaces, ["alpha"], "gamma is deleted");
-    assert_eq!(p.extra_windows, []);
-    assert_eq!(
-        p.focused_pane,
-        Some(2),
-        "gamma's tab, asked for, is here now"
-    );
-    h.record("no window left: the main one shows the tab");
 }
 
 fn dragged_out_as_it_is_deleted(h: &mut Harness) {

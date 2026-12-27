@@ -109,7 +109,7 @@ fn filtering_by_name(h: &mut Harness) {
     assert_eq!(rows(h), ["cherry"], "letters in order, with gaps");
     h.key(Modifiers::COMMAND, Key::A);
     h.type_text("CHY");
-    assert!(rows(h).is_empty(), "capitals match only capitals");
+    assert_eq!(rows(h), ["cherry"], "in any case");
     h.key(Modifiers::COMMAND, Key::A);
     h.type_text("zzz");
     assert!(rows(h).is_empty());
