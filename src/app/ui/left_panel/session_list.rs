@@ -580,21 +580,9 @@ impl App {
         ui.painter()
             .galley(egui::pos2(chevron_x, chevron_y), chevron_galley, t.fg_muted);
 
-        let text_clip =
+        let name_rect =
             egui::Rect::from_min_max(inner.min, egui::pos2(chevron_x - theme::SP_2, inner.max.y));
-        let text_galley = ui.fonts_mut(|f| {
-            f.layout_no_wrap(
-                selected_label,
-                egui::FontId::proportional(theme::FONT_UI_MD),
-                t.text,
-            )
-        });
-        let text_y = inner.center().y - text_galley.size().y / 2.0;
-        ui.painter().with_clip_rect(text_clip).galley(
-            egui::pos2(inner.left(), text_y),
-            text_galley,
-            t.text,
-        );
+        let resp = show_chosen_filter(ui, name_rect, resp, &selected_label);
 
         let filter_before = self.session_workspace_filter;
         show_filter_dropdown(&resp, popup_id, full_w, |ui| {
@@ -673,21 +661,9 @@ impl App {
         ui.painter()
             .galley(egui::pos2(chevron_x, chevron_y), chevron_galley, t.fg_muted);
 
-        let text_clip =
+        let name_rect =
             egui::Rect::from_min_max(inner.min, egui::pos2(chevron_x - theme::SP_2, inner.max.y));
-        let text_galley = ui.fonts_mut(|f| {
-            f.layout_no_wrap(
-                selected_label_text,
-                egui::FontId::proportional(theme::FONT_UI_MD),
-                t.text,
-            )
-        });
-        let text_y = inner.center().y - text_galley.size().y / 2.0;
-        ui.painter().with_clip_rect(text_clip).galley(
-            egui::pos2(inner.left(), text_y),
-            text_galley,
-            t.text,
-        );
+        let resp = show_chosen_filter(ui, name_rect, resp, &selected_label_text);
 
         let filter_before = self.session_label_filter;
         show_filter_dropdown(&resp, popup_id, full_w, |ui| {
@@ -1807,6 +1783,30 @@ impl App {
             actions.quit_pane_id = Some(pane_id);
             ui.close();
         }
+    }
+}
+
+/// The name of what a filter button filters by, whole on hover when it does
+/// not fit.
+fn show_chosen_filter(
+    ui: &egui::Ui,
+    rect: egui::Rect,
+    button: egui::Response,
+    name: &str,
+) -> egui::Response {
+    let (font, color) = (
+        egui::FontId::proportional(theme::FONT_UI_MD),
+        theme::active().text,
+    );
+    let galley = ui_kit::one_line_elided(ui, name, font, color, rect.width());
+    let top = rect.center().y - galley.size().y / 2.0;
+    let is_cut = galley.elided;
+    ui.painter()
+        .galley(egui::pos2(rect.left(), top), galley, color);
+    if is_cut {
+        ui_kit::full_hover_text(button, name)
+    } else {
+        button
     }
 }
 

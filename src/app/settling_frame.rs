@@ -1,4 +1,4 @@
-//! One more frame after a window got another size or the keyboard moved.
+//! Another frame after a window got another size or the keyboard moved.
 //! egui highlights what is under the pointer, and draws the widget with the
 //! keyboard, by what it knew as the frame began: such a change shows wrong
 //! until the next frame, which might come only once the mouse moves.
@@ -53,7 +53,7 @@ mod tests {
     }
 
     #[test]
-    fn a_new_size_and_a_moved_keyboard_are_drawn_twice() {
+    fn a_new_size_and_a_moved_keyboard_are_drawn_again() {
         let ctx = egui::Context::default();
         let at_rest = |width, focus| {
             for _ in 0..5 {
