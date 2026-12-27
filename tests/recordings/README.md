@@ -11,7 +11,7 @@ cargo test --features testkit --test scenarios -- --repeat 20        # each 20 t
 
 What a run recorded is in `target/tmp/scenarios/<os>/`, with a `.log` beside it: what the scenario printed, every byte each terminal was fed, and when it was resized. What Windows' console makes of a shell's output is only there. A run also fails when a filter matches nothing, a scenario records nothing or ends before its end, or any thread of the app panics.
 
-CI plays every scenario twice, and those whose recording is new or changed in the pull request 20 times (5 times on GitHub's Macs, which are slow: play them 20 times on your own). It uploads that folder when anything fails (`scenarios-<system>`). Look at every line that changed before you copy one here.
+CI plays every scenario twice, and those whose recording is new or changed in the pull request up to 20 times (fewer when there are many: play them 20 times on your own computer). It uploads that folder when anything fails (`scenarios-<system>`). Look at every line that changed before you copy one here.
 
 The harness is in `src/app/testkit`, the scenarios in `src/app/testkit/scenarios`.
 
@@ -68,7 +68,7 @@ A frame that follows another without input, work, or time going by may show some
 
 New work on a thread needs a turn, from its first change to its request: `spawn_tracked` gives it one, a worker started with `spawn_worker` calls `testkit::turn` itself (both in `util.rs`). **Work without a turn is usually not noticed**: what it changes is drawn along with something else, and the scenario passes. So Clippy refuses every other way to start a thread (`clippy.toml`). It can't see whether a worker takes its turns: check that when you write or move one.
 
-There are no exceptions. None of the app's regular looks at something (its polls) is an excuse either.
+There is one exception, for an app bug (bugs.md: the detector of the programs in the terminals asks for no frame): a scenario that waits for what that detector found uses `Harness::draw_until`, which draws without the thread having asked. None of the app's regular looks at something (its polls) is an excuse either.
 
 An image, or anything the graphics card paints by itself, can't be put into words: the scenario fails. The one exception is a picture egui makes itself (the gradients of its colour picker): the recording says `picture` and where, not what is in it.
 

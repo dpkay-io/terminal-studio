@@ -140,10 +140,11 @@ impl Windows {
         ctx: &egui::Context,
         desktop: FakeDesktop,
         scale: f32,
+        size: Option<Vec2>,
     ) -> SharedWindows {
         let builder = ViewportBuilder::default()
             .with_title(crate::APP_NAME)
-            .with_inner_size(MAIN_SIZE);
+            .with_inner_size(size.unwrap_or(MAIN_SIZE));
         let main = Window::new(ViewportId::ROOT, None, builder, MAIN_AT, scale);
         let windows = Rc::new(RefCell::new(Windows {
             open: vec![main],
@@ -205,8 +206,10 @@ impl Windows {
                 (window.rect.min.to_vec2() / zoom).to_pos2(),
                 (window.rect.max.to_vec2() / zoom).to_pos2(),
             );
-            window.info.inner_rect = Some(shown);
-            window.info.outer_rect = Some(shown);
+            // A minimized window has no place of its own, as on macOS.
+            let there = window.info.minimized != Some(true);
+            window.info.inner_rect = there.then_some(shown);
+            window.info.outer_rect = there.then_some(shown);
             window.info.monitor_size = Some(SCREEN / zoom);
         }
         let viewports = self.open.iter().map(|w| (w.id, w.info.clone())).collect();
@@ -410,7 +413,7 @@ mod tests {
     #[test]
     fn only_the_main_window_can_refuse_to_close() {
         let ctx = egui::Context::default();
-        let windows = Windows::open_main(&ctx, FakeDesktop::default(), 1.0);
+        let windows = Windows::open_main(&ctx, FakeDesktop::default(), 1.0, None);
         let mut windows = windows.borrow_mut();
         let further = ViewportId::from_hash_of("further");
         windows.open_or_update(further, ViewportId::ROOT, ViewportBuilder::default());
@@ -425,7 +428,7 @@ mod tests {
     #[test]
     fn a_window_opens_with_what_the_app_set() {
         let ctx = egui::Context::default();
-        let windows = Windows::open_main(&ctx, FakeDesktop::default(), 2.0);
+        let windows = Windows::open_main(&ctx, FakeDesktop::default(), 2.0, None);
         let mut windows = windows.borrow_mut();
         let further = ViewportId::from_hash_of("further");
         let builder = ViewportBuilder::default().with_resizable(false);

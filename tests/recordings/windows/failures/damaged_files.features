@@ -1,0 +1,4 @@
+action:CloseCurrentPane
+action:NewTerminalTab
+dialog:quit
+pane:Terminal

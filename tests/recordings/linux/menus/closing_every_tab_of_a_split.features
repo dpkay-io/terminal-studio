@@ -1,0 +1,4 @@
+action:NewTerminalTab
+action:SplitVertical
+dialog:close all
+pane:Terminal

@@ -1,0 +1,9 @@
+action:NewTerminalTab
+action:NextTab
+action:PreviousTab
+action:SwitchToTab1
+action:SwitchToTab2
+action:SwitchToTab3
+action:SwitchToTab9
+dialog:rename
+pane:Terminal

@@ -1,0 +1,8 @@
+action:NewTerminalTab
+action:OpenSettings
+dialog:quit
+dialog:rename
+dialog:settings
+pane:DeferredTerminal
+pane:FileEditor
+pane:Terminal

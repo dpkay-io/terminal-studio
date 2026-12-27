@@ -1,0 +1,4 @@
+action:SplitHorizontal
+pane:DeferredTerminal
+pane:FileEditor
+pane:Terminal

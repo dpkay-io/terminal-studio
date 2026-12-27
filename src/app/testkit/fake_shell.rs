@@ -10,6 +10,7 @@ use std::io::{BufRead, BufReader, Write};
 use std::net::{Ipv4Addr, TcpStream};
 use std::process::ExitCode;
 use std::sync::mpsc;
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
@@ -46,6 +47,10 @@ pub(super) enum ToShell {
         bytes: Vec<u8>,
     },
     Exit(i32),
+    /// Run a program of this name as the shell's child, one that does
+    /// nothing, until [`ToShell::Stop`]. Unix only.
+    Run(String),
+    Stop,
 }
 
 /// Bytes as one base64 string.
@@ -201,8 +206,49 @@ fn serve() -> std::io::Result<()> {
     Ok(())
 }
 
+/// Set for the test program started as a program that only sleeps.
+const IDLE_VAR: &str = "TERMINAL_STUDIO_TEST_IDLE";
+
+/// Starts the test program under `name`, to sleep: what the app sees as the
+/// program running. Not the system's `sleep`, which may be one program for
+/// many tools, chosen by the name it is started with.
+#[cfg(unix)]
+fn idle_program(name: &str) -> std::io::Result<std::process::Child> {
+    use std::os::unix::process::CommandExt as _;
+    /// Nothing reads it: the app shows a program with its arguments.
+    const ARGUMENT: &str = "600";
+    std::process::Command::new(std::env::current_exe()?)
+        .arg0(name)
+        .arg(ARGUMENT)
+        .env(IDLE_VAR, "1")
+        .spawn()
+}
+
+pub(super) fn was_started_to_idle() -> bool {
+    std::env::var_os(IDLE_VAR).is_some()
+}
+
+pub(super) fn idle() -> ExitCode {
+    /// Longer than any scenario; it is stopped before.
+    const LONGER_THAN_ANY_SCENARIO: Duration = Duration::from_secs(600);
+    std::thread::sleep(LONGER_THAN_ANY_SCENARIO);
+    ExitCode::SUCCESS
+}
+
+#[cfg(not(unix))]
+fn idle_program(_name: &str) -> std::io::Result<std::process::Child> {
+    Err(std::io::ErrorKind::Unsupported.into())
+}
+
+fn stop(running: &mut Option<std::process::Child>) {
+    if let Some(mut child) = running.take() {
+        child.kill().and_then(|()| child.wait()).ok();
+    }
+}
+
 /// Runs until told to exit or the scenario is gone; the exit code.
 fn print_what_is_sent(link: TcpStream, screens: &mpsc::Sender<FromShell>) -> std::io::Result<i32> {
+    let mut running: Option<std::process::Child> = None;
     for line in BufReader::new(link).lines() {
         match serde_json::from_str(&line?)? {
             ToShell::Print { id, bytes } => {
@@ -211,9 +257,15 @@ fn print_what_is_sent(link: TcpStream, screens: &mpsc::Sender<FromShell>) -> std
                     screens.send(FromShell::Screen { after: id, screen }).ok();
                 }
             }
-            ToShell::Exit(code) => return Ok(code),
+            ToShell::Exit(code) => {
+                stop(&mut running);
+                return Ok(code);
+            }
+            ToShell::Run(name) => running = Some(idle_program(&name)?),
+            ToShell::Stop => stop(&mut running),
         }
     }
+    stop(&mut running);
     Ok(0)
 }
 

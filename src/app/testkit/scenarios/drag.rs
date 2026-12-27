@@ -23,6 +23,10 @@ pub(super) fn all() -> Vec<Scenario> {
             ("a_file_onto_everything", a_file_onto_everything),
             ("a_changed_file_onto_panes", a_changed_file_onto_panes),
             ("a_note_onto_panes", a_note_onto_panes),
+            (
+                "the_note_of_a_workspace_numbered_zero",
+                note_of_workspace_zero,
+            ),
             ("a_workspace_out_of_the_list", a_workspace_out_of_the_list),
             ("files_from_the_system", files_from_the_system),
         ],
@@ -317,6 +321,24 @@ fn drop_note(h: &mut Harness, to: Pos2) {
     h.drag(icon, to);
 }
 
+/// Only a hand-written `workspaces.json` has a workspace numbered 0; its note
+/// is then taken for the one of no workspace: see docs/restructure/bugs.md.
+fn note_of_workspace_zero(h: &mut Harness) {
+    let path = h.work().join("zero");
+    std::fs::create_dir_all(&path).expect("made");
+    let kept = serde_json::json!({ "workspaces": [
+        { "id": 0, "name": "zero", "path": path, "color": [180, 190, 254] }
+    ]});
+    h.data_file("workspaces.json", &kept.to_string());
+    // The card offers a note to drag only when there is one.
+    h.data_file("notes/zero.md", "kept apart");
+    h.start();
+    let to = spot(h, 1, Spot::Middle);
+    drop_note(h, to);
+    assert_eq!(h.probe().panes[1].label, "Notes \u{b7} Other");
+    h.record("its note opens as the one of no workspace");
+}
+
 /// The note icon of a workspace card onto a pane, a header, a bar and an
 /// edge, and onto each again once the note is open.
 fn a_note_onto_panes(h: &mut Harness) {
@@ -393,7 +415,7 @@ fn escape_over_a_file_editor(h: &mut Harness) {
 }
 
 /// Beyond the edge of every window.
-const OUTSIDE: Pos2 = Pos2::new(1500.0, 400.0);
+pub(super) const OUTSIDE: Pos2 = Pos2::new(1500.0, 400.0);
 
 /// The system keeps the pointer in the window a drag began in, so a tab let
 /// go over another window arrives as one let go outside this one.

@@ -883,4 +883,32 @@ mod tests {
             assert_eq!(name.last(), Some(&0));
         }
     }
+
+    #[test]
+    fn every_key_without_a_printed_character_has_a_menu_one() {
+        use egui::Key;
+        let keys = [
+            Key::Space,
+            Key::Enter,
+            Key::Tab,
+            Key::Escape,
+            Key::Backspace,
+            Key::Delete,
+            Key::Insert,
+            Key::Home,
+            Key::End,
+            Key::PageUp,
+            Key::PageDown,
+            Key::ArrowUp,
+            Key::ArrowDown,
+            Key::ArrowLeft,
+            Key::ArrowRight,
+            Key::F1,
+            Key::F12,
+        ];
+        let characters: std::collections::HashSet<char> =
+            keys.iter().filter_map(|&k| key_character(k)).collect();
+        assert_eq!(characters.len(), keys.len(), "one each, no two alike");
+        assert_eq!(key_character(Key::A), Some('a'), "letters lowercase");
+    }
 }

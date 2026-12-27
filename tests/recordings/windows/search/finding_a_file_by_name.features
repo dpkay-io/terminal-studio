@@ -1,0 +1,4 @@
+action:OpenFileFinder
+dialog:palette
+pane:FileEditor
+pane:Terminal

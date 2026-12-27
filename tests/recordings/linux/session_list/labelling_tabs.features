@@ -1,0 +1,4 @@
+action:NewTerminalTab
+dialog:rename
+pane:DeferredTerminal
+pane:Terminal

@@ -906,6 +906,44 @@ mod tests {
         }
     }
 
+    /// Nothing is above the root of the file system to refresh.
+    #[test]
+    fn a_change_of_the_root_itself_is_passed_over() {
+        let folder = tempfile::tempdir().unwrap();
+        let renamed = EventKind::Modify(ModifyKind::Name(notify::event::RenameMode::Any));
+        let root = folder.path().ancestors().last().unwrap().to_str().unwrap();
+        let (_, sent) =
+            Folder::outside_git(folder.path()).report(&egui::Context::default(), renamed, root);
+        assert!(sent.is_empty());
+    }
+
+    #[test]
+    fn a_new_markdown_file_too_large_to_read_is_only_listed() {
+        let folder = tempfile::tempdir().unwrap();
+        let large = vec![b'x'; 1_048_577];
+        std::fs::write(folder.path().join("large.md"), large).unwrap();
+        let created = EventKind::Create(notify::event::CreateKind::File);
+        let (_, sent) = Folder::outside_git(folder.path()).report(
+            &egui::Context::default(),
+            created,
+            "large.md",
+        );
+        let [WatchResult::DirEntriesRefreshed { entries, .. }] = sent.as_slice() else {
+            panic!("the folder refreshed and nothing read");
+        };
+        assert_eq!(entries[0].name, "large.md");
+    }
+
+    #[test]
+    fn a_file_only_looked_at_changes_nothing() {
+        let folder = tempfile::tempdir().unwrap();
+        std::fs::write(folder.path().join("read.md"), "").unwrap();
+        let access = EventKind::Access(notify::event::AccessKind::Any);
+        let (_, sent) =
+            Folder::outside_git(folder.path()).report(&egui::Context::default(), access, "read.md");
+        assert!(sent.is_empty());
+    }
+
     #[test]
     fn process_fs_events_detects_git_init() {
         let tmp = std::env::temp_dir().join("ts_test_git_init");

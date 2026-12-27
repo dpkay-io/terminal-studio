@@ -1,0 +1,3 @@
+action:CloseCurrentPane
+action:CommandPalette
+pane:Terminal

@@ -119,6 +119,11 @@ impl Harness {
         self.screen_scale = scale;
     }
 
+    /// Before the start: the size the main window opens at, at every start.
+    pub fn opening_size(&mut self, size: egui::Vec2) {
+        self.opening_size = Some(size);
+    }
+
     pub(super) fn write_set_up(&mut self) -> std::io::Result<()> {
         let data = self.places.data();
         std::fs::create_dir_all(&data)?;

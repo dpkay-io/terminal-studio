@@ -1,0 +1,4 @@
+action:CommandPalette
+action:SplitHorizontal
+dialog:palette
+pane:Terminal

@@ -58,6 +58,12 @@ pub struct Probe {
     pub cursor: Option<Rect>,
     /// Every piece of text on screen, window by window.
     pub texts: Vec<String>,
+    /// The pane last asked to be zoomed. Nothing draws by it, so it is left
+    /// out of [`Probe::describe`].
+    pub zoomed: Option<u32>,
+    /// The Markdown files whose text is kept for the panel's tabs, by name,
+    /// sorted. Left out of [`Probe::describe`] too: more than fit are kept.
+    pub markdown_files: Vec<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -97,6 +103,8 @@ pub struct SessionInfo {
     pub scrolled_back: usize,
     /// The rows on screen, without trailing blanks.
     pub screen: Vec<String>,
+    /// The Claude conversation the app notes for this terminal.
+    pub conversation: Option<String>,
 }
 
 impl Probe {
@@ -145,6 +153,8 @@ impl Probe {
                 })
                 .collect(),
             panels: panels::panels(app, windows),
+            zoomed: app.zoomed_pane_id,
+            markdown_files: markdown_files(app),
             // Drawn, so the harness knows them.
             cursor: None,
             texts: Vec::new(),
@@ -290,7 +300,18 @@ fn session_info(entry: &SessionEntry) -> SessionInfo {
         history: screen.history,
         scrolled_back: session.term.grid().display_offset(),
         screen: screen.rows,
+        conversation: entry.claude_session_id.clone(),
     }
+}
+
+fn markdown_files(app: &App) -> Vec<String> {
+    let name = |path: &std::path::PathBuf| {
+        let name = path.file_name().unwrap_or_default();
+        name.to_string_lossy().into_owned()
+    };
+    let mut names: Vec<_> = app.terminal_md_content.keys().map(name).collect();
+    names.sort_unstable();
+    names
 }
 
 /// Tells the consoles behind the terminals how large those are now.

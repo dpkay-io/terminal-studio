@@ -1002,6 +1002,24 @@ mod tests {
     }
 
     #[test]
+    fn detect_merge_state_in_a_linked_worktree() {
+        let tmp = std::env::temp_dir().join(format!("merge_op_linked_{}", std::process::id()));
+        let (tree, git_dir) = (tmp.join("tree"), tmp.join("git dir"));
+        std::fs::create_dir_all(&tree).unwrap();
+        std::fs::create_dir_all(&git_dir).unwrap();
+        let points_to = format!("gitdir: {}\n", git_dir.display());
+        std::fs::write(tree.join(".git"), points_to).unwrap();
+        std::fs::write(git_dir.join("MERGE_HEAD"), "abc123\n").unwrap();
+        std::fs::write(git_dir.join("MERGE_MSG"), "Merge branch 'side'\n").unwrap();
+        let op = detect_merge_operation(&tree);
+        assert!(
+            matches!(op, MergeOperation::Merge { ref source_branch } if source_branch == "Merge branch 'side'"),
+            "expected Merge, got {op:?}"
+        );
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
     fn detect_merge_state_merge() {
         let tmp = init_temp_git_repo("merge");
         let dot_git = tmp.join(".git");
@@ -1172,6 +1190,13 @@ mod tests {
     }
 
     #[test]
+    fn a_path_with_no_folder_has_no_diff() {
+        let (old, new, hunks) = file_diff(Path::new("/"));
+        assert_eq!((old.as_str(), new.as_str()), ("", ""));
+        assert!(hunks.is_empty());
+    }
+
+    #[test]
     fn a_new_untracked_file_is_one_added_hunk() {
         let repo = repo_with_changes("untracked");
         let (old, new, hunks) = file_diff(&repo.join("new.txt"));
@@ -1198,6 +1223,22 @@ mod tests {
         let result = result.expect("the diff job finished");
         assert_eq!(result.path, repo.join("new.txt"));
         assert_eq!(result.hunks.len(), 1);
+        let _ = std::fs::remove_dir_all(&repo);
+    }
+
+    #[test]
+    fn a_deleted_file_is_coloured_on_its_old_side_alone() {
+        let repo = repo_with_changes("deleted");
+        std::fs::write(repo.join("gone.rs"), "fn main() {}\n").unwrap();
+        git_in(&repo, &["add", "gone.rs"]);
+        git_in(&repo, &["commit", "-q", "-m", "to be deleted"]);
+        std::fs::remove_file(repo.join("gone.rs")).unwrap();
+        let worker = GitWorker::spawn(egui::Context::default());
+        worker.enqueue_diff(repo.join("gone.rs"));
+        let result = wait_for(|| worker.take_diff_results().into_iter().next())
+            .expect("the diff job finished");
+        assert!(result.old_highlights.is_some());
+        assert!(result.new_highlights.is_none());
         let _ = std::fs::remove_dir_all(&repo);
     }
 
@@ -1279,5 +1320,23 @@ mod tests {
         assert!(matches!(deleted, Some(Ok(_))), "{deleted:?}");
         assert!(!repo.join("new.txt").exists());
         let _ = std::fs::remove_dir_all(&repo);
+    }
+
+    #[test]
+    fn gitignore_adds_its_line_after_one_left_open_and_delete_takes_a_folder() {
+        let tmp = init_temp_git_repo("open_line");
+        std::fs::write(tmp.join(".gitignore"), "old").unwrap();
+        std::fs::create_dir_all(tmp.join("build/deep")).unwrap();
+        let worker = GitWorker::spawn(egui::Context::default());
+
+        worker.enqueue_gitignore(&tmp, "new/".to_string());
+        assert!(wait_for(|| worker.take_gitignore_results().pop()).is_some_and(|r| r.is_ok()));
+        let written = std::fs::read_to_string(tmp.join(".gitignore")).unwrap();
+        assert_eq!(written, "old\nnew/\n");
+
+        worker.enqueue_delete(&tmp, "build".to_string());
+        assert!(wait_for(|| worker.take_delete_results().pop()).is_some_and(|r| r.is_ok()));
+        assert!(!tmp.join("build").exists());
+        let _ = std::fs::remove_dir_all(&tmp);
     }
 }

@@ -2,6 +2,7 @@
 //! data folder that can't be written, a folder that is gone, no `git`.
 
 use std::collections::BTreeMap;
+use std::time::Duration;
 
 use egui::{Modifiers, PointerButton};
 
@@ -18,9 +19,39 @@ pub(super) fn all() -> Vec<Scenario> {
             ("a_data_folder_that_cannot_be_written", read_only_folder),
             ("the_working_folder_deleted", deleted_folder),
             ("no_git", no_git),
+            ("no_home_to_keep_data_in", no_data_folder),
         ],
     )
 }
+
+/// With no home folder named there is no data folder: nothing is written and
+/// the app goes on. Not restarted like that: its first shell would then start
+/// in the real home folder of whoever runs this.
+fn no_data_folder(h: &mut Harness) {
+    h.write_file("alpha/notes.txt", "read me\n");
+    h.start_in_alpha_beside(&["beta"]);
+    h.show(1, "from before\r\n");
+    let files = |h: &Harness| {
+        ["session.json", "windows.json", "recent_files.json"].map(|name| h.data_file_text(name))
+    };
+    h.advance(SAVED_BY_NOW);
+    let before = files(h);
+    h.lose_data_folder();
+    h.open_terminal();
+    h.card_menu("beta", "Open in new window");
+    h.settle("a window for beta", |p| p.extra_windows.len() == 1);
+    // A file opened is not remembered either.
+    h.focus_window(1);
+    let entry = h.in_panel("\u{2261} notes.txt");
+    h.click(entry, PointerButton::Primary);
+    h.settle("the file", |p| p.shows("read me"));
+    h.advance(SAVED_BY_NOW);
+    assert_eq!(files(h), before, "nothing was written");
+    h.record("carrying on");
+}
+
+/// Longer than every delay before a save.
+const SAVED_BY_NOW: Duration = Duration::from_secs(70);
 
 /// Every file of the data folder the app reads as JSON.
 const JSON_FILES: [&str; 9] = [

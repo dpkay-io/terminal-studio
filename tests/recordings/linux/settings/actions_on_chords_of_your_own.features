@@ -1,0 +1,16 @@
+action:CopySelection
+action:FocusGroupDown
+action:FocusGroupUp
+action:MoveTabToDownGroup
+action:MoveTabToNextGroup
+action:MoveTabToPrevGroup
+action:MoveTabToUpGroup
+action:NewTerminalTab
+action:RightTabDirectory
+action:SplitHorizontal
+action:SplitVertical
+action:SwitchToTab1
+action:ToggleRightSidebar
+action:Unsplit
+pane:FileEditor
+pane:Terminal

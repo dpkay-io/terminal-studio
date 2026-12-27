@@ -1,0 +1,4 @@
+action:NewTerminalTab
+action:SearchTerminal
+dialog:find in terminal
+pane:Terminal

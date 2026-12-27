@@ -2259,4 +2259,27 @@ mod tests {
         state.clear();
         assert!(state.pending_drop.is_none());
     }
+
+    #[test]
+    fn a_drop_with_nothing_held_or_of_a_closed_pane_does_nothing() {
+        let ps = make_pane_state(vec![(1, PaneContent::Terminal(10))]);
+        let mut state = DragState::new();
+        state.drop_target = Some(DropTarget::GroupArea(0));
+        assert!(matches!(
+            resolve_drag(&mut state, &ps, None),
+            DragAction::Noop
+        ));
+
+        state.set_payload(DragPayload::Tab(99), egui::pos2(0.0, 0.0), "");
+        state.threshold_met = true;
+        state.drop_target = Some(DropTarget::SplitEdge {
+            group_id: 0,
+            dir: SplitDir::Horizontal,
+            before: false,
+        });
+        assert!(matches!(
+            resolve_drag(&mut state, &ps, None),
+            DragAction::Noop
+        ));
+    }
 }

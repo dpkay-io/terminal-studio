@@ -1,0 +1,5 @@
+action:NewTerminalTab
+dialog:close all
+dialog:edit workspace
+dialog:find in terminal
+pane:Terminal

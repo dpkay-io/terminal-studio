@@ -1,0 +1,5 @@
+action:CommandPalette
+action:RevealInExplorer
+dialog:palette
+pane:FileEditor
+pane:Terminal

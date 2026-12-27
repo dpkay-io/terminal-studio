@@ -1,0 +1,5 @@
+action:NewTerminalTab
+action:ToggleNotes
+drag:Workspace
+drop:NewWindow
+pane:Terminal

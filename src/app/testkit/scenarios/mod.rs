@@ -1,5 +1,7 @@
 //! Every scenario, by the area of the app it is about.
 
+mod across_windows;
+mod closing;
 mod conflicts;
 pub(super) mod coverage_of_features;
 mod dialogs;
@@ -10,11 +12,21 @@ mod files;
 mod git;
 mod git_history;
 mod git_steps;
+mod keys_more;
 mod layout;
+mod limits;
 mod menus;
 mod menus_by_keyboard;
+mod mouse_more;
 mod notes;
+mod panel_more;
+mod panel_states;
+mod rebound;
 mod restore;
+mod restore_more;
+mod same_frame;
+mod saved_by_hand;
+mod saving_more;
 mod search;
 mod search_names;
 mod search_switching;
@@ -26,29 +38,48 @@ mod splits;
 mod tabs;
 mod terminal;
 mod terminal_heavy;
+mod terminal_more;
 mod themes;
+mod window_more;
 mod windows;
 mod workspaces;
 
 use super::Scenario;
 
+/// A terminal that says it is in no folder.
+const NO_FOLDER: &[u8] = b"\x1b]7;file://\x07";
+
 pub(super) fn all() -> Vec<Scenario> {
     [
         smoke::all(),
+        closing::all(),
         restore::all(),
+        restore_more::all(),
+        saved_by_hand::all(),
+        same_frame::all(),
+        saving_more::all(),
         failures::all(),
         layout::all(),
+        limits::all(),
         terminal::all(),
         terminal_heavy::all(),
+        terminal_more::all(),
+        keys_more::all(),
+        mouse_more::all(),
+        panel_states::all(),
+        window_more::all(),
         tabs::all(),
         splits::all(),
         drag::all(),
         windows::all(),
+        across_windows::all(),
         workspaces::all(),
         session_list::all(),
         files::all(),
         editor::all(),
         notes::all(),
+        panel_more::all(),
+        rebound::all(),
         git::all(),
         git_history::all(),
         conflicts::all(),

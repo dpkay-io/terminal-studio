@@ -6,6 +6,7 @@ use std::time::Instant;
 
 use egui::{Key, Modifiers};
 
+use super::fake_shell::ToShell;
 use super::harness::Harness;
 use super::probe;
 use super::rest::{PATIENCE, POLL};
@@ -42,6 +43,20 @@ impl Harness {
     pub fn change_folder(&mut self, session: u32, folder: &Path) {
         let report = shell_link::folder_report(&folder.to_string_lossy());
         self.shell_prints(session, report.as_bytes());
+    }
+
+    /// The shell of `session` runs a program called `name`, which does
+    /// nothing until [`Harness::program_ends`]. Unix only.
+    pub fn program_runs(&mut self, session: u32, name: &str) {
+        let pid = self.shell_of(session);
+        self.shells.tell(pid, ToShell::Run(name.into()));
+        self.look_again();
+    }
+
+    pub fn program_ends(&mut self, session: u32) {
+        let pid = self.shell_of(session);
+        self.shells.tell(pid, ToShell::Stop);
+        self.look_again();
     }
 
     /// Ends the shell of `session`, as `exit` does.

@@ -70,7 +70,7 @@ pub(super) fn dialog_button(h: &mut Harness, label: &str) {
 }
 
 /// How long after a click the diff of a file opens.
-const DOUBLE_CLICK: Duration = Duration::from_millis(350);
+pub(super) const DOUBLE_CLICK: Duration = Duration::from_millis(350);
 
 /// Clicks a changed file and waits out the pause in which a second click
 /// would open the file itself. The pane that then opens is named in the
@@ -81,4 +81,28 @@ pub(super) fn open_diff(h: &mut Harness, name: &str) {
     h.click(at, PointerButton::Primary);
     h.advance(DOUBLE_CLICK);
     h.frame();
+}
+
+/// The file [`stopped_merge`] leaves in conflict.
+pub(super) const PROBLEM_FILE: &str = "story.txt";
+
+pub(super) fn story(one: &str) -> String {
+    format!("title\n\n{one}\n\nend\n")
+}
+
+/// Alpha in a merge stopped on `story.txt`, the git tab open.
+pub(super) fn stopped_merge(h: &mut Harness) {
+    h.repository("alpha", &[(PROBLEM_FILE, &story("one"))]);
+    h.git("alpha", &["checkout", "-q", "-b", "feature"]);
+    commit_story(h, "one of feature");
+    h.git("alpha", &["checkout", "-q", "main"]);
+    commit_story(h, "one of main");
+    h.git_stops("alpha", &["merge", "feature"]);
+    open_git(h);
+}
+
+fn commit_story(h: &mut Harness, one: &str) {
+    h.write_file("alpha/story.txt", &story(one));
+    h.git("alpha", &["add", PROBLEM_FILE]);
+    h.git("alpha", &["commit", "-qm", one]);
 }
