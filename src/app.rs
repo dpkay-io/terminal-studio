@@ -44,7 +44,9 @@ mod file_browser;
 mod file_text;
 mod find_in_tab;
 mod focus_history;
+mod folder_identity;
 mod folder_listings;
+mod folder_watches;
 mod folders_on_show;
 mod fonts;
 mod key_capture;
@@ -495,12 +497,6 @@ fn floating_layer_open(ctx: &egui::Context) -> bool {
 }
 
 impl eframe::App for App {
-    /// What is behind the panels: they draw no background of their own, and
-    /// eframe's default is near black in every theme.
-    fn clear_color(&self, visuals: &egui::Visuals) -> [f32; 4] {
-        visuals.panel_fill.to_normalized_gamma_f32()
-    }
-
     /// Strip all navigation keys from raw input before egui's begin_frame
     /// can use them for focus traversal, while the terminal has the
     /// keyboard (`key_capture`): egui's Focus::begin_frame reads Tab,
@@ -1352,6 +1348,7 @@ impl App {
             return;
         }
 
+        ui::window_background::show_window_background(ui);
         Self::handle_frameless_resize(ctx);
 
         // Before anything reads the left nav order this frame (shortcuts,

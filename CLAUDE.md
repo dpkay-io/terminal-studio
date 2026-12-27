@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1837 on macOS)
+cargo test               # all unit tests (1849 on macOS)
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
 RUST_LOG=debug cargo run # enable debug logging
 ```
@@ -142,9 +142,11 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 
 | File | Responsibility |
 |------|---------------|
-| `src/app/watcher.rs` | `WatchState`, `WatchCommand`, `WatchResult`; background file system watcher (notify crate); debounced git refresh. A watched folder that is deleted is said to be gone and looked for until it is back; folders are watched under their real path, so one reached through a link reports its changes too (macOS); more changes at once than are kept (`MAX_PENDING_EVENTS`) make everything on show be read again, never lost. Open files are watched too. `unwatch()`: on Linux, letting go of a folder would also end every watch below it, so one inside a folder still watched is left to it, and those below the others are watched again. `ResultSender`: every result sent asks for a frame, so none waits for the pointer to move |
+| `src/app/watcher.rs` | `WatchState`, `WatchCommand`, `WatchResult`; background file system watcher (notify crate); debounced git refresh. A watched folder that is deleted is said to be gone and looked for until it is back; more changes at once than are kept (`MAX_PENDING_EVENTS`) make everything on show be read again, at most once a second (`ReadAgain`), never lost. Open files are watched too. `unwatch()`: on Linux, letting go of a folder would also end every watch below it, so one inside a folder still watched is left to it, and those below the others are watched again. `ResultSender`: every result sent asks for a frame, so none waits for the pointer to move |
+| `src/app/folder_watches.rs` | `FolderWatches`: what the watcher thread has the system watch. Letting go of one folder keeps the watches of those below it, above it and under its other names; `names_of()`: a change told under a folder's real name or one of its links, under all of them; `replaced()` / `watch_again()`: a folder deleted and made again, or another moved to its name, is watched in its stead |
+| `src/app/folder_identity.rs` | `FolderIdentity`: which folder is behind a path (volume, file number, creation time) |
 | `src/app/file_browser.rs` | `FileEntry`, `DirData`; the file tree and its search box; file entry sorting; `.gitignore` parsing |
-| `src/app/folder_listings.rs` | `FolderListings`: what the open folders of the file tree hold, read on threads and read again when the watcher says something in one changed (no timer); a folder that is gone says so; the one read longest ago makes room |
+| `src/app/folder_listings.rs` | `FolderListings`: what the open folders of the file tree hold, read on threads and read again when the watcher says something in one changed; a folder that is gone says so; one on show is read again every 2 s too, for what the watcher can't see (network drives); the one drawn longest ago makes room |
 | `src/app/markdown_texts.rs` | `MarkdownTexts`: the texts of the right panel's Markdown tabs (in every window), read on a thread when a tab is first drawn and again when its file changes; the `MAX_KEPT` (64) drawn last are kept |
 | `src/app/disk_changes.rs` | Takes what the watcher saw change to those that show it: the file tree, the open files, the Markdown tabs |
 | `src/app/ui/git_panel.rs` | `GitPanel`: the Git Diff tab, drawn from what the app hands it; what was clicked comes back as `PanelAction`s. The operation under way with Continue / Abort beneath it (so every button is in view at any width), what git refused last (`GitProblem`, with a ✕ and, for a file that seems to be in conflict still, "Mark as Resolved Anyway", above the lists), then Conflicts, Committed, Staged, Changes: one row code for all lists (`Rows`). "Working tree is clean" only of a repository that was read |
@@ -205,6 +207,7 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 | `src/app/ui/new_label_dialog.rs` | `NewLabelDialog`: the New Label dialog (name and icon; Enter creates, the name box takes the keyboard) |
 | `src/app/ui/color_choice.rs` | `color_choices()`: the preset swatches plus a custom swatch whose picker opens inline — every workspace dialog uses it. Nothing here is a popup, so the dialog stays as it is while a colour is picked. The chosen swatch shows a ✓ (`SWATCH_CHOSEN_GLYPH`); a custom or automatic colour outside the presets is shown chosen on the custom swatch |
 | `src/app/ui/focus_ring.rs` | `show_focus_ring()`: a ring around the button, menu entry or box that Tab or an arrow key moved the keyboard to (what Space and Enter press); none for text boxes and the terminal. What isn't a control (title bar, dividers, scrollbars, the dimmed background) senses clicks with `Sense::CLICK` / `Sense::DRAG`, which are no Tab stops |
+| `src/app/ui/window_background.rs` | `show_window_background()`: fills each window with the theme's `bg_panel_fill`; the panels have no background of their own |
 | `src/app/ui/dialogs.rs` | Modal dialogs: new session, new workspace, close confirmation, "Save changes?" for one unsaved tab, git commit/push, about. `request_close_all()` asks when a close covers more than one tab or any unsaved one; one saved tab closes at once. Close-all and quit say how many files have unsaved changes |
 | `src/app/ui/replace_file_dialog.rs` | "Replace “name”?": Replace File / Use File's Version (only for another version; the edits go once it has been read) / Cancel; Enter answers nothing |
 | `src/app/ui/settings_overlay.rs` | Settings panel: theme picker, cursor style, font size, scrollback, keybinding editor |
@@ -229,6 +232,7 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 | `src/ui_kit/layout.rs` | Grid/flex helpers; responsive layout utilities |
 | `src/ui_kit/lists.rs` | Scrollable list rendering with selection tracking |
 | `src/ui_kit/overlay.rs` | `overlay()`: what every dialog, picker and the palette is drawn on — the window behind dimmed and out of reach (clicks, scrolling, Tab, arrows; a text box behind gives the keyboard up), the one opened last on top. On egui's `Foreground`, so menus and drop-downs opened from a dialog are drawn over it. A click outside closes only where the caller lets it |
+| `src/ui_kit/keyboard_return.rs` | `give_keyboard_back()`: once the last overlay is closed, the text box it took the keyboard from has it again, unless it led to another tab or text box. Last in each window's frame |
 | `src/ui_kit/overlay_keys.rs` | Which open overlay is on top: Escape (`escape_closes()`, asked by `overlay()`) closes the one opened last, `is_top_overlay()` |
 | `src/ui_kit/just_shown.rs` | `just_shown(ctx, id)`: the first frame something is open, per window: when a dialog's text box takes the keyboard (never a flag the windows share) |
 | `src/ui_kit/dialog_enter.rs` | `enter_answers(ctx, id)`: Enter as a dialog's answer, never in the frame that opens it (that Enter was typed before the question was there); only the dialog on top is answered, and Enter on a focused button presses that button |
@@ -505,7 +509,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/notes/store.rs` | 15 | existing files load, saved after a pause (debounce/max delay), outside edits show up, unsaved edits merged with an incoming file, failed save retried, link merges and is remembered across restarts, unlink, same/own file no-op, failed link undone and reported, workspace rename, edits written on drop, no notes folder, note files (own, linked, links file) deleted while running keep the notes and are written again |
 | `src/notes/merge.rs` | 11 | empty sides, identical, superset wins, paragraphs added once, idempotent, CRLF, indentation, non-ASCII |
 | `src/notes/disk.rs` | 8 | missing file, stamps (a folder has one), emptied own vs linked note, folders / binary / huge files refused, error wording |
-| `src/notes/links.rs` | 5 | round trip, unlink, missing/broken file, unknown keys, stable output |
+| `src/notes/links.rs` | 6 | round trip, unlink, missing/broken file, unknown keys, stable output, a Windows `\\?\` saved by older versions is dropped |
 | `src/notes/target.rs` | 4 | own paths, backup path, target kinds, file-name sanitising |
 | `src/notes/legacy.rs` | 2 | old notes move into files (`.bak` kept), a broken old file is left alone |
 | `src/app/ui/notes_header.rs` | 11 | no problem while saving fine, problem wording per state, ⚙ tooltip (file in use, leads with a problem), only Markdown notes preview, menu entries (default chosen until linked, Default unlinks, choose/create, copy/reveal the file in use, none without a notes folder), a menu row click, toggle beside the title / a title click does nothing / ⚙ opens the menu, a long title never pushes the icons out |
@@ -528,7 +532,9 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/back_navigation.rs` | 4 | each history action has its step (nothing else does), a closed tab is skipped and forgotten, a hidden tab is skipped but kept, only hidden or closed tabs leave nowhere to go |
 | `src/ui_kit/buttons.rs` | 6 | an idle icon takes its caller's colour (default and danger), a hovered one reads on the hover fill in every theme, the red cross on its red tint too, an icon button clicks with a pointing hand; disabled, it never clicks or points; the chosen swatch's ✓ reads (AA) on every swatch colour |
 | `src/main.rs` | 8 | civil dates for log names, the launcher's StartupWMClass is the window class, the .deb declares every library opened at start-up |
-| `src/app/watcher.rs` | 20 | file system watch, git refresh debounce, directory caching, a state is that of every folder of its repository, a folder watched or let go asks for a frame, a renamed file refreshes its folder; letting go of a folder keeps one below it and the one it is in watched, a folder asked for is known as such; a deleted folder is gone and read again once back, an open file's changes and removal, changes through a link (Unix), more changes than are kept |
+| `src/app/watcher.rs` | 20 | file system watch, git refresh debounce, directory caching, a state is that of every folder of its repository, a folder watched or let go asks for a frame, a renamed file refreshes its folder; letting go of a folder keeps one below it and the one it is in watched, a folder asked for is known as such; a watched folder that goes is gone from the one it was in, one made again at once is still watched, a deleted folder is gone and read again once back, an open file's changes and removal, changes through a link (Unix), more changes than are kept (read again once a second, none left out) |
+| `src/app/folder_watches.rs` | 3 (+2 Unix) | letting go of one folder keeps those below, above and under another name watched, a change known under every name, a folder in the place of another is watched |
+| `src/app/folder_identity.rs` | 1 | a folder stays itself while its contents change or it moves; another in its place is not it |
 | `src/terminal/tests.rs` | 14 | session dims, resize (bumps the content generation only when the size changes), content preservation, OSC title, a user-given (pinned) title outlasting the shell's, cursor, bracketed paste, mouse SGR |
 | `src/search.rs` | 17 | text search, match finding, index navigation, columns past wide characters and letters that fold to several |
 | `src/renderer/terminal_pass.rs` | 27 (+1 ignored benchmark) | terminal geometry, where the drawn cursor is, nearest cell inside and outside the grid, cell rendering, scrollbar hit-testing, reverse-video text on default colours stays visible; kept mesh: reused while nothing changed (cells not copied again), rebuilt on new output, on scrolling (no generation bump), when moved, on a scale change and when egui's font atlas fills up and clears, and keeps its glyphs right when the atlas grows later in the same frame; a theme is part of the content key; a busy lock paints the kept mesh (background only before the first draw); every glyph shaped (bold twice, one background run). `frame_cost` (`--ignored`): frame times unchanged vs one new line per frame, combining marks are drawn with their character, and those no font has are left out |
@@ -618,8 +624,10 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/find_in_tab.rs` | 1 | each kind of tab has its find bar, a waiting terminal and a window with no tab none |
 | `src/app/actions.rs` | 2 | workspaces step around the ends of the list; every split action has its direction |
 | `src/ui_kit/overlay.rs` | 3 | a text box behind gives the keyboard up, Tab and the arrows stay inside, a click outside closes only where it may |
-| `src/app/ui/focus_ring.rs` | 1 | a focused button has a ring, a text box and the terminal none |
-| `src/app/folder_listings.rs` | 4 | a changed folder is read again at once (also one that changed while it was read), a folder that is gone says so, the one read longest ago makes room |
+| `src/ui_kit/keyboard_return.rs` | 4 | the text box behind has the keyboard again once all are closed (one over the other, by Escape, with the terminal taking it meanwhile), not when the dialog led elsewhere |
+| `src/app/ui/focus_ring.rs` | 1 | a focused button has a ring; a text box, the terminal and what is only read none |
+| `src/app/ui/window_background.rs` | 1 | the whole window has the theme's background |
+| `src/app/folder_listings.rs` | 4 | a changed folder is read again at once (also one that changed while it was read), a folder that is gone says so, the one drawn longest ago makes room unless it is on show |
 | `src/app/markdown_texts.rs` | 5 | a tab follows its file, a missing file is reported once, a folder in its place says why, a closed tab's text is forgotten, only so many are kept |
 | `src/ui_kit/overlay_keys.rs` | 2 | Escape closes the overlay opened last, then the one under it; one that closed by itself no longer holds it |
 | `src/app/ui/not_started_view.rs` | 3 | only a failed one has the Try Again button (clicked in real egui frames), Enter does the same when the tab has the keyboard, nothing of it is outside a tiny split |
@@ -632,7 +640,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/macos_hotkeys.rs` | 5 | macOS's own shortcuts read (⇧⌘3, ⌃⌘Space), unknown key codes skipped, unique key codes, the live system list |
 | `src/macos_key_repeat.rs` | 1 | the accent menu is off once installed |
 | `src/app/macos_quit.rs` | 2 | a macOS quit request is cancelled and reported once, names NUL-terminated |
-| **Total** | **1837 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1849 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 

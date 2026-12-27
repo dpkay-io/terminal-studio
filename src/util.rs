@@ -294,12 +294,15 @@ pub fn is_missing(path: &Path) -> bool {
 /// without the `\\?\` that `canonicalize` puts before it. As it is when it
 /// can't be followed.
 pub fn resolved(path: &Path) -> PathBuf {
-    let Ok(resolved) = path.canonicalize() else {
-        return path.to_path_buf();
-    };
-    match resolved.to_str().and_then(without_verbatim_prefix) {
+    path.canonicalize()
+        .map_or_else(|_| path.to_path_buf(), usual_form)
+}
+
+/// `path` without the `\\?\` of Windows, where it works without it.
+pub fn usual_form(path: PathBuf) -> PathBuf {
+    match path.to_str().and_then(without_verbatim_prefix) {
         Some(usual) => usual.into(),
-        None => resolved,
+        None => path,
     }
 }
 
