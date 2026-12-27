@@ -480,6 +480,9 @@ impl App {
                                             if is_selected { 0.75 } else { 0.55 },
                                         );
                                         let header_fg = theme::text_on(header_bg_rgb);
+                                        let chip_tint = egui::Color32::from_black_alpha(40);
+                                        let chip_bg =
+                                            theme::from_rgb(header_bg_rgb).blend(chip_tint);
 
                                         let hdr_resp = egui::Frame::NONE
                                             .fill(theme::from_rgb(header_bg_rgb))
@@ -497,10 +500,8 @@ impl App {
                                                         ))
                                                         .size(theme::FONT_UI_SM)
                                                         .strong()
-                                                        .color(header_fg)
-                                                        .background_color(
-                                                            egui::Color32::from_black_alpha(40),
-                                                        ),
+                                                        .color(theme::text_on(theme::rgb(chip_bg)))
+                                                        .background_color(chip_tint),
                                                     );
                                                     ui.label(
                                                         ui_kit::heading(&group.name)
@@ -855,8 +856,11 @@ impl App {
                             let t = theme::active();
                             if ui
                                 .add(
-                                    egui::Button::new(egui::RichText::new("Delete").color(t.error))
-                                        .stroke(egui::Stroke::new(1.0_f32, t.error)),
+                                    egui::Button::new(
+                                        egui::RichText::new("Delete")
+                                            .color(ui_kit::on_plain_button(ui, t.error)),
+                                    )
+                                    .stroke(egui::Stroke::new(1.0_f32, t.error)),
                                 )
                                 .clicked()
                             {

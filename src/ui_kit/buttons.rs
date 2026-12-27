@@ -248,7 +248,17 @@ mod tests {
         for style in [IconButtonStyle::Default, IconButtonStyle::Danger] {
             assert_eq!(icon_color(t, &style, fg, 0.0), fg);
         }
-        assert_eq!(icon_color(t, &IconButtonStyle::Danger, fg, 1.0), t.error);
+    }
+
+    /// The bug: the red cross at under 4:1 on its own red tint.
+    #[test]
+    fn a_danger_icon_reads_on_its_tint() {
+        for t in theme::all_themes() {
+            let c = icon_color(t, &IconButtonStyle::Danger, egui::Color32::BLACK, 1.0);
+            let on = t.surface0.blend(danger_fill(t, 1.0));
+            let contrast = theme::contrast_between(c, theme::rgb(on));
+            assert!(contrast >= theme::CONTRAST_AA, "{:?}: {contrast}", t.id);
+        }
     }
 
     /// Hovered, a default icon reads (AA) on the hover fill in every theme.
