@@ -127,6 +127,9 @@ pub struct Readability {
 }
 
 impl Shown {
+    pub fn of(lines: Vec<String>) -> Self {
+        Self(lines)
+    }
     /// Every text, with its contrast against the boxes and fills painted
     /// before it under its characters. Texts on nothing filled are left out.
     pub fn readability(&self) -> Vec<Readability> {
