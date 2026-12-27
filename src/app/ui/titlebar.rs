@@ -254,16 +254,34 @@ fn title_width(segments: &TitleSegments) -> f32 {
     segments.iter().map(|(g, _)| g.size().x).sum()
 }
 
-/// Draw `segments` from `title`'s left edge, cut at its right, centred
-/// on its height.
-fn paint_titlebar_title(painter: &egui::Painter, title: egui::Rect, segments: TitleSegments) {
-    let clipped = painter.with_clip_rect(title);
+/// Draws `segments` from `title`'s left edge, centred on its height. What
+/// doesn't fit ends in "…"; the whole title is then on hover.
+fn show_titlebar_title(ui: &egui::Ui, id: egui::Id, title: egui::Rect, segments: TitleSegments) {
+    let whole: String = segments.iter().map(|(galley, _)| galley.text()).collect();
+    let clipped = ui.painter().with_clip_rect(title);
     let mut x = title.min.x;
+    let mut cut_short = false;
     for (galley, color) in segments {
+        let room = title.max.x - x;
+        let galley = if galley.size().x > room + theme::SP_1 {
+            cut_short = true;
+            let mut job = (*galley.job).clone();
+            job.wrap = crate::ui_kit::one_line_wrap(room);
+            ui.fonts_mut(|f| f.layout_job(job))
+        } else {
+            galley
+        };
         let y = title.center().y - galley.size().y / 2.0;
         let w = galley.size().x;
         clipped.galley(egui::pos2(x, y), galley, color);
         x += w;
+        if cut_short {
+            break;
+        }
+    }
+    if cut_short {
+        let resp = ui.interact(title, id, egui::Sense::hover());
+        crate::ui_kit::full_hover_text(resp, &whole);
     }
 }
 
@@ -493,8 +511,11 @@ impl App {
                 );
 
                 // Drag the whole bar to move the window; double-click to maximize/restore
-                let drag_resp =
-                    ui.interact(r, self.vp_id("tb_drag"), egui::Sense::click_and_drag());
+                let drag_resp = ui.interact(
+                    r,
+                    self.vp_id("tb_drag"),
+                    egui::Sense::CLICK | egui::Sense::DRAG,
+                );
                 let fullscreen = ctx.input(|i| window_state::is_fullscreen(i.viewport()));
                 if drag_resp.dragged() && !fullscreen {
                     ctx.send_viewport_cmd(egui::ViewportCommand::StartDrag);
@@ -555,7 +576,7 @@ impl App {
                 }
 
                 // Centred with ← → before it, cut at the buttons.
-                paint_titlebar_title(&painter, layout.title, title);
+                show_titlebar_title(ui, self.vp_id("tb_title"), layout.title, title);
             });
     }
 

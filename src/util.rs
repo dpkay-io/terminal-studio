@@ -285,6 +285,35 @@ pub fn is_markdown_path(path: &Path) -> bool {
     })
 }
 
+/// Not there, as opposed to not readable just now.
+pub fn is_missing(path: &Path) -> bool {
+    path.try_exists().is_ok_and(|exists| !exists)
+}
+
+/// `path` with its links followed, in the form people use: on Windows,
+/// without the `\\\\?\\` that `canonicalize` puts before it. As it is when it
+/// can't be followed.
+pub fn resolved(path: &Path) -> PathBuf {
+    let Ok(resolved) = path.canonicalize() else {
+        return path.to_path_buf();
+    };
+    match resolved.to_str().and_then(without_verbatim_prefix) {
+        Some(usual) => usual.into(),
+        None => resolved,
+    }
+}
+
+/// None for a path that has no usual form (a device, a volume by its id).
+fn without_verbatim_prefix(path: &str) -> Option<String> {
+    let inside = path.strip_prefix(r"\\?\")?;
+    if let Some(share) = inside.strip_prefix(r"UNC\") {
+        return Some(format!(r"\\{share}"));
+    }
+    let is_on_a_drive =
+        matches!(inside.as_bytes(), [drive, b':', b'\\', ..] if drive.is_ascii_alphabetic());
+    is_on_a_drive.then(|| inside.to_owned())
+}
+
 pub fn reveal_in_file_manager(path: &Path) {
     let path = path.to_path_buf();
     // Off the UI thread: the path may be on a slow or network disk.
@@ -297,8 +326,8 @@ pub fn reveal_in_file_manager(path: &Path) {
 /// (a file not written yet is shown by its folder).
 fn nearest_existing(path: &Path) -> PathBuf {
     path.ancestors()
-        .find_map(|p| p.canonicalize().ok())
-        .unwrap_or_else(|| path.to_path_buf())
+        .find(|p| p.exists())
+        .map_or_else(|| path.to_path_buf(), resolved)
 }
 
 #[cfg(target_os = "windows")]
@@ -418,6 +447,28 @@ pub mod test_permissions {
 mod tests {
     use super::*;
     use std::path::Path;
+
+    #[test]
+    fn a_path_of_windows_loses_only_the_prefix_it_can_do_without() {
+        let usual = |path| without_verbatim_prefix(path);
+        assert_eq!(
+            usual(r"\\?\C:\notes\a.md").as_deref(),
+            Some(r"C:\notes\a.md")
+        );
+        assert_eq!(
+            usual(r"\\?\UNC\pc\share\a.md").as_deref(),
+            Some(r"\\pc\share\a.md")
+        );
+        assert_eq!(usual(r"\\?\Volume{b75e2c83}\a.md"), None);
+        assert_eq!(usual("/home/a.md"), None);
+    }
+
+    #[test]
+    fn a_path_is_missing_only_when_it_is_not_there() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(!is_missing(dir.path()));
+        assert!(is_missing(&dir.path().join("none")));
+    }
 
     #[test]
     fn markdown_files_are_known_by_extension() {

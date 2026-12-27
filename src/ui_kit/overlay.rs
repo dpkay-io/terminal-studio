@@ -66,7 +66,8 @@ pub fn overlay(
         .fixed_pos(window.min)
         .order(egui::Order::Foreground)
         .show(ctx, |ui| {
-            let outside = ui.interact(window, id.with("_dim_click"), egui::Sense::click());
+            // Clicked, but no stop of the Tab key.
+            let outside = ui.interact(window, id.with("_dim_click"), egui::Sense::CLICK);
             if closes_on_click_outside && outside.clicked() {
                 close = Some(CloseRequest::ClickOutside);
             }
@@ -127,4 +128,109 @@ fn keep_keyboard_inside(ctx: &egui::Context, id: egui::Id, dim_layer: egui::Laye
         Some(LastInside(inside)) => m.request_focus(inside),
         None => m.surrender_focus(focused),
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::egui_test_frames::{click_at, key_pressed, run_ui};
+
+    /// A window with a text box and, `over` it, an overlay with two buttons.
+    struct Window {
+        ctx: egui::Context,
+        behind: egui::Id,
+        buttons: [egui::Id; 2],
+        inside: egui::Rect,
+    }
+
+    impl Window {
+        fn new() -> Self {
+            Self {
+                ctx: egui::Context::default(),
+                behind: egui::Id::NULL,
+                buttons: [egui::Id::NULL; 2],
+                inside: egui::Rect::NOTHING,
+            }
+        }
+
+        fn frame(
+            &mut self,
+            input: egui::RawInput,
+            over: bool,
+            closes_on_click_outside: bool,
+        ) -> Option<CloseRequest> {
+            let mut close = None;
+            let ctx = self.ctx.clone();
+            run_ui(&ctx, input, |ui| {
+                self.behind = ui.text_edit_singleline(&mut String::new()).id;
+                if !over {
+                    return;
+                }
+                let id = egui::Id::unique("overlay");
+                let place = OverlayPlace::Center;
+                close = overlay(ui.ctx(), id, place, closes_on_click_outside, |ui, _| {
+                    let buttons = [ui.button("Yes"), ui.button("No")];
+                    self.inside = buttons[0].rect;
+                    self.buttons = buttons.map(|b| b.id);
+                });
+            });
+            close
+        }
+
+        fn key(&mut self, key: egui::Key) -> Option<CloseRequest> {
+            let input = egui::RawInput {
+                events: vec![key_pressed(key)],
+                ..Default::default()
+            };
+            self.frame(input, true, true)
+        }
+
+        fn rest(&mut self, over: bool) {
+            for _ in 0..3 {
+                assert_eq!(self.frame(Default::default(), over, true), None);
+            }
+        }
+
+        fn focused(&self) -> Option<egui::Id> {
+            self.ctx.memory(|m| m.focused())
+        }
+    }
+
+    #[test]
+    fn a_text_box_behind_gives_the_keyboard_up() {
+        let mut window = Window::new();
+        window.rest(false);
+        window.ctx.memory_mut(|m| m.request_focus(window.behind));
+        window.rest(false);
+        assert_eq!(window.focused(), Some(window.behind));
+        window.rest(true);
+        assert_eq!(window.focused(), None);
+    }
+
+    #[test]
+    fn tab_and_the_arrows_stay_inside() {
+        let mut window = Window::new();
+        window.rest(true);
+        let mut reached = std::collections::HashSet::new();
+        let keys = [egui::Key::Tab, egui::Key::ArrowUp, egui::Key::ArrowLeft];
+        for key in keys.into_iter().cycle().take(12) {
+            window.key(key);
+            window.rest(true);
+            reached.extend(window.focused());
+        }
+        assert_eq!(reached, window.buttons.into());
+    }
+
+    #[test]
+    fn a_click_outside_closes_only_where_it_may() {
+        let mut window = Window::new();
+        window.rest(true);
+        let outside = click_at(egui::pos2(5.0, 200.0));
+        let closed = window.frame(outside.clone(), true, true);
+        assert_eq!(closed, Some(CloseRequest::ClickOutside));
+        assert_eq!(window.frame(outside, true, false), None);
+        let inside = click_at(window.inside.center());
+        assert_eq!(window.frame(inside, true, true), None);
+        assert_eq!(window.key(egui::Key::Escape), Some(CloseRequest::Escape));
+    }
 }

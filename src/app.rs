@@ -35,6 +35,7 @@ mod content_zoom;
 mod cursor_blink;
 mod deferred_terminals;
 mod diff_parser;
+mod disk_changes;
 mod drag;
 mod editor_texts;
 mod empty_preedits;
@@ -43,6 +44,7 @@ mod file_browser;
 mod file_text;
 mod find_in_tab;
 mod focus_history;
+mod folder_listings;
 mod folders_on_show;
 mod fonts;
 mod key_capture;
@@ -77,6 +79,7 @@ mod macos_menu;
 mod macos_quit;
 mod markdown;
 mod markdown_loads;
+mod markdown_texts;
 mod multi_window;
 mod nav_order_sync;
 mod new_pane_scope;
@@ -133,7 +136,7 @@ mod zoomed_split;
 // ── Re-imports from submodules ───────────────────────────────────────────────
 
 use crate::terminal::selection::{self, GridPoint};
-use file_browser::{render_dir_tree, render_flat_file_list, FileEntry, RevealState, SubdirCache};
+use file_browser::{render_dir_tree, render_flat_file_list, RevealState};
 use labels::LabelRegistry;
 use markdown::render_markdown;
 use multi_window::{ExtraWindow, PendingWindowFocus};
@@ -150,6 +153,10 @@ use workspace_ui::{OpenFolderDialog, WorkspaceDialog, WorkspaceEditDialog};
 
 /// The side panel's notes header title.
 const NOTES_PANEL_TITLE: &str = "Notes";
+
+/// A search that takes longer than this says so; until then, what was found
+/// for the words before stays.
+const SEARCHING_SHOWN_AFTER: Duration = Duration::from_millis(200);
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 enum CloseAllTarget {
@@ -212,6 +219,8 @@ pub struct App {
     quick_switcher_search_active: bool,
     palette_open: bool,
     palette_query: String,
+    /// The folder the palette's file search is in.
+    palette_search_in: PathBuf,
     palette_selected: usize,
     recent_files: Vec<std::path::PathBuf>,
     palette_debouncer: crate::app::ui::debounce::Debouncer,
@@ -250,6 +259,8 @@ pub struct App {
     widget_with_keyboard: Option<egui::Id>,
     // True on the very first update() frame — used to detect tiny persisted window sizes.
     first_frame: bool,
+    /// The window's size when it was last asked to be larger.
+    asked_to_grow_from: Option<egui::Vec2>,
     // Shells available on this system, computed once at startup.
     available_shells: Vec<ShellKind>,
     cursor_alpha: f32,
@@ -291,14 +302,8 @@ pub struct App {
     /// Cached cell dimensions for the central panel font measurement.
     /// Invalidated when font_size changes.
     cached_cell_size: Option<(f32, f32, f32)>,
-    /// Cache of `fs::read_dir` results for expanded subdirectories in the
-    /// file browser, keyed by absolute path. Without this the dir tree
-    /// re-reads disk on every frame for every expanded node.
-    /// Entries are refreshed once their TTL expires.
-    subdir_cache: HashMap<PathBuf, (Arc<Vec<FileEntry>>, Instant)>,
-    subdir_load_tx: std::sync::mpsc::Sender<(PathBuf, Vec<FileEntry>)>,
-    subdir_load_rx: std::sync::mpsc::Receiver<(PathBuf, Vec<FileEntry>)>,
-    subdir_loading: HashSet<PathBuf>,
+    /// What the open folders of the file tree hold.
+    folder_listings: folder_listings::FolderListings,
     /// Last value sent to `ViewportCommand::Title` for this window. Sending
     /// the title every frame causes a syscall (SetWindowTextW on Windows).
     last_title_sent: Option<String>,
@@ -371,8 +376,8 @@ pub struct App {
     detection_lines_hash: HashMap<u32, u64>,
     // Tracks which md paths were already auto-opened in the right panel to avoid re-triggering
     auto_opened_md: HashSet<PathBuf>,
-    // Content cache for terminal-detected MD files, with associated workspace ID
-    terminal_md_content: HashMap<PathBuf, (Arc<String>, Option<u64>)>,
+    /// The text of the right panel's Markdown tabs, of every window.
+    markdown_texts: markdown_texts::MarkdownTexts,
 
     // Drag-and-drop state (tab reorder, session/file/diff/note/workspace drag)
     drag_state: drag::DragState,
@@ -428,7 +433,7 @@ pub struct App {
     flash: feedback::FlashManager,
 
     // Last set of open editor file paths synced to the watcher thread.
-    last_synced_editor_paths: std::collections::HashSet<PathBuf>,
+    last_synced_open_files: std::collections::HashSet<PathBuf>,
 
     // Multi-click tracking for double/triple-click selection
     last_click_time: Instant,
@@ -588,7 +593,12 @@ impl eframe::App for App {
                 let w = rect.width();
                 let h = rect.height();
                 let fullscreen = ctx.input(|i| window_state::is_fullscreen(i.viewport()));
-                if !fullscreen && (w < theme::MIN_WINDOW_W || h < theme::MIN_WINDOW_H) {
+                let too_small = w < theme::MIN_WINDOW_W || h < theme::MIN_WINDOW_H;
+                // Once per size: a window manager that tiles keeps it as it
+                // is, and asking brings the next frame.
+                let asked_before = self.asked_to_grow_from == Some(rect.size());
+                self.asked_to_grow_from = too_small.then_some(rect.size());
+                if !fullscreen && too_small && !asked_before {
                     if self.first_frame {
                         ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(true));
                     } else {
@@ -715,32 +725,10 @@ impl eframe::App for App {
 
         self.apply_file_reads();
 
-        // Cap markdown content cache to prevent unbounded growth
-        {
-            const MAX_MD_CONTENT: usize = 64;
-            if self.terminal_md_content.len() > MAX_MD_CONTENT {
-                let active_paths: HashSet<PathBuf> = self
-                    .shown_md_tabs
-                    .values()
-                    .flat_map(|s| s.iter())
-                    .cloned()
-                    .collect();
-                self.terminal_md_content
-                    .retain(|path, _| active_paths.contains(path));
-                while self.terminal_md_content.len() > MAX_MD_CONTENT {
-                    if let Some(key) = self.terminal_md_content.keys().next().cloned() {
-                        self.terminal_md_content.remove(&key);
-                    }
-                }
-            }
-        }
+        self.follow_markdown_files(ctx);
 
         // Drain async directory listing results from background threads.
-        while let Ok((path, entries)) = self.subdir_load_rx.try_recv() {
-            self.subdir_cache
-                .insert(path.clone(), (Arc::new(entries), Instant::now()));
-            self.subdir_loading.remove(&path);
-        }
+        self.folder_listings.take_read();
 
         // ── Consolidated session poll ─────────────────────────────────────
         // Takes ONE write lock per session per frame instead of 5–6 separate
@@ -903,9 +891,9 @@ impl eframe::App for App {
             }
         }
 
-        // ── Sync open editor file paths to watcher ───────────────────────
+        // ── Tell the watcher which files are open in tabs ───────────────────────
         if let Some(ws) = &self.watch_state {
-            let editor_paths: std::collections::HashSet<PathBuf> = self
+            let editor_files = self
                 .pane_state
                 .panes
                 .iter()
@@ -914,36 +902,19 @@ impl eframe::App for App {
                     // no file on disk to watch yet.
                     PaneContent::FileEditor(ed) if !ed.untitled => Some(ed.path.clone()),
                     _ => None,
-                })
-                .collect();
-            if editor_paths != self.last_synced_editor_paths {
-                ws.sync_editor_files(editor_paths.clone());
-                self.last_synced_editor_paths = editor_paths;
+                });
+            let open_files: HashSet<PathBuf> =
+                editor_files.chain(self.markdown_tabs().cloned()).collect();
+            if open_files != self.last_synced_open_files {
+                ws.sync_open_files(open_files.clone());
+                self.last_synced_open_files = open_files;
             }
         }
 
         // ── Drain watcher results ──────────────────────────────────────────
         if let Some(ws) = &mut self.watch_state {
-            let (_created_md, removed_md, modified_files) = ws.drain_results();
-            for path in removed_md {
-                for ws_tabs in self.shown_md_tabs.values_mut() {
-                    ws_tabs.remove(&path);
-                }
-                for w in &mut self.extra_windows {
-                    for ws_tabs in w.view.shown_md_tabs.values_mut() {
-                        ws_tabs.remove(&path);
-                    }
-                }
-            }
-            for path in &modified_files {
-                for pane in &mut self.pane_state.panes {
-                    if let PaneContent::FileEditor(ref mut ed) = pane.content {
-                        if ed.path == *path && !ed.dirty {
-                            ed.stale = true;
-                        }
-                    }
-                }
-            }
+            let changes = ws.drain_results();
+            self.take_in_changes(changes, ctx);
         }
 
         self.read_stale_files(ctx);
@@ -1414,101 +1385,20 @@ impl App {
         let git_place = self.active_git_place();
         let active_tab = self.drawn_right_tab();
 
-        // Snapshot data from the watch state. Heavy fields (dir_entries,
-        // markdown contents) are held behind Arc so the per-frame snapshot is
-        // O(1). Markdown contents are *only* fetched when the Markdown tab is
-        // active — otherwise we just collect the paths needed to populate the
-        // tab strip.
-        struct PanelSnap {
-            is_git: bool,
-            git_changes: usize,
-            dir_entries: Arc<Vec<FileEntry>>,
-            md_paths: Vec<PathBuf>,
-            md_active_content: Option<Arc<String>>,
-        }
-        let snap: PanelSnap = match (active_cwd.as_ref(), self.watch_state.as_ref()) {
-            (Some(cwd), Some(ws)) => match ws.dir_data.get(cwd) {
-                Some(d) => {
-                    let mut md_paths: Vec<PathBuf> = d.md_files.keys().cloned().collect();
-                    for (p, (_, ws_id)) in &self.terminal_md_content {
-                        if *ws_id == self.active_group && !md_paths.contains(p) {
-                            md_paths.push(p.clone());
-                        }
-                    }
-                    let md_active_content = if let RightTab::Markdown(p) = &self.right_tab {
-                        d.md_files
-                            .get(p)
-                            .cloned()
-                            .or_else(|| self.terminal_md_content.get(p).map(|(c, _)| Arc::clone(c)))
-                    } else {
-                        None
-                    };
-                    PanelSnap {
-                        is_git: d.is_git(),
-                        git_changes: match &d.git {
-                            Some(Ok(state)) => state.files.len(),
-                            _ => 0,
-                        },
-                        dir_entries: Arc::clone(&d.dir_entries),
-                        md_paths,
-                        md_active_content,
-                    }
-                }
-                None => {
-                    let md_paths: Vec<PathBuf> = self
-                        .terminal_md_content
-                        .iter()
-                        .filter(|(_, (_, ws_id))| *ws_id == self.active_group)
-                        .map(|(p, _)| p.clone())
-                        .collect();
-                    let md_active_content = if let RightTab::Markdown(p) = &self.right_tab {
-                        self.terminal_md_content.get(p).map(|(c, _)| Arc::clone(c))
-                    } else {
-                        None
-                    };
-                    PanelSnap {
-                        is_git: false,
-                        git_changes: 0,
-                        dir_entries: Arc::new(Vec::new()),
-                        md_paths,
-                        md_active_content,
-                    }
-                }
-            },
-            _ => {
-                let md_paths: Vec<PathBuf> = self
-                    .terminal_md_content
-                    .iter()
-                    .filter(|(_, (_, ws_id))| *ws_id == self.active_group)
-                    .map(|(p, _)| p.clone())
-                    .collect();
-                let md_active_content = if let RightTab::Markdown(p) = &self.right_tab {
-                    self.terminal_md_content.get(p).map(|(c, _)| Arc::clone(c))
-                } else {
-                    None
-                };
-                PanelSnap {
-                    is_git: false,
-                    git_changes: 0,
-                    dir_entries: Arc::new(Vec::new()),
-                    md_paths,
-                    md_active_content,
-                }
-            }
+        let watched = active_cwd
+            .as_ref()
+            .zip(self.watch_state.as_ref())
+            .and_then(|(cwd, watched)| watched.dir_data.get(cwd));
+        let is_git = watched.is_some_and(|data| data.is_git());
+        let git_changes = match watched.and_then(|data| data.git.as_ref()) {
+            Some(Ok(state)) => state.files.len(),
+            _ => 0,
         };
-        let PanelSnap {
-            is_git,
-            git_changes,
-            dir_entries,
-            md_paths,
-            md_active_content,
-        } = snap;
+        // None until the folder was read.
+        let listing = watched.map(|data| data.listing.clone());
 
         let ws_tabs = self.shown_md_tabs.get(&self.active_group);
-        let mut md_tabs: Vec<PathBuf> = md_paths
-            .into_iter()
-            .filter(|p| ws_tabs.is_some_and(|tabs| tabs.contains(p)))
-            .collect();
+        let mut md_tabs: Vec<PathBuf> = ws_tabs.into_iter().flatten().cloned().collect();
         md_tabs.sort_by(|a, b| a.file_name().cmp(&b.file_name()));
 
         let mut new_tab: Option<RightTab> = None;
@@ -1955,80 +1845,48 @@ impl App {
                                             ui.add_space(theme::SP_2);
 
                                             // ── Dispatch to file search worker ─────────
-                                            let show_search_results = if !self.dir_search_query.is_empty()
+                                            if !self.dir_search_query.is_empty()
                                             {
                                                 if self.dir_search_debouncer.ready() || !self.dir_search_debouncer.pending() {
-                                                    let results = self.workers.file_search_worker.results();
-                                                    if results.query != self.dir_search_query
-                                                        || results.root != *cwd
-                                                    {
-                                                        drop(results);
-                                                        self.workers.file_search_worker.search(
-                                                            self.dir_search_query.clone(),
-                                                            cwd.clone(),
-                                                        );
-                                                    }
+                                                    self.workers.file_search_worker.search(&self.dir_search_query, cwd);
                                                 } else {
                                                     self.dir_search_changed_at = Instant::now();
                                                     ctx.request_repaint_after(
                                                         std::time::Duration::from_millis(160),
                                                     );
                                                 }
-                                                true
-                                            } else {
-                                                false
-                                            };
-
-                                            if show_search_results {
-                                                let results = self.workers.file_search_worker.results();
-                                                if !results.completed
-                                                    && self.dir_search_changed_at.elapsed()
-                                                        > std::time::Duration::from_millis(200)
-                                                {
+                                                let found = self.workers.file_search_worker.found(cwd);
+                                                let shown_for = self.dir_search_changed_at.elapsed();
+                                                if found.completed || shown_for <= SEARCHING_SHOWN_AFTER {
+                                                    if !found.completed {
+                                                        ctx.request_repaint_after(SEARCHING_SHOWN_AFTER);
+                                                    }
+                                                    render_flat_file_list(
+                                                        ui,
+                                                        &found,
+                                                        cwd,
+                                                        &mut open_editor,
+                                                        &mut self.drag_state,
+                                                    );
+                                                } else {
                                                     ui.label(
                                                         egui::RichText::new("Searching…")
                                                             .italics()
                                                             .color(theme::active().overlay0)
                                                             .size(theme::FONT_UI_MD),
                                                     );
-                                                } else {
-                                                    let entries: Vec<FileEntry> = results
-                                                        .matches
-                                                        .iter()
-                                                        .map(|m| FileEntry {
-                                                            name: m.name.clone(),
-                                                            path: m.path.clone(),
-                                                            is_dir: m.is_dir,
-                                                        })
-                                                        .collect();
-                                                    drop(results);
-                                                    render_flat_file_list(
-                                                        ui,
-                                                        &entries,
-                                                        cwd,
-                                                        &mut open_editor,
-                                                        &mut open_terminal_at,
-                                                        &mut self.drag_state,
-                                                    );
                                                 }
                                             } else {
-                                                let mut cache = SubdirCache {
-                                                    map: &mut self.subdir_cache,
-                                                    ttl: Duration::from_secs(2),
-                                                    loading: &mut self.subdir_loading,
-                                                    load_tx: &self.subdir_load_tx,
-                                                    ctx: ctx.clone(),
-                                                };
                                                 let mut reveal = RevealState {
                                                     path: self.next_frame.reveal_file.take(),
                                                     highlight: self.reveal_highlight.take(),
                                                 };
                                                 render_dir_tree(
                                                     ui,
-                                                    &dir_entries,
+                                                    listing.as_ref(),
                                                     &mut open_editor,
                                                     &mut open_terminal_at,
-                                                    &mut cache,
+                                                    &mut self.folder_listings,
                                                     &mut self.drag_state,
                                                     &mut reveal,
                                                 );
@@ -2072,10 +1930,12 @@ impl App {
                                             },
                                         );
                                         ui.separator();
-                                        let content = md_active_content
-                                            .as_deref()
-                                            .map(|s| s.as_str())
-                                            .unwrap_or("(file not found)");
+                                        let text = self.markdown_texts.get(md_path, ctx);
+                                        let content = match &text {
+                                            Some(Ok(text)) => text.as_str(),
+                                            Some(Err(why)) => why,
+                                            None => "",
+                                        };
                                         let md_w = ui.available_width().max(0.0);
                                         ui.push_id("right_panel_md", |ui| {
                                             ui.set_max_width(md_w);
@@ -2097,7 +1957,7 @@ impl App {
                 let div_resp = ui.interact(
                     div_rect,
                     self.vp_id("notes_panel_divider"),
-                    egui::Sense::drag(),
+                    egui::Sense::DRAG,
                 );
                 if div_resp.hovered() || div_resp.dragged() {
                     ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeVertical);
@@ -2258,7 +2118,6 @@ impl App {
             if let Some(ws_tabs) = self.shown_md_tabs.get_mut(&self.active_group) {
                 ws_tabs.remove(&path);
             }
-            self.terminal_md_content.remove(&path);
             if self.right_tab == RightTab::Markdown(path) {
                 // Switch to next remaining MD tab, or fall back to Directory
                 let next_md = self
@@ -2271,11 +2130,7 @@ impl App {
             }
         }
         if close_all_md {
-            if let Some(ws_tabs) = self.shown_md_tabs.get_mut(&self.active_group) {
-                for path in ws_tabs.drain() {
-                    self.terminal_md_content.remove(&path);
-                }
-            }
+            self.shown_md_tabs.remove(&self.active_group);
             if matches!(self.right_tab, RightTab::Markdown(_)) {
                 self.right_tab = RightTab::Directory;
             }

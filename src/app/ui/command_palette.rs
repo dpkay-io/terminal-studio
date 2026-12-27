@@ -241,10 +241,10 @@ impl App {
                                 // Debounced file search
                                 self.palette_debouncer.update(query);
                                 if self.palette_debouncer.ready() {
-                                    let root = self.palette_search_root();
+                                    self.palette_search_in = self.palette_search_root();
                                     self.workers
                                         .palette_file_search
-                                        .search(query.to_string(), root);
+                                        .search(query, &self.palette_search_in);
                                 }
                                 if self.palette_debouncer.pending() {
                                     ctx.request_repaint_after(
@@ -252,17 +252,12 @@ impl App {
                                     );
                                 }
 
-                                let results = self.workers.palette_file_search.results();
-                                let matches_snapshot: Vec<(std::path::PathBuf, bool)> =
-                                    results
-                                        .matches
-                                        .iter()
-                                        .map(|m| (m.path.clone(), m.is_dir))
-                                        .collect();
-                                let completed = results.completed;
-                                drop(results);
-
-                                let count = matches_snapshot.len();
+                                let found = self
+                                    .workers
+                                    .palette_file_search
+                                    .found(&self.palette_search_in);
+                                let completed = found.completed;
+                                let count = found.matches.len();
                                 if count == 0 {
                                     ui.add_space(theme::SP_4);
                                     let msg = if completed {
@@ -291,8 +286,8 @@ impl App {
                                         .auto_shrink([false; 2])
                                         .max_height(dialog_h - theme::DIALOG_TOP_OFFSET)
                                         .show(ui, |ui| {
-                                            for (idx, (path, _is_dir)) in
-                                                matches_snapshot.iter().enumerate()
+                                            for (idx, path) in
+                                                found.matches.iter().map(|m| &m.path).enumerate()
                                             {
                                                 let is_selected =
                                                     idx == self.palette_selected;

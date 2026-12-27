@@ -59,7 +59,7 @@ impl SearchWorker {
             match thread::Builder::new()
                 .name("search-worker".into())
                 .spawn(move || {
-                    let matcher = SkimMatcherV2::default();
+                    let matcher = SkimMatcherV2::default().ignore_case();
                     while alive_bg.load(Ordering::Relaxed) {
                         let job = match rx.recv_timeout(Duration::from_secs(1)) {
                             Ok(j) => j,

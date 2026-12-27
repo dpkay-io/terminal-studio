@@ -284,7 +284,12 @@ impl SessionManager {
 
         let mut cmd = self.build_command(shell);
         cmd.env("TERM", "xterm-256color");
-        let effective_cwd = cwd.or_else(home_dir);
+        // The folder of WSL's shells may be one of Linux's.
+        let gone = cwd
+            .as_deref()
+            .filter(|dir| *shell != ShellKind::Wsl && crate::util::is_missing(dir))
+            .map(std::path::Path::to_path_buf);
+        let effective_cwd = cwd.filter(|_| gone.is_none()).or_else(home_dir);
         if let Some(ref dir) = effective_cwd {
             cmd.cwd(dir);
         }
@@ -337,6 +342,17 @@ impl SessionManager {
                     crate::app::scrollback_inject::inject_scrollback(&mut s.term, ansi_bytes);
                 s.mark_content_changed();
             }
+        }
+        if let Some(gone) = gone {
+            let mut s = session.write();
+            crate::app::scrollback_inject::inject_notice(
+                &mut s.term,
+                &format!("{} no longer exists", gone.display()),
+            );
+            if injected_history_lines > 0 {
+                injected_history_lines += 1;
+            }
+            s.mark_content_changed();
         }
 
         let alive_for_thread = Arc::clone(&alive);

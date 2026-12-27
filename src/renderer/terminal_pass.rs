@@ -524,7 +524,7 @@ impl<'a> TerminalView<'a> {
             // Register with egui so the divider's interact_radius (5px)
             // doesn't steal drags that belong to the scrollbar.
             let sb_widget_id = ui.scope_id().with("term_sb_widget");
-            ui.interact(hit_rect, sb_widget_id, Sense::drag());
+            ui.interact(hit_rect, sb_widget_id, Sense::DRAG);
 
             let (pointer_pos, primary_pressed, any_down) = ui.input(|i| {
                 (
