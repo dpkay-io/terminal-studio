@@ -1,7 +1,7 @@
 use crate::theme;
 use crate::ui_kit::TextEditFontHint as _;
 
-/// Outcome returned by [`search_bar`] so the caller can react to user actions.
+/// Outcome returned by [`search_bar_persistent`] so the caller can react to user actions.
 pub(crate) struct SearchBarResponse {
     /// The inner [`egui::Response`] of the text input.
     pub response: egui::Response,
@@ -9,28 +9,8 @@ pub(crate) struct SearchBarResponse {
     pub escaped: bool,
 }
 
-pub(crate) fn search_bar(
-    ui: &mut egui::Ui,
-    query: &mut String,
-    icon: &str,
-    hint: &str,
-    id: egui::Id,
-) -> SearchBarResponse {
-    search_bar_inner(ui, query, icon, hint, id, false)
-}
-
+/// A search box; `request_focus` gives it the keyboard.
 pub(crate) fn search_bar_persistent(
-    ui: &mut egui::Ui,
-    query: &mut String,
-    icon: &str,
-    hint: &str,
-    id: egui::Id,
-    request_focus: bool,
-) -> SearchBarResponse {
-    search_bar_inner(ui, query, icon, hint, id, request_focus)
-}
-
-fn search_bar_inner(
     ui: &mut egui::Ui,
     query: &mut String,
     icon: &str,

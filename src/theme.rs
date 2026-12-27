@@ -211,6 +211,9 @@ pub struct Theme {
     pub cursor_color: Color32,
     pub cursor_dim_color: Color32,
     pub selection_bg: Color32,
+    /// Behind selected text in the UI: `selection_bg`, as strong as the text
+    /// on it stays readable.
+    pub ui_selection_bg: Color32,
     pub scrollbar_color: Color32,
 
     // UI refresh: component backgrounds
@@ -229,6 +232,14 @@ pub struct Theme {
     pub shadow_md: Color32,
 }
 
+impl Theme {
+    /// The error colour, made readable as small text on a dialog.
+    pub fn dialog_error_text(&self) -> Color32 {
+        let rgb = |c: Color32| [c.r(), c.g(), c.b()];
+        ensure_readable(rgb(self.error), rgb(self.bg_term))
+    }
+}
+
 impl ThemeDef {
     fn build(&self) -> Theme {
         let c = |rgb: [u8; 3]| Color32::from_rgb(rgb[0], rgb[1], rgb[2]);
@@ -243,6 +254,14 @@ impl ThemeDef {
                     as u8,
             ]
         };
+
+        // Panels, lists and badges are filled with colours up to surface0,
+        // the one text is hardest to read on.
+        let text = |rgb: [u8; 3]| blended_until_readable(rgb, self.text, self.surface0);
+        let overlay0 = text(self.overlay0);
+        let overlay1 = text(self.overlay1);
+        let subtext0 = text(self.subtext0);
+        let subtext1 = text(self.subtext1);
 
         let bg_workspace_fill = blend(self.mantle, self.base, BLEND_LIGHT);
         let bg_row_hover = blend(self.base, self.surface0, BLEND_MEDIUM);
@@ -273,7 +292,8 @@ impl ThemeDef {
         } else {
             rgba_unmultiplied(255, 255, 255, ALPHA_CURSOR_DIM)
         };
-        let selection_bg_rgb = blend(self.base, self.blue, 0.55);
+        let selection_rgb = blend(self.base, self.blue, 0.55);
+        let selection = |alpha: u8| with_alpha(from_rgb(selection_rgb), alpha);
         let scrollbar_color = if self.is_light {
             rgba_unmultiplied(80, 80, 80, ALPHA_SCROLLBAR_IDLE)
         } else {
@@ -297,10 +317,10 @@ impl ThemeDef {
             surface0_rgb: self.surface0,
             surface1_rgb: self.surface1,
             surface2_rgb: self.surface2,
-            overlay0_rgb: self.overlay0,
-            overlay1_rgb: self.overlay1,
-            subtext0_rgb: self.subtext0,
-            subtext1_rgb: self.subtext1,
+            overlay0_rgb: rgb(overlay0),
+            overlay1_rgb: rgb(overlay1),
+            subtext0_rgb: rgb(subtext0),
+            subtext1_rgb: rgb(subtext1),
             text_rgb: self.text,
             blue_rgb: self.blue,
             green_rgb: self.green,
@@ -315,10 +335,10 @@ impl ThemeDef {
             surface0: c(self.surface0),
             surface1: c(self.surface1),
             surface2: c(self.surface2),
-            overlay0: c(self.overlay0),
-            overlay1: c(self.overlay1),
-            subtext0: c(self.subtext0),
-            subtext1: c(self.subtext1),
+            overlay0,
+            overlay1,
+            subtext0,
+            subtext1,
             text: c(self.text),
             blue: c(self.blue),
             green: c(self.green),
@@ -334,65 +354,70 @@ impl ThemeDef {
             bg_row_hover: c(bg_row_hover),
 
             fg_primary: c(self.text),
-            fg_secondary: c(self.subtext0),
-            fg_muted: c(self.overlay0),
-            fg_path: c(self.blue),
-            fg_dir_entry: c(fg_dir_entry),
-            fg_md_file: c(self.green),
-            fg_other_file: c(self.subtext1),
+            fg_secondary: subtext0,
+            fg_muted: overlay0,
+            fg_path: text(self.blue),
+            fg_dir_entry: text(fg_dir_entry),
+            fg_md_file: text(self.green),
+            fg_other_file: subtext1,
 
             accent: c(self.blue),
             accent_muted: c(accent_muted),
-            accent_strong: c(accent_strong),
-            success: c(self.green),
-            warning: c(self.yellow),
-            error: c(self.red),
+            accent_strong: text(accent_strong),
+            success: text(self.green),
+            warning: text(self.yellow),
+            error: text(self.red),
 
             flash_bg: c(flash_bg),
             flash_success_bg: c(flash_success_bg),
             flash_error_bg: c(flash_error_bg),
 
             danger_bg: c(danger_bg),
-            danger_fg: c(danger_fg),
+            danger_fg: text(danger_fg),
             split_hover_bg: c(split_hover_bg),
             divider_idle: c(divider_idle),
             divider_active: c(divider_active),
             ws_div_idle: c(ws_div_idle),
             ws_div_active: c(ws_div_active),
 
-            git_added: c(self.green),
-            git_removed: c(self.red),
-            git_modified: c(self.yellow),
-            git_renamed: c(self.mauve),
-            git_untracked: c(self.overlay0),
-            git_hunk: c(blend(self.blue, self.teal, 0.4)),
-            git_header: c(self.yellow),
-            git_filename: c(blend(self.blue, self.subtext1, 0.2)),
+            git_added: text(self.green),
+            git_removed: text(self.red),
+            git_modified: text(self.yellow),
+            git_renamed: text(self.mauve),
+            git_untracked: overlay0,
+            git_hunk: text(blend(self.blue, self.teal, 0.4)),
+            git_header: text(self.yellow),
+            git_filename: text(blend(self.blue, self.subtext1, 0.2)),
 
-            md_code: c(self.green),
+            md_code: text(self.green),
             md_code_bg: c(md_code_bg),
             md_code_border: c(self.surface1),
-            md_bullet: c(md_bullet),
-            md_blockquote: c(blend(self.subtext0, self.blue, 0.3)),
-            md_inline_code: c(self.teal),
+            md_bullet: text(md_bullet),
+            md_blockquote: text(blend(self.subtext0, self.blue, 0.3)),
+            md_inline_code: text(self.teal),
             md_inline_code_bg: c(blend(self.base, self.surface0, 0.6)),
-            md_link: c(self.blue),
+            md_link: text(self.blue),
             md_table_border: c(self.surface1),
             md_table_header_bg: c(blend(self.base, self.surface0, 0.7)),
             md_table_row_alt_bg: c(blend(self.base, self.surface0, 0.3)),
-            md_heading: c(blend(self.text, self.blue, 0.25)),
+            md_heading: text(blend(self.text, self.blue, 0.25)),
             md_heading_rule: c(blend(self.surface0, self.surface1, 0.6)),
             md_blockquote_bg: c(blend(self.base, self.surface0, 0.35)),
 
             ansi: ansi_c32,
             cursor_color,
             cursor_dim_color,
-            selection_bg: rgba_unmultiplied(
-                selection_bg_rgb[0],
-                selection_bg_rgb[1],
-                selection_bg_rgb[2],
-                ALPHA_SELECTION,
-            ),
+            selection_bg: selection(ALPHA_SELECTION),
+            ui_selection_bg: (0..=ALPHA_SELECTION)
+                .rev()
+                .map(selection)
+                .find(|bg| {
+                    [self.mantle, self.base, self.surface0].iter().all(|under| {
+                        let bg = from_rgb(*under).blend(*bg);
+                        contrast_between(from_rgb(self.text), rgb(bg)) >= CONTRAST_AA
+                    })
+                })
+                .unwrap_or(Color32::TRANSPARENT),
             scrollbar_color,
 
             bg_input: c(bg_input),
@@ -786,6 +811,11 @@ pub const TINT_BORDER: f32 = 0.30;
 
 // ── Helper functions ─────────────────────────────────────────────────────────
 
+/// The channels of an opaque colour.
+pub fn rgb(c: Color32) -> [u8; 3] {
+    [c.r(), c.g(), c.b()]
+}
+
 pub fn from_rgb(c: [u8; 3]) -> Color32 {
     Color32::from_rgb(c[0], c[1], c[2])
 }
@@ -1010,7 +1040,22 @@ fn faded_on(fg: Color32, bg: [u8; 3], fade: f32, floor: f32) -> Color32 {
 
 /// Contrast between two opaque colours (WCAG ratio, 1–21).
 pub(crate) fn contrast_between(a: Color32, b: [u8; 3]) -> f32 {
-    contrast_ratio([a.r(), a.g(), a.b()], b)
+    contrast_ratio(rgb(a), b)
+}
+
+/// `fg`, adjusted where it has to be to read on `bg`; both opaque.
+pub fn readable_on(fg: Color32, bg: Color32) -> Color32 {
+    ensure_readable(rgb(fg), rgb(bg))
+}
+
+/// `fg` blended toward `text`, only as far as it takes to read at
+/// [`CONTRAST_AA`] on `bg`.
+fn blended_until_readable(fg: [u8; 3], text: [u8; 3], bg: [u8; 3]) -> Color32 {
+    let (fg, text) = (from_rgb(fg), from_rgb(text));
+    (0..=FADE_STEPS)
+        .map(|step| blend_colors(fg, text, f32::from(step) / f32::from(FADE_STEPS)))
+        .find(|c| contrast_between(*c, bg) >= CONTRAST_AA)
+        .unwrap_or_else(|| ensure_readable(rgb(text), bg))
 }
 
 /// Adjusts `fg` until it has WCAG AA contrast (4.5:1) against `bg`.
@@ -1727,6 +1772,43 @@ pub fn blend_colors(base: Color32, overlay: Color32, factor: f32) -> Color32 {
 #[cfg(test)]
 mod tests {
 
+    /// The bug: faint text at 2:1 in some themes.
+    #[test]
+    fn every_text_colour_reads_on_the_surfaces_of_its_theme() {
+        for theme in super::all_themes() {
+            let texts = [
+                theme.overlay0,
+                theme.overlay1,
+                theme.subtext0,
+                theme.subtext1,
+                theme.fg_muted,
+                theme.fg_secondary,
+                theme.fg_dir_entry,
+                theme.git_added,
+                theme.git_removed,
+                theme.git_modified,
+                theme.error,
+                theme.warning,
+                theme.success,
+            ];
+            for under in [theme.mantle, theme.base, theme.surface0] {
+                let selected = super::rgb(under.blend(theme.ui_selection_bg));
+                let contrast = super::contrast_between(theme.text, selected);
+                assert!(contrast >= super::CONTRAST_AA, "{}", theme.id.name());
+            }
+            for text in texts {
+                for surface in [theme.mantle_rgb, theme.base_rgb, theme.surface0_rgb] {
+                    let contrast = super::contrast_between(text, surface);
+                    assert!(
+                        contrast >= super::CONTRAST_AA,
+                        "{}: {text:?} on {surface:?}: {contrast}",
+                        theme.id.name()
+                    );
+                }
+            }
+        }
+    }
+
     /// No UI text is smaller than the readable minimum (VS Code's small
     /// labels are 11 px).
     #[test]
@@ -1986,6 +2068,15 @@ mod tests {
             }
         }
         set_theme(ThemeId::CatppuccinMocha);
+    }
+
+    #[test]
+    fn an_error_on_a_dialog_reads_in_every_theme() {
+        for theme in all_themes() {
+            let bg = theme.bg_term;
+            let contrast = contrast_between(theme.dialog_error_text(), [bg.r(), bg.g(), bg.b()]);
+            assert!(contrast >= CONTRAST_AA, "{:?}: {contrast}", theme.id);
+        }
     }
 
     #[test]

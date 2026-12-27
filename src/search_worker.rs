@@ -5,11 +5,11 @@ use std::time::Duration;
 
 use alacritty_terminal::grid::Dimensions;
 use alacritty_terminal::index::{Column, Line};
-use alacritty_terminal::term::cell::Flags;
 use fuzzy_matcher::skim::SkimMatcherV2;
 use fuzzy_matcher::FuzzyMatcher;
 use parking_lot::{Mutex, RwLock};
 
+use crate::terminal::cell_text::{is_second_half, push_cell_text};
 use crate::terminal::Session;
 
 #[derive(Clone)]
@@ -59,7 +59,7 @@ impl SearchWorker {
             match thread::Builder::new()
                 .name("search-worker".into())
                 .spawn(move || {
-                    let matcher = SkimMatcherV2::default();
+                    let matcher = SkimMatcherV2::default().ignore_case();
                     while alive_bg.load(Ordering::Relaxed) {
                         let job = match rx.recv_timeout(Duration::from_secs(1)) {
                             Ok(j) => j,
@@ -94,10 +94,10 @@ impl SearchWorker {
                                     let mut line_text = String::with_capacity(cols);
                                     for col in 0..cols {
                                         let cell = &grid[Line(line_idx)][Column(col)];
-                                        if cell.flags.contains(Flags::WIDE_CHAR_SPACER) {
+                                        if is_second_half(cell) {
                                             continue;
                                         }
-                                        line_text.push(cell.c);
+                                        push_cell_text(&mut line_text, cell);
                                     }
                                     let trimmed = line_text.trim_end().to_string();
                                     if !trimmed.is_empty() {
@@ -180,6 +180,8 @@ impl SearchWorker {
         *g += 1;
         let mut res = self.results.lock();
         res.matches.clear();
+        // The same words asked for again are a new search.
+        res.query.clear();
         res.completed = true;
     }
 }
@@ -318,5 +320,13 @@ mod tests {
                 window[1].score
             );
         }
+    }
+
+    #[test]
+    fn a_cancelled_search_can_be_asked_for_again() {
+        let worker = SearchWorker::spawn(egui::Context::default());
+        worker.results.lock().query = "same words".into();
+        worker.cancel();
+        assert!(worker.results().query.is_empty());
     }
 }

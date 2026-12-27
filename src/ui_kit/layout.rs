@@ -9,7 +9,7 @@ pub fn drag_divider(
     idle_color: egui::Color32,
     active_color: egui::Color32,
 ) -> f32 {
-    let resp = ui.interact(rect, id, egui::Sense::drag());
+    let resp = ui.interact(rect, id, egui::Sense::DRAG);
     if resp.hovered() || resp.dragged() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeVertical);
     }

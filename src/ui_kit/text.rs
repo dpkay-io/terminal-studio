@@ -42,13 +42,18 @@ pub fn one_line_elided(
             ..Default::default()
         },
     );
-    job.wrap = egui::text::TextWrapping {
+    job.wrap = one_line_wrap(max_width);
+    ui.fonts_mut(|f| f.layout_job(job))
+}
+
+/// One line no wider than `max_width`, ending in "…" when it is cut short.
+pub fn one_line_wrap(max_width: f32) -> egui::text::TextWrapping {
+    egui::text::TextWrapping {
         max_width: max_width.max(0.0),
         max_rows: 1,
         break_anywhere: true,
         overflow_character: Some('\u{2026}'),
-    };
-    ui.fonts_mut(|f| f.layout_job(job))
+    }
 }
 
 pub fn heading(text: impl Into<String>) -> egui::RichText {

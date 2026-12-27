@@ -12,6 +12,7 @@ use alacritty_terminal::{
     term::TermMode,
 };
 
+use super::term_typing::submits_a_command;
 use super::{feedback, input, App, TermSelection};
 use crate::shortcuts::AppAction;
 use crate::terminal::selection::GridPoint;
@@ -177,7 +178,11 @@ impl App {
         let bracketed = {
             let mut session = entry.session.write();
             session.term.scroll_display(Scroll::Bottom);
-            session.term.mode().contains(TermMode::BRACKETED_PASTE)
+            let bracketed = session.term.mode().contains(TermMode::BRACKETED_PASTE);
+            if !bracketed && submits_a_command(text.as_bytes()) {
+                session.prompt_ready = false;
+            }
+            bracketed
         };
         let _ = entry.pty_tx.try_send(input::paste_bytes(text, bracketed));
         self.flash_terminal_pane(sid);
