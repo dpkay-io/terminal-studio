@@ -7,6 +7,7 @@ use std::time::Duration;
 use egui::{vec2, Key, Modifiers, MouseWheelUnit, PointerButton, Pos2};
 
 use crate::app::testkit::{Area, Harness, Scenario};
+use crate::shortcuts::AppAction;
 
 pub(super) fn all() -> Vec<Scenario> {
     Scenario::list(
@@ -19,6 +20,7 @@ pub(super) fn all() -> Vec<Scenario> {
             ("pasting", pasting),
             ("wheel_trackpad_and_scrollbar", wheel_trackpad_and_scrollbar),
             ("links_in_output", links_in_output),
+            ("lines_that_wrap", lines_that_wrap),
             ("shells_that_exit", shells_that_exit),
             ("composed_and_wide_text", composed_and_wide_text),
         ],
@@ -416,6 +418,37 @@ fn links_in_output(h: &mut Harness) {
         p.panes.len() == 2 && p.panes[1].kind == "editor"
     });
     h.record("the file opened in a tab");
+}
+
+/// A command and a link too long for one row: each copied, selected, found
+/// and opened as one.
+fn lines_that_wrap(h: &mut Harness) {
+    h.start_in_alpha();
+    let cols = usize::from(h.probe().sessions[0].size.0);
+    let command = format!("run {}needle end", "x".repeat(cols - 7));
+    let (_, second) = command.split_at(cols);
+    let url = format!("https://example.com/{}/page", "y".repeat(cols));
+    let (_, url_second) = url.split_at(cols);
+    h.show(1, &format!("{command}\r\n{url}\r\nlast\r\n"));
+
+    let end_of_word = h.at_char(second, 1);
+    h.double_click(end_of_word);
+    h.record("a double click selects the word in both rows");
+    assert_eq!(copy(h), command.split(' ').nth(1).unwrap());
+    h.triple_click(end_of_word);
+    assert_eq!(copy(h), command);
+
+    h.hold(Modifiers::COMMAND);
+    let end_of_url = h.at_char(url_second, 3);
+    h.move_to(end_of_url);
+    h.record("the link is underlined in both rows");
+    h.click(end_of_url, PointerButton::Primary);
+    h.hold(Modifiers::NONE);
+    assert_eq!(h.asked(), [format!("open {url}")]);
+
+    h.press_shortcut(AppAction::SearchTerminal);
+    h.type_text("needle");
+    h.record("the word found over the edge");
 }
 
 fn new_terminal(h: &mut Harness, sessions: usize) {

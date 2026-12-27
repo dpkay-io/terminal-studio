@@ -2,6 +2,7 @@ mod tests;
 
 pub mod cell_text;
 pub mod selection;
+pub mod written_lines;
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};

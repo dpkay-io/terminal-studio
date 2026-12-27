@@ -2,10 +2,10 @@ use std::ops::Range;
 use std::sync::Arc;
 
 use alacritty_terminal::grid::Dimensions;
-use alacritty_terminal::index::{Column, Line};
 use parking_lot::RwLock;
 
-use crate::terminal::cell_text::{is_second_half, marks};
+use crate::terminal::cell_text::marks;
+use crate::terminal::written_lines::{visit_line, CellRun, TextCells};
 use crate::terminal::Session;
 
 /// Where `query` stands in `text`, in bytes; matches may overlap. The next one
@@ -26,21 +26,15 @@ fn folded(text: &str) -> String {
     text.chars().flat_map(char::to_lowercase).collect()
 }
 
-/// A line folded for searching, which remembers the column each character
-/// came from: folding can make one character several (`İ`), and a terminal
-/// cell can hold several (a letter and its accents).
+/// A line folded for searching, which remembers the column (or terminal cell)
+/// each character came from: folding can make one character several (`İ`).
 #[derive(Default)]
-struct FoldedLine {
-    text: String,
-    /// The column of each character of `text`, never going back.
-    columns: Vec<usize>,
-}
+struct FoldedLine(TextCells);
 
 impl FoldedLine {
     fn push(&mut self, c: char, column: usize) {
         for folded in c.to_lowercase() {
-            self.text.push(folded);
-            self.columns.push(column);
+            self.0.push(folded, column);
         }
     }
 
@@ -53,35 +47,15 @@ impl FoldedLine {
     }
 
     /// The columns each match of `query` (folded) covers, the last one
-    /// excluded; `line_end` is the column after the line's last.
-    fn matches<'a>(
-        &'a self,
-        query: &'a str,
-        line_end: usize,
-    ) -> impl Iterator<Item = Range<usize>> + 'a {
-        occurrences(&self.text, query).filter_map(move |found| {
-            let first = self.text[..found.start].chars().count();
-            let last = first + self.text[found].chars().count().checked_sub(1)?;
-            let last_column = *self.columns.get(last)?;
-            let end = self.columns[last..]
-                .iter()
-                .copied()
-                .find(|column| *column > last_column)
-                .unwrap_or(line_end);
-            Some(*self.columns.get(first)?..end)
-        })
+    /// excluded.
+    fn matches<'a>(&'a self, query: &'a str) -> impl Iterator<Item = Range<usize>> + 'a {
+        occurrences(self.0.text(), query).filter_map(|found| self.0.cells_of(found))
     }
-}
-
-pub struct SearchMatch {
-    pub line: i32,
-    pub start_col: usize,
-    pub end_col: usize,
 }
 
 pub struct SearchState {
     pub query: String,
-    pub matches: Vec<SearchMatch>,
+    pub matches: Vec<CellRun>,
     pub current_index: Option<usize>,
     pub active: bool,
 }
@@ -107,30 +81,21 @@ impl SearchState {
         let term = &session.term;
         let grid = term.grid();
         let cols = term.columns();
-        let total_lines = term.screen_lines() as i32;
-        let history = grid.history_size() as i32;
-
+        let end = term.screen_lines() as i32;
         let query = folded(&self.query);
 
-        for line_idx in (-history)..total_lines {
+        let mut next = -(grid.history_size() as i32);
+        while next < end {
+            let first = next;
             let mut line = FoldedLine::default();
-            for col in 0..cols {
-                let cell = &grid[Line(line_idx)][Column(col)];
-                if is_second_half(cell) {
-                    continue;
-                }
-                line.push(cell.c, col);
+            next = visit_line(term, first, |number, cell| {
+                line.push(cell.c, number);
                 for mark in marks(cell) {
-                    line.push(*mark, col);
+                    line.push(*mark, number);
                 }
-            }
-
+            });
             self.matches
-                .extend(line.matches(&query, cols).map(|found| SearchMatch {
-                    line: line_idx,
-                    start_col: found.start,
-                    end_col: found.end,
-                }));
+                .extend(line.matches(&query).map(|m| CellRun::new(first, m, cols)));
         }
 
         if !self.matches.is_empty() {
@@ -158,7 +123,7 @@ impl SearchState {
         }
     }
 
-    pub fn current_match(&self) -> Option<&SearchMatch> {
+    pub fn current_match(&self) -> Option<&CellRun> {
         self.current_index.and_then(|i| self.matches.get(i))
     }
 }
@@ -199,15 +164,16 @@ impl TextSearchState {
         let query = folded(&self.query);
 
         for (line_idx, line) in content.lines().enumerate() {
-            let line_end = line.chars().count();
             self.matches
-                .extend(FoldedLine::of(line).matches(&query, line_end).map(|found| {
-                    TextSearchMatch {
-                        line: line_idx,
-                        col_start: found.start,
-                        col_end: found.end,
-                    }
-                }));
+                .extend(
+                    FoldedLine::of(line)
+                        .matches(&query)
+                        .map(|found| TextSearchMatch {
+                            line: line_idx,
+                            col_start: found.start,
+                            col_end: found.end,
+                        }),
+                );
         }
 
         if !self.matches.is_empty() {
@@ -423,6 +389,20 @@ mod text_search_tests {
             let found = &s.matches[0];
             assert_eq!((found.start_col, found.end_col), covered, "{query}");
         }
+    }
+
+    /// The bug: a word that the terminal's edge breaks was not found.
+    #[test]
+    fn a_match_that_wraps_in_a_terminal() {
+        use alacritty_terminal::vte::ansi::{Processor, StdSyncHandler};
+        let mut session = Session::new_for_test(1, 10, 4);
+        let mut parser: Processor<StdSyncHandler> = Processor::new();
+        parser.advance(&mut session.term, b"one\r\nwith a needle in it");
+        let mut s = SearchState::new();
+        s.query = "needle".to_string();
+        s.search(&Arc::new(RwLock::new(session)));
+        let rows: Vec<_> = s.matches.iter().flat_map(|m| m.rows(10)).collect();
+        assert_eq!(rows, [(1, 7..10), (2, 0..3)]);
     }
 
     #[test]

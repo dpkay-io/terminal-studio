@@ -5,7 +5,8 @@ use alacritty_terminal::{
     vte::ansi::{Color, NamedColor},
 };
 
-use crate::terminal::cell_text::{is_second_half, push_cell_text};
+use crate::terminal::cell_text::{holds_no_text, push_cell_text};
+use crate::terminal::written_lines::goes_on;
 use crate::terminal::EventProxy;
 
 /// Extracts the full grid content (history + visible screen) as an ANSI byte stream.
@@ -124,6 +125,12 @@ impl AnsiCapture {
     ) {
         let buf = &mut self.buf;
         let line_end = find_line_end(grid, line_idx, cols);
+        // A line that goes on in the next row is written as one: the terminal
+        // it is restored in wraps it by its own width.
+        let wraps = line_idx + 1 < self.end_line
+            && goes_on(&grid[Line(line_idx)])
+            && find_line_end(grid, line_idx + 1, cols) > 0;
+        let line_end = if wraps { cols } else { line_end };
 
         // Collapse runs of empty lines to a single blank line.
         if line_end == 0 {
@@ -140,7 +147,7 @@ impl AnsiCapture {
         for col in 0..line_end {
             let cell = &grid[Line(line_idx)][Column(col)];
 
-            if is_second_half(cell) {
+            if holds_no_text(cell) {
                 continue;
             }
 
@@ -169,7 +176,9 @@ impl AnsiCapture {
             buf.extend_from_slice(b"\x1b[0m");
         }
 
-        buf.extend_from_slice(b"\r\n");
+        if !wraps {
+            buf.extend_from_slice(b"\r\n");
+        }
     }
 }
 

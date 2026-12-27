@@ -7,6 +7,7 @@
 
 use alacritty_terminal::term::TermMode;
 
+use super::input::{mouse_event_bytes, MouseEncoding};
 use super::App;
 
 /// Added to a button's code while the pointer moves.
@@ -33,7 +34,7 @@ pub(super) struct MouseModes {
     clicks: bool,
     drags: bool,
     motion: bool,
-    sgr: bool,
+    encoding: MouseEncoding,
 }
 
 impl MouseModes {
@@ -42,7 +43,13 @@ impl MouseModes {
             clicks: mode.contains(TermMode::MOUSE_REPORT_CLICK),
             drags: mode.contains(TermMode::MOUSE_DRAG),
             motion: mode.contains(TermMode::MOUSE_MOTION),
-            sgr: mode.contains(TermMode::SGR_MOUSE),
+            encoding: if mode.contains(TermMode::SGR_MOUSE) {
+                MouseEncoding::Sgr
+            } else if mode.contains(TermMode::UTF8_MOUSE) {
+                MouseEncoding::Utf8
+            } else {
+                MouseEncoding::Bytes
+            },
         }
     }
 
@@ -51,13 +58,19 @@ impl MouseModes {
         self.clicks || self.drags || self.motion
     }
 
-    /// The bytes that report `button` (a code, modifiers included) at `cell`.
-    fn report(self, button: u8, cell: Cell, pressed: bool) -> Vec<u8> {
-        super::input::mouse_event_bytes(button, cell.0, cell.1, pressed, self.sgr)
+    /// The bytes that report `button` (a code, modifiers included) at `cell`;
+    /// `None` for a cell the program's encoding can't name.
+    fn report(self, button: u8, cell: Cell, pressed: bool) -> Option<Vec<u8>> {
+        mouse_event_bytes(button, cell.0, cell.1, pressed, self.encoding)
     }
 
     /// The bytes that report one notch of the wheel at `cell`.
-    pub(super) fn wheel_report(self, up: bool, cell: Cell, modifiers: &egui::Modifiers) -> Vec<u8> {
+    pub(super) fn wheel_report(
+        self,
+        up: bool,
+        cell: Cell,
+        modifiers: &egui::Modifiers,
+    ) -> Option<Vec<u8>> {
         const WHEEL_UP: u8 = 64;
         const WHEEL_DOWN: u8 = 65;
         let button = if up { WHEEL_UP } else { WHEEL_DOWN };
@@ -100,7 +113,8 @@ impl MouseReports {
         self.held_in[usize::from(button)]
     }
 
-    /// `button` went down over `cell` of terminal `sid`.
+    /// `button` went down over `cell` of terminal `sid`: the report. A press
+    /// that can't be reported leaves the button up for the program.
     fn press(
         &mut self,
         sid: u32,
@@ -108,10 +122,11 @@ impl MouseReports {
         cell: Cell,
         modifiers: &egui::Modifiers,
         modes: MouseModes,
-    ) -> Vec<u8> {
+    ) -> Option<Vec<u8>> {
+        let report = modes.report(button | modifier_bits(modifiers), cell, true)?;
         self.held_in[usize::from(button)] = Some(sid);
         self.last_cell = Some((sid, cell));
-        modes.report(button | modifier_bits(modifiers), cell, true)
+        Some(report)
     }
 
     /// `button` was let go at `cell` of the terminal it was pressed in: the
@@ -125,9 +140,13 @@ impl MouseReports {
     ) -> Option<Vec<u8>> {
         let sid = self.held_in[usize::from(button)].take()?;
         self.last_cell = Some((sid, cell));
-        modes
-            .takes_clicks()
-            .then(|| modes.report(button | modifier_bits(modifiers), cell, false))
+        if !modes.takes_clicks() {
+            return None;
+        }
+        // Let go past the last cell that can be named, it is let go there.
+        let last = modes.encoding.last_place();
+        let cell = (cell.0.min(last), cell.1.min(last));
+        modes.report(button | modifier_bits(modifiers), cell, false)
     }
 
     /// The pointer is over `cell` of `sid`: the report, when the program
@@ -149,7 +168,7 @@ impl MouseReports {
             return None;
         }
         self.last_cell = Some((sid, cell));
-        Some(modes.report(button | MOTION | modifier_bits(modifiers), cell, true))
+        modes.report(button | MOTION | modifier_bits(modifiers), cell, true)
     }
 }
 
@@ -192,8 +211,9 @@ impl App {
             return false;
         }
         if let Some(cell) = self.active_term_geo.as_ref().and_then(|g| g.to_cell(pos)) {
-            let report = self.mouse_reports.press(sid, code, cell, modifiers, modes);
-            self.send_mouse_report(sid, report);
+            if let Some(report) = self.mouse_reports.press(sid, code, cell, modifiers, modes) {
+                self.send_mouse_report(sid, report);
+            }
         }
         true
     }
@@ -303,7 +323,7 @@ mod tests {
             clicks: true,
             drags,
             motion,
-            sgr: true,
+            encoding: MouseEncoding::Sgr,
         }
     }
 
@@ -315,7 +335,10 @@ mod tests {
     fn a_drag_is_reported_cell_by_cell_until_the_button_is_let_go() {
         let mut mouse = MouseReports::default();
         let drags = modes(true, false);
-        assert_eq!(mouse.press(SID, 0, (2, 1), &NONE, drags), b"\x1b[<0;3;2M");
+        assert_eq!(
+            text(mouse.press(SID, 0, (2, 1), &NONE, drags)).as_deref(),
+            Some("\x1b[<0;3;2M")
+        );
         assert_eq!(mouse.holding(), Some(SID));
         assert_eq!(mouse.moved(SID, (2, 1), &NONE, drags), None);
         assert_eq!(
@@ -403,9 +426,29 @@ mod tests {
             ..Default::default()
         };
         let drags = modes(true, false);
-        assert_eq!(mouse.press(SID, 0, (0, 0), &alt, drags), b"\x1b[<8;1;1M");
-        assert_eq!(drags.wheel_report(true, (0, 0), &NONE), b"\x1b[<64;1;1M");
-        assert_eq!(drags.wheel_report(false, (0, 0), &ctrl), b"\x1b[<81;1;1M");
+        let press = text(mouse.press(SID, 0, (0, 0), &alt, drags));
+        assert_eq!(press.as_deref(), Some("\x1b[<8;1;1M"));
+        let wheel = |up, modifiers| text(drags.wheel_report(up, (0, 0), modifiers));
+        assert_eq!(wheel(true, &NONE).as_deref(), Some("\x1b[<64;1;1M"));
+        assert_eq!(wheel(false, &ctrl).as_deref(), Some("\x1b[<81;1;1M"));
+    }
+
+    #[test]
+    fn a_button_is_never_left_down_past_the_last_cell_with_a_name() {
+        let mut mouse = MouseReports::default();
+        let bytes = MouseModes {
+            encoding: MouseEncoding::Bytes,
+            ..modes(true, false)
+        };
+        assert_eq!(mouse.press(SID, 0, (300, 0), &NONE, bytes), None);
+        assert_eq!(mouse.holding(), None);
+        assert!(mouse.press(SID, 0, (9, 0), &NONE, bytes).is_some());
+        assert_eq!(mouse.moved(SID, (300, 0), &NONE, bytes), None);
+        assert_eq!(
+            mouse.release(0, (300, 0), &NONE, bytes).as_deref(),
+            Some(b"\x1b[M#\xff!".as_slice())
+        );
+        assert_eq!(mouse.holding(), None);
     }
 
     #[test]

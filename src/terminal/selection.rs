@@ -14,7 +14,8 @@ use alacritty_terminal::index::{Column, Line};
 use alacritty_terminal::term::cell::Cell;
 use alacritty_terminal::term::Term;
 
-use super::cell_text::{is_second_half, push_cell_text};
+use super::cell_text::{holds_no_text, is_second_half, push_cell_text};
+use super::written_lines::{first_row, goes_on, CellRun, MAX_ROWS};
 
 /// One cell of the grid, wherever the view is scrolled.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -164,13 +165,17 @@ pub fn selected_text<T>(term: &Term<T>, sel: &TermSelection) -> String {
         let mut line_text = String::with_capacity(to.saturating_sub(from));
         for col in from..to {
             let cell = &row[Column(col)];
-            if !is_second_half(cell) {
+            if !holds_no_text(cell) {
                 push_cell_text(&mut line_text, cell);
             }
         }
-        text.push_str(line_text.trim_end());
-        if line < last_line {
-            text.push('\n');
+        if line < last_line && goes_on(row) {
+            text.push_str(&line_text);
+        } else {
+            text.push_str(line_text.trim_end());
+            if line < last_line {
+                text.push('\n');
+            }
         }
     }
     text
@@ -201,25 +206,48 @@ pub fn word_at<T>(term: &Term<T>, at: GridPoint) -> Option<TermSelection> {
     if !lines.contains(&at.line) || col >= cols {
         return None;
     }
-    let row = &grid[Line(at.line)];
-    let in_word = |col: usize| is_word_char(row[Column(first_half(row, col, cols))].c);
-    let (mut start, mut end) = (col, col);
-    if in_word(col) {
+    let first = first_row(term, at.line);
+    // The cells of the written line, counted on from its first row's.
+    let row_of = |number: usize| &grid[Line(first + (number / cols) as i32)];
+    let mut end_of_line = cols;
+    while end_of_line < MAX_ROWS * cols
+        && goes_on(row_of(end_of_line - 1))
+        && lines.contains(&(first + (end_of_line / cols) as i32))
+    {
+        end_of_line += cols;
+    }
+    let in_word = |number: usize| {
+        let row = row_of(number);
+        let cell = &row[Column(first_half(row, number % cols, cols))];
+        // The column a wide character did not fit in goes with it.
+        if holds_no_text(cell) && number + 1 < end_of_line {
+            is_word_char(row_of(number + 1)[Column(0)].c)
+        } else {
+            is_word_char(cell.c)
+        }
+    };
+    let at_number = (at.line - first) as usize * cols + col;
+    let (mut start, mut end) = (at_number, at_number);
+    if in_word(at_number) {
         while start > 0 && in_word(start - 1) {
             start -= 1;
         }
-        while end + 1 < cols && in_word(end + 1) {
+        while end + 1 < end_of_line && in_word(end + 1) {
             end += 1;
         }
     } else {
-        start = first_half(row, col, cols);
+        let row = row_of(at_number);
+        start -= col - first_half(row, col, cols);
         if col + 1 < cols && is_second_half(&row[Column(col + 1)]) {
-            end = col + 1;
+            end += 1;
         }
     }
-    let point = |col: usize| GridPoint {
-        line: at.line,
-        col: col as u16,
+    let point = |number: usize| {
+        let cell = CellRun::new(first, number..number + 1, cols);
+        GridPoint {
+            line: cell.line,
+            col: cell.start_col as u16,
+        }
     };
     Some(TermSelection::new(point(start), point(end)))
 }
@@ -442,6 +470,28 @@ mod tests {
         assert_eq!(word(16), (15, 16));
         assert_eq!(word_at(&session.term, point(5, 0)), None);
         assert_eq!(word_at(&session.term, point(0, 40)), None);
+    }
+
+    /// The bug: a command too long for one row was copied with line breaks in
+    /// it, and ran in pieces when pasted.
+    #[test]
+    fn a_line_that_wraps_is_copied_and_selected_as_one() {
+        // Broken after the blank that follows "and".
+        let mut session = Session::new_for_test(1, 20, 5);
+        let mut processor: Processor<StdSyncHandler> = Processor::new();
+        let text = "ls a-long-name  and wraps-abcdefghijk日本\r\nend";
+        processor.advance(&mut session.term, text.as_bytes());
+        let all = TermSelection::new(point(0, 0), point(3, 19));
+        assert_eq!(
+            selected_text(&session.term, &all),
+            "ls a-long-name  and wraps-abcdefghijk日本\nend"
+        );
+        // "本" had one column left in its row and went to the next.
+        let word = TermSelection::new(point(1, 0), point(2, 1));
+        for at in [point(1, 0), point(1, 18), point(1, 19), point(2, 0)] {
+            let found = word_at(&session.term, at);
+            assert_eq!(found.map(|s| s.ordered()), Some(word.ordered()), "{at:?}");
+        }
     }
 
     #[test]
