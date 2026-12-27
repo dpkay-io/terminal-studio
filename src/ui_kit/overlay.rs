@@ -80,9 +80,15 @@ pub fn overlay(
     let dim_layer = dim.response.layer_id;
     keep_keyboard_inside(ctx, id, dim_layer);
 
+    let place_slot = id.with("_placed_for");
+    let placed_for: Option<PlacedFor> = ctx.data(|data| data.get_temp(place_slot));
     let area = egui::Area::new(id.with("_dialog")).order(egui::Order::Foreground);
     let area = match place {
-        OverlayPlace::Center => area.anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO),
+        OverlayPlace::Center => match placed_for {
+            Some(PlacedFor(size)) => area.fixed_pos(window.center() - size / 2.0),
+            // egui places it as soon as it knows its size.
+            None => area.anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO),
+        },
         OverlayPlace::Top { width } => area.fixed_pos(egui::pos2(
             window.center().x - width / 2.0,
             window.min.y + theme::DIALOG_TOP_OFFSET,
@@ -92,21 +98,28 @@ pub fn overlay(
     // either never puts the one over the other, nor over an open menu.
     ctx.set_sublayer(dim_layer, area.layer());
     let area_id = area.layer().id;
-    let placed_for = area_size(ctx, area_id);
     area.show(ctx, |ui| add_contents(ui, &OverlayKeys { ctx, id }));
-    // egui placed it by the size it had last: with another one now, it is off
-    // its place until the next frame.
-    if area_size(ctx, area_id) != placed_for {
+    let size = egui::AreaState::load(ctx, area_id).and_then(|area| area.size);
+    let has_changed = |size: &egui::Vec2| {
+        placed_for.is_none_or(|PlacedFor(old)| (*size - old).abs().max_elem() > same_size(ctx))
+    };
+    if let Some(size) = size.filter(has_changed) {
+        ctx.data_mut(|data| data.insert_temp(place_slot, PlacedFor(size)));
         ctx.request_repaint();
     }
     close
 }
 
-/// The size an area was drawn with last, in whole points.
-fn area_size(ctx: &egui::Context, area: egui::Id) -> Option<egui::Vec2> {
-    egui::AreaState::load(ctx, area)?
-        .size
-        .map(|size| size.round())
+/// The size a centered overlay was put in the middle for.
+#[derive(Clone, Copy)]
+struct PlacedFor(egui::Vec2);
+
+/// Sizes no more than this apart are the same: where its contents fall on
+/// the pixels, and with it its size, depends on its place. Following that
+/// would move it back and forth without end.
+fn same_size(ctx: &egui::Context) -> f32 {
+    const PIXELS: f32 = 1.5;
+    PIXELS / ctx.pixels_per_point()
 }
 
 /// The widget of overlay `id` that had the keyboard last.
@@ -259,6 +272,27 @@ mod tests {
             assert!(frame(width).1, "asks for the frame that moves it");
             assert!((frame(width).0 - middle).abs() < 1.0);
         }
+    }
+
+    /// The bug: zoomed out, the shortcut sheet went to and fro, a pixel wider
+    /// in the one place than in the other.
+    #[test]
+    fn a_dialog_whose_size_depends_on_its_place_comes_to_rest() {
+        let ctx = egui::Context::default();
+        let mut places = Vec::new();
+        for _ in 0..60 {
+            let _ = run_ui(&ctx, Default::default(), |ui| {
+                let id = egui::Id::unique("overlay");
+                overlay(ui.ctx(), id, OverlayPlace::Center, true, |ui, _| {
+                    let left = ui.max_rect().left();
+                    let pixel = if left.rem_euclid(2.0) < 1.0 { 1.0 } else { 0.0 };
+                    ui.allocate_space(egui::vec2(300.0 + pixel, 50.0));
+                    places.push(left);
+                });
+            });
+        }
+        let at_rest = &places[places.len() - 10..];
+        assert!(at_rest.iter().all(|at| *at == at_rest[0]), "{at_rest:?}");
     }
 
     #[test]
