@@ -202,7 +202,7 @@ impl App {
                                                                             egui::RichText::new(
                                                                                 ws_name,
                                                                             )
-                                                                            .color(t.accent)
+                                                                            .color(t.fg_path)
                                                                             .font(
                                                                                 egui::FontId::proportional(
                                                                                     theme::FONT_UI_SM,

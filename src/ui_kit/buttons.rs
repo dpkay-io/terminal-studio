@@ -85,23 +85,21 @@ pub fn action_button(
     style: ActionButtonStyle,
 ) -> egui::Response {
     let t = theme::active();
-    let btn = match style {
-        ActionButtonStyle::Primary => {
-            egui::Button::new(egui::RichText::new(label).color(t.accent_strong))
-                .fill(crate::theme::with_alpha(t.accent, theme::ALPHA_BTN_FILL))
-                .stroke(egui::Stroke::new(
-                    theme::STROKE_THIN,
-                    crate::theme::with_alpha(t.accent, theme::ALPHA_BTN_STROKE),
-                ))
-                .corner_radius(theme::R_MD)
-        }
-        ActionButtonStyle::Danger => egui::Button::new(egui::RichText::new(label).color(t.error))
-            .fill(crate::theme::with_alpha(t.error, theme::ALPHA_BTN_FILL))
+    // Its colour on a light tint of it, on a dialog.
+    let tinted = |text: egui::Color32, tint: egui::Color32| {
+        let fill = theme::with_alpha(tint, theme::ALPHA_BTN_FILL);
+        let text = theme::readable_on(text, t.bg_term.blend(fill));
+        egui::Button::new(egui::RichText::new(label).color(text))
+            .fill(fill)
             .stroke(egui::Stroke::new(
                 theme::STROKE_THIN,
-                crate::theme::with_alpha(t.error, theme::ALPHA_BTN_STROKE),
+                theme::with_alpha(tint, theme::ALPHA_BTN_STROKE),
             ))
-            .corner_radius(theme::R_MD),
+            .corner_radius(theme::R_MD)
+    };
+    let btn = match style {
+        ActionButtonStyle::Primary => tinted(t.accent_strong, t.accent),
+        ActionButtonStyle::Danger => tinted(t.error, t.error),
         ActionButtonStyle::Cancel => {
             egui::Button::new(egui::RichText::new(label).color(t.fg_muted))
                 .fill(egui::Color32::TRANSPARENT)
@@ -118,7 +116,7 @@ pub fn action_button(
 
 /// A filled button whose text reads on `fill`.
 pub fn choice_button(ui: &mut egui::Ui, label: &str, fill: egui::Color32, size: f32) -> bool {
-    let text = theme::text_on([fill.r(), fill.g(), fill.b()]);
+    let text = theme::text_on(theme::rgb(fill));
     let label = egui::RichText::new(label).size(size).color(text);
     let button = egui::Button::new(label)
         .fill(fill)

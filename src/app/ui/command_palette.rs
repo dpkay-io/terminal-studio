@@ -441,7 +441,9 @@ fn render_file_row(
                 ext.clone()
             };
             let badge_font = egui::FontId::monospace(theme::FONT_UI_SM);
-            let badge_galley = painter.layout_no_wrap(badge_text, badge_font, t.accent_muted);
+            let badge_bg = badge_fill(is_selected, t);
+            let badge_text_color = theme::readable_on(t.fg_path, badge_bg);
+            let badge_galley = painter.layout_no_wrap(badge_text, badge_font, badge_text_color);
             let badge_w = badge_galley.size().x + theme::SP_2 * 2.0;
             let badge_h = badge_galley.size().y + theme::SP_1;
             let badge_rect = egui::Rect::from_min_size(
@@ -451,7 +453,6 @@ fn render_file_row(
                 ),
                 egui::vec2(badge_w, badge_h),
             );
-            let badge_bg = if is_selected { t.surface2 } else { t.surface0 };
             painter.rect_filled(badge_rect, theme::R_SM, badge_bg);
             painter.galley(
                 egui::pos2(
@@ -459,12 +460,12 @@ fn render_file_row(
                     badge_rect.center().y - badge_galley.size().y / 2.0,
                 ),
                 badge_galley,
-                t.accent_muted,
+                badge_text_color,
             );
 
             // File name (center)
             let name_x = badge_rect.max.x + theme::SP_3;
-            let name_color = if is_selected { t.text } else { t.subtext0 };
+            let name_color = row_text(is_selected, t);
             painter.text(
                 egui::pos2(name_x, row_rect.center().y - theme::FONT_UI_SM * 0.55),
                 egui::Align2::LEFT_TOP,
@@ -475,8 +476,10 @@ fn render_file_row(
 
             // Parent path (right-aligned)
             if !parent.is_empty() {
+                let parent_color = if is_selected { name_color } else { t.fg_muted };
                 let parent_font = egui::FontId::proportional(theme::FONT_UI_SM);
-                let parent_galley = painter.layout_no_wrap(parent.clone(), parent_font, t.fg_muted);
+                let parent_galley =
+                    painter.layout_no_wrap(parent.clone(), parent_font, parent_color);
                 // Truncate if it would overlap the file name
                 let max_parent_w = (row_rect.max.x - name_x - theme::SP_6)
                     .max(0.0)
@@ -488,12 +491,29 @@ fn render_file_row(
                             row_rect.center().y - parent_galley.size().y / 2.0,
                         ),
                         parent_galley,
-                        t.fg_muted,
+                        parent_color,
                     );
                 }
             }
         },
     )
+}
+
+/// A row's text: on the selected one it is on the list's selection fill.
+fn row_text(selected: bool, t: &theme::Theme) -> egui::Color32 {
+    if selected {
+        theme::text_on(t.surface1_rgb)
+    } else {
+        t.subtext0
+    }
+}
+
+fn badge_fill(selected: bool, t: &theme::Theme) -> egui::Color32 {
+    if selected {
+        t.surface2
+    } else {
+        t.surface0
+    }
 }
 
 /// Render label + shortcut badge for a command row.
@@ -513,12 +533,13 @@ fn render_command_row(
         egui::Align2::LEFT_TOP,
         &entry.label,
         egui::FontId::proportional(theme::FONT_UI_SM),
-        if is_selected { t.text } else { t.subtext0 },
+        row_text(is_selected, t),
     );
 
     if let Some(ref hint) = entry.shortcut_hint {
         let badge_font = egui::FontId::monospace(theme::FONT_UI_SM);
-        let badge_text_color = if is_selected { t.subtext1 } else { t.fg_muted };
+        let badge_bg = badge_fill(is_selected, t);
+        let badge_text_color = theme::readable_on(t.fg_muted, badge_bg);
         let badge_galley = painter.layout_no_wrap(hint.clone(), badge_font, badge_text_color);
         let badge_w = badge_galley.size().x + theme::SP_3 * 2.0;
         let badge_h = badge_galley.size().y + theme::SP_1 * 2.0;
@@ -529,7 +550,6 @@ fn render_command_row(
             ),
             egui::vec2(badge_w, badge_h),
         );
-        let badge_bg = if is_selected { t.surface2 } else { t.surface0 };
         painter.rect_filled(badge_rect, theme::R_SM, badge_bg);
         painter.galley(
             egui::pos2(
