@@ -1802,6 +1802,7 @@ fn show_chosen_filter(
     let top = rect.center().y - galley.size().y / 2.0;
     let is_cut = galley.elided;
     ui.painter()
+        .with_clip_rect(rect)
         .galley(egui::pos2(rect.left(), top), galley, color);
     if is_cut {
         ui_kit::full_hover_text(button, name)
