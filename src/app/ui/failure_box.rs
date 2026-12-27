@@ -74,10 +74,14 @@ fn clicked(button: egui::Response) -> bool {
 
 fn frame(ui: &mut egui::Ui, content: impl FnOnce(&mut egui::Ui)) {
     egui::Frame::NONE
-        .fill(theme::active().error.gamma_multiply(BG_ALPHA))
+        .fill(tint())
         .corner_radius(theme::R_MD)
         .inner_margin(theme::margin_xy(theme::SP_3, theme::SP_2))
         .show(ui, content);
+}
+
+fn tint() -> egui::Color32 {
+    theme::active().error.gamma_multiply(BG_ALPHA)
 }
 
 fn button_text(text: &str) -> egui::RichText {
@@ -87,8 +91,10 @@ fn button_text(text: &str) -> egui::RichText {
 }
 
 fn title_label(title: &str) -> egui::Label {
+    let t = theme::active();
+    let colour = theme::readable_on(t.error, t.bg_panel_fill.blend(tint()));
     let title = egui::RichText::new(title).size(theme::FONT_UI_SM);
-    egui::Label::new(title.strong().color(theme::active().error)).wrap()
+    egui::Label::new(title.strong().color(colour)).wrap()
 }
 
 fn reason_text(ui: &mut egui::Ui, title: &str, reason: &str, in_view: InView) {
