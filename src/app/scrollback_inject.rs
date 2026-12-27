@@ -1,4 +1,5 @@
 use alacritty_terminal::{
+    grid::Dimensions,
     term::Term,
     vte::ansi::{Processor, StdSyncHandler},
 };
@@ -28,6 +29,7 @@ pub fn inject_scrollback(term: &mut Term<EventProxy>, ansi_bytes: &[u8]) -> usiz
     }
 
     let mut processor: Processor<StdSyncHandler> = Processor::new();
+    let rows_before = rows_written(term);
 
     const CHUNK_SIZE: usize = 65536;
     let mut pos = 0;
@@ -40,12 +42,18 @@ pub fn inject_scrollback(term: &mut Term<EventProxy>, ansi_bytes: &[u8]) -> usiz
     // Emit separator line
     processor.advance(term, SEPARATOR);
 
-    // Return the number of content lines injected (including separator).
+    // Return the number of rows the content took (including separator).
     // This is used as the scroll-up amount after the shell initializes —
     // we can't use history size here because with few lines the content
     // may fit on screen at injection time (no history yet), but the shell
     // prompt will push it into scrollback later.
-    trimmed.windows(2).filter(|w| w == b"\r\n").count() + 1
+    rows_written(term).saturating_sub(rows_before)
+}
+
+/// The rows above the cursor, scrolled out of view ones too.
+fn rows_written(term: &Term<EventProxy>) -> usize {
+    let on_screen = usize::try_from(term.grid().cursor.point.line.0).unwrap_or(0);
+    term.grid().history_size() + on_screen
 }
 
 /// Writes a line of the app's own, before the shell's first output. What a
@@ -88,7 +96,6 @@ fn trim_trailing_empty_lines(data: &[u8]) -> &[u8] {
 mod tests {
     use super::*;
     use crate::terminal::Session;
-    use alacritty_terminal::grid::Dimensions;
     use alacritty_terminal::index::{Column, Line};
     use alacritty_terminal::term::cell::Flags;
 
@@ -207,6 +214,27 @@ mod tests {
         }
         assert!(found_previous, "Injected content not found");
         assert!(found_shell, "Shell output not found");
+    }
+
+    /// Saved in a terminal 10 columns wide, restored in one of 16.
+    #[test]
+    fn a_line_that_wrapped_fits_the_width_it_is_restored_in() {
+        let mut saved = make_session(10, 6);
+        let text = "a line longer than ten 日 columns";
+        feed_bytes(&mut saved, format!("one\r\n{text}\r\n").as_bytes());
+        let bytes = super::super::scrollback_capture::extract_grid_as_ansi(&saved.term, None);
+        assert_eq!(
+            String::from_utf8(bytes.clone()).unwrap(),
+            format!("one\r\n{text}\r\n")
+        );
+        let mut restored = make_session(16, 10);
+        let rows = inject_scrollback(&mut restored.term, &bytes);
+        assert_eq!(grid_line_text(&restored, 1), "a line longer th");
+        assert_eq!(grid_line_text(&restored, 2), "an ten 日 column");
+        assert_eq!(
+            rows, 6,
+            "one, three rows of the line and two of the separator"
+        );
     }
 
     #[test]

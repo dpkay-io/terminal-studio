@@ -5,7 +5,7 @@
 use alacritty_terminal::term::cell::{Cell, Flags};
 
 /// Appends everything `cell` holds to `text`. Skip the second half of a wide
-/// character ([`is_second_half`]): it is a blank of its own.
+/// character ([`holds_no_text`]): it is a blank of its own.
 pub fn push_cell_text(text: &mut String, cell: &Cell) {
     text.push(cell.c);
     text.extend(marks(cell));
@@ -19,6 +19,13 @@ pub fn marks(cell: &Cell) -> &[char] {
 /// Whether `cell` is the second half of the wide character before it.
 pub fn is_second_half(cell: &Cell) -> bool {
     cell.flags.contains(Flags::WIDE_CHAR_SPACER)
+}
+
+/// Whether `cell` only fills the grid: the second half of a wide character,
+/// or the last column of a row that one did not fit in.
+pub fn holds_no_text(cell: &Cell) -> bool {
+    cell.flags
+        .intersects(Flags::WIDE_CHAR_SPACER | Flags::LEADING_WIDE_CHAR_SPACER)
 }
 
 #[cfg(test)]

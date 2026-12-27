@@ -272,33 +272,62 @@ pub(super) fn shell_quote_path(path: &std::path::Path) -> String {
     }
 }
 
-pub(super) fn mouse_event_bytes(btn: u8, col: u16, row: u16, pressed: bool, sgr: bool) -> Vec<u8> {
-    if sgr {
-        let final_char = if pressed { b'M' } else { b'm' };
-        format!(
-            "\x1b[<{};{};{}{}",
-            btn,
-            col + 1,
-            row + 1,
-            final_char as char
-        )
-        .into_bytes()
-    } else {
-        // This form can't say which button was let go.
-        const BUTTON_BITS: u8 = 0b11;
-        let btn = if pressed { btn } else { btn | BUTTON_BITS };
-        let b = btn + 32;
-        let raw_x = (col + 1) + 32;
-        let raw_y = (row + 1) + 32;
-        if raw_x > 255 || raw_y > 255 {
-            log::warn!(
-                "X11 mouse encoding: coordinates ({col},{row}) exceed protocol limit of 222; truncating"
-            );
+/// How a program asked to be told where the mouse is.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub(super) enum MouseEncoding {
+    /// A byte per coordinate.
+    #[default]
+    Bytes,
+    /// A character per coordinate (`?1005h`).
+    Utf8,
+    /// Numbers written out (`?1006h`).
+    Sgr,
+}
+
+impl MouseEncoding {
+    /// The last column or row it can name, counted from 0.
+    pub(super) fn last_place(self) -> u16 {
+        match self {
+            Self::Bytes => 222,
+            Self::Utf8 => 2014,
+            Self::Sgr => u16::MAX - 1,
         }
-        let x = raw_x.min(255) as u8;
-        let y = raw_y.min(255) as u8;
-        vec![0x1b, b'[', b'M', b, x, y]
     }
+}
+
+/// The report of a mouse button at a cell; `None` when `encoding` can't name
+/// the cell: the program would take it for another one.
+pub(super) fn mouse_event_bytes(
+    btn: u8,
+    col: u16,
+    row: u16,
+    pressed: bool,
+    encoding: MouseEncoding,
+) -> Option<Vec<u8>> {
+    if col.max(row) > encoding.last_place() {
+        return None;
+    }
+    if encoding == MouseEncoding::Sgr {
+        let end = if pressed { 'M' } else { 'm' };
+        return Some(format!("\x1b[<{btn};{};{}{end}", col + 1, row + 1).into_bytes());
+    }
+    // These forms can't say which button was let go.
+    const BUTTON_BITS: u8 = 0b11;
+    /// Added to every number, so that none is a control character.
+    const FIRST_PRINTABLE: u16 = 32;
+    let btn = if pressed { btn } else { btn | BUTTON_BITS };
+    let mut bytes = b"\x1b[M".to_vec();
+    for number in [u16::from(btn), col + 1, row + 1] {
+        let code = number + FIRST_PRINTABLE;
+        match (encoding, u8::try_from(code)) {
+            (MouseEncoding::Bytes, Ok(byte)) => bytes.push(byte),
+            _ => {
+                let c = char::from_u32(code.into())?;
+                bytes.extend_from_slice(c.encode_utf8(&mut [0; 4]).as_bytes());
+            }
+        }
+    }
+    Some(bytes)
 }
 
 #[cfg(test)]
@@ -431,9 +460,13 @@ mod tests {
 
     #[test]
     fn without_sgr_a_release_names_no_button() {
-        assert_eq!(mouse_event_bytes(0, 0, 0, true, false), b"\x1b[M !!");
-        assert_eq!(mouse_event_bytes(0, 0, 0, false, false), b"\x1b[M#!!");
-        assert_eq!(mouse_event_bytes(2 | 8, 0, 0, false, false), b"\x1b[M+!!");
+        let bytes = |btn, pressed| mouse_event_bytes(btn, 0, 0, pressed, MouseEncoding::Bytes);
+        assert_eq!(bytes(0, true).as_deref(), Some(b"\x1b[M !!".as_slice()));
+        assert_eq!(bytes(0, false).as_deref(), Some(b"\x1b[M#!!".as_slice()));
+        assert_eq!(
+            bytes(2 | 8, false).as_deref(),
+            Some(b"\x1b[M+!!".as_slice())
+        );
     }
 
     #[test]
@@ -722,25 +755,46 @@ mod tests {
 
     #[test]
     fn test_mouse_sgr_press() {
-        let bytes = mouse_event_bytes(0, 5, 10, true, true);
+        let bytes = mouse_event_bytes(0, 5, 10, true, MouseEncoding::Sgr);
         // \x1b[<0;6;11M
-        assert_eq!(bytes, b"\x1b[<0;6;11M".to_vec());
+        assert_eq!(bytes, Some(b"\x1b[<0;6;11M".to_vec()));
     }
 
     #[test]
     fn test_mouse_sgr_release() {
-        let bytes = mouse_event_bytes(0, 5, 10, false, true);
+        let bytes = mouse_event_bytes(0, 5, 10, false, MouseEncoding::Sgr);
         // \x1b[<0;6;11m
-        assert_eq!(bytes, b"\x1b[<0;6;11m".to_vec());
+        assert_eq!(bytes, Some(b"\x1b[<0;6;11m".to_vec()));
     }
 
     // ── Mouse X11 mode ─────────────────────────────────────────────────────
 
     #[test]
     fn test_mouse_x11() {
-        let bytes = mouse_event_bytes(0, 5, 10, true, false);
+        let bytes = mouse_event_bytes(0, 5, 10, true, MouseEncoding::Bytes);
         // btn+32=32, col+1+32=38, row+1+32=43
-        assert_eq!(bytes, vec![0x1b, b'[', b'M', 32, 38, 43]);
+        assert_eq!(bytes, Some(vec![0x1b, b'[', b'M', 32, 38, 43]));
+    }
+
+    /// The bug: a click past column 223 was reported in column 223.
+    #[test]
+    fn a_cell_the_encoding_cannot_name_is_not_reported() {
+        let at = |col, encoding| mouse_event_bytes(0, col, 0, true, encoding);
+        assert_eq!(
+            at(222, MouseEncoding::Bytes).as_deref(),
+            Some(b"\x1b[M \xff!".as_slice())
+        );
+        assert_eq!(at(223, MouseEncoding::Bytes), None);
+        let as_text = |col| at(col, MouseEncoding::Utf8).map(|b| String::from_utf8(b).unwrap());
+        assert_eq!(as_text(5).as_deref(), Some("\x1b[M &!"));
+        assert_eq!(as_text(223).as_deref(), Some("\x1b[M \u{100}!"));
+        let last = format!("\x1b[M {}!", char::from_u32(0x7ff).unwrap());
+        assert_eq!(as_text(2014).as_deref(), Some(last.as_str()));
+        assert_eq!(as_text(2015), None);
+        assert_eq!(
+            at(5000, MouseEncoding::Sgr).as_deref(),
+            Some(b"\x1b[<0;5001;1M".as_slice())
+        );
     }
 
     // ── shell_quote_path ──────────────────────────────────────────────────

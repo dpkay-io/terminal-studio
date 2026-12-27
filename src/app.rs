@@ -113,6 +113,7 @@ mod state;
 mod tab_focus;
 mod term_context_menu;
 mod term_ime;
+mod term_links;
 mod term_mouse;
 mod term_selection_drag;
 mod term_typing;
@@ -372,13 +373,8 @@ pub struct App {
     /// reused while a filter is typed rather than built every frame.
     list_matcher: fuzzy_matcher::skim::SkimMatcherV2,
 
-    // Detected URLs in the currently visible terminal content
-    detected_urls: Vec<crate::url_detector::DetectedUrl>,
-
-    // Detected markdown file paths in the currently visible terminal content
-    detected_md_paths: Vec<crate::md_detector::DetectedMdPath>,
-    // Per-session hash of visible lines from last detection pass — skip re-detection when unchanged
-    detection_lines_hash: HashMap<u32, u64>,
+    /// Links in the terminals, as each was last seen.
+    terminal_links: term_links::TerminalLinks,
     // Tracks which md paths were already auto-opened in the right panel to avoid re-triggering
     auto_opened_md: HashSet<PathBuf>,
     /// The text of the right panel's Markdown tabs, of every window.
@@ -2234,184 +2230,40 @@ impl App {
                     &mut pane_context_actions,
                 );
 
-            // ── URL detection + search overlay ────────────────────────────
-            if let (Some(ref geo), Some(sid)) = (&self.active_term_geo, self.session_state.active_id) {
+            // ── Links and search overlay ───────────────────────────────
+            if let (Some(geo), Some(sid)) = (self.active_term_geo.clone(), self.session_state.active_id) {
+                let clicked_file = self.show_terminal_links(ui, &geo, sid);
+                if clicked_file.is_some() {
+                    open_md_in_editor = clicked_file;
+                }
                 if let Some(entry) = self.session_state.find(sid) {
-                    if let Some(session) = entry.session.try_read() {
-                        use alacritty_terminal::grid::Dimensions;
-                        use alacritty_terminal::index::{Column, Line};
-                        use alacritty_terminal::term::cell::Flags;
-                        let term = &session.term;
-                        let grid = term.grid();
-                        let cols = term.columns();
-                        let display_offset = grid.display_offset();
-                        let visible_rows = (geo.rect.height() / geo.cell_h) as usize;
-                        let history = grid.history_size() as i32;
-                        let term_rows = term.screen_lines() as i32;
-                        let cwd = session.cwd.clone();
-                        let mut lines = Vec::with_capacity(visible_rows);
-                        for screen_row in 0..visible_rows {
-                            let grid_line = screen_row as i32 - display_offset as i32;
-                            let mut text = String::with_capacity(cols);
-                            if grid_line >= -history && grid_line < term_rows {
-                                for col in 0..cols {
-                                    let cell = &grid[Line(grid_line)][Column(col)];
-                                    if cell.flags.contains(Flags::WIDE_CHAR_SPACER) {
-                                        continue;
-                                    }
-                                    text.push(cell.c);
-                                }
-                            }
-                            lines.push((grid_line, text));
-                        }
-                        drop(session);
-                        use std::hash::{Hash, Hasher};
-                        let mut hasher = std::collections::hash_map::DefaultHasher::new();
-                        lines.hash(&mut hasher);
-                        cwd.hash(&mut hasher);
-                        let lines_hash = hasher.finish();
-                        let prev_hash = self.detection_lines_hash.get(&sid).copied();
-                        let content_changed = prev_hash.is_some_and(|h| h != lines_hash);
-                        self.detection_lines_hash.insert(sid, lines_hash);
-                        if content_changed || prev_hash.is_none() {
-                            self.detected_urls = crate::url_detector::detect_urls(&lines);
-                            self.detected_md_paths = crate::md_detector::detect_md_paths(&lines, &cwd);
-                        }
-                        // Only auto-open MD files when the active terminal's content actually changed
-                        // (not when the user switches to a different terminal that already has MD paths)
-                        if content_changed {
-                            let ws_tabs = self.shown_md_tabs.get(&self.active_group);
-                            for md in &self.detected_md_paths {
-                                if self.auto_opened_md.contains(&md.path)
-                                    || ws_tabs.is_some_and(|tabs| tabs.contains(&md.path))
-                                {
-                                    continue;
-                                }
-                                let is_recent = std::fs::metadata(&md.path)
-                                    .and_then(|m| m.modified())
-                                    .ok()
-                                    .and_then(|t| t.elapsed().ok())
-                                    .is_some_and(|age| age.as_secs() < 10);
-                                if !is_recent {
-                                    continue;
-                                }
-                                if self.auto_opened_md.len() > 256 {
-                                    self.auto_opened_md.clear();
-                                }
-                                self.auto_opened_md.insert(md.path.clone());
-                                self.load_named_markdown(md.path.clone(), ctx);
-                                break;
-                            }
-                        }
-                    }
-
-                    if !self.detected_urls.is_empty() {
-                        let t = theme::active();
-                        let pointer_pos = ui.input(|i| i.pointer.hover_pos());
-                        let link_modifier_held = ui.input(|i| input::is_link_modifier(&i.modifiers));
-                        if link_modifier_held {
-                            if let Some(pos) = pointer_pos {
-                                if let Some((col, row)) = geo.to_cell(pos) {
-                                    let session = entry.session.read();
-                                    let d_off = session.term.grid().display_offset();
-                                    drop(session);
-                                    let grid_line = row as i32 - d_off as i32;
-                                    if let Some(det) = self.detected_urls.iter().find(|u| u.line == grid_line && (col as usize) >= u.start_col && (col as usize) < u.end_col) {
-                                        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-                                        let sy = geo.rect.min.y + row as f32 * geo.cell_h + geo.cell_h - 1.5;
-                                        let sx0 = geo.rect.min.x + det.start_col as f32 * geo.cell_w;
-                                        let sx1 = geo.rect.min.x + det.end_col as f32 * geo.cell_w;
-                                        ui.painter().line_segment(
-                                            [egui::pos2(sx0, sy), egui::pos2(sx1, sy)],
-                                            egui::Stroke::new(1.5_f32, t.blue),
-                                        );
-                                    }
-                                }
-                            }
-                        }
-
-                        let clicked = ui.input(|i| i.pointer.button_clicked(egui::PointerButton::Primary));
-                        if link_modifier_held && clicked {
-                            if let Some(pos) = pointer_pos {
-                                if let Some((col, row)) = geo.to_cell(pos) {
-                                    let session = entry.session.read();
-                                    let d_off = session.term.grid().display_offset();
-                                    drop(session);
-                                    let grid_line = row as i32 - d_off as i32;
-                                    if let Some(url) = crate::url_detector::url_at_position(&self.detected_urls, grid_line, col as usize) {
-                                        let _ = open::that(url);
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // ── MD path underlines + click-to-open ───────────────────
-                    if !self.detected_md_paths.is_empty() {
-                        let t = theme::active();
-                        let pointer_pos = ui.input(|i| i.pointer.hover_pos());
-                        let link_modifier_held = ui.input(|i| input::is_link_modifier(&i.modifiers));
-                        if link_modifier_held {
-                            if let Some(pos) = pointer_pos {
-                                if let Some((col, row)) = geo.to_cell(pos) {
-                                    let session = entry.session.read();
-                                    let d_off = session.term.grid().display_offset();
-                                    drop(session);
-                                    let grid_line = row as i32 - d_off as i32;
-                                    if let Some(det) = self.detected_md_paths.iter().find(|m| m.line == grid_line && (col as usize) >= m.start_col && (col as usize) < m.end_col) {
-                                        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-                                        let sy = geo.rect.min.y + row as f32 * geo.cell_h + geo.cell_h - 1.5;
-                                        let sx0 = geo.rect.min.x + det.start_col as f32 * geo.cell_w;
-                                        let sx1 = geo.rect.min.x + det.end_col as f32 * geo.cell_w;
-                                        ui.painter().line_segment(
-                                            [egui::pos2(sx0, sy), egui::pos2(sx1, sy)],
-                                            egui::Stroke::new(1.5_f32, t.green),
-                                        );
-                                    }
-                                }
-                            }
-                        }
-
-                        let clicked = ui.input(|i| i.pointer.button_clicked(egui::PointerButton::Primary));
-                        if link_modifier_held && clicked {
-                            if let Some(pos) = pointer_pos {
-                                if let Some((col, row)) = geo.to_cell(pos) {
-                                    let session = entry.session.read();
-                                    let d_off = session.term.grid().display_offset();
-                                    drop(session);
-                                    let grid_line = row as i32 - d_off as i32;
-                                    if let Some(path) = crate::md_detector::md_at_position(&self.detected_md_paths, grid_line, col as usize) {
-                                        open_md_in_editor = Some(path.to_path_buf());
-                                    }
-                                }
-                            }
-                        }
-                    }
-
                     if self.term_search.active && !self.term_search.matches.is_empty() {
                         let session = entry.session.read();
                         let display_offset = session.term.grid().display_offset();
                         let visible_rows = (geo.rect.height() / geo.cell_h) as usize;
+                        let cols = session.term.columns();
                         drop(session);
                         let painter = ui.painter();
                         for (i, m) in self.term_search.matches.iter().enumerate() {
-                            let screen_row = m.line + display_offset as i32;
-                            if screen_row < 0 || screen_row >= visible_rows as i32 {
-                                continue;
-                            }
-                            let y = geo.rect.min.y + screen_row as f32 * geo.cell_h;
-                            let x0 = geo.rect.min.x + m.start_col as f32 * geo.cell_w;
-                            let x1 = geo.rect.min.x + m.end_col as f32 * geo.cell_w;
                             let color = if Some(i) == self.term_search.current_index {
                                 crate::theme::rgba_unmultiplied(255, 165, 0, 100)
                             } else {
                                 crate::theme::rgba_unmultiplied(255, 255, 0, 50)
                             };
-                            painter.rect_filled(
-                                egui::Rect::from_min_max(egui::pos2(x0, y), egui::pos2(x1, y + geo.cell_h)),
-                                0.0,
-                                color,
-                            );
+                            for (line, covered) in m.rows(cols) {
+                                let screen_row = line + display_offset as i32;
+                                if screen_row < 0 || screen_row >= visible_rows as i32 {
+                                    continue;
+                                }
+                                let y = geo.rect.min.y + screen_row as f32 * geo.cell_h;
+                                let x0 = geo.rect.min.x + covered.start as f32 * geo.cell_w;
+                                let x1 = geo.rect.min.x + covered.end as f32 * geo.cell_w;
+                                painter.rect_filled(
+                                    egui::Rect::from_min_max(egui::pos2(x0, y), egui::pos2(x1, y + geo.cell_h)),
+                                    0.0,
+                                    color,
+                                );
+                            }
                         }
                     }
 
@@ -2747,8 +2599,9 @@ impl App {
                                                             let direction = if *accum > 0.0 { 1.0f32 } else { -1.0 };
                                                             *accum -= direction * count as f32;
                                                             for _ in 0..count {
-                                                                let bytes = modes.wheel_report(up, (col, row), modifiers);
-                                                                let _ = self.session_state.sessions[idx].pty_tx.try_send(bytes);
+                                                                if let Some(bytes) = modes.wheel_report(up, (col, row), modifiers) {
+                                                                    let _ = self.session_state.sessions[idx].pty_tx.try_send(bytes);
+                                                                }
                                                             }
                                                         }
                                                     }
