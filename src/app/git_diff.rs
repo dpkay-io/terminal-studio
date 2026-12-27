@@ -72,24 +72,8 @@ pub(super) fn render_diff_toolbar(
 
         for (mode, label) in &modes {
             let is_active = current_mode == *mode;
-            let (bg, fg) = if is_active {
-                (t.accent, t.text)
-            } else {
-                (t.surface1, t.subtext0)
-            };
-            let btn = ui.add(
-                egui::Button::new(
-                    egui::RichText::new(*label)
-                        .size(theme::FONT_UI_SM)
-                        .color(fg),
-                )
-                .fill(bg)
-                .corner_radius(theme::R_SM),
-            );
-            if btn.hovered() {
-                ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-            }
-            if btn.clicked() && !is_active {
+            let fill = if is_active { t.accent } else { t.surface1 };
+            if crate::ui_kit::choice_button(ui, label, fill, theme::FONT_UI_SM) && !is_active {
                 mode_change = Some(*mode);
             }
         }

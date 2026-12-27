@@ -116,6 +116,18 @@ pub fn action_button(
     resp
 }
 
+/// A filled button whose text reads on `fill`.
+pub fn choice_button(ui: &mut egui::Ui, label: &str, fill: egui::Color32, size: f32) -> bool {
+    let text = theme::text_on([fill.r(), fill.g(), fill.b()]);
+    let label = egui::RichText::new(label).size(size).color(text);
+    let button = egui::Button::new(label)
+        .fill(fill)
+        .corner_radius(theme::R_SM);
+    ui.add(button)
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
+        .clicked()
+}
+
 // ── Toggle chip ────────────────────────────────────────────────────────────
 
 pub fn toggle_chip(ui: &mut egui::Ui, label: &str, selected: bool) -> egui::Response {
