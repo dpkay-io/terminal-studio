@@ -107,6 +107,7 @@ pub(crate) mod scrollback_inject;
 mod scrollback_saver;
 mod session_state;
 pub(crate) mod settings;
+mod settling_frame;
 mod spawn_guard;
 mod split_terminal;
 mod state;
@@ -985,15 +986,15 @@ impl eframe::App for App {
             .extra_windows
             .iter()
             .enumerate()
-            .map(|(i, w)| (i, w.viewport_id, w.title.clone(), w.inner_size))
+            .map(|(i, w)| (i, w.viewport_id, w.title.clone(), w.opened_with_size))
             .collect();
-        for (idx, viewport_id, title, inner_size) in extras_info {
+        for (idx, viewport_id, title, opened_with_size) in extras_info {
             if self.extra_windows[idx].close_requested {
                 continue;
             }
             let builder = egui::ViewportBuilder::default()
                 .with_title(&title)
-                .with_inner_size(inner_size)
+                .with_inner_size(opened_with_size)
                 .with_min_inner_size([theme::MIN_WINDOW_W, theme::MIN_WINDOW_H])
                 .with_decorations(false);
             ctx.show_viewport_immediate(viewport_id, builder, |vp_ui, _class| {

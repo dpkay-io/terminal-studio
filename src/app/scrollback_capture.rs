@@ -69,6 +69,15 @@ pub struct AnsiCapture {
     prev_empty: bool,
     /// Whether the line being written wrapped and has a background colour.
     wrapped_on_colour: bool,
+    /// Looked up last, for the rows after it.
+    text_ahead: TextAhead,
+}
+
+/// Whether text follows, in the same line, after each row before `until`.
+#[derive(Clone, Copy)]
+struct TextAhead {
+    until: i32,
+    follows: bool,
 }
 
 impl AnsiCapture {
@@ -98,6 +107,10 @@ impl AnsiCapture {
             end_line,
             prev_empty: false,
             wrapped_on_colour: false,
+            text_ahead: TextAhead {
+                until: start_line,
+                follows: false,
+            },
         }
     }
 
@@ -130,8 +143,12 @@ impl AnsiCapture {
         let line_end = find_line_end(grid, line_idx, cols);
         // A line that goes on in the next row is written as one: the terminal
         // it is restored in wraps it by its own width.
-        let wraps = goes_on(&grid[Line(line_idx)])
-            && has_text_in_next_rows(grid, line_idx, self.end_line, cols);
+        let wraps = goes_on(&grid[Line(line_idx)]) && {
+            if line_idx >= self.text_ahead.until {
+                self.text_ahead = look_ahead(grid, line_idx, self.end_line, cols);
+            }
+            self.text_ahead.follows
+        };
         let line_end = if wraps { cols } else { line_end };
 
         // Collapse runs of empty lines to a single blank line.
@@ -207,21 +224,26 @@ const ESTIMATED_BYTES_PER_CELL: usize = 3;
 
 /// Whether the line that goes on after `line_idx` has any text there: rows of
 /// blanks can be part of it, or be all that is left of it.
-fn has_text_in_next_rows(
+fn look_ahead(
     grid: &alacritty_terminal::grid::Grid<alacritty_terminal::term::cell::Cell>,
     line_idx: i32,
     end_line: i32,
     cols: usize,
-) -> bool {
-    for next in line_idx + 1..end_line.min(line_idx + MAX_ROWS as i32) {
-        if find_line_end(grid, next, cols) > 0 {
-            return true;
-        }
-        if !goes_on(&grid[Line(next)]) {
-            return false;
+) -> TextAhead {
+    let stop = end_line.min(line_idx + MAX_ROWS as i32);
+    for next in line_idx + 1..stop {
+        let follows = find_line_end(grid, next, cols) > 0;
+        if follows || !goes_on(&grid[Line(next)]) {
+            return TextAhead {
+                until: next,
+                follows,
+            };
         }
     }
-    false
+    TextAhead {
+        until: stop.max(line_idx + 1),
+        follows: false,
+    }
 }
 
 /// Find the rightmost non-default column in a line (trims trailing whitespace).

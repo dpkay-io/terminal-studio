@@ -154,6 +154,7 @@ impl App {
             .filter(|_| super::key_capture::other_widget_focused(focused, self.active_term_ui_id))
             .filter(|id| ctx.viewport(|v| v.this_pass.used_ids.contains_key(id)));
         super::ui::focus_ring::show_focus_ring(ctx, self.active_term_ui_id);
+        super::settling_frame::draw_again_after_change(ctx);
     }
 
     /// The active pane is a file or note editor, which keeps every key for
