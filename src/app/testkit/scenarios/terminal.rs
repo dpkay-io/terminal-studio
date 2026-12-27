@@ -424,7 +424,7 @@ fn links_in_output(h: &mut Harness) {
 /// and opened as one.
 fn lines_that_wrap(h: &mut Harness) {
     h.start_in_alpha();
-    let cols = usize::from(h.probe().sessions[0].size.0);
+    let cols = h.probe().sessions[0].size.0;
     let command = format!("run {}needle end", "x".repeat(cols - 7));
     let (_, second) = command.split_at(cols);
     let url = format!("https://example.com/{}/page", "y".repeat(cols));
