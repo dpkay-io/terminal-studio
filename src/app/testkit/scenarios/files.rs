@@ -13,6 +13,8 @@ pub(super) fn all() -> Vec<Scenario> {
         &[
             ("opening_and_closing_folders", opening_and_closing_folders),
             ("changes_by_another_program", changes_by_another_program),
+            ("the_folder_deleted_and_back", the_folder_deleted_and_back),
+            ("two_windows_searching", two_windows_searching),
             ("menus_of_folders_and_matches", menus_of_folders_and_matches),
             ("searching_for_a_file", searching_for_a_file),
             ("opening_files", opening_files),
@@ -89,9 +91,6 @@ fn changes_by_another_program(h: &mut Harness) {
     h.settle("the new file", |p| p.shows(&file("added.txt")));
     h.record("a file added");
     h.write_file("alpha/src/added_below.txt", "new\n");
-    // What is in an open folder is kept for two seconds and no frame is
-    // asked for after them: see docs/restructure/bugs.md.
-    h.advance(std::time::Duration::from_secs(3));
     h.settle("the new one below", |p| p.shows(&file("added_below.txt")));
     h.record("one added in the open folder");
 
@@ -106,6 +105,40 @@ fn changes_by_another_program(h: &mut Harness) {
         !p.shows(&file("renamed.txt")) && !p.shows(&folder(true, "src"))
     });
     h.record("renamed, then removed with the folder");
+}
+
+/// The bug: the tree went on showing a folder that was gone, and showed
+/// nothing once it was back.
+fn the_folder_deleted_and_back(h: &mut Harness) {
+    a_project(h);
+    h.start_in_alpha();
+    assert!(shown(h, &file("readme.txt")));
+    let alpha = h.work().join("alpha");
+    std::fs::remove_dir_all(&alpha).expect("removed");
+    h.settle("nothing in the tree", |p| !p.shows(&file("readme.txt")));
+    h.record("the folder is gone");
+
+    h.write_file("alpha/back.txt", "back\n");
+    h.settle("what is in it now", |p| p.shows(&file("back.txt")));
+    h.record("the folder is back");
+    h.write_file("alpha/later.txt", "later\n");
+    h.settle("and is watched", |p| p.shows(&file("later.txt")));
+}
+
+/// The bug: both windows' searches were one, and each took the other's
+/// away, on and on.
+fn two_windows_searching(h: &mut Harness) {
+    h.write_file("alpha/of_alpha.txt", "one\n");
+    h.write_file("beta/of_beta.txt", "two\n");
+    super::windows::two_windows(h);
+    h.press_shortcut(AppAction::OpenFileFinder);
+    h.type_text("of_");
+    h.settle("beta's file", |p| p.shows("of_beta.txt"));
+    h.focus_window(1);
+    h.click_text("Search files\u{2026}");
+    h.type_text("of_");
+    h.settle("alpha's file", |p| p.shows(&file("of_alpha.txt")));
+    h.record("each window with what it found");
 }
 
 /// The menu a file has, on a folder of the tree and on a file the search
@@ -161,8 +194,8 @@ fn searching_for_a_file(h: &mut Harness) {
     assert!(h.typed(1).is_empty(), "the Escape was the box's");
 
     h.click_text("Search files\u{2026}");
-    h.type_text("innr");
-    h.settle("the file", |p| p.shows(&found));
+    h.type_text("INNR");
+    h.settle("the file, in any case", |p| p.shows(&found));
     pick(h, &found);
     h.settle("it in an editor", |p| p.shows("inside"));
     assert_eq!(h.probe().panes[1].kind, "editor");
