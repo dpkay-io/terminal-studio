@@ -143,8 +143,12 @@ impl App {
     /// switched away from) doesn't count: it takes no more keys, and egui
     /// forgets it right after this.
     pub(super) fn remember_keyboard(&mut self, ctx: &egui::Context) {
-        let active_tab = egui::Id::unique(("active tab", self.pane_state.active_pane_id));
-        crate::ui_kit::give_keyboard_back(ctx, active_tab, self.active_term_ui_id);
+        // A minimized window draws none of its dialogs; they are still open.
+        if !ctx.input(|i| super::window_state::is_minimized(i.viewport())) {
+            let at = (self.pane_state.active_pane_id, self.times_tab_asked_for);
+            let of_tab = [self.active_term_ui_id, super::ui::active_text_box_id(ctx)];
+            crate::ui_kit::give_keyboard_back(ctx, egui::Id::unique(at), &of_tab);
+        }
         let focused = ctx.memory(|m| m.focused());
         self.widget_with_keyboard = focused
             .filter(|_| super::key_capture::other_widget_focused(focused, self.active_term_ui_id))

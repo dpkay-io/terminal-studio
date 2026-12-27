@@ -259,6 +259,9 @@ pub struct App {
     /// The widget that had the keyboard when the last frame ended, unless it
     /// was the terminal (`remember_keyboard`).
     widget_with_keyboard: Option<egui::Id>,
+    /// How often the keyboard was asked to go to a tab, also to the active
+    /// one: a dialog that does so doesn't give it back to where it was.
+    times_tab_asked_for: u64,
     // True on the very first update() frame — used to detect tiny persisted window sizes.
     first_frame: bool,
     /// The window's size when it was last asked to be larger.

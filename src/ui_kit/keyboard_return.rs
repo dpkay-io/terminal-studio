@@ -28,9 +28,10 @@ pub(super) fn remember_keyboard_before(ctx: &egui::Context, widget: egui::Id) {
 }
 
 /// Last in each frame of a window. `place` is what the user is at (the active
-/// tab): when an overlay led somewhere else, the keyboard is needed there.
-/// `terminal` takes the keyboard whenever nothing else has it.
-pub fn give_keyboard_back(ctx: &egui::Context, place: egui::Id, terminal: Option<egui::Id>) {
+/// tab, and since when): when an overlay led somewhere else, the keyboard is
+/// needed there. The active tab's own widgets, `of_tab`, take the keyboard
+/// whenever nothing else has it.
+pub fn give_keyboard_back(ctx: &egui::Context, place: egui::Id, of_tab: &[Option<egui::Id>]) {
     let slot = slot(ctx);
     let Some(before) = ctx.data(|data| data.get_temp::<Before>(slot)) else {
         return;
@@ -45,7 +46,7 @@ pub fn give_keyboard_back(ctx: &egui::Context, place: egui::Id, terminal: Option
     ctx.data_mut(|data| data.remove::<Before>(slot));
     let is_drawn = |id: &egui::Id| ctx.viewport(|v| v.this_pass.used_ids.contains_key(id));
     let focused = ctx.memory(|m| m.focused()).filter(is_drawn);
-    let is_free = focused.is_none() || focused == terminal;
+    let is_free = focused.is_none() || of_tab.contains(&focused);
     if is_free && before.place == Some(place) && is_drawn(&before.widget) {
         ctx.memory_mut(|m| m.request_focus(before.widget));
         ctx.request_repaint();
@@ -95,7 +96,7 @@ mod tests {
                         self.inside.push(text_box.id);
                     });
                 }
-                give_keyboard_back(ui.ctx(), egui::Id::unique(self.place), self.terminal);
+                give_keyboard_back(ui.ctx(), egui::Id::unique(self.place), &[self.terminal]);
             });
         }
 
@@ -141,6 +142,30 @@ mod tests {
             ..Default::default()
         };
         window.frame(escape, &["settings"]);
+        window.rest(&[]);
+        assert_eq!(window.focused(), Some(window.boxes[0]));
+    }
+
+    /// The quick switcher's first Escape empties its search.
+    #[test]
+    fn an_escape_that_closes_nothing_keeps_it_inside() {
+        let mut window = Window::new();
+        window.rest(&["switcher"]);
+        let search = window.inside[0];
+        window.focus(search);
+        window.rest(&["switcher"]);
+        for closes in [false, true] {
+            let escape = egui::RawInput {
+                events: vec![key_pressed(egui::Key::Escape)],
+                ..Default::default()
+            };
+            window.frame(escape, &["switcher"]);
+            assert_ne!(window.focused(), Some(window.boxes[0]));
+            if !closes {
+                window.rest(&["switcher"]);
+                assert_eq!(window.focused(), Some(search));
+            }
+        }
         window.rest(&[]);
         assert_eq!(window.focused(), Some(window.boxes[0]));
     }

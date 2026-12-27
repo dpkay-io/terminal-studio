@@ -8,12 +8,13 @@ use notify::{Event, RecommendedWatcher, RecursiveMode, Watcher};
 
 use super::folder_identity::FolderIdentity;
 
-/// `notify` has one inotify watch per folder on Linux, whoever asked for it:
-/// ending one also ends those of every folder below.
-const SHARES_WATCHES_BELOW: bool = cfg!(target_os = "linux");
-/// It knows a folder by its real name on macOS and by its inode on Linux:
-/// ending the watch of one name ends that of the others.
-const SHARES_WATCHES_OF_ONE_FOLDER: bool = cfg!(not(target_os = "windows"));
+/// On Linux `notify` has one watch per folder, whoever asked for it and under
+/// whichever name: the one asked for last. Ending the watch of a folder ends
+/// those of all folders below it and of those its links lead to.
+const SHARES_EVERY_WATCH: bool = cfg!(target_os = "linux");
+/// On macOS it knows a folder by its real name: ending the watch of one name
+/// ends that of the others.
+const SHARES_WATCHES_OF_ONE_FOLDER: bool = cfg!(target_os = "macos");
 
 struct Watch {
     mode: RecursiveMode,
@@ -27,19 +28,32 @@ impl Watch {
     fn new(folder: &Path, mode: RecursiveMode) -> Self {
         Self {
             mode,
-            real: folder.canonicalize().unwrap_or(folder.to_path_buf()),
+            real: crate::util::resolved(folder),
             identity: FolderIdentity::of(folder),
         }
     }
 
-    /// Whether ending the watch of `other` also ends this one.
-    fn ends_with(&self, other: &Watch) -> bool {
-        (SHARES_WATCHES_BELOW && self.real.starts_with(&other.real))
-            || (SHARES_WATCHES_OF_ONE_FOLDER && self.real == other.real)
+    /// Whether ending the watch of the folders `ended` also ends this one, or
+    /// that of a folder below it.
+    fn ends_with(&self, ended: &[PathBuf]) -> bool {
+        ended.iter().any(|ended| {
+            (SHARES_WATCHES_OF_ONE_FOLDER && self.real == *ended)
+                || (SHARES_EVERY_WATCH
+                    && (self.real.starts_with(ended) || ended.starts_with(&self.real)))
+        })
     }
 
-    fn is_recursive(&self) -> bool {
-        self.mode == RecursiveMode::Recursive
+    /// Whether `folder`, whose name is inside this one's `name`, is watched
+    /// with it.
+    fn covers(&self, name: &Path, folder: &Path) -> bool {
+        self.mode == RecursiveMode::Recursive && folder.starts_with(name)
+    }
+
+    /// Whether there is another folder now than the one watched.
+    fn is_replaced(&self, folder: &Path) -> bool {
+        let now = FolderIdentity::of(folder);
+        // Some network drives number a folder anew each time it is asked for.
+        now.is_some() && now != self.identity && now == FolderIdentity::of(folder)
     }
 }
 
@@ -82,19 +96,22 @@ impl FolderWatches {
             .filter_map(|folder| self.watches.remove_entry(&folder))
             .collect();
         for (folder, watch) in &ended {
-            // One inside a folder still watched is left to that one.
-            let is_left = SHARES_WATCHES_BELOW
+            let is_covered = SHARES_EVERY_WATCH
                 && self
                     .watches
-                    .values()
-                    .any(|other| other.is_recursive() && watch.real.starts_with(&other.real));
-            if is_left {
+                    .iter()
+                    .any(|(name, other)| other.covers(name, folder));
+            if is_covered {
                 continue;
             }
             let _ = self.watcher.unwatch(folder);
-            for (other_folder, other) in &self.watches {
-                if other.ends_with(watch) {
-                    let _ = self.watcher.watch(other_folder, other.mode);
+            let mut ended = vec![watch.real.clone()];
+            if SHARES_EVERY_WATCH && !self.watches.is_empty() {
+                ended.extend(folders_linked_from(&watch.real));
+            }
+            for (name, other) in &self.watches {
+                if other.ends_with(&ended) {
+                    let _ = self.watcher.watch(name, other.mode);
                 }
             }
         }
@@ -103,11 +120,10 @@ impl FolderWatches {
     /// The folders that are no longer the ones watched under their names:
     /// deleted or moved away, and there again. Nothing is told of the new one.
     pub(super) fn replaced(&self) -> Vec<PathBuf> {
-        let is_replaced = |(folder, watch): &(&PathBuf, &Watch)| {
-            let now = FolderIdentity::of(folder);
-            now.is_some() && now != watch.identity
-        };
-        let replaced = self.watches.iter().filter(is_replaced);
+        let replaced = self
+            .watches
+            .iter()
+            .filter(|(folder, watch)| watch.is_replaced(folder));
         replaced.map(|(folder, _)| folder.clone()).collect()
     }
 
@@ -154,6 +170,29 @@ impl FolderWatches {
         }
         names
     }
+}
+
+/// Where the links to folders in `folder`, and below it, lead.
+fn folders_linked_from(folder: &Path) -> HashSet<PathBuf> {
+    let mut linked = HashSet::new();
+    let mut to_read = vec![folder.to_path_buf()];
+    while let Some(folder) = to_read.pop() {
+        for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+            let Ok(kind) = entry.file_type() else {
+                continue;
+            };
+            let path = entry.path();
+            if kind.is_dir() {
+                to_read.push(path);
+            } else if kind.is_symlink() && path.is_dir() {
+                let real = crate::util::resolved(&path);
+                if linked.insert(real.clone()) {
+                    to_read.push(real);
+                }
+            }
+        }
+    }
+    linked
 }
 
 /// What `path`, if it is in the folder `from`, is called in `to`.
@@ -262,6 +301,44 @@ mod tests {
             watching.watches.unwatch(vec![gone.clone()]);
             watching.tells_of_a_change_in(&real, kept);
         }
+    }
+
+    /// The bug (Linux): a repository with a link to a folder also ended the
+    /// watch of that folder when it was let go.
+    #[cfg(unix)]
+    #[test]
+    fn a_folder_linked_from_one_let_go_is_still_watched() {
+        let mut watching = Watching::new();
+        let [repo, library] = ["repo/deep", "library"].map(|name| watching.folder(name));
+        std::os::unix::fs::symlink(&library, repo.join("link")).unwrap();
+        // Back to where it began: read once, not for ever.
+        std::os::unix::fs::symlink(&repo, library.join("back")).unwrap();
+        let found = folders_linked_from(repo.parent().unwrap());
+        assert_eq!(found, HashSet::from([library.clone(), repo.clone()]));
+
+        watching.watch(&library);
+        watching.watch(&repo);
+        watching.watches.unwatch(vec![repo]);
+        watching.tells_of_a_change_in(&library, &library);
+    }
+
+    /// A link that leads elsewhere now: what changes in the folder it led to
+    /// is still told under that one's own name.
+    #[cfg(unix)]
+    #[test]
+    fn a_link_that_leads_elsewhere_is_followed() {
+        let mut watching = Watching::new();
+        let [first, second] = ["first", "second"].map(|name| watching.folder(name));
+        let link = first.with_file_name("link");
+        std::os::unix::fs::symlink(&first, &link).unwrap();
+        watching.watch(&first);
+        watching.watch(&link);
+        std::fs::remove_file(&link).unwrap();
+        std::os::unix::fs::symlink(&second, &link).unwrap();
+        assert_eq!(watching.watches.replaced(), std::slice::from_ref(&link));
+        watching.watches.watch_again(&link);
+        watching.tells_of_a_change_in(&second, &link);
+        watching.tells_of_a_change_in(&first, &first);
     }
 
     #[cfg(unix)]
