@@ -1,6 +1,8 @@
 == 1. a file held over a terminal
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -165,6 +167,8 @@ workspaces: alpha; active: alpha
 == 2. its path pasted
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -303,6 +307,8 @@ workspaces: alpha; active: alpha
 == 3. a file held over the title bar
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -444,6 +450,8 @@ workspaces: alpha; active: alpha
 == 4. opened, and the binary file left out
 -- drawn
 window 1 "my notes.txt — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -596,6 +604,8 @@ workspaces: alpha; active: alpha
 == 5. a folder asks how to open
 -- drawn
 window 1 "other.txt — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1

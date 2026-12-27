@@ -1,6 +1,8 @@
 == 1. asked before reverting
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -201,6 +203,8 @@ open: revert file
 == 2. reverted, and flashed (one frame)
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -353,6 +357,8 @@ window 1 "alpha — alpha"
 == 3. reverted to what is staged
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -516,6 +522,8 @@ workspaces: alpha; active: alpha
 == 4. asked before the staged version goes too
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -766,6 +774,8 @@ open: revert file
 == 5. asked before deleting
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -937,6 +947,8 @@ open: delete file
 == 6. deleted
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -1090,6 +1102,8 @@ workspaces: alpha; active: alpha
 == 7. the menu of a file never committed
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -1251,6 +1265,8 @@ workspaces: alpha; active: alpha
 == 8. a delete that fails (one frame)
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1

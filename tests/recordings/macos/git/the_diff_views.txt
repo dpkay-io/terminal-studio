@@ -1,6 +1,8 @@
 == 1. the changes of a file, inline
 -- drawn
 window 1 "diff: kept.txt — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -360,6 +362,8 @@ workspaces: alpha; active: alpha
 == 2. at the second change
 -- drawn
 window 1 "diff: kept.txt — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -695,6 +699,8 @@ workspaces: alpha; active: alpha
 == 3. back at the first
 -- drawn
 window 1 "diff: kept.txt — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -1030,6 +1036,8 @@ workspaces: alpha; active: alpha
 == 4. side by side
 -- drawn
 window 1 "diff: kept.txt — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -1527,6 +1535,8 @@ workspaces: alpha; active: alpha
 == 5. its diff to the front again
 -- drawn
 window 1 "diff: kept.txt — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -2089,6 +2099,8 @@ workspaces: alpha; active: alpha
 == 6. a new file, all of it added
 -- drawn
 window 1 "diff: new.txt — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -2282,6 +2294,8 @@ workspaces: alpha; active: alpha
 == 7. read again when it changed
 -- drawn
 window 1 "diff: new.txt — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -2470,6 +2484,8 @@ workspaces: alpha; active: alpha
 == 8. a changed file that is not text
 -- drawn
 window 1 "diff: data.bin — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1

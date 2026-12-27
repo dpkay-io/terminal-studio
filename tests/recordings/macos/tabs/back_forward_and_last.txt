@@ -1,6 +1,8 @@
 == 1. back twice and forward once, by key
 -- drawn
 window 1 "three — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -309,6 +311,8 @@ workspaces: alpha; active: alpha
 == 2. the last tab, and the one before it
 -- drawn
 window 1 "three — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1

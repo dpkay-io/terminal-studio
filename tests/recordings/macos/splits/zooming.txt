@@ -1,6 +1,8 @@
 == 1. the focused split alone
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -292,6 +294,8 @@ workspaces: alpha; active: alpha
 == 2. both again, by the bar's button
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -470,6 +474,8 @@ workspaces: alpha; active: alpha
 == 3. the window zoomed in twice
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1066.66×666.66
+    box 0,0 1066.66×666.66 #181825
   within 0,0 1066.66×28
     box 0,0 1066.66×27 #89b4fa
     line 0,27 to 1066.66,27 #3b3c4f 1
@@ -648,6 +654,8 @@ workspaces: alpha; active: alpha
 == 4. and out past where it began
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1422.22×888.88
+    box 0,0 1422.22×888.88 #181825
   within 0,0 1422.22×28
     box 0,0 1422.22×27 #89b4fa
     line 0,27 to 1422.22,27 #3b3c4f 1
@@ -825,6 +833,8 @@ workspaces: alpha; active: alpha
 == 5. back to 100 %
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1

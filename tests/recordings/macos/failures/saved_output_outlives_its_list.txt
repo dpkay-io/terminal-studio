@@ -1,6 +1,8 @@
 == 1. the terminal closed since is listed
 -- drawn
 window 1 "home"
+  within 0,0 1280×800
+    box 0,0 1280×800 #282c37
   within 0,0 1280×28
     box 0,0 1280×27 #282c37
     line 0,27 to 1280,27 #3f4758 1
@@ -160,6 +162,8 @@ window 1 "home"
     text 375,143.25 245.03×12.66 "...s-scenarios/saved_output_outlives_its_list/home" #c4cad4
     text 628.22,143.25 57.71×12.66 "zsh  39 lines" #c4cad4
 window 2 "Terminal Studio — beta"
+  within 0,0 1000×700
+    box 0,0 1000×700 #282c37
   within 0,0 1000×28
     box 0,0 1000×27 #a6e3a1
     line 0,27 to 1000,27 #3f4758 1

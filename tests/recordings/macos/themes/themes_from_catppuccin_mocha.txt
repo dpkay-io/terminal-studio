@@ -1,6 +1,8 @@
 == 1. Catppuccin Mocha: a terminal and a diff
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -418,6 +420,8 @@ workspaces: alpha; active: alpha
 == 2. Catppuccin Mocha: a dialog
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -695,6 +699,7 @@ open: quit
 
 == 3. Dracula
 -- colours
+#181825 → #252632 on 1, first: box 0,0 1280×800 #
 #3b3c4f → #3d4051 on 9, first: line 0,27 to 1280,27 # 1
 #969cb6 → #9aa4c1 on 15, first: circle 18,13.5 r6 #
 #364a6926 → #37626b26 on 2, first: box 72,0 28×27 r6 #
@@ -760,6 +765,7 @@ only this has: text 487,468 25.43×16.31 "107" #8c8c89
 
 == 4. Dracula: a dialog
 -- colours
+#181825 → #252632 on 1, first: box 0,0 1280×800 #
 #3b3c4f → #3d4051 on 10, first: line 0,27 to 1280,27 # 1
 #969cb6 → #9aa4c1 on 16, first: circle 18,13.5 r6 #
 #364a6926 → #37626b26 on 2, first: box 72,0 28×27 r6 #
@@ -830,6 +836,7 @@ only this has: text 487,468 25.43×16.31 "107" #8c8c89
 
 == 5. Nord
 -- colours
+#181825 → #282c37 on 1, first: box 0,0 1280×800 #
 #3b3c4f → #3f4758 on 9, first: line 0,27 to 1280,27 # 1
 #969cb6 → #acb4c2 on 15, first: circle 18,13.5 r6 #
 #364a6926 → #364f5626 on 2, first: box 72,0 28×27 r6 #
@@ -900,6 +907,7 @@ only this has: text 487,468 25.43×16.31 "107" #7a7e84
 
 == 6. Nord: a dialog
 -- colours
+#181825 → #282c37 on 1, first: box 0,0 1280×800 #
 #3b3c4f → #3f4758 on 10, first: line 0,27 to 1280,27 # 1
 #969cb6 → #acb4c2 on 16, first: circle 18,13.5 r6 #
 #364a6926 → #364f5626 on 2, first: box 72,0 28×27 r6 #
@@ -975,6 +983,7 @@ only this has: text 487,468 25.43×16.31 "107" #7a7e84
 
 == 7. Solarized Dark
 -- colours
+#181825 → #002630 on 1, first: box 0,0 1280×800 #
 #3b3c4f → #0f3d48 on 9, first: line 0,27 to 1280,27 # 1
 #969cb6 → #909b99 on 15, first: circle 18,13.5 r6 #
 #364a6926 → #0a375726 on 2, first: box 72,0 28×27 r6 #
@@ -1050,6 +1059,7 @@ only this has: text 487,468 25.43×16.31 "107" #878378
 
 == 8. Solarized Dark: a dialog
 -- colours
+#181825 → #002630 on 1, first: box 0,0 1280×800 #
 #3b3c4f → #0f3d48 on 10, first: line 0,27 to 1280,27 # 1
 #969cb6 → #909b99 on 16, first: circle 18,13.5 r6 #
 #364a6926 → #0a375726 on 2, first: box 72,0 28×27 r6 #
@@ -1130,6 +1140,7 @@ only this has: text 487,468 25.43×16.31 "107" #878378
 
 == 9. Gruvbox Dark
 -- colours
+#181825 → #1d2021 on 1, first: box 0,0 1280×800 #
 #3b3c4f → #46403d on 9, first: line 0,27 to 1280,27 # 1
 #969cb6 → #b3a58b on 15, first: circle 18,13.5 r6 #
 #364a6926 → #34433d26 on 2, first: box 72,0 28×27 r6 #
@@ -1204,6 +1215,7 @@ only this has: text 487,468 25.43×16.31 "107" #857c65
 
 == 10. Gruvbox Dark: a dialog
 -- colours
+#181825 → #1d2021 on 1, first: box 0,0 1280×800 #
 #3b3c4f → #46403d on 10, first: line 0,27 to 1280,27 # 1
 #969cb6 → #b3a58b on 16, first: circle 18,13.5 r6 #
 #364a6926 → #34433d26 on 2, first: box 72,0 28×27 r6 #

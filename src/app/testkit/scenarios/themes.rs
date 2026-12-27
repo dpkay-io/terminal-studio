@@ -6,6 +6,7 @@
 use egui::{Key, Modifiers, MouseWheelUnit, Vec2};
 
 use super::git_steps::{open_diff, open_git};
+use super::windows::two_windows;
 use crate::app::testkit::{Area, Harness, Readability, Scenario, Shown};
 use crate::shortcuts::AppAction;
 use crate::theme::{self, ThemeId};
@@ -21,6 +22,7 @@ pub(super) fn all() -> Vec<Scenario> {
             ("themes_from_tokyo_night", |h| themes(h, EACH)),
             ("themes_from_github_dark", |h| themes(h, 2 * EACH)),
             ("a_light_theme_saved", light_theme_saved),
+            ("a_second_window_in_a_light_theme", light_second_window),
         ],
     )
 }
@@ -148,6 +150,20 @@ fn floor(read: &Readability) -> f32 {
 }
 
 /// Every text on screen can be read.
+/// The bug: a second window had black behind its panels, and a light theme's
+/// dark text on it.
+fn light_second_window(h: &mut Harness) {
+    two_windows(h);
+    pick_theme(h, ThemeId::SolarizedLight);
+    h.record("two windows in a light theme");
+    let shown = h.shown_in_window(2);
+    let texts = shown.readability();
+    assert!(texts.len() > 20, "{}", texts.len());
+    for read in texts {
+        assert!(read.contrast >= FAINT, "{read:?}");
+    }
+}
+
 fn check_readable(h: &mut Harness, shown: &Shown, theme: &str) {
     let panes = h.probe().panes;
     let shown_panes: Vec<_> = panes

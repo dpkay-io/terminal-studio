@@ -1,6 +1,8 @@
 == 1. its folder deleted under the running app
 -- drawn
 window 1 "plan.txt — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -290,6 +292,8 @@ workspaces: alpha, beta; active: alpha
 == 2. saving its file fails, and the tab says so
 -- drawn
 window 1 "plan.txt — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -567,6 +571,8 @@ workspaces: alpha, beta; active: alpha
 == 3. a new terminal all the same
 -- drawn
 window 1 "home — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -731,6 +737,8 @@ workspaces: alpha, beta; active: alpha
 == 4. started again without the folder
 -- drawn
 window 1 "home — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -1067,6 +1075,8 @@ workspaces: alpha, beta; active: alpha
 == 5. its terminal starts in the home folder
 -- drawn
 window 1 "in alpha — beta"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #a6e3a1
     line 0,27 to 1280,27 #3b3c4f 1
@@ -1226,6 +1236,8 @@ workspaces: alpha, beta; active: alpha
 == 6. the edit that could not be saved is still there
 -- drawn
 window 1 "plan.txt — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1

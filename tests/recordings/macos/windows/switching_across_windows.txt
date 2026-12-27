@@ -1,6 +1,8 @@
 == 1. back in the main window by the workspace's name
 -- drawn
 window 1 "ay — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -140,6 +142,8 @@ window 1 "ay — alpha"
     text 184,30 25.43×16.31 "ts$" #cdd6f4
     box 217.71,30 8.43×16.31 #cececec8
 window 2 "bee — beta"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #a6e3a1
     line 0,27 to 1280,27 #3b3c4f 1
@@ -504,6 +508,8 @@ window of beta: focus on pane 2
 == 2. the tabs in no workspace, by their heading
 -- drawn
 window 1 "loose"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #181825
     line 0,27 to 1280,27 #3b3c4f 1
@@ -861,6 +867,8 @@ window of beta: focus on pane 2
 == 3. to the restored window by the workspace's name
 -- drawn
 window 1 "loose"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #181825
     line 0,27 to 1280,27 #3b3c4f 1
@@ -998,6 +1006,8 @@ window 1 "loose"
     text 184,63 25.43×16.31 "ts$" #cdd6f4
     box 217.71,62.63 8.43×16.31 #cececec8
 window 2 "bee — beta"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #a6e3a1
     line 0,27 to 1280,27 #3b3c4f 1

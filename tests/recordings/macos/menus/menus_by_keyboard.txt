@@ -1,6 +1,8 @@
 == 1. the menu of new tabs, opened by keyboard
 -- drawn
 window 1 "cherry — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -260,6 +262,8 @@ workspaces: alpha, beta; active: alpha
 == 2. a shell picked by keyboard
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -407,6 +411,8 @@ workspaces: alpha, beta; active: alpha
 == 3. the menu of sorts, opened by keyboard
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -570,6 +576,8 @@ workspaces: alpha, beta; active: alpha
 == 4. sorted by workspace
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -817,6 +825,8 @@ workspaces: alpha, beta; active: alpha
 == 5. the filter of workspaces, opened by keyboard
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -974,6 +984,8 @@ workspaces: alpha, beta; active: alpha
 == 6. filtered by keyboard
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1

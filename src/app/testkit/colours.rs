@@ -22,6 +22,14 @@ impl Harness {
         Shown(seen.drawn.concat())
     }
 
+    /// What the window `number` alone shows (1 is the main one), once at
+    /// rest.
+    pub fn shown_in_window(&mut self, number: usize) -> Shown {
+        self.rest();
+        let seen = self.at_rest.as_ref().expect("just came to rest");
+        Shown(seen.drawn[number - 1].clone())
+    }
+
     /// A step that writes only how the colours differ from `first`: each pair
     /// once, with how many lines it is on and the first of them. A line that
     /// differs in more than colours is written whole, both ways.

@@ -1,6 +1,8 @@
 == 1. under each of their labels
 -- drawn
 window 1 "banana — beta"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #a6e3a1
     line 0,27 to 1280,27 #3b3c4f 1
@@ -369,6 +371,8 @@ workspaces: alpha, beta; active: beta
 == 2. the menu of the labels in use
 -- drawn
 window 1 "banana — beta"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #a6e3a1
     line 0,27 to 1280,27 #3b3c4f 1
@@ -664,6 +668,8 @@ workspaces: alpha, beta; active: beta
 == 3. only the tabs with that label
 -- drawn
 window 1 "banana — beta"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #a6e3a1
     line 0,27 to 1280,27 #3b3c4f 1

@@ -1,6 +1,8 @@
 == 1. gone to a tab just closed
 -- drawn
 window 1 "Terminal Studio — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -97,6 +99,8 @@ window 1 "Terminal Studio — alpha"
     text 602,397.94 75.44×16.13 "No sessions." #969cb6
     text 501,413.94 278.44×16.13 "Use '+ New' in the Sessions panel to add one." #969cb6
 window 2 "Terminal Studio — beta"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #a6e3a1
     line 0,27 to 1280,27 #3b3c4f 1

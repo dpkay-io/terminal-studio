@@ -1,6 +1,8 @@
 == 1. named in the further window: its tab is there
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -134,6 +136,8 @@ window 1 "alpha — alpha"
     text 184,30 25.43×16.31 "ts$" #cdd6f4
     box 217.71,30 8.43×16.31 #cececec8
 window 2 "beta — beta"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #a6e3a1
     line 0,27 to 1280,27 #3b3c4f 1
@@ -354,6 +358,8 @@ window of beta: focus on pane 1
 window 1 "alpha — alpha"
   as in the last step
 window 2 "beta — beta"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #a6e3a1
     line 0,27 to 1280,27 #3b3c4f 1

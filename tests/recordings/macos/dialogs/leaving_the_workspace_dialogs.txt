@@ -1,6 +1,8 @@
 == 1. the new workspace dialog
 -- drawn
 window 1 "project"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #181825
     line 0,27 to 1280,27 #3b3c4f 1
@@ -191,6 +193,8 @@ open: new workspace
 == 2. the edit workspace dialog
 -- drawn
 window 1 "project"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #181825
     line 0,27 to 1280,27 #3b3c4f 1
@@ -437,6 +441,8 @@ open: edit workspace
 == 3. the open folders dialog
 -- drawn
 window 1 "project"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #181825
     line 0,27 to 1280,27 #3b3c4f 1

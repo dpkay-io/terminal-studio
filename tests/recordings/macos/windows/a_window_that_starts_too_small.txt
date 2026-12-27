@@ -1,6 +1,8 @@
 == 1. maximised
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1920×1080
+    box 0,0 1920×1080 #181825
   within 0,0 1920×28
     box 0,0 1920×27 #89b4fa
     line 0,27 to 1920,27 #3b3c4f 1

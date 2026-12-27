@@ -1,6 +1,8 @@
 == 1. the switcher, searched for 日本
 -- drawn
 window 1 "a tab with a name so long that no row of any list can show all of it, whichever list it is looked for in, ending in zebra — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -336,6 +338,8 @@ open: switcher
 == 2. the switcher, searched for zebra
 -- drawn
 window 1 "日本語の端末 中文 — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -526,6 +530,8 @@ open: switcher
 == 3. the closed sessions, searched for 日本
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -802,6 +808,8 @@ open: closed sessions
 == 4. the closed sessions, searched for zebra
 -- drawn
 window 1 "日本語の端末 中文 — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -1060,6 +1068,8 @@ open: closed sessions
 == 5. the palette, given 日本語の端末 中文
 -- drawn
 window 1 "a tab with a name so long that no row of any list can show all of it, whichever list it is looked for in, ending in zebra — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -1342,6 +1352,8 @@ open: palette
 == 6. the palette, given a tab with a name so long that no row of any list can show all of it, whichever list it is looked for in, ending in zebra
 -- drawn
 window 1 "a tab with a name so long that no row of any list can show all of it, whichever list it is looked for in, ending in zebra — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -1632,6 +1644,8 @@ open: palette
 == 7. the finder, searched for 日本
 -- drawn
 window 1 "a tab with a name so long that no row of any list can show all of it, whichever list it is looked for in, ending in zebra — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -1805,6 +1819,8 @@ open: palette
 == 8. the finder, searched for zebra
 -- drawn
 window 1 "日本語.txt — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1

@@ -1,6 +1,8 @@
 == 1. two folders picked
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -203,6 +205,8 @@ open: open folders
 == 2. opened as workspaces
 -- drawn
 window 1 "🚀 launch — 🚀 launch"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #c85050
     line 0,27 to 1280,27 #3b3c4f 1

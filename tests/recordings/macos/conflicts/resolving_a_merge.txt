@@ -1,6 +1,8 @@
 == 1. a merge with a conflict
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -177,6 +179,8 @@ window 1 "alpha — alpha"
 == 3. both conflicts, inline
 -- drawn
 window 1 "conflict: story.txt — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -395,6 +399,8 @@ workspaces: alpha; active: alpha
 == 4. one taken from main
 -- drawn
 window 1 "conflict: story.txt — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -618,6 +624,8 @@ workspaces: alpha; active: alpha
 == 5. side by side
 -- drawn
 window 1 "conflict: story.txt — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -825,6 +833,8 @@ workspaces: alpha; active: alpha
 == 6. the other from the branch
 -- drawn
 window 1 "conflict: story.txt — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -1032,6 +1042,8 @@ workspaces: alpha; active: alpha
 == 7. marked as resolved, it can continue
 -- drawn
 window 1 "conflict: story.txt — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -1224,6 +1236,8 @@ workspaces: alpha; active: alpha
 == 8. continued, and flashed (one frame)
 -- drawn
 window 1 "conflict: story.txt — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -1393,6 +1407,8 @@ window 1 "conflict: story.txt — alpha"
 == 9. merged
 -- drawn
 window 1 "conflict: story.txt — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1

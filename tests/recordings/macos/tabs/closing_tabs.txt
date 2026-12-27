@@ -1,6 +1,8 @@
 == 1. six terminals
 -- drawn
 window 1 "six — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -420,6 +422,8 @@ workspaces: alpha; active: alpha
 == 2. the cross on a row under the pointer
 -- drawn
 window 1 "five — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -803,6 +807,8 @@ workspaces: alpha; active: alpha
 == 3. closed by key, cross, middle click and the info bar
 -- drawn
 window 1 "four — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -1137,6 +1143,8 @@ workspaces: alpha; active: alpha
 == 4. the cross on a tab under the pointer
 -- drawn
 window 1 "seven — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -1503,6 +1511,8 @@ workspaces: alpha; active: alpha
 == 5. closed by the tab's cross, middle click and menu
 -- drawn
 window 1 "four — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -1881,6 +1891,8 @@ workspaces: alpha; active: alpha
 == 6. closing all asks
 -- drawn
 window 1 "four — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1

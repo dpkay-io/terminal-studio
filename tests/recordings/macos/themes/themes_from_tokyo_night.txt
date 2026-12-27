@@ -1,6 +1,8 @@
 == 1. Tokyo Night: a terminal and a diff
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #1a1b26
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3a405b 1
@@ -449,6 +451,8 @@ workspaces: alpha; active: alpha
 == 2. Tokyo Night: a dialog
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #1a1b26
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3a405b 1
@@ -726,6 +730,7 @@ open: quit
 
 == 3. Rosé Pine
 -- colours
+#1a1b26 → #191724 on 1, first: box 0,0 1280×800 #
 #3a405b → #312e48 on 9, first: line 0,27 to 1280,27 # 1
 #97a1c8 → #918ea8 on 15, first: circle 18,13.5 r6 #
 #30426826 → #3f565a26 on 2, first: box 72,0 28×27 r6 #
@@ -794,6 +799,7 @@ only this has: text 487,468 25.43×16.31 "107" #7e7e8a
 
 == 4. Rosé Pine: a dialog
 -- colours
+#1a1b26 → #191724 on 1, first: box 0,0 1280×800 #
 #3a405b → #312e48 on 10, first: line 0,27 to 1280,27 # 1
 #97a1c8 → #918ea8 on 16, first: circle 18,13.5 r6 #
 #30426826 → #3f565a26 on 2, first: box 72,0 28×27 r6 #
@@ -867,6 +873,7 @@ only this has: text 487,468 25.43×16.31 "107" #7e7e8a
 
 == 5. One Dark
 -- colours
+#1a1b26 → #21252b on 1, first: box 0,0 1280×800 #
 #3a405b → #393e49 on 9, first: line 0,27 to 1280,27 # 1
 #97a1c8 → #9ca3b0 on 15, first: circle 18,13.5 r6 #
 #30426826 → #24476426 on 2, first: box 72,0 28×27 r6 #
@@ -934,6 +941,7 @@ only this has: text 403,468 25.43×16.31 "105" #494c51
 
 == 6. One Dark: a dialog
 -- colours
+#1a1b26 → #21252b on 1, first: box 0,0 1280×800 #
 #3a405b → #393e49 on 10, first: line 0,27 to 1280,27 # 1
 #97a1c8 → #9ca3b0 on 16, first: circle 18,13.5 r6 #
 #30426826 → #24476426 on 2, first: box 72,0 28×27 r6 #
@@ -1006,6 +1014,7 @@ only this has: text 403,468 25.43×16.31 "105" #494c51
 
 == 7. Everforest Dark
 -- colours
+#1a1b26 → #2a302b on 1, first: box 0,0 1280×800 #
 #3a405b → #464c46 on 9, first: line 0,27 to 1280,27 # 1
 #97a1c8 → #bab29b on 15, first: circle 18,13.5 r6 #
 #30426826 → #324d4926 on 2, first: box 72,0 28×27 r6 #
@@ -1071,6 +1080,7 @@ only this has: text 487,468 25.43×16.31 "107" #787060
 
 == 8. Everforest Dark: a dialog
 -- colours
+#1a1b26 → #2a302b on 1, first: box 0,0 1280×800 #
 #3a405b → #464c46 on 10, first: line 0,27 to 1280,27 # 1
 #97a1c8 → #bab29b on 16, first: circle 18,13.5 r6 #
 #30426826 → #324d4926 on 2, first: box 72,0 28×27 r6 #
@@ -1141,6 +1151,7 @@ only this has: text 487,468 25.43×16.31 "107" #787060
 
 == 9. Monokai
 -- colours
+#1a1b26 → #20201c on 1, first: box 0,0 1280×800 #
 #3a405b → #40413a on 9, first: line 0,27 to 1280,27 # 1
 #97a1c8 → #a6a395 on 15, first: circle 18,13.5 r6 #
 #30426826 → #265a6426 on 2, first: box 72,0 28×27 r6 #
@@ -1213,6 +1224,7 @@ only this has: text 487,468 25.43×16.31 "107" #8c8c89
 
 == 10. Monokai: a dialog
 -- colours
+#1a1b26 → #20201c on 1, first: box 0,0 1280×800 #
 #3a405b → #40413a on 10, first: line 0,27 to 1280,27 # 1
 #97a1c8 → #a6a395 on 16, first: circle 18,13.5 r6 #
 #30426826 → #265a6426 on 2, first: box 72,0 28×27 r6 #

@@ -1,6 +1,8 @@
 == 1. the row's menu
 -- drawn
 window 1 "vim — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -186,6 +188,8 @@ workspaces: alpha; active: alpha
 == 2. renaming in the list
 -- drawn
 window 1 "vim — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -339,6 +343,8 @@ open: rename
 == 3. renaming in the tab bar
 -- drawn
 window 1 "mine — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -493,6 +499,8 @@ open: rename
 == 4. a name too long to fit
 -- drawn
 window 1 "a very long name for a terminal that does not fit its row at all — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -721,6 +729,8 @@ workspaces: alpha; active: alpha
 == 5. an empty name gives the program its say again
 -- drawn
 window 1 "less — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1

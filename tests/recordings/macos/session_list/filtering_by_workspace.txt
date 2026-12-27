@@ -1,6 +1,8 @@
 == 1. the menu of workspaces
 -- drawn
 window 1 "banana — beta"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #a6e3a1
     line 0,27 to 1280,27 #3b3c4f 1
@@ -344,6 +346,8 @@ workspaces: alpha, beta; active: beta
 == 2. only beta's tabs
 -- drawn
 window 1 "banana — beta"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #a6e3a1
     line 0,27 to 1280,27 #3b3c4f 1
@@ -612,6 +616,8 @@ workspaces: alpha, beta; active: beta
 == 3. no tab is outside a workspace
 -- drawn
 window 1 "banana — beta"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #a6e3a1
     line 0,27 to 1280,27 #3b3c4f 1
@@ -746,6 +752,8 @@ workspaces: alpha, beta; active: beta
 == 4. a new tab stays in view
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -902,6 +910,8 @@ workspaces: alpha, beta; active: beta
 == 5. asked about the tabs shown
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1

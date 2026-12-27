@@ -1,6 +1,8 @@
 == 1. GitHub Dark: a terminal and a diff
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #161b22
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #343a42 1
@@ -449,6 +451,8 @@ workspaces: alpha; active: alpha
 == 2. GitHub Dark: a dialog
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #161b22
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #343a42 1
@@ -726,6 +730,7 @@ open: quit
 
 == 3. Ayu Dark
 -- colours
+#161b22 → #0d121a on 1, first: box 0,0 1280×800 #
 #343a42 → #222937 on 9, first: line 0,27 to 1280,27 # 1
 #9ba2ab → #848b94 on 15, first: circle 18,13.5 r6 #
 #20436c26 → #124c6026 on 2, first: box 72,0 28×27 r6 #
@@ -790,6 +795,7 @@ only this has: text 445,468 67.43×16.31 "106  107" #737370
 
 == 4. Ayu Dark: a dialog
 -- colours
+#161b22 → #0d121a on 1, first: box 0,0 1280×800 #
 #343a42 → #222937 on 10, first: line 0,27 to 1280,27 # 1
 #9ba2ab → #848b94 on 16, first: circle 18,13.5 r6 #
 #20436c26 → #124c6026 on 2, first: box 72,0 28×27 r6 #
@@ -859,6 +865,7 @@ only this has: text 445,468 67.43×16.31 "106  107" #737370
 
 == 5. Material Darker
 -- colours
+#161b22 → #1e1e1e on 1, first: box 0,0 1280×800 #
 #343a42 → #363636 on 9, first: line 0,27 to 1280,27 # 1
 #9ba2ab → #979e9e on 15, first: circle 18,13.5 r6 #
 #20436c26 → #33456c26 on 2, first: box 72,0 28×27 r6 #
@@ -921,6 +928,7 @@ only this has: text 361,468 67.43×16.31 "104  105" #4d5151
 
 == 6. Material Darker: a dialog
 -- colours
+#161b22 → #1e1e1e on 1, first: box 0,0 1280×800 #
 #343a42 → #363636 on 10, first: line 0,27 to 1280,27 # 1
 #9ba2ab → #979e9e on 16, first: circle 18,13.5 r6 #
 #20436c26 → #33456c26 on 2, first: box 72,0 28×27 r6 #
@@ -988,6 +996,7 @@ only this has: text 361,468 67.43×16.31 "104  105" #4d5151
 
 == 7. Solarized Light
 -- colours
+#161b22 → #f3edda on 1, first: box 0,0 1280×800 #
 #343a42 → #e5dfce on 9, first: line 0,27 to 1280,27 # 1
 #9ba2ab → #4d6b71 on 15, first: circle 18,13.5 r6 #
 #20436c26 → #0a375726 on 2, first: box 72,0 28×27 r6 #
@@ -1072,6 +1081,7 @@ only this has: text 445,468 67.43×16.31 "106  107" #073642
 
 == 8. Solarized Light: a dialog
 -- colours
+#161b22 → #f3edda on 1, first: box 0,0 1280×800 #
 #343a42 → #e5dfce on 10, first: line 0,27 to 1280,27 # 1
 #9ba2ab → #4d6b71 on 16, first: circle 18,13.5 r6 #
 #20436c26 → #0a375726 on 2, first: box 72,0 28×27 r6 #
@@ -1161,6 +1171,7 @@ only this has: text 445,468 67.43×16.31 "106  107" #073642
 
 == 9. Catppuccin Latte
 -- colours
+#161b22 → #e6e9ef on 1, first: box 0,0 1280×800 #
 #343a42 → #c4c8d3 on 9, first: line 0,27 to 1280,27 # 1
 #9ba2ab → #545770 on 15, first: circle 18,13.5 r6 #
 #20436c26 → #06266726 on 2, first: box 72,0 28×27 r6 #
@@ -1241,6 +1252,7 @@ only this has: text 403,468 25.43×16.31 "105" #c5c6cf
 
 == 10. Catppuccin Latte: a dialog
 -- colours
+#161b22 → #e6e9ef on 1, first: box 0,0 1280×800 #
 #343a42 → #c4c8d3 on 10, first: line 0,27 to 1280,27 # 1
 #9ba2ab → #545770 on 16, first: circle 18,13.5 r6 #
 #20436c26 → #06266726 on 2, first: box 72,0 28×27 r6 #

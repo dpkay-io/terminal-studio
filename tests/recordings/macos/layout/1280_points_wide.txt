@@ -1,6 +1,8 @@
 == 1. the work
 -- drawn
 window 1 "a terminal with a name far too long for any narrow window — alpha"
+  within 0,0 1280×700
+    box 0,0 1280×700 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -356,6 +358,8 @@ workspaces: alpha, beta; active: alpha
 == 2. settings, open
 -- drawn
 window 1 "a terminal with a name far too long for any narrow window — alpha"
+  within 0,0 1280×700
+    box 0,0 1280×700 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -692,6 +696,8 @@ open: settings
 == 3. shortcuts, open
 -- drawn
 window 1 "a terminal with a name far too long for any narrow window — alpha"
+  within 0,0 1280×700
+    box 0,0 1280×700 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -1037,6 +1043,8 @@ open: shortcuts
 == 4. palette, open
 -- drawn
 window 1 "a terminal with a name far too long for any narrow window — alpha"
+  within 0,0 1280×700
+    box 0,0 1280×700 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1

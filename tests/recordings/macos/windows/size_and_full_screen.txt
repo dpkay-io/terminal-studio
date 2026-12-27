@@ -1,6 +1,8 @@
 == 1. small
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 700×450
+    box 0,0 700×450 #181825
   within 0,0 700×28
     box 0,0 700×27 #89b4fa
     line 0,27 to 700,27 #3b3c4f 1
@@ -318,6 +320,8 @@ workspaces: alpha; active: alpha
 == 2. large
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1600×1000
+    box 0,0 1600×1000 #181825
   within 0,0 1600×28
     box 0,0 1600×27 #89b4fa
     line 0,27 to 1600,27 #3b3c4f 1
@@ -495,6 +499,8 @@ workspaces: alpha; active: alpha
 == 3. full screen
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1920×1080
+    box 0,0 1920×1080 #181825
   within 0,0 1920×28
     box 0,0 1920×27 #89b4fa
     line 0,27 to 1920,27 #3b3c4f 1
@@ -673,6 +679,8 @@ workspaces: alpha; active: alpha
 == 4. a window again
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1600×1000
+    box 0,0 1600×1000 #181825
   within 0,0 1600×28
     box 0,0 1600×27 #89b4fa
     line 0,27 to 1600,27 #3b3c4f 1

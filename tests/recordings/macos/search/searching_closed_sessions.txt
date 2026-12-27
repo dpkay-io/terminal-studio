@@ -1,6 +1,8 @@
 == 1. the closed sessions, the last one first
 -- drawn
 window 1 "cherry — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -333,6 +335,8 @@ open: closed sessions
 == 2. by name, in any case
 -- drawn
 window 1 "cherry — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -485,6 +489,8 @@ open: closed sessions
 == 3. restored
 -- drawn
 window 1 "banana — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -726,6 +732,8 @@ workspaces: alpha; active: alpha
 == 4. a row's menu, over the picker
 -- drawn
 window 1 "banana — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -901,6 +909,8 @@ open: closed sessions
 == 5. deleted from the history, the restored one still in it
 -- drawn
 window 1 "banana — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1

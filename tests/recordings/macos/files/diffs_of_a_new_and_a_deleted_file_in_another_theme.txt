@@ -1,6 +1,8 @@
 == 1. in the first theme
 -- drawn
 window 1 "diff: gone.rs — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -200,6 +202,8 @@ workspaces: alpha; active: alpha
 == 2. the deleted file in another
 -- drawn
 window 1 "diff: gone.rs — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #252632
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3d4051 1
@@ -402,6 +406,8 @@ workspaces: alpha; active: alpha
 == 3. the new file in another
 -- drawn
 window 1 "diff: new.rs — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #252632
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3d4051 1

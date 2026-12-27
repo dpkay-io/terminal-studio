@@ -1,6 +1,8 @@
 == 1. asked for a name and a colour
 -- drawn
 window 1 "project"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #181825
     line 0,27 to 1280,27 #3b3c4f 1
@@ -188,6 +190,8 @@ open: new workspace
 == 2. saved, and the terminal is in it
 -- drawn
 window 1 "project — project"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #c85050
     line 0,27 to 1280,27 #3b3c4f 1

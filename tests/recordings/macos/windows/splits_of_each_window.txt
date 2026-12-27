@@ -1,6 +1,8 @@
 == 1. each its own
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -176,6 +178,8 @@ window 1 "alpha — alpha"
   within 180,28 920×772
     line 640,28 to 640,800 #3b3c4f 1
 window 2 "beta — beta"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #a6e3a1
     line 0,27 to 1280,27 #3b3c4f 1
@@ -649,6 +653,8 @@ window of beta: focus on pane 3
 == 2. the main window again
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -824,6 +830,8 @@ window 1 "alpha — alpha"
   within 180,28 920×772
     line 640,28 to 640,800 #3b3c4f 1
 window 2 "beta — beta"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #a6e3a1
     line 0,27 to 1280,27 #3b3c4f 1

@@ -1,6 +1,8 @@
 == 1. a file held over a pane
 -- drawn
 window 1 "t2 — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -359,6 +361,8 @@ workspaces: alpha; active: alpha
 == 2. opened there
 -- drawn
 window 1 "a.txt — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -717,6 +721,8 @@ workspaces: alpha; active: alpha
 == 3. four files, each dropped on something else
 -- drawn
 window 1 "d.txt — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -1211,6 +1217,8 @@ workspaces: alpha; active: alpha
 == 4. an open file dropped on the other split's bar
 -- drawn
 window 1 "a.txt — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1

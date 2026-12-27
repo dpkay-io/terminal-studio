@@ -6,6 +6,7 @@ use egui::{Key, Modifiers, PointerButton, Pos2};
 
 use super::git_steps::{dialog_button, open_git};
 use crate::app::testkit::{Area, Harness, Scenario};
+use crate::app::ui::note_preview::NOTES_PLACEHOLDER;
 
 pub(super) fn all() -> Vec<Scenario> {
     Scenario::list(
@@ -19,6 +20,7 @@ pub(super) fn all() -> Vec<Scenario> {
             ("leaving_the_revert_dialog", revert),
             ("leaving_the_delete_dialog", delete),
             ("the_new_label_window", new_label_window),
+            ("typing_on_after_a_dialog", typing_on),
         ],
     )
 }
@@ -78,6 +80,26 @@ const PLAIN_WAYS: [Way; 4] = [
     Way::Button("Cancel"),
     Way::Keyboard(1),
 ];
+
+/// The bug: after a dialog was left, what was typed next went to the
+/// terminal instead of the text box it was typed in before.
+fn typing_on(h: &mut Harness) {
+    h.start_in_alpha();
+    let box_of_notes = h.in_panel_starting(&NOTES_PLACEHOLDER[..9]);
+    h.click(box_of_notes, PointerButton::Primary);
+    let mut typed = String::new();
+    for way in PLAIN_WAYS {
+        h.close_window();
+        assert!(h.dialog_open("quit"));
+        take(h, way);
+        assert!(!h.dialog_open("quit"), "after {way:?}");
+        h.type_text("on ");
+        typed += "on ";
+        assert!(h.probe().shows(typed.trim_end()), "after {way:?}");
+    }
+    h.record("the notes, typed in after each dialog");
+    assert!(h.typed(1).is_empty(), "nothing went to the terminal");
+}
 
 fn workspace_names(h: &mut Harness) -> Vec<String> {
     h.probe().workspaces

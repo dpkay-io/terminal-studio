@@ -1,6 +1,8 @@
 == 1. started without its output
 -- drawn
 window 1 "two — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #282c37
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3f4758 1
@@ -247,6 +249,8 @@ window 1 "two — alpha"
     text 890.25,766.25 27.14×12.66 "150%" #d8dee9
     line 472,55 to 472,800 #3f4758 1
 window 2 "four — beta"
+  within 0,0 1000×700
+    box 0,0 1000×700 #282c37
   within 0,0 1000×28
     box 0,0 1000×27 #a6e3a1
     line 0,27 to 1000,27 #3f4758 1

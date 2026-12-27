@@ -1,6 +1,8 @@
 == 1. the menu of sorts
 -- drawn
 window 1 "banana — beta"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #a6e3a1
     line 0,27 to 1280,27 #3b3c4f 1
@@ -352,6 +354,8 @@ workspaces: alpha, beta; active: beta
 == 2. by name
 -- drawn
 window 1 "banana — beta"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #a6e3a1
     line 0,27 to 1280,27 #3b3c4f 1
@@ -628,6 +632,8 @@ workspaces: alpha, beta; active: beta
 == 3. by the time last used
 -- drawn
 window 1 "banana — beta"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #a6e3a1
     line 0,27 to 1280,27 #3b3c4f 1
@@ -902,6 +908,8 @@ workspaces: alpha, beta; active: beta
 == 4. as the tabs stand in their split
 -- drawn
 window 1 "banana — beta"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #a6e3a1
     line 0,27 to 1280,27 #3b3c4f 1
@@ -1176,6 +1184,8 @@ workspaces: alpha, beta; active: beta
 == 5. under their workspaces
 -- drawn
 window 1 "banana — beta"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #a6e3a1
     line 0,27 to 1280,27 #3b3c4f 1
@@ -1454,6 +1464,8 @@ workspaces: alpha, beta; active: beta
 == 6. a row used from below is held under the pointer
 -- drawn
 window 1 "apple — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -1729,6 +1741,8 @@ workspaces: alpha, beta; active: alpha
 == 7. and moves up once it leaves
 -- drawn
 window 1 "apple — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1

@@ -1,6 +1,8 @@
 == 1. a new file typed in
 -- drawn
 window 1 "Untitled-1 — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -170,6 +172,8 @@ workspaces: alpha; active: alpha
 == 2. a name too long to save under
 -- drawn
 window 1 "Untitled-1 — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -318,6 +322,8 @@ workspaces: alpha; active: alpha
 == 3. saved as a Markdown file
 -- drawn
 window 1 "made.md — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1

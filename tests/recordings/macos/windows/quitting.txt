@@ -1,6 +1,8 @@
 == 1. asked whether to quit
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -144,6 +146,8 @@ window 1 "alpha — alpha"
     box 493.56,417 48.34×19 r6 edge #3b3c4f 1 inside
     text 498.56,418.88 38.32×14.97 "Cancel" #969cb6
 window 2 "beta — beta"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #a6e3a1
     line 0,27 to 1280,27 #3b3c4f 1

@@ -1,6 +1,8 @@
 == 1. a tab held over the middle of a split
 -- drawn
 window 1 "t3 — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -357,6 +359,8 @@ workspaces: alpha; active: alpha
 == 2. dropped in the middle
 -- drawn
 window 1 "t1 — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -679,6 +683,8 @@ workspaces: alpha; active: alpha
 == 3. held over the left edge
 -- drawn
 window 1 "t1 — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -1008,6 +1014,8 @@ workspaces: alpha; active: alpha
 == 4. held over the top edge
 -- drawn
 window 1 "t1 — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -1378,6 +1386,8 @@ workspaces: alpha; active: alpha
 == 5. split off above
 -- drawn
 window 1 "t1 — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -1741,6 +1751,8 @@ workspaces: alpha; active: alpha
 == 6. split off below another
 -- drawn
 window 1 "t1 — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1

@@ -1,6 +1,8 @@
 == 1. zoomed in, saying by how much
 -- drawn
 window 1 "big.txt — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -351,6 +353,8 @@ workspaces: alpha; active: alpha
 == 2. kept over a restart
 -- drawn
 window 1 "big.txt — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -703,6 +707,8 @@ workspaces: alpha; active: alpha
 == 3. back to 100 % by a click on it
 -- drawn
 window 1 "big.txt — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1

@@ -1,6 +1,8 @@
 == 1. opened from a folder that can't be written
 -- drawn
 window 1 "kept name — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -278,6 +280,8 @@ workspaces: alpha; active: alpha
 == 2. the notes say they are not saved
 -- drawn
 window 1 "kept name — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -436,6 +440,8 @@ workspaces: alpha; active: alpha
 == 3. a setting that is not saved
 -- drawn
 window 1 "kept name — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #181825
     line 0,27 to 1280,27 #3b3c4f 1
@@ -740,6 +746,8 @@ open: settings
 == 4. work goes on
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #181825
     line 0,27 to 1280,27 #3b3c4f 1
@@ -909,6 +917,8 @@ workspaces: alpha; active: alpha
 == 5. saved once the folder can be written
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -1040,7 +1050,7 @@ window 1 "alpha — alpha"
     text 184,30 25.43×16.31 "ts$" #cdd6f4
     box 217.71,30 8.43×16.31 #cececec8
 -- files
-new data/active_scrollback/4102444842840-1.zst
+new data/active_scrollback/4102444843140-1.zst
   ts$\r
   \e[0;90m───── restored session ─────\e[0m\r
   ts$\r
@@ -1109,7 +1119,7 @@ changed data/session.json
           }
         },
         "labels": [],
-        "last_active_at": 4102444832608,
+        "last_active_at": 4102444832908,
         "manual_width": null,
         "workspace_id": 1
       },
@@ -1120,7 +1130,7 @@ changed data/session.json
           }
         },
         "labels": [],
-        "last_active_at": 4102444833824,
+        "last_active_at": 4102444834124,
         "manual_width": null,
         "workspace_id": 1
       }
@@ -1133,7 +1143,7 @@ changed data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "/private/tmp/ts-scenarios/a_data_folder_that_cannot_be_written/work/alpha",
-        "scrollback_file": "4102444842840-1.zst",
+        "scrollback_file": "4102444843140-1.zst",
         "title": "kept name",
         "title_pinned": true
       },

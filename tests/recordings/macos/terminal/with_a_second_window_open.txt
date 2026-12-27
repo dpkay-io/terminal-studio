@@ -1,6 +1,8 @@
 == 1. a drag done, text being composed
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -138,6 +140,8 @@ window 1 "alpha — alpha"
     text 184,46.31 8.43×16.31 "に" #cdd6f4
     line 184,61.63 to 192.44,61.63 #89b4fa 1
 window 2 "beta — beta"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #a6e3a1
     line 0,27 to 1280,27 #3b3c4f 1

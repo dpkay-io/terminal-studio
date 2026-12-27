@@ -1,6 +1,8 @@
 == 1. the command typed again, the diff tab restored
 -- drawn
 window 1 "build — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -199,6 +201,8 @@ workspaces: alpha, beta; active: alpha
 == 2. conversations resumed where they can be, the diff read again
 -- drawn
 window 1 "diff: story.txt — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -404,6 +408,8 @@ workspaces: alpha, beta; active: alpha
 == 3. closed before it started
 -- drawn
 window 1 "diff: story.txt — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1

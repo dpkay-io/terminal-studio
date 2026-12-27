@@ -1,6 +1,8 @@
 == 1. held while the pointer is over the cards
 -- drawn
 window 1 "gamma — gamma"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #f9e2af
     line 0,27 to 1280,27 #3b3c4f 1
@@ -217,6 +219,8 @@ workspaces: alpha, beta, gamma; active: gamma
 == 2. moved once it left
 -- drawn
 window 1 "gamma — gamma"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #f9e2af
     line 0,27 to 1280,27 #3b3c4f 1

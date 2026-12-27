@@ -1,6 +1,8 @@
 == 1. opened in the split it was dropped on
 -- drawn
 window 1 "Notes · alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -367,6 +369,8 @@ workspaces: alpha; active: alpha
 == 2. opened before the tab of a bar
 -- drawn
 window 1 "Notes · alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -719,6 +723,8 @@ workspaces: alpha; active: alpha
 == 3. a note held over an edge
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -1052,6 +1058,8 @@ workspaces: alpha; active: alpha
 == 4. opened beside
 -- drawn
 window 1 "Notes · alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
