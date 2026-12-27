@@ -109,7 +109,7 @@ impl App {
             egui::Frame::window(&ctx.global_style())
                 .inner_margin(theme::margin_same(theme::SP_6))
                 .show(ui, |ui| {
-                    ui.set_min_width(dialog_w);
+                    ui.set_width(dialog_w);
                     ui.set_min_height(dialog_h);
                     ui.set_max_height(dialog_h);
 
