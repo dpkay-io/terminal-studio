@@ -316,7 +316,7 @@ impl App {
                                                 }
 
                                                 let name_color = if is_selected {
-                                                    t_cur.text
+                                                    theme::text_on(t_cur.surface1_rgb)
                                                 } else {
                                                     t_cur.fg_muted
                                                 };
@@ -568,7 +568,7 @@ impl App {
                                                     ui.label(
                                                         egui::RichText::new("Up to date")
                                                             .size(theme::FONT_UI_MD)
-                                                            .color(theme::active().green),
+                                                            .color(theme::active().success),
                                                     );
                                                     if ui.small_button("Check again").clicked() {
                                                         uc.trigger_check();
@@ -616,7 +616,7 @@ impl App {
                                                         egui::Label::new(
                                                             egui::RichText::new(msg)
                                                                 .size(theme::FONT_UI_SM)
-                                                                .color(theme::active().red),
+                                                                .color(theme::active().error),
                                                         )
                                                         .truncate(),
                                                     );
@@ -709,7 +709,7 @@ impl App {
                                             egui::RichText::new(group.name)
                                                 .strong()
                                                 .size(theme::FONT_UI_MD)
-                                                .color(t.blue),
+                                                .color(t.fg_path),
                                         );
                                         col.add_space(theme::SP_1);
                                         for (action, shortcut) in &group.entries {

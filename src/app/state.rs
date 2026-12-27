@@ -105,7 +105,7 @@ pub(super) fn apply_theme_visuals(ctx: &egui::Context) {
     vis.widgets.active.bg_fill = t.surface2;
     vis.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, t.subtext0);
     vis.widgets.noninteractive.fg_stroke = Stroke::new(1.0_f32, t.overlay0);
-    vis.selection.bg_fill = t.selection_bg;
+    vis.selection.bg_fill = t.ui_selection_bg;
     for state in [
         &mut vis.widgets.noninteractive,
         &mut vis.widgets.inactive,

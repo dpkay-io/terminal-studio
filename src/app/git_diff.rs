@@ -125,18 +125,21 @@ pub(super) fn render_diff_toolbar(
     }
 }
 
-fn diff_bg_rgb(kind: DiffLineKind, t: &theme::Theme) -> [u8; 3] {
+/// How strongly a changed line is tinted.
+const CHANGED_LINE_TINT: f32 = 0.12;
+
+/// What a line is tinted with: nothing where it didn't change.
+fn line_tint(kind: DiffLineKind, t: &theme::Theme) -> Option<egui::Color32> {
     match kind {
-        DiffLineKind::Added => {
-            let bg = t.git_added.gamma_multiply(0.12);
-            [bg.r(), bg.g(), bg.b()]
-        }
-        DiffLineKind::Removed => {
-            let bg = t.git_removed.gamma_multiply(0.12);
-            [bg.r(), bg.g(), bg.b()]
-        }
-        DiffLineKind::Context => [t.bg_term.r(), t.bg_term.g(), t.bg_term.b()],
+        DiffLineKind::Added => Some(t.git_added.gamma_multiply(CHANGED_LINE_TINT)),
+        DiffLineKind::Removed => Some(t.git_removed.gamma_multiply(CHANGED_LINE_TINT)),
+        DiffLineKind::Context => None,
     }
+}
+
+/// The colour a line's text is on.
+fn line_background(kind: DiffLineKind, t: &theme::Theme) -> egui::Color32 {
+    line_tint(kind, t).map_or(t.bg_term, |tint| t.bg_term.blend(tint))
 }
 
 fn paint_highlighted_line(
@@ -148,14 +151,14 @@ fn paint_highlighted_line(
     t: &theme::Theme,
     font: &egui::FontId,
 ) {
-    let bg_rgb = diff_bg_rgb(kind, t);
+    let background = line_background(kind, t);
     let painter = ui.painter().with_clip_rect(rect);
 
     if let Some(segs) = segments {
         let mut job = egui::text::LayoutJob::default();
         job.wrap.max_width = f32::INFINITY;
         for (raw_color, text) in segs {
-            let fg = theme::ensure_readable([raw_color.r(), raw_color.g(), raw_color.b()], bg_rgb);
+            let fg = theme::readable_on(*raw_color, background);
             job.append(text, 0.0, egui::TextFormat::simple(font.clone(), fg));
         }
         let galley = ui.fonts_mut(|f| f.layout_job(job));
@@ -167,7 +170,7 @@ fn paint_highlighted_line(
             DiffLineKind::Removed => t.git_removed,
             DiffLineKind::Context => t.text,
         };
-        let fg = theme::ensure_readable([fg.r(), fg.g(), fg.b()], bg_rgb);
+        let fg = theme::readable_on(fg, background);
         painter.text(
             egui::pos2(rect.min.x + 4.0, rect.center().y),
             egui::Align2::LEFT_CENTER,
@@ -278,11 +281,7 @@ pub(super) fn render_inline_diff_full(
     }
 
     for line in lines.iter().take(last_visible).skip(first_visible) {
-        let bg_color = match line.kind {
-            DiffLineKind::Added => Some(t.git_added.gamma_multiply(0.12)),
-            DiffLineKind::Removed => Some(t.git_removed.gamma_multiply(0.12)),
-            DiffLineKind::Context => None,
-        };
+        let bg_color = line_tint(line.kind, t);
 
         ui.horizontal(|ui| {
             let old_text = line.old_lineno.map(|n| format!("{n}")).unwrap_or_default();
@@ -314,6 +313,7 @@ pub(super) fn render_inline_diff_full(
                 DiffLineKind::Removed => ("\u{2212}", t.git_removed),
                 DiffLineKind::Context => ("", t.overlay0),
             };
+            let ind_color = theme::readable_on(ind_color, line_background(line.kind, t));
             if !ind_char.is_empty() {
                 if let Some(bg) = bg_color {
                     ui.painter().rect_filled(ind_rect, 0.0, bg);
@@ -530,17 +530,8 @@ fn render_sbs_cell(
     t: &theme::Theme,
     segments: Option<&[(egui::Color32, String)]>,
 ) {
-    let bg_color = match line.kind {
-        DiffLineKind::Added => Some(t.git_added.gamma_multiply(0.12)),
-        DiffLineKind::Removed => Some(t.git_removed.gamma_multiply(0.12)),
-        DiffLineKind::Context => {
-            if line.content.is_none() {
-                Some(t.surface0)
-            } else {
-                None
-            }
-        }
-    };
+    let no_line = line.kind == DiffLineKind::Context && line.content.is_none();
+    let bg_color = line_tint(line.kind, t).or(no_line.then_some(t.surface0));
 
     let num_text = line.lineno.map(|n| format!("{n}")).unwrap_or_default();
     let (gutter_rect, _) =
@@ -562,6 +553,7 @@ fn render_sbs_cell(
         DiffLineKind::Removed => ("\u{2212}", t.git_removed),
         DiffLineKind::Context => ("", t.overlay0),
     };
+    let ind_color = theme::readable_on(ind_color, line_background(line.kind, t));
     if !ind_char.is_empty() {
         if let Some(bg) = bg_color {
             ui.painter().rect_filled(ind_rect, 0.0, bg);

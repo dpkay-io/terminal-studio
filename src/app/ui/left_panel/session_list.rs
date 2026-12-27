@@ -781,7 +781,7 @@ impl App {
                             egui::RichText::new(&m.session_title)
                                 .size(theme::FONT_UI_SM)
                                 .strong()
-                                .color(t.blue),
+                                .color(t.fg_path),
                         );
                         ui.add_space(theme::SP_1);
                     }
@@ -1790,7 +1790,7 @@ impl App {
                     .button(
                         egui::RichText::new("+ New label\u{2026}")
                             .size(theme::FONT_UI_MD)
-                            .color(theme::active().accent),
+                            .color(theme::active().fg_path),
                     )
                     .clicked()
                 {

@@ -260,8 +260,7 @@ impl App {
                             let (fg, bg) = if active {
                                 (active_theme.text, active_theme.accent_muted)
                             } else {
-                                let hint_fg = theme::ensure_readable(t.base_rgb, t.overlay0_rgb);
-                                (hint_fg, t.overlay0)
+                                (theme::text_on(t.surface1_rgb), t.surface1)
                             };
                             ui.label(
                                 egui::RichText::new(key)
@@ -553,16 +552,8 @@ impl App {
                                                         } else {
                                                             t.overlay0
                                                         };
-                                                        let badge_bg_rgb = [
-                                                            badge_bg.r(),
-                                                            badge_bg.g(),
-                                                            badge_bg.b(),
-                                                        ];
                                                         let session_badge_fg =
-                                                            theme::ensure_readable(
-                                                                t.base_rgb,
-                                                                badge_bg_rgb,
-                                                            );
+                                                            theme::readable_on(t.base, badge_bg);
                                                         ui.label(
                                                             egui::RichText::new(format!(
                                                                 " {} ",
@@ -575,11 +566,20 @@ impl App {
                                                         );
                                                         ui.vertical(|ui| {
                                                             ui.label(
-                                                                ui_kit::label(&entry.label)
-                                                                    .color(t.text),
+                                                                ui_kit::label(&entry.label).color(
+                                                                    theme::readable_on(
+                                                                        t.text, fill,
+                                                                    ),
+                                                                ),
                                                             );
                                                             if !entry.cwd.is_empty() {
-                                                                ui.label(ui_kit::hint(&entry.cwd));
+                                                                ui.label(
+                                                                    ui_kit::hint(&entry.cwd).color(
+                                                                        theme::readable_on(
+                                                                            t.overlay0, fill,
+                                                                        ),
+                                                                    ),
+                                                                );
                                                             }
                                                         });
                                                     });

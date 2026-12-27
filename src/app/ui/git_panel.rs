@@ -254,7 +254,10 @@ impl GitPanel<'_> {
                 ui.set_width(ui.available_width());
                 let text = egui::RichText::new(format!("{icon} {description}"))
                     .size(theme::FONT_UI_MD)
-                    .color(theme::ensure_readable(rgb(t.warning), rgb(fill)));
+                    .color(theme::ensure_readable(
+                        theme::rgb(t.warning),
+                        theme::rgb(fill),
+                    ));
                 ui.add(egui::Label::new(text).wrap());
                 ui.horizontal_wrapped(|ui| {
                     if self.under_way.contains(&Change::Continue) {
@@ -295,7 +298,7 @@ impl GitPanel<'_> {
             ui.horizontal(|ui| {
                 ui.set_max_width(width);
                 let small = |text: &str| egui::RichText::new(text).size(theme::FONT_UI_SM);
-                ui.label(small(id).monospace().color(t.yellow));
+                ui.label(small(id).monospace().color(t.warning));
                 ui.add(egui::Label::new(small(message).color(t.text)).truncate());
             });
         }
@@ -476,10 +479,6 @@ fn revert(file: &GitFileStatus) -> PanelAction {
     }
 }
 
-fn rgb(colour: egui::Color32) -> [u8; 3] {
-    [colour.r(), colour.g(), colour.b()]
-}
-
 /// The letter for what happened to a file.
 fn badge(ui: &mut egui::Ui, kind: FileChangeKind) {
     let t = theme::active();
@@ -499,7 +498,7 @@ fn badge(ui: &mut egui::Ui, kind: FileChangeKind) {
         egui::Align2::CENTER_CENTER,
         letter,
         egui::FontId::monospace(theme::GIT_FONT_SZ),
-        theme::ensure_readable(rgb(colour), rgb(fill)),
+        theme::ensure_readable(theme::rgb(colour), theme::rgb(fill)),
     );
 }
 
@@ -562,7 +561,7 @@ fn filled_button(
     let fill = if enabled { fill } else { t.surface1 };
     let label = egui::RichText::new(label)
         .size(theme::FONT_UI_SM)
-        .color(theme::text_on(rgb(fill)));
+        .color(theme::text_on(theme::rgb(fill)));
     let button = egui::Button::new(label)
         .fill(fill)
         .corner_radius(theme::R_SM);

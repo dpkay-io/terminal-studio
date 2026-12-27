@@ -495,6 +495,12 @@ fn floating_layer_open(ctx: &egui::Context) -> bool {
 }
 
 impl eframe::App for App {
+    /// What is behind the panels: they draw no background of their own, and
+    /// eframe's default is near black in every theme.
+    fn clear_color(&self, visuals: &egui::Visuals) -> [f32; 4] {
+        visuals.panel_fill.to_normalized_gamma_f32()
+    }
+
     /// Strip all navigation keys from raw input before egui's begin_frame
     /// can use them for focus traversal, while the terminal has the
     /// keyboard (`key_capture`): egui's Focus::begin_frame reads Tab,
