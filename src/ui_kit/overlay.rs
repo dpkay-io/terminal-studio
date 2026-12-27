@@ -239,7 +239,7 @@ mod tests {
     fn a_dialog_with_another_size_is_put_back_in_the_middle() {
         let ctx = egui::Context::default();
         let id = egui::Id::unique("overlay");
-        let mut frame = |width: f32| {
+        let frame = |width: f32| {
             let mut drawn = egui::Rect::NOTHING;
             let output = run_ui(&ctx, Default::default(), |ui| {
                 overlay(ui.ctx(), id, OverlayPlace::Center, true, |ui, _| {

@@ -169,6 +169,10 @@ pub(super) struct ExtraWindow {
     pub(super) workspace_id: u64,
     pub(super) viewport_id: egui::ViewportId,
     pub(super) title: String,
+    /// Asked for on every frame, so it must stay what it was: egui asks the
+    /// system for another size when it changes, against the user's resizing.
+    pub(super) opened_with_size: [f32; 2],
+    /// As it is now, to be saved.
     pub(super) inner_size: [f32; 2],
     pub(super) view: WindowView,
     /// Just opened, or saved before windows had splits of their own: it gets
@@ -248,6 +252,7 @@ mod tests {
             workspace_id,
             viewport_id: egui::ViewportId::from_hash_of(workspace_id),
             title: String::new(),
+            opened_with_size: default_inner_size(),
             inner_size: default_inner_size(),
             view: WindowView::new_for_workspace(workspace_id),
             wants_tabs: false,
