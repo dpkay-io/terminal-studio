@@ -243,7 +243,10 @@ mod tests {
         use super::super::scrollback_capture::extract_grid_as_ansi;
         let red = "\x1b[41mred on ten and on\x1b[0m";
         let mut first = make_session(12, 9);
-        feed_bytes(&mut first, format!("a\tb\r\n\r\n{red}\r\n").as_bytes());
+        feed_bytes(
+            &mut first,
+            format!("a\tb\r\n\r\n{red}\r\nfar{}apart\r\n", " ".repeat(30)).as_bytes(),
+        );
         let saved = extract_grid_as_ansi(&first.term, None);
         assert!(!saved.contains(&b'\t'));
         // Where the line wraps, its colour is ended and begun again.
@@ -252,7 +255,7 @@ mod tests {
                 .replace("\x1b[K", "")
                 .replace("\x1b[0m\x1b[0;41m", "")
         };
-        for cols in [10, 9, 30] {
+        for cols in [10, 7, 30] {
             let mut restored = make_session(cols, 3);
             feed_bytes(&mut restored, &saved);
             let again = extract_grid_as_ansi(&restored.term, None);

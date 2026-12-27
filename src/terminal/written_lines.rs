@@ -17,21 +17,28 @@ use super::cell_text::{holds_no_text, marks};
 /// as long as the whole scrollback.
 pub const MAX_ROWS: usize = 256;
 
-/// The blanks at the end of a wrapped row from which on it is taken for the
-/// end of its line: zsh fills the row after output without a line break, to
-/// begin its prompt in the next one.
-const BLANKS_THAT_END_A_LINE: usize = 2;
+/// Whether the terminal wrapped `row`: its text and the next row's were
+/// written without a line break.
+pub fn is_wrapped(row: &Row<Cell>) -> bool {
+    row.last()
+        .is_some_and(|cell| cell.flags.contains(Flags::WRAPLINE))
+}
 
 /// Whether the line in `row` was too long for it and goes on in the next.
 pub fn goes_on(row: &Row<Cell>) -> bool {
-    let wraps = row
-        .last()
-        .is_some_and(|cell| cell.flags.contains(Flags::WRAPLINE));
-    let with_text = row[..].iter().rev().filter(|cell| !holds_no_text(cell));
-    wraps
-        && with_text
-            .take(BLANKS_THAT_END_A_LINE)
-            .any(|cell| cell.c != ' ')
+    is_wrapped(row) && !ends_in_a_shells_mark(row)
+}
+
+/// After output without a line break at its end, zsh and fish show a mark and
+/// fill the row with blanks until it wraps, to begin the prompt in a row of
+/// its own: a `%` (`#` for root) in reversed colours, or a return symbol.
+fn ends_in_a_shells_mark(row: &Row<Cell>) -> bool {
+    const FISH_MARK: char = '\u{23ce}';
+    let last = row[..].iter().rev().find(|cell| cell.c != ' ');
+    last.is_some_and(|cell| match cell.c {
+        '%' | '#' => cell.flags.contains(Flags::INVERSE),
+        c => c == FISH_MARK,
+    })
 }
 
 /// The first row of the line that `line` is a row of, or a later one from
@@ -223,13 +230,23 @@ mod tests {
     /// The bug: `curl` output without a line break at its end became one line
     /// with the prompt after it.
     #[test]
-    fn the_blanks_zsh_puts_before_its_prompt_end_the_line() {
-        let zsh = format!("foo%{}\r \r$ next", " ".repeat(9));
-        let session = showing(10, 4, &zsh);
-        let (line, next) = TextCells::of_line(&session.term, 0);
-        assert_eq!((line.text().trim_end(), next), ("foo%", 1));
-        // One blank is a word's end; one before a wide character too.
-        for text in ["one words and more", "one words日 more"] {
+    fn the_mark_a_shell_puts_before_its_prompt_ends_the_line() {
+        for (output, mark) in [
+            ("foo", "\x1b[7m%\x1b[0m"),
+            ("as root", "\x1b[1m\x1b[7m#\x1b[0m"),
+            ("the edge.", "\x1b[7m%\x1b[0m"),
+            ("foo", "\u{23ce}"),
+        ] {
+            let filled = format!("{output}{mark}{}\r \r$ next", " ".repeat(9));
+            let session = showing(10, 5, &filled);
+            let prompt = (0..5).find(|line| {
+                let (line, _) = TextCells::of_line(&session.term, *line);
+                line.text().starts_with("$ next")
+            });
+            let last = prompt.expect("in a row of its own") - 1;
+            assert_ne!(first_row(&session.term, last + 1), last, "{output}");
+        }
+        for text in ["one two   three", "is it 50%   or not", "one words日 more"] {
             let session = showing(10, 4, text);
             assert_eq!(
                 TextCells::of_line(&session.term, 0).0.text().trim_end(),

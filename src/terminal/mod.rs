@@ -10,7 +10,7 @@ use std::sync::{mpsc, Arc};
 
 use alacritty_terminal::{
     event::{Event, EventListener},
-    grid::Dimensions,
+    grid::{Dimensions, GridCell},
     index::Line,
     term::{Config, Term, TermMode},
 };
@@ -258,17 +258,40 @@ impl Session {
             lines: rows as usize,
         };
         let history_before = self.term.grid().history_size();
-        self.term.resize(size);
         // On Windows the console keeps a screen of its own and draws it again.
-        if !cfg!(target_os = "windows") && !self.term.mode().contains(TermMode::ALT_SCREEN) {
-            let scrolled_out = self
-                .term
-                .grid()
-                .history_size()
-                .saturating_sub(history_before);
-            self.fill_empty_end(scrolled_out);
-        }
+        let may_refill =
+            !cfg!(target_os = "windows") && !self.term.mode().contains(TermMode::ALT_SCREEN);
+        let gained = if may_refill {
+            self.rows_gained_at(cols.into())
+        } else {
+            0
+        };
+        self.term.resize(size);
+        let history = self.term.grid().history_size();
+        let added = history.saturating_sub(history_before);
+        self.fill_empty_end(added.min(gained));
         self.mark_content_changed();
+    }
+
+    /// How many rows more the lines on screen take in a terminal `cols` wide.
+    fn rows_gained_at(&self, cols: usize) -> usize {
+        let grid = self.term.grid();
+        let old_cols = self.term.columns();
+        let (mut before, mut after) = (0, 0);
+        let mut full_rows = 0;
+        for line in 0..self.term.screen_lines() as i32 {
+            let row = &grid[Line(line)];
+            before += 1;
+            if written_lines::is_wrapped(row) {
+                full_rows += 1;
+                continue;
+            }
+            let in_last_row = row[..].iter().rev().skip_while(|c| c.is_empty()).count();
+            let cells = std::mem::take(&mut full_rows) * old_cols + in_last_row;
+            after += cells.div_ceil(cols).max(1);
+        }
+        after += (full_rows * old_cols).div_ceil(cols);
+        after.saturating_sub(before)
     }
 
     /// Narrowed, the lines that wrap push the first ones out of view, even

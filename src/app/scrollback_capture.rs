@@ -6,7 +6,7 @@ use alacritty_terminal::{
 };
 
 use crate::terminal::cell_text::{holds_no_text, push_cell_text};
-use crate::terminal::written_lines::goes_on;
+use crate::terminal::written_lines::{goes_on, MAX_ROWS};
 use crate::terminal::EventProxy;
 
 /// Extracts the full grid content (history + visible screen) as an ANSI byte stream.
@@ -130,9 +130,8 @@ impl AnsiCapture {
         let line_end = find_line_end(grid, line_idx, cols);
         // A line that goes on in the next row is written as one: the terminal
         // it is restored in wraps it by its own width.
-        let wraps = line_idx + 1 < self.end_line
-            && goes_on(&grid[Line(line_idx)])
-            && find_line_end(grid, line_idx + 1, cols) > 0;
+        let wraps = goes_on(&grid[Line(line_idx)])
+            && has_text_in_next_rows(grid, line_idx, self.end_line, cols);
         let line_end = if wraps { cols } else { line_end };
 
         // Collapse runs of empty lines to a single blank line.
@@ -205,6 +204,25 @@ const CLEAR_TO_ROW_END: &[u8] = b"\x1b[K";
 
 /// Capacity guess for the output: a character plus some SGR per cell.
 const ESTIMATED_BYTES_PER_CELL: usize = 3;
+
+/// Whether the line that goes on after `line_idx` has any text there: rows of
+/// blanks can be part of it, or be all that is left of it.
+fn has_text_in_next_rows(
+    grid: &alacritty_terminal::grid::Grid<alacritty_terminal::term::cell::Cell>,
+    line_idx: i32,
+    end_line: i32,
+    cols: usize,
+) -> bool {
+    for next in line_idx + 1..end_line.min(line_idx + MAX_ROWS as i32) {
+        if find_line_end(grid, next, cols) > 0 {
+            return true;
+        }
+        if !goes_on(&grid[Line(next)]) {
+            return false;
+        }
+    }
+    false
+}
 
 /// Find the rightmost non-default column in a line (trims trailing whitespace).
 fn find_line_end(
