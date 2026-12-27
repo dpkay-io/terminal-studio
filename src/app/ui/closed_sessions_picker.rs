@@ -155,6 +155,9 @@ impl App {
                                                     egui::Color32::TRANSPARENT
                                                 };
 
+                                                let on_row = |colour| {
+                                                    theme::readable_on(colour, t.bg_term.blend(bg))
+                                                };
                                                 let frame = egui::Frame::NONE
                                                     .fill(bg)
                                                     .corner_radius(egui::CornerRadius::same(theme::R_SM))
@@ -172,7 +175,7 @@ impl App {
                                                         ui.horizontal(|ui| {
                                                             ui.label(
                                                                 egui::RichText::new(&record.title)
-                                                                    .color(t.text)
+                                                                    .color(on_row(t.text))
                                                                     .font(egui::FontId::proportional(
                                                                         theme::FONT_UI_MD,
                                                                     )),
@@ -188,7 +191,7 @@ impl App {
                                                                                 record.closed_at,
                                                                             ),
                                                                         )
-                                                                        .color(t.subtext0)
+                                                                        .color(on_row(t.subtext0))
                                                                         .font(
                                                                             egui::FontId::proportional(
                                                                                 theme::FONT_UI_SM,
@@ -202,7 +205,7 @@ impl App {
                                                                             egui::RichText::new(
                                                                                 ws_name,
                                                                             )
-                                                                            .color(t.fg_path)
+                                                                            .color(on_row(t.fg_path))
                                                                             .font(
                                                                                 egui::FontId::proportional(
                                                                                     theme::FONT_UI_SM,
@@ -219,7 +222,7 @@ impl App {
                                                                 record.cwd.to_string_lossy();
                                                             ui.label(
                                                                 egui::RichText::new(shown_cwd(&cwd_str))
-                                                                    .color(t.subtext0)
+                                                                    .color(on_row(t.subtext0))
                                                                     .font(
                                                                         egui::FontId::proportional(
                                                                             theme::FONT_UI_SM,
@@ -234,7 +237,7 @@ impl App {
                                                                         record.line_count
                                                                     ),
                                                                 ))
-                                                                .color(t.subtext0)
+                                                                .color(on_row(t.subtext0))
                                                                 .font(
                                                                     egui::FontId::proportional(
                                                                         theme::FONT_UI_SM,

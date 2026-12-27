@@ -296,10 +296,9 @@ fn render_resolved_block(
         Resolution::Theirs => "Resolved: Theirs",
         Resolution::Both => "Resolved: Both",
     };
-    let resolved_bg = theme::blend_colors(t.surface0, t.overlay0, 0.08);
 
     egui::Frame::NONE
-        .fill(resolved_bg)
+        .fill(t.surface0)
         .inner_margin(theme::margin_xy(0.0, t.px(theme::SP_1)))
         .show(ui, |ui| {
             ui.horizontal(|ui| {
@@ -342,10 +341,9 @@ fn render_resolved_block_sbs(
         Resolution::Theirs => "Resolved: Theirs",
         Resolution::Both => "Resolved: Both",
     };
-    let resolved_bg = theme::blend_colors(t.surface0, t.overlay0, 0.08);
 
     egui::Frame::NONE
-        .fill(resolved_bg)
+        .fill(t.surface0)
         .inner_margin(theme::margin_xy(0.0, t.px(theme::SP_1)))
         .show(ui, |ui| {
             ui.horizontal(|ui| {
@@ -375,13 +373,12 @@ fn render_resolved_block_sbs(
                 // Left column (ours)
                 ui.vertical(|ui| {
                     ui.set_width(col_width);
-                    let ours_alpha: f32 = match resolution {
-                        Resolution::Ours | Resolution::Both => 1.0,
-                        Resolution::Theirs => 0.3,
+                    let color = match resolution {
+                        Resolution::Ours | Resolution::Both => t.success,
+                        Resolution::Theirs => t.overlay0,
                     };
                     for i in 0..max_lines {
                         if let Some(line) = ours_lines.get(i) {
-                            let color = t.success.gamma_multiply(ours_alpha);
                             ui.label(
                                 egui::RichText::new(line.text())
                                     .monospace()
@@ -407,13 +404,12 @@ fn render_resolved_block_sbs(
                 // Right column (theirs)
                 ui.vertical(|ui| {
                     ui.set_width(col_width);
-                    let theirs_alpha: f32 = match resolution {
-                        Resolution::Theirs | Resolution::Both => 1.0,
-                        Resolution::Ours => 0.3,
+                    let color = match resolution {
+                        Resolution::Theirs | Resolution::Both => t.error,
+                        Resolution::Ours => t.overlay0,
                     };
                     for i in 0..max_lines {
                         if let Some(line) = theirs_lines.get(i) {
-                            let color = t.error.gamma_multiply(theirs_alpha);
                             ui.label(
                                 egui::RichText::new(line.text())
                                     .monospace()
@@ -435,6 +431,12 @@ fn render_resolved_block_sbs(
         });
 }
 
+/// The background of a side marked in `mark`, and its text there.
+fn side_colours(t: &theme::Theme, mark: egui::Color32) -> (egui::Color32, egui::Color32) {
+    let background = theme::blend_colors(t.surface0, mark, theme::BLEND_SUBTLE);
+    (background, theme::readable_on(mark, background))
+}
+
 #[allow(clippy::too_many_arguments)]
 fn render_conflict_block_sbs(
     ui: &mut egui::Ui,
@@ -446,8 +448,8 @@ fn render_conflict_block_sbs(
     total_conflicts: usize,
     t: &Zoomed<'_>,
 ) -> Option<ConflictAction> {
-    let ours_bg = theme::blend_colors(t.surface0, t.success, theme::BLEND_SUBTLE);
-    let theirs_bg = theme::blend_colors(t.surface0, t.error, theme::BLEND_SUBTLE);
+    let (ours_bg, ours_text) = side_colours(t, t.success);
+    let (theirs_bg, theirs_text) = side_colours(t, t.error);
 
     let action = choices_bar(ui, conflict_index, total_conflicts, t);
 
@@ -473,7 +475,7 @@ fn render_conflict_block_sbs(
                         egui::RichText::new(format!("\u{25C0} OURS ({})", ours_label))
                             .size(t.px(theme::FONT_UI_SM))
                             .strong()
-                            .color(t.success),
+                            .color(ours_text),
                     );
                 });
                 for i in 0..max_lines {
@@ -489,7 +491,7 @@ fn render_conflict_block_sbs(
                                 egui::RichText::new(line.text())
                                     .monospace()
                                     .size(t.px(theme::FONT_TERM))
-                                    .color(t.success),
+                                    .color(ours_text),
                             );
                         } else {
                             ui.label(
@@ -525,7 +527,7 @@ fn render_conflict_block_sbs(
                         egui::RichText::new(format!("\u{25B6} THEIRS ({})", theirs_label))
                             .size(t.px(theme::FONT_UI_SM))
                             .strong()
-                            .color(t.error),
+                            .color(theirs_text),
                     );
                 });
                 for i in 0..max_lines {
@@ -541,7 +543,7 @@ fn render_conflict_block_sbs(
                                 egui::RichText::new(line.text())
                                     .monospace()
                                     .size(t.px(theme::FONT_TERM))
-                                    .color(t.error),
+                                    .color(theirs_text),
                             );
                         } else {
                             ui.label(
@@ -569,8 +571,8 @@ fn render_conflict_block(
     total_conflicts: usize,
     t: &Zoomed<'_>,
 ) -> Option<ConflictAction> {
-    let ours_bg = theme::blend_colors(t.surface0, t.success, theme::BLEND_SUBTLE);
-    let theirs_bg = theme::blend_colors(t.surface0, t.error, theme::BLEND_SUBTLE);
+    let (ours_bg, ours_text) = side_colours(t, t.success);
+    let (theirs_bg, theirs_text) = side_colours(t, t.error);
 
     let action = choices_bar(ui, conflict_index, total_conflicts, t);
 
@@ -585,7 +587,7 @@ fn render_conflict_block(
                     egui::RichText::new(format!("\u{25C0} OURS ({})", ours_label))
                         .size(t.px(theme::FONT_UI_SM))
                         .strong()
-                        .color(t.success),
+                        .color(ours_text),
                 );
             });
             for line in ours_lines {
@@ -600,7 +602,7 @@ fn render_conflict_block(
                         egui::RichText::new(line.text())
                             .monospace()
                             .size(t.px(theme::FONT_TERM))
-                            .color(t.success),
+                            .color(ours_text),
                     );
                 });
             }
@@ -628,7 +630,7 @@ fn render_conflict_block(
                     egui::RichText::new(format!("\u{25B6} THEIRS ({})", theirs_label))
                         .size(t.px(theme::FONT_UI_SM))
                         .strong()
-                        .color(t.error),
+                        .color(theirs_text),
                 );
             });
             for line in theirs_lines {
@@ -643,7 +645,7 @@ fn render_conflict_block(
                         egui::RichText::new(line.text())
                             .monospace()
                             .size(t.px(theme::FONT_TERM))
-                            .color(t.error),
+                            .color(theirs_text),
                     );
                 });
             }

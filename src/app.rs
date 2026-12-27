@@ -1489,11 +1489,7 @@ impl App {
                                                 let tab_color = if is_active_tab {
                                                     t.text
                                                 } else {
-                                                    theme::lerp_color(
-                                                        t.fg_muted,
-                                                        t.fg_secondary,
-                                                        tab_hover_t,
-                                                    )
+                                                    crate::ui_kit::hovered_tab_text(ui, tab_hover_t)
                                                 };
                                                 let resp = ui.selectable_label(
                                                     is_active_tab,
@@ -1546,11 +1542,7 @@ impl App {
                                                 let tab_color = if is_active_tab {
                                                     t.text
                                                 } else {
-                                                    theme::lerp_color(
-                                                        t.fg_muted,
-                                                        t.fg_secondary,
-                                                        tab_hover_t,
-                                                    )
+                                                    crate::ui_kit::hovered_tab_text(ui, tab_hover_t)
                                                 };
                                                 let tab_label = if git_changes > 0 {
                                                     format!("Git Diff ({})", git_changes)
@@ -1610,7 +1602,7 @@ impl App {
                                                 let tab_color = if is_any_md_active {
                                                     t.text
                                                 } else {
-                                                    theme::lerp_color(t.fg_muted, t.fg_secondary, tab_hover_t)
+                                                    crate::ui_kit::hovered_tab_text(ui, tab_hover_t)
                                                 };
 
                                                 if md_count == 1 {

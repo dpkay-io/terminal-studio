@@ -162,12 +162,12 @@ impl App {
             .add_plugin(super::typing_order::TypingOrder::default());
         cc.egui_ctx
             .add_plugin(super::empty_preedits::EmptyPreedits::default());
-        apply_theme_visuals(&cc.egui_ctx);
-
         cc.egui_ctx.set_fonts(super::fonts::definitions());
 
         let mgr = SessionManager::new(ctx.clone());
         let loaded_settings = AppSettings::load();
+        // Only now is the active theme the one picked.
+        apply_theme_visuals(&cc.egui_ctx);
         let last_update_check = loaded_settings.last_update_check;
         let show_sys_monitor = loaded_settings.show_sys_monitor;
         let scrollback_saver =

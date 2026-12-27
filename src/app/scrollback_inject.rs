@@ -52,7 +52,7 @@ pub fn inject_scrollback(term: &mut Term<EventProxy>, ansi_bytes: &[u8]) -> usiz
 /// name could do to the terminal (control characters) is left out.
 pub fn inject_notice(term: &mut Term<EventProxy>, notice: &str) {
     let plain: String = notice.chars().filter(|c| !c.is_control()).collect();
-    let line = format!("\x1b[90m{plain}\x1b[0m\r\n");
+    let line = format!("{plain}\r\n");
     let mut processor: Processor<StdSyncHandler> = Processor::new();
     processor.advance(term, line.as_bytes());
 }
