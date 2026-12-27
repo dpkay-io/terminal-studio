@@ -34,6 +34,7 @@ pub(super) fn all() -> Vec<Scenario> {
                 "a_filter_that_hides_the_focused_split",
                 filter_hides_the_focus,
             ),
+            ("a_file_of_no_workspace_opened_again", loose_file_again),
             (
                 "a_new_file_saved_into_another_workspace",
                 saved_into_another_workspace,
@@ -255,6 +256,7 @@ fn filter_hides_the_focus(h: &mut Harness) {
     pick_under(h, field, "beta");
     h.settle("no longer", |p| p.zoomed.is_none());
     keys_reach(h, "again", 3);
+    assert_eq!(h.probe().active_workspace.as_deref(), Some("beta"));
     h.record("beta's terminal shown, with the keyboard");
 }
 
@@ -279,4 +281,19 @@ fn saved_into_another_workspace(h: &mut Harness) {
     h.settle("all is quiet", |_| true);
     assert_eq!(h.probe().panes.len(), tabs, "the same tab");
     assert!(h.probe().shows("typed here, and more"));
+}
+
+/// One text per file: a second one would undo what the first saves.
+fn loose_file_again(h: &mut Harness) {
+    h.write_file("loose.txt", "in no workspace\n");
+    h.start_in_alpha_beside(&["beta"]);
+    pick(h, "Open File\u{2026}", "loose.txt");
+    h.settle("the file", |p| p.shows("in no workspace"));
+    click_card(h, "beta");
+    h.settle("beta's terminal", |p| p.sessions.len() == 2);
+    let tabs = h.probe().panes.len();
+    pick(h, "Open File\u{2026}", "loose.txt");
+    h.settle("the file again", |p| p.shows("in no workspace"));
+    assert_eq!(h.probe().panes.len(), tabs, "the same tab");
+    h.record("its tab in front");
 }
