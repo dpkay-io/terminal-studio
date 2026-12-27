@@ -178,7 +178,9 @@ impl WatchState {
         while let Ok(result) = self.result_rx.try_recv() {
             match result {
                 WatchResult::DirAdded { path, mut data } => {
-                    if let Some(existing) = self.dir_data.get(&path) {
+                    let existing = self.dir_data.get(&path);
+                    let is_same_repository = |of: &&DirData| of.git_root == data.git_root;
+                    if let Some(existing) = existing.filter(is_same_repository) {
                         data.git = existing.git.clone();
                         data.git_unpushed = existing.git_unpushed.clone();
                     }
@@ -335,6 +337,9 @@ impl ReadAgain {
 /// What the worker knows of the folders it watches.
 struct WorkerState {
     folders: FolderWatches,
+    /// Folders asked for that can't be watched, mostly because they are gone:
+    /// what is known of them was told once.
+    unwatched: HashSet<PathBuf>,
     /// Whether each watched folder is in a repository.
     is_git: HashMap<PathBuf, bool>,
     git_roots: HashMap<PathBuf, Option<PathBuf>>,
@@ -349,6 +354,7 @@ impl WorkerState {
     fn new(folders: FolderWatches, results: ResultSender) -> Self {
         Self {
             folders,
+            unwatched: HashSet::new(),
             is_git: HashMap::new(),
             git_roots: HashMap::new(),
             git_refresh_pending: HashMap::new(),
@@ -411,6 +417,14 @@ impl WorkerState {
                 dir: dir.clone(),
                 listing: list_folder(dir),
             });
+        }
+        let outside_git = self.is_git.iter().filter(|(_, is_git)| !**is_git);
+        for dir in outside_git.map(|(dir, _)| dir.clone()).collect::<Vec<_>>() {
+            // That it became a repository may be among what was missed.
+            self.git_roots.remove(&dir);
+            if cached_git_root(&mut self.git_roots, &dir).is_some() {
+                self.tell_of_folder(&dir);
+            }
         }
         let due = crate::clock::now() + GIT_DEBOUNCE;
         for (dir, _) in self.is_git.iter().filter(|(_, is_git)| **is_git) {
@@ -591,6 +605,7 @@ fn sync_cwds(state: &mut WorkerState, cwds: &[PathBuf]) {
             .results
             .send(if deleted.contains(&dir) && cwds.contains(&dir) {
                 let listing = list_folder(&dir);
+                state.unwatched.insert(dir.clone());
                 WatchResult::DirListed { dir, listing }
             } else {
                 WatchResult::DirRemoved(dir)
@@ -599,12 +614,20 @@ fn sync_cwds(state: &mut WorkerState, cwds: &[PathBuf]) {
     state.folders.unwatch(let_go);
 
     // Add new dirs.
-    for dir in current {
-        if !state.folders.watched.contains(&dir)
-            && state.folders.watch(&dir, RecursiveMode::Recursive)
-        {
-            state.tell_of_folder(&dir);
-            state.folders.watched.insert(dir);
+    state.unwatched.retain(|dir| cwds.contains(dir));
+    for dir in cwds.iter().filter(|dir| !dir.as_os_str().is_empty()) {
+        if state.folders.watched.contains(dir) {
+            continue;
+        }
+        if current.contains(dir) && state.folders.watch(dir, RecursiveMode::Recursive) {
+            state.unwatched.remove(dir);
+            state.tell_of_folder(dir);
+            state.folders.watched.insert(dir.clone());
+        } else if state.unwatched.insert(dir.clone()) {
+            state.results.send(WatchResult::DirAdded {
+                path: dir.clone(),
+                data: DirData::new(dir),
+            });
         }
     }
 }
@@ -765,27 +788,30 @@ mod tests {
         assert_eq!(ws.dir_data[&path].git_unpushed.len(), 1);
     }
 
+    /// The bug: a folder made anew went on showing the changes of the
+    /// repository that was there before.
     #[test]
-    fn dir_added_updates_non_git_fields() {
+    fn what_git_said_goes_with_the_repository() {
         let (mut ws, tx) = WatchState::new_for_test();
         let path = PathBuf::from("/test/project");
-
         let mut existing = empty_dir_data();
         existing.git = Some(git_state(" M old.rs"));
-        existing.git_root = None;
+        existing.git_unpushed = vec![("abc123".into(), "fix bug".into())];
         ws.dir_data.insert(path.clone(), existing);
 
-        let mut fresh = empty_dir_data();
-        fresh.git_root = Some(path.clone());
+        let data = DirData {
+            git_root: None,
+            ..empty_dir_data()
+        };
+        let path_added = path.clone();
         tx.send(WatchResult::DirAdded {
-            path: path.clone(),
-            data: fresh,
+            path: path_added,
+            data,
         })
         .unwrap();
         ws.drain_results();
-
-        assert!(ws.dir_data[&path].is_git());
-        assert_eq!(ws.dir_data[&path].git, Some(git_state(" M old.rs")));
+        assert!(ws.dir_data[&path].git.is_none());
+        assert!(ws.dir_data[&path].git_unpushed.is_empty());
     }
 
     #[test]
@@ -1119,6 +1145,41 @@ mod tests {
         wait_for(&mut watch, "watched again", |watch, _| {
             names(watch, &folder).is_some_and(|names| names == ["later.txt", "new.txt"])
         });
+    }
+
+    /// The bug: the tree of a folder that is gone was empty once another tab
+    /// had been shown.
+    #[test]
+    fn a_folder_that_is_gone_says_so_whenever_it_is_asked_for() {
+        let parent = tempfile::tempdir().unwrap();
+        let gone = parent.path().join("gone");
+        let mut watch = WatchState::new(egui::Context::default()).unwrap();
+        for _ in 0..2 {
+            watch.request_sync(vec![gone.clone()]);
+            wait_for(&mut watch, "gone", |watch, _| {
+                let told = watch.dir_data.get(&gone);
+                told.is_some_and(|data| data.listing.is_err())
+            });
+            watch.request_sync(Vec::new());
+            assert!(watch.dir_data.is_empty());
+        }
+    }
+
+    /// A `git clone` tells of more changes than are kept.
+    #[test]
+    fn a_folder_that_became_a_repository_meanwhile_is_one() {
+        let folder = tempfile::tempdir().unwrap();
+        let folder = folder.path();
+        let (mut state, sent) = worker(&egui::Context::default(), &[folder]);
+        state.read_all_again();
+        assert_eq!(state.is_git.get(folder), Some(&false));
+        std::fs::create_dir_all(folder.join(".git")).unwrap();
+        state.read_all_again();
+        assert_eq!(state.is_git.get(folder), Some(&true));
+        assert!(state.git_refresh_pending.contains_key(folder));
+        let is_told =
+            |result| matches!(result, WatchResult::DirAdded { data, .. } if data.is_git());
+        assert!(sent.try_iter().any(is_told));
     }
 
     /// The bug: a folder deleted and made again between two syncs (`rm -rf` and

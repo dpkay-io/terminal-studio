@@ -312,13 +312,13 @@ fn by_keyboard(h: &mut Harness) {
     h.escape();
     assert!(!h.dialog_open("settings"));
 
-    // Tab goes through the window behind the panel first: see
-    // docs/restructure/bugs.md.
+    // Tab stays among the settings: past their \u{d7} to the first of them.
     settings(h);
     for _ in 0..2 {
         h.key(Modifiers::NONE, Key::Tab);
     }
     h.key(Modifiers::NONE, Key::Space);
-    h.record("Space on what Tab reached behind the settings");
+    assert_eq!(saved(h, "restore_last_session"), json!(false));
+    h.record("Space on the first setting, reached with Tab");
     assert!(h.typed(1).is_empty());
 }

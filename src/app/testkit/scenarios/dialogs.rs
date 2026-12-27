@@ -7,6 +7,7 @@ use egui::{Key, Modifiers, PointerButton, Pos2};
 use super::git_steps::{dialog_button, open_git};
 use crate::app::testkit::{Area, Harness, Scenario};
 use crate::app::ui::note_preview::NOTES_PLACEHOLDER;
+use crate::shortcuts::AppAction;
 
 pub(super) fn all() -> Vec<Scenario> {
     Scenario::list(
@@ -99,6 +100,14 @@ fn typing_on(h: &mut Harness) {
     }
     h.record("the notes, typed in after each dialog");
     assert!(h.typed(1).is_empty(), "nothing went to the terminal");
+
+    // Unless the terminal is what was asked for.
+    h.press_shortcut(AppAction::CommandPalette);
+    h.type_text("focus terminal");
+    h.key(Modifiers::NONE, Key::Enter);
+    assert!(!h.dialog_open("palette"));
+    h.type_text("ls");
+    assert_eq!(h.typed(1), b"ls");
 }
 
 fn workspace_names(h: &mut Harness) -> Vec<String> {

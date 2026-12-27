@@ -59,7 +59,7 @@ impl App {
             AppAction::FocusTerminal => {
                 // Its box would take the keyboard back.
                 self.close_find();
-                Self::release_keyboard(ctx);
+                self.release_keyboard(ctx);
             }
             AppAction::CopySelection => {
                 if let Some(session_id) = self.selection_session() {
@@ -143,7 +143,8 @@ impl App {
 
     /// Takes the keyboard from the box or button that has it, so that it is
     /// the focused tab's again.
-    fn release_keyboard(ctx: &egui::Context) {
+    fn release_keyboard(&mut self, ctx: &egui::Context) {
+        self.times_tab_asked_for += 1;
         ctx.memory_mut(|m| {
             if let Some(id) = m.focused() {
                 m.surrender_focus(id);
@@ -193,7 +194,7 @@ impl App {
         }
         self.update_is_active_flags();
         // From the notes or a file it goes to the split as well.
-        Self::release_keyboard(ctx);
+        self.release_keyboard(ctx);
         ctx.request_repaint();
         true
     }

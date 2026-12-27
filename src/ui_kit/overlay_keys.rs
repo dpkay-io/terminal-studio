@@ -4,25 +4,30 @@
 /// The open overlays of one window, the topmost last, each with the pass it
 /// was last drawn in.
 #[derive(Clone, Default)]
-struct OpenOverlays(Vec<(egui::Id, u64)>);
+struct OpenOverlays {
+    open: Vec<(egui::Id, u64)>,
+    /// The last pass any was drawn in, also one that closed in it.
+    last_drawn: u64,
+}
 
 impl OpenOverlays {
     /// `id` is drawn in `pass`: one that was not open goes on top, and those
     /// not drawn since the pass before are gone.
     fn seen(&mut self, id: egui::Id, pass: u64) {
-        self.0.retain(|(_, seen)| seen + 1 >= pass);
-        match self.0.iter_mut().find(|(open, _)| *open == id) {
+        self.last_drawn = pass;
+        self.open.retain(|(_, seen)| seen + 1 >= pass);
+        match self.open.iter_mut().find(|(open, _)| *open == id) {
             Some((_, seen)) => *seen = pass,
-            None => self.0.push((id, pass)),
+            None => self.open.push((id, pass)),
         }
     }
 
     fn on_top(&self) -> Option<egui::Id> {
-        self.0.last().map(|(id, _)| *id)
+        self.open.last().map(|(id, _)| *id)
     }
 
     fn close(&mut self, id: egui::Id) {
-        self.0.retain(|(open, _)| *open != id);
+        self.open.retain(|(open, _)| *open != id);
     }
 }
 
@@ -34,8 +39,9 @@ fn slot(ctx: &egui::Context) -> egui::Id {
 pub(super) fn any_overlay_drawn(ctx: &egui::Context) -> bool {
     let (slot, pass) = (slot(ctx), ctx.cumulative_pass_nr());
     ctx.data_mut(|data| {
-        let open = data.get_temp_mut_or_default::<OpenOverlays>(slot);
-        open.0.iter().any(|(_, seen)| *seen == pass)
+        data.get_temp_mut_or_default::<OpenOverlays>(slot)
+            .last_drawn
+            == pass
     })
 }
 

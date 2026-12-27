@@ -256,6 +256,7 @@ impl App {
             },
             was_focused: true,
             widget_with_keyboard: None,
+            times_tab_asked_for: 0,
             first_frame: true,
             asked_to_grow_from: None,
             available_shells: available_shells(),

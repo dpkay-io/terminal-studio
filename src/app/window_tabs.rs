@@ -327,6 +327,7 @@ impl App {
 
     /// Focuses `pane_id`, a tab of this window, without counting it as used.
     pub(super) fn focus_tab(&mut self, pane_id: u32) {
+        self.times_tab_asked_for += 1;
         self.pane_state.active_pane_id = Some(pane_id);
         if let Some(group_id) = self.pane_state.group_of(pane_id) {
             self.pane_state.focused_group_id = group_id;
