@@ -694,13 +694,13 @@ impl App {
                                 .flat_map(|g| g.entries.iter().map(|(a, _)| *a))
                                 .filter(|a| self.shortcut_registry.is_os_reserved(*a))
                                 .collect();
-                            let half = groups.len().div_ceil(2);
+                            let side_by_side = ui.available_width() >= TWO_COLUMNS_MIN_W;
+                            let columns = if side_by_side { 2 } else { 1 };
+                            let in_each = groups.len().div_ceil(columns).max(1);
 
-                            ui.columns(2, |cols| {
-                                for (col_idx, col) in cols.iter_mut().enumerate() {
-                                    let start = if col_idx == 0 { 0 } else { half };
-                                    let end = if col_idx == 0 { half } else { groups.len() };
-                                    for group in &groups[start..end] {
+                            ui.columns(columns, |cols| {
+                                for (col, groups) in cols.iter_mut().zip(groups.chunks(in_each)) {
+                                    for group in groups {
                                         if group.entries.is_empty() {
                                             continue;
                                         }
@@ -713,34 +713,13 @@ impl App {
                                         );
                                         col.add_space(theme::SP_1);
                                         for (action, shortcut) in &group.entries {
-                                            col.horizontal(|ui| {
-                                                let desc = action.description();
-                                                ui.label(
-                                                    egui::RichText::new(desc)
-                                                        .size(theme::FONT_UI_MD)
-                                                        .color(t.text),
-                                                );
-                                                ui.with_layout(
-                                                    egui::Layout::right_to_left(
-                                                        egui::Align::Center,
-                                                    ),
-                                                    |ui| {
-                                                        ui_kit::shortcut_badge(ui, &shortcut.label());
-                                                        if os_reserved.contains(action) {
-                                                            let warning_fg = theme::ensure_readable(
-                                                                t.yellow_rgb,
-                                                                t.surface0_rgb,
-                                                            );
-                                                            ui.label(
-                                                                egui::RichText::new(super::titlebar::OS_RESERVED_NOTE)
-                                                                    .size(theme::FONT_UI_SM)
-                                                                    .color(warning_fg),
-                                                            )
-                                                            .on_hover_text(super::titlebar::OS_RESERVED_HELP);
-                                                        }
-                                                    },
-                                                );
-                                            });
+                                            let note = os_reserved.contains(action);
+                                            shortcut_row(
+                                                col,
+                                                action.description(),
+                                                &shortcut.label(),
+                                                note,
+                                            );
                                         }
                                     }
                                 }
@@ -776,4 +755,33 @@ impl App {
             }
         }
     }
+}
+
+/// The shortcut sheet has two columns from this width on.
+const TWO_COLUMNS_MIN_W: f32 = 400.0;
+
+/// One line of the shortcut sheet: what is done, ending in "…" where it has
+/// no room, and its keys at the right.
+fn shortcut_row(ui: &mut egui::Ui, description: &str, keys: &str, os_reserved: bool) {
+    let t = theme::active();
+    ui.horizontal(|ui| {
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            ui_kit::shortcut_badge(ui, keys);
+            if os_reserved {
+                let warning_fg = theme::ensure_readable(t.yellow_rgb, t.surface0_rgb);
+                ui.label(
+                    egui::RichText::new(super::titlebar::OS_RESERVED_NOTE)
+                        .size(theme::FONT_UI_SM)
+                        .color(warning_fg),
+                )
+                .on_hover_text(super::titlebar::OS_RESERVED_HELP);
+            }
+            ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                let description = egui::RichText::new(description)
+                    .size(theme::FONT_UI_MD)
+                    .color(t.text);
+                ui.add(egui::Label::new(description).truncate());
+            });
+        });
+    });
 }
