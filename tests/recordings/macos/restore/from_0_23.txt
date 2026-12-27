@@ -50,7 +50,7 @@ window 1 "two — alpha"
     box 6,93 101.5×22 r3 edge #3f4758 1
     text 96,98.25 5.5×12.66 "▾" #acb4c2
   within 12,93 80×22
-    text 12,96.38 86.56×14.97 "All Workspaces" #d8dee9
+    text 12,96.38 73.95×14.97 "All Worksp…" #d8dee9
   within 0,28 220×772
     box 111.5,93 101.5×22 r3 #353c4a
     box 111.5,93 101.5×22 r3 edge #3f4758 1
@@ -502,7 +502,7 @@ window 1 "two — alpha"
     box 6,93 101.5×22 r3 edge #3f4758 1
     text 96,98.25 5.5×12.66 "▾" #acb4c2
   within 12,93 80×22
-    text 12,96.38 86.56×14.97 "All Workspaces" #d8dee9
+    text 12,96.38 73.95×14.97 "All Worksp…" #d8dee9
   within 0,28 220×772
     box 111.5,93 101.5×22 r3 #353c4a
     box 111.5,93 101.5×22 r3 edge #3f4758 1
@@ -1170,7 +1170,7 @@ window 1 "plan.txt — alpha"
     box 6,93 101.5×22 r3 edge #3f4758 1
     text 96,98.25 5.5×12.66 "▾" #acb4c2
   within 12,93 80×22
-    text 12,96.38 86.56×14.97 "All Workspaces" #d8dee9
+    text 12,96.38 73.95×14.97 "All Worksp…" #d8dee9
   within 0,28 220×772
     box 111.5,93 101.5×22 r3 #353c4a
     box 111.5,93 101.5×22 r3 edge #3f4758 1
@@ -1659,7 +1659,7 @@ window 1 "draft.txt — alpha"
     box 6,93 101.5×22 r3 edge #3f4758 1
     text 96,98.25 5.5×12.66 "▾" #acb4c2
   within 12,93 80×22
-    text 12,96.38 86.56×14.97 "All Workspaces" #d8dee9
+    text 12,96.38 73.95×14.97 "All Worksp…" #d8dee9
   within 0,28 220×772
     box 111.5,93 101.5×22 r3 #353c4a
     box 111.5,93 101.5×22 r3 edge #3f4758 1
@@ -1887,7 +1887,7 @@ window 1 "three — alpha"
     box 6,93 101.5×22 r3 edge #3f4758 1
     text 96,98.25 5.5×12.66 "▾" #acb4c2
   within 12,93 80×22
-    text 12,96.38 86.56×14.97 "All Workspaces" #d8dee9
+    text 12,96.38 73.95×14.97 "All Worksp…" #d8dee9
   within 0,28 220×772
     box 111.5,93 101.5×22 r3 #353c4a
     box 111.5,93 101.5×22 r3 edge #3f4758 1

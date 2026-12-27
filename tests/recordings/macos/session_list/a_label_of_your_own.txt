@@ -415,7 +415,7 @@ window 1 "banana — beta"
     box 6,93 81.5×22 r3 edge #3b3c4f 1
     text 76,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 60×22
-    text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
+    text 12,96.38 53.95×14.97 "All Wor…" #cdd6f4
   within 0,28 180×772
     box 91.5,93 81.5×22 r3 #292a3b
     box 91.5,93 81.5×22 r3 edge #3b3c4f 1

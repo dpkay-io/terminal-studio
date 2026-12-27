@@ -57,7 +57,7 @@ window 1 "two — alpha"
     box 6,120 101.5×22 r3 edge #3f4758 1
     text 96,125.25 5.5×12.66 "▾" #acb4c2
   within 12,120 80×22
-    text 12,123.38 86.56×14.97 "All Workspaces" #d8dee9
+    text 12,123.38 73.95×14.97 "All Worksp…" #d8dee9
   within 0,55 220×745
     box 111.5,120 101.5×22 r3 #353c4a
     box 111.5,120 101.5×22 r3 edge #3f4758 1
