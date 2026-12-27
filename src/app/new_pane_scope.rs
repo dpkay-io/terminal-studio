@@ -95,10 +95,11 @@ mod tests {
         let workspace_filters = [None, Some(None), Some(Some(ALPHA)), Some(Some(BETA))];
         let label_filters = [None, Some(LABEL)];
         let active_groups = [None, Some(ALPHA), Some(BETA)];
-        // Outside every workspace (a folder of its own, or none yet).
+        // The folder it is made in says nothing, a workspace's included.
         let dirs = [
             PathBuf::from("/tmp/Untitled-1"),
             PathBuf::from("Untitled-1"),
+            PathBuf::from("/projects/alpha/Untitled-1"),
         ];
         for ws_filter in workspace_filters {
             for label_filter in label_filters {

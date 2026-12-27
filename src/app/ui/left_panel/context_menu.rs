@@ -166,13 +166,17 @@ impl App {
         let pane_id = self.pane_state.next_pane_id;
         self.pane_state.next_pane_id += 1;
         let name = self.next_untitled_name();
+        let scope = self.new_pane_scope();
         // Made in the folder the user is working in, so the file panel stays
-        // there and Save As starts there.
-        let path = match self.active_pane_cwd() {
+        // there and Save As starts there; for another workspace, in its own.
+        let working_in = self.active_pane_cwd().filter(|dir| {
+            let workspace = self.workspace_of_file(dir);
+            scope.workspace_id.is_none() || workspace == scope.workspace_id
+        });
+        let path = match working_in.or_else(|| self.workspace_path(scope.workspace_id)) {
             Some(dir) => dir.join(name),
             None => std::path::PathBuf::from(name),
         };
-        let scope = self.new_pane_scope();
         self.pane_state.panes.push(untitled_file_pane(
             pane_id,
             path,

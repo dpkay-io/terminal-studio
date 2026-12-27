@@ -59,6 +59,10 @@ impl App {
         editor.path = path.clone();
         editor.untitled = false;
         editor.mark_saved();
+        // Its folder decides its workspace from now on.
+        if self.pane_state.active_pane_id == Some(pane_id) {
+            self.let_filters_show(pane_id);
+        }
         crate::app::persistence::push_recent_file(&mut self.recent_files, &path);
         crate::app::persistence::save_recent_files(&self.recent_files);
         self.save_session();

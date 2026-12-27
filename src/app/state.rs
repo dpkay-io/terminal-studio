@@ -671,6 +671,8 @@ impl App {
         let own = match &pane.content {
             PaneContent::Terminal(sid) => terminal_cwd(*sid).as_deref().and_then(by_folder),
             PaneContent::DeferredTerminal { cwd, .. } => cwd.as_deref().and_then(by_folder),
+            // Not in any folder yet: its path only says where Save As starts.
+            PaneContent::FileEditor(ed) if ed.untitled => existing(ed.workspace_id),
             PaneContent::FileEditor(ed) => by_folder(&ed.path).or(existing(ed.workspace_id)),
             PaneContent::FileDiff(d) => by_folder(&d.path).or(existing(d.workspace_id)),
             PaneContent::NoteEditor(ne) => existing(ne.workspace_id),
