@@ -46,9 +46,21 @@ impl ClosedSessionSaves {
             before: self.last.lock().replace(next),
             _recorded: recorded,
         };
+        #[cfg(feature = "testkit")]
+        let under_way = super::testkit::under_way();
         let started = std::thread::Builder::new()
             .name("closed-session-save".into())
-            .spawn_tracked(move || save(&turn));
+            .spawn_worker(move || {
+                // In a scenario one piece of work is done at a time, so this
+                // waits before it begins, not in the middle.
+                #[cfg(feature = "testkit")]
+                turn.wait();
+                #[cfg(feature = "testkit")]
+                let _turn = super::testkit::turn("a closed terminal's save");
+                save(&turn);
+                #[cfg(feature = "testkit")]
+                drop(under_way);
+            });
         let mut running = self.running.lock();
         running.retain(|save| !save.is_finished());
         match started {

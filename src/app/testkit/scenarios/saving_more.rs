@@ -84,12 +84,8 @@ fn a_new_file_of_no_workspace(h: &mut Harness) {
     h.choose(filter, "Other");
     h.key(NEW_FILE, Key::N);
     h.settle("a new file", |p| p.panes.len() == 2);
-    // Listed under the active workspace, so the filter meant to keep it in
-    // view hides it: see docs/restructure/bugs.md.
-    assert!(h.probe().shows("No sessions match the current filter"));
-    h.record("hidden by the filter it was made under");
-    let filter = h.find_text("Other").center();
-    h.choose(filter, "All Workspaces");
+    assert!(!h.probe().shows("No sessions match the current filter"));
+    h.record("in view under the filter it was made under");
     // The box below the split's bar.
     h.click(egui::pos2(400.0, 200.0), PointerButton::Primary);
     h.type_text("kept");

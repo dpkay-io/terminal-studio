@@ -266,9 +266,8 @@ fn numbered_as_it_closes(h: &mut Harness) {
     h.record("the first tab closed");
 }
 
-/// Gamma's window shows the main window's tab (its own shell ended), and
-/// closes it in the frame in which beta's switcher picks it: see
-/// docs/restructure/bugs.md.
+/// The main window closes its tab in the frame in which beta's switcher picks
+/// it: there is nothing to go to, and nothing new is started.
 fn picked_as_it_closes(h: &mut Harness) {
     h.start_in_alpha_beside(&["beta", "gamma"]);
     let mine = h.name_of(1);
@@ -374,9 +373,8 @@ fn go_to_as_it_is_deleted(h: &mut Harness, name: &str, number: Key) {
     h.keys_at_once(&[(Modifiers::NONE, Key::A), (Modifiers::NONE, Key::Space)]);
 }
 
-/// With beta's window gone, gamma's takes its place in the list of windows and
-/// is given beta's tab: see docs/restructure/bugs.md. With no window left to
-/// take gamma's place, nothing happens.
+/// With beta's window gone, its tab is the main window's, which is the one
+/// that shows it. Gamma's window keeps its own.
 fn gone_to_as_it_is_deleted(h: &mut Harness) {
     two_more_windows(h);
     go_to_as_it_is_deleted(h, "beta", Key::Num2);

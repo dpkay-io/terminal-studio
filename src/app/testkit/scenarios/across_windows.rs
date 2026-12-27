@@ -205,8 +205,7 @@ fn asked_for_twice(h: &mut Harness) {
 }
 
 /// The window a workspace is in has no tab of it: "Open … instead" for a
-/// folder inside the workspace closes the dialog and does no more (see
-/// docs/restructure/bugs.md).
+/// folder inside the workspace starts a terminal there.
 fn empty_window(h: &mut Harness) {
     let sub = h.work().join("beta/sub");
     std::fs::create_dir_all(&sub).expect("a folder");
@@ -459,18 +458,17 @@ fn no_tab_to_move(h: &mut Harness) {
 }
 
 /// Beta's only tab ends while its window lists every workspace: the window
-/// shows alpha's terminal instead, and its search does not find it. See
-/// docs/restructure/bugs.md.
+/// takes none of the main one's, so there is nothing to search or type into.
 fn search_without_tab(h: &mut Harness) {
     two_windows(h);
     let filter = h.in_list("beta");
     h.choose(filter, "All Workspaces");
     h.shell_exits(2);
     h.settle("its tab gone", |p| p.sessions.len() == 1);
-    h.record("alpha's terminal in both windows");
+    h.record("alpha's terminal in the main window only");
     h.typed(1);
     h.press_shortcut(AppAction::SearchTerminal);
-    h.record("search asked for in beta's window: the box is in the main one");
     h.type_text("find");
-    assert_eq!(h.typed(1), b"find", "typed into the shell");
+    assert_eq!(h.typed(1), b"", "nothing reached alpha's shell");
+    h.record("nothing to search in");
 }

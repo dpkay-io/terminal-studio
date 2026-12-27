@@ -323,7 +323,7 @@ fn drop_note(h: &mut Harness, to: Pos2) {
 }
 
 /// Only a hand-written `workspaces.json` has a workspace numbered 0; its note
-/// is then taken for the one of no workspace: see docs/restructure/bugs.md.
+/// is its own, not the one of no workspace.
 fn note_of_workspace_zero(h: &mut Harness) {
     let path = h.work().join("zero");
     std::fs::create_dir_all(&path).expect("made");
@@ -336,8 +336,8 @@ fn note_of_workspace_zero(h: &mut Harness) {
     h.start();
     let to = spot(h, 1, Spot::Middle);
     drop_note(h, to);
-    assert_eq!(h.probe().panes[1].label, "Notes \u{b7} Other");
-    h.record("its note opens as the one of no workspace");
+    assert_eq!(h.probe().panes[1].label, "Notes \u{b7} zero");
+    h.record("its own note opens");
 }
 
 /// The note icon of a workspace card onto a pane, a header, a bar and an

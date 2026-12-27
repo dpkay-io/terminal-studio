@@ -58,8 +58,8 @@ fn markdown_tab(h: &mut Harness) {
     h.record("the terminal in no folder");
 }
 
-/// A Markdown file a program names in a further window is read, and gets no
-/// tab there: see docs/restructure/bugs.md.
+/// A Markdown file a program names in a further window gets its tab there,
+/// and none in the main window.
 fn named_elsewhere(h: &mut Harness) {
     h.start_in_alpha_beside(&["beta"]);
     h.card_menu("beta", "Open in new window");
@@ -68,15 +68,16 @@ fn named_elsewhere(h: &mut Harness) {
     h.key(Modifiers::COMMAND | Modifiers::SHIFT, Key::N);
     h.settle("its terminal", |p| p.sessions.len() == 2);
     names_in(h, 2, "beta", "there.md");
-    h.settle("it is read", |p| {
-        p.markdown_files.iter().any(|f| f.ends_with("there.md"))
-    });
-    assert!(!h.probe().shows("Inside"));
-    h.record("named in the further window: no tab");
+    h.settle("its tab", |p| p.shows("Inside"));
+    assert!(
+        !h.probe().right_tab.contains("there.md"),
+        "not the main one's"
+    );
+    h.record("named in the further window: its tab is there");
     std::fs::remove_file(h.work().join("beta/there.md")).expect("it is there");
     h.settle("forgotten", |p| p.panes.len() == 2);
     h.record("deleted");
-    // The tab the main window took it into is gone too: what is saved says so.
+    // Nor does the main window save a tab of it.
     h.focus_window(1);
     h.quit();
     let saved = h.data_file_text("session.json").expect("saved");
@@ -208,8 +209,7 @@ fn restored_without_folder(h: &mut Harness) {
 }
 
 /// A file edited by hand can name one terminal in two tabs; the app never
-/// saves that. Closing one ends the terminal of both: see
-/// docs/restructure/bugs.md.
+/// saves that. The second is left out.
 fn saved_in_two_tabs(h: &mut Harness) {
     let folder = h.workspace("alpha");
     let saved = json!({
@@ -219,15 +219,12 @@ fn saved_in_two_tabs(h: &mut Harness) {
     });
     h.data_file("session.json", &saved.to_string());
     h.start();
-    h.settle("one terminal in two tabs", |p| {
-        (p.sessions.len(), p.panes.len()) == (1, 2)
-    });
-    for left in [1, 0] {
-        h.key(Modifiers::COMMAND | Modifiers::SHIFT, Key::W);
-        let p = h.probe();
-        assert_eq!((p.sessions.len(), p.panes.len()), (0, left));
-        h.record(&format!("closed, {left} left"));
-    }
+    h.settle("its terminal", |p| p.sessions.len() == 1);
+    assert_eq!(h.probe().panes.len(), 1);
+    h.record("one tab for it");
+    h.key(Modifiers::COMMAND | Modifiers::SHIFT, Key::W);
+    let p = h.probe();
+    assert_eq!((p.sessions.len(), p.panes.len()), (0, 0));
 }
 
 fn change_beside_none(h: &mut Harness) {

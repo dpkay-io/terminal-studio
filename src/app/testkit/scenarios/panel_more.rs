@@ -124,12 +124,6 @@ fn one_repository_two_folders(h: &mut Harness) {
     assert!(!h.probe().shows("Staged"));
     // Only git's own folder changes: heard only if it is still watched.
     h.git("alpha", &["add", "sub/new.txt"]);
-    if cfg!(target_os = "linux") {
-        // Letting go of a folder lets go of all that is in it there, so it is
-        // seen only on coming back: see docs/restructure/bugs.md.
-        h.change_folder(2, &outside);
-        h.change_folder(2, &sub);
-    }
     h.settle("it is staged", |p| p.shows("Staged"));
     h.record("staged outside, seen from the second folder");
 

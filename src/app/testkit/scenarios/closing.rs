@@ -50,9 +50,9 @@ fn quitting_with_nothing_open(h: &mut Harness) {
     h.key(CHORD, Key::W);
     h.settle("no tab left", |p| p.panes.is_empty());
     h.record("nothing open");
-    // Only New terminal's chord is heard with no tab: see
-    // docs/restructure/bugs.md.
     h.press_shortcut(AppAction::CommandPalette);
+    assert!(h.dialog_open("palette"), "heard with no tab too");
+    h.escape();
     assert!(h.probe().dialogs.is_empty());
     h.close_window();
     // Nothing would be lost, so nothing is asked.
@@ -80,11 +80,11 @@ fn closing_a_zoomed_tab(h: &mut Harness) {
     h.settle("two splits", |p| p.sessions.len() == 2);
     h.press_shortcut(AppAction::ZoomPane);
     let p = h.probe();
-    assert_eq!(p.zoomed, p.focused_pane);
     assert!(p.zoomed.is_some());
+    assert_eq!(p.zoomed, Some(p.focused_split));
     h.key(CHORD, Key::W);
     h.settle("one split", |p| p.splits.len() == 1);
-    assert_eq!(h.probe().zoomed, None, "forgotten with its tab");
+    assert_eq!(h.probe().zoomed, None, "over with its tab");
     h.record("the zoomed tab closed");
 }
 
@@ -201,8 +201,7 @@ fn exits_in_another_window(h: &mut Harness) {
     h.settle("its terminal", |p| p.sessions.len() == 2);
     h.shell_exits(2);
     h.settle("its tab gone", |p| p.sessions.len() == 1);
-    // Today's behaviour, the other window taking the main one's terminal: see
-    // docs/restructure/bugs.md.
-    assert_eq!(h.probe().extra_windows, [("beta".to_string(), Some(0))]);
+    // It takes no tab of the main window's.
+    assert_eq!(h.probe().extra_windows, [("beta".to_string(), None)]);
     h.record("the other window's shell has ended");
 }

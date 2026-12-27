@@ -139,7 +139,7 @@ fn file_elsewhere(h: &mut Harness) {
     let field = open_filter(h, "All Workspaces");
     // The menu is drawn over the row of alpha's terminal, after it.
     let left = |r: &egui::Rect| r.max.x < 180.0 && r.min.y > field;
-    let entry = h.texts("alpha").into_iter().filter(left).next_back();
+    let entry = h.texts("alpha").into_iter().rfind(left);
     h.click(entry.expect("in the menu").center(), PointerButton::Primary);
     assert!(h.texts("All Workspaces").is_empty(), "only alpha listed");
     keys_reach(h, "before", 1);

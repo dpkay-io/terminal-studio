@@ -22,6 +22,12 @@ struct Loaded {
 pub(super) struct MarkdownLoads(Arc<Mutex<Vec<Loaded>>>);
 
 impl MarkdownLoads {
+    /// Whether every file read has been shown.
+    #[cfg(feature = "testkit")]
+    pub(super) fn is_empty(&self) -> bool {
+        self.0.lock().is_empty()
+    }
+
     fn add(&self, loaded: Loaded) {
         self.0.lock().push(loaded);
     }

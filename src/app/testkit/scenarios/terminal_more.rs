@@ -61,7 +61,7 @@ fn what_programs_ask_for(h: &mut Harness) {
     h.change_folder(1, &folder);
     h.record("a long command ended in the tab behind");
 
-    // Zoom pane does nothing: see docs/restructure/bugs.md.
+    // The only split fills the window as it is.
     h.press_shortcut(AppAction::ZoomPane);
     h.record("asked to zoom, nothing changes");
     h.press_shortcut(AppAction::ZoomPane);
