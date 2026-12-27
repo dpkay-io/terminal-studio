@@ -333,6 +333,7 @@ impl App {
             pending_window_focus: None,
             file_reads: Default::default(),
             markdown_loads: Default::default(),
+            save_as_answers: Default::default(),
             flash: super::feedback::FlashManager::new(),
             last_synced_editor_paths: std::collections::HashSet::new(),
             last_click_time: Instant::now(),
@@ -749,11 +750,11 @@ impl App {
         of_folder.map(|ws| ws.id).or(self.active_group)
     }
 
-    /// The workspace what is dragged is looked for in: a file's own.
-    fn dragged_to_group(&self) -> Option<u64> {
+    /// The tab of the file being dragged, if it is open.
+    fn tab_of_dragged_file(&self) -> Option<u32> {
         match &self.drag_state.payload {
-            Some(super::drag::DragPayload::File(path)) => self.workspace_of_file(path),
-            _ => self.active_group,
+            Some(super::drag::DragPayload::File(path)) => self.tab_of_file(path),
+            _ => None,
         }
     }
 
@@ -827,6 +828,30 @@ impl App {
                     self.pane_state.active_pane_id = Some(new_pid);
                 }
             }
+        }
+    }
+
+    /// After a filter was picked: when it hides every tab of the focused
+    /// split, the split beside it that is left on screen gets the focus, on
+    /// the tab used last. Not when a tab leaves the filter by itself (a
+    /// `cd`): what is being typed must not go on in another terminal.
+    pub(super) fn focus_a_tab_the_filters_show(&mut self) {
+        let focused = self
+            .pane_state
+            .active_pane_id
+            .and_then(|id| self.pane_state.find(id));
+        if focused.is_some_and(|tab| self.pane_passes_tab_filter(tab)) {
+            return;
+        }
+        let shown = self.pane_state.groups.values();
+        let shown: Vec<u32> = shown.filter_map(|split| split.active_pane_id).collect();
+        let allowed = shown.iter().copied().filter(|&id| {
+            let tab = self.pane_state.find(id);
+            tab.is_some_and(|tab| self.pane_passes_tab_filter(tab))
+        });
+        let allowed: Vec<u32> = allowed.collect();
+        if let Some(tab) = self.pane_state.most_recent_of(&allowed, &allowed) {
+            self.focus_tab(tab);
         }
     }
 
@@ -2093,8 +2118,8 @@ impl App {
         ctx: &egui::Context,
     ) {
         let Some(idx) = window_idx else {
-            let group = self.dragged_to_group();
-            let action = drag::resolve_drag(&mut self.drag_state, &self.pane_state, group);
+            let open_tab = self.tab_of_dragged_file();
+            let action = drag::resolve_drag(&mut self.drag_state, &self.pane_state, open_tab);
             self.execute_drag_action(action, ctx);
             return;
         };
@@ -2107,8 +2132,8 @@ impl App {
         }
 
         self.with_window_view(idx, |app| {
-            let group = app.dragged_to_group();
-            let action = drag::resolve_drag(&mut app.drag_state, &app.pane_state, group);
+            let open_tab = app.tab_of_dragged_file();
+            let action = drag::resolve_drag(&mut app.drag_state, &app.pane_state, open_tab);
             app.execute_drag_action(action, ctx);
         });
     }

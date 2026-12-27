@@ -190,6 +190,13 @@ impl App {
         is_md && self.md_prefer_preview
     }
 
+    /// The tab editing `path` where it would open now.
+    pub(super) fn tab_of_file(&self, path: &Path) -> Option<u32> {
+        let group = self.workspace_of_file(path);
+        self.pane_state
+            .find_file_editor(&self.workspace_store, path, group)
+    }
+
     /// Focuses the editor already showing `path` in this workspace, or opens
     /// a new one in the focused split and reads the file on a background
     /// thread. Returns the editor's pane.
@@ -199,11 +206,11 @@ impl App {
         show_preview: bool,
         ctx: &egui::Context,
     ) -> u32 {
-        let workspace_id = self.workspace_of_file(&path);
-        if let Some(pid) = self.pane_state.find_file_editor(&path, workspace_id) {
+        if let Some(pid) = self.tab_of_file(&path) {
             self.activate_and_scroll_to_pane(pid);
             return pid;
         }
+        let workspace_id = self.workspace_of_file(&path);
         let pane_id = self.pane_state.next_pane_id;
         self.pane_state.next_pane_id += 1;
         self.pane_state.panes.push(PaneEntry {

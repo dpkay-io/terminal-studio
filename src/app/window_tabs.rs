@@ -249,8 +249,15 @@ impl App {
         let Some(mut request) = self.pending_window_focus.take() else {
             return;
         };
-        // It closed in the frame it was asked for: its tabs are in the main
-        // window.
+        // It is closing: its tabs will be in the main window from the next
+        // frame on.
+        let is_closing =
+            |w: &super::ExtraWindow| w.close_requested && Some(&w.id) == request.window.as_ref();
+        if self.extra_windows.iter().any(is_closing) {
+            self.pending_window_focus = Some(request);
+            ctx.request_repaint_of(egui::ViewportId::ROOT);
+            return;
+        }
         let is_open = |id: &WindowId| self.extra_windows.iter().any(|w| w.id == *id);
         request.window = request.window.filter(is_open);
         let Some(window) = &request.window else {

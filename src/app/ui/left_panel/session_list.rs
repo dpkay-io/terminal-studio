@@ -596,6 +596,7 @@ impl App {
             t.text,
         );
 
+        let filter_before = self.session_workspace_filter;
         show_filter_dropdown(&resp, popup_id, full_w, |ui| {
             for (val, name) in &ws_names {
                 let is_selected = self.session_workspace_filter == *val;
@@ -605,6 +606,9 @@ impl App {
             }
         });
         self.ensure_active_pane_visible();
+        if self.session_workspace_filter != filter_before {
+            self.focus_a_tab_the_filters_show();
+        }
     }
 
     fn render_label_filter_dropdown(&mut self, ui: &mut egui::Ui, width: f32) {
@@ -684,6 +688,7 @@ impl App {
             t.text,
         );
 
+        let filter_before = self.session_label_filter;
         show_filter_dropdown(&resp, popup_id, full_w, |ui| {
             let is_all = self.session_label_filter.is_none();
             if ui.selectable_label(is_all, "All Labels").clicked() {
@@ -709,6 +714,9 @@ impl App {
             }
         });
         self.ensure_active_pane_visible();
+        if self.session_label_filter != filter_before {
+            self.focus_a_tab_the_filters_show();
+        }
     }
 
     /// Render the global search results list, with keyboard navigation while

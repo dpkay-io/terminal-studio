@@ -189,18 +189,22 @@ impl PaneState {
         Some(focused.unwrap_or(first))
     }
 
+    /// The tab editing file `path` in workspace `group`, which it is listed
+    /// under now (`pane_group`), whichever it was opened in.
     pub(super) fn find_file_editor(
         &self,
+        workspaces: &crate::workspace::WorkspaceStore,
         path: &std::path::Path,
-        active_group: Option<u64>,
+        group: Option<u64>,
     ) -> Option<u32> {
         use super::pane::PaneContent;
         self.panes
             .iter()
-            .find(|p| {
-                matches!(&p.content, PaneContent::FileEditor(ed) if ed.path == path && ed.workspace_id == active_group)
+            .find(|pane| {
+                matches!(&pane.content, PaneContent::FileEditor(ed) if ed.path == path)
+                    && super::App::pane_group_by(workspaces, pane, |_| None) == group
             })
-            .map(|p| p.id)
+            .map(|pane| pane.id)
     }
 
     // ── Editor-group methods ────────────────────────────────────
@@ -966,13 +970,52 @@ mod tests {
         }
     }
 
+    /// None of them holds the files the tests open.
+    fn workspaces() -> crate::workspace::WorkspaceStore {
+        let workspaces = [1, 10, 20, 42, 99].map(|id| workspace(id, &format!("/ws{id}")));
+        crate::workspace::WorkspaceStore {
+            workspaces: workspaces.into(),
+            ..Default::default()
+        }
+    }
+
+    fn workspace(id: u64, path: &str) -> crate::workspace::Workspace {
+        crate::workspace::Workspace {
+            id,
+            name: path.to_owned(),
+            path: path.into(),
+            color: [0; 3],
+            host_window_id: None,
+            last_activated: 0,
+        }
+    }
+
+    /// Saved into another workspace's folder, or restored from a version that
+    /// recorded the active one: the same file never opens twice.
+    #[test]
+    fn a_file_is_found_under_the_workspace_of_its_folder_whichever_was_recorded() {
+        let mut store = workspaces();
+        store.workspaces.push(workspace(7, "/project"));
+        let mut state = PaneState::new();
+        for recorded in [None, Some(42), Some(7)] {
+            state.panes = vec![make_file_editor_pane(1, "/project/foo.rs", recorded)];
+            let find = |group| state.find_file_editor(&store, "/project/foo.rs".as_ref(), group);
+            assert_eq!(find(Some(7)), Some(1), "{recorded:?}");
+            assert_eq!(find(Some(42)), None, "{recorded:?}");
+        }
+    }
+
     #[test]
     fn find_file_editor_same_workspace_matches() {
         let mut state = PaneState::new();
         state
             .panes
             .push(make_file_editor_pane(1, "/project/foo.rs", Some(42)));
-        let found = state.find_file_editor(std::path::Path::new("/project/foo.rs"), Some(42));
+        let found = state.find_file_editor(
+            &workspaces(),
+            std::path::Path::new("/project/foo.rs"),
+            Some(42),
+        );
         assert_eq!(found, Some(1));
     }
 
@@ -982,7 +1025,11 @@ mod tests {
         state
             .panes
             .push(make_file_editor_pane(1, "/project/foo.rs", Some(42)));
-        let found = state.find_file_editor(std::path::Path::new("/project/foo.rs"), Some(99));
+        let found = state.find_file_editor(
+            &workspaces(),
+            std::path::Path::new("/project/foo.rs"),
+            Some(99),
+        );
         assert_eq!(found, None);
     }
 
@@ -992,7 +1039,11 @@ mod tests {
         state
             .panes
             .push(make_file_editor_pane(1, "/project/foo.rs", None));
-        let found = state.find_file_editor(std::path::Path::new("/project/foo.rs"), Some(42));
+        let found = state.find_file_editor(
+            &workspaces(),
+            std::path::Path::new("/project/foo.rs"),
+            Some(42),
+        );
         assert_eq!(found, None);
     }
 
@@ -1002,7 +1053,8 @@ mod tests {
         state
             .panes
             .push(make_file_editor_pane(1, "/project/foo.rs", Some(42)));
-        let found = state.find_file_editor(std::path::Path::new("/project/foo.rs"), None);
+        let found =
+            state.find_file_editor(&workspaces(), std::path::Path::new("/project/foo.rs"), None);
         assert_eq!(found, None);
     }
 
@@ -1012,7 +1064,8 @@ mod tests {
         state
             .panes
             .push(make_file_editor_pane(1, "/project/foo.rs", None));
-        let found = state.find_file_editor(std::path::Path::new("/project/foo.rs"), None);
+        let found =
+            state.find_file_editor(&workspaces(), std::path::Path::new("/project/foo.rs"), None);
         assert_eq!(found, Some(1));
     }
 
@@ -1022,7 +1075,11 @@ mod tests {
         state
             .panes
             .push(make_file_editor_pane(1, "/project/foo.rs", Some(42)));
-        let found = state.find_file_editor(std::path::Path::new("/project/bar.rs"), Some(42));
+        let found = state.find_file_editor(
+            &workspaces(),
+            std::path::Path::new("/project/bar.rs"),
+            Some(42),
+        );
         assert_eq!(found, None);
     }
 
@@ -1040,19 +1097,35 @@ mod tests {
             .push(make_file_editor_pane(3, "/project/bar.rs", Some(20)));
 
         assert_eq!(
-            state.find_file_editor(std::path::Path::new("/project/foo.rs"), Some(10)),
+            state.find_file_editor(
+                &workspaces(),
+                std::path::Path::new("/project/foo.rs"),
+                Some(10)
+            ),
             Some(1)
         );
         assert_eq!(
-            state.find_file_editor(std::path::Path::new("/project/foo.rs"), Some(20)),
+            state.find_file_editor(
+                &workspaces(),
+                std::path::Path::new("/project/foo.rs"),
+                Some(20)
+            ),
             Some(2)
         );
         assert_eq!(
-            state.find_file_editor(std::path::Path::new("/project/bar.rs"), Some(20)),
+            state.find_file_editor(
+                &workspaces(),
+                std::path::Path::new("/project/bar.rs"),
+                Some(20)
+            ),
             Some(3)
         );
         assert_eq!(
-            state.find_file_editor(std::path::Path::new("/project/bar.rs"), Some(10)),
+            state.find_file_editor(
+                &workspaces(),
+                std::path::Path::new("/project/bar.rs"),
+                Some(10)
+            ),
             None
         );
     }
@@ -1064,14 +1137,19 @@ mod tests {
         state
             .panes
             .push(make_file_editor_pane(2, "/project/foo.rs", Some(42)));
-        let found = state.find_file_editor(std::path::Path::new("/project/foo.rs"), Some(42));
+        let found = state.find_file_editor(
+            &workspaces(),
+            std::path::Path::new("/project/foo.rs"),
+            Some(42),
+        );
         assert_eq!(found, Some(2));
     }
 
     #[test]
     fn find_file_editor_empty_panes_returns_none() {
         let state = PaneState::new();
-        let found = state.find_file_editor(std::path::Path::new("/any/path.rs"), Some(1));
+        let found =
+            state.find_file_editor(&workspaces(), std::path::Path::new("/any/path.rs"), Some(1));
         assert_eq!(found, None);
     }
 

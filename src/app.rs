@@ -422,6 +422,7 @@ pub struct App {
     // Async md content load results from background threads.
     #[allow(clippy::type_complexity)]
     markdown_loads: markdown_loads::MarkdownLoads,
+    save_as_answers: save_as::SaveAsAnswers,
 
     // Flash feedback manager for subtle UI feedback
     flash: feedback::FlashManager,
@@ -887,7 +888,7 @@ impl eframe::App for App {
             }
 
             if needs_cwd_sync {
-                let on_show = self.folders_on_show();
+                let on_show: Vec<PathBuf> = self.folders_on_show().collect();
                 if let Some(ws) = &mut self.watch_state {
                     let mut cwd_paths: Vec<PathBuf> = cwds.into_iter().map(|(_, c)| c).collect();
                     for folder in on_show {
@@ -3084,7 +3085,7 @@ impl App {
             }
         }
 
-        self.finish_save_as(ctx);
+        self.finish_save_as();
 
         for toggle_id in editor_preview_toggles {
             self.toggle_pane_preview(toggle_id);

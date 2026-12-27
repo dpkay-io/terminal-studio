@@ -1567,7 +1567,13 @@ impl App {
         self.drawn_terminals.clear();
 
         self.pane_state.settle_zoomed_split();
-        let layout = self.pane_state.drawn_layout();
+        let mut layout = self.pane_state.drawn_layout();
+        // The list's filters hide all of the zoomed split's tabs: those of
+        // the others would be listed and nowhere to be seen.
+        if self.pane_state.zoomed_split().is_some() && !node_has_visible_panes(self, &layout) {
+            self.pane_state.end_zoom();
+            layout = self.pane_state.drawn_layout();
+        }
         render_group_node(
             self,
             ui,

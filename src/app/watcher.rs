@@ -370,29 +370,37 @@ fn watcher_thread(
     }
 }
 
-/// Stops watching `gone`, already out of `state`'s lists. On Linux that also
-/// ends the watch of every folder below it, whoever asked for it (`notify`'s
-/// inotify watches are one per folder), so those still needed are watched
-/// again: what is below `gone`, and what it is in.
-fn unwatch(state: &mut WorkerState, gone: &Path) {
-    let _ = state.watcher.unwatch(gone);
-    if !cfg!(target_os = "linux") {
+/// Stops watching the folders `gone`, already out of `state`'s lists. On
+/// Linux (`notify`'s inotify watches are one per folder) that would also end
+/// the watch of every folder below them, whoever asked for it. So one inside a
+/// folder still watched is left to it, and what was below the others is
+/// watched again.
+fn unwatch(state: &mut WorkerState, gone: Vec<PathBuf>) {
+    let shares_watches = cfg!(target_os = "linux");
+    let ended: Vec<PathBuf> = gone
+        .into_iter()
+        .filter(|dir| !(shares_watches && is_inside_one_of(dir, state.watched.iter())))
+        .collect();
+    for dir in &ended {
+        let _ = state.watcher.unwatch(dir);
+    }
+    if !shares_watches {
         return;
     }
-    for dir in still_needed(state.watched.iter(), gone) {
-        let _ = state.watcher.watch(dir, RecursiveMode::Recursive);
+    for dir in state.watched.iter() {
+        if is_inside_one_of(dir, ended.iter()) {
+            let _ = state.watcher.watch(dir, RecursiveMode::Recursive);
+        }
     }
-    for git_dir in still_needed(state.git_dirs.keys(), gone) {
-        let _ = state.watcher.watch(git_dir, RecursiveMode::NonRecursive);
+    for git_dir in state.git_dirs.keys() {
+        if is_inside_one_of(git_dir, ended.iter()) {
+            let _ = state.watcher.watch(git_dir, RecursiveMode::NonRecursive);
+        }
     }
 }
 
-/// Of `watched`, the folders whose watch ended with that of `gone`.
-fn still_needed<'a>(
-    watched: impl Iterator<Item = &'a PathBuf>,
-    gone: &'a Path,
-) -> impl Iterator<Item = &'a PathBuf> {
-    watched.filter(move |dir| dir.starts_with(gone) || gone.starts_with(dir))
+fn is_inside_one_of<'a>(dir: &Path, mut folders: impl Iterator<Item = &'a PathBuf>) -> bool {
+    folders.any(|folder| dir.starts_with(folder))
 }
 
 fn sync_cwds(
@@ -423,9 +431,10 @@ fn sync_cwds(
         .filter(|d| !current.contains(*d))
         .cloned()
         .collect();
+    let mut let_go = Vec::new();
     for dir in to_remove {
         state.watched.remove(&dir);
-        unwatch(state, &dir);
+        let_go.push(dir.clone());
         if let Some(gd) = state
             .git_dirs
             .iter()
@@ -444,7 +453,7 @@ fn sync_cwds(
                 state.git_dirs.insert(gd, reassign_to.clone());
             } else {
                 state.git_dirs.remove(&gd);
-                unwatch(state, &gd);
+                let_go.push(gd);
             }
         }
         is_git.remove(&dir);
@@ -452,6 +461,7 @@ fn sync_cwds(
         known_md.remove(&dir);
         results.send(WatchResult::DirRemoved(dir));
     }
+    unwatch(state, let_go);
 
     // Add new dirs.
     let to_add: Vec<PathBuf> = current
@@ -664,29 +674,18 @@ mod tests {
         assert!(!watched.was_asked_for(Path::new("/a")));
     }
 
-    /// Linux: the watch of a folder above or below the one let go ends with
-    /// it, that of one beside it does not.
     #[test]
-    fn folders_that_lost_their_watch_with_another_are_found() {
-        let watched = ["/w/repo", "/w/repo/src/deep", "/w/repo-two", "/x"].map(PathBuf::from);
-        let after = |gone: &'static str| -> Vec<&Path> {
-            still_needed(watched.iter(), Path::new(gone))
-                .map(PathBuf::as_path)
-                .collect()
-        };
-        assert_eq!(
-            after("/w/repo/src"),
-            [Path::new("/w/repo"), Path::new("/w/repo/src/deep")]
-        );
-        assert_eq!(after("/w"), watched[..3].iter().collect::<Vec<_>>());
-        assert!(after("/y").is_empty());
+    fn a_folder_is_inside_itself_and_those_above_it_only() {
+        let folders = ["/w/repo", "/x"].map(PathBuf::from);
+        let inside = |dir: &str| is_inside_one_of(Path::new(dir), folders.iter());
+        assert!(inside("/w/repo") && inside("/w/repo/src/deep"));
+        assert!(!inside("/w") && !inside("/w/repo-two") && !inside("/y"));
     }
 
-    /// One of two terminals leaves a repository; the other, in a folder
-    /// below, still sees what other programs change.
-    #[test]
-    fn letting_go_of_a_folder_keeps_the_watch_of_one_below() {
-        let dir = std::env::temp_dir().join(format!("ts-watch-below-{}", std::process::id()));
+    /// Two folders watched, one inside the other; `let_go` picks the one no
+    /// longer needed. Whether a change in the other is still reported.
+    fn other_is_still_watched(name: &str, let_go: fn(PathBuf, PathBuf) -> (PathBuf, PathBuf)) {
+        let dir = std::env::temp_dir().join(format!("ts-{name}-{}", std::process::id()));
         let below = dir.join("below");
         std::fs::create_dir_all(&below).unwrap();
         let (dir, below) = (dir.canonicalize().unwrap(), below.canonicalize().unwrap());
@@ -705,9 +704,11 @@ mod tests {
             let recursive = RecursiveMode::Recursive;
             state.watcher.watch(watched, recursive).unwrap();
         }
-        state.watched.remove(&dir);
-        unwatch(&mut state, &dir);
         let changed = below.join("changed.txt");
+        let (gone, kept) = let_go(dir.clone(), below);
+        state.watched.remove(&gone);
+        unwatch(&mut state, vec![gone]);
+        assert!(state.watched.contains(&kept));
         std::fs::write(&changed, "by another program").unwrap();
         let until = Instant::now() + Duration::from_secs(10);
         let seen = std::iter::from_fn(|| {
@@ -717,6 +718,18 @@ mod tests {
         .any(|event| event.is_ok_and(|event| event.paths.contains(&changed)));
         std::fs::remove_dir_all(&dir).ok();
         assert!(seen, "the change was not reported");
+    }
+
+    /// One of two terminals leaves a repository; the other, in a folder
+    /// below, still sees what other programs change.
+    #[test]
+    fn letting_go_of_a_folder_keeps_the_watch_of_one_below() {
+        other_is_still_watched("watch-below", |dir, below| (dir, below));
+    }
+
+    #[test]
+    fn letting_go_of_a_folder_keeps_the_watch_of_the_one_it_is_in() {
+        other_is_still_watched("watch-above", |dir, below| (below, dir));
     }
     use crate::app::git_state::Operation;
     use crate::git::parser::parse_git_status;
