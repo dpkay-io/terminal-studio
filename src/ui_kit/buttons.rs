@@ -162,12 +162,13 @@ pub fn choice_button(ui: &mut egui::Ui, label: &str, fill: egui::Color32, size: 
 
 pub fn toggle_chip(ui: &mut egui::Ui, label: &str, selected: bool) -> egui::Response {
     let t = theme::active();
+    let fill = if selected { t.accent } else { t.surface1 };
     let btn = egui::Button::new(
         egui::RichText::new(label)
             .size(theme::FONT_UI_MD)
-            .color(if selected { t.base } else { t.text }),
+            .color(theme::text_on(theme::rgb(fill))),
     )
-    .fill(if selected { t.accent } else { t.surface1 })
+    .fill(fill)
     .stroke(if selected {
         egui::Stroke::NONE
     } else {
