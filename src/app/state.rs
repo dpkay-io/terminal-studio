@@ -750,14 +750,6 @@ impl App {
         of_folder.map(|ws| ws.id).or(self.active_group)
     }
 
-    /// The tab of the file being dragged, if it is open.
-    fn tab_of_dragged_file(&self) -> Option<u32> {
-        match &self.drag_state.payload {
-            Some(super::drag::DragPayload::File(path)) => self.tab_of_file(path),
-            _ => None,
-        }
-    }
-
     pub(super) fn has_active_tab_filter(&self) -> bool {
         self.session_workspace_filter.is_some() || self.session_label_filter.is_some()
     }
@@ -852,6 +844,7 @@ impl App {
         let allowed: Vec<u32> = allowed.collect();
         if let Some(tab) = self.pane_state.most_recent_of(&allowed, &allowed) {
             self.focus_tab(tab);
+            self.sync_active_group_from_pane(tab);
         }
     }
 
@@ -2118,8 +2111,7 @@ impl App {
         ctx: &egui::Context,
     ) {
         let Some(idx) = window_idx else {
-            let open_tab = self.tab_of_dragged_file();
-            let action = drag::resolve_drag(&mut self.drag_state, &self.pane_state, open_tab);
+            let action = drag::resolve_drag(&mut self.drag_state, &self.pane_state);
             self.execute_drag_action(action, ctx);
             return;
         };
@@ -2132,8 +2124,7 @@ impl App {
         }
 
         self.with_window_view(idx, |app| {
-            let open_tab = app.tab_of_dragged_file();
-            let action = drag::resolve_drag(&mut app.drag_state, &app.pane_state, open_tab);
+            let action = drag::resolve_drag(&mut app.drag_state, &app.pane_state);
             app.execute_drag_action(action, ctx);
         });
     }
