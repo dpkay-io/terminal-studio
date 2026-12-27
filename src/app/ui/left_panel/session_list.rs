@@ -602,6 +602,7 @@ impl App {
                 let is_selected = self.session_workspace_filter == *val;
                 if ui.selectable_label(is_selected, name).clicked() {
                     self.session_workspace_filter = *val;
+                    ui.close();
                 }
             }
         });
@@ -693,6 +694,7 @@ impl App {
             let is_all = self.session_label_filter.is_none();
             if ui.selectable_label(is_all, "All Labels").clicked() {
                 self.session_label_filter = None;
+                ui.close();
             }
             let popup_bg = t.base_rgb;
             for ldef in self.label_registry.all() {
@@ -710,6 +712,7 @@ impl App {
                     .clicked()
                 {
                     self.session_label_filter = Some(ldef.id);
+                    ui.close();
                 }
             }
         });

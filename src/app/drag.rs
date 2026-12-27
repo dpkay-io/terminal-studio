@@ -2213,10 +2213,7 @@ mod tests {
         let ps = make_pane_state(vec![(1, PaneContent::Terminal(10))]);
         let mut state = DragState::new();
         state.drop_target = Some(DropTarget::GroupArea(0));
-        assert!(matches!(
-            resolve_drag(&mut state, &ps, None),
-            DragAction::Noop
-        ));
+        assert!(matches!(resolve_drag(&mut state, &ps), DragAction::Noop));
 
         state.set_payload(DragPayload::Tab(99), egui::pos2(0.0, 0.0), "");
         state.threshold_met = true;
@@ -2225,9 +2222,6 @@ mod tests {
             dir: SplitDir::Horizontal,
             before: false,
         });
-        assert!(matches!(
-            resolve_drag(&mut state, &ps, None),
-            DragAction::Noop
-        ));
+        assert!(matches!(resolve_drag(&mut state, &ps), DragAction::Noop));
     }
 }

@@ -173,7 +173,6 @@ impl App {
         let scrollback_saver =
             super::scrollback_saver::ScrollbackSaver::spawn(active_scrollback_dir(), ctx.clone());
         scrollback_saver.set_enabled(loaded_settings.save_scrollback_on_exit);
-        let (subdir_load_tx, subdir_load_rx) = std::sync::mpsc::channel();
         let workspace_store = WorkspaceStore::load();
         let note_store = NoteStore::load(&ctx, &workspace_store.workspaces);
         let mut app = App {
@@ -215,6 +214,7 @@ impl App {
             quick_switcher_search_active: false,
             palette_open: false,
             palette_query: String::new(),
+            palette_search_in: PathBuf::new(),
             palette_selected: 0,
             recent_files: crate::app::persistence::load_recent_files(),
             palette_debouncer: crate::app::ui::debounce::Debouncer::new(
@@ -257,6 +257,7 @@ impl App {
             was_focused: true,
             widget_with_keyboard: None,
             first_frame: true,
+            asked_to_grow_from: None,
             available_shells: available_shells(),
             cursor_alpha: super::cursor_blink::CURSOR_SHOWN,
             cursor_blink: super::cursor_blink::CursorBlink::new(crate::clock::now()),
@@ -274,10 +275,7 @@ impl App {
             current_window_id: None,
             deferred_saves: Default::default(),
             cached_cell_size: None,
-            subdir_cache: HashMap::new(),
-            subdir_load_tx,
-            subdir_load_rx,
-            subdir_loading: HashSet::new(),
+            folder_listings: Default::default(),
             last_title_sent: None,
             session_search_query: String::new(),
             dir_search_query: String::new(),
@@ -308,12 +306,12 @@ impl App {
             session_list_bufs: Default::default(),
             workspace_list_bufs: Default::default(),
             shown_panes_buf: Vec::new(),
-            list_matcher: Default::default(),
+            list_matcher: fuzzy_matcher::skim::SkimMatcherV2::default().ignore_case(),
             detected_urls: Vec::new(),
             detected_md_paths: Vec::new(),
             detection_lines_hash: HashMap::new(),
             auto_opened_md: HashSet::new(),
-            terminal_md_content: HashMap::new(),
+            markdown_texts: Default::default(),
             drag_state: drag::DragState::new(),
             next_frame: Default::default(),
             rename_pane_id: None,
@@ -337,7 +335,7 @@ impl App {
             markdown_loads: Default::default(),
             save_as_answers: Default::default(),
             flash: super::feedback::FlashManager::new(),
-            last_synced_editor_paths: std::collections::HashSet::new(),
+            last_synced_open_files: std::collections::HashSet::new(),
             last_click_time: crate::clock::now(),
             last_click_cell: (0, 0),
             click_count: 0,

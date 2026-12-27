@@ -34,41 +34,17 @@ impl App {
         let screen_rect = ctx.content_rect();
         let t = theme::active();
 
-        // Dim background
-        egui::Area::new(self.vp_id("closed_sessions_dim"))
-            .fixed_pos(screen_rect.min)
-            .order(egui::Order::Foreground)
-            .show(ctx, |ui| {
-                let resp = ui.interact(
-                    screen_rect,
-                    self.vp_id("closed_sessions_dim_click"),
-                    egui::Sense::click(),
-                );
-                ui.painter().rect_filled(
-                    screen_rect,
-                    0.0,
-                    egui::Color32::from_black_alpha(theme::ALPHA_OVERLAY_DIM),
-                );
-                if resp.clicked() {
-                    self.close_closed_sessions_picker();
-                }
-            });
-
-        let dialog_w = (screen_rect.width() * 0.5).clamp(360.0, 560.0);
-        let dialog_h = (screen_rect.height() * 0.6).clamp(240.0, 520.0);
-        let dialog_pos = egui::pos2(
-            screen_rect.center().x - dialog_w / 2.0,
-            screen_rect.min.y + theme::DIALOG_TOP_OFFSET,
-        );
+        let room = crate::ui_kit::overlay_room(ctx);
+        let dialog_w = (screen_rect.width() * 0.5).clamp(360.0, 560.0).min(room.x);
+        let dialog_h = (screen_rect.height() * 0.6).clamp(240.0, 520.0).min(room.y);
 
         let mut restore_id: Option<u64> = None;
         let mut delete_id: Option<u64> = None;
 
-        egui::Area::new(self.vp_id("closed_sessions_dialog"))
-            .fixed_pos(dialog_pos)
-            .order(egui::Order::Tooltip)
-            .show(ctx, |ui| {
-                egui::Frame::popup(ui.style())
+        let id = self.vp_id("closed_sessions_dialog");
+        let place = crate::ui_kit::OverlayPlace::Top { width: dialog_w };
+        let closes = crate::ui_kit::overlay(ctx, id, place, true, |ui, keys| {
+            egui::Frame::popup(ui.style())
                     .fill(t.bg_term)
                     .corner_radius(egui::CornerRadius::same(theme::R_LG))
                     .stroke(egui::Stroke::new(theme::STROKE_THIN, t.surface2))
@@ -79,24 +55,10 @@ impl App {
                         ui.set_max_width(inner_w);
                         ui.set_max_height(dialog_h);
 
-                        // Escape to close
-                        let esc =
-                            crate::ui_kit::escape_closes(ctx, self.vp_id("closed_sessions_dialog"));
-                        if esc {
-                            self.close_closed_sessions_picker();
-                            return;
-                        }
-
                         // Up/down/enter navigation
-                        let up = ctx.input_mut(|i| {
-                            i.consume_key(egui::Modifiers::NONE, egui::Key::ArrowUp)
-                        });
-                        let down = ctx.input_mut(|i| {
-                            i.consume_key(egui::Modifiers::NONE, egui::Key::ArrowDown)
-                        });
-                        let enter = ctx.input_mut(|i| {
-                            i.consume_key(egui::Modifiers::NONE, egui::Key::Enter)
-                        });
+                        let up = keys.take(egui::Modifiers::NONE, egui::Key::ArrowUp);
+                        let down = keys.take(egui::Modifiers::NONE, egui::Key::ArrowDown);
+                        let enter = keys.take(egui::Modifiers::NONE, egui::Key::Enter);
 
                         // Search input
                         let search_id = self.vp_id("closed_sessions_search");
@@ -107,7 +69,7 @@ impl App {
                                 .font_with_hint(egui::FontId::proportional(theme::FONT_UI_MD), "Search closed sessions...")
                                 .text_color(t.text),
                         );
-                        if !resp.has_focus() {
+                        if !resp.has_focus() && keys.on_top() {
                             resp.request_focus();
                         }
 
@@ -310,8 +272,11 @@ impl App {
                                 });
                         }
                     });
-            });
+        });
 
+        if closes.is_some() {
+            self.close_closed_sessions_picker();
+        }
         if let Some(id) = restore_id {
             self.close_closed_sessions_picker();
             self.restore_closed_session(id);

@@ -65,7 +65,7 @@ pub(in crate::app::testkit) fn pending(app: &App, shells: &ShellLink) -> Vec<Str
         }
     }
     for (what, busy) in [
-        ("folders in the file tree", !app.subdir_loading.is_empty()),
+        ("folders in the file tree", app.folder_listings.is_reading()),
         ("loaded files", !app.file_reads.lock().is_empty()),
         ("loaded Markdown", !app.markdown_loads.is_empty()),
         ("a push", app.workers.git_worker.is_at_a_long_change()),
@@ -75,8 +75,10 @@ pub(in crate::app::testkit) fn pending(app: &App, shells: &ShellLink) -> Vec<Str
         ),
         (
             "the search for files",
-            !app.workers.file_search_worker.results().completed,
+            app.workers.file_search_worker.is_searching()
+                || app.workers.palette_file_search.is_searching(),
         ),
+        ("texts of Markdown tabs", app.markdown_texts.is_reading()),
     ] {
         if busy {
             waiting.push(what.into());
@@ -145,9 +147,9 @@ pub(in crate::app::testkit) fn hidden_state(app: &App) -> String {
         .flat_map(|watch| &watch.dir_data)
         .map(|(dir, data)| {
             format!(
-                "{} {} {:?} {:?}",
+                "{} {:?} {:?} {:?}",
                 dir.display(),
-                data.dir_entries.len(),
+                data.listing.as_ref().map(|entries| entries.len()),
                 data.git,
                 data.git_unpushed,
             )

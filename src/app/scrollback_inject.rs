@@ -48,6 +48,15 @@ pub fn inject_scrollback(term: &mut Term<EventProxy>, ansi_bytes: &[u8]) -> usiz
     trimmed.windows(2).filter(|w| w == b"\r\n").count() + 1
 }
 
+/// Writes a line of the app's own, before the shell's first output. What a
+/// name could do to the terminal (control characters) is left out.
+pub fn inject_notice(term: &mut Term<EventProxy>, notice: &str) {
+    let plain: String = notice.chars().filter(|c| !c.is_control()).collect();
+    let line = format!("\x1b[90m{plain}\x1b[0m\r\n");
+    let mut processor: Processor<StdSyncHandler> = Processor::new();
+    processor.advance(term, line.as_bytes());
+}
+
 fn trim_trailing_empty_lines(data: &[u8]) -> &[u8] {
     let mut end = data.len();
     // Walk backwards, removing trailing \r\n pairs that have nothing before them
@@ -113,6 +122,14 @@ mod tests {
         // Grid should still be all spaces
         let text = grid_line_text(&session, 0);
         assert!(text.is_empty());
+    }
+
+    #[test]
+    fn a_notice_is_one_plain_line() {
+        let mut session = make_session(80, 24);
+        inject_notice(&mut session.term, "/a\x1b[2J\nb no longer exists");
+        assert_eq!(grid_line_text(&session, 0), "/a[2Jb no longer exists");
+        assert_eq!(session.term.grid().cursor.point.line, Line(1));
     }
 
     #[test]

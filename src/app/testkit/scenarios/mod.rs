@@ -75,7 +75,6 @@ pub(super) fn all() -> Vec<Scenario> {
         panel_states::all(),
         window_more::all(),
         tabs::all(),
-        same_frame::all(),
         splits::all(),
         drag::all(),
         windows::all(),

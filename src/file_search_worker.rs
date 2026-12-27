@@ -1,214 +1,200 @@
+//! Fuzzy search for files by name, on one thread: the same words can be
+//! searched for in several folders (each window's own).
+
 use crate::util::StartThread;
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{mpsc, Arc};
 use std::thread;
-use std::time::Duration;
 
 use fuzzy_matcher::skim::SkimMatcherV2;
 use fuzzy_matcher::FuzzyMatcher;
 use parking_lot::Mutex;
 
-#[derive(Clone)]
+/// How deep below the folder files are looked for.
+const MAX_DEPTH: usize = 5;
+/// The best matches kept.
+const MAX_MATCHES: usize = 200;
+
+#[derive(Clone, Debug)]
 pub struct FileSearchMatch {
-    pub name: String,
     pub path: PathBuf,
-    pub is_dir: bool,
-    pub score: i64,
+    score: i64,
 }
 
-pub struct FileSearchResults {
-    pub matches: Vec<FileSearchMatch>,
-    pub query: String,
-    pub root: PathBuf,
+/// What is known of the files asked for in a folder.
+#[derive(Clone, Default)]
+pub struct Found {
+    /// The best match first. Those for the words before, while the new ones
+    /// are searched for.
+    pub matches: Arc<Vec<FileSearchMatch>>,
+    /// Whether they are for the words asked for last.
     pub completed: bool,
+    asked: bool,
 }
 
-struct FileSearchJob {
-    query: String,
+#[derive(Default)]
+struct Search {
+    /// The words asked for last.
+    words: String,
+    /// By the folder searched.
+    found: HashMap<PathBuf, Found>,
+}
+
+struct Job {
+    words: String,
     root: PathBuf,
     generation: u64,
 }
 
+/// What the thread and the app share.
+#[derive(Default)]
+struct Shared {
+    search: Mutex<Search>,
+    /// Counts the words asked for: a job of an earlier count is given up.
+    generation: AtomicU64,
+}
+
+impl Shared {
+    fn is_current(&self, generation: u64) -> bool {
+        self.generation.load(Ordering::Acquire) == generation
+    }
+}
+
 pub struct FileSearchWorker {
-    tx: mpsc::Sender<FileSearchJob>,
-    results: Arc<Mutex<FileSearchResults>>,
-    generation: Arc<Mutex<u64>>,
-    alive: Arc<AtomicBool>,
-    thread_running: bool,
+    /// Dropped with this, which ends the thread.
+    jobs: mpsc::Sender<Job>,
+    shared: Arc<Shared>,
 }
 
 impl FileSearchWorker {
     pub fn spawn(ctx: egui::Context) -> Self {
-        let (tx, rx) = mpsc::channel::<FileSearchJob>();
-        let results = Arc::new(Mutex::new(FileSearchResults {
-            matches: Vec::new(),
-            query: String::new(),
-            root: PathBuf::new(),
-            completed: true,
-        }));
-        let generation = Arc::new(Mutex::new(0u64));
-        let alive = Arc::new(AtomicBool::new(true));
-
-        let results_bg = Arc::clone(&results);
-        let generation_bg = Arc::clone(&generation);
-        let alive_bg = Arc::clone(&alive);
-
-        let thread_running = match thread::Builder::new()
+        let (jobs, asked) = mpsc::channel::<Job>();
+        let shared = Arc::<Shared>::default();
+        let worker = Arc::clone(&shared);
+        let started = thread::Builder::new()
             .name("file-search-worker".into())
             .spawn_worker(move || {
-                let matcher = SkimMatcherV2::default();
-                while alive_bg.load(Ordering::Relaxed) {
-                    let job = match rx.recv_timeout(Duration::from_secs(1)) {
-                        Ok(j) => j,
-                        Err(mpsc::RecvTimeoutError::Timeout) => continue,
-                        Err(mpsc::RecvTimeoutError::Disconnected) => break,
+                let matcher = SkimMatcherV2::default().ignore_case();
+                for job in asked {
+                    let Some(matches) = find(&matcher, &job, &worker) else {
+                        continue;
                     };
-
-                    if *generation_bg.lock() != job.generation {
-                        continue;
-                    }
-
-                    let mut all_files = Vec::new();
-                    collect_files_recursive(
-                        &job.root,
-                        &mut all_files,
-                        5,
-                        &generation_bg,
-                        job.generation,
-                    );
-
-                    if *generation_bg.lock() != job.generation {
-                        continue;
-                    }
-
-                    let mut scored: Vec<FileSearchMatch> = all_files
-                        .into_iter()
-                        .filter_map(|(name, path, is_dir)| {
-                            matcher
-                                .fuzzy_match(&name, &job.query)
-                                .map(|score| FileSearchMatch {
-                                    name,
-                                    path,
-                                    is_dir,
-                                    score,
-                                })
-                        })
-                        .collect();
-
-                    scored.sort_by_key(|b| std::cmp::Reverse(b.score));
-                    scored.truncate(200);
-
-                    if *generation_bg.lock() != job.generation {
-                        continue;
-                    }
-
                     #[cfg(feature = "testkit")]
                     let _turn = crate::app::testkit::turn("a search");
-                    let mut res = results_bg.lock();
-                    res.matches = scored;
-                    res.query = job.query;
-                    res.root = job.root;
-                    res.completed = true;
-                    ctx.request_repaint();
+                    let mut search = worker.search.lock();
+                    if worker.is_current(job.generation) {
+                        let found = search.found.entry(job.root).or_default();
+                        (found.matches, found.completed) = (Arc::new(matches), true);
+                        ctx.request_repaint();
+                    }
                 }
-            }) {
-            Ok(_) => true,
-            Err(e) => {
-                log::error!("failed to spawn file-search-worker thread: {e}");
-                false
-            }
-        };
-
-        FileSearchWorker {
-            tx,
-            results,
-            generation,
-            alive,
-            thread_running,
+            });
+        if let Err(e) = started {
+            log::error!("failed to spawn file-search-worker thread: {e}");
         }
+        FileSearchWorker { jobs, shared }
     }
 
-    pub fn search(&self, query: String, root: PathBuf) {
-        if !self.thread_running {
-            log::warn!("file-search-worker thread not running; search ignored");
+    /// Searches for the files under `root` whose names match `words`, unless
+    /// that was asked for already. Other words end the search before.
+    pub fn search(&self, words: &str, root: &Path) {
+        let mut search = self.shared.search.lock();
+        if search.words != words {
+            self.next_words(&mut search, words);
+            for found in search.found.values_mut() {
+                (found.asked, found.completed) = (false, false);
+            }
+        }
+        let found = search.found.entry(root.to_path_buf()).or_default();
+        if found.asked {
             return;
         }
-        let gen = {
-            let mut g = self.generation.lock();
-            *g += 1;
-            *g
+        found.asked = true;
+        let job = Job {
+            words: words.to_owned(),
+            root: root.to_path_buf(),
+            generation: self.shared.generation.load(Ordering::Acquire),
         };
-        {
-            let mut res = self.results.lock();
-            res.completed = false;
-            res.query = query.clone();
-            res.root = root.clone();
-        }
-        let _ = self.tx.send(FileSearchJob {
-            query,
-            root,
-            generation: gen,
-        });
+        // Without its thread there is nothing to wait for.
+        found.completed = self.jobs.send(job).is_err();
     }
 
-    pub fn results(&self) -> parking_lot::MutexGuard<'_, FileSearchResults> {
-        self.results.lock()
+    #[cfg(feature = "testkit")]
+    pub fn is_searching(&self) -> bool {
+        let search = self.shared.search.lock();
+        search.found.values().any(|f| f.asked && !f.completed)
     }
 
+    pub fn found(&self, root: &Path) -> Found {
+        let search = self.shared.search.lock();
+        search.found.get(root).cloned().unwrap_or_default()
+    }
+
+    /// Ends the search. The same words asked for again are a new one.
     pub fn cancel(&self) {
-        let mut g = self.generation.lock();
-        *g += 1;
-        let mut res = self.results.lock();
-        res.matches.clear();
-        // The same words asked for again are a new search.
-        res.query.clear();
-        res.completed = true;
+        let mut search = self.shared.search.lock();
+        self.next_words(&mut search, "");
+        search.found.clear();
+    }
+
+    fn next_words(&self, search: &mut Search, words: &str) {
+        self.shared.generation.fetch_add(1, Ordering::AcqRel);
+        search.words = words.to_owned();
     }
 }
 
 impl Drop for FileSearchWorker {
     fn drop(&mut self) {
-        self.alive.store(false, Ordering::Relaxed);
-        let _ = self.tx.send(FileSearchJob {
-            query: String::new(),
-            root: PathBuf::new(),
-            generation: u64::MAX,
-        });
+        // The thread gives up what it is searching for.
+        self.shared.generation.fetch_add(1, Ordering::AcqRel);
     }
 }
 
-fn collect_files_recursive(
+/// None once other words were asked for.
+fn find(matcher: &SkimMatcherV2, job: &Job, shared: &Shared) -> Option<Vec<FileSearchMatch>> {
+    let is_current = || shared.is_current(job.generation);
+    let mut files = Vec::new();
+    collect_files(&job.root, &mut files, MAX_DEPTH, &is_current);
+    let mut matches: Vec<FileSearchMatch> = files
+        .into_iter()
+        .filter_map(|(name, path)| {
+            let score = matcher.fuzzy_match(&name, &job.words)?;
+            Some(FileSearchMatch { path, score })
+        })
+        .collect();
+    // Equal ones by path: the disk gives them in any order.
+    matches.sort_by(|a, b| b.score.cmp(&a.score).then_with(|| a.path.cmp(&b.path)));
+    matches.truncate(MAX_MATCHES);
+    is_current().then_some(matches)
+}
+
+fn collect_files(
     root: &Path,
-    out: &mut Vec<(String, PathBuf, bool)>,
+    out: &mut Vec<(String, PathBuf)>,
     max_depth: usize,
-    generation: &Mutex<u64>,
-    expected_gen: u64,
+    is_current: &impl Fn() -> bool,
 ) {
     if max_depth == 0 {
         return;
     }
-    let rd = match std::fs::read_dir(root) {
-        Ok(rd) => rd,
-        Err(_) => return,
+    let Ok(entries) = std::fs::read_dir(root) else {
+        return;
     };
-    for e in rd.flatten() {
-        if *generation.lock() != expected_gen {
+    for entry in entries.flatten() {
+        if !is_current() {
             return;
         }
-        let p = e.path();
-        let name = p
-            .file_name()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_default();
+        let name = entry.file_name().to_string_lossy().into_owned();
         if name.starts_with('.') {
             continue;
         }
-        let is_dir = p.is_dir();
-        if is_dir {
-            collect_files_recursive(&p, out, max_depth - 1, generation, expected_gen);
+        let path = entry.path();
+        if path.is_dir() {
+            collect_files(&path, out, max_depth - 1, is_current);
         } else {
-            out.push((name, p, false));
+            out.push((name, path));
         }
     }
 }
@@ -217,200 +203,132 @@ fn collect_files_recursive(
 mod tests {
     use super::*;
     use std::fs;
-    use std::path::PathBuf;
-    use std::thread;
-    use std::time::Duration;
+    use std::time::{Duration, Instant};
 
-    fn unique_test_dir(name: &str) -> PathBuf {
-        std::env::temp_dir().join(format!("ts_fsw_{}_{}", name, std::process::id()))
+    fn folder_with(files: &[&str]) -> tempfile::TempDir {
+        let dir = tempfile::tempdir().unwrap();
+        for file in files {
+            let path = dir.path().join(file);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, "").unwrap();
+        }
+        dir
+    }
+
+    /// The paths found, from `root`.
+    fn found(worker: &FileSearchWorker, words: &str, root: &Path) -> Vec<String> {
+        let until = Instant::now() + Duration::from_secs(10);
+        loop {
+            worker.search(words, root);
+            let Found {
+                matches, completed, ..
+            } = worker.found(root);
+            if completed {
+                let path = |m: &FileSearchMatch| m.path.strip_prefix(root).unwrap().to_owned();
+                let shown = |m| path(m).to_string_lossy().replace('\\', "/");
+                return matches.iter().map(shown).collect();
+            }
+            assert!(Instant::now() < until, "never found");
+            thread::sleep(Duration::from_millis(1));
+        }
+    }
+
+    fn worker() -> FileSearchWorker {
+        FileSearchWorker::spawn(egui::Context::default())
     }
 
     #[test]
-    fn test_spawn_and_drop() {
-        let worker = FileSearchWorker::spawn(egui::Context::default());
-        drop(worker);
-        // No panic — success
+    fn finds_files_by_name_in_any_case_but_no_hidden_ones() {
+        let dir = folder_with(&["myfile.txt", "other.rs", "README.md", ".hidden_file"]);
+        let worker = worker();
+        assert_eq!(found(&worker, "myfile", dir.path()), ["myfile.txt"]);
+        assert_eq!(found(&worker, "Readme", dir.path()), ["README.md"]);
+        assert_eq!(found(&worker, "file", dir.path()), ["myfile.txt"]);
+        assert!(found(&worker, "nowhere", dir.path()).is_empty());
     }
 
     #[test]
-    fn test_cancel_clears_results() {
-        let worker = FileSearchWorker::spawn(egui::Context::default());
-        worker.cancel();
-        let res = worker.results();
-        assert!(res.matches.is_empty());
-        assert!(res.completed);
+    fn equal_matches_are_listed_by_path() {
+        let files = ["b/same.txt", "c/same.txt", "a/same.txt", "d/same.txt"];
+        let dir = folder_with(&files);
+        let by_path = ["a/same.txt", "b/same.txt", "c/same.txt", "d/same.txt"];
+        assert_eq!(found(&worker(), "same", dir.path()), by_path);
     }
 
+    /// The bug: two windows on different folders ended each other's search
+    /// in every frame, and neither showed anything.
     #[test]
-    fn test_search_finds_files() {
-        let dir = unique_test_dir("finds_files");
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).unwrap();
-        fs::write(dir.join("myfile.txt"), "hello").unwrap();
-        fs::write(dir.join("other.rs"), "world").unwrap();
-
-        let worker = FileSearchWorker::spawn(egui::Context::default());
-        worker.search("myfile".into(), dir.clone());
-
-        for _ in 0..40 {
-            thread::sleep(Duration::from_millis(50));
-            if worker.results().completed {
+    fn the_same_words_are_searched_for_in_several_folders() {
+        let [one, two] = [folder_with(&["one.txt"]), folder_with(&["two.txt"])];
+        let worker = worker();
+        let until = Instant::now() + Duration::from_secs(10);
+        loop {
+            let both = [&one, &two].map(|dir| {
+                worker.search("txt", dir.path());
+                worker.found(dir.path())
+            });
+            if both.iter().all(|found| found.completed) {
+                let paths = both.each_ref().map(|found| found.matches[0].path.clone());
+                let [one, two] = [one.path().join("one.txt"), two.path().join("two.txt")];
+                assert_eq!(paths, [one, two]);
                 break;
             }
+            assert!(Instant::now() < until, "never both");
+            thread::sleep(Duration::from_millis(1));
         }
-
-        let res = worker.results();
-        assert!(res.completed);
-        assert!(
-            res.matches.iter().any(|m| m.name == "myfile.txt"),
-            "expected to find myfile.txt in matches: {:?}",
-            res.matches.iter().map(|m| &m.name).collect::<Vec<_>>()
-        );
-
-        drop(res);
-        drop(worker);
-        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
-    fn test_search_hidden_files_filtered() {
-        let dir = unique_test_dir("hidden_filter");
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).unwrap();
-        fs::write(dir.join(".hidden_file"), "secret").unwrap();
-        fs::write(dir.join("visible_file"), "public").unwrap();
-
-        let worker = FileSearchWorker::spawn(egui::Context::default());
-        worker.search("file".into(), dir.clone());
-
-        for _ in 0..40 {
-            thread::sleep(Duration::from_millis(50));
-            if worker.results().completed {
-                break;
-            }
-        }
-
-        let res = worker.results();
-        assert!(res.completed);
-        assert!(
-            !res.matches.iter().any(|m| m.name.starts_with('.')),
-            "hidden files should be filtered out, but found: {:?}",
-            res.matches.iter().map(|m| &m.name).collect::<Vec<_>>()
-        );
-        assert!(
-            res.matches.iter().any(|m| m.name == "visible_file"),
-            "expected visible_file in matches"
-        );
-
-        drop(res);
-        drop(worker);
-        let _ = fs::remove_dir_all(&dir);
+    fn what_was_found_stays_while_other_words_are_searched_for() {
+        let dir = folder_with(&["a.txt"]);
+        let worker = worker();
+        assert_eq!(found(&worker, "txt", dir.path()), ["a.txt"]);
+        worker.search("nowhere", Path::new("/no/such/folder"));
+        let before = worker.found(dir.path());
+        assert!(!before.completed);
+        assert_eq!(before.matches[0].path, dir.path().join("a.txt"));
     }
 
     #[test]
-    fn test_collect_files_recursive_basic() {
-        let dir = unique_test_dir("collect_basic");
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).unwrap();
-        fs::write(dir.join("a.txt"), "").unwrap();
-        fs::write(dir.join("b.rs"), "").unwrap();
-        let sub = dir.join("sub");
-        fs::create_dir_all(&sub).unwrap();
-        fs::write(sub.join("c.md"), "").unwrap();
-
-        let gen = Arc::new(Mutex::new(1u64));
-        let mut out = Vec::new();
-        collect_files_recursive(&dir, &mut out, 5, &gen, 1);
-
-        let names: Vec<&str> = out.iter().map(|(n, _, _)| n.as_str()).collect();
-        assert!(names.contains(&"a.txt"), "missing a.txt in {:?}", names);
-        assert!(names.contains(&"b.rs"), "missing b.rs in {:?}", names);
-        assert!(names.contains(&"c.md"), "missing c.md in {:?}", names);
-        assert_eq!(out.len(), 3);
-
-        let _ = fs::remove_dir_all(&dir);
-    }
-
-    #[test]
-    fn test_collect_files_recursive_max_depth() {
-        let dir = unique_test_dir("max_depth");
-        let _ = fs::remove_dir_all(&dir);
-
-        // Create nested dirs: d1/d2/d3/d4/d5/d6/deep.txt
-        let mut nested = dir.clone();
-        for i in 1..=6 {
-            nested = nested.join(format!("d{}", i));
-        }
-        fs::create_dir_all(&nested).unwrap();
-        fs::write(nested.join("deep.txt"), "").unwrap();
-
-        // Also create a file at depth 1
-        fs::write(dir.join("shallow.txt"), "").unwrap();
-
-        let gen = Arc::new(Mutex::new(1u64));
-        let mut out = Vec::new();
-        collect_files_recursive(&dir, &mut out, 5, &gen, 1);
-
-        let names: Vec<&str> = out.iter().map(|(n, _, _)| n.as_str()).collect();
-        assert!(
-            names.contains(&"shallow.txt"),
-            "shallow.txt should be found"
-        );
-        // deep.txt is at depth 7 (d1/d2/d3/d4/d5/d6/deep.txt), max_depth=5 stops recursion
-        assert!(
-            !names.contains(&"deep.txt"),
-            "deep.txt should NOT be found at depth > 5"
-        );
-
-        let _ = fs::remove_dir_all(&dir);
-    }
-
-    #[test]
-    fn test_collect_files_recursive_skips_dotfiles() {
-        let dir = unique_test_dir("dotfiles");
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).unwrap();
-        fs::write(dir.join(".hidden"), "").unwrap();
-        let hidden_dir = dir.join(".hidden_dir");
-        fs::create_dir_all(&hidden_dir).unwrap();
-        fs::write(hidden_dir.join("inside.txt"), "").unwrap();
-        fs::write(dir.join("normal.txt"), "").unwrap();
-
-        let gen = Arc::new(Mutex::new(1u64));
-        let mut out = Vec::new();
-        collect_files_recursive(&dir, &mut out, 5, &gen, 1);
-
-        let names: Vec<&str> = out.iter().map(|(n, _, _)| n.as_str()).collect();
-        assert_eq!(
-            names,
-            vec!["normal.txt"],
-            "only normal.txt expected, got {:?}",
-            names
-        );
-
-        let _ = fs::remove_dir_all(&dir);
-    }
-
-    #[test]
-    fn test_collect_files_recursive_empty_dir() {
-        let dir = unique_test_dir("empty");
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).unwrap();
-
-        let gen = Arc::new(Mutex::new(1u64));
-        let mut out = Vec::new();
-        collect_files_recursive(&dir, &mut out, 5, &gen, 1);
-
-        assert!(out.is_empty(), "empty dir should produce no results");
-
-        let _ = fs::remove_dir_all(&dir);
-    }
-
-    #[test]
-    fn a_cancelled_search_can_be_asked_for_again() {
-        let worker = FileSearchWorker::spawn(egui::Context::default());
-        worker.results.lock().query = "same words".into();
+    fn a_cancelled_search_starts_anew() {
+        let dir = folder_with(&["a.txt"]);
+        let worker = worker();
+        assert_eq!(found(&worker, "txt", dir.path()), ["a.txt"]);
+        fs::write(dir.path().join("b.txt"), "").unwrap();
+        assert_eq!(found(&worker, "txt", dir.path()), ["a.txt"]);
         worker.cancel();
-        assert!(worker.results().query.is_empty());
+        assert_eq!(found(&worker, "txt", dir.path()), ["a.txt", "b.txt"]);
+    }
+
+    #[test]
+    fn a_thread_that_is_gone_is_not_waited_for() {
+        let (jobs, _) = mpsc::channel();
+        let shared = Arc::default();
+        let worker = FileSearchWorker { jobs, shared };
+        worker.search("txt", Path::new("/"));
+        let found = worker.found(Path::new("/"));
+        assert!(found.completed && found.matches.is_empty());
+    }
+
+    fn names_in(dir: &Path, is_current: bool) -> Vec<String> {
+        let mut files = Vec::new();
+        collect_files(dir, &mut files, MAX_DEPTH, &|| is_current);
+        let mut names: Vec<String> = files.into_iter().map(|(name, _)| name).collect();
+        names.sort();
+        names
+    }
+
+    #[test]
+    fn files_are_collected_from_folders_not_hidden_nor_too_deep() {
+        let dir = folder_with(&[
+            "a.txt",
+            "sub/b.rs",
+            ".hidden/inside.txt",
+            "1/2/3/4/deepest.txt",
+            "1/2/3/4/5/too_deep.txt",
+        ]);
+        assert_eq!(names_in(dir.path(), true), ["a.txt", "b.rs", "deepest.txt"]);
+        assert!(names_in(dir.path(), false).is_empty(), "given up");
+        assert!(names_in(&dir.path().join("missing"), true).is_empty());
     }
 }

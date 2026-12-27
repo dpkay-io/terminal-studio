@@ -308,7 +308,7 @@ fn markdown_files(app: &App) -> Vec<String> {
         let name = path.file_name().unwrap_or_default();
         name.to_string_lossy().into_owned()
     };
-    let mut names: Vec<_> = app.terminal_md_content.keys().map(name).collect();
+    let mut names: Vec<_> = app.markdown_texts.paths().map(name).collect();
     names.sort_unstable();
     names
 }

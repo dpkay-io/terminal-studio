@@ -5,6 +5,9 @@ use crate::shortcuts::AppAction;
 use crate::theme;
 use crate::ui_kit;
 
+/// How far a card's gear steps back while the pointer is elsewhere.
+const IDLE_GEAR_FADE: f32 = 0.6;
+
 /// What the workspace list reuses from frame to frame
 /// (`App.workspace_list_bufs`), so ordering and filtering it builds no lists
 /// once these have grown: names and branches are copied into the cards' own
@@ -289,8 +292,10 @@ impl App {
             crate::app::ui::animation::animated_hover(ui.ctx(), card_hover_id, card_hovered);
         let hover_boost = 0.08_f32;
         let effective_tint = (base_tint_factor + hover_boost * hover_t).min(1.0);
-        let fill = theme::from_rgb(theme::tinted(data.color, effective_tint));
-        let fg = theme::text_on(theme::tinted(data.color, effective_tint));
+        let card_rgb = theme::tinted(data.color, effective_tint);
+        let fill = theme::from_rgb(card_rgb);
+        let text = theme::TextTiers::on(card_rgb, theme::text_on(card_rgb));
+        let fg = text.primary;
 
         if ui.is_rect_visible(full_rect) {
             let rounding = egui::CornerRadius::same(theme::R_MD);
@@ -310,33 +315,33 @@ impl App {
             }
 
             // Name text
-            let name_str = data.name.clone();
-            let name_galley = ui.fonts_mut(|f| {
-                f.layout_no_wrap(name_str, egui::FontId::proportional(theme::FONT_UI_MD), fg)
+            let note_galley = data.has_note.then(|| {
+                let font = egui::FontId::proportional(theme::FONT_UI_MD);
+                let icon = "\u{1f4dd}".to_owned();
+                ui.fonts_mut(|f| f.layout_no_wrap(icon, font, fg))
             });
+            let note_x = note_galley.as_ref().map_or(gear_rect.left(), |note| {
+                gear_rect.left() - theme::SP_2 - note.size().x
+            });
+            let name_x = full_rect.left() + theme::SP_4 + theme::CARD_BAR_W;
+            let name_galley = ui_kit::one_line_elided(
+                ui,
+                &data.name,
+                egui::FontId::proportional(theme::FONT_UI_MD),
+                fg,
+                note_x - theme::SP_1 - name_x,
+            );
             let name_h = name_galley.size().y;
             let name_y = if has_git_row {
                 full_rect.min.y + (theme::HEADER_H - name_h) / 2.0 - 1.0
             } else {
                 full_rect.center().y - name_h / 2.0
             };
-            let name_x = full_rect.left() + theme::SP_4 + theme::CARD_BAR_W;
-            ui.painter().with_clip_rect(name_rect).galley(
-                egui::pos2(name_x, name_y),
-                name_galley,
-                fg,
-            );
+            ui.painter()
+                .galley(egui::pos2(name_x, name_y), name_galley, fg);
 
             // Note icon (interactive — supports drag to open as pane)
-            if data.has_note {
-                let note_galley = ui.fonts_mut(|f| {
-                    f.layout_no_wrap(
-                        "\u{1f4dd}".to_string(),
-                        egui::FontId::proportional(theme::FONT_UI_MD),
-                        fg,
-                    )
-                });
-                let note_x = gear_rect.left() - 4.0 - note_galley.size().x;
+            if let Some(note_galley) = note_galley {
                 let note_y = full_rect.min.y + (theme::HEADER_H - note_galley.size().y) / 2.0;
                 let note_rect =
                     egui::Rect::from_min_size(egui::pos2(note_x, note_y), note_galley.size());
@@ -360,9 +365,9 @@ impl App {
             // Gear icon — always visible (muted), brightens on hover
             {
                 let gear_fg = if gear_resp.hovered() {
-                    theme::active().text
+                    fg
                 } else {
-                    fg.gamma_multiply(0.4)
+                    theme::faded_icon_on(fg, card_rgb, IDLE_GEAR_FADE)
                 };
                 ui.painter().text(
                     egui::pos2(
@@ -380,7 +385,10 @@ impl App {
             if has_git_row {
                 let mut git_job = egui::text::LayoutJob::default();
                 let git_font = egui::FontId::proportional(theme::GIT_FONT_SZ);
-                let muted_fg = fg.gamma_multiply(0.6);
+                let muted_fg = text.secondary;
+                let warning = theme::active().warning;
+                let changed_fg =
+                    theme::ensure_readable([warning.r(), warning.g(), warning.b()], card_rgb);
                 if !data.git_branch.is_empty() {
                     git_job.append(
                         &data.git_branch,
@@ -409,7 +417,7 @@ impl App {
                         0.0,
                         egui::TextFormat {
                             font_id: git_font.clone(),
-                            color: theme::active().warning,
+                            color: changed_fg,
                             ..Default::default()
                         },
                     );

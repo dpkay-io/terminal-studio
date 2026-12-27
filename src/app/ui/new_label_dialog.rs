@@ -79,8 +79,7 @@ impl App {
                 cancel = ui_kit::action_button(ui, "Cancel", true, style).clicked();
             });
         });
-        // Enter on Cancel, reached by Tab, has already clicked it.
-        if !cancel && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter)) {
+        if ui_kit::enter_answers(ctx, id) {
             create |= dialog.can_create();
             // Without a name yet: Enter took the keyboard from its box.
             if let Some(name) = name {

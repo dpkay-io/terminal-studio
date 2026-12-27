@@ -11,7 +11,8 @@ use parking_lot::Mutex;
 use notify::event::ModifyKind;
 use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 
-use super::file_browser::{list_dir_entries, DirData};
+use super::file_browser::DirData;
+use super::folder_listings::{list_folder, Listing};
 use super::git_commits::CommitLine;
 use super::git_state::GitState;
 use super::git_worker::GitPlace;
@@ -22,23 +23,31 @@ pub(super) enum WatchResult {
     DirAdded { path: PathBuf, data: DirData },
     /// A directory was removed from the watch set.
     DirRemoved(PathBuf),
-    /// Directory entries were refreshed (file create/remove detected).
-    DirEntriesRefreshed {
-        dir: PathBuf,
-        entries: Arc<Vec<super::file_browser::FileEntry>>,
-    },
-    /// A markdown file was created or modified.
-    MdCreated {
-        dir: PathBuf,
-        path: PathBuf,
-        content: Arc<String>,
-    },
-    /// A markdown file was removed.
-    MdRemoved { dir: PathBuf, path: PathBuf },
-    /// An open editor file was modified on disk (notification only, no content).
+    /// What a watched folder holds now (something was added or removed).
+    DirListed { dir: PathBuf, listing: Listing },
+    /// Something was added, removed or renamed in these folders, watched or
+    /// below one that is.
+    FoldersChanged(HashSet<PathBuf>),
+    /// More changed than the system could tell: any folder may have.
+    ChangesMissed,
+    /// A file open in a tab was modified on disk (without its content).
     FileModified(PathBuf),
+    /// A file open in a tab is gone from the disk.
+    FileRemoved(PathBuf),
     /// A directory needs a git refresh (debounced).
     GitRefreshNeeded(PathBuf),
+}
+
+/// What changed since the last frame, for those who show it.
+#[derive(Default)]
+pub(super) struct Changes {
+    /// Files open in tabs: modified, or gone.
+    pub(super) modified: Vec<PathBuf>,
+    pub(super) removed: Vec<PathBuf>,
+    /// Folders something was added to, removed from or renamed in.
+    pub(super) folders: HashSet<PathBuf>,
+    /// More changed than is said here.
+    pub(super) missed_some: bool,
 }
 
 /// The worker's end of the results. A result is only taken in when a frame is
@@ -61,10 +70,11 @@ impl ResultSender {
 enum WatchCommand {
     /// Update the set of CWDs to watch.
     SyncCwds(Vec<PathBuf>),
-    SyncEditorFiles(HashSet<PathBuf>),
     /// Answer once all before it, and the file events so far, are done.
     #[cfg(feature = "testkit")]
     Answer(mpsc::Sender<()>),
+    /// The files open in tabs.
+    SyncOpenFiles(HashSet<PathBuf>),
     Shutdown,
 }
 
@@ -143,8 +153,8 @@ impl WatchState {
         self.asked.contains(folder)
     }
 
-    pub(super) fn sync_editor_files(&self, paths: HashSet<PathBuf>) {
-        let _ = self.cmd_tx.send(WatchCommand::SyncEditorFiles(paths));
+    pub(super) fn sync_open_files(&self, paths: HashSet<PathBuf>) {
+        let _ = self.cmd_tx.send(WatchCommand::SyncOpenFiles(paths));
     }
 
     /// The worker answers once it has done all it was sent and heard of so far.
@@ -156,12 +166,9 @@ impl WatchState {
     }
 
     /// Drain all pending results from the worker thread.
-    /// Returns (created_md_paths, removed_md_paths, modified_editor_paths).
-    pub(super) fn drain_results(&mut self) -> (Vec<PathBuf>, Vec<PathBuf>, Vec<PathBuf>) {
-        let mut created_md = Vec::new();
-        let mut removed_md = Vec::new();
+    pub(super) fn drain_results(&mut self) -> Changes {
+        let mut changes = Changes::default();
         let mut git_refreshes = Vec::new();
-        let mut modified_files = Vec::new();
 
         while let Ok(result) = self.result_rx.try_recv() {
             match result {
@@ -175,26 +182,15 @@ impl WatchState {
                 WatchResult::DirRemoved(path) => {
                     self.dir_data.remove(&path);
                 }
-                WatchResult::DirEntriesRefreshed { dir, entries } => {
+                WatchResult::DirListed { dir, listing } => {
                     if let Some(data) = self.dir_data.get_mut(&dir) {
-                        data.dir_entries = entries;
+                        data.listing = listing;
                     }
                 }
-                WatchResult::MdCreated { dir, path, content } => {
-                    if let Some(data) = self.dir_data.get_mut(&dir) {
-                        data.md_files.insert(path.clone(), content);
-                    }
-                    created_md.push(path);
-                }
-                WatchResult::MdRemoved { dir, path } => {
-                    if let Some(data) = self.dir_data.get_mut(&dir) {
-                        data.md_files.remove(&path);
-                    }
-                    removed_md.push(path);
-                }
-                WatchResult::FileModified(path) => {
-                    modified_files.push(path);
-                }
+                WatchResult::FoldersChanged(folders) => changes.folders.extend(folders),
+                WatchResult::ChangesMissed => changes.missed_some = true,
+                WatchResult::FileModified(path) => changes.modified.push(path),
+                WatchResult::FileRemoved(path) => changes.removed.push(path),
                 WatchResult::GitRefreshNeeded(dir) => {
                     git_refreshes.push(dir);
                 }
@@ -210,7 +206,7 @@ impl WatchState {
             }
         }
 
-        (created_md, removed_md, modified_files)
+        changes
     }
 
     pub(super) fn take_pending_git_refreshes(&mut self) -> Vec<PathBuf> {
@@ -275,11 +271,79 @@ fn cached_git_root(cache: &mut HashMap<PathBuf, Option<PathBuf>>, path: &Path) -
     result
 }
 
+/// More than this between two looks of the worker (a large install) are not
+/// kept one by one: everything on show is read again.
+const MAX_PENDING_EVENTS: usize = 500;
+
+/// What the system reported and the worker has not looked at yet.
+#[derive(Default)]
+struct Pending {
+    events: Vec<Event>,
+    missed_some: bool,
+}
+
+impl Pending {
+    fn add(&mut self, event: Event) {
+        self.missed_some |= event.need_rescan();
+        if self.events.len() < MAX_PENDING_EVENTS {
+            self.events.push(event);
+        } else {
+            self.missed_some = true;
+        }
+    }
+}
+
 struct WorkerState {
     watcher: RecommendedWatcher,
     watched: HashSet<PathBuf>,
     git_dirs: HashMap<PathBuf, PathBuf>,
-    events: Arc<Mutex<Vec<Event>>>,
+    /// The folders watched through a link, with where they really are: macOS
+    /// reports what changes in them under that name.
+    linked: HashMap<PathBuf, PathBuf>,
+    pending: Arc<Mutex<Pending>>,
+}
+
+impl WorkerState {
+    fn new(watcher: RecommendedWatcher, pending: Arc<Mutex<Pending>>) -> Self {
+        Self {
+            watcher,
+            watched: HashSet::new(),
+            git_dirs: HashMap::new(),
+            linked: HashMap::new(),
+            pending,
+        }
+    }
+
+    /// Whether `folder` is watched from now on.
+    fn watch(&mut self, folder: &Path, mode: RecursiveMode) -> bool {
+        if self.watcher.watch(folder, mode).is_err() {
+            return false;
+        }
+        match folder.canonicalize() {
+            Ok(real) if real != folder => {
+                self.linked.insert(folder.to_path_buf(), real);
+            }
+            _ => {
+                self.linked.remove(folder);
+            }
+        }
+        true
+    }
+
+    /// `path`, and what it is called in the folders watched through a link.
+    fn names_of(&self, path: &Path) -> Vec<PathBuf> {
+        let in_links = self.linked.iter().filter_map(|(link, real)| {
+            let inside = path.strip_prefix(real).ok()?;
+            Some(if inside.as_os_str().is_empty() {
+                link.clone()
+            } else {
+                link.join(inside)
+            })
+        });
+        std::iter::once(path.to_path_buf())
+            .chain(in_links)
+            .collect()
+    }
 }
 
 fn watcher_thread(
@@ -287,42 +351,31 @@ fn watcher_thread(
     results: ResultSender,
     alive: Arc<std::sync::atomic::AtomicBool>,
 ) {
-    let events: Arc<Mutex<Vec<Event>>> = Arc::new(Mutex::new(Vec::new()));
-    let ev = Arc::clone(&events);
+    let pending: Arc<Mutex<Pending>> = Arc::default();
+    let reported = Arc::clone(&pending);
 
-    const MAX_PENDING_EVENTS: usize = 500;
     let watcher = match notify::recommended_watcher(move |res: notify::Result<Event>| {
         if let Ok(event) = res {
             #[cfg(feature = "testkit")]
             if super::testkit::is_mark(&event) {
                 return;
             }
-            let mut events = ev.lock();
-            if events.len() < MAX_PENDING_EVENTS {
-                events.push(event);
-            }
+            reported.lock().add(event);
         }
     }) {
         Ok(w) => w,
         Err(_) => return,
     };
 
-    let mut state = WorkerState {
-        watcher,
-        watched: HashSet::new(),
-        git_dirs: HashMap::new(),
-        events,
-    };
+    let mut state = WorkerState::new(watcher, pending);
 
     let debounce = Duration::from_millis(1000);
     // Track git_refresh_at per dir on the worker side for debouncing.
     let mut git_refresh_pending: HashMap<PathBuf, Instant> = HashMap::new();
     // Track which dirs are git repos.
     let mut is_git: HashMap<PathBuf, bool> = HashMap::new();
-    // Track known md files for modify detection.
-    let mut known_md: HashMap<PathBuf, HashSet<PathBuf>> = HashMap::new();
     let mut git_root_cache: HashMap<PathBuf, Option<PathBuf>> = HashMap::new();
-    let mut editor_files: HashSet<PathBuf> = HashSet::new();
+    let mut open_files: HashSet<PathBuf> = HashSet::new();
 
     while alive.load(std::sync::atomic::Ordering::Relaxed) {
         #[cfg(feature = "testkit")]
@@ -338,12 +391,11 @@ fn watcher_thread(
                         &results,
                         &cwds,
                         &mut is_git,
-                        &mut known_md,
                         &mut git_root_cache,
                     );
                 }
-                Ok(WatchCommand::SyncEditorFiles(paths)) => {
-                    editor_files = paths;
+                Ok(WatchCommand::SyncOpenFiles(paths)) => {
+                    open_files = paths;
                 }
                 #[cfg(feature = "testkit")]
                 Ok(WatchCommand::Answer(done)) => to_answer.push(done),
@@ -354,24 +406,39 @@ fn watcher_thread(
         }
 
         // Process filesystem events.
-        let pending_events: Vec<Event> = {
-            let mut g = state.events.lock();
-            std::mem::take(&mut *g)
-        };
+        let Pending {
+            events,
+            missed_some,
+        } = std::mem::take(&mut *state.pending.lock());
 
-        if !pending_events.is_empty() {
-            #[cfg(feature = "testkit")]
-            let _turn = super::testkit::turn(super::testkit::FILE_EVENTS);
+        #[cfg(feature = "testkit")]
+        let _turn = (missed_some || !events.is_empty())
+            .then(|| super::testkit::turn(super::testkit::FILE_EVENTS));
+        if missed_some {
+            for dir in &state.watched {
+                let listing = list_folder(dir);
+                let dir = dir.clone();
+                results.send(WatchResult::DirListed { dir, listing });
+            }
+            for dir in is_git.iter().filter(|(_, is_git)| **is_git) {
+                let due = crate::clock::now() + debounce;
+                git_refresh_pending.entry(dir.0.clone()).or_insert(due);
+            }
+            for file in &open_files {
+                results.send(WatchResult::FileModified(file.clone()));
+            }
+            results.send(WatchResult::ChangesMissed);
+        }
+        if !events.is_empty() {
             let newly_git = process_fs_events(
                 &state,
                 &results,
-                pending_events,
+                events,
                 &mut git_refresh_pending,
                 &mut is_git,
-                &mut known_md,
                 debounce,
                 &mut git_root_cache,
-                &editor_files,
+                &open_files,
             );
 
             for dir in newly_git {
@@ -380,10 +447,7 @@ fn watcher_thread(
                     let gd = root.join(".git");
                     if gd.is_dir()
                         && !state.git_dirs.contains_key(&gd)
-                        && state
-                            .watcher
-                            .watch(&gd, RecursiveMode::NonRecursive)
-                            .is_ok()
+                        && state.watch(&gd, RecursiveMode::NonRecursive)
                     {
                         state.git_dirs.insert(gd, dir.clone());
                     }
@@ -431,6 +495,7 @@ fn unwatch(state: &mut WorkerState, gone: Vec<PathBuf>) {
         .collect();
     for dir in &ended {
         let _ = state.watcher.unwatch(dir);
+        state.linked.remove(dir);
     }
     if !shares_watches {
         return;
@@ -456,16 +521,23 @@ fn sync_cwds(
     results: &ResultSender,
     cwds: &[PathBuf],
     is_git: &mut HashMap<PathBuf, bool>,
-    known_md: &mut HashMap<PathBuf, HashSet<PathBuf>>,
     git_root_cache: &mut HashMap<PathBuf, Option<PathBuf>>,
 ) {
+    // One that was deleted is no longer watched, not even once a folder of
+    // that name is there again: it is let go, and added again then.
+    let deleted: HashSet<PathBuf> = state
+        .watched
+        .iter()
+        .filter(|dir| crate::util::is_missing(dir))
+        .cloned()
+        .collect();
     let current: HashSet<PathBuf> = cwds
         .iter()
         .filter(|p| {
             if p.as_os_str().is_empty() {
                 return false;
             }
-            state.watched.contains(*p) || p.is_dir()
+            !deleted.contains(*p) && (state.watched.contains(*p) || p.is_dir())
         })
         .cloned()
         .collect();
@@ -506,8 +578,12 @@ fn sync_cwds(
         }
         is_git.remove(&dir);
         git_root_cache.remove(&dir);
-        known_md.remove(&dir);
-        results.send(WatchResult::DirRemoved(dir));
+        results.send(if deleted.contains(&dir) && cwds.contains(&dir) {
+            let listing = list_folder(&dir);
+            WatchResult::DirListed { dir, listing }
+        } else {
+            WatchResult::DirRemoved(dir)
+        });
     }
     unwatch(state, let_go);
 
@@ -517,23 +593,18 @@ fn sync_cwds(
         .filter(|d| !state.watched.contains(d))
         .collect();
     for dir in to_add {
-        if state.watcher.watch(&dir, RecursiveMode::Recursive).is_ok() {
+        if state.watch(&dir, RecursiveMode::Recursive) {
             let git_root = cached_git_root(git_root_cache, &dir);
             if let Some(ref root) = git_root {
                 let gd = root.join(".git");
                 if gd.is_dir()
                     && !state.git_dirs.contains_key(&gd)
-                    && state
-                        .watcher
-                        .watch(&gd, RecursiveMode::NonRecursive)
-                        .is_ok()
+                    && state.watch(&gd, RecursiveMode::NonRecursive)
                 {
                     state.git_dirs.insert(gd, dir.clone());
                 }
             }
             is_git.insert(dir.clone(), git_root.is_some());
-            known_md.insert(dir.clone(), HashSet::new());
-
             let data = DirData::new(&dir);
             results.send(WatchResult::DirAdded {
                 path: dir.clone(),
@@ -551,28 +622,49 @@ fn process_fs_events(
     events: Vec<Event>,
     git_refresh_pending: &mut HashMap<PathBuf, Instant>,
     is_git: &mut HashMap<PathBuf, bool>,
-    known_md: &mut HashMap<PathBuf, HashSet<PathBuf>>,
     debounce: Duration,
     git_root_cache: &mut HashMap<PathBuf, Option<PathBuf>>,
-    editor_files: &HashSet<PathBuf>,
+    open_files: &HashSet<PathBuf>,
 ) -> HashSet<PathBuf> {
     let now = crate::clock::now();
     let mut dirs_needing_refresh: HashSet<PathBuf> = HashSet::new();
-    let mut editor_files_sent: HashSet<PathBuf> = HashSet::new();
+    let mut files_sent: HashSet<PathBuf> = HashSet::new();
+    let mut changed_folders: HashSet<PathBuf> = HashSet::new();
     let mut newly_git: HashSet<PathBuf> = HashSet::new();
 
     for event in events {
-        for path in &event.paths {
-            if matches!(&event.kind, EventKind::Modify(_) | EventKind::Create(_))
-                && editor_files.contains(path)
-                && !editor_files_sent.contains(path)
-            {
-                editor_files_sent.insert(path.clone());
-                results.send(WatchResult::FileModified(path.clone()));
+        let adds_or_removes = matches!(
+            &event.kind,
+            EventKind::Create(_) | EventKind::Remove(_) | EventKind::Modify(ModifyKind::Name(_))
+        );
+        let changes = matches!(
+            &event.kind,
+            EventKind::Create(_) | EventKind::Remove(_) | EventKind::Modify(_)
+        );
+        for path in &event
+            .paths
+            .iter()
+            .flat_map(|path| state.names_of(path))
+            .collect::<Vec<_>>()
+        {
+            if changes && open_files.contains(path) && files_sent.insert(path.clone()) {
+                // A program may remove a file to write it again: what counts
+                // is what is there now.
+                results.send(if crate::util::is_missing(path) {
+                    WatchResult::FileRemoved(path.clone())
+                } else {
+                    WatchResult::FileModified(path.clone())
+                });
+            }
+            if adds_or_removes {
+                changed_folders.extend(path.parent().map(Path::to_path_buf));
+                changed_folders.insert(path.clone());
             }
             // If the event is inside a .git directory, resolve to all CWDs
             // sharing that git root so they all get refreshed.
-            let dirs: Vec<PathBuf> = if let Some(mut p) = path.parent().map(PathBuf::from) {
+            let dirs: Vec<PathBuf> = if state.watched.contains(path) && adds_or_removes {
+                vec![path.clone()]
+            } else if let Some(mut p) = path.parent().map(PathBuf::from) {
                 if state.git_dirs.contains_key(&p) {
                     let git_root = p.parent().unwrap_or(&p).to_path_buf();
                     state
@@ -625,75 +717,16 @@ fn process_fs_events(
                     }
                 }
 
-                let is_md = path.extension().and_then(|e| e.to_str()) == Some("md");
-
-                match &event.kind {
-                    EventKind::Create(_) => {
-                        if is_md && path.is_file() {
-                            let size = std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);
-                            if size <= 1_048_576 {
-                                let content = std::fs::read_to_string(path).unwrap_or_default();
-                                if let Some(set) = known_md.get_mut(&dir) {
-                                    set.insert(path.clone());
-                                }
-                                results.send(WatchResult::MdCreated {
-                                    dir: dir.clone(),
-                                    path: path.clone(),
-                                    content: Arc::new(content),
-                                });
-                            }
-                        }
-                        dirs_needing_refresh.insert(dir.clone());
-                        if dir_is_git {
-                            git_refresh_pending
-                                .entry(dir.clone())
-                                .or_insert(now + debounce);
-                        }
-                    }
-                    EventKind::Modify(change) => {
-                        if matches!(change, ModifyKind::Name(_)) {
-                            dirs_needing_refresh.insert(dir.clone());
-                        }
-                        let is_known_md = known_md
-                            .get(&dir)
-                            .map(|s| s.contains(path))
-                            .unwrap_or(false);
-                        if is_md && path.is_file() && is_known_md {
-                            let size = std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);
-                            if size <= 1_048_576 {
-                                let content = std::fs::read_to_string(path).unwrap_or_default();
-                                results.send(WatchResult::MdCreated {
-                                    dir: dir.clone(),
-                                    path: path.clone(),
-                                    content: Arc::new(content),
-                                });
-                            }
-                        }
-                        if dir_is_git {
-                            git_refresh_pending
-                                .entry(dir.clone())
-                                .or_insert(now + debounce);
-                        }
-                    }
-                    EventKind::Remove(_) => {
-                        let was_known = known_md
-                            .get_mut(&dir)
-                            .map(|s| s.remove(path))
-                            .unwrap_or(false);
-                        if was_known {
-                            results.send(WatchResult::MdRemoved {
-                                dir: dir.clone(),
-                                path: path.clone(),
-                            });
-                        }
-                        dirs_needing_refresh.insert(dir.clone());
-                        if dir_is_git {
-                            git_refresh_pending
-                                .entry(dir.clone())
-                                .or_insert(now + debounce);
-                        }
-                    }
-                    _ => {}
+                if !changes {
+                    continue;
+                }
+                if adds_or_removes {
+                    dirs_needing_refresh.insert(dir.clone());
+                }
+                if dir_is_git {
+                    git_refresh_pending
+                        .entry(dir.clone())
+                        .or_insert(now + debounce);
                 }
             } // for dir in dirs
         }
@@ -701,8 +734,11 @@ fn process_fs_events(
 
     // Batch dir refreshes — one scan per dir.
     for dir in dirs_needing_refresh {
-        let entries = Arc::new(list_dir_entries(&dir));
-        results.send(WatchResult::DirEntriesRefreshed { dir, entries });
+        let listing = list_folder(&dir);
+        results.send(WatchResult::DirListed { dir, listing });
+    }
+    if !changed_folders.is_empty() {
+        results.send(WatchResult::FoldersChanged(changed_folders));
     }
 
     newly_git
@@ -742,15 +778,10 @@ mod tests {
             let _ = seen.send(event);
         })
         .unwrap();
-        let mut state = WorkerState {
-            watcher,
-            watched: HashSet::from([dir.clone(), below.clone()]),
-            git_dirs: HashMap::new(),
-            events: Arc::default(),
-        };
+        let mut state = WorkerState::new(watcher, Arc::default());
         for watched in [&dir, &below] {
-            let recursive = RecursiveMode::Recursive;
-            state.watcher.watch(watched, recursive).unwrap();
+            assert!(state.watch(watched, RecursiveMode::Recursive));
+            state.watched.insert(watched.clone());
         }
         let changed = below.join("changed.txt");
         let (gone, kept) = let_go(dir.clone(), below);
@@ -788,8 +819,7 @@ mod tests {
             git: None,
             git_unpushed: Vec::new(),
             git_refresh_at: None,
-            md_files: HashMap::new(),
-            dir_entries: Arc::new(Vec::new()),
+            listing: Ok(Arc::default()),
         }
     }
 
@@ -996,12 +1026,10 @@ mod tests {
             kind: EventKind,
             changed: &str,
         ) -> (HashSet<PathBuf>, Vec<WatchResult>) {
-            let state = WorkerState {
-                watcher: notify::recommended_watcher(|_: Result<Event, notify::Error>| {}).unwrap(),
-                watched: HashSet::from([self.path.clone()]),
-                git_dirs: HashMap::new(),
-                events: Arc::default(),
-            };
+            let watcher =
+                notify::recommended_watcher(|_: Result<Event, notify::Error>| {}).unwrap();
+            let mut state = WorkerState::new(watcher, Arc::default());
+            state.watched.insert(self.path.clone());
             let (result_tx, result_rx) = mpsc::channel();
             let results = ResultSender {
                 results: result_tx,
@@ -1013,7 +1041,6 @@ mod tests {
                 vec![Event::new(kind).add_path(self.path.join(changed))],
                 &mut self.git_refresh_pending,
                 &mut self.is_git,
-                &mut HashMap::from([(self.path.clone(), HashSet::new())]),
                 Duration::from_millis(500),
                 &mut HashMap::from([(self.path.clone(), None)]),
                 &HashSet::new(),
@@ -1030,24 +1057,10 @@ mod tests {
         let root = folder.path().ancestors().last().unwrap().to_str().unwrap();
         let (_, sent) =
             Folder::outside_git(folder.path()).report(&egui::Context::default(), renamed, root);
-        assert!(sent.is_empty());
-    }
-
-    #[test]
-    fn a_new_markdown_file_too_large_to_read_is_only_listed() {
-        let folder = tempfile::tempdir().unwrap();
-        let large = vec![b'x'; 1_048_577];
-        std::fs::write(folder.path().join("large.md"), large).unwrap();
-        let created = EventKind::Create(notify::event::CreateKind::File);
-        let (_, sent) = Folder::outside_git(folder.path()).report(
-            &egui::Context::default(),
-            created,
-            "large.md",
-        );
-        let [WatchResult::DirEntriesRefreshed { entries, .. }] = sent.as_slice() else {
-            panic!("the folder refreshed and nothing read");
+        let [WatchResult::FoldersChanged(folders)] = sent.as_slice() else {
+            panic!("no watched folder is listed again");
         };
-        assert_eq!(entries[0].name, "large.md");
+        assert_eq!(folders.iter().collect::<Vec<_>>(), [Path::new(root)]);
     }
 
     #[test]
@@ -1140,11 +1153,136 @@ mod tests {
         rest(&ctx);
         let renamed = EventKind::Modify(ModifyKind::Name(notify::event::RenameMode::Any));
         let (_, sent) = Folder::outside_git(folder.path()).report(&ctx, renamed, "new.txt");
-        let [WatchResult::DirEntriesRefreshed { dir, entries }] = sent.as_slice() else {
+        let [WatchResult::DirListed { dir, listing }, WatchResult::FoldersChanged(folders)] =
+            sent.as_slice()
+        else {
             panic!("a rename refreshes the folder, once");
         };
         assert_eq!(dir, folder.path());
-        assert_eq!(entries[0].name, "new.txt");
+        assert_eq!(listing.as_ref().unwrap()[0].name, "new.txt");
+        assert!(folders.contains(folder.path()));
         assert!(asks_for_a_frame(&ctx));
+    }
+
+    /// What the worker tells within a few seconds, until `told` finds in it
+    /// what it looks for.
+    fn wait_for(
+        watch: &mut WatchState,
+        what: &str,
+        mut told: impl FnMut(&WatchState, &Changes) -> bool,
+    ) {
+        let deadline = Instant::now() + Duration::from_secs(20);
+        loop {
+            let changes = watch.drain_results();
+            if told(watch, &changes) {
+                return;
+            }
+            assert!(Instant::now() < deadline, "never told: {what}");
+            thread::sleep(Duration::from_millis(20));
+        }
+    }
+
+    fn names(watch: &WatchState, folder: &Path) -> Option<Vec<String>> {
+        let listing = &watch.dir_data.get(folder)?.listing;
+        let entries = listing.as_ref().ok()?;
+        Some(entries.iter().map(|entry| entry.name.clone()).collect())
+    }
+
+    /// The bug: the tree went on listing the files of a deleted folder.
+    #[test]
+    fn a_deleted_folder_is_said_to_be_gone_and_read_again_once_it_is_back() {
+        let parent = tempfile::tempdir().unwrap();
+        let folder = parent.path().join("project");
+        let write = |name: &str| {
+            std::fs::create_dir_all(&folder).unwrap();
+            std::fs::write(folder.join(name), "").unwrap();
+        };
+        write("old.txt");
+        let mut watch = WatchState::new(egui::Context::default()).unwrap();
+        let cwds = vec![folder.clone()];
+        watch.request_sync(cwds.clone());
+        wait_for(&mut watch, "the folder", |watch, _| {
+            names(watch, &folder).is_some_and(|names| names == ["old.txt"])
+        });
+
+        std::fs::remove_dir_all(&folder).unwrap();
+        watch.request_sync(cwds.clone());
+        wait_for(&mut watch, "gone", |watch, _| {
+            watch.dir_data[&folder].listing.is_err()
+        });
+
+        write("new.txt");
+        watch.request_sync(cwds);
+        wait_for(&mut watch, "back", |watch, _| {
+            names(watch, &folder).is_some_and(|names| names == ["new.txt"])
+        });
+        write("later.txt");
+        wait_for(&mut watch, "watched again", |watch, _| {
+            names(watch, &folder).is_some_and(|names| names == ["later.txt", "new.txt"])
+        });
+    }
+
+    /// The bug: an open file that was there before its folder was watched was
+    /// never read again.
+    #[test]
+    fn an_open_file_is_told_of_as_it_changes_and_goes() {
+        let folder = tempfile::tempdir().unwrap();
+        let file = folder.path().join("notes.md");
+        std::fs::write(&file, "one").unwrap();
+        let mut watch = WatchState::new(egui::Context::default()).unwrap();
+        watch.sync_open_files(HashSet::from([file.clone()]));
+        watch.request_sync(vec![folder.path().to_path_buf()]);
+        wait_for(&mut watch, "the folder", |watch, _| {
+            names(watch, folder.path()).is_some()
+        });
+        std::fs::write(&file, "two").unwrap();
+        wait_for(&mut watch, "modified", |_, changes| {
+            changes.modified.contains(&file)
+        });
+        std::fs::remove_file(&file).unwrap();
+        wait_for(&mut watch, "removed", |_, changes| {
+            changes.removed.contains(&file)
+        });
+    }
+
+    /// The bug: macOS reports changes under a folder's real name, which no
+    /// folder watched through a link has.
+    #[cfg(unix)]
+    #[test]
+    fn what_changes_in_a_folder_reached_through_a_link_is_told() {
+        let parent = tempfile::tempdir().unwrap();
+        let [real, link] = ["real", "link"].map(|name| parent.path().join(name));
+        std::fs::create_dir_all(real.join("below")).unwrap();
+        std::os::unix::fs::symlink(&real, &link).unwrap();
+        let mut watch = WatchState::new(egui::Context::default()).unwrap();
+        watch.request_sync(vec![link.clone()]);
+        wait_for(&mut watch, "the folder", |watch, _| {
+            names(watch, &link).is_some_and(|names| names == ["below"])
+        });
+        std::fs::write(real.join("new.txt"), "").unwrap();
+        wait_for(&mut watch, "in the link", |watch, _| {
+            names(watch, &link).is_some_and(|names| names == ["below", "new.txt"])
+        });
+        std::fs::write(real.join("below/deep.txt"), "").unwrap();
+        wait_for(&mut watch, "below it", |_, changes| {
+            changes.folders.contains(&link.join("below"))
+        });
+    }
+
+    #[test]
+    fn more_changes_than_are_kept_are_known_to_be_missed() {
+        let created = || Event::new(EventKind::Create(notify::event::CreateKind::Any));
+        let mut pending = Pending::default();
+        for _ in 0..MAX_PENDING_EVENTS {
+            pending.add(created());
+        }
+        assert!(!pending.missed_some);
+        pending.add(created());
+        assert!(pending.missed_some);
+        assert_eq!(pending.events.len(), MAX_PENDING_EVENTS);
+
+        let mut told_to_rescan = Pending::default();
+        told_to_rescan.add(created().set_flag(notify::event::Flag::Rescan));
+        assert!(told_to_rescan.missed_some);
     }
 }

@@ -83,8 +83,7 @@ impl super::App {
                 workspace,
                 ..
             } = loaded;
-            self.terminal_md_content
-                .insert(path.clone(), (Arc::new(text), workspace));
+            self.markdown_texts.set(path.clone(), text);
             self.shown_md_tabs
                 .entry(workspace)
                 .or_default()
