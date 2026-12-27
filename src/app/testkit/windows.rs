@@ -129,6 +129,8 @@ pub(super) struct Windows {
     desktop: FakeDesktop,
     /// Pixels to a point.
     scale: f32,
+    /// egui's own: the app asks for sizes in points of it.
+    zoom: f32,
     started: Instant,
     /// The main window's last frame asked to cancel a close.
     close_cancelled: bool,
@@ -155,6 +157,7 @@ impl Windows {
             desktop,
             scale,
             started: crate::clock::now(),
+            zoom: 1.0,
             close_cancelled: false,
         }));
         windows.borrow_mut().open[0].info.focused = Some(true);
@@ -245,6 +248,7 @@ impl Windows {
 
     /// Takes in what a frame of the window `id` gave.
     pub(super) fn after_frame(&mut self, ctx: &egui::Context, id: ViewportId, output: FullOutput) {
+        self.zoom = ctx.zoom_factor();
         let FullOutput {
             platform_output,
             mut textures_delta,
@@ -318,6 +322,7 @@ impl Windows {
         let at = self.open.last().map_or(MAIN_AT, |w| w.rect.min) + NEXT_WINDOW;
         let opened = new_window::describe(&builder);
         let mut window = Window::new(id, Some(parent), builder, at, self.scale);
+        window.resize(window.rect.size() * self.zoom);
         window.commands.push(opened);
         self.open.push(window);
         self.focus(id);
@@ -332,7 +337,7 @@ impl Windows {
         if id == ViewportId::ROOT && command == ViewportCommand::CancelClose {
             self.close_cancelled = true;
         }
-        let clipboard = self.desktop.text();
+        let (clipboard, zoom) = (self.desktop.text(), self.zoom);
         let Some(window) = self.find(id) else {
             return;
         };
@@ -342,11 +347,11 @@ impl Windows {
             ViewportCommand::Title(title) => window.info.title = Some(title),
             ViewportCommand::InnerSize(size) => {
                 if !window.tiled {
-                    window.resize(size);
+                    window.resize(size * zoom);
                 }
             }
             ViewportCommand::OuterPosition(at) => {
-                window.rect = Rect::from_min_size(at, window.rect.size());
+                window.rect = Rect::from_min_size(at * zoom, window.rect.size());
                 window.restored = window.rect;
             }
             ViewportCommand::Maximized(on) => {
