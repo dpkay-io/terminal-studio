@@ -6,7 +6,7 @@
 use egui::{Key, Modifiers, MouseWheelUnit, Vec2};
 
 use super::git_steps::{open_diff, open_git};
-use crate::app::testkit::{Area, Harness, Scenario, Shown};
+use crate::app::testkit::{Area, Harness, Readability, Scenario, Shown};
 use crate::shortcuts::AppAction;
 use crate::theme::{self, ThemeId};
 
@@ -17,10 +17,6 @@ pub(super) fn all() -> Vec<Scenario> {
     Scenario::list(
         Area::Themes,
         &[
-            ("zz_contrast_a", |h| contrast(h, 0)),
-            ("zz_contrast_b", |h| contrast(h, 4)),
-            ("zz_contrast_c", |h| contrast(h, 8)),
-            ("zz_contrast_d", |h| contrast(h, 12)),
             ("themes_from_catppuccin_mocha", |h| themes(h, 0)),
             ("themes_from_tokyo_night", |h| themes(h, EACH)),
             ("themes_from_github_dark", |h| themes(h, 2 * EACH)),
@@ -28,14 +24,27 @@ pub(super) fn all() -> Vec<Scenario> {
     )
 }
 
-/// What `theme.rs` promises: WCAG AA on the title bar and the info bars, an
-/// icon's ratio on a greyed-out button and at least as much in a terminal.
+/// What `theme.rs` promises: WCAG AA for every text, an icon's ratio for the
+/// quiet ones and at least as much in a terminal, whose colours the program
+/// in it picks.
 const TEXT: f32 = theme::CONTRAST_AA;
 const FAINT: f32 = theme::CONTRAST_NON_TEXT;
 const TITLE_BAR: f32 = 28.0;
 /// How tall the strip under a pane is that names it.
 const INFO_BAR: f32 = 22.0;
-const HISTORY_ARROWS: [&str; 2] = ["\u{2190}", "\u{2192}"];
+/// Icons that are quiet on purpose, or greyed out while they do nothing.
+const QUIET_ICONS: [&str; 3] = ["\u{2190}", "\u{2192}", "\u{2699}"];
+/// The change arrows of a diff with one change: egui fades them further.
+const GREYED_OUT: [&str; 2] = ["\u{2191}", "\u{2193}"];
+
+/// What opens over the main screen.
+const OVERLAYS: [(&str, AppAction); 5] = [
+    ("the settings", AppAction::OpenSettings),
+    ("the shortcuts", AppAction::ToggleShortcutHelp),
+    ("the palette", AppAction::CommandPalette),
+    ("the switcher", AppAction::OpenQuickSwitcher),
+    ("closed sessions", AppAction::ReopenClosedSession),
+];
 
 /// The sixteen colours as text and as background, bold, faint and reversed.
 fn palette() -> String {
@@ -97,25 +106,43 @@ fn themes(h: &mut Harness, from: usize) {
             Some((main, _)) => h.record_colours(name, main),
         }
         let main = h.shown();
-        check_bars_and_terminal(h, &main, name);
+        check_readable(h, &main, name);
         ask_to_quit(h);
         match &firsts {
             None => h.record(&format!("{name}: a dialog")),
             Some((_, dialog)) => h.record_colours(&format!("{name}: a dialog"), dialog),
         }
         let dialog = h.shown();
+        check_readable(h, &dialog, name);
         h.key(Modifiers::NONE, Key::Escape);
+        for (what, action) in OVERLAYS {
+            h.press_shortcut(action);
+            let shown = h.shown();
+            assert_ne!(shown, main, "{name}: {what} opened");
+            check_readable(h, &shown, &format!("{name}: {what}"));
+            h.key(Modifiers::NONE, Key::Escape);
+        }
         firsts.get_or_insert((main, dialog));
     }
 }
 
-fn check_bars_and_terminal(h: &mut Harness, shown: &Shown, theme: &str) {
+/// How much `read` has to stand out where it isn't in a terminal.
+fn floor(read: &Readability) -> f32 {
+    if QUIET_ICONS.contains(&read.text.as_str()) {
+        FAINT
+    } else {
+        TEXT
+    }
+}
+
+/// Every text on screen can be read.
+fn check_readable(h: &mut Harness, shown: &Shown, theme: &str) {
     let panes = h.probe().panes;
     let shown_panes: Vec<_> = panes
         .iter()
         .filter_map(|p| Some((p.kind, p.rect?)))
         .collect();
-    let mut checked = [0; 3];
+    let mut checked = [0; 4];
     for read in shown.readability() {
         let at = read.rect.center();
         let in_bar = shown_panes.iter().any(|(_, pane)| {
@@ -126,53 +153,18 @@ fn check_bars_and_terminal(h: &mut Harness, shown: &Shown, theme: &str) {
             .iter()
             .any(|(kind, pane)| *kind == "terminal" && pane.contains(at));
         let (part, at_least) = if at.y < TITLE_BAR {
-            let greyed = HISTORY_ARROWS.contains(&read.text.as_str());
-            (0, if greyed { FAINT } else { TEXT })
+            (0, floor(&read))
         } else if in_bar {
-            (1, TEXT)
+            (1, floor(&read))
         } else if in_terminal {
             (2, FAINT)
-        } else {
+        } else if GREYED_OUT.contains(&read.text.as_str()) {
             continue;
+        } else {
+            (3, floor(&read))
         };
         checked[part] += 1;
         assert!(read.contrast >= at_least, "{theme}: {read:?}");
     }
     assert!(checked.iter().all(|&n| n > 3), "{theme}: {checked:?}");
-}
-
-fn say(h: &mut Harness, theme: &str, what: &str) {
-    if theme == "Catppuccin Latte" && ["main", "switcher"].contains(&what) {
-        println!("DUMP {what}\n{:#?}\nEND", h.shown());
-    }
-    for read in h.shown().readability() {
-        if read.contrast < TEXT {
-            println!("LOW|{theme}|{what}|{:?}|{:.1}", read.text, read.contrast);
-        }
-    }
-}
-
-fn contrast(h: &mut Harness, from: usize) {
-    screen(h);
-    for (at, &theme) in ThemeId::ALL.iter().enumerate().skip(from).take(4) {
-        let name = theme.name();
-        if at > 0 {
-            pick_theme(h, theme);
-        }
-        say(h, name, "main");
-        for (action, what) in [
-            (AppAction::OpenSettings, "settings"),
-            (AppAction::ToggleShortcutHelp, "shortcuts"),
-            (AppAction::CommandPalette, "palette"),
-            (AppAction::OpenQuickSwitcher, "switcher"),
-            (AppAction::ReopenClosedSession, "closed"),
-        ] {
-            h.press_shortcut(action);
-            say(h, name, what);
-            h.key(Modifiers::NONE, Key::Escape);
-        }
-        ask_to_quit(h);
-        say(h, name, "quit");
-        h.key(Modifiers::NONE, Key::Escape);
-    }
 }
