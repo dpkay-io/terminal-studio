@@ -34,6 +34,10 @@ impl PaneState {
         self.zoomed_group_id = self.zoomed_split();
     }
 
+    pub(super) fn end_zoom(&mut self) {
+        self.zoomed_group_id = None;
+    }
+
     /// The splits to draw.
     pub(super) fn drawn_layout(&self) -> GroupNode {
         match self.zoomed_split() {

@@ -338,7 +338,7 @@ pub(super) fn edge_zone(rect: egui::Rect, pos: egui::Pos2) -> Option<(SplitDir, 
 pub(super) fn resolve_drag(
     state: &mut DragState,
     pane_state: &super::pane_state::PaneState,
-    active_group: Option<u64>,
+    open_tab: Option<u32>,
 ) -> DragAction {
     let payload = match state.payload.take() {
         Some(p) => p,
@@ -361,7 +361,7 @@ pub(super) fn resolve_drag(
         DropTarget::GroupArea(_)
         | DropTarget::GroupTabBar { .. }
         | DropTarget::SplitEdge { .. } => resolve_group(payload, target, pane_state),
-        _ => resolve(payload, target, pane_state, active_group),
+        _ => resolve(payload, target, pane_state, open_tab),
     }
 }
 
@@ -639,7 +639,7 @@ fn resolve(
     payload: DragPayload,
     target: DropTarget,
     pane_state: &super::pane_state::PaneState,
-    active_group: Option<u64>,
+    open_tab: Option<u32>,
 ) -> DragAction {
     match (payload, target) {
         (DragPayload::Tab(pane_id), DropTarget::TabBar(to_index)) => {
@@ -696,12 +696,8 @@ fn resolve(
         (DragPayload::Session(_), _) => DragAction::Noop,
 
         (DragPayload::File(path), DropTarget::TabBar(idx)) => {
-            let existing = pane_state
-                .panes
-                .iter()
-                .find(|p| matches!(&p.content, PaneContent::FileEditor(ed) if ed.path == path && ed.workspace_id == active_group));
-            if let Some(pane) = existing {
-                return DragAction::FocusExistingTab { pane_id: pane.id };
+            if let Some(pane_id) = open_tab {
+                return DragAction::FocusExistingTab { pane_id };
             }
             DragAction::InsertFileEditorPane {
                 path,
@@ -709,12 +705,8 @@ fn resolve(
             }
         }
         (DragPayload::File(path), DropTarget::PaneArea) => {
-            let existing = pane_state
-                .panes
-                .iter()
-                .find(|p| matches!(&p.content, PaneContent::FileEditor(ed) if ed.path == path && ed.workspace_id == active_group));
-            if let Some(pane) = existing {
-                return DragAction::FocusExistingTab { pane_id: pane.id };
+            if let Some(pane_id) = open_tab {
+                return DragAction::FocusExistingTab { pane_id };
             }
             DragAction::InsertFileEditorPane {
                 path,
@@ -1011,7 +1003,7 @@ mod tests {
         );
         state.threshold_met = true;
         state.drop_target = Some(DropTarget::TabBar(0));
-        let action = resolve_drag(&mut state, &ps, None);
+        let action = resolve_drag(&mut state, &ps, Some(1));
         assert!(matches!(
             action,
             DragAction::FocusExistingTab { pane_id: 1 }

@@ -78,22 +78,21 @@ fn info_bar_layout(rect: egui::Rect, with_unsplit: bool) -> InfoBarLayout {
     let step = BTN_SIZE + theme::SP_1;
     // The last one needs no gap. A negative width fits none.
     let fits = ((rect.width() - pad_x * 2.0 + theme::SP_1) / step) as usize;
-    let kept: Vec<BarButton> = MOST_NEEDED
-        .into_iter()
-        .filter(|&button| with_unsplit || button != BarButton::Unsplit)
-        .take(fits)
-        .collect();
+    let wanted = |button: &BarButton| with_unsplit || *button != BarButton::Unsplit;
+    let kept = || MOST_NEEDED.into_iter().filter(wanted).take(fits);
     let size = egui::vec2(BTN_SIZE, BTN_SIZE);
     let btn_y = rect.center().y - BTN_SIZE / 2.0;
     let first_x = rect.max.x - pad_x - BTN_SIZE;
     let place = |button: BarButton| {
-        let mut shown = FROM_THE_RIGHT.iter().filter(|b| kept.contains(b));
-        let slot = shown.position(|&b| b == button)?;
+        let mut shown = FROM_THE_RIGHT
+            .into_iter()
+            .filter(|&button| kept().any(|b| b == button));
+        let slot = shown.position(|b| b == button)?;
         let min = egui::pos2(first_x - step * slot as f32, btn_y);
         Some(egui::Rect::from_min_size(min, size))
     };
     let text_min_x = rect.min.x + pad_x;
-    let buttons_min_x = rect.max.x - pad_x - step * kept.len() as f32 + theme::SP_1;
+    let buttons_min_x = rect.max.x - pad_x - step * kept().count() as f32 + theme::SP_1;
     // Never inverted, which egui would not draw correctly.
     let text_max_x = (buttons_min_x - theme::SP_2).max(text_min_x);
     InfoBarLayout {

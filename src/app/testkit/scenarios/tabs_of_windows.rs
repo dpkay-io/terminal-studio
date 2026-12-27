@@ -30,6 +30,14 @@ pub(super) fn all() -> Vec<Scenario> {
             ),
             ("what_a_window_showed_comes_back", filter_comes_back),
             ("opening_here_beside_a_split", here_beside_a_split),
+            (
+                "a_filter_that_hides_the_focused_split",
+                filter_hides_the_focus,
+            ),
+            (
+                "a_new_file_saved_into_another_workspace",
+                saved_into_another_workspace,
+            ),
         ],
     )
 }
@@ -230,4 +238,45 @@ fn here_beside_a_split(h: &mut Harness) {
     let at = Pos2::new(500.0, 400.0);
     h.click(at, PointerButton::Primary);
     keys_reach(h, "beta's", 2);
+}
+
+/// Alpha's terminal in the split that fills the window, beta's in the other.
+fn filter_hides_the_focus(h: &mut Harness) {
+    h.start_in_alpha_beside(&["beta"]);
+    h.key(CHORD, Key::Backslash);
+    h.settle("a split", |p| p.sessions.len() == 2);
+    click_card(h, "beta");
+    keys_reach(h, "beta's", 3);
+    h.click(Pos2::new(300.0, 400.0), PointerButton::Primary);
+    keys_reach(h, "alpha's", 1);
+    h.key(CHORD, Key::Z);
+    h.settle("it fills the window", |p| p.zoomed.is_some());
+    let filter = h.in_list("All Workspaces");
+    h.choose(filter, "beta");
+    h.settle("no longer", |p| p.zoomed.is_none());
+    keys_reach(h, "again", 3);
+    h.record("beta's terminal shown, with the keyboard");
+}
+
+/// From beta's window: the tab stays in view there, and the file it now is
+/// does not open a second time.
+fn saved_into_another_workspace(h: &mut Harness) {
+    h.start_in_alpha_beside(&["beta"]);
+    windows_for(h, &["beta"]);
+    h.press_shortcut(AppAction::NewFile);
+    h.type_text("typed here");
+    let path = h.work().join("alpha").join("moved.txt");
+    h.answer_picker(&[path]);
+    h.key(egui::Modifiers::COMMAND, Key::S);
+    let is_it = |label: &str| label == "moved.txt";
+    h.settle("saved", |p| p.panes.iter().any(|pane| is_it(&pane.label)));
+    assert!(h.probe().shows("typed here"), "still in view");
+    h.type_text(", and more");
+    h.record("the tab in beta's window");
+    let tabs = h.probe().panes.len();
+    h.settle("in the tree", |p| p.shows("\u{2261} moved.txt"));
+    h.click_text("\u{2261} moved.txt");
+    h.settle("all is quiet", |_| true);
+    assert_eq!(h.probe().panes.len(), tabs, "the same tab");
+    assert!(h.probe().shows("typed here, and more"));
 }

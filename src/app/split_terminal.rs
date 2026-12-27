@@ -12,8 +12,8 @@ const SIZE_NOT_DRAWN: (u16, u16) = (80, 24);
 
 impl App {
     /// Splits the split of tab `beside`, with a new terminal in the new one.
-    /// It starts in that tab's folder, else its workspace's, and in the shell
-    /// that runs there, else the one set as default.
+    /// It starts in that tab's folder (a tab without one: where any new tab
+    /// starts), and in the shell that runs there, else the one set as default.
     pub(super) fn split_beside(&mut self, beside: u32, dir: SplitDir, ctx: &egui::Context) {
         let Some(tab) = self.pane_state.find(beside) else {
             return;
