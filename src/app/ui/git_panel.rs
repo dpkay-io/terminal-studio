@@ -254,10 +254,7 @@ impl GitPanel<'_> {
                 ui.set_width(ui.available_width());
                 let text = egui::RichText::new(format!("{icon} {description}"))
                     .size(theme::FONT_UI_MD)
-                    .color(theme::ensure_readable(
-                        theme::rgb(t.warning),
-                        theme::rgb(fill),
-                    ));
+                    .color(theme::readable_on(t.warning, fill));
                 ui.add(egui::Label::new(text).wrap());
                 ui.horizontal_wrapped(|ui| {
                     if self.under_way.contains(&Change::Continue) {
@@ -498,7 +495,7 @@ fn badge(ui: &mut egui::Ui, kind: FileChangeKind) {
         egui::Align2::CENTER_CENTER,
         letter,
         egui::FontId::monospace(theme::GIT_FONT_SZ),
-        theme::ensure_readable(theme::rgb(colour), theme::rgb(fill)),
+        theme::readable_on(colour, t.bg_panel_fill.blend(fill)),
     );
 }
 
