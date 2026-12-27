@@ -11,7 +11,7 @@ use super::harness::Harness;
 use crate::theme;
 
 /// What every window shows at one moment.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Shown(Vec<String>);
 
 impl Harness {
