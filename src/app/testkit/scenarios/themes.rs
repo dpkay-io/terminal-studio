@@ -17,6 +17,10 @@ pub(super) fn all() -> Vec<Scenario> {
     Scenario::list(
         Area::Themes,
         &[
+            ("zz_contrast_a", |h| contrast(h, 0)),
+            ("zz_contrast_b", |h| contrast(h, 4)),
+            ("zz_contrast_c", |h| contrast(h, 8)),
+            ("zz_contrast_d", |h| contrast(h, 12)),
             ("themes_from_catppuccin_mocha", |h| themes(h, 0)),
             ("themes_from_tokyo_night", |h| themes(h, EACH)),
             ("themes_from_github_dark", |h| themes(h, 2 * EACH)),
@@ -135,4 +139,37 @@ fn check_bars_and_terminal(h: &mut Harness, shown: &Shown, theme: &str) {
         assert!(read.contrast >= at_least, "{theme}: {read:?}");
     }
     assert!(checked.iter().all(|&n| n > 3), "{theme}: {checked:?}");
+}
+
+fn say(h: &mut Harness, theme: &str, what: &str) {
+    for read in h.shown().readability() {
+        if read.contrast < TEXT {
+            println!("LOW|{theme}|{what}|{:?}|{:.1}", read.text, read.contrast);
+        }
+    }
+}
+
+fn contrast(h: &mut Harness, from: usize) {
+    screen(h);
+    for (at, &theme) in ThemeId::ALL.iter().enumerate().skip(from).take(4) {
+        let name = theme.name();
+        if at > 0 {
+            pick_theme(h, theme);
+        }
+        say(h, name, "main");
+        for (action, what) in [
+            (AppAction::OpenSettings, "settings"),
+            (AppAction::ToggleShortcutHelp, "shortcuts"),
+            (AppAction::CommandPalette, "palette"),
+            (AppAction::OpenQuickSwitcher, "switcher"),
+            (AppAction::ReopenClosedSession, "closed"),
+        ] {
+            h.press_shortcut(action);
+            say(h, name, what);
+            h.key(Modifiers::NONE, Key::Escape);
+        }
+        ask_to_quit(h);
+        say(h, name, "quit");
+        h.key(Modifiers::NONE, Key::Escape);
+    }
 }
