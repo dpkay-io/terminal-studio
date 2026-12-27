@@ -285,8 +285,9 @@ mod tests {
                 let id = egui::Id::unique("overlay");
                 overlay(ui.ctx(), id, OverlayPlace::Center, true, |ui, _| {
                     let left = ui.max_rect().left();
-                    let pixel = if left.rem_euclid(2.0) < 1.0 { 1.0 } else { 0.0 };
-                    ui.allocate_space(egui::vec2(300.0 + pixel, 50.0));
+                    let middle = ui.ctx().content_rect().center().x;
+                    let more = if left > middle - 150.5 { 1.4 } else { 0.0 };
+                    ui.allocate_space(egui::vec2(300.0 + more, 50.0));
                     places.push(left);
                 });
             });
