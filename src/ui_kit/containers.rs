@@ -117,7 +117,7 @@ pub fn dialog_header_with_close(ui: &mut egui::Ui, title: &str) -> bool {
                 egui::Button::new(
                     egui::RichText::new("\u{00d7}")
                         .size(theme::FONT_UI_LG)
-                        .color(theme::active().fg_muted),
+                        .color(super::on_plain_button(ui, theme::active().fg_muted)),
                 )
                 .corner_radius(theme::R_MD)
                 .min_size(egui::vec2(theme::BTN_W, theme::BTN_W)),

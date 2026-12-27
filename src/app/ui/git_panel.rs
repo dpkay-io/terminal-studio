@@ -539,9 +539,13 @@ fn row_button(ui: &mut egui::Ui, icon: &str, colour: egui::Color32, tip: &str) -
 }
 
 fn text_button(ui: &mut egui::Ui, label: &str, tip: &str) -> bool {
-    let label = egui::RichText::new(label)
-        .size(theme::FONT_UI_SM)
-        .color(theme::active().accent_strong);
+    let label =
+        egui::RichText::new(label)
+            .size(theme::FONT_UI_SM)
+            .color(crate::ui_kit::on_plain_button(
+                ui,
+                theme::active().accent_strong,
+            ));
     ui.add(egui::Button::new(label).corner_radius(theme::R_SM))
         .on_hover_cursor(egui::CursorIcon::PointingHand)
         .on_hover_text(tip)

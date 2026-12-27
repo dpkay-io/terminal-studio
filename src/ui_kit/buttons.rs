@@ -22,8 +22,29 @@ pub(crate) fn icon_color(
             let on = [t.surface1.r(), t.surface1.g(), t.surface1.b()];
             theme::lerp_color(fg, theme::faded_text_on(t.fg_secondary, on, 0.0), hover_t)
         }
-        IconButtonStyle::Danger => theme::lerp_color(fg, t.error, hover_t),
+        IconButtonStyle::Danger => {
+            let on = t.surface0.blend(danger_fill(t, 1.0));
+            theme::lerp_color(fg, theme::readable_on(t.error, on), hover_t)
+        }
     }
+}
+
+/// Behind a Danger icon.
+fn danger_fill(t: &theme::Theme, hover_t: f32) -> egui::Color32 {
+    let idle = theme::with_alpha(t.error, theme::ALPHA_BTN_IDLE);
+    let hovered = theme::with_alpha(t.error, theme::ALPHA_BTN_HOVER);
+    theme::lerp_color(idle, hovered, hover_t)
+}
+
+/// A Danger icon at rest.
+pub fn danger_icon_color() -> egui::Color32 {
+    let t = theme::active();
+    theme::readable_on(t.danger_fg, t.surface0.blend(danger_fill(t, 0.0)))
+}
+
+/// `colour` as the text of a plain button, which egui fills itself.
+pub fn on_plain_button(ui: &egui::Ui, colour: egui::Color32) -> egui::Color32 {
+    theme::readable_on(colour, ui.visuals().widgets.inactive.weak_bg_fill)
 }
 
 /// A clickable icon in `rect`, drawn in `fg` at rest (see [`icon_color`]).
@@ -49,11 +70,7 @@ pub fn icon_button(
         IconButtonStyle::Default => {
             theme::lerp_color(egui::Color32::TRANSPARENT, t.surface1, hover_t)
         }
-        IconButtonStyle::Danger => {
-            let idle = crate::theme::with_alpha(t.error, theme::ALPHA_BTN_IDLE);
-            let hovered = crate::theme::with_alpha(t.error, theme::ALPHA_BTN_HOVER);
-            theme::lerp_color(idle, hovered, hover_t)
-        }
+        IconButtonStyle::Danger => danger_fill(t, hover_t),
     };
 
     let text_color = icon_color(t, &style, fg, hover_t);
