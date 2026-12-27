@@ -1,6 +1,7 @@
 use crate::app::conflict_pane::ConflictResolverState;
 use crate::app::conflict_parser::{ConflictBlock, Line, Resolution};
 use crate::theme;
+use crate::ui_kit;
 
 /// Said when a choice was not written because the file is another by now.
 pub(in crate::app) const CHANGED_OUTSIDE: &str =
@@ -78,16 +79,16 @@ pub(in crate::app) fn render_conflict_resolver(
         for (side_by_side, label) in modes {
             let active = state.side_by_side == side_by_side;
             let fill = if active { t.accent } else { t.surface1 };
-            if choice_button(ui, label, fill, theme::FONT_UI_SM) && !active {
+            if ui_kit::choice_button(ui, label, fill, theme::FONT_UI_SM) && !active {
                 view_toggle = Some(side_by_side);
             }
         }
         if state.resolved_count < state.content.total_conflicts {
             ui.add_space(theme::SP_4);
-            if choice_button(ui, "All Ours", t.success, theme::FONT_UI_SM) {
+            if ui_kit::choice_button(ui, "All Ours", t.success, theme::FONT_UI_SM) {
                 action = Some(ConflictAction::AllOurs);
             }
-            if choice_button(ui, "All Theirs", t.error, theme::FONT_UI_SM) {
+            if ui_kit::choice_button(ui, "All Theirs", t.error, theme::FONT_UI_SM) {
                 action = Some(ConflictAction::AllTheirs);
             }
         }
@@ -220,18 +221,6 @@ fn title_row(ui: &mut egui::Ui, state: &ConflictResolverState, t: &theme::Theme)
     });
 }
 
-/// A filled button whose text reads on `fill`.
-fn choice_button(ui: &mut egui::Ui, label: &str, fill: egui::Color32, size: f32) -> bool {
-    let text = theme::text_on([fill.r(), fill.g(), fill.b()]);
-    let label = egui::RichText::new(label).size(size).color(text);
-    let button = egui::Button::new(label)
-        .fill(fill)
-        .corner_radius(theme::R_SM);
-    ui.add(button)
-        .on_hover_cursor(egui::CursorIcon::PointingHand)
-        .clicked()
-}
-
 /// Above a conflict: which one it is, and right after it the sides to choose
 /// from, so that they are in view beside lines of any length.
 fn choices_bar(
@@ -265,7 +254,7 @@ fn choices_bar(
                     ("Theirs", t.error, Resolution::Theirs),
                     ("Both", t.accent, Resolution::Both),
                 ] {
-                    if choice_button(ui, label, fill, t.px(theme::FONT_UI_SM)) {
+                    if ui_kit::choice_button(ui, label, fill, t.px(theme::FONT_UI_SM)) {
                         action = Some(ConflictAction::Single {
                             conflict_index,
                             resolution,
