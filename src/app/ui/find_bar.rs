@@ -14,6 +14,8 @@ const BAR_MARGINS: f32 = 24.0;
 const BAR_INSET: f32 = 8.0;
 /// Room for ▲ ▼ and the count.
 const CONTROLS_W: f32 = 110.0;
+/// The count gives way to a box narrower than this.
+const INPUT_MIN_W: f32 = 60.0;
 const BUTTON_SIZE: f32 = 18.0;
 const BUTTONS_INDENT: f32 = 4.0;
 const BUTTON_GAP: f32 = 2.0;
@@ -31,7 +33,8 @@ pub(in crate::app) struct FindBar {
     /// The text was edited.
     pub(in crate::app) changed: bool,
     pub(in crate::app) step: Option<FindStep>,
-    count_center: egui::Pos2,
+    /// `None` in a tab too narrow for the count.
+    count_center: Option<egui::Pos2>,
 }
 
 /// The find box; one per window.
@@ -46,6 +49,16 @@ fn bar_rect(tab: egui::Rect) -> egui::Rect {
         egui::pos2(tab.max.x - width - BAR_INSET, tab.min.y + BAR_INSET),
         egui::vec2(width, BAR_H),
     )
+}
+
+/// How much of a bar this wide its buttons take, with the count or without.
+fn controls_width(bar_w: f32) -> (f32, bool) {
+    const BUTTONS_W: f32 = 2.0 * (BUTTONS_INDENT + BUTTON_SIZE) + BUTTON_GAP;
+    if bar_w - INPUT_INDENT.x - CONTROLS_W < INPUT_MIN_W {
+        (BUTTONS_W, false)
+    } else {
+        (CONTROLS_W, true)
+    }
 }
 
 impl FindBar {
@@ -68,7 +81,8 @@ impl FindBar {
             egui::StrokeKind::Middle,
         );
 
-        let controls_x = bar.max.x - CONTROLS_W;
+        let (controls_w, has_count) = controls_width(bar.width());
+        let controls_x = bar.max.x - controls_w;
         let input = egui::Rect::from_min_max(
             bar.min + INPUT_INDENT,
             egui::pos2(controls_x, bar.max.y - INPUT_INDENT.y),
@@ -117,7 +131,8 @@ impl FindBar {
             } else {
                 by_key
             },
-            count_center: egui::pos2((next.max.x + bar.max.x) / 2.0, bar.center().y),
+            count_center: has_count
+                .then(|| egui::pos2((next.max.x + bar.max.x) / 2.0, bar.center().y)),
         }
     }
 
@@ -130,11 +145,11 @@ impl FindBar {
         current: Option<usize>,
         found: usize,
     ) {
-        if query.is_empty() {
+        let Some(center) = self.count_center.filter(|_| !query.is_empty()) else {
             return;
-        }
+        };
         ui.painter().text(
-            self.count_center,
+            center,
             egui::Align2::CENTER_CENTER,
             count_text(current, found),
             egui::FontId::monospace(theme::FONT_UI_SM),
@@ -235,6 +250,12 @@ mod tests {
         assert_eq!(bar_rect(tab(900.0)).width(), BAR_W);
         assert!(tab(200.0).contains_rect(bar_rect(tab(200.0))));
         assert_eq!(bar_rect(tab(50.0)).width(), BAR_MIN_W);
+        assert_eq!(controls_width(BAR_W), (CONTROLS_W, true));
+        // The bug: the box was four points wide.
+        for width in (BAR_MIN_W as u16..=BAR_W as u16).map(f32::from) {
+            let (controls, _) = controls_width(width);
+            assert!(width - INPUT_INDENT.x - controls >= INPUT_MIN_W, "{width}");
+        }
     }
 
     #[test]
