@@ -30,6 +30,15 @@ fn slot(ctx: &egui::Context) -> egui::Id {
     egui::Id::unique("open_overlays").with(ctx.viewport_id())
 }
 
+/// Whether any overlay was drawn in this frame of the window.
+pub(super) fn any_overlay_drawn(ctx: &egui::Context) -> bool {
+    let (slot, pass) = (slot(ctx), ctx.cumulative_pass_nr());
+    ctx.data_mut(|data| {
+        let open = data.get_temp_mut_or_default::<OpenOverlays>(slot);
+        open.0.iter().any(|(_, seen)| *seen == pass)
+    })
+}
+
 /// Whether the overlay `id` is the one opened last of those open, the one
 /// that has the keyboard.
 pub fn is_top_overlay(ctx: &egui::Context, id: egui::Id) -> bool {

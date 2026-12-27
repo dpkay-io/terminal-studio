@@ -54,7 +54,8 @@ impl NoteLinks {
             saved
                 .into_iter()
                 .filter_map(|(k, p)| match saved_to_key(&k) {
-                    Some(key) => Some((key, p)),
+                    // Older versions saved some with `\\?\`.
+                    Some(key) => Some((key, crate::util::usual_form(p))),
                     None => {
                         log::warn!("note links: skipped unknown key {k:?}");
                         None
@@ -116,6 +117,14 @@ mod tests {
         assert_eq!(NoteLinks::load(&path), NoteLinks::default());
         std::fs::write(&path, "not json").unwrap();
         assert_eq!(NoteLinks::load(&path), NoteLinks::default());
+    }
+
+    /// The bug: Windows' `\\?\` was saved with the link and shown with it.
+    #[test]
+    fn a_link_saved_with_the_prefix_of_windows_loses_it() {
+        let saved = HashMap::from([("3".to_owned(), r"\\?\C:\vault\a.md".into())]);
+        let links = NoteLinks::from_saved(saved);
+        assert_eq!(links.get(Some(3)), Some(Path::new(r"C:\vault\a.md")));
     }
 
     #[test]

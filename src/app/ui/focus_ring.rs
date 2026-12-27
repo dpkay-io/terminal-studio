@@ -6,7 +6,8 @@ use crate::theme;
 const RING_WIDTH: f32 = 1.5;
 
 /// Draws it, last in a window's frame. A text box shows its cursor and the
-/// terminal (`terminal`) its own.
+/// terminal (`terminal`) its own; what is only read (a note's preview) has
+/// the keyboard for its shortcuts.
 pub(in crate::app) fn show_focus_ring(ctx: &egui::Context, terminal: Option<egui::Id>) {
     let Some(focused) = ctx.memory(|m| m.focused()) else {
         return;
@@ -18,6 +19,9 @@ pub(in crate::app) fn show_focus_ring(ctx: &egui::Context, terminal: Option<egui
     let Some(widget) = ctx.read_response(focused).filter(|_| drawn) else {
         return;
     };
+    if !widget.sense.interactive() {
+        return;
+    }
     // Only what can be seen of it, in a list scrolled part of the way.
     let seen = widget.interact_rect.expand(RING_WIDTH);
     let painter = ctx.layer_painter(widget.layer_id).with_clip_rect(seen);
@@ -55,11 +59,16 @@ mod tests {
     }
 
     #[test]
-    fn a_focused_button_has_a_ring_and_a_text_box_or_the_terminal_none() {
+    fn only_a_focused_control_has_a_ring() {
         let button = |ui: &mut egui::Ui| ui.button("Cancel");
         assert_eq!(rings(false, button), 1);
         assert_eq!(rings(true, button), 0);
         let text_box = |ui: &mut egui::Ui| ui.text_edit_singleline(&mut String::new());
         assert_eq!(rings(false, text_box), 0);
+        let read_only = |ui: &mut egui::Ui| {
+            let sense = egui::Sense::focusable_noninteractive();
+            ui.allocate_response(egui::vec2(50.0, 50.0), sense)
+        };
+        assert_eq!(rings(false, read_only), 0);
     }
 }

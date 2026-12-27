@@ -32,6 +32,7 @@ struct Kept {
     listing: Listing,
     /// None once something in the folder has changed.
     read_at: Option<Instant>,
+    drawn_at: Instant,
 }
 
 impl Kept {
@@ -72,7 +73,10 @@ impl FolderListings {
         if !self.kept.get(folder).is_some_and(Kept::is_current) {
             self.read(folder, ctx);
         }
-        self.kept.get(folder).map(|kept| kept.listing.clone())
+        self.kept.get_mut(folder).map(|kept| {
+            kept.drawn_at = crate::clock::now();
+            kept.listing.clone()
+        })
     }
 
     fn read(&mut self, folder: &Path, ctx: &egui::Context) {
@@ -122,16 +126,27 @@ impl FolderListings {
     pub(super) fn take_read(&mut self) {
         while let Ok((folder, listing)) = self.done.try_recv() {
             let changed = self.reading.remove(&folder).unwrap_or(false);
+            let now = crate::clock::now();
             if self.kept.len() >= MAX_KEPT && !self.kept.contains_key(&folder) {
-                self.drop_oldest();
+                self.make_room(now);
             }
-            let read_at = (!changed).then(Instant::now);
-            self.kept.insert(folder, Kept { listing, read_at });
+            let kept = Kept {
+                listing,
+                read_at: (!changed).then_some(now),
+                drawn_at: now,
+            };
+            self.kept.insert(folder, kept);
         }
     }
 
-    fn drop_oldest(&mut self) {
-        let oldest = self.kept.iter().min_by_key(|(_, kept)| kept.read_at);
+    /// Drops the one drawn longest ago, but none that is on show: it would be
+    /// read again at once, in place of the next one.
+    fn make_room(&mut self, now: Instant) {
+        let hidden = self
+            .kept
+            .iter()
+            .filter(|(_, kept)| now.duration_since(kept.drawn_at) >= TRUSTED_FOR);
+        let oldest = hidden.min_by_key(|(_, kept)| kept.drawn_at);
         if let Some(oldest) = oldest.map(|(folder, _)| folder.clone()) {
             self.kept.remove(&oldest);
         }
@@ -208,17 +223,24 @@ mod tests {
     }
 
     #[test]
-    fn the_one_read_longest_ago_makes_room() {
+    fn the_one_drawn_longest_ago_makes_room_unless_it_is_on_show() {
         let mut listings = FolderListings::default();
-        for n in 0..=MAX_KEPT {
-            let folder = PathBuf::from(format!("/{n}"));
-            listings
-                .send_done
-                .send((folder, Ok(Arc::default())))
-                .unwrap();
+        let name = |n: usize| PathBuf::from(format!("/{n}"));
+        let read = |listings: &mut FolderListings, n| {
+            let nothing = (name(n), Ok(Arc::default()));
+            listings.send_done.send(nothing).unwrap();
             listings.take_read();
+        };
+        for n in 0..=MAX_KEPT {
+            read(&mut listings, n);
         }
-        assert_eq!(listings.kept.len(), MAX_KEPT);
-        assert!(!listings.kept.contains_key(Path::new("/0")));
+        assert_eq!(listings.kept.len(), MAX_KEPT + 1, "all are on show");
+        for n in [7, 9] {
+            let kept = listings.kept.get_mut(&name(n)).unwrap();
+            kept.drawn_at -= TRUSTED_FOR * u32::try_from(10 - n).unwrap();
+        }
+        read(&mut listings, MAX_KEPT + 1);
+        assert!(!listings.kept.contains_key(&name(7)));
+        assert!(listings.kept.contains_key(&name(9)));
     }
 }

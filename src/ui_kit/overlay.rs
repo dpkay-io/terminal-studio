@@ -101,7 +101,8 @@ struct LastInside(egui::Id);
 
 /// While overlay `id` is the top one, Tab and the arrow keys move only among
 /// its widgets, and what had the keyboard when it opened gives it up:
-/// otherwise a text box behind it would go on being typed in.
+/// otherwise a text box behind it would go on being typed in. Once one on top
+/// of it is closed, its own widget has the keyboard again.
 fn keep_keyboard_inside(ctx: &egui::Context, id: egui::Id, dim_layer: egui::LayerId) {
     let opened_now = super::just_shown(ctx, id.with("keyboard"));
     if !is_top_overlay(ctx, id) {
@@ -110,6 +111,17 @@ fn keep_keyboard_inside(ctx: &egui::Context, id: egui::Id, dim_layer: egui::Laye
     ctx.memory_mut(|m| m.set_modal_layer(dim_layer));
 
     let slot = id.with("last_inside").with(ctx.viewport_id());
+    if opened_now {
+        ctx.data_mut(|data| data.remove::<LastInside>(slot));
+    }
+    let last_inside = ctx
+        .data(|data| data.get_temp::<LastInside>(slot))
+        .filter(|last| ctx.read_response(last.0).is_some());
+    let on_top_again = super::just_shown(ctx, id.with("on_top"));
+    if let Some(LastInside(inside)) = last_inside.filter(|_| on_top_again) {
+        ctx.memory_mut(|m| m.request_focus(inside));
+        return;
+    }
     let Some(focused) = ctx.memory(|m| m.focused()) else {
         return;
     };
@@ -121,9 +133,9 @@ fn keep_keyboard_inside(ctx: &egui::Context, id: egui::Id, dim_layer: egui::Laye
         ctx.data_mut(|data| data.insert_temp(slot, LastInside(focused)));
         return;
     }
-    let last_inside = ctx
-        .data(|data| data.get_temp::<LastInside>(slot))
-        .filter(|last| !opened_now && ctx.read_response(last.0).is_some());
+    if opened_now {
+        super::keyboard_return::remember_keyboard_before(ctx, focused);
+    }
     ctx.memory_mut(|m| match last_inside {
         Some(LastInside(inside)) => m.request_focus(inside),
         None => m.surrender_focus(focused),

@@ -220,11 +220,10 @@ fn colour(written: &str) -> Color32 {
     Color32::from_rgba_premultiplied(part(1), part(3), part(5), part(7))
 }
 
-/// `top` painted on `under`: the window's own background where there is
-/// nothing yet (`App::clear_color`).
+/// `top` painted on `under`: on black, which every window starts as, where
+/// there is nothing yet.
 fn over(top: Color32, under: Option<Color32>) -> Color32 {
-    let under = under.unwrap_or(theme::active().bg_panel_fill);
-    under.blend(top)
+    under.unwrap_or(Color32::BLACK).blend(top)
 }
 
 #[cfg(test)]
