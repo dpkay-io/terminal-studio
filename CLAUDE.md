@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (2057 on macOS)
+cargo test               # all unit tests (2058 on macOS)
 cargo test --features testkit --test scenarios   # the whole app in recorded scenarios
 cargo test --features testkit --lib testkit      # the scenario harness's own tests
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
@@ -294,7 +294,7 @@ What the check can't see. Layers: a type reached only through a value or method 
 | `src/ui_kit/badge.rs` | `Badge`: a keyboard shortcut in a small chip |
 | `src/ui_kit/button.rs` | `Button` with words on it: `new()` (a dialog's `Secondary` answer), `primary()`, `danger()`, `ButtonKind`; `ToolbarButton` (`new(label, Tone, zoom)`, `mode(label, in_use)`: the small filled button over a document, with no disabled look of its own); `on_plain_button()` (a colour as text on egui's own button fill), `hovered_tab_text()` |
 | `src/ui_kit/dialog.rs` | `Dialog::new(id, title).width().max_height().closable().show(ctx, body)` → `DialogResponse` (`inner`, `dismissed`, `close_clicked`): the framed panel every dialog is, on `overlay()`; `DialogWidth` (`AtLeast`, `Exactly`, `Responsive`; never past the window); `dialog_footer()` (the answers, wrapped where the window is narrow) |
-| `src/ui_kit/confirm_dialog.rs` | `ConfirmDialog::new(id, title, message, confirm, Consequence, max_height).cancel().width().show(ctx)` → `Choice`: a yes-or-no question before something is lost. `Loses { note }` lets Enter confirm; `ForGood` says it cannot be undone and takes only a button |
+| `src/ui_kit/confirm_dialog.rs` | `ConfirmDialog::new(id, title, message, confirm, Consequence).cancel().width().show(ctx)` → `Choice`: a yes-or-no question before something is lost. `Loses { note }` lets Enter confirm; `ForGood` says it cannot be undone and takes only a button |
 | `src/ui_kit/menu.rs` | `MenuItem::new(label).checked().danger(Danger::{Strong, Soft}).enabled().tall().small()`, `show(ui)` / `clicked(ui)`: an entry of a menu or of a drop-down's list. The menus themselves are egui's |
 | `src/ui_kit/popup.rs` | `popup_below()`: a popup list under a widget, items filling its width (the Markdown files, the filter drop-downs, the terminal menu) |
 | `src/ui_kit/search_field.rs` | `SearchField::new(id, &mut query).hint().take_keyboard().show(ui)` → `response`, `escaped`: the side panels' painted search box with its magnifier |
@@ -684,7 +684,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/pane.rs` | 14 | pane content enum, editor save (written, untitled never written, failure keeps edits), undoing back to the saved text leaves nothing unsaved, a diff read again shows the file as it is and keeps its place, is read once at a time and ends up to date, the text's revision goes up with every change of it |
 | `src/app/save_guard.rs` | 14 (1 Unix) | on real files, a save asks and leaves the file alone when another program changed it (also read behind unsaved edits, before the file loaded, over a restart, and when the change isn't UTF-8), when it isn't UTF-8 or can't be read; silent for an unchanged or missing file and the same text; a tab without edits never writes over a change; a folder in its place fails |
 | `src/app/file_text.rs` | 10 | bytes that aren't UTF-8 are shown, a failed read (opens empty, later keeps the text, waits for a read after it), reads out of order, a file that keeps changing, none begun before a save counts, the file's version replaces the edits only once it is read and never what was typed since |
-| `src/app/ui/replace_file_dialog.rs` | 3 | each button gives its answer, a version the editor can't show is not offered, title |
+| `src/app/ui/replace_file_dialog.rs` | 4 | each button gives its answer, Escape and a click outside cancel, a version the editor can't show is not offered, title |
 | `src/app/ui/tab_bar.rs` | 3 | drop gap from the pointer, hidden tabs keep their place in the order, empty bar |
 | `src/pty/mod.rs` | 11 | shell detection, every shell name round-trips, Windows bash is a login shell in its start folder, Unix bash reports its folder with the host, session manager operations |
 | `src/pty/bash_locator.rs` | 12 (+2 Windows) | Git Bash before PATH's bash, never the WSL launcher when another exists (System32 / WindowsApps, any case), MSYS bash on PATH, WSL launcher as last resort, Git roots from registry / PATH / defaults deduplicated, the prompt hook on a real bash 4+ (`C:/…`, `D:/My Files`, no variables left; skipped on older bash); Windows: this machine's registered Git Bash is the one chosen, the WSL distro lookup agrees with `wsl.exe --list` |
@@ -827,7 +827,7 @@ Color32::from_rgb(30, 30, 46)
 | `scenarios/limits.rs` | 8 scenarios | too many terminals at once or in all, a shell that cannot be run, which shell is started |
 | `scenarios/layout.rs` | 4 scenarios | the same work at 427 to 2560 points wide |
 | `tests/structure.rs` | 48 (not in the total) | the rules on the real tree; on made-up input: uses in place, in macros and through re-exports, `egui` in core, test code and undeclared test files, files without a layer, rows without a file, list messages, allowances of unused code and long functions, function lengths, raw controls under other names, plain threads, crate lints |
-| **Total** | **2057 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **2058 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 
