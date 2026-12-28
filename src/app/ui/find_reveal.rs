@@ -49,7 +49,9 @@ fn part_on_row(
     ))
 }
 
-/// Scrolls the scroll area around `ui` so that what is at `y` (and `x`, on
+/// Scrolls the scroll area around `ui` — one that is not `animated`: a step
+/// taken while the view still slides would find a match in view that is on
+/// its way out of it — so that what is at `y` (and `x`, on
 /// screen) is in the middle, unless it is in view already, as a terminal's
 /// find leaves a match on screen where it is. Above `covered_to` the find
 /// bar hides what is there. A direction it is in view in stays put.

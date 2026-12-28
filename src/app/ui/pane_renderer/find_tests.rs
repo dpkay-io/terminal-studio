@@ -328,3 +328,18 @@ fn finding_in_a_file_in_preview_comes_to_rest() {
     assert!(!delay.is_zero(), "asks for a frame at once");
     pane.assert_in_the_middle(NEAR);
 }
+
+/// The bug: egui's scroll animation was still running when Previous looked,
+/// saw the match on screen and left it to be scrolled away.
+#[test]
+fn previous_right_after_next_shows_the_match() {
+    for kind in ALL {
+        let mut pane = Pane::new(kind, text("hay"));
+        pane.find();
+        pane.search.next_match();
+        pane.frame(Vec::new());
+        pane.search.prev_match();
+        pane.settle();
+        pane.assert_in_the_middle(NEAR);
+    }
+}

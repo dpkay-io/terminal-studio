@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1901 on macOS)
+cargo test               # all unit tests (1902 on macOS)
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
 RUST_LOG=debug cargo run # enable debug logging
 ```
@@ -208,7 +208,7 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 | `src/app/window_zoom.rs` | Whole-window zoom (egui's `zoom_factor`): ⌘= / ⌘+ in, ⌘- out, ⌘0 back to 100 % (Ctrl off macOS), as the app's own exact-match shortcuts (`AppAction::ZoomWindow*`). `disable_builtin_shortcuts()`: egui's built-in zoom keys ignore Shift/Alt and fire after the frame (⇧⌘- split *and* zoomed out), so they are off; egui's quit key is off where it is Ctrl+Q (the terminal's) |
 | `src/app/ui/command_palette.rs` | Command palette: action search/filter/dispatch; keyboard-driven execution |
 | `src/app/ui/find_bar.rs` | `FindBar`: the find bar over a terminal, file, note or diff (box, ▲ ▼, "3/12"; Enter / F3 only while the box has the keyboard). It takes the keyboard as it opens and from its own tab, never from a dialog or another text box the user went to. What it finds in is the caller's |
-| `src/app/ui/find_reveal.rs` | Find in a file, note or diff: `match_rects()` (where matches are in a text box's laid-out text, wrapped rows included; pure), `scroll_into_view()` — the one rule: a match in view stays where it is, else it goes to the middle. Asked for once per match gone to (`TextSearchState::take_reveal()`), so the view is free to scroll afterwards |
+| `src/app/ui/find_reveal.rs` | Find in a file, note or diff: `match_rects()` (where matches are in a text box's laid-out text, wrapped rows included; pure), `scroll_into_view()` — the one rule: a match in view stays where it is, else it goes to the middle. Asked for once per match gone to (`TextSearchState::take_reveal()`), so the view is free to scroll afterwards. The scroll areas of these views are not animated, so where it goes is where the next frame draws |
 | `src/app/ui/open_folders_dialog.rs` | The Open Folder dialog: one folder gets the full form (path, "inside workspace" note with Open-instead, shell, Save as Workspace, name, colour); several get a compact row each (tick, colour swatch that expands the colour choices inline, name, path) |
 | `src/app/ui/new_label_dialog.rs` | `NewLabelDialog`: the New Label dialog (name and icon; Enter creates, the name box takes the keyboard) |
 | `src/app/ui/color_choice.rs` | `color_choices()`: the preset swatches plus a custom swatch whose picker opens inline — every workspace dialog uses it. Nothing here is a popup, so the dialog stays as it is while a colour is picked. The chosen swatch shows a ✓ (`SWATCH_CHOSEN_GLYPH`); a custom or automatic colour outside the presets is shown chosen on the custom swatch |
@@ -474,7 +474,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/next_frame.rs` | 1 | only the search box asked for takes the keyboard, once |
 | `src/app/ui/find_bar.rs` | 4 | (real egui frames) takes the keyboard from its tab as it opens, leaves it to another box the user went to, never takes it from a dialog and has it once that is gone; counts from one, fits a narrow tab |
 | `src/app/ui/find_reveal.rs` | 2 | a match is on the row its line wrapped to, a match over a wrap has a rectangle on each row |
-| `src/app/ui/pane_renderer/find_tests.rs` | 7 | real frames of a file, note, inline and side-by-side diff: first / next / previous match in the middle, zoomed, wrapped lines before it, scrolled away and back, scrolled sideways, a match in view stays put, a Markdown file in preview shows its text and comes to rest |
+| `src/app/ui/pane_renderer/find_tests.rs` | 8 | real frames of a file, note, inline and side-by-side diff: first / next / previous match in the middle, zoomed, wrapped lines before it, scrolled away and back, scrolled sideways, a match in view stays put, a Markdown file in preview shows its text and comes to rest, Previous right after Next shows the match |
 | `src/ui_kit/just_shown.rs` | 2 | the first frame of each opening, per window |
 | `src/ui_kit/dialog_enter.rs` | 4 | an Enter from before the dialog is no answer, the next one is; only the dialog on top is answered; Enter on a button presses that one, Enter leaves the keyboard in the name box |
 | `src/app/text_box_chords.rs` | 3 | real egui frames: the close shortcut deletes a word unless it is held (the bug), held it deletes nothing and still closes, Ctrl+W without a shortcut still deletes a word |
@@ -655,7 +655,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/macos_hotkeys.rs` | 5 | macOS's own shortcuts read (⇧⌘3, ⌃⌘Space), unknown key codes skipped, unique key codes, the live system list |
 | `src/macos_key_repeat.rs` | 1 | the accent menu is off once installed |
 | `src/app/macos_quit.rs` | 2 | a macOS quit request is cancelled and reported once, names NUL-terminated |
-| **Total** | **1901 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1902 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 

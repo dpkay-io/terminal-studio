@@ -445,6 +445,8 @@ fn render_file_editor_leaf(
 
             egui::ScrollArea::both()
                 .id_salt(("editor_scroll", pane_id))
+                // Where find scrolls to is where the next frame draws.
+                .animated(false)
                 .auto_shrink([false; 2])
                 .show(ui, |ui| {
                     scale_text_styles(ui.style_mut(), zoom);
@@ -670,6 +672,8 @@ fn render_note_editor_leaf(
 
         egui::ScrollArea::both()
             .id_salt(("note_editor_scroll", pane_id))
+            // Where find scrolls to is where the next frame draws.
+            .animated(false)
             .auto_shrink([false; 2])
             .show(ui, |ui| {
                 scale_text_styles(ui.style_mut(), zoom);
@@ -757,6 +761,8 @@ fn render_file_diff_leaf(
 
     egui::ScrollArea::both()
         .id_salt(("diff_scroll", pane_id))
+        // Where find scrolls to is where the next frame draws.
+        .animated(false)
         .auto_shrink([false; 2])
         .show(ui, |ui| {
             scale_text_styles(ui.style_mut(), zoom);
