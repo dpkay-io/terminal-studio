@@ -6,6 +6,7 @@ mod command_palette;
 pub(super) mod conflict_resolver;
 pub(crate) mod debounce;
 mod dialogs;
+mod editor_gutter;
 pub(in crate::app) mod failure_box;
 pub(in crate::app) mod find_bar;
 pub(in crate::app) mod find_reveal;

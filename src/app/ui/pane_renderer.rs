@@ -11,6 +11,7 @@ use super::super::not_started::NotStartedTabs;
 use super::super::pane::{PaneContent, PaneEntry, SessionEntry, TermSelection};
 use super::super::settings::{CursorStyle, InfoBarPosition};
 use super::super::{App, CloseAllTarget};
+use super::editor_gutter::paint_line_numbers;
 use super::find_bar::{self, FindBar, FindStep};
 use super::find_reveal::{for_each_match_rect, scroll_into_view};
 use super::info_bar::InfoBarAction;
@@ -43,6 +44,8 @@ struct SyntaxGalleyCache {
 const GUTTER_DIGIT: char = '0';
 /// The gutter's room beyond its digits, in digit widths.
 const GUTTER_PAD_CHARS: f32 = 1.5;
+/// The line between the gutter and the text.
+const SEPARATOR_W: f32 = 1.0;
 
 /// Actions emitted by the 3-dot context menu on split panes.
 #[allow(dead_code)]
@@ -481,54 +484,16 @@ fn render_file_editor_leaf(
                     // Measured, so the gutter grows with the zoom.
                     let char_w = ui.fonts_mut(|f| f.glyph_width(&mono_font, GUTTER_DIGIT));
                     let gutter_w = (digits as f32 + GUTTER_PAD_CHARS) * char_w;
-                    // The gutter's rows follow the text's own line spacing.
-                    let line_h = theme::code_line_height(
-                        ui.style().text_styles[&egui::TextStyle::Monospace].size,
-                    );
-
-                    let gutter_total_h = theme::SP_1 + line_count as f32 * line_h;
                     ui.horizontal_top(|ui| {
                         ui.spacing_mut().item_spacing.x = 0.0;
 
-                        // Virtual line-number gutter: allocate full height,
-                        // paint only visible numbers.
-                        ui.vertical(|ui| {
-                            ui.set_min_width(gutter_w);
-                            let (gutter_rect, _) = ui.allocate_exact_size(
-                                egui::vec2(gutter_w, gutter_total_h),
-                                egui::Sense::hover(),
-                            );
-                            let clip = ui.clip_rect();
-                            let base_y = gutter_rect.min.y + theme::SP_1;
-                            let first = ((clip.min.y - base_y) / line_h).floor().max(0.0) as usize;
-                            let last = ((clip.max.y - base_y) / line_h)
-                                .ceil()
-                                .min(line_count as f32)
-                                as usize;
-                            let gutter_font = egui::FontId::monospace(
-                                ui.style().text_styles[&egui::TextStyle::Monospace].size,
-                            );
-                            let gutter_color = theme::active().overlay0;
-                            for n in (first + 1)..=(last.min(line_count)) {
-                                let y = base_y + (n - 1) as f32 * line_h + line_h / 2.0;
-                                ui.painter().text(
-                                    egui::pos2(gutter_rect.max.x - 4.0, y),
-                                    egui::Align2::RIGHT_CENTER,
-                                    format!("{:>width$}", n, width = digits),
-                                    gutter_font.clone(),
-                                    gutter_color,
-                                );
-                            }
-                        });
-
-                        let sep_rect = ui
-                            .allocate_exact_size(
-                                egui::vec2(1.0, gutter_total_h),
-                                egui::Sense::hover(),
-                            )
+                        // The numbers and the line beside them are painted
+                        // once the text's rows are known.
+                        let top_left = ui.cursor().min;
+                        ui.allocate_exact_size(egui::vec2(gutter_w, 0.0), egui::Sense::hover());
+                        let separator = ui
+                            .allocate_exact_size(egui::vec2(SEPARATOR_W, 0.0), egui::Sense::hover())
                             .0;
-                        ui.painter()
-                            .rect_filled(sep_rect, 0.0, theme::active().surface1);
                         ui.add_space(theme::SP_2);
 
                         let text_box = if let Some(syn) = maybe_syntax {
@@ -594,6 +559,23 @@ fn render_file_editor_leaf(
                         let te_resp = &text_box.response.response;
                         route_text_focus(ui, te_resp, is_focused, modal_open);
                         *edited |= te_resp.changed();
+
+                        paint_line_numbers(
+                            ui,
+                            &text_box.galley,
+                            text_box.galley_pos,
+                            separator.min.x,
+                            &mono_font,
+                            theme::active().overlay0,
+                        );
+                        ui.painter().rect_filled(
+                            egui::Rect::from_x_y_ranges(
+                                separator.x_range(),
+                                top_left.y..=te_resp.rect.max.y,
+                            ),
+                            0.0,
+                            theme::active().surface1,
+                        );
 
                         if search_active {
                             show_matches(ui, &text_box, rctx.text_search, pane_rect);

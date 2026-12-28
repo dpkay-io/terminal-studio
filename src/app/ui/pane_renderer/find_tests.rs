@@ -53,6 +53,7 @@ struct Pane {
     /// The tab shown, and how often its text has changed.
     id: u32,
     revision: u64,
+    screen: egui::Vec2,
 }
 
 impl Pane {
@@ -70,6 +71,7 @@ impl Pane {
             show_preview: false,
             id: PANE,
             revision: 0,
+            screen: SCREEN,
         };
         pane.settle();
         pane
@@ -96,7 +98,7 @@ impl Pane {
     fn frame(&mut self, events: Vec<egui::Event>) -> egui::FullOutput {
         self.time += FRAME_SECS;
         let input = egui::RawInput {
-            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, SCREEN)),
+            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, self.screen)),
             time: Some(self.time),
             events,
             ..Default::default()
@@ -390,4 +392,22 @@ fn another_tab_is_searched_without_moving_its_view() {
         assert_eq!(pane.search.current_index, Some(0), "{kind:?}");
         assert_eq!(pane.seen_at("needle end"), None, "{kind:?}");
     }
+}
+
+/// Longer than the pane is wide, so it wraps.
+fn long_line() -> String {
+    "word ".repeat(60)
+}
+
+/// The bug: the gutter counted a wrapped line as one row, so the numbers
+/// below it drifted up.
+#[test]
+fn a_line_number_is_beside_its_line_below_a_wrapped_one() {
+    let mut pane = Pane::new(Kind::File, format!("{}\nsecond", long_line()));
+    let line = pane.seen_at("second").expect("the second line");
+    let number = pane.seen_at("2").expect("its number");
+    assert!(
+        (number - line).abs() < 1.0,
+        "number at {number}, line at {line}"
+    );
 }
