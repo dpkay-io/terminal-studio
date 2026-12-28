@@ -5,15 +5,25 @@ use std::ops::Range;
 
 use crate::search::TextSearchMatch;
 
-/// The rectangles, relative to `galley`, that `matches` (in order of their
-/// lines) cover, each with its index. Lines are the galley's text's, so a
-/// wrapped line has a rectangle on each of its rows.
-pub(in crate::app) fn match_rects<'a>(
-    galley: &'a egui::Galley,
-    matches: &'a [TextSearchMatch],
-) -> impl Iterator<Item = (usize, egui::Rect)> + 'a {
+/// Gives `each` the rectangles, relative to `galley`, that `matches` (in the
+/// order of the text) cover on the rows in `visible`, each with its index;
+/// the match `wanted` on its rows also out of view. Lines are the galley's
+/// text's, so a wrapped line has a rectangle on each of its rows. Returns how
+/// many matches were looked at.
+pub(in crate::app) fn for_each_match_rect(
+    galley: &egui::Galley,
+    matches: &[TextSearchMatch],
+    visible: egui::Rangef,
+    wanted: Option<usize>,
+    mut each: impl FnMut(usize, egui::Rect),
+) -> usize {
+    let wanted = wanted.and_then(|i| Some((i, matches.get(i)?)));
     let (mut line, mut column) = (0, 0);
-    galley.rows.iter().flat_map(move |row| {
+    // Matches and rows are both in the text's order: what one row is past,
+    // the rows after it are too.
+    let mut first = 0;
+    let mut looked_at = 0;
+    for row in &galley.rows {
         let columns = column..column + row.glyphs.len();
         let of_line = line;
         if row.ends_with_newline {
@@ -21,13 +31,31 @@ pub(in crate::app) fn match_rects<'a>(
         } else {
             column = columns.end;
         }
-        let first = matches.partition_point(|m| m.line < of_line);
-        matches[first..]
-            .iter()
-            .enumerate()
-            .take_while(move |(_, m)| m.line == of_line)
-            .filter_map(move |(i, m)| Some((first + i, part_on_row(row, &columns, m)?)))
-    })
+        if row.pos.y > visible.max || row.pos.y + row.size.y < visible.min {
+            let on_row = |m: &TextSearchMatch| {
+                m.line == of_line && m.col_start < columns.end && m.col_end > columns.start
+            };
+            if let Some((i, found)) = wanted.filter(|(_, m)| on_row(m)) {
+                looked_at += 1;
+                if let Some(rect) = part_on_row(row, &columns, found) {
+                    each(i, rect);
+                }
+            }
+            continue;
+        }
+        first +=
+            matches[first..].partition_point(|m| (m.line, m.col_end) <= (of_line, columns.start));
+        for (i, found) in matches.iter().enumerate().skip(first) {
+            if found.line != of_line || found.col_start >= columns.end {
+                break;
+            }
+            looked_at += 1;
+            if let Some(rect) = part_on_row(row, &columns, found) {
+                each(i, rect);
+            }
+        }
+    }
+    looked_at
 }
 
 /// What `found` covers of `row`, which holds `columns` of its line.
@@ -95,12 +123,16 @@ mod tests {
             let font = egui::FontId::monospace(12.0);
             let galley =
                 ui.fonts_mut(|f| f.layout(text.to_owned(), font, egui::Color32::WHITE, width));
-            found = match_rects(&galley, &search.matches)
-                .map(|(i, rect)| {
-                    let row = galley.rows.iter().position(|r| r.pos.y == rect.min.y);
-                    (row.expect("on a row"), i)
-                })
-                .collect();
+            for_each_match_rect(
+                &galley,
+                &search.matches,
+                egui::Rangef::EVERYTHING,
+                None,
+                |i, r| {
+                    let row = galley.rows.iter().position(|row| row.pos.y == r.min.y);
+                    found.push((row.expect("on a row"), i));
+                },
+            );
         });
         found
     }
@@ -121,5 +153,34 @@ mod tests {
             rects.len() > 1 && rects.iter().all(|&(_, i)| i == 0),
             "{rects:?}"
         );
+    }
+
+    /// The bug: every row looked at every match of its line, half a second a
+    /// frame for one long wrapped line.
+    #[test]
+    fn a_frame_looks_only_at_the_matches_of_the_rows_in_view() {
+        let text = "a".repeat(4000);
+        let mut search = TextSearchState::new();
+        search.query = "aa".to_owned();
+        search.search(&text);
+        let current = search.matches.len() - 1;
+        let _ = run_ui(&egui::Context::default(), Default::default(), |ui| {
+            let font = egui::FontId::monospace(12.0);
+            let galley = ui.fonts_mut(|f| f.layout(text.clone(), font, egui::Color32::WHITE, 70.0));
+            let row_h = galley.rows[0].size.y;
+            let per_row = galley.rows[0].glyphs.len();
+            let in_view = egui::Rangef::new(100.0 * row_h + 1.0, 110.0 * row_h - 1.0);
+            let mut drawn = Vec::new();
+            let looked_at =
+                for_each_match_rect(&galley, &search.matches, in_view, Some(current), |i, _| {
+                    drawn.push(i)
+                });
+            // Ten rows in view, and the last row for the match gone to.
+            let most = 11 * (per_row + 1);
+            assert!(looked_at <= most, "{looked_at} of {most}");
+            assert!(drawn.len() <= most, "{}", drawn.len());
+            assert!(drawn.contains(&(100 * per_row)), "in view");
+            assert!(drawn.contains(&current), "gone to");
+        });
     }
 }

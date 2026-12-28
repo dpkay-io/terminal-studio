@@ -12,7 +12,7 @@ use super::super::pane::{PaneContent, PaneEntry, SessionEntry, TermSelection};
 use super::super::settings::{CursorStyle, InfoBarPosition};
 use super::super::{App, CloseAllTarget};
 use super::find_bar::{self, FindBar, FindStep};
-use super::find_reveal::{match_rects, scroll_into_view};
+use super::find_reveal::{for_each_match_rect, scroll_into_view};
 use super::info_bar::InfoBarAction;
 use super::note_text_box::note_text_box;
 use super::split_divider::SplitEdit;
@@ -327,19 +327,25 @@ fn show_matches(
     let clip = ui.clip_rect();
     let origin = text_box.galley_pos.to_vec2();
     let mut shown = None;
-    for (i, rect) in match_rects(&text_box.galley, &search.matches) {
-        let rect = rect.translate(origin);
-        let color = if Some(i) == current {
-            // Its first row, where a match goes over a wrap.
-            shown.get_or_insert(rect);
-            crate::theme::rgba_unmultiplied(255, 165, 0, 100)
-        } else {
-            crate::theme::rgba_unmultiplied(255, 255, 0, 50)
-        };
-        if clip.intersects(rect) {
-            ui.painter().rect_filled(rect, 0.0, color);
-        }
-    }
+    for_each_match_rect(
+        &text_box.galley,
+        &search.matches,
+        egui::Rangef::new(clip.min.y - origin.y, clip.max.y - origin.y),
+        current.filter(|_| reveal),
+        |i, rect| {
+            let rect = rect.translate(origin);
+            let color = if Some(i) == current {
+                // Its first row, where a match goes over a wrap.
+                shown.get_or_insert(rect);
+                crate::theme::rgba_unmultiplied(255, 165, 0, 100)
+            } else {
+                crate::theme::rgba_unmultiplied(255, 255, 0, 50)
+            };
+            if clip.intersects(rect) {
+                ui.painter().rect_filled(rect, 0.0, color);
+            }
+        },
+    );
     if let Some(rect) = shown.filter(|_| reveal) {
         let covered_to = find_bar::covered_to(tab);
         scroll_into_view(ui, rect.y_range(), Some(rect.x_range()), covered_to);
