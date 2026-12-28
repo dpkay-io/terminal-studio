@@ -1,6 +1,6 @@
 mod layout;
 
-use layout::{info_bar_layout, reveal_zone};
+use layout::{info_bar_layout, reveal_zone, InfoBarLayout};
 
 use super::super::settings::InfoBarPosition;
 use super::super::unsplit::{Unsplit, UNSPLIT_ALL_LABEL, UNSPLIT_LABEL};
@@ -9,10 +9,12 @@ use crate::editor_group::GroupId;
 use crate::pane_tree::SplitDir;
 use crate::shortcuts::AppAction;
 use crate::theme;
-use crate::ui_kit::{IconButton, IconButtonStyle, MenuItem};
+use crate::ui_kit::{self, IconButton, IconButtonStyle, MenuItem};
 
 /// Width of the "…" patch painted over overflowing header text.
 const ELLIPSIS_W: f32 = 16.0;
+/// The accent line of the focused split.
+const FOCUS_LINE_H: f32 = 2.0;
 const CLOSE_ALL_LABEL: &str = "Close All Tabs in This Split";
 const CLOSE_ALL_HINT: &str = "Right-click to close all tabs in this split";
 const HIDE_TOOLTIP: &str = "Hide info bar (point at a pane's top-right corner to show it again)";
@@ -83,11 +85,6 @@ impl App {
         }
     }
 
-    #[expect(
-        clippy::too_many_lines,
-        clippy::disallowed_methods,
-        reason = "restructure: Task 14"
-    )]
     pub(in crate::app) fn render_info_bar(
         &self,
         ui: &mut egui::Ui,
@@ -97,222 +94,141 @@ impl App {
         is_focused: bool,
     ) -> InfoBarAction {
         let t = theme::active();
-        let mut action = InfoBarAction::None;
-
         let (session_title, ws_name, ws_color, git_branch) = self.info_bar_data(active_pane_id);
 
         // The info bar is the only focus indicator now that the tab bar is gone.
         let has_multiple_groups = self.pane_state.groups.len() > 1;
-        let (bg, text) = info_bar_colours(t, ws_color, is_focused && has_multiple_groups);
-        let (fg, dim, extra_dim) = (text.primary, text.secondary, text.tertiary);
-
-        ui.painter().rect_filled(rect, 0.0, bg);
-
-        if is_focused && has_multiple_groups {
-            let line_h = 2.0;
-            // Sit the marker on whichever edge faces the pane content, so it
-            // reads as belonging to that split rather than to its neighbour.
-            let line_y = if self.info_bar_position(group_id) == InfoBarPosition::Bottom {
-                rect.min.y
-            } else {
-                rect.max.y - line_h
-            };
-            ui.painter().rect_filled(
-                egui::Rect::from_min_size(
-                    egui::pos2(rect.min.x, line_y),
-                    egui::vec2(rect.width(), line_h),
-                ),
-                0.0,
-                t.accent.gamma_multiply(0.5),
-            );
+        let marks_focus = is_focused && has_multiple_groups;
+        let (bg, text) = info_bar_colours(t, ws_color, marks_focus);
+        ui.painter().rect_filled(rect, theme::R_NONE, bg);
+        if marks_focus {
+            // On whichever edge faces the pane's content, so that it reads as
+            // that split's rather than its neighbour's.
+            let below = self.info_bar_position(group_id) == InfoBarPosition::Bottom;
+            paint_focus_line(ui, rect, below);
         }
 
         let layout = info_bar_layout(rect, has_multiple_groups);
-        let text_rect = layout.text;
+        let parts = identity_parts(session_title, ws_name, git_branch, &text);
+        paint_identity(ui, layout.text, &parts, bg, text.secondary, group_id);
 
-        // Text segments: session · workspace  ⎇ branch
-        let title_font = egui::FontId::proportional(theme::FONT_UI_SM);
-        let branch_font = egui::FontId::proportional(theme::FONT_UI_SM);
-
-        // One list drives both what is painted and the hover text, so the
-        // tooltip always says exactly what the bar would show uncut.
-        let mut parts: Vec<(String, &egui::FontId, egui::Color32)> = Vec::new();
-        if let Some(ref title) = session_title {
-            parts.push((title.clone(), &title_font, fg));
-        }
-        if let Some(ref ws) = ws_name {
-            if !parts.is_empty() {
-                parts.push((" · ".into(), &title_font, dim));
-            }
-            parts.push((ws.clone(), &title_font, dim));
-        }
-        if let Some(branch) = git_branch.as_deref().filter(|b| !b.is_empty()) {
-            parts.push((format!("  \u{2387} {branch}"), &branch_font, extra_dim));
-        }
-        let segments: Vec<(std::sync::Arc<egui::Galley>, egui::Color32)> = parts
-            .iter()
-            .map(|(text, font, color)| {
-                (
-                    ui.fonts_mut(|f| f.layout_no_wrap(text.clone(), (*font).clone(), *color)),
-                    *color,
-                )
-            })
-            .collect();
-
-        // Paint segments left-aligned, vertically centered
-        let total_w: f32 = segments.iter().map(|(g, _)| g.size().x).sum();
-        let avail_w = text_rect.width();
-        let mut x = text_rect.min.x;
-        let clipped = ui.painter().with_clip_rect(text_rect);
-        for (galley, color) in &segments {
-            if x - text_rect.min.x > avail_w {
-                break;
-            }
-            let y = text_rect.center().y - galley.size().y / 2.0;
-            clipped.galley(egui::pos2(x, y), galley.clone(), *color);
-            x += galley.size().x;
-        }
-        drop(clipped);
-
-        // Ellipsis if text overflows, with the whole text on hover.
-        if total_w > avail_w {
-            let full_text: String = parts.iter().map(|(text, _, _)| text.as_str()).collect();
-            ui.interact(
-                text_rect,
-                ui.scope_id().with(("info_bar_text", group_id)),
-                egui::Sense::hover(),
-            )
-            .on_hover_text(full_text);
-            let ellipsis_rect = egui::Rect::from_min_size(
-                egui::pos2(text_rect.max.x - ELLIPSIS_W, text_rect.min.y),
-                egui::vec2(ELLIPSIS_W, text_rect.height()),
-            );
-            ui.painter().rect_filled(ellipsis_rect, 0.0, bg);
-            ui.painter().text(
-                egui::pos2(text_rect.max.x - theme::SP_1, text_rect.center().y),
-                egui::Align2::RIGHT_CENTER,
-                "…",
-                egui::FontId::proportional(theme::FONT_UI_SM),
-                dim,
-            );
-        }
-
-        // Action buttons on the right
-        let is_top = self.info_bar_position(group_id) == InfoBarPosition::Top;
-        let (toggle_icon, toggle_tooltip) = move_face(is_top);
-
-        // Widget ids carry `group_id`: sibling splits render two info bars per frame.
-        let button = |ui: &mut egui::Ui, id: &str, rect, icon, style| {
-            let id = ui.scope_id().with((id, group_id));
-            IconButton::new(icon)
-                .colour(fg)
-                .style(style)
-                .show_at(ui, id, rect)
+        let buttons = BarButtons {
+            group_id,
+            colour: text.primary,
         };
+        let mut action = InfoBarAction::None;
+        self.split_buttons(ui, &layout, buttons, &mut action);
+        self.close_button(ui, &layout, buttons, active_pane_id, &mut action);
+        self.place_buttons(ui, &layout, buttons, &mut action);
+        action
+    }
 
+    /// ⊞ ⊟, and ⊡ or the way back from a zoomed split.
+    fn split_buttons(
+        &self,
+        ui: &mut egui::Ui,
+        layout: &InfoBarLayout,
+        buttons: BarButtons,
+        action: &mut InfoBarAction,
+    ) {
+        let group_id = buttons.group_id;
         if let Some(rect) = layout.split_h {
             let tip = self.shortcut_tooltip("Split horizontal", AppAction::SplitHorizontal);
-            let split = button(ui, "info_bar_split_h", rect, "⊞", IconButtonStyle::Default);
+            let split = buttons.show(ui, "info_bar_split_h", rect, "⊞");
             if split.on_hover_text(tip).clicked() {
-                action = InfoBarAction::Split(group_id, SplitDir::Horizontal);
+                *action = InfoBarAction::Split(group_id, SplitDir::Horizontal);
             }
         }
 
         if let Some(rect) = layout.split_v {
             let tip = self.shortcut_tooltip("Split vertical", AppAction::SplitVertical);
-            let split = button(ui, "info_bar_split_v", rect, "⊟", IconButtonStyle::Default);
+            let split = buttons.show(ui, "info_bar_split_v", rect, "⊟");
             if split.on_hover_text(tip).clicked() {
-                action = InfoBarAction::Split(group_id, SplitDir::Vertical);
+                *action = InfoBarAction::Split(group_id, SplitDir::Vertical);
             }
         }
 
-        let zoomed = self.pane_state.zoomed_split() == Some(group_id);
-        if let Some(rect) = layout.unsplit.filter(|_| zoomed) {
+        let Some(rect) = layout.unsplit else {
+            return;
+        };
+        if self.pane_state.zoomed_split() == Some(group_id) {
             // The way back, where the button for splits is: they are out of
             // sight.
             let tip = self.shortcut_tooltip(SHOW_SPLITS_LABEL, AppAction::ZoomPane);
-            let show = button(
-                ui,
-                "info_bar_show_splits",
-                rect,
-                SHOW_SPLITS_ICON,
-                IconButtonStyle::Default,
-            );
+            let show = buttons.show(ui, "info_bar_show_splits", rect, SHOW_SPLITS_ICON);
             if show.on_hover_text(tip).clicked() {
-                action = InfoBarAction::ShowAllSplits;
+                *action = InfoBarAction::ShowAllSplits;
             }
-        } else if let Some(rect) = layout.unsplit {
-            let unsplit = button(
-                ui,
-                "info_bar_unsplit",
-                rect,
-                UNSPLIT_ICON,
-                IconButtonStyle::Default,
-            )
-            .on_hover_text(format!(
-                "{}\n{UNSPLIT_HINT}",
-                self.shortcut_tooltip(UNSPLIT_LABEL, AppAction::Unsplit)
-            ));
-            if unsplit.clicked() {
-                action = InfoBarAction::Unsplit(Unsplit::Split(group_id));
-            }
-            unsplit.context_menu(|ui| {
-                if MenuItem::new(UNSPLIT_LABEL).clicked(ui) {
-                    action = InfoBarAction::Unsplit(Unsplit::Split(group_id));
-                    ui.close();
-                }
-                if MenuItem::new(UNSPLIT_ALL_LABEL).clicked(ui) {
-                    action = InfoBarAction::Unsplit(Unsplit::All);
-                    ui.close();
-                }
-            });
-        }
-
-        if let Some(rect) = layout.close {
-            let close = button(ui, "info_bar_close", rect, "✖", IconButtonStyle::Danger)
-                .on_hover_text(format!(
-                    "{}\n{CLOSE_ALL_HINT}",
-                    self.shortcut_tooltip("Close tab", AppAction::CloseCurrentPane)
-                ));
-            if close.clicked() {
-                if let Some(pane_id) = active_pane_id {
-                    action = InfoBarAction::CloseTab(pane_id);
-                }
-            }
-            close.context_menu(|ui| {
-                if MenuItem::new(CLOSE_ALL_LABEL).clicked(ui) {
-                    action = InfoBarAction::CloseAllInGroup(group_id);
-                    ui.close();
-                }
-            });
-        }
-
-        if let Some(rect) = layout.toggle {
-            let toggle = button(
-                ui,
-                "info_bar_toggle",
-                rect,
-                toggle_icon,
-                IconButtonStyle::Default,
+        } else {
+            let tip = self.shortcut_tooltip(UNSPLIT_LABEL, AppAction::Unsplit);
+            let unsplit = buttons.show(ui, "info_bar_unsplit", rect, UNSPLIT_ICON);
+            unsplit_answers(
+                &unsplit.on_hover_text(format!("{tip}\n{UNSPLIT_HINT}")),
+                group_id,
+                action,
             );
-            if toggle.on_hover_text(toggle_tooltip).clicked() {
+        }
+    }
+
+    /// ✖: the tab the split shows, or from its menu all of them.
+    fn close_button(
+        &self,
+        ui: &mut egui::Ui,
+        layout: &InfoBarLayout,
+        buttons: BarButtons,
+        active_pane_id: Option<u32>,
+        action: &mut InfoBarAction,
+    ) {
+        let Some(rect) = layout.close else {
+            return;
+        };
+        let tip = self.shortcut_tooltip("Close tab", AppAction::CloseCurrentPane);
+        let close = buttons
+            .styled("✖", IconButtonStyle::Danger)
+            .show_at(ui, buttons.id(ui, "info_bar_close"), rect)
+            .on_hover_text(format!("{tip}\n{CLOSE_ALL_HINT}"));
+        if close.clicked() {
+            if let Some(pane_id) = active_pane_id {
+                *action = InfoBarAction::CloseTab(pane_id);
+            }
+        }
+        close.context_menu(|ui| {
+            if MenuItem::new(CLOSE_ALL_LABEL).clicked(ui) {
+                *action = InfoBarAction::CloseAllInGroup(buttons.group_id);
+                ui.close();
+            }
+        });
+    }
+
+    /// Move to the other edge, and hide.
+    fn place_buttons(
+        &self,
+        ui: &mut egui::Ui,
+        layout: &InfoBarLayout,
+        buttons: BarButtons,
+        action: &mut InfoBarAction,
+    ) {
+        let group_id = buttons.group_id;
+        let is_top = self.info_bar_position(group_id) == InfoBarPosition::Top;
+        if let Some(rect) = layout.toggle {
+            let (icon, tip) = move_face(is_top);
+            let toggle = buttons.show(ui, "info_bar_toggle", rect, icon);
+            if toggle.on_hover_text(tip).clicked() {
                 let new_pos = if is_top {
                     InfoBarPosition::Bottom
                 } else {
                     InfoBarPosition::Top
                 };
-                action = InfoBarAction::SetPosition(group_id, new_pos);
+                *action = InfoBarAction::SetPosition(group_id, new_pos);
             }
         }
 
         if let Some(rect) = layout.hide {
-            let hide = button(ui, "info_bar_hide", rect, "−", IconButtonStyle::Default);
+            let hide = buttons.show(ui, "info_bar_hide", rect, "−");
             if hide.on_hover_text(HIDE_TOOLTIP).clicked() {
-                action = InfoBarAction::SetPosition(group_id, InfoBarPosition::Hidden);
+                *action = InfoBarAction::SetPosition(group_id, InfoBarPosition::Hidden);
             }
         }
-
-        action
     }
 
     /// Button that re-shows a hidden info bar. It only appears while the
@@ -376,6 +292,138 @@ impl App {
 
         (session_title, ws_name, ws_color, git_branch)
     }
+}
+
+/// What the buttons of one split's bar share. Their ids carry the split:
+/// sibling splits draw two bars in one frame.
+#[derive(Clone, Copy)]
+struct BarButtons {
+    group_id: GroupId,
+    colour: egui::Color32,
+}
+
+impl BarButtons {
+    fn id(self, ui: &egui::Ui, name: &str) -> egui::Id {
+        ui.scope_id().with((name, self.group_id))
+    }
+
+    fn styled<'a>(self, icon: &'a str, style: IconButtonStyle) -> IconButton<'a> {
+        IconButton::new(icon).colour(self.colour).style(style)
+    }
+
+    fn show(self, ui: &mut egui::Ui, name: &str, rect: egui::Rect, icon: &str) -> egui::Response {
+        self.styled(icon, IconButtonStyle::Default)
+            .show_at(ui, self.id(ui, name), rect)
+    }
+}
+
+/// ⊡'s click, and its right-click menu.
+fn unsplit_answers(unsplit: &egui::Response, group_id: GroupId, action: &mut InfoBarAction) {
+    if unsplit.clicked() {
+        *action = InfoBarAction::Unsplit(Unsplit::Split(group_id));
+    }
+    unsplit.context_menu(|ui| {
+        if MenuItem::new(UNSPLIT_LABEL).clicked(ui) {
+            *action = InfoBarAction::Unsplit(Unsplit::Split(group_id));
+            ui.close();
+        }
+        if MenuItem::new(UNSPLIT_ALL_LABEL).clicked(ui) {
+            *action = InfoBarAction::Unsplit(Unsplit::All);
+            ui.close();
+        }
+    });
+}
+
+/// The accent line that marks the focused split, on the bar's top edge
+/// (`at_top`) or its bottom one.
+fn paint_focus_line(ui: &egui::Ui, bar: egui::Rect, at_top: bool) {
+    let y = if at_top {
+        bar.min.y
+    } else {
+        bar.max.y - FOCUS_LINE_H
+    };
+    let line = egui::Rect::from_min_size(
+        egui::pos2(bar.min.x, y),
+        egui::vec2(bar.width(), FOCUS_LINE_H),
+    );
+    let accent = theme::active().accent.gamma_multiply(theme::BLEND_MEDIUM);
+    ui.painter().rect_filled(line, theme::R_NONE, accent);
+}
+
+/// What the bar says, each piece in its colour: tab · workspace  ⎇ branch.
+/// What is painted and what hovering shows both come from it.
+fn identity_parts(
+    title: Option<String>,
+    workspace: Option<String>,
+    branch: Option<String>,
+    text: &theme::TextTiers,
+) -> Vec<(String, egui::Color32)> {
+    let mut parts = Vec::new();
+    if let Some(title) = title {
+        parts.push((title, text.primary));
+    }
+    if let Some(workspace) = workspace {
+        if !parts.is_empty() {
+            parts.push((" · ".into(), text.secondary));
+        }
+        parts.push((workspace, text.secondary));
+    }
+    if let Some(branch) = branch.filter(|b| !b.is_empty()) {
+        parts.push((format!("  \u{2387} {branch}"), text.tertiary));
+    }
+    parts
+}
+
+fn segment(ui: &egui::Ui, text: &str, colour: egui::Color32) -> std::sync::Arc<egui::Galley> {
+    let words = egui::RichText::new(text)
+        .size(theme::FONT_UI_SM)
+        .color(colour);
+    ui_kit::unwrapped_text(ui, words)
+}
+
+/// Paints `parts` in a row in `rect`. What doesn't fit is covered by a "…",
+/// and hovering then shows all of it.
+fn paint_identity(
+    ui: &egui::Ui,
+    rect: egui::Rect,
+    parts: &[(String, egui::Color32)],
+    bar: egui::Color32,
+    ellipsis: egui::Color32,
+    group_id: GroupId,
+) {
+    let segments: Vec<_> = parts
+        .iter()
+        .map(|(text, colour)| (segment(ui, text, *colour), *colour))
+        .collect();
+    let total_w: f32 = segments.iter().map(|(g, _)| g.size().x).sum();
+    let avail_w = rect.width();
+    let mut x = rect.min.x;
+    let clipped = ui.painter().with_clip_rect(rect);
+    for (galley, colour) in &segments {
+        if x - rect.min.x > avail_w {
+            break;
+        }
+        let y = rect.center().y - galley.size().y / 2.0;
+        clipped.galley(egui::pos2(x, y), galley.clone(), *colour);
+        x += galley.size().x;
+    }
+
+    if total_w <= avail_w {
+        return;
+    }
+    let full_text: String = parts.iter().map(|(text, _)| text.as_str()).collect();
+    let id = ui.scope_id().with(("info_bar_text", group_id));
+    ui.interact(rect, id, egui::Sense::hover())
+        .on_hover_text(full_text);
+    let patch = egui::Rect::from_min_size(
+        egui::pos2(rect.max.x - ELLIPSIS_W, rect.min.y),
+        egui::vec2(ELLIPSIS_W, rect.height()),
+    );
+    ui.painter().rect_filled(patch, theme::R_NONE, bar);
+    let glyph = segment(ui, "…", ellipsis);
+    let end = egui::pos2(rect.max.x - theme::SP_1, rect.center().y);
+    let at = egui::Align2::RIGHT_CENTER.anchor_size(end, glyph.size());
+    ui.painter().galley(at.min, glyph, ellipsis);
 }
 
 /// A split's info bar colour — its workspace's, else the theme's
@@ -463,6 +511,30 @@ mod tests {
             info_bar_colours(t, Some(purple), true).0,
             theme::from_rgb(purple)
         );
+    }
+
+    #[test]
+    fn the_bar_says_tab_workspace_and_branch_each_in_its_tier() {
+        let t = &theme::all_themes()[0];
+        let (_, text) = info_bar_colours(t, None, false);
+        let said = |title: Option<&str>, ws: Option<&str>, branch: Option<&str>| {
+            let own = |s: Option<&str>| s.map(str::to_owned);
+            identity_parts(own(title), own(ws), own(branch), &text)
+        };
+        assert_eq!(
+            said(Some("zsh"), Some("api"), Some("main")),
+            [
+                ("zsh".to_owned(), text.primary),
+                (" · ".to_owned(), text.secondary),
+                ("api".to_owned(), text.secondary),
+                ("  \u{2387} main".to_owned(), text.tertiary),
+            ]
+        );
+        assert_eq!(
+            said(None, Some("api"), Some("")),
+            [("api".to_owned(), text.secondary)]
+        );
+        assert!(said(None, None, None).is_empty());
     }
 
     #[test]
