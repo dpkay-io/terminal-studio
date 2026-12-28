@@ -25,7 +25,10 @@ pub(super) const CASES: &[Case] = &[
     Case {
         name: "idle",
         set_up: idle,
-        check: |h, _| assert_eq!(h.now().sessions.len(), 1),
+        check: |h, _| {
+            assert_eq!(h.now().sessions.len(), 1);
+            check_shown(h, 1);
+        },
     },
     Case {
         name: "typing",
@@ -43,6 +46,7 @@ pub(super) const CASES: &[Case] = &[
         check: |h, _| {
             let p = h.now();
             assert_eq!((p.panes.len(), p.sessions.len()), (TABS, MAX_SESSIONS));
+            check_shown(h, ROWS_SEEN);
         },
     },
     Case {
@@ -59,6 +63,10 @@ const LINES_PER_FRAME: usize = 8;
 /// The row its lines are numbered from: past those of the screenful.
 const FIRST_LATER_ROW: usize = 1000;
 const TABS: usize = 50;
+/// Of its rows in the session list, at least this many are in view.
+const ROWS_SEEN: usize = 10;
+const LIST_TOP: &str = "Filter sessions…";
+const LIST_BOTTOM: &str = "Workspaces (1)";
 /// Between two new terminals: the app's own limit, and a little more.
 const SPAWN_GAP: Duration = SPAWN_RATE_WINDOW
     .checked_div(MAX_SPAWNS_IN_WINDOW as u32)
@@ -114,6 +122,28 @@ fn check_line(h: &mut Harness, row: usize, cols: u16) {
     assert!(
         texts.iter().any(|text| text.contains(shown)),
         "{shown:?} is not on screen: {texts:#?}"
+    );
+}
+
+/// Stops unless the terminal's first line and `rows` rows of the session
+/// list are drawn: a case that shows nothing would be cheap for that alone.
+fn check_shown(h: &mut Harness, rows: usize) {
+    let width = width_of(h, 1);
+    check_line(h, 0, width);
+    let probe = h.now();
+    let shown = probe.panes.iter().find(|p| p.session == Some(1));
+    let label = shown.expect("the first terminal's tab").label.clone();
+    // The list lies between its filter and the workspaces below it.
+    let top = h.find_text(LIST_TOP).max.y;
+    let bottom = h.find_text(LIST_BOTTOM).min.y;
+    let in_list = h.texts(&label);
+    let in_list = in_list
+        .iter()
+        .filter(|at| at.min.y > top && at.max.y < bottom);
+    let in_list = in_list.count();
+    assert!(
+        in_list >= rows,
+        "{in_list} rows in the list are {label:?}, not {rows}"
     );
 }
 

@@ -1334,6 +1334,7 @@ mod frame_cost {
     /// (columns, rows, panes side by side, pixels per point)
     const LAYOUTS: [(u16, u16, usize, f32); 3] =
         [(200, 50, 1, 2.0), (240, 65, 2, 2.0), (120, 65, 4, 1.0)];
+
     fn feed(session: &Arc<RwLock<Session>>, text: &str) {
         let mut s = session.write();
         let mut processor: Processor<StdSyncHandler> = Processor::new();

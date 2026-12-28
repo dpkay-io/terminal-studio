@@ -1,9 +1,10 @@
 # How much each case of the frame benchmark differs from itself, for
-# scripts/compare-bench.sh: <case> <percent> <floor in ms>. A case is slower
-# only beyond the percentage (5 at least) and by more than the floor.
+# scripts/compare-bench.sh: <case> <percent> <floor in ms> <allocations percent>.
+# A case is slower only beyond the percentage (5 at least) and by more than the
+# floor, or with that many more allocations a frame (5 % and 10 at least).
 # How these were measured: docs/restructure/progress.md.
-idle           9  0.01  # under 0.1 ms a frame: a few microseconds are already 8 %
-typing         1  0
-heavy_output   3  0
-fifty_tabs     2  0
-four_terminals 2  0
+idle           9  0.01  0  # under 0.1 ms a frame: a few microseconds are already 8 %
+typing         1  0  0
+heavy_output   3  0  0
+fifty_tabs     2  0  0
+four_terminals 2  0  0
