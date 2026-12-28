@@ -17,6 +17,9 @@ mod keyboard;
 mod keys_more;
 mod layout;
 mod limits;
+mod finder_more;
+mod git_menus;
+mod rows_more;
 mod settings_more;
 mod conflicts_more;
 mod titlebar_more;
@@ -72,6 +75,9 @@ pub(super) fn all() -> Vec<Scenario> {
         failures::all(),
         layout::all(),
         limits::all(),
+        finder_more::all(),
+        git_menus::all(),
+        rows_more::all(),
         settings_more::all(),
         conflicts_more::all(),
         titlebar_more::all(),

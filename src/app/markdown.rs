@@ -1472,6 +1472,9 @@ mod tests {
             "Click me"
         );
         assert_eq!(html_visible_text("a <!-- c --> b"), "a b");
+        // A tag that never closes takes the rest of the text with it.
+        assert_eq!(html_visible_text("a <b and more"), "a");
+        assert_eq!(html_visible_text("a <!-- b"), "a");
     }
 
     #[test]
