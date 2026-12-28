@@ -16,20 +16,35 @@ const SETTLE_FRAMES: usize = 8;
 const HELD_FRAMES: usize = 3;
 /// How far a dragged specimen is moved.
 const DRAGGED: egui::Vec2 = vec2(24.0, 0.0);
-/// What the last frame drew of the specimen `index` of `page`, once its pose
-/// has come to rest. `style` sets up the window's egui.
-pub(crate) fn posed(page: &Page, index: usize, style: fn(&egui::Context)) -> egui::FullOutput {
+/// How far the wheel is turned: past the end of what is shown here.
+const WHEELED: egui::Vec2 = vec2(-400.0, 0.0);
+/// The most frames waited for what `done` asks: a text cursor blinks once a
+/// second.
+const MOST_WAITED: u32 = 12;
+/// What a frame drew of the specimen `index` of `page` brought to the pose
+/// `how`, once it has come to rest. `style` sets up the window's egui, `last`
+/// is run at the end of each frame, and frames go on until `done` with what
+/// it gave and the frame.
+pub(crate) fn posed<T>(
+    page: &Page,
+    index: usize,
+    how: Pose,
+    style: fn(&egui::Context),
+    mut last: impl FnMut(&egui::Context) -> T,
+    done: impl Fn(&T, &egui::FullOutput) -> bool,
+) -> egui::FullOutput {
     let mut stage = Stage::new(1.0, style);
     let widget = std::cell::Cell::new(None);
+    let ended = std::cell::RefCell::new(None);
     let mut draw = |ui: &mut egui::Ui| {
         egui::CentralPanel::default().show(ui, |ui| {
             let response = specimen_ui(ui, page, index);
             widget.set(Some((response.rect, response.id)));
         });
+        ended.replace(Some(last(ui.ctx())));
     };
     stage.frame(Vec::new(), &mut draw);
     let (rect, id) = widget.get().expect("a frame drew the specimen");
-    let how = page.specimens[index].pose;
     pose(&mut stage, how, rect, id, &mut draw);
     let frames = match how {
         Pose::Press | Pose::Drag => HELD_FRAMES,
@@ -39,7 +54,16 @@ pub(crate) fn posed(page: &Page, index: usize, style: fn(&egui::Context)) -> egu
     for _ in 0..frames {
         output = stage.frame(Vec::new(), &mut draw);
     }
-    output
+    for _ in 0..MOST_WAITED {
+        if done(ended.borrow().as_ref().expect("a frame ran"), &output) {
+            return output;
+        }
+        output = stage.frame(Vec::new(), &mut draw);
+    }
+    panic!(
+        "{} {index} never came to show what was waited for",
+        page.name
+    );
 }
 
 /// Does to the widget at `rect` what its pose asks.
@@ -76,6 +100,16 @@ fn pose(
             stage.ctx.memory_mut(|m| m.request_focus(id));
             Vec::new()
         }
+        Pose::Wheel => vec![
+            moved,
+            Event::MouseWheel {
+                unit: egui::MouseWheelUnit::Point,
+                delta: WHEELED,
+                modifiers: Modifiers::NONE,
+                phase: egui::TouchPhase::Move,
+                source: egui::MouseWheelSource::Trackpad,
+            },
+        ],
     };
     stage.frame(events, draw);
 }

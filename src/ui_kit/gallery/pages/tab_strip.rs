@@ -36,6 +36,13 @@ pub(super) const PAGE: Page = Page {
                 .close[2]
                 .clone()
         }),
+        specimen!("focused", Focus, |ui| {
+            TabStrip::new(ui.scope_id().with("strip"), tabs(ui, close())).show(ui)
+        }),
+        specimen!("menu arrow", Rest, |ui| {
+            let shut = TabTrailing::Menu { open: false };
+            TabStrip::new(ui.scope_id().with("strip"), tabs(ui, shut)).show(ui)
+        }),
         specimen!("menu arrow, open", Rest, |ui| {
             let open = TabTrailing::Menu { open: true };
             TabStrip::new(ui.scope_id().with("strip"), tabs(ui, open)).show(ui)
@@ -43,6 +50,11 @@ pub(super) const PAGE: Page = Page {
         specimen!("narrow, more to the right", Rest, |ui| {
             TabStrip::new(ui.scope_id().with("strip"), tabs(ui, close()))
                 .active(Some(0))
+                .show(narrow(ui))
+        }),
+        specimen!("narrow, scrolled, more to the left", Wheel, |ui| {
+            TabStrip::new(ui.scope_id().with("strip"), tabs(ui, close()))
+                .active(Some(2))
                 .show(narrow(ui))
         }),
     ],

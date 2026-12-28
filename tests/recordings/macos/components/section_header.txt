@@ -29,18 +29,142 @@ within 0,0 480×320
   text 416.31,21.38 13.37×14.97 "▶" #cdd6f4
   box 410,46 57×29 r6 #1e1e2e edge #3c3c3c 1 inside
   text 417,52.88 42.58×14.97 "Expand" #cdd6f4
-== 6. the arrow alone
+== 6. arrow focused
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 436×42 #181825
+  text 16,21.38 68.56×14.97 "Workspaces" #ffffff
+  text 419.75,21.38 6.5×14.97 "▼" #cdd6f4
+within 408.5,14.5 29×29
+  box 410,16 26×26 r3 edge #89b4fa 1.5 inside
+== 7. the arrow alone
 within 0,0 480×320
   box 0,0 480×320 #181825
   box 8,8 42×42 #181825
   text 16,21.38 6.5×14.97 "▼" #cdd6f4
-== 7. narrow
+== 8. narrow
 within 0,0 480×320
   box 0,0 480×320 #181825
-  box 8,8 160.03×41 #181825
-  text 16,17.38 135.58×14.97 "Changes not yet staged" #ffffff
-== 8. CJK and emoji
+  box 8,8 136×41 #181825
+  text 16,17.38 100.95×14.97 "Changes not ye…" #ffffff
+== 9. narrow, hovered
+pointer Text
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 136×41 #181825
+  text 16,17.38 100.95×14.97 "Changes not ye…" #ffffff
+  box 16,37 150.03×29 r6 #1e1e2e edge #3c3c3c 1 inside
+  text 23,43.88 135.58×14.97 "Changes not yet staged" #cdd6f4
+== 10. narrow, with an action
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 136×42 #181825
+  text 16,21.38 84.95×14.97 "Changes not…" #ffffff
+  text 119.75,21.38 6.5×14.97 "▼" #cdd6f4
+== 11. CJK and emoji
 within 0,0 480×320
   box 0,0 480×320 #181825
   box 8,8 436×42 #181825
   text 16,21.38 42.37×14.97 "作業場所 📁" #ffffff
+== colours in Dracula
+#181825 → #252632 on 22, first: box 0,0 480×320 #
+#a6adc8 → #aeb2c2 on 1, first: text 16,15.75 58.03×12.66 "Appearance" #
+#cdd6f4 → #f8f8f2 on 8, first: text 413.19,22.19 5.64×11.47 "+" #
+#a6e3a1 → #50fa7b on 1, first: text 16,17.38 40.58×14.97 "Staged" #
+#1e1e2e → #282a36 on 2, first: box 410,46 57×29 r6 # edge # 1 inside
+#89b4fa → #8be9fd on 1, first: box 410,16 26×26 r3 edge # 1.5 inside
+== colours in Nord
+#181825 → #282c37 on 22, first: box 0,0 480×320 #
+#a6adc8 → #a7b0bf on 1, first: text 16,15.75 58.03×12.66 "Appearance" #
+#cdd6f4 → #d8dee9 on 8, first: text 413.19,22.19 5.64×11.47 "+" #
+#a6e3a1 → #a3be8c on 1, first: text 16,17.38 40.58×14.97 "Staged" #
+#1e1e2e → #2e3440 on 2, first: box 410,46 57×29 r6 # edge # 1 inside
+#89b4fa → #88c0d0 on 1, first: box 410,16 26×26 r3 edge # 1.5 inside
+== colours in Solarized Dark
+#181825 → #002630 on 22, first: box 0,0 480×320 #
+#a6adc8 → #909e9d on 1, first: text 16,15.75 58.03×12.66 "Appearance" #
+#cdd6f4 → #eee8d5 on 8, first: text 413.19,22.19 5.64×11.47 "+" #
+#a6e3a1 → #92a21a on 1, first: text 16,17.38 40.58×14.97 "Staged" #
+#1e1e2e → #002b36 on 2, first: box 410,46 57×29 r6 # edge # 1 inside
+#89b4fa → #268bd2 on 1, first: box 410,16 26×26 r3 edge # 1.5 inside
+== colours in Gruvbox Dark
+#181825 → #1d2021 on 22, first: box 0,0 480×320 #
+#a6adc8 → #b0a189 on 1, first: text 16,15.75 58.03×12.66 "Appearance" #
+#cdd6f4 → #ebdbb2 on 8, first: text 413.19,22.19 5.64×11.47 "+" #
+#a6e3a1 → #b8bb26 on 1, first: text 16,17.38 40.58×14.97 "Staged" #
+#1e1e2e → #282828 on 2, first: box 410,46 57×29 r6 # edge # 1 inside
+#89b4fa → #83a598 on 1, first: box 410,16 26×26 r3 edge # 1.5 inside
+== colours in Tokyo Night
+#181825 → #1a1b26 on 22, first: box 0,0 480×320 #
+#a6adc8 → #a0aac3 on 1, first: text 16,15.75 58.03×12.66 "Appearance" #
+#cdd6f4 → #c0caf5 on 8, first: text 413.19,22.19 5.64×11.47 "+" #
+#a6e3a1 → #9ece6a on 1, first: text 16,17.38 40.58×14.97 "Staged" #
+#1e1e2e → #24283b on 2, first: box 410,46 57×29 r6 # edge # 1 inside
+#89b4fa → #7aa2f7 on 1, first: box 410,16 26×26 r3 edge # 1.5 inside
+== colours in Rosé Pine
+#181825 → #191724 on 22, first: box 0,0 480×320 #
+#a6adc8 → #a5a0be on 1, first: text 16,15.75 58.03×12.66 "Appearance" #
+#cdd6f4 → #e0def4 on 8, first: text 413.19,22.19 5.64×11.47 "+" #
+#a6e3a1 → #729bb4 on 1, first: text 16,17.38 40.58×14.97 "Staged" #
+#1e1e2e → #232136 on 2, first: box 410,46 57×29 r6 # edge # 1 inside
+#89b4fa → #9ccfd8 on 1, first: box 410,16 26×26 r3 edge # 1.5 inside
+== colours in One Dark
+#181825 → #21252b on 22, first: box 0,0 480×320 #
+#a6adc8 → #9da3b0 on 1, first: text 16,15.75 58.03×12.66 "Appearance" #
+#cdd6f4 → #abb2bf on 8, first: text 413.19,22.19 5.64×11.47 "+" #
+#a6e3a1 → #98c379 on 1, first: text 16,17.38 40.58×14.97 "Staged" #
+#1e1e2e → #282c34 on 2, first: box 410,46 57×29 r6 # edge # 1 inside
+#89b4fa → #61afef on 1, first: box 410,16 26×26 r3 edge # 1.5 inside
+== colours in Everforest Dark
+#181825 → #2a302b on 22, first: box 0,0 480×320 #
+#a6adc8 → #b1b0a1 on 1, first: text 16,15.75 58.03×12.66 "Appearance" #
+#cdd6f4 → #d3c6aa on 8, first: text 413.19,22.19 5.64×11.47 "+" #
+#a6e3a1 → #a7c080 on 1, first: text 16,17.38 40.58×14.97 "Staged" #
+#1e1e2e → #2f352f on 2, first: box 410,46 57×29 r6 # edge # 1 inside
+#89b4fa → #7fbbb3 on 1, first: box 410,16 26×26 r3 edge # 1.5 inside
+== colours in Monokai
+#181825 → #20201c on 22, first: box 0,0 480×320 #
+#a6adc8 → #a8a490 on 1, first: text 16,15.75 58.03×12.66 "Appearance" #
+#cdd6f4 → #f8f8f2 on 8, first: text 413.19,22.19 5.64×11.47 "+" #
+#a6e3a1 → #a6e22e on 1, first: text 16,17.38 40.58×14.97 "Staged" #
+#1e1e2e → #272822 on 2, first: box 410,46 57×29 r6 # edge # 1 inside
+#89b4fa → #66d9ef on 1, first: box 410,16 26×26 r3 edge # 1.5 inside
+== colours in GitHub Dark
+#181825 → #161b22 on 22, first: box 0,0 480×320 #
+#a6adc8 → #a3acb6 on 1, first: text 16,15.75 58.03×12.66 "Appearance" #
+#cdd6f4 → #e6edf3 on 8, first: text 413.19,22.19 5.64×11.47 "+" #
+#a6e3a1 → #3fb950 on 1, first: text 16,17.38 40.58×14.97 "Staged" #
+#1e1e2e → #24292f on 2, first: box 410,46 57×29 r6 # edge # 1 inside
+#89b4fa → #58a6ff on 1, first: box 410,16 26×26 r3 edge # 1.5 inside
+== colours in Ayu Dark
+#181825 → #0d121a on 22, first: box 0,0 480×320 #
+#a6adc8 → #8c96a5 on 1, first: text 16,15.75 58.03×12.66 "Appearance" #
+#cdd6f4 → #cbccc6 on 8, first: text 413.19,22.19 5.64×11.47 "+" #
+#a6e3a1 → #aad94c on 1, first: text 16,17.38 40.58×14.97 "Staged" #
+#1e1e2e → #0f141e on 2, first: box 410,46 57×29 r6 # edge # 1 inside
+#89b4fa → #39bae6 on 1, first: box 410,16 26×26 r3 edge # 1.5 inside
+== colours in Material Darker
+#181825 → #1e1e1e on 22, first: box 0,0 480×320 #
+#a6adc8 → #9e9e9e on 1, first: text 16,15.75 58.03×12.66 "Appearance" #
+#cdd6f4 → #eeffff on 8, first: text 413.19,22.19 5.64×11.47 "+" #
+#a6e3a1 → #c3e88d on 1, first: text 16,17.38 40.58×14.97 "Staged" #
+#1e1e2e → #212121 on 2, first: box 410,46 57×29 r6 # edge # 1 inside
+#89b4fa → #82aaff on 1, first: box 410,16 26×26 r3 edge # 1.5 inside
+== colours in Solarized Light
+#181825 → #f3edda on 22, first: box 0,0 480×320 #
+#a6adc8 → #4d6972 on 1, first: text 16,15.75 58.03×12.66 "Appearance" #
+#ffffff → #000000 on 8, first: text 16,17.38 49.56×14.97 "Changes" #
+#cdd6f4 → #073642 on 8, first: text 413.19,22.19 5.64×11.47 "+" #
+#a6e3a1 → #4d6d1c on 1, first: text 16,17.38 40.58×14.97 "Staged" #
+#1e1e2e → #fdf6e3 on 2, first: box 410,46 57×29 r6 # edge # 1 inside
+#3c3c3c → #bebebe on 2, first: box 410,46 57×29 r6 # edge # 1 inside
+#89b4fa → #268bd2 on 1, first: box 410,16 26×26 r3 edge # 1.5 inside
+== colours in Catppuccin Latte
+#181825 → #e6e9ef on 22, first: box 0,0 480×320 #
+#a6adc8 → #545770 on 1, first: text 16,15.75 58.03×12.66 "Appearance" #
+#ffffff → #000000 on 8, first: text 16,17.38 49.56×14.97 "Changes" #
+#cdd6f4 → #4c4f69 on 8, first: text 413.19,22.19 5.64×11.47 "+" #
+#a6e3a1 → #4a5961 on 1, first: text 16,17.38 40.58×14.97 "Staged" #
+#1e1e2e → #eff1f5 on 2, first: box 410,46 57×29 r6 # edge # 1 inside
+#3c3c3c → #bebebe on 2, first: box 410,46 57×29 r6 # edge # 1 inside
+#89b4fa → #1e66f5 on 1, first: box 410,16 26×26 r3 edge # 1.5 inside

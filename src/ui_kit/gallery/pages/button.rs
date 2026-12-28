@@ -12,7 +12,6 @@ pub(super) const PAGE: Page = Page {
         specimen!("primary", Rest, |ui| Button::primary("Save").show(ui)),
         specimen!("danger", Rest, |ui| Button::danger("Delete").show(ui)),
         specimen!("hovered", Hover, |ui| Button::primary("Save").show(ui)),
-        specimen!("pressed", Press, |ui| Button::primary("Save").show(ui)),
         specimen!("focused", Focus, |ui| Button::new("Cancel").show(ui)),
         specimen!("disabled", Rest, |ui| Button::primary("Save")
             .enabled(false)
@@ -22,6 +21,15 @@ pub(super) const PAGE: Page = Page {
         specimen!("no text", Rest, |ui| Button::new("").show(ui)),
         specimen!("CJK and emoji", Rest, |ui| Button::new("保存 💾").show(ui)),
         specimen!("toolbar accent", Rest, |ui| {
+            ToolbarButton::new("Accept", Tone::Accent, 1.0).show(ui)
+        }),
+        specimen!("toolbar hovered", Hover, |ui| {
+            ToolbarButton::new("Accept", Tone::Accent, 1.0).show(ui)
+        }),
+        specimen!("toolbar pressed", Press, |ui| {
+            ToolbarButton::new("Accept", Tone::Accent, 1.0).show(ui)
+        }),
+        specimen!("toolbar focused", Focus, |ui| {
             ToolbarButton::new("Accept", Tone::Accent, 1.0).show(ui)
         }),
         specimen!("toolbar neutral", Rest, |ui| {

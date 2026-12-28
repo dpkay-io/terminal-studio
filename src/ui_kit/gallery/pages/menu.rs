@@ -14,6 +14,10 @@ pub(super) const PAGE: Page = Page {
             "Rename"
         )
         .show(ui))),
+        specimen!("focused", Focus, |ui| in_menu(ui, |ui| MenuItem::new(
+            "Rename"
+        )
+        .show(ui))),
         specimen!("checked", Rest, |ui| in_menu(ui, |ui| MenuItem::new(
             "Name"
         )

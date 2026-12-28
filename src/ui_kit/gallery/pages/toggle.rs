@@ -10,8 +10,6 @@ pub(super) const PAGE: Page = Page {
         specimen!("chip chosen", Rest, |ui| Chip::new("Block", true).show(ui)),
         specimen!("chip hovered", Hover, |ui| Chip::new("Block", false)
             .show(ui)),
-        specimen!("chip pressed", Press, |ui| Chip::new("Block", false)
-            .show(ui)),
         specimen!("chip focused", Focus, |ui| Chip::new("Block", false)
             .show(ui)),
         specimen!("chip, CJK and emoji", Rest, |ui| Chip::new("下線 ▁", true)

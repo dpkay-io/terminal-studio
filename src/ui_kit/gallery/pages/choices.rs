@@ -19,6 +19,14 @@ pub(super) const PAGE: Page = Page {
                 MenuItem::new("Time").checked(false).show(ui);
             }
         )),
+        specimen!("drop-down focused", Focus, |ui| drop_down(
+            ui,
+            "sort",
+            "Name",
+            |ui| {
+                MenuItem::new("Name").checked(true).show(ui);
+            }
+        )),
         specimen!("drop-down open", Click, |ui| drop_down(
             ui,
             "sort",

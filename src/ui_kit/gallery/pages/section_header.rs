@@ -27,6 +27,11 @@ pub(super) const PAGE: Page = Page {
                 .collapsed(true, "Expand".into())
                 .show(ui, |_| {})
         }),
+        specimen!("arrow focused", Focus, |ui| {
+            SectionHeader::panel("Workspaces")
+                .collapsed(false, "Collapse".into())
+                .show(ui, |_| {})
+        }),
         specimen!("the arrow alone", Rest, |ui| collapse_arrow(
             ui,
             false,
@@ -34,6 +39,14 @@ pub(super) const PAGE: Page = Page {
         )),
         specimen!("narrow", Rest, |ui| {
             SectionHeader::new("Changes not yet staged").show(narrow(ui), |_| {})
+        }),
+        specimen!("narrow, hovered", Hover, |ui| {
+            SectionHeader::new("Changes not yet staged").show(narrow(ui), |_| {})
+        }),
+        specimen!("narrow, with an action", Rest, |ui| {
+            SectionHeader::panel("Changes not yet staged")
+                .collapsed(false, "Collapse".into())
+                .show(narrow(ui), |_| {})
         }),
         specimen!("CJK and emoji", Rest, |ui| SectionHeader::panel(
             "作業場所 📁"

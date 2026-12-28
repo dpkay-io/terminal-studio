@@ -19,6 +19,7 @@ within 0,0 480×320
   box 16,16 420×18 r6 #0a0a0a edge #c0deff 1 inside
 within 19,16 34.69×17
   text 20,16.88 32.56×14.97 "notes" #cdd6f4
+  line 52.69,15.5 to 52.69,33.5 #c0deff 2
 == 4. narrow, long text
 within 0,0 480×320
   box 0,0 480×320 #181825
@@ -33,3 +34,65 @@ within 0,0 480×320
   box 16,16 420×18 r6 #0a0a0a
 within 19,16 31.34×17
   text 20,16.88 29.37×14.97 "仕事 💼" #cdd6f4
+== colours in Dracula
+#181825 → #252632 on 5, first: box 0,0 480×320 #
+#1e1e2e → #282a36 on 5, first: box 8,8 436×34 #
+#cdd6f4 → #f8f8f2 on 5, first: text 20,16.88 98.12×14.97 "Workspace name" #
+== colours in Nord
+#181825 → #282c37 on 5, first: box 0,0 480×320 #
+#1e1e2e → #2e3440 on 5, first: box 8,8 436×34 #
+#cdd6f4 → #d8dee9 on 5, first: text 20,16.88 98.12×14.97 "Workspace name" #
+== colours in Solarized Dark
+#181825 → #002630 on 5, first: box 0,0 480×320 #
+#1e1e2e → #002b36 on 5, first: box 8,8 436×34 #
+#cdd6f4 → #eee8d5 on 5, first: text 20,16.88 98.12×14.97 "Workspace name" #
+== colours in Gruvbox Dark
+#181825 → #1d2021 on 5, first: box 0,0 480×320 #
+#1e1e2e → #282828 on 5, first: box 8,8 436×34 #
+#cdd6f4 → #ebdbb2 on 5, first: text 20,16.88 98.12×14.97 "Workspace name" #
+== colours in Tokyo Night
+#181825 → #1a1b26 on 5, first: box 0,0 480×320 #
+#1e1e2e → #24283b on 5, first: box 8,8 436×34 #
+#cdd6f4 → #c0caf5 on 5, first: text 20,16.88 98.12×14.97 "Workspace name" #
+== colours in Rosé Pine
+#181825 → #191724 on 5, first: box 0,0 480×320 #
+#1e1e2e → #232136 on 5, first: box 8,8 436×34 #
+#cdd6f4 → #e0def4 on 5, first: text 20,16.88 98.12×14.97 "Workspace name" #
+== colours in One Dark
+#181825 → #21252b on 5, first: box 0,0 480×320 #
+#1e1e2e → #282c34 on 5, first: box 8,8 436×34 #
+#cdd6f4 → #abb2bf on 5, first: text 20,16.88 98.12×14.97 "Workspace name" #
+== colours in Everforest Dark
+#181825 → #2a302b on 5, first: box 0,0 480×320 #
+#1e1e2e → #2f352f on 5, first: box 8,8 436×34 #
+#cdd6f4 → #d3c6aa on 5, first: text 20,16.88 98.12×14.97 "Workspace name" #
+== colours in Monokai
+#181825 → #20201c on 5, first: box 0,0 480×320 #
+#1e1e2e → #272822 on 5, first: box 8,8 436×34 #
+#cdd6f4 → #f8f8f2 on 5, first: text 20,16.88 98.12×14.97 "Workspace name" #
+== colours in GitHub Dark
+#181825 → #161b22 on 5, first: box 0,0 480×320 #
+#1e1e2e → #24292f on 5, first: box 8,8 436×34 #
+#cdd6f4 → #e6edf3 on 5, first: text 20,16.88 98.12×14.97 "Workspace name" #
+== colours in Ayu Dark
+#181825 → #0d121a on 5, first: box 0,0 480×320 #
+#1e1e2e → #0f141e on 5, first: box 8,8 436×34 #
+#cdd6f4 → #cbccc6 on 5, first: text 20,16.88 98.12×14.97 "Workspace name" #
+== colours in Material Darker
+#181825 → #1e1e1e on 5, first: box 0,0 480×320 #
+#1e1e2e → #212121 on 5, first: box 8,8 436×34 #
+#cdd6f4 → #eeffff on 5, first: text 20,16.88 98.12×14.97 "Workspace name" #
+== colours in Solarized Light
+#181825 → #f3edda on 5, first: box 0,0 480×320 #
+#1e1e2e → #fdf6e3 on 5, first: box 8,8 436×34 #
+#0a0a0a → #ffffff on 5, first: box 16,16 420×18 r6 #
+#cdd6f4 → #073642 on 5, first: text 20,16.88 98.12×14.97 "Workspace name" #
+#969696 → #696969 on 1, first: box 16,16 420×18 r6 # edge # 1 inside
+#c0deff → #00537d on 2, first: box 16,16 420×18 r6 # edge # 1 inside
+== colours in Catppuccin Latte
+#181825 → #e6e9ef on 5, first: box 0,0 480×320 #
+#1e1e2e → #eff1f5 on 5, first: box 8,8 436×34 #
+#0a0a0a → #ffffff on 5, first: box 16,16 420×18 r6 #
+#cdd6f4 → #4c4f69 on 5, first: text 20,16.88 98.12×14.97 "Workspace name" #
+#969696 → #696969 on 1, first: box 16,16 420×18 r6 # edge # 1 inside
+#c0deff → #00537d on 2, first: box 16,16 420×18 r6 # edge # 1 inside

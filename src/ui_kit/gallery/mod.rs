@@ -48,6 +48,8 @@ pub(crate) enum Pose {
     RightClick,
     /// Given the keyboard.
     Focus,
+    /// Scrolled sideways with the wheel.
+    Wheel,
 }
 
 /// One component in one state.
@@ -242,15 +244,22 @@ mod tests {
         let of = |name: &str, state: &str| {
             let page = PAGES.iter().find(|p| p.name == name).expect("a page");
             let index = page.specimens.iter().position(|s| s.state == state);
-            posed(page, index.expect("a state"), style).shapes
+            let index = index.expect("a state");
+            let how = page.specimens[index].pose;
+            posed(page, index, how, style, |_| (), |_, _| true).shapes
         };
         for (page, posed, rest) in [
             ("button", "hovered", "primary"),
-            ("button", "pressed", "primary"),
+            ("button", "toolbar pressed", "toolbar hovered"),
             ("button", "focused", "secondary"),
             ("split_divider", "splits dragged", "splits"),
             ("split_divider", "splits, menu open", "splits"),
             ("popup", "open", "shut"),
+            (
+                "tab_strip",
+                "narrow, scrolled, more to the left",
+                "narrow, more to the right",
+            ),
         ] {
             assert_ne!(of(page, posed), of(page, rest), "{page} {posed}");
         }

@@ -12,36 +12,199 @@ within 0,0 480×320
   text 23.5,22.19 9×11.47 "⊞" #c3c8da
   box 16,44 108.59×29 r6 #1e1e2e edge #3c3c3c 1 inside
   text 23,50.88 94.03×14.97 "Split to the right" #cdd6f4
-== 3. danger
+== 3. focused
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 40×40 #181825
+  text 23.5,22.19 9×11.47 "⊞" #cdd6f4
+within 14.5,14.5 27×27
+  box 16,16 24×24 r3 edge #89b4fa 1.5 inside
+== 4. danger
 within 0,0 480×320
   box 0,0 480×320 #181825
   box 8,8 40×40 #181825
   box 16,16 24×24 r6 #11050814
   text 22.86,21.19 10.28×11.47 "✖" #e7a1be
-== 4. danger hovered
+== 5. danger hovered
 pointer PointingHand
 within 0,0 480×320
   box 0,0 480×320 #181825
   box 8,8 40×40 #181825
   box 16,16 24×24 r6 #a76d8b
   text 22.86,21.19 10.28×11.47 "✖" #160d10
-== 5. close size
+== 6. close size
 within 0,0 480×320
   box 0,0 480×320 #181825
   box 8,8 40×40 #181825
   text 24.5,19.94 7×16.13 "✕" #cdd6f4
-== 6. find size
+== 7. find size
 within 0,0 480×320
   box 0,0 480×320 #181825
   box 8,8 40×40 #181825
   text 25.25,22.25 5.5×12.66 "↑" #cdd6f4
-== 7. window size
+== 8. window size
 within 0,0 480×320
   box 0,0 480×320 #181825
   box 8,8 40×40 #181825
   text 24.75,20.38 6.5×14.97 "□" #cdd6f4
-== 8. add size
+== 9. add size
 within 0,0 480×320
   box 0,0 480×320 #181825
   box 8,8 40×40 #181825
   text 24.05,19.94 7.9×16.13 "+" #cdd6f4
+== colours in Dracula
+#181825 → #252632 on 18, first: box 0,0 480×320 #
+#cdd6f4 → #f8f8f2 on 7, first: text 23.5,22.19 9×11.47 "⊞" #
+#45475a → #44475a on 1, first: box 16,16 24×24 r6 #
+#c3c8da → #c9cbd6 on 1, first: text 23.5,22.19 9×11.47 "⊞" #
+#1e1e2e → #282a36 on 1, first: box 16,44 108.59×29 r6 # edge # 1 inside
+#89b4fa → #8be9fd on 1, first: box 16,16 24×24 r3 edge # 1.5 inside
+#11050814 → #12040414 on 1, first: box 16,16 24×24 r6 #
+#e7a1be → #fc8584 on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+#a76d8b → #b16b76 on 1, first: box 16,16 24×24 r6 #
+#160d10 → #170c0c on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+== colours in Nord
+#181825 → #282c37 on 18, first: box 0,0 480×320 #
+#cdd6f4 → #d8dee9 on 7, first: text 23.5,22.19 9×11.47 "⊞" #
+#45475a → #434c5e on 1, first: box 16,16 24×24 r6 #
+#c3c8da → #c4cad4 on 1, first: text 23.5,22.19 9×11.47 "⊞" #
+#1e1e2e → #2e3440 on 1, first: box 16,44 108.59×29 r6 # edge # 1 inside
+#89b4fa → #88c0d0 on 1, first: box 16,16 24×24 r3 edge # 1.5 inside
+#11050814 → #0c080914 on 1, first: box 16,16 24×24 r6 #
+#e7a1be → #ddc4cb on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+#a76d8b → #99899a on 1, first: box 16,16 24×24 r6 #
+#160d10 → #2a2224 on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+== colours in Solarized Dark
+#181825 → #002630 on 18, first: box 0,0 480×320 #
+#cdd6f4 → #eee8d5 on 7, first: text 23.5,22.19 9×11.47 "⊞" #
+#45475a → #18444e on 1, first: box 16,16 24×24 r6 #
+#c3c8da → #b5bebd on 1, first: text 23.5,22.19 9×11.47 "⊞" #
+#1e1e2e → #002b36 on 1, first: box 16,44 108.59×29 r6 # edge # 1 inside
+#89b4fa → #268bd2 on 1, first: box 16,16 24×24 r3 edge # 1.5 inside
+#11050814 → #0f040414 on 1, first: box 16,16 24×24 r6 #
+#e7a1be → #e38075 on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+#a76d8b → #7e6a6e on 1, first: box 16,16 24×24 r6 #
+#160d10 → #fcf3f2 on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+== colours in Gruvbox Dark
+#181825 → #1d2021 on 18, first: box 0,0 480×320 #
+#cdd6f4 → #ebdbb2 on 7, first: text 23.5,22.19 9×11.47 "⊞" #
+#45475a → #504945 on 1, first: box 16,16 24×24 r6 #
+#c3c8da → #cac0b0 on 1, first: text 23.5,22.19 9×11.47 "⊞" #
+#1e1e2e → #282828 on 1, first: box 16,44 108.59×29 r6 # edge # 1 inside
+#89b4fa → #83a598 on 1, first: box 16,16 24×24 r3 edge # 1.5 inside
+#11050814 → #11050314 on 1, first: box 16,16 24×24 r6 #
+#e7a1be → #f7af9b on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+#a76d8b → #b0705e on 1, first: box 16,16 24×24 r6 #
+#160d10 → #21130f on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+== colours in Tokyo Night
+#181825 → #1a1b26 on 18, first: box 0,0 480×320 #
+#cdd6f4 → #c0caf5 on 7, first: text 23.5,22.19 9×11.47 "⊞" #
+#45475a → #414868 on 1, first: box 16,16 24×24 r6 #
+#c3c8da → #bfc6d7 on 1, first: text 23.5,22.19 9×11.47 "⊞" #
+#1e1e2e → #24283b on 1, first: box 16,44 108.59×29 r6 # edge # 1 inside
+#89b4fa → #7aa2f7 on 1, first: box 16,16 24×24 r3 edge # 1.5 inside
+#11050814 → #10040714 on 1, first: box 16,16 24×24 r6 #
+#e7a1be → #e68fac on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+#a76d8b → #a86c8a on 1, first: box 16,16 24×24 r6 #
+#160d10 → #160c0e on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+== colours in Rosé Pine
+#181825 → #191724 on 18, first: box 0,0 480×320 #
+#cdd6f4 → #e0def4 on 7, first: text 23.5,22.19 9×11.47 "⊞" #
+#45475a → #393552 on 1, first: box 16,16 24×24 r6 #
+#c3c8da → #a5a0be on 1, first: text 23.5,22.19 9×11.47 "⊞" #
+#1e1e2e → #232136 on 1, first: box 16,44 108.59×29 r6 # edge # 1 inside
+#89b4fa → #9ccfd8 on 1, first: box 16,16 24×24 r3 edge # 1.5 inside
+#11050814 → #10030614 on 1, first: box 16,16 24×24 r6 #
+#e7a1be → #e790af on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+#a76d8b → #9d557b on 1, first: box 16,16 24×24 r6 #
+#160d10 → #fbebf0 on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+== colours in One Dark
+#181825 → #21252b on 18, first: box 0,0 480×320 #
+#cdd6f4 → #abb2bf on 7, first: text 23.5,22.19 9×11.47 "⊞" #
+#45475a → #3e4451 on 1, first: box 16,16 24×24 r6 #
+#c3c8da → #bdc1ca on 1, first: text 23.5,22.19 9×11.47 "⊞" #
+#1e1e2e → #282c34 on 1, first: box 16,44 108.59×29 r6 # edge # 1 inside
+#89b4fa → #61afef on 1, first: box 16,16 24×24 r3 edge # 1.5 inside
+#11050814 → #0a070814 on 1, first: box 16,16 24×24 r6 #
+#e7a1be → #d3bbc3 on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+#a76d8b → #8b7d89 on 1, first: box 16,16 24×24 r6 #
+#160d10 → #1a1617 on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+== colours in Everforest Dark
+#181825 → #2a302b on 18, first: box 0,0 480×320 #
+#cdd6f4 → #d3c6aa on 7, first: text 23.5,22.19 9×11.47 "⊞" #
+#45475a → #4e544e on 1, first: box 16,16 24×24 r6 #
+#c3c8da → #cbcac0 on 1, first: text 23.5,22.19 9×11.47 "⊞" #
+#1e1e2e → #2f352f on 1, first: box 16,44 108.59×29 r6 # edge # 1 inside
+#89b4fa → #7fbbb3 on 1, first: box 16,16 24×24 r3 edge # 1.5 inside
+#11050814 → #0e070614 on 1, first: box 16,16 24×24 r6 #
+#e7a1be → #e7c1b8 on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+#a76d8b → #a4887c on 1, first: box 16,16 24×24 r6 #
+#160d10 → #2c201e on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+== colours in Monokai
+#181825 → #20201c on 18, first: box 0,0 480×320 #
+#cdd6f4 → #f8f8f2 on 7, first: text 23.5,22.19 9×11.47 "⊞" #
+#45475a → #494a42 on 1, first: box 16,16 24×24 r6 #
+#c3c8da → #c5c2b5 on 1, first: text 23.5,22.19 9×11.47 "⊞" #
+#1e1e2e → #272822 on 1, first: box 16,44 108.59×29 r6 # edge # 1 inside
+#89b4fa → #66d9ef on 1, first: box 16,16 24×24 r3 edge # 1.5 inside
+#11050814 → #11040814 on 1, first: box 16,16 24×24 r6 #
+#e7a1be → #faa4c1 on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+#a76d8b → #af6d7e on 1, first: box 16,16 24×24 r6 #
+#160d10 → #221217 on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+== colours in GitHub Dark
+#181825 → #161b22 on 18, first: box 0,0 480×320 #
+#cdd6f4 → #e6edf3 on 7, first: text 23.5,22.19 9×11.47 "⊞" #
+#45475a → #383e47 on 1, first: box 16,16 24×24 r6 #
+#c3c8da → #a3acb6 on 1, first: text 23.5,22.19 9×11.47 "⊞" #
+#1e1e2e → #24292f on 1, first: box 16,44 108.59×29 r6 # edge # 1 inside
+#89b4fa → #58a6ff on 1, first: box 16,16 24×24 r3 edge # 1.5 inside
+#11050814 → #11040414 on 1, first: box 16,16 24×24 r6 #
+#e7a1be → #f27f7c on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+#a76d8b → #a66569 on 1, first: box 16,16 24×24 r6 #
+#160d10 → #070404 on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+== colours in Ayu Dark
+#181825 → #0d121a on 18, first: box 0,0 480×320 #
+#cdd6f4 → #cbccc6 on 7, first: text 23.5,22.19 9×11.47 "⊞" #
+#45475a → #283040 on 1, first: box 16,16 24×24 r6 #
+#c3c8da → #b2b9c3 on 1, first: text 23.5,22.19 9×11.47 "⊞" #
+#1e1e2e → #0f141e on 1, first: box 16,44 108.59×29 r6 # edge # 1 inside
+#89b4fa → #39bae6 on 1, first: box 16,16 24×24 r3 edge # 1.5 inside
+#11050814 → #10030414 on 1, first: box 16,16 24×24 r6 #
+#e7a1be → #e48c8f on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+#a76d8b → #96525f on 1, first: box 16,16 24×24 r6 #
+#160d10 → #fbe2e4 on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+== colours in Material Darker
+#181825 → #1e1e1e on 18, first: box 0,0 480×320 #
+#cdd6f4 → #eeffff on 7, first: text 23.5,22.19 9×11.47 "⊞" #
+#45475a → #3c3c3c on 1, first: box 16,16 24×24 r6 #
+#c3c8da → #bebebe on 1, first: text 23.5,22.19 9×11.47 "⊞" #
+#1e1e2e → #212121 on 1, first: box 16,44 108.59×29 r6 # edge # 1 inside
+#89b4fa → #82aaff on 1, first: box 16,16 24×24 r3 edge # 1.5 inside
+#11050814 → #10030414 on 1, first: box 16,16 24×24 r6 #
+#e7a1be → #ef9ba0 on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+#a76d8b → #a55d61 on 1, first: box 16,16 24×24 r6 #
+#160d10 → #fdf5f7 on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+== colours in Solarized Light
+#181825 → #f3edda on 18, first: box 0,0 480×320 #
+#cdd6f4 → #073642 on 7, first: text 23.5,22.19 9×11.47 "⊞" #
+#45475a → #dcd7c8 on 1, first: box 16,16 24×24 r6 #
+#c3c8da → #34464c on 1, first: text 23.5,22.19 9×11.47 "⊞" #
+#1e1e2e → #fdf6e3 on 1, first: box 16,44 108.59×29 r6 # edge # 1 inside
+#3c3c3c → #bebebe on 1, first: box 16,44 108.59×29 r6 # edge # 1 inside
+#89b4fa → #268bd2 on 1, first: box 16,16 24×24 r3 edge # 1.5 inside
+#11050814 → #0b010114 on 1, first: box 16,16 24×24 r6 #
+#e7a1be → #9c3334 on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+#a76d8b → #ffc4b5 on 1, first: box 16,16 24×24 r6 #
+#160d10 → #812221 on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+== colours in Catppuccin Latte
+#181825 → #e6e9ef on 18, first: box 0,0 480×320 #
+#cdd6f4 → #4c4f69 on 7, first: text 23.5,22.19 9×11.47 "⊞" #
+#45475a → #bcc0cc on 1, first: box 16,16 24×24 r6 #
+#c3c8da → #383a4b on 1, first: text 23.5,22.19 9×11.47 "⊞" #
+#1e1e2e → #eff1f5 on 1, first: box 16,44 108.59×29 r6 # edge # 1 inside
+#3c3c3c → #bebebe on 1, first: box 16,44 108.59×29 r6 # edge # 1 inside
+#89b4fa → #1e66f5 on 1, first: box 16,16 24×24 r3 edge # 1.5 inside
+#11050814 → #08000114 on 1, first: box 16,16 24×24 r6 #
+#e7a1be → #711730 on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+#a76d8b → #f1aac5 on 1, first: box 16,16 24×24 r6 #
+#160d10 → #701830 on 1, first: text 22.86,21.19 10.28×11.47 "✖" #

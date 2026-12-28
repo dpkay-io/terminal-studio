@@ -9,6 +9,7 @@ pub(super) const PAGE: Page = Page {
     on: Surface::Dialog,
     specimens: &[
         specimen!("at rest", Rest, |ui| Swatch::new(COLOUR).show(ui)),
+        specimen!("focused", Focus, |ui| Swatch::new(COLOUR).show(ui)),
         specimen!("chosen", Rest, |ui| Swatch::new(COLOUR)
             .chosen(true)
             .show(ui)),

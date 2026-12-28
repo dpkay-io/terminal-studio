@@ -24,4 +24,5 @@ Nothing here changed with the restructure. Each is a choice the app made in more
 | Two dialogs have a × and a rule under their title (Settings, Keyboard Shortcuts); the others have neither | `Dialog::closable` | 12 |
 | Enter goes ahead with Close All and Quit, never with Revert and Delete File, which say "This cannot be undone." | `Consequence::{Loses, ForGood}` | 12 |
 | The line between two splits is full length with grab dots and a menu; a side panel's is short and plain | `Divider`, `PanelDivider` | 12 |
+| The tab strip's ‹ and ›, which say there are more tabs, are under 4.5 : 1 on their shade and are held to 3 : 1 as icons (3.02 : 1 on Catppuccin Latte) | `TabStrip`; `every_text_of_a_specimen_reads_in_every_theme` | 13 |
 

@@ -36,10 +36,10 @@ impl Shown for (Arc<egui::Galley>, bool) {
     }
 }
 
-/// The collapse arrow, where there is one.
+/// The collapse arrow where there is one, else the title.
 impl Shown for SectionHeaderResponse {
-    fn shown(self, ui: &mut egui::Ui) -> egui::Response {
-        self.collapse.unwrap_or_else(|| ui.response())
+    fn shown(self, _: &mut egui::Ui) -> egui::Response {
+        self.collapse.unwrap_or(self.title)
     }
 }
 
@@ -119,6 +119,18 @@ pub(super) fn kept<T: Clone + Send + Sync + 'static, R>(
 /// A place of that size, for what is painted into a rectangle.
 pub(super) fn room(ui: &mut egui::Ui, width: f32, height: f32) -> egui::Response {
     ui.allocate_response(egui::vec2(width, height), egui::Sense::hover())
+}
+
+/// Draws what is painted into a rectangle in one of that size, with an id of
+/// its own.
+pub(super) fn placed<R>(
+    ui: &mut egui::Ui,
+    width: f32,
+    height: f32,
+    draw: impl FnOnce(&mut egui::Ui, egui::Rect, egui::Id) -> R,
+) -> R {
+    let place = room(ui, width, height);
+    draw(ui, place.rect, place.id.with("placed"))
 }
 
 /// Leaves what is drawn after it too little room for its words.

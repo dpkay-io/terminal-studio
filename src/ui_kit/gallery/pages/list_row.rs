@@ -4,22 +4,41 @@ use crate::ui_kit::ListRow;
 
 const LONG: &str = "a_very_long_file_name_that_does_not_fit_in_its_row.rs";
 
-/// A row with all it can show.
-fn file(ui: &egui::Ui) -> ListRow<'static> {
-    ListRow::new(ui.scope_id().with("row"))
-        .title("main.rs")
-        .kind("rs")
-        .subtitle("/work/terminal-studio/src")
-        .keys("\u{2318}P")
-}
-
 pub(super) const PAGE: Page = Page {
     name: "list_row",
     on: Surface::Dialog,
     specimens: &[
-        specimen!("at rest", Rest, |ui| file(ui).show(ui)),
-        specimen!("hovered", Hover, |ui| file(ui).show(ui)),
-        specimen!("chosen", Rest, |ui| file(ui).selected(true).show(ui)),
+        specimen!("at rest", Rest, |ui| ListRow::new(
+            ui.scope_id().with("row")
+        )
+        .title("main.rs")
+        .kind("rs")
+        .subtitle("/work/terminal-studio/src")
+        .keys("\u{2318}P")
+        .show(ui)),
+        specimen!("hovered", Hover, |ui| ListRow::new(
+            ui.scope_id().with("row")
+        )
+        .title("main.rs")
+        .kind("rs")
+        .subtitle("/work/terminal-studio/src")
+        .keys("\u{2318}P")
+        .show(ui)),
+        specimen!("focused", Focus, |ui| ListRow::new(
+            ui.scope_id().with("row")
+        )
+        .title("main.rs")
+        .kind("rs")
+        .subtitle("/work/terminal-studio/src")
+        .keys("\u{2318}P")
+        .show(ui)),
+        specimen!("chosen", Rest, |ui| ListRow::new(ui.scope_id().with("row"))
+            .title("main.rs")
+            .kind("rs")
+            .subtitle("/work/terminal-studio/src")
+            .keys("\u{2318}P")
+            .selected(true)
+            .show(ui)),
         specimen!("title only", Rest, |ui| ListRow::new(
             ui.scope_id().with("row")
         )
@@ -32,7 +51,12 @@ pub(super) const PAGE: Page = Page {
         .subtitle("/work/terminal-studio/src/app/ui/left_panel")
         .width(220.0)
         .show(ui)),
-        specimen!("narrow", Rest, |ui| file(ui).show(narrow(ui))),
+        specimen!("narrow", Rest, |ui| ListRow::new(ui.scope_id().with("row"))
+            .title("main.rs")
+            .kind("rs")
+            .subtitle("/work/terminal-studio/src")
+            .keys("\u{2318}P")
+            .show(narrow(ui))),
         specimen!("no text", Rest, |ui| ListRow::new(
             ui.scope_id().with("row")
         )

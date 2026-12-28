@@ -39,3 +39,61 @@ within 0,0 480×320
   box 16,84 103.04×4 r6 #82889dc8
   box 212,16 4×64 r6 #060606a0
   box 212,16 4×32 r6 #82889dc8
+== colours in Dracula
+#181825 → #252632 on 6, first: box 0,0 480×320 #
+#cdd6f4 → #f8f8f2 on 12, first: text 16,15.88 350.12×14.97 "1: a line that is wider than the area it is scrolled in, to the side" #
+#82889dc8 → #888c98c8 on 4, first: box 373.75,16 0×32 r6 #
+== colours in Nord
+#181825 → #282c37 on 6, first: box 0,0 480×320 #
+#cdd6f4 → #d8dee9 on 12, first: text 16,15.88 350.12×14.97 "1: a line that is wider than the area it is scrolled in, to the side" #
+#82889dc8 → #838a96c8 on 4, first: box 373.75,16 0×32 r6 #
+== colours in Solarized Dark
+#181825 → #002630 on 6, first: box 0,0 480×320 #
+#cdd6f4 → #eee8d5 on 12, first: text 16,15.88 350.12×14.97 "1: a line that is wider than the area it is scrolled in, to the side" #
+#82889dc8 → #717c7bc8 on 4, first: box 373.75,16 0×32 r6 #
+== colours in Gruvbox Dark
+#181825 → #1d2021 on 6, first: box 0,0 480×320 #
+#cdd6f4 → #ebdbb2 on 12, first: text 16,15.88 350.12×14.97 "1: a line that is wider than the area it is scrolled in, to the side" #
+#82889dc8 → #8a7e6bc8 on 4, first: box 373.75,16 0×32 r6 #
+== colours in Tokyo Night
+#181825 → #1a1b26 on 6, first: box 0,0 480×320 #
+#cdd6f4 → #c0caf5 on 12, first: text 16,15.88 350.12×14.97 "1: a line that is wider than the area it is scrolled in, to the side" #
+#82889dc8 → #7d8599c8 on 4, first: box 373.75,16 0×32 r6 #
+== colours in Rosé Pine
+#181825 → #191724 on 6, first: box 0,0 480×320 #
+#cdd6f4 → #e0def4 on 12, first: text 16,15.88 350.12×14.97 "1: a line that is wider than the area it is scrolled in, to the side" #
+#82889dc8 → #817d95c8 on 4, first: box 373.75,16 0×32 r6 #
+== colours in One Dark
+#181825 → #21252b on 6, first: box 0,0 480×320 #
+#cdd6f4 → #abb2bf on 12, first: text 16,15.88 350.12×14.97 "1: a line that is wider than the area it is scrolled in, to the side" #
+#82889dc8 → #7b808ac8 on 4, first: box 373.75,16 0×32 r6 #
+== colours in Everforest Dark
+#181825 → #2a302b on 6, first: box 0,0 480×320 #
+#cdd6f4 → #d3c6aa on 12, first: text 16,15.88 350.12×14.97 "1: a line that is wider than the area it is scrolled in, to the side" #
+#82889dc8 → #8b8a7ec8 on 4, first: box 373.75,16 0×32 r6 #
+== colours in Monokai
+#181825 → #20201c on 6, first: box 0,0 480×320 #
+#cdd6f4 → #f8f8f2 on 12, first: text 16,15.88 350.12×14.97 "1: a line that is wider than the area it is scrolled in, to the side" #
+#82889dc8 → #848171c8 on 4, first: box 373.75,16 0×32 r6 #
+== colours in GitHub Dark
+#181825 → #161b22 on 6, first: box 0,0 480×320 #
+#cdd6f4 → #e6edf3 on 12, first: text 16,15.88 350.12×14.97 "1: a line that is wider than the area it is scrolled in, to the side" #
+#82889dc8 → #80878fc8 on 4, first: box 373.75,16 0×32 r6 #
+== colours in Ayu Dark
+#181825 → #0d121a on 6, first: box 0,0 480×320 #
+#cdd6f4 → #cbccc6 on 12, first: text 16,15.88 350.12×14.97 "1: a line that is wider than the area it is scrolled in, to the side" #
+#82889dc8 → #6e7681c8 on 4, first: box 373.75,16 0×32 r6 #
+== colours in Material Darker
+#181825 → #1e1e1e on 6, first: box 0,0 480×320 #
+#cdd6f4 → #eeffff on 12, first: text 16,15.88 350.12×14.97 "1: a line that is wider than the area it is scrolled in, to the side" #
+#82889dc8 → #7c7c7cc8 on 4, first: box 373.75,16 0×32 r6 #
+== colours in Solarized Light
+#181825 → #f3edda on 6, first: box 0,0 480×320 #
+#cdd6f4 → #073642 on 12, first: text 16,15.88 350.12×14.97 "1: a line that is wider than the area it is scrolled in, to the side" #
+#060606a0 → #a0a0a0a0 on 4, first: box 373.75,16 0×70 r6 #
+#82889dc8 → #3c5259c8 on 4, first: box 373.75,16 0×32 r6 #
+== colours in Catppuccin Latte
+#181825 → #e6e9ef on 6, first: box 0,0 480×320 #
+#cdd6f4 → #4c4f69 on 12, first: text 16,15.88 350.12×14.97 "1: a line that is wider than the area it is scrolled in, to the side" #
+#060606a0 → #a0a0a0a0 on 4, first: box 373.75,16 0×70 r6 #
+#82889dc8 → #424458c8 on 4, first: box 373.75,16 0×32 r6 #
