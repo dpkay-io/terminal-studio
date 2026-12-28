@@ -24,8 +24,9 @@ impl<'a> TightButton<'a> {
             text: None,
             fill: None,
             stroke: None,
-            radius: theme::R_SM,
+            radius: Some(theme::R_SM),
             size: Some(theme::FONT_UI_SM),
+            framed: true,
         };
         draw(ui, self.label, look, true)
     }
@@ -63,8 +64,9 @@ impl<'a> PillButton<'a> {
             text: Some(pill_text(t)),
             fill: Some(t.surface1),
             stroke: Some(t.border_subtle),
-            radius: theme::R_MD,
+            radius: Some(theme::R_MD),
             size: Some(theme::FONT_UI_SM),
+            framed: true,
         };
         ui.put(rect, |ui: &mut egui::Ui| draw(ui, self.label, look, true))
     }

@@ -17,6 +17,7 @@ mod marks;
 mod menu;
 mod overlay;
 mod path_line;
+mod plain_buttons;
 mod popup;
 mod scroll;
 mod search_field;
@@ -45,6 +46,7 @@ pub(crate) const PAGES: &[&super::Page] = &[
     &menu::PAGE,
     &overlay::PAGE,
     &path_line::PAGE,
+    &plain_buttons::PAGE,
     &popup::PAGE,
     &scroll::PAGE,
     &search_field::PAGE,

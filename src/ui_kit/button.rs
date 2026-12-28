@@ -40,9 +40,12 @@ pub(super) struct Look {
     pub(super) fill: Option<egui::Color32>,
     /// egui's own outline where `None`.
     pub(super) stroke: Option<egui::Color32>,
-    pub(super) radius: u8,
+    /// egui's own corners where `None`.
+    pub(super) radius: Option<u8>,
     /// egui's button text size where `None`.
     pub(super) size: Option<f32>,
+    /// Whether it has a fill and an outline at all.
+    pub(super) framed: bool,
 }
 
 fn look(t: &theme::Theme, kind: ButtonKind) -> Look {
@@ -53,8 +56,9 @@ fn look(t: &theme::Theme, kind: ButtonKind) -> Look {
             text: Some(theme::readable_on(text, t.bg_term.blend(fill))),
             fill: Some(fill),
             stroke: Some(theme::with_alpha(tint, theme::ALPHA_BTN_STROKE)),
-            radius: theme::R_MD,
+            radius: Some(theme::R_MD),
             size: None,
+            framed: true,
         }
     };
     match kind {
@@ -64,8 +68,9 @@ fn look(t: &theme::Theme, kind: ButtonKind) -> Look {
             text: Some(t.fg_muted),
             fill: Some(egui::Color32::TRANSPARENT),
             stroke: Some(t.border_subtle),
-            radius: theme::R_MD,
+            radius: Some(theme::R_MD),
             size: None,
+            framed: true,
         },
     }
 }
@@ -76,8 +81,9 @@ fn toolbar_look(t: &theme::Theme, tone: Tone, zoom: f32) -> Look {
         text: Some(theme::text_on(theme::rgb(fill))),
         fill: Some(fill),
         stroke: None,
-        radius: theme::R_SM,
+        radius: Some(theme::R_SM),
         size: Some(theme::FONT_UI_SM * zoom),
+        framed: true,
     }
 }
 
@@ -93,7 +99,13 @@ pub(super) fn draw(ui: &mut egui::Ui, label: &str, look: Look, enabled: bool) ->
     if let Some(size) = look.size {
         text = text.size(size);
     }
-    let mut button = egui::Button::new(text).corner_radius(look.radius);
+    let mut button = egui::Button::new(text);
+    if !look.framed {
+        button = button.frame(false);
+    }
+    if let Some(radius) = look.radius {
+        button = button.corner_radius(radius);
+    }
     if let Some(fill) = look.fill {
         button = button.fill(fill);
     }
