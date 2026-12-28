@@ -170,17 +170,6 @@ mod tests {
     /// The width of the ring of `focus_ring.rs`.
     const RING_W: f32 = 1.5;
 
-    /// Faint today, and not for the gallery to change (bugs.md): what has the
-    /// keyboard is filled as if held down, under words picked for the fill at
-    /// rest.
-    const KNOWN: [&str; 5] = [
-        "AyuDark tab_strip, focused: Directory 4.28",
-        "SolarizedLight tab_strip, focused: Directory 2.33",
-        "CatppuccinLatte choices, drop-down focused: Name 3.24",
-        "CatppuccinLatte menu, focused: Rename 3.24",
-        "CatppuccinLatte tab_strip, focused: Directory 2.87",
-    ];
-
     #[test]
     fn every_text_of_a_specimen_reads_in_every_theme() {
         let mut faint = Vec::new();
@@ -207,7 +196,7 @@ mod tests {
                 }
             }
         }
-        assert_eq!(faint, KNOWN);
+        assert!(faint.is_empty(), "{}", faint.join("\n"));
     }
 
     /// A state called pressed has to look pressed: one drawn as hovered is

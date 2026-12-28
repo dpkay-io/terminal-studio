@@ -37,7 +37,7 @@ within 0,0 480×320
 within 0,0 480×320
   box 0,0 480×320 #181825
   box 8,8 116×34 #1e1e2e
-  box 16,16 100×18 r6 #282828 edge #ffffff 1 inside
+  box 16,16 100×18 r6 #404040 edge #ffffff 1 inside
   text 20,17.38 34.12×14.97 "Name" #cdd6f4
   outline 100.1,21.85 109.9,21.85 105,28.15 #ffffff
 within 14.5,14.5 103×21
@@ -194,7 +194,7 @@ within 0,0 480×320
 #ffffff → #000000 on 3, first: circle 23,25 r7 # edge # 1
 #89b4fa → #268bd2 on 2, first: box 16,16 49.5×18 r3 edge # 1.5 inside
 #323232 → #e6e6e6 on 1, first: box 16,16 100×18 r6 #
-#282828 → #a5a5a5 on 1, first: box 16,16 100×18 r6 # edge # 1 inside
+#404040 → #dcdcdc on 1, first: box 16,16 100×18 r6 # edge # 1 inside
 #2d2d2d → #dcdcdc on 1, first: box 16,16 100×18 r6 # edge # 1 inside
 #3c3c3c → #a0a0a0 on 1, first: box 16,16 100×18 r6 # edge # 1 inside
 #d2d2d2 → #000000 on 1, first: outline 100.1,21.85 109.9,21.85 105,28.15 #
@@ -212,7 +212,7 @@ within 0,0 480×320
 #ffffff → #000000 on 3, first: circle 23,25 r7 # edge # 1
 #89b4fa → #1e66f5 on 2, first: box 16,16 49.5×18 r3 edge # 1.5 inside
 #323232 → #e6e6e6 on 1, first: box 16,16 100×18 r6 #
-#282828 → #a5a5a5 on 1, first: box 16,16 100×18 r6 # edge # 1 inside
+#404040 → #dcdcdc on 1, first: box 16,16 100×18 r6 # edge # 1 inside
 #2d2d2d → #dcdcdc on 1, first: box 16,16 100×18 r6 # edge # 1 inside
 #3c3c3c → #a0a0a0 on 1, first: box 16,16 100×18 r6 # edge # 1 inside
 #d2d2d2 → #000000 on 1, first: outline 100.1,21.85 109.9,21.85 105,28.15 #
