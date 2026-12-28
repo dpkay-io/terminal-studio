@@ -62,8 +62,8 @@ impl<'a> Tab<'a> {
 /// What was drawn, by each tab's place in the list given.
 pub struct TabStripResponse<const N: usize> {
     pub tabs: [Option<egui::Response>; N],
-    /// The close button and its tab's place.
-    pub close: Option<(usize, egui::Response)>,
+    /// The close button of each tab that has one.
+    pub close: [Option<egui::Response>; N],
 }
 
 impl<const N: usize> TabStripResponse<N> {
@@ -76,8 +76,9 @@ impl<const N: usize> TabStripResponse<N> {
 
     /// The tab whose close button was clicked.
     pub fn closed(&self) -> Option<usize> {
-        let (index, button) = self.close.as_ref()?;
-        button.clicked().then_some(*index)
+        self.close
+            .iter()
+            .position(|button| button.as_ref().is_some_and(egui::Response::clicked))
     }
 }
 
@@ -106,7 +107,7 @@ impl<'a, const N: usize> TabStrip<'a, N> {
     pub fn show(self, ui: &mut egui::Ui) -> TabStripResponse<N> {
         let mut response = TabStripResponse {
             tabs: std::array::from_fn(|_| None),
-            close: None,
+            close: std::array::from_fn(|_| None),
         };
         // Lent, not moved: egui boxes the closures, in every frame.
         let mut tabs = self.tabs;
@@ -132,9 +133,7 @@ impl<'a, const N: usize> TabStrip<'a, N> {
                                 let active = self.active == Some(index);
                                 let (resp, close) = show_tab(ui, tab, active);
                                 response.tabs[index] = Some(resp);
-                                if let Some(button) = close {
-                                    response.close = Some((index, button));
-                                }
+                                response.close[index] = close;
                             }
                         });
                     });
@@ -293,7 +292,7 @@ mod tests {
         let strip = TabStrip::new(strip_id(), tabs)
             .active(Some(active))
             .show(ui);
-        let close = strip.close.map(|(_, button)| button);
+        let close = strip.close.into_iter().flatten();
         strip.tabs.into_iter().flatten().chain(close).collect()
     }
 
@@ -529,6 +528,37 @@ mod tests {
         }
     }
 
+    #[test]
+    fn each_closable_tab_has_a_close_button_that_answers() {
+        const CLOSABLE: [usize; 2] = [0, 2];
+        let strip = |ui: &mut egui::Ui| {
+            let close = || TabTrailing::Close {
+                tip: CLOSE_TIP.into(),
+            };
+            let tabs = [
+                Some(Tab::new(tab_id(0), NAMES[0]).trailing(close())),
+                Some(Tab::new(tab_id(1), NAMES[1])),
+                Some(Tab::new(tab_id(2), NAMES[2]).trailing(close())),
+            ];
+            TabStrip::new(strip_id(), tabs).show(ui)
+        };
+        for clicked in CLOSABLE {
+            // The × starts where its tab ends, a gap on.
+            let ctx = egui::Context::default();
+            let mut at = egui::Pos2::ZERO;
+            run_ui(&ctx, egui::RawInput::default(), |ui| {
+                let tab = strip(ui).tabs[clicked].as_ref().expect("shown").rect;
+                let into = theme::SP_1 + theme::HEADER_H / 2.0;
+                at = egui::pos2(tab.max.x + into, tab.center().y);
+            });
+            let mut closed = None;
+            run_ui(&ctx, crate::egui_test_frames::click_at(at), |ui| {
+                closed = strip(ui).closed();
+            });
+            assert_eq!(closed, Some(clicked));
+        }
+    }
+
     /// Tabs keep the arrow pointer, as they did before.
     #[test]
     fn a_tab_keeps_the_pointer_it_had() {
@@ -549,7 +579,7 @@ mod tests {
             let strip = TabStrip::new(strip_id(), tabs).show(ui);
             let shown = strip.tabs.map(|tab| tab.is_some());
             assert_eq!(shown, [true, false, true]);
-            assert!(strip.close.is_none());
+            assert!(strip.close.iter().all(Option::is_none));
         });
     }
 
