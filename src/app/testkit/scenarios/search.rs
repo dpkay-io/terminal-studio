@@ -231,15 +231,11 @@ fn finding_a_file_by_name(h: &mut Harness) {
 
 /// The keyboard's way through the results is with the session list.
 fn going_to_a_result_by_mouse(h: &mut Harness) {
-    const BOX: &str = "Search in all sessions\u{2026}";
     h.start_in_alpha();
     h.open_terminal();
     h.show(1, "the needle is here\r\n");
     h.show(2, "nothing to see\r\n");
     h.press_shortcut(AppAction::SearchAllSessions);
-    // The box does not take the keyboard by itself, see
-    // docs/restructure/bugs.md: it is clicked before anything is typed.
-    h.click_text(BOX);
     h.type_text("needle");
     h.settle("the match", |p| p.shows("1 match"));
     h.record("a line of a session that is not in front");

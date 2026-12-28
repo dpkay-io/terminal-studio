@@ -1,7 +1,6 @@
 //! Menus worked without the mouse: Shift+Tab or Tab from a filter box to the
 //! button, Enter or Space to open its menu, Tab to an entry and Enter to
-//! pick it. The entries of egui's own menus show no focus ring
-//! (docs/restructure/bugs.md), so what was picked says which one it was.
+//! pick it. What was picked says which entry it was.
 
 use egui::{Key, Modifiers};
 

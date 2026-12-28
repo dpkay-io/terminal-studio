@@ -44,8 +44,8 @@ fn busy(h: &mut Harness) {
 }
 
 /// What the title bar says is inside the window, in order, none over another.
-/// A title too long for its place ends in "…". Narrower than the app lets
-/// itself be, the window's own buttons may leave none.
+/// A title too long for its place ends in "…". Off a Mac, narrower than the
+/// app lets itself be, the window's own buttons leave none.
 fn assert_title_bar(h: &mut Harness, width: f32) -> Vec<String> {
     let bar = h.texts_above(TITLEBAR_H);
     let front = h.front();
@@ -59,7 +59,10 @@ fn assert_title_bar(h: &mut Harness, width: f32) -> Vec<String> {
     let arrow = arrow.expect("Forward is there").1;
     match title {
         Some((_, title)) => assert!(arrow.max.x <= title.min.x),
-        None => assert!(width < APP_MIN_W, "the title is gone at {width}"),
+        None => assert!(
+            cfg!(not(target_os = "macos")) && width < APP_MIN_W,
+            "the title is gone at {width}"
+        ),
     }
     let window = Rect::from_min_size(egui::Pos2::ZERO, vec2(width, TITLEBAR_H));
     for (text, rect) in &bar {
