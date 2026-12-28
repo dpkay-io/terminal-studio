@@ -571,7 +571,7 @@ window 1 "alpha — alpha"
     text 184,30 25.43×16.31 "ts$" #cdd6f4
     box 217.71,30 8.43×16.31 #cececec8
 -- window
-"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 520 ms
+"alpha — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 520 ms
 -- state
 focus: pane 0 in split 1
 splits: 1

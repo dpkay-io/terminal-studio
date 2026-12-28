@@ -149,7 +149,7 @@ new data/shell-integration/zsh/.zshrc
 new work/alpha/first.md
   # Inside first.md
 -- window
-"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 504 ms
+"alpha — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 504 ms
   Title("alpha — alpha")
   SetTheme(Dark)
 -- state
@@ -287,7 +287,7 @@ window 1 "Zsh"
     text 184,30 151.43×16.31 "ts$ wrote first.md" #cdd6f4
     box 184,46.31 8.43×16.31 #cececec8
 -- window
-"Zsh" 1280×800 at 100,60, focused, pointer Default, drawn again after 504 ms
+"Zsh" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 504 ms
   Title("Zsh")
 -- state
 focus: pane 0 in split 1

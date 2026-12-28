@@ -331,8 +331,8 @@ window 1 "Makefile"
     box 389,122 504×26 r6 #45475a
     box 395,127.5 27.88×15 r3 #585b70
     text 399,128.28 19.62×12.81 "txt" #caddfc
-    text 428.88,129.7 533.26×12.66 "a_very_long_name_that_fills_the_whole_row_of_the_finder_and_leaves_no_room_at_all_for_where_it_is.txt" #cdd6f4
-    text 495.66,129.25 391.11×12.66 "/private/tmp/ts-scenarios/finding_files_outside_every_workspace/work/deep/er" #cdd6f4
+    text 428.88,129.7 300.96×12.66 "a_very_long_name_that_fills_the_whole_row_of_the_finde…" #cdd6f4
+    text 737.44,129.25 149.11×12.66 "…ry_workspace/work/deep/er" #cdd6f4
   within 0,0 1280×800
     box 389,489 504×1 #3b3c4f
     text 389,499.25 98.51×12.66 "↑↓ navigate  ⏎ open  " #969cb6

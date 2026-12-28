@@ -1972,8 +1972,8 @@ window 1 "日本語.txt — alpha"
     box 389,122 504×26 r6 #45475a
     box 395,127.5 27.88×15 r3 #585b70
     text 399,128.28 19.62×12.81 "txt" #caddfc
-    text 428.88,129.7 447.26×12.66 "a file with a name far too long for any row of the finder, which goes on and ends in zebra.txt" #cdd6f4
-    text 593.72,129.25 292.6×12.66 "/private/tmp/ts-scenarios/names_of_every_kind/work/alpha" #cdd6f4
+    text 428.88,129.7 297.96×12.66 "a file with a name far too long for any row of the finder, wh…" #cdd6f4
+    text 737.84,129.25 148.6×12.66 "…s_of_every_kind/work/alpha" #cdd6f4
   within 0,0 1280×800
     box 389,489 504×1 #3b3c4f
     text 389,499.25 98.51×12.66 "↑↓ navigate  ⏎ open  " #969cb6

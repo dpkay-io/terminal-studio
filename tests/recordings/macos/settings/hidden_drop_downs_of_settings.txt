@@ -273,7 +273,7 @@ new data/shell-integration/zsh/.zshrc
   }
   precmd_functions+=(_terminal_studio_osc7)
 -- window
-"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 504 ms
+"alpha — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 504 ms
   Title("alpha — alpha")
   SetTheme(Dark)
 -- state
@@ -648,7 +648,7 @@ changed data/settings.json
   }
   (no line break at the end)
 -- window
-"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 584 ms
+"alpha — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 584 ms
 -- state
 focus: pane 0 in split 1
 splits: 1
@@ -914,7 +914,7 @@ window 1 "alpha — alpha"
     text 471,627.38 194.57×14.97 "Debug — Detailed diagnostic info" #cdd6f4
     text 471,648.38 169.03×14.97 "Trace — Everything (verbose)" #cdd6f4
 -- window
-"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 536 ms
+"alpha — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 536 ms
 -- state
 focus: pane 0 in split 1
 splits: 1

@@ -330,7 +330,7 @@ new data/shell-integration/zsh/.zshrc
   }
   precmd_functions+=(_terminal_studio_osc7)
 -- window
-"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 536 ms
+"alpha — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 536 ms
   Title("alpha — alpha")
   SetTheme(Dark)
 -- state
@@ -772,7 +772,7 @@ changed data/workspaces.json
   }
   (no line break at the end)
 -- window
-"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 536 ms
+"alpha — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 536 ms
   Title("alpha — alpha")
   SetTheme(Dark)
 -- state

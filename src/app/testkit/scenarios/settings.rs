@@ -9,12 +9,14 @@ use serde_json::{json, Value};
 use crate::app::testkit::{Area, Harness, Scenario};
 use crate::shortcuts::AppAction;
 use crate::sys_monitor::SystemStats;
+use crate::theme::ThemeId;
 
 pub(super) fn all() -> Vec<Scenario> {
     Scenario::list(
         Area::Settings,
         &[
             ("opening_and_closing_settings", opening_and_closing),
+            ("a_theme_pointed_at", a_theme_pointed_at),
             ("settings_of_the_session", of_the_session),
             ("settings_of_the_window", of_the_window),
             ("settings_of_the_terminal", of_the_terminal),
@@ -43,6 +45,15 @@ pub(super) fn scroll_to_end(h: &mut Harness) {
     let title = h.in_dialog("Settings");
     let at = title + Vec2::new(0.0, 40.0);
     h.scroll(at, Vec2::new(0.0, -100.0), MouseWheelUnit::Line);
+}
+
+/// The bug: the themes to click kept the arrow pointer.
+fn a_theme_pointed_at(h: &mut Harness) {
+    h.start_in_alpha();
+    settings(h);
+    let theme = h.in_dialog(ThemeId::ALL[1].name());
+    h.move_to(theme);
+    h.record("the pointer on a theme");
 }
 
 /// What `settings.json` says of `key`; null while nothing was ever saved.

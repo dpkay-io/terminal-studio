@@ -15,6 +15,8 @@ const CJK_QUERY: &str = "\u{65e5}\u{672c}";
 const LONG: &str = "a tab with a name so long that no row of any list can show all of it, \
     whichever list it is looked for in, ending in zebra";
 const LONG_QUERY: &str = "zebra";
+/// This many characters of a file's name fit in any row of the finder.
+const NEVER_CUT: usize = 20;
 
 /// Picks from the switcher what its search finds for `query`.
 fn switch_to(h: &mut Harness, query: &str, name: &str) {
@@ -42,8 +44,10 @@ fn restore(h: &mut Harness, query: &str, name: &str) {
 fn find_file(h: &mut Harness, query: &str, file: &str, inside: &str) {
     h.press_shortcut(AppAction::OpenFileFinder);
     h.type_text(query);
+    // A long name is cut, but not this early.
+    let start: String = file.chars().take(NEVER_CUT).collect();
     h.settle("the file found", |p| {
-        p.texts.iter().any(|t| t.trim() == file)
+        p.texts.iter().any(|t| t.trim().starts_with(&start))
     });
     h.record(&format!("the finder, searched for {query}"));
     h.enter();

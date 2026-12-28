@@ -731,7 +731,7 @@ window 1 "kept name — alpha"
     box 879,194 4×460 r6 #060606a0
     box 879,194 4×246.33 r6 #82889dc8
 -- window
-"kept name — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 536 ms
+"kept name — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 536 ms
 -- state
 focus: pane 1 in split 1
 splits: 1
