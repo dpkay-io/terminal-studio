@@ -115,7 +115,9 @@ fn title_and_actions<R>(
     let cache = ui.next_auto_id().with("section_header_actions");
     let taken: f32 = ui.data(|data| data.get_temp(cache)).unwrap_or(0.0);
     let ink = colour.unwrap_or_else(|| ui.visuals().strong_text_color());
-    let font = egui::FontId::proportional(theme::FONT_UI_MD);
+    // The font the title is laid out in: the body's, at the title's size.
+    let mut font = egui::TextStyle::Body.resolve(ui.style());
+    font.size = theme::FONT_UI_MD;
     let width = ui.fonts_mut(|f| f.layout_no_wrap(title.clone(), font.clone(), ink).size().x);
     let room = ui.available_width() - ui.spacing().item_spacing.x;
     let shown = if width <= room - taken {
