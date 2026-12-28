@@ -107,6 +107,7 @@ ran=" ${parts[*]} "
 [ "$here" = Windows ] || not_checked+=("tests on Windows (run this script there, in Git Bash)")
 [ "$here" = macOS ] || not_checked+=("macOS")
 case "$ran" in *" here "*) ;; *) not_checked+=("$here") ;; esac
+not_checked+=("the Linux package, and that it starts on each distribution (linux-package.yml)")
 # In the container the script outside says what is left.
 if [ -z "${CHECK_IN_CONTAINER:-}" ]; then
   echo
