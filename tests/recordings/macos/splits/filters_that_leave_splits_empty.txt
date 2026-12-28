@@ -1305,7 +1305,7 @@ window 1 "alpha — alpha"
     box 180,28 920×772 #1e1e2e
 -- files
 new data/active_scrollback/
-new data/active_scrollback/4102444825204-2.zst
+new data/active_scrollback/4102444828804-2.zst
   ts$\r
 changed data/session.json
   {
@@ -1442,7 +1442,7 @@ changed data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "/private/tmp/ts-scenarios/filters_that_leave_splits_empty/work/beta",
-        "scrollback_file": "4102444825204-2.zst",
+        "scrollback_file": "4102444828804-2.zst",
         "title": "beta",
         "title_pinned": false
       },

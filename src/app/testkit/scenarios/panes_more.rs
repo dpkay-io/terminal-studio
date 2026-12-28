@@ -117,6 +117,17 @@ fn pick(h: &mut Harness, entry: &str) {
     h.click(at, PointerButton::Primary);
 }
 
+/// The second and third terminal go to `folder`, one after the other: which
+/// of their two answers is read first decides which split is seen alone.
+fn move_both(h: &mut Harness, folder: &std::path::Path, workspace: &str) {
+    for (session, pane) in [(2, 1), (3, 2)] {
+        h.change_folder(session, folder);
+        h.settle("it moved", |p| {
+            p.panes[pane].workspace.as_deref() == Some(workspace)
+        });
+    }
+}
+
 /// Three splits, the second and third of them in beta.
 fn filters_that_leave_splits_empty(h: &mut Harness) {
     h.start_in_alpha_beside(&["beta", "gamma"]);
@@ -125,9 +136,7 @@ fn filters_that_leave_splits_empty(h: &mut Harness) {
     h.key(CHORD, Key::Minus);
     h.settle("a third", |p| p.sessions.len() == 3);
     let beta = h.work().join("beta");
-    h.change_folder(2, &beta);
-    h.change_folder(3, &beta);
-    h.settle("two in beta", |p| p.panes[2].workspace.as_deref() == Some("beta"));
+    move_both(h, &beta, "beta");
     h.record("one split in alpha, two in beta");
 
     open_filter(h, "All Workspaces");
@@ -138,13 +147,9 @@ fn filters_that_leave_splits_empty(h: &mut Harness) {
     h.record("only beta: its two");
     // The filtered workspace loses its last tabs to a `cd`.
     let alpha = h.work().join("alpha");
-    h.change_folder(2, &alpha);
-    h.change_folder(3, &alpha);
-    h.settle("all in alpha", |p| p.panes[2].workspace.as_deref() == Some("alpha"));
+    move_both(h, &alpha, "alpha");
     h.record("nothing to show");
-    h.change_folder(2, &beta);
-    h.change_folder(3, &beta);
-    h.settle("two back", |p| p.panes[2].workspace.as_deref() == Some("beta"));
+    move_both(h, &beta, "beta");
 
     // A zoomed split the filter hides is let go.
     open_filter(h, "beta");
