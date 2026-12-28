@@ -1,0 +1,39 @@
+# Which checks a merge into master and a release need, read by devcycle
+# (a tool of the maintainer's; contributors only need scripts/check.sh).
+version: 1
+name: terminal-studio
+type: app
+main: master
+code:
+  - src/**
+  - tests/**
+  - assets/**
+  - packaging/**
+  - scripts/**
+  - .cargo/**
+  - .github/**
+  - build.rs
+  - Cargo.toml
+  - Cargo.lock
+  - clippy.toml
+  - rustfmt.toml
+  - rust-toolchain.toml
+checks:
+  # What scripts/check.sh runs on the computer itself, a Mac.
+  mac:
+    run: bash scripts/check/devcycle.sh here
+    timeoutMinutes: 45
+  # The same on Ubuntu, and Clippy for Windows.
+  linux:
+    run: bash scripts/check/devcycle.sh linux
+    timeoutMinutes: 90
+gates:
+  merge:
+    - { check: mac }
+    - { check: linux }
+  release:
+    - { check: mac }
+    - { check: linux }
+release:
+  repos: []
+  github: [dpkay-io/terminal-studio]

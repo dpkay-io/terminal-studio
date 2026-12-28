@@ -1,0 +1,609 @@
+== 1. tables and quotes
+-- drawn
+window 1 "blocks.md — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
+  within 0,0 1280×28
+    box 0,0 1280×27 #89b4fa
+    line 0,27 to 1280,27 #3b3c4f 1
+    box 1236,0 44×27 r6 #11050814
+    text 1254.33,5.88 7.33×14.97 "×" #000000
+    text 1210.75,5.88 6.5×14.97 "□" #000000
+    text 1166.78,5.88 6.45×14.97 "–" #000000
+    text 562.95,5.44 7×16.13 "←" #000000
+    text 606.95,5.44 7×16.13 "→" #475e83
+    box 0,0 44×27 r6 #364a6926
+    box 15,8 5×11 r3,0,0,3 #2a364b
+    box 15,8 14×11 r3 edge #2a364b 1.5 inside
+    line 20,8 to 20,19 #2a364b 1.5
+    text 62.5,5.44 7×16.13 "⇆" #000000
+    text 90,7.75 82.03×12.66 "Ctrl+Shift+Space" #354662
+    circle 198.03,13.5 r5.69 edge #000000 1.5
+    line 198.03,13.5 to 198.03,9.51 #000000 1.5
+    line 198.03,13.5 to 200.99,13.5 #000000 1.5
+    text 1031.7,5.44 12.6×16.13 "⌨" #000000
+    text 956.81,7.75 56.95×12.66 "Ctrl+Shift+/" #354662
+    text 1075.7,5.44 12.6×16.13 "⚙" #000000
+    box 1104,0 44×27 r6 #364a6926
+    box 1128,8 5×11 r0,3,3,0 #2a364b
+    box 1119,8 14×11 r3 edge #2a364b 1.5 inside
+    line 1128,8 to 1128,19 #2a364b 1.5
+  within 636.45,0 99.09×27
+    text 636.45,5.88 57.58×14.97 "blocks.md" #000000
+    text 697.89,5.88 5.96×14.97 "· " #354662
+    text 704.02,5.88 31.62×14.97 "alpha" #354662
+  within 0,0 1280×800
+    line 0,27.5 to 1280,27.5 #3c3c3c 1
+  within 0,28 180×772
+    box 118.81,32 54.19×18 r6 #323232
+    text 122.81,33.38 45.5×14.97 "+ New ▾" #cdd6f4
+    box 96.31,32 14.5×18 r6 #323232
+    text 100.31,33.38 6.5×14.97 "⋯" #cdd6f4
+    box 73.81,32 14.5×18 r6 #323232
+    text 77.81,33.38 6.5×14.97 "⇅" #cdd6f4
+    text 6,33.38 54.95×14.97 "Session…" #ffffff
+    line 6,60 to 173,60 #3c3c3c 1
+    box 6,66 167×22 r3 #292a3b
+    box 6,66 167×22 r3 edge #3b3c4f 1
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
+    text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
+    box 6,93 167×22 r3 #292a3b
+    box 6,93 167×22 r3 edge #3b3c4f 1
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
+  within 12,93 145.5×22
+    text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
+  within 6,120 167×26
+    box 6,120 3×26 r6,0,0,6 #89b4fa
+    text 18,125.38 87.12×14.97 "powershell.exe" #a6adc8
+  within 6,149 167×26
+    box 6,149 167×26 r6 #313244
+    box 6,149 3×26 r6,0,0,6 #89b4fa
+  within 0,120 180×401.81
+    box 149,149 24×26 r6 #11050814
+    text 157.05,153.94 7.9×16.13 "×" #e7a1be
+  within 6,149 167×26
+    text 18,154.38 57.58×14.97 "blocks.md" #cdd6f4
+  within 0,28 180×772
+    line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
+    box 6,529.8 167×270.2 #191927
+    text 6,535.19 87.03×14.97 "Workspaces (1)" #ffffff
+    text 156.75,535.19 6.5×14.97 "▼" #cdd6f4
+    box 124.5,533.81 14.5×18 r6 #323232
+    text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
+    box 6,558.81 167×22 r3 #292a3b
+    box 6,558.81 167×22 r3 edge #3b3c4f 1
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
+    text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
+  within 0,585.81 180×214.19
+    box 6,586 167×26 r6 #637fb2
+    box 6,586 167×26 r6 edge #3b3c4f 1
+    box 6,586 3×26 r6,0,0,6 #a6e3a1
+    text 17,591.38 31.62×14.97 "alpha" #000000
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
+  within 0,0 1280×800
+    line 179.5,28 to 179.5,800 #3c3c3c 1
+  within 1100,28 180×772
+    box 1101,28 62.06×26 #313244
+  within 1101,28 179×772
+    box 1101,32 62.06×18 r6 #29364f3b
+    text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
+    box 1105,48 54.06×2 r1 #89b4fa
+  within 1100,28 180×772
+    line 1101,60 to 1280,60 #3c3c3c 1
+  within 1101,66 179×455.81
+    text 1107,68.25 26.6×12.66 "alpha" #89b4fa
+    text 1141.69,68.25 3.03×12.66 "›" #969cb6
+    text 1152.72,68.28 78.62×12.81 "…\\work\\alpha" #89b4fa
+    box 1107,87 167×22 r3 #292a3b
+    box 1107,87 167×22 r3 edge #3b3c4f 1
+    text 1113,91.25 11.31×12.66 "🔍" #969cb6
+    text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
+    text 1107,115.88 74.58×14.97 "📝 blocks.md" #a6e3a1
+  within 1100,28 180×772
+    line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
+    box 1101,529.8 179×26 #191927
+    box 1101,554.8 179×1 #3b3c4f
+    box 1101,555.8 179×244.2 #1e1e2e
+    text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
+    text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
+    text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
+  within 1101,558.81 179×241.19
+    text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
+    text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
+  within 0,0 1280×800
+    line 1100.5,28 to 1100.5,800 #3c3c3c 1
+  within 180,28 920×772
+    box 180,778 920×22 #89b4fa
+  within 188,778 812×22
+    text 188,783.25 49.41×12.66 "blocks.md" #000000
+    text 239.44,783.25 5.51×12.66 "· " #354662
+    text 245.16,783.25 26.6×12.66 "alpha" #354662
+  within 180,28 920×772
+    text 1007.5,783.19 9×11.47 "⊞" #000000
+    text 1025.5,783.19 9×11.47 "⊟" #000000
+    box 1040,781 16×16 r6 #11050814
+    text 1042.86,782.19 10.28×11.47 "✖" #000000
+    text 1063.5,783.19 5×11.47 "▲" #000000
+    text 1081.19,783.19 5.64×11.47 "−" #000000
+    box 180,28 920×750 #1e1e2e
+    text 184,32.94 62.16×16.13 "blocks.md" #cdd6f4
+    box 252.94,30 24×22 r6 #29364f3b
+    text 257.73,32.09 14.4×18.38 "👁" #cdd6f4
+    line 180,60 to 1100,60 #3c3c3c 1
+  within 180,66 912×712
+    box 196,74 223×31 r6,6,0,0 #2b2c3d
+    text 209,81.94 25.42×16.13 "Left" #cdd6f4
+    text 295.69,81.94 50.16×16.13 "Centred" #cdd6f4
+    text 372.63,81.94 33.42×16.13 "Right" #cdd6f4
+    line 196,105 to 419,105 #45475a 1
+    text 209,112.94 23.67×16.13 "one" #b8c0e0
+    text 306.75,112.94 24.15×16.13 "two" #b8c0e0
+    text 306.75,131.94 27.99×16.13 "lines" #b8c0e0
+    text 398.09,112.94 7.9×16.13 "3" #b8c0e0
+    line 196,155 to 419,155 #23242d80 1
+    box 196,155 223×31 #232434
+    text 209,162.94 26.24×16.13 "four" #b8c0e0
+    text 309.53,162.94 22.67×16.13 "five" #b8c0e0
+    text 398.09,162.94 7.9×16.13 "6" #b8c0e0
+    line 196,186 to 419,186 #23242d80 1
+    text 209,193.94 59.85×16.13 "short row" #b8c0e0
+    line 283,74 to 283,217 #23242d80 1
+    line 359,74 to 359,217 #23242d80 1
+    box 196,74 223×143 r6 edge #45475a 1
+    box 196,228 827×31 r6,6,0,0 #2b2c3d
+    text 209,235.94 8.97×16.13 "A" #cdd6f4
+    text 1000,235.94 8.82×16.13 "B" #cdd6f4
+    line 196,259 to 1023,259 #45475a 1
+    text 209,266.94 765.08×16.13 "a long sentence that has to be wrapped over several lines of its column, because there is no room for all of it in one of them" #b8c0e0
+    text 1000,266.94 6.99×16.13 "x" #b8c0e0
+    line 988,228 to 988,290 #23242d80 1
+    box 196,228 827×62 r6 edge #45475a 1
+    box 196,301 880×36 r0,6,6,0 #242535
+    text 211,310.94 85.44×16.13 "A plain quote." #9dafd7
+    box 196,301 3×36 #89b4fa
+    box 196,348 880×60 r0,6,6,0 #242535
+    text 211,357.94 30.67×16.13 "Note" #89b4fa
+    text 211,381.94 38.67×16.13 "a note" #9dafd7
+    box 196,348 3×60 #89b4fa
+    box 196,419 880×60 r0,6,6,0 #242535
+    text 211,428.94 19.16×16.13 "Tip" #a6e3a1
+    text 211,452.94 27.16×16.13 "a tip" #9dafd7
+    box 196,419 3×60 #a6e3a1
+    box 196,490 880×60 r0,6,6,0 #242535
+    text 211,499.94 62.42×16.13 "Important" #cba6f7
+    text 211,523.94 62.42×16.13 "important" #9dafd7
+    box 196,490 3×60 #cba6f7
+    box 196,561 880×60 r0,6,6,0 #242535
+    text 211,570.94 52.02×16.13 "Warning" #f9e2af
+    text 211,594.94 60.02×16.13 "a warning" #9dafd7
+    box 196,561 3×60 #f9e2af
+    box 196,632 880×60 r0,6,6,0 #242535
+    text 211,641.94 47.97×16.13 "Caution" #f38ba8
+    text 211,665.94 55.97×16.13 "a caution" #9dafd7
+    box 196,632 3×60 #f38ba8
+    box 197,706.5 13×13 r3 edge #969cb6 1.5
+    text 214.19,704.94 33.15×16.13 "to do" #b8c0e0
+    box 197,730.5 13×13 r3 #89b4fa
+    line 199.86,737 to 202.46,740.25 #1e1e2e 2
+    line 202.46,740.25 to 207.4,733.75 #1e1e2e 2
+    text 214.19,728.94 31.67×16.13 "done" #b8c0e0
+    text 207.84,759.94 11.44×16.13 "9." #94c098
+    text 225.19,759.94 26.67×16.13 "nine" #b8c0e0
+-- files
+new data/notes/
+new data/recent_files.json
+  [
+    "C:\\\\ts-scenarios\\\\markdown_blocks_of_every_kind\\\\work\\\\alpha\\\\blocks.md"
+  ]
+  (no line break at the end)
+-- window
+"blocks.md — alpha" 1280×800 at 100,60, focused, pointer PointingHand, not drawn again by itself
+  Title("alpha — alpha")
+  SetTheme(Dark)
+  Title("powershell.exe — alpha")
+  Title("blocks.md — alpha")
+-- state
+focus: pane 1 in split 1
+splits: 1
+split 1: panes [0, 1], shows 1
+pane 0: terminal "powershell.exe", session 1, in alpha
+pane 1: editor "blocks.md", in alpha
+session 1: powershell "C:\\ts-scenarios\\markdown_blocks_of_every_kind\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\markdown_blocks_of_every_kind\work\alpha
+panels: left shown, right shown with Directory
+workspaces: alpha; active: alpha
+
+== 2. alerts and lists
+-- drawn
+window 1 "blocks.md — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
+  within 0,0 1280×28
+    box 0,0 1280×27 #89b4fa
+    line 0,27 to 1280,27 #3b3c4f 1
+    box 1236,0 44×27 r6 #11050814
+    text 1254.33,5.88 7.33×14.97 "×" #000000
+    text 1210.75,5.88 6.5×14.97 "□" #000000
+    text 1166.78,5.88 6.45×14.97 "–" #000000
+    text 562.95,5.44 7×16.13 "←" #000000
+    text 606.95,5.44 7×16.13 "→" #475e83
+    box 0,0 44×27 r6 #364a6926
+    box 15,8 5×11 r3,0,0,3 #2a364b
+    box 15,8 14×11 r3 edge #2a364b 1.5 inside
+    line 20,8 to 20,19 #2a364b 1.5
+    text 62.5,5.44 7×16.13 "⇆" #000000
+    text 90,7.75 82.03×12.66 "Ctrl+Shift+Space" #354662
+    circle 198.03,13.5 r5.69 edge #000000 1.5
+    line 198.03,13.5 to 198.03,9.51 #000000 1.5
+    line 198.03,13.5 to 200.99,13.5 #000000 1.5
+    text 1031.7,5.44 12.6×16.13 "⌨" #000000
+    text 956.81,7.75 56.95×12.66 "Ctrl+Shift+/" #354662
+    text 1075.7,5.44 12.6×16.13 "⚙" #000000
+    box 1104,0 44×27 r6 #364a6926
+    box 1128,8 5×11 r0,3,3,0 #2a364b
+    box 1119,8 14×11 r3 edge #2a364b 1.5 inside
+    line 1128,8 to 1128,19 #2a364b 1.5
+  within 636.45,0 99.09×27
+    text 636.45,5.88 57.58×14.97 "blocks.md" #000000
+    text 697.89,5.88 5.96×14.97 "· " #354662
+    text 704.02,5.88 31.62×14.97 "alpha" #354662
+  within 0,0 1280×800
+    line 0,27.5 to 1280,27.5 #3c3c3c 1
+  within 0,28 180×772
+    box 118.81,32 54.19×18 r6 #323232
+    text 122.81,33.38 45.5×14.97 "+ New ▾" #cdd6f4
+    box 96.31,32 14.5×18 r6 #323232
+    text 100.31,33.38 6.5×14.97 "⋯" #cdd6f4
+    box 73.81,32 14.5×18 r6 #323232
+    text 77.81,33.38 6.5×14.97 "⇅" #cdd6f4
+    text 6,33.38 54.95×14.97 "Session…" #ffffff
+    line 6,60 to 173,60 #3c3c3c 1
+    box 6,66 167×22 r3 #292a3b
+    box 6,66 167×22 r3 edge #3b3c4f 1
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
+    text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
+    box 6,93 167×22 r3 #292a3b
+    box 6,93 167×22 r3 edge #3b3c4f 1
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
+  within 12,93 145.5×22
+    text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
+  within 6,120 167×26
+    box 6,120 3×26 r6,0,0,6 #89b4fa
+    text 18,125.38 87.12×14.97 "powershell.exe" #a6adc8
+  within 6,149 167×26
+    box 6,149 167×26 r6 #313244
+    box 6,149 3×26 r6,0,0,6 #89b4fa
+  within 0,120 180×401.81
+    box 149,149 24×26 r6 #11050814
+    text 157.05,153.94 7.9×16.13 "×" #e7a1be
+  within 6,149 167×26
+    text 18,154.38 57.58×14.97 "blocks.md" #cdd6f4
+  within 0,28 180×772
+    line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
+    box 6,529.8 167×270.2 #191927
+    text 6,535.19 87.03×14.97 "Workspaces (1)" #ffffff
+    text 156.75,535.19 6.5×14.97 "▼" #cdd6f4
+    box 124.5,533.81 14.5×18 r6 #323232
+    text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
+    box 6,558.81 167×22 r3 #292a3b
+    box 6,558.81 167×22 r3 edge #3b3c4f 1
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
+    text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
+  within 0,585.81 180×214.19
+    box 6,586 167×26 r6 #637fb2
+    box 6,586 167×26 r6 edge #3b3c4f 1
+    box 6,586 3×26 r6,0,0,6 #a6e3a1
+    text 17,591.38 31.62×14.97 "alpha" #000000
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
+  within 0,0 1280×800
+    line 179.5,28 to 179.5,800 #3c3c3c 1
+  within 1100,28 180×772
+    box 1101,28 62.06×26 #313244
+  within 1101,28 179×772
+    box 1101,32 62.06×18 r6 #29364f3b
+    text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
+    box 1105,48 54.06×2 r1 #89b4fa
+  within 1100,28 180×772
+    line 1101,60 to 1280,60 #3c3c3c 1
+  within 1101,66 179×455.81
+    text 1107,68.25 26.6×12.66 "alpha" #89b4fa
+    text 1141.69,68.25 3.03×12.66 "›" #969cb6
+    text 1152.72,68.28 78.62×12.81 "…\\work\\alpha" #89b4fa
+    box 1107,87 167×22 r3 #292a3b
+    box 1107,87 167×22 r3 edge #3b3c4f 1
+    text 1113,91.25 11.31×12.66 "🔍" #969cb6
+    text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
+    text 1107,115.88 74.58×14.97 "📝 blocks.md" #a6e3a1
+  within 1100,28 180×772
+    line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
+    box 1101,529.8 179×26 #191927
+    box 1101,554.8 179×1 #3b3c4f
+    box 1101,555.8 179×244.2 #1e1e2e
+    text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
+    text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
+    text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
+  within 1101,558.81 179×241.19
+    text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
+    text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
+  within 0,0 1280×800
+    line 1100.5,28 to 1100.5,800 #3c3c3c 1
+  within 180,28 920×772
+    box 180,778 920×22 #89b4fa
+  within 188,778 812×22
+    text 188,783.25 49.41×12.66 "blocks.md" #000000
+    text 239.44,783.25 5.51×12.66 "· " #354662
+    text 245.16,783.25 26.6×12.66 "alpha" #354662
+  within 180,28 920×772
+    text 1007.5,783.19 9×11.47 "⊞" #000000
+    text 1025.5,783.19 9×11.47 "⊟" #000000
+    box 1040,781 16×16 r6 #11050814
+    text 1042.86,782.19 10.28×11.47 "✖" #000000
+    text 1063.5,783.19 5×11.47 "▲" #000000
+    text 1081.19,783.19 5.64×11.47 "−" #000000
+    box 180,28 920×750 #1e1e2e
+    text 184,32.94 62.16×16.13 "blocks.md" #cdd6f4
+    box 252.94,30 24×22 r6 #29364f3b
+    text 257.73,32.09 14.4×18.38 "👁" #cdd6f4
+    line 180,60 to 1100,60 #3c3c3c 1
+  within 180,66 912×712
+    text 209,59.94 765.08×16.13 "a long sentence that has to be wrapped over several lines of its column, because there is no room for all of it in one of them" #b8c0e0
+    text 1000,59.94 6.99×16.13 "x" #b8c0e0
+    line 988,21 to 988,83 #23242d80 1
+    box 196,21 827×62 r6 edge #45475a 1
+    box 196,94 880×36 r0,6,6,0 #242535
+    text 211,103.94 85.44×16.13 "A plain quote." #9dafd7
+    box 196,94 3×36 #89b4fa
+    box 196,141 880×60 r0,6,6,0 #242535
+    text 211,150.94 30.67×16.13 "Note" #89b4fa
+    text 211,174.94 38.67×16.13 "a note" #9dafd7
+    box 196,141 3×60 #89b4fa
+    box 196,212 880×60 r0,6,6,0 #242535
+    text 211,221.94 19.16×16.13 "Tip" #a6e3a1
+    text 211,245.94 27.16×16.13 "a tip" #9dafd7
+    box 196,212 3×60 #a6e3a1
+    box 196,283 880×60 r0,6,6,0 #242535
+    text 211,292.94 62.42×16.13 "Important" #cba6f7
+    text 211,316.94 62.42×16.13 "important" #9dafd7
+    box 196,283 3×60 #cba6f7
+    box 196,354 880×60 r0,6,6,0 #242535
+    text 211,363.94 52.02×16.13 "Warning" #f9e2af
+    text 211,387.94 60.02×16.13 "a warning" #9dafd7
+    box 196,354 3×60 #f9e2af
+    box 196,425 880×60 r0,6,6,0 #242535
+    text 211,434.94 47.97×16.13 "Caution" #f38ba8
+    text 211,458.94 55.97×16.13 "a caution" #9dafd7
+    box 196,425 3×60 #f38ba8
+    box 197,499.5 13×13 r3 edge #969cb6 1.5
+    text 214.19,497.94 33.15×16.13 "to do" #b8c0e0
+    box 197,523.5 13×13 r3 #89b4fa
+    line 199.86,530 to 202.46,533.25 #1e1e2e 2
+    line 202.46,533.25 to 207.4,526.75 #1e1e2e 2
+    text 214.19,521.94 31.67×16.13 "done" #b8c0e0
+    text 207.84,552.94 11.44×16.13 "9." #94c098
+    text 225.19,552.94 26.67×16.13 "nine" #b8c0e0
+    text 199.94,576.94 18.44×16.13 "10." #94c098
+    text 225.19,576.94 20.97×16.13 "ten" #b8c0e0
+    circle 204.18,616 r2.38 #94c098
+    text 214.19,607.94 34.24×16.13 "outer" #b8c0e0
+    circle 222.37,642 r2.38 edge #94c098 1
+    text 232.38,633.94 42.67×16.13 "middle" #b8c0e0
+    box 238.42,665.86 4.28×4.28 #94c098
+    text 250.56,659.94 32.24×16.13 "inner" #b8c0e0
+    text 250.56,685.94 150.42×16.13 "a second paragraph of it" #b8c0e0
+    box 232.38,710 843.63×36 r6 #272839 edge #45475a 1 inside
+  within 245.38,66 817.63×712
+    text 245,720.94 116.83×15.13 "code in an item" #a6e3a1
+  within 180,28 920×772
+    box 1096,66 4×712 r6 #060606a0
+    box 1096,226.37 4×551.63 r6 #82889dc8
+-- window
+"blocks.md — alpha" 1280×800 at 100,60, focused, pointer Default, not drawn again by itself
+-- state
+focus: pane 1 in split 1
+splits: 1
+split 1: panes [0, 1], shows 1
+pane 0: terminal "powershell.exe", session 1, in alpha
+pane 1: editor "blocks.md", in alpha
+session 1: powershell "C:\\ts-scenarios\\markdown_blocks_of_every_kind\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\markdown_blocks_of_every_kind\work\alpha
+panels: left shown, right shown with Directory
+workspaces: alpha; active: alpha
+
+== 3. a table wider than the pane
+-- drawn
+window 1 "blocks.md — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
+  within 0,0 1280×28
+    box 0,0 1280×27 #89b4fa
+    line 0,27 to 1280,27 #3b3c4f 1
+    box 1236,0 44×27 r6 #11050814
+    text 1254.33,5.88 7.33×14.97 "×" #000000
+    text 1210.75,5.88 6.5×14.97 "□" #000000
+    text 1166.78,5.88 6.45×14.97 "–" #000000
+    text 562.95,5.44 7×16.13 "←" #000000
+    text 606.95,5.44 7×16.13 "→" #475e83
+    box 0,0 44×27 r6 #364a6926
+    box 15,8 5×11 r3,0,0,3 #2a364b
+    box 15,8 14×11 r3 edge #2a364b 1.5 inside
+    line 20,8 to 20,19 #2a364b 1.5
+    text 62.5,5.44 7×16.13 "⇆" #000000
+    text 90,7.75 82.03×12.66 "Ctrl+Shift+Space" #354662
+    circle 198.03,13.5 r5.69 edge #000000 1.5
+    line 198.03,13.5 to 198.03,9.51 #000000 1.5
+    line 198.03,13.5 to 200.99,13.5 #000000 1.5
+    text 1031.7,5.44 12.6×16.13 "⌨" #000000
+    text 956.81,7.75 56.95×12.66 "Ctrl+Shift+/" #354662
+    text 1075.7,5.44 12.6×16.13 "⚙" #000000
+    box 1104,0 44×27 r6 #364a6926
+    box 1128,8 5×11 r0,3,3,0 #2a364b
+    box 1119,8 14×11 r3 edge #2a364b 1.5 inside
+    line 1128,8 to 1128,19 #2a364b 1.5
+  within 636.45,0 99.09×27
+    text 636.45,5.88 57.58×14.97 "blocks.md" #000000
+    text 697.89,5.88 5.96×14.97 "· " #354662
+    text 704.02,5.88 31.62×14.97 "alpha" #354662
+  within 0,0 1280×800
+    line 0,27.5 to 1280,27.5 #3c3c3c 1
+  within 0,28 180×772
+    box 118.81,32 54.19×18 r6 #323232
+    text 122.81,33.38 45.5×14.97 "+ New ▾" #cdd6f4
+    box 96.31,32 14.5×18 r6 #323232
+    text 100.31,33.38 6.5×14.97 "⋯" #cdd6f4
+    box 73.81,32 14.5×18 r6 #323232
+    text 77.81,33.38 6.5×14.97 "⇅" #cdd6f4
+    text 6,33.38 54.95×14.97 "Session…" #ffffff
+    line 6,60 to 173,60 #3c3c3c 1
+    box 6,66 167×22 r3 #292a3b
+    box 6,66 167×22 r3 edge #3b3c4f 1
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
+    text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
+    box 6,93 167×22 r3 #292a3b
+    box 6,93 167×22 r3 edge #3b3c4f 1
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
+  within 12,93 145.5×22
+    text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
+  within 6,120 167×26
+    box 6,120 3×26 r6,0,0,6 #89b4fa
+    text 18,125.38 87.12×14.97 "powershell.exe" #a6adc8
+  within 6,149 167×26
+    box 6,149 167×26 r6 #313244
+    box 6,149 3×26 r6,0,0,6 #89b4fa
+  within 0,120 180×401.81
+    box 149,149 24×26 r6 #11050814
+    text 157.05,153.94 7.9×16.13 "×" #e7a1be
+  within 6,149 167×26
+    text 18,154.38 57.58×14.97 "blocks.md" #cdd6f4
+  within 0,28 180×772
+    line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
+    box 6,529.8 167×270.2 #191927
+    text 6,535.19 87.03×14.97 "Workspaces (1)" #ffffff
+    text 156.75,535.19 6.5×14.97 "▼" #cdd6f4
+    box 124.5,533.81 14.5×18 r6 #323232
+    text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
+    box 6,558.81 167×22 r3 #292a3b
+    box 6,558.81 167×22 r3 edge #3b3c4f 1
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
+    text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
+  within 0,585.81 180×214.19
+    box 6,586 167×26 r6 #637fb2
+    box 6,586 167×26 r6 edge #3b3c4f 1
+    box 6,586 3×26 r6,0,0,6 #a6e3a1
+    text 17,591.38 31.62×14.97 "alpha" #000000
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
+  within 0,0 1280×800
+    line 179.5,28 to 179.5,800 #3c3c3c 1
+  within 1100,28 180×772
+    box 1101,28 62.06×26 #313244
+  within 1101,28 179×772
+    box 1101,32 62.06×18 r6 #29364f3b
+    text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
+    box 1105,48 54.06×2 r1 #89b4fa
+  within 1100,28 180×772
+    line 1101,60 to 1280,60 #3c3c3c 1
+  within 1101,66 179×455.81
+    text 1107,68.25 26.6×12.66 "alpha" #89b4fa
+    text 1141.69,68.25 3.03×12.66 "›" #969cb6
+    text 1152.72,68.28 78.62×12.81 "…\\work\\alpha" #89b4fa
+    box 1107,87 167×22 r3 #292a3b
+    box 1107,87 167×22 r3 edge #3b3c4f 1
+    text 1113,91.25 11.31×12.66 "🔍" #969cb6
+    text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
+    text 1107,115.88 74.58×14.97 "📝 blocks.md" #a6e3a1
+  within 1100,28 180×772
+    line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
+    box 1101,529.8 179×26 #191927
+    box 1101,554.8 179×1 #3b3c4f
+    box 1101,555.8 179×244.2 #1e1e2e
+    text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
+    text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
+    text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
+  within 1101,558.81 179×241.19
+    text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
+    text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
+  within 0,0 1280×800
+    line 1100.5,28 to 1100.5,800 #3c3c3c 1
+  within 180,28 920×772
+    box 180,778 920×22 #89b4fa
+  within 188,778 812×22
+    text 188,783.25 49.41×12.66 "blocks.md" #000000
+    text 239.44,783.25 5.51×12.66 "· " #354662
+    text 245.16,783.25 26.6×12.66 "alpha" #354662
+  within 180,28 920×772
+    text 1007.5,783.19 9×11.47 "⊞" #000000
+    text 1025.5,783.19 9×11.47 "⊟" #000000
+    box 1040,781 16×16 r6 #11050814
+    text 1042.86,782.19 10.28×11.47 "✖" #000000
+    text 1063.5,783.19 5×11.47 "▲" #000000
+    text 1081.19,783.19 5.64×11.47 "−" #000000
+    box 180,28 920×750 #1e1e2e
+    text 184,32.94 62.16×16.13 "blocks.md" #cdd6f4
+    box 252.94,30 24×22 r6 #29364f3b
+    text 257.73,32.09 14.4×18.38 "👁" #cdd6f4
+    line 180,60 to 1100,60 #3c3c3c 1
+  within 196,66 888×712
+    box 196,74 3092×31 r6,6,0,0 #2b2c3d
+    text 209,81.94 50.02×16.13 "heading" #cdd6f4
+    text 312,81.94 50.02×16.13 "heading" #cdd6f4
+    text 415,81.94 50.02×16.13 "heading" #cdd6f4
+    text 518,81.94 50.02×16.13 "heading" #cdd6f4
+    text 621,81.94 50.02×16.13 "heading" #cdd6f4
+    text 724,81.94 50.02×16.13 "heading" #cdd6f4
+    text 827,81.94 50.02×16.13 "heading" #cdd6f4
+    text 930,81.94 50.02×16.13 "heading" #cdd6f4
+    text 1033,81.94 50.02×16.13 "heading" #cdd6f4
+    line 196,105 to 3288,105 #45475a 1
+    text 209,112.94 77.67×16.13 "unbreakable" #b8c0e0
+    text 312,112.94 77.67×16.13 "unbreakable" #b8c0e0
+    text 415,112.94 77.67×16.13 "unbreakable" #b8c0e0
+    text 518,112.94 77.67×16.13 "unbreakable" #b8c0e0
+    text 621,112.94 77.67×16.13 "unbreakable" #b8c0e0
+    text 724,112.94 77.67×16.13 "unbreakable" #b8c0e0
+    text 827,112.94 77.67×16.13 "unbreakable" #b8c0e0
+    text 930,112.94 77.67×16.13 "unbreakable" #b8c0e0
+    text 1033,112.94 77.67×16.13 "unbreakable" #b8c0e0
+    line 300,74 to 300,136 #23242d80 1
+    line 403,74 to 403,136 #23242d80 1
+    line 506,74 to 506,136 #23242d80 1
+    line 609,74 to 609,136 #23242d80 1
+    line 712,74 to 712,136 #23242d80 1
+    line 815,74 to 815,136 #23242d80 1
+    line 918,74 to 918,136 #23242d80 1
+    line 1021,74 to 1021,136 #23242d80 1
+    box 196,74 3092×62 r6 edge #45475a 1
+-- files
+changed work/alpha/blocks.md
+  | heading | heading | heading | heading | heading | heading | heading | heading | heading | heading | heading | heading | heading | heading | heading | heading | heading | heading | heading | heading | heading | heading | heading | heading | heading | heading | heading | heading | heading | heading |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | unbreakable | unbreakable | unbreakable | unbreakable | unbreakable | unbreakable | unbreakable | unbreakable | unbreakable | unbreakable | unbreakable | unbreakable | unbreakable | unbreakable | unbreakable | unbreakable | unbreakable | unbreakable | unbreakable | unbreakable | unbreakable | unbreakable | unbreakable | unbreakable | unbreakable | unbreakable | unbreakable | unbreakable | unbreakable | unbreakable |
+-- window
+"blocks.md — alpha" 1280×800 at 100,60, focused, pointer Default, not drawn again by itself
+-- state
+focus: pane 1 in split 1
+splits: 1
+split 1: panes [0, 1], shows 1
+pane 0: terminal "powershell.exe", session 1, in alpha
+pane 1: editor "blocks.md", in alpha
+session 1: powershell "C:\\ts-scenarios\\markdown_blocks_of_every_kind\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\markdown_blocks_of_every_kind\work\alpha
+panels: left shown, right shown with Directory
+workspaces: alpha; active: alpha
+
+== 4. scrolled sideways
+-- drawn
+window 1 "blocks.md — alpha"
+  as in the last step
+-- window
+"blocks.md — alpha" 1280×800 at 100,60, focused, pointer Default, not drawn again by itself
+-- state
+focus: pane 1 in split 1
+splits: 1
+split 1: panes [0, 1], shows 1
+pane 0: terminal "powershell.exe", session 1, in alpha
+pane 1: editor "blocks.md", in alpha
+session 1: powershell "C:\\ts-scenarios\\markdown_blocks_of_every_kind\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\markdown_blocks_of_every_kind\work\alpha
+panels: left shown, right shown with Directory
+workspaces: alpha; active: alpha

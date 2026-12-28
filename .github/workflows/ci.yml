@@ -1,3 +1,4 @@
+# scripts/check.sh runs these steps on your own computer: change both together.
 name: CI
 
 on:

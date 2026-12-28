@@ -19,7 +19,7 @@ use crate::util::{self, JsonFile};
 /// Why nothing can be saved without a home folder.
 pub const NO_HOME: &str = "there is no home folder";
 
-/// What the files hold, as the notice names it.
+/// What the files hold, as the notice names it, in that order.
 const CONTENTS: [(&str, &str); 9] = [
     ("settings.json", "settings"),
     ("session.json", "open tabs"),
@@ -31,6 +31,12 @@ const CONTENTS: [(&str, &str); 9] = [
     ("manifest.json", "closed terminals"),
     ("links.json", "links between notes and files"),
 ];
+
+/// Where [`CONTENTS`] names `what`; anything else comes after them.
+fn place_in_contents(what: &str) -> usize {
+    let known = CONTENTS.iter().position(|(_, named)| *named == what);
+    known.unwrap_or(CONTENTS.len())
+}
 
 /// A file that could not be used at the start.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -82,10 +88,12 @@ impl Problems {
             }
             (Ok(()), None) => {}
             (Err(why), Some(at)) => self.unsaved[at].why = why,
-            (Err(why), None) => self.unsaved.push(Unsaved {
-                what: what.to_owned(),
-                why,
-            }),
+            (Err(why), None) => {
+                let after = |u: &Unsaved| place_in_contents(&u.what) <= place_in_contents(what);
+                let at = self.unsaved.partition_point(after);
+                let what = what.to_owned();
+                self.unsaved.insert(at, Unsaved { what, why });
+            }
         }
     }
 }
@@ -369,6 +377,26 @@ mod tests {
         problems.saved("settings", Ok(()));
         assert_eq!(problems.unsaved.len(), 1);
         assert_eq!(problems.unsaved[0].what, "open tabs");
+    }
+
+    /// The bug: they were named in the order the saves failed in, which goes
+    /// by the threads that make them.
+    #[test]
+    fn what_cannot_be_saved_is_named_in_one_order() {
+        let named = |failing: [&str; 3]| {
+            let mut problems = Problems::none();
+            for what in failing {
+                problems.saved(what, failed("no space"));
+            }
+            problems
+                .unsaved
+                .into_iter()
+                .map(|u| u.what)
+                .collect::<Vec<_>>()
+        };
+        let order = ["open tabs", "closed terminals", "another.json"];
+        assert_eq!(named(order), order);
+        assert_eq!(named([order[2], order[1], order[0]]), order);
     }
 
     #[test]

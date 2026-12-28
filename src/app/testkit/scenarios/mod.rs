@@ -3,28 +3,36 @@
 mod across_windows;
 mod closing;
 mod conflicts;
+mod conflicts_more;
 pub(super) mod coverage_of_features;
 mod dialogs;
+mod dialogs_more;
 mod drag;
 mod editor;
 mod failures;
 mod files;
+mod finder_more;
 mod git;
 mod git_history;
+mod git_menus;
 mod git_steps;
 mod keyboard;
 mod keys_more;
 mod layout;
+mod leftovers;
 mod limits;
+mod markdown_preview;
 mod menus;
 mod menus_by_keyboard;
 mod mouse_more;
 mod notes;
 mod panel_more;
 mod panel_states;
+mod panes_more;
 mod rebound;
 mod restore;
 mod restore_more;
+mod rows_more;
 mod same_frame;
 mod saved_by_hand;
 mod saving_more;
@@ -32,8 +40,10 @@ mod search;
 mod search_names;
 mod search_switching;
 mod session_list;
+mod session_list_more;
 mod settings;
 mod settings_beyond;
+mod settings_more;
 mod smoke;
 mod splits;
 mod tabs;
@@ -43,6 +53,7 @@ mod terminal_heavy;
 mod terminal_input;
 mod terminal_more;
 mod themes;
+mod titlebar_more;
 mod unusual_text;
 mod window_more;
 mod windows;
@@ -64,7 +75,15 @@ pub(super) fn all() -> Vec<Scenario> {
         saving_more::all(),
         failures::all(),
         layout::all(),
+        leftovers::all(),
         limits::all(),
+        finder_more::all(),
+        git_menus::all(),
+        rows_more::all(),
+        settings_more::all(),
+        conflicts_more::all(),
+        titlebar_more::all(),
+        markdown_preview::all(),
         terminal::all(),
         terminal_heavy::all(),
         terminal_input::all(),
@@ -82,9 +101,11 @@ pub(super) fn all() -> Vec<Scenario> {
         across_windows::all(),
         workspaces::all(),
         session_list::all(),
+        session_list_more::all(),
         files::all(),
         editor::all(),
         notes::all(),
+        panes_more::all(),
         panel_more::all(),
         rebound::all(),
         keyboard::all(),
@@ -98,6 +119,7 @@ pub(super) fn all() -> Vec<Scenario> {
         search_names::all(),
         search_switching::all(),
         dialogs::all(),
+        dialogs_more::all(),
         menus::all(),
         menus_by_keyboard::all(),
     ]

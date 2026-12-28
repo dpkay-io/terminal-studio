@@ -3,18 +3,16 @@ use std::collections::HashMap;
 
 use crate::keybindings::KeybindingsConfig;
 
-#[cfg(target_os = "macos")]
 fn os_reserved_shortcuts() -> Vec<Shortcut> {
-    // Which chords macOS takes is this Mac's own setting.
+    // Which chords the system takes is this machine's own setting: a
+    // scenario names them itself.
     #[cfg(feature = "testkit")]
     if crate::app::testkit::is_running() {
-        return Vec::new();
+        return crate::app::testkit::system_chords();
     }
-    crate::macos_hotkeys::reserved_shortcuts()
-}
-
-#[cfg(not(target_os = "macos"))]
-fn os_reserved_shortcuts() -> Vec<Shortcut> {
+    #[cfg(target_os = "macos")]
+    return crate::macos_hotkeys::reserved_shortcuts();
+    #[cfg(not(target_os = "macos"))]
     Vec::new()
 }
 

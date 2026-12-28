@@ -1,0 +1,124 @@
+== 1. with no terminal there is nothing to ask about
+-- files
+new data/closed_sessions/
+new data/closed_sessions/manifest.json
+  {
+    "version": 1,
+    "next_id": 2,
+    "records": [
+      {
+        "id": 1,
+        "closed_at": 4102444803,
+        "title": "Session 1",
+        "title_pinned": false,
+        "cwd": "/tmp/ts-scenarios/closing_with_no_terminal_left/work/alpha",
+        "shell": "zsh",
+        "workspace_id": 1,
+        "workspace_name": "alpha",
+        "cols": 107,
+        "rows": 45,
+        "line_count": 45,
+        "scrollback_file": "sb_00001.zst",
+        "claude_session_id": null
+      }
+    ]
+  }
+  (no line break at the end)
+new data/closed_sessions/sb_00001.zst
+  ts$\r
+new data/notes/
+new data/session.json
+  {
+    "active_group": 1,
+    "active_pane_index": 0,
+    "active_session_index": null,
+    "group_layout": {
+      "focused_group_id": 1,
+      "groups": [
+        {
+          "active_pane_index": 0,
+          "id": 1,
+          "info_bar": null,
+          "pane_indices": [
+            0
+          ]
+        }
+      ],
+      "layout": {
+        "Leaf": {
+          "group_id": 1
+        }
+      },
+      "next_group_id": 2,
+      "next_split_id": 1
+    },
+    "last_pane_per_group": [
+      [
+        1,
+        0
+      ]
+    ],
+    "left_panel_width": 180.0,
+    "nav_order": [
+      0
+    ],
+    "notes_panel_collapsed": false,
+    "notes_panel_preview": false,
+    "notes_panel_ratio": 0.35,
+    "panes": [
+      {
+        "content": {
+          "FileEditor": {
+            "content": "",
+            "dirty": false,
+            "path": "/tmp/ts-scenarios/closing_with_no_terminal_left/work/alpha/Untitled-1",
+            "saved_text_hash": 3476900567878811119,
+            "unseen_file_text": false,
+            "untitled": true,
+            "workspace_id": 1
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444802732,
+        "manual_width": null,
+        "workspace_id": 1
+      }
+    ],
+    "right_panel_width": 180.0,
+    "right_tab": "Directory",
+    "session_sort": "auto",
+    "sessions": [],
+    "shown_md_tabs": [],
+    "window_nav_orders": [],
+    "workspace_order": [
+      1
+    ],
+    "workspace_panel_collapsed": false,
+    "workspace_panel_ratio": 0.35,
+    "workspace_sort": "auto"
+  }
+  (no line break at the end)
+new data/shell-integration/
+new data/shell-integration/zsh/
+new data/shell-integration/zsh/.zlogin
+  [[ -f "${_ts_orig_zdotdir:-$HOME}/.zlogin" ]] && builtin source "${_ts_orig_zdotdir:-$HOME}/.zlogin"
+new data/shell-integration/zsh/.zprofile
+  [[ -f "${_ts_orig_zdotdir:-$HOME}/.zprofile" ]] && builtin source "${_ts_orig_zdotdir:-$HOME}/.zprofile"
+new data/shell-integration/zsh/.zshenv
+  # Terminal Studio — zsh shell integration
+  _ts_orig_zdotdir="${_TS_ORIG_ZDOTDIR:-$HOME}"
+  [[ -f "$_ts_orig_zdotdir/.zshenv" ]] && builtin source "$_ts_orig_zdotdir/.zshenv"
+new data/shell-integration/zsh/.zshrc
+  builtin export ZDOTDIR="${_ts_orig_zdotdir:-$HOME}"
+  [[ -f "$ZDOTDIR/.zshrc" ]] && builtin source "$ZDOTDIR/.zshrc"
+  unset _ts_orig_zdotdir
+  
+  _terminal_studio_osc7() {
+    builtin printf '\\e]7;file://%s%s\\a' "$HOST" "$PWD"
+  }
+  precmd_functions+=(_terminal_studio_osc7)
+new data/windows.json
+  []
+  (no line break at the end)
+-- state
+the app has quit

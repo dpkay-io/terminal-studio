@@ -1,0 +1,243 @@
+== 1. headings and text
+-- drawn
+window 1 "text.md — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
+  within 0,0 1280×28
+    box 0,0 1280×27 #89b4fa
+    line 0,27 to 1280,27 #3b3c4f 1
+    circle 18,13.5 r6 #969cb6
+    circle 38,13.5 r6 #969cb6
+    circle 58,13.5 r6 #969cb6
+    text 577.27,5.44 7×16.13 "←" #000000
+    text 605.27,5.44 7×16.13 "→" #475e83
+    box 72,0 28×27 r6 #364a6926
+    box 79,8 5×11 r3,0,0,3 #2a364b
+    box 79,8 14×11 r3 edge #2a364b 1.5 inside
+    line 84,8 to 84,19 #2a364b 1.5
+    text 110.5,5.44 7×16.13 "⇆" #000000
+    text 130,7.75 39.03×12.66 "⌃⇧Space" #354662
+    circle 187.78,13.5 r5.69 edge #000000 1.5
+    line 187.78,13.5 to 187.78,9.51 #000000 1.5
+    line 187.78,13.5 to 190.74,13.5 #000000 1.5
+    text 1203.7,5.44 12.6×16.13 "⌨" #000000
+    text 1180.16,7.75 13.95×12.66 "⌘/" #354662
+    text 1231.7,5.44 12.6×16.13 "⚙" #000000
+    box 1252,0 28×27 r6 #364a6926
+    box 1268,8 5×11 r0,3,3,0 #2a364b
+    box 1259,8 14×11 r3 edge #2a364b 1.5 inside
+    line 1268,8 to 1268,19 #2a364b 1.5
+  within 626.77,0 86.47×27
+    text 626.77,5.88 45.58×14.97 "text.md" #000000
+    text 675.58,5.88 5.96×14.97 "· " #354662
+    text 681.7,5.88 31.62×14.97 "alpha" #354662
+  within 0,0 1280×800
+    line 0,27.5 to 1280,27.5 #3c3c3c 1
+  within 0,28 180×772
+    box 118.81,32 54.19×18 r6 #323232
+    text 122.81,33.38 45.5×14.97 "+ New ▾" #cdd6f4
+    box 96.31,32 14.5×18 r6 #323232
+    text 100.31,33.38 6.5×14.97 "⋯" #cdd6f4
+    box 73.81,32 14.5×18 r6 #323232
+    text 77.81,33.38 6.5×14.97 "⇅" #cdd6f4
+    text 6,33.38 54.95×14.97 "Session…" #ffffff
+    line 6,60 to 173,60 #3c3c3c 1
+    box 6,66 167×22 r3 #292a3b
+    box 6,66 167×22 r3 edge #3b3c4f 1
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
+    text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
+    box 6,93 167×22 r3 #292a3b
+    box 6,93 167×22 r3 edge #3b3c4f 1
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
+  within 12,93 145.5×22
+    text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
+  within 6,120 167×26
+    box 6,120 3×26 r6,0,0,6 #89b4fa
+    text 18,125.38 31.62×14.97 "alpha" #a6adc8
+  within 6,149 167×26
+    box 6,149 167×26 r6 #313244
+    box 6,149 3×26 r6,0,0,6 #89b4fa
+  within 0,120 180×401.81
+    box 149,149 24×26 r6 #11050814
+    text 157.05,153.94 7.9×16.13 "×" #e7a1be
+  within 6,149 167×26
+    text 18,154.38 45.58×14.97 "text.md" #cdd6f4
+  within 0,28 180×772
+    line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
+    box 6,529.8 167×270.2 #191927
+    text 6,535.19 87.03×14.97 "Workspaces (1)" #ffffff
+    text 156.75,535.19 6.5×14.97 "▼" #cdd6f4
+    box 124.5,533.81 14.5×18 r6 #323232
+    text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
+    box 6,558.81 167×22 r3 #292a3b
+    box 6,558.81 167×22 r3 edge #3b3c4f 1
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
+    text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
+  within 0,585.81 180×214.19
+    box 6,586 167×26 r6 #637fb2
+    box 6,586 167×26 r6 edge #3b3c4f 1
+    box 6,586 3×26 r6,0,0,6 #a6e3a1
+    text 17,591.38 31.62×14.97 "alpha" #000000
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
+  within 0,0 1280×800
+    line 179.5,28 to 179.5,800 #3c3c3c 1
+  within 1100,28 180×772
+    box 1101,28 62.06×26 #313244
+  within 1101,28 179×772
+    box 1101,32 62.06×18 r6 #29364f3b
+    text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
+    box 1105,48 54.06×2 r1 #89b4fa
+  within 1100,28 180×772
+    line 1101,60 to 1280,60 #3c3c3c 1
+  within 1101,66 179×455.81
+    text 1107,68.25 26.6×12.66 "alpha" #89b4fa
+    text 1141.69,68.25 3.03×12.66 "›" #969cb6
+    text 1152.72,68.28 78.62×12.81 "…/work/alpha" #89b4fa
+    box 1107,87 167×22 r3 #292a3b
+    box 1107,87 167×22 r3 edge #3b3c4f 1
+    text 1113,91.25 11.31×12.66 "🔍" #969cb6
+    text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
+    text 1107,115.88 61.58×14.97 "📝 text.md" #a6e3a1
+  within 1100,28 180×772
+    line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
+    box 1101,529.8 179×26 #191927
+    box 1101,554.8 179×1 #3b3c4f
+    box 1101,555.8 179×244.2 #1e1e2e
+    text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
+    text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
+    text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
+  within 1101,558.81 179×241.19
+    text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
+    text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
+  within 0,0 1280×800
+    line 1100.5,28 to 1100.5,800 #3c3c3c 1
+  within 180,28 920×772
+    box 180,778 920×22 #89b4fa
+  within 188,778 812×22
+    text 188,783.25 38.41×12.66 "text.md" #000000
+    text 228.75,783.25 5.51×12.66 "· " #354662
+    text 234.47,783.25 26.6×12.66 "alpha" #354662
+  within 180,28 920×772
+    text 1007.5,783.19 9×11.47 "⊞" #000000
+    text 1025.5,783.19 9×11.47 "⊟" #000000
+    box 1040,781 16×16 r6 #11050814
+    text 1042.86,782.19 10.28×11.47 "✖" #000000
+    text 1063.5,783.19 5×11.47 "▲" #000000
+    text 1081.19,783.19 5.64×11.47 "−" #000000
+    box 180,28 920×750 #1e1e2e
+    text 184,32.94 49.16×16.13 "text.md" #cdd6f4
+    box 239.34,30 24×22 r6 #29364f3b
+    text 244.14,32.09 14.4×18.38 "👁" #cdd6f4
+    line 180,60 to 1100,60 #3c3c3c 1
+  within 180,66 920×712
+    text 196,75.78 110.63×29.84 "First level" #bccdf5
+    box 196,113 888×1 #3d3e51
+    text 196,137.5 122.61×25.28 "Second level" #bccdf5
+    box 196,170 888×1 #3d3e51
+    text 196,188.72 82.59×20.69 "Third level" #bccdf5
+    text 196,228.09 85.08×18.38 "Fourth level" #bccdf5
+    text 196,264.53 65.83×17.22 "Fifth level" #bccdf5
+    text 196,300.03 67.83×17.22 "Sixth level" #a6adc8
+    fill 376,331 88×22 #292a3b
+    text 196,330.94 36.19×16.13 "Plain, " #b8c0e0
+    text 233,330.94 45.16×16.13 "slanted" #b8c0e0 italic
+    text 278,330.94 7.19×16.13 ", " #b8c0e0
+    text 285,330.94 41.02×16.13 "strong" #cdd6f4
+    text 326,330.94 51.19×16.13 ", struck, " #b8c0e0
+    text 377,331.94 89.19×15.13 "inline code " #94e2d5
+    text 466,330.94 93.67×16.13 "and a footnote" #b8c0e0
+    text 559,330.94 17.34×16.13 "[1]" #89b4fa
+    text 576,330.94 147.19×16.13 ". An image with a name " #b8c0e0
+    text 723,330.94 55.19×16.13 "the logo " #89b4fa
+    text 779,330.94 105.19×16.13 "and one without " #b8c0e0
+    text 884,330.94 109.34×16.13 "[image: bare.png]" #89b4fa
+    text 994,330.94 86.19×16.13 ". Keys K and a " #b8c0e0
+    fill 332,340.5 38.93×0 #b8c0e0
+    text 196,350.94 34.93×16.13 "break" #b8c0e0
+    text 196,370.94 194.99×16.13 "made by a tag, then two spaces" #b8c0e0
+    text 196,390.94 73.44×16.13 "for another." #b8c0e0
+    box 196,424 888×1 #3d3e51
+    box 196,440 888×36 r6 #272839 edge #45475a 1 inside
+  within 209,66 862×712
+    text 209,450.94 101.83×15.13 "indented code" #a6e3a1
+  within 180,66 920×712
+    box 196,487 888×89 r6 #272839 edge #45475a 1 inside
+    text 209,495.75 19.26×12.66 "rust" #969cb6
+  within 209,66 862×712
+    text 209,514.94 22.83×15.13 "fn " #cba6f7
+    text 232,514.94 31.83×15.13 "main" #89b4fa
+    text 263,514.94 31.83×15.13 "() {" #a6adc8
+    text 240,532.94 30.83×15.13 "let " #cba6f7
+    text 271,532.94 54.83×15.13 "answer " #cdd6f4
+    text 326,532.94 15.83×15.13 "= " #cba6f7
+    text 342,532.94 15.83×15.13 "42" #94e2d5
+    text 357,532.94 7.83×15.13 ";" #a6adc8
+    text 209,550.94 7.83×15.13 "}" #a6adc8
+  within 180,66 920×712
+    box 196,587 888×53 r6 #272839 edge #45475a 1 inside
+    text 209,595.75 54.14×12.66 "unheard-of" #969cb6
+  within 209,66 862×712
+    text 209,614.94 108.83×15.13 "in no language" #a6e3a1
+  within 180,66 920×712
+    box 196,651 888×33 r6 #272839 edge #45475a 1 inside
+    text 196,696.94 137.93×16.13 "Text of an HTML block" #969cb6
+    text 196,727.94 11.44×16.13 "1." #969cb6
+    text 213.34,727.94 149.44×16.13 "What the footnote says." #969cb6
+-- files
+new data/notes/
+new data/recent_files.json
+  [
+    "/private/tmp/ts-scenarios/markdown_text_of_every_kind/work/alpha/text.md"
+  ]
+  (no line break at the end)
+new data/shell-integration/
+new data/shell-integration/zsh/
+new data/shell-integration/zsh/.zlogin
+  [[ -f "${_ts_orig_zdotdir:-$HOME}/.zlogin" ]] && builtin source "${_ts_orig_zdotdir:-$HOME}/.zlogin"
+new data/shell-integration/zsh/.zprofile
+  [[ -f "${_ts_orig_zdotdir:-$HOME}/.zprofile" ]] && builtin source "${_ts_orig_zdotdir:-$HOME}/.zprofile"
+new data/shell-integration/zsh/.zshenv
+  # Terminal Studio — zsh shell integration
+  _ts_orig_zdotdir="${_TS_ORIG_ZDOTDIR:-$HOME}"
+  [[ -f "$_ts_orig_zdotdir/.zshenv" ]] && builtin source "$_ts_orig_zdotdir/.zshenv"
+new data/shell-integration/zsh/.zshrc
+  builtin export ZDOTDIR="${_ts_orig_zdotdir:-$HOME}"
+  [[ -f "$ZDOTDIR/.zshrc" ]] && builtin source "$ZDOTDIR/.zshrc"
+  unset _ts_orig_zdotdir
+  
+  _terminal_studio_osc7() {
+    builtin printf '\\e]7;file://%s%s\\a' "$HOST" "$PWD"
+  }
+  precmd_functions+=(_terminal_studio_osc7)
+-- window
+"text.md — alpha" 1280×800 at 100,60, focused, pointer PointingHand, not drawn again by itself
+  Title("alpha — alpha")
+  SetTheme(Dark)
+  Title("text.md — alpha")
+-- state
+focus: pane 1 in split 1
+splits: 1
+split 1: panes [0, 1], shows 1
+pane 0: terminal "alpha", session 1, in alpha
+pane 1: editor "text.md", in alpha
+session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/markdown_text_of_every_kind/work/alpha
+panels: left shown, right shown with Directory
+workspaces: alpha; active: alpha
+
+== 2. rules, code, HTML and the footnote
+-- drawn
+window 1 "text.md — alpha"
+  as in the last step
+-- window
+"text.md — alpha" 1280×800 at 100,60, focused, pointer Text, not drawn again by itself
+-- state
+focus: pane 1 in split 1
+splits: 1
+split 1: panes [0, 1], shows 1
+pane 0: terminal "alpha", session 1, in alpha
+pane 1: editor "text.md", in alpha
+session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/markdown_text_of_every_kind/work/alpha
+panels: left shown, right shown with Directory
+workspaces: alpha; active: alpha
