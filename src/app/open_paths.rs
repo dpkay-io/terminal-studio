@@ -4,7 +4,6 @@
 
 use crate::util::StartThread;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 
 use super::feedback::{FlashKind, FlashTarget};
 use super::pane::{FileEditorState, PaneContent, PaneEntry};
@@ -119,13 +118,15 @@ impl App {
         let Some((ws_id, pane_id)) = first else {
             return;
         };
-        if dialog.entries.len() > 1 {
-            if let Some(pid) = pane_id {
-                self.activate_and_scroll_to_pane(pid);
+        match (pane_id, ws_id) {
+            // The new terminal, in this window, even when the workspace has
+            // tabs in a window of its own.
+            (Some(pane_id), _) => {
+                self.navigate_to_pane(pane_id);
+                self.scroll_to_pane = Some(pane_id);
             }
-        }
-        if let Some(ws_id) = ws_id {
-            self.navigate_to_workspace(ws_id);
+            (None, Some(ws_id)) => self.navigate_to_workspace(ws_id),
+            (None, None) => {}
         }
     }
 
@@ -184,7 +185,7 @@ impl App {
         is_md && self.md_prefer_preview
     }
 
-    /// Focuses the editor already showing `path` in this workspace, or opens
+    /// Focuses the editor already showing `path`, or opens
     /// a new one in the focused split and reads the file on a background
     /// thread. Returns the editor's pane.
     pub(super) fn open_file_in_editor(
@@ -193,31 +194,24 @@ impl App {
         show_preview: bool,
         ctx: &egui::Context,
     ) -> u32 {
-        if let Some(pid) = self.pane_state.find_file_editor(&path, self.active_group) {
+        if let Some(pid) = self.pane_state.find_file_editor(&path) {
             self.activate_and_scroll_to_pane(pid);
             return pid;
         }
+        let workspace_id = self.workspace_of_file(&path);
         let pane_id = self.pane_state.next_pane_id;
         self.pane_state.next_pane_id += 1;
         self.pane_state.panes.push(PaneEntry {
             id: pane_id,
             content: PaneContent::FileEditor(FileEditorState {
-                path: path.clone(),
-                content: String::new(),
-                dirty: false,
-                save_error: false,
-                workspace_id: self.active_group,
                 show_preview,
-                stale: false,
-                loading: true,
-                untitled: false,
-                saved_text_hash: None,
+                ..FileEditorState::opening(path, workspace_id)
             }),
             manual_width: None,
             last_size: (0, 0),
             labels: vec![],
             last_active_at: crate::util::now_millis(),
-            workspace_id: self.active_group,
+            workspace_id,
         });
         self.pane_state.pane_trees.insert(
             pane_id,
@@ -229,17 +223,7 @@ impl App {
         self.pane_state
             .add_pane_to_group(self.pane_state.focused_group_id, pane_id, None);
         self.activate_and_scroll_to_pane(pane_id);
-        let results = Arc::clone(&self.file_load_results);
-        let ctx = ctx.clone();
-        crate::util::spawn_tracked(move || {
-            let content = match std::fs::read(&path) {
-                Ok(bytes) => String::from_utf8(bytes)
-                    .unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned()),
-                Err(_) => String::new(),
-            };
-            results.lock().push((pane_id, content));
-            ctx.request_repaint();
-        });
+        self.read_file_pane(pane_id, ctx);
         pane_id
     }
 }

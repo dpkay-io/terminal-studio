@@ -1,12 +1,14 @@
 == 1. gone before the window could show it
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
-    circle 18,13.5 r6 #6c7086
-    circle 38,13.5 r6 #6c7086
-    circle 58,13.5 r6 #6c7086
+    circle 18,13.5 r6 #969cb6
+    circle 38,13.5 r6 #969cb6
+    circle 58,13.5 r6 #969cb6
     text 584.41,5.44 7×16.13 "←" #475e83
     text 612.41,5.44 7×16.13 "→" #475e83
     box 72,0 28×27 r6 #364a6926
@@ -40,11 +42,11 @@ window 1 "alpha — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -64,40 +66,36 @@ window 1 "alpha — alpha"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×26 r6 #637fb2
     box 6,586 167×26 r6 edge #3b3c4f 1
     box 6,586 3×26 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,591.38 31.62×14.97 "alpha" #000000
-  within 0,585.81 180×214.19
-    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
     box 6,616 167×26 r6 #5b7661
-  within 6,616 141×26
     text 17,621.38 25.62×14.97 "beta" #ffffff
-  within 0,585.81 180×214.19
-    text 154.16,622.38 11.7×14.97 "⚙" #66666666
+    text 154.16,622.38 11.7×14.97 "⚙" #c7d0c9
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 62.06×26 #313244
   within 1101,28 179×772
-    box 1101,32 62.06×18 r6 #4154788c
+    box 1101,32 62.06×18 r6 #29364f3b
     text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
     box 1105,48 54.06×2 r1 #89b4fa
   within 1100,28 180×772
     line 1101,60 to 1280,60 #3c3c3c 1
   within 1101,66 179×455.81
     text 1107,68.25 26.6×12.66 "alpha" #89b4fa
-    text 1141.69,68.25 3.03×12.66 "›" #6c7086
+    text 1141.69,68.25 3.03×12.66 "›" #969cb6
     text 1152.72,68.28 78.62×12.81 "…/work/alpha" #89b4fa
     box 1107,87 167×22 r3 #292a3b
     box 1107,87 167×22 r3 edge #3b3c4f 1
-    text 1113,91.25 11.31×12.66 "🔍" #6c7086
+    text 1113,91.25 11.31×12.66 "🔍" #969cb6
     text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
-    text 1107,115.88 100.03×14.97 "(empty directory)" #6c7086 italic
+    text 1107,115.88 100.03×14.97 "(empty directory)" #969cb6 italic
   within 1100,28 180×772
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
     box 1101,529.8 179×26 #191927
@@ -105,9 +103,9 @@ window 1 "alpha — alpha"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
@@ -130,35 +128,37 @@ window 1 "alpha — alpha"
     box 180,28 920×750 #1e1e2e
     text 184,30 25.43×16.31 "ts$" #cdd6f4
     box 217.71,30 8.43×16.31 #cececec8
-window 2 "alpha — alpha"
+window 2 "Terminal Studio — beta"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
-    box 0,0 1280×27 #89b4fa
+    box 0,0 1280×27 #a6e3a1
     line 0,27 to 1280,27 #3b3c4f 1
-    circle 18,13.5 r6 #6c7086
-    circle 38,13.5 r6 #6c7086
-    circle 58,13.5 r6 #6c7086
-    text 584.41,5.44 7×16.13 "←" #475e83
-    text 612.41,5.44 7×16.13 "→" #475e83
+    circle 18,13.5 r6 #969cb6
+    circle 38,13.5 r6 #969cb6
+    circle 58,13.5 r6 #969cb6
+    text 557.52,5.44 7×16.13 "←" #5d7f5a
+    text 585.52,5.44 7×16.13 "→" #5d7f5a
     box 72,0 28×27 r6 #364a6926
-    box 79,8 5×11 r3,0,0,3 #2a364b
-    box 79,8 14×11 r3 edge #2a364b 1.5 inside
-    line 84,8 to 84,19 #2a364b 1.5
+    box 79,8 5×11 r3,0,0,3 #3e5070
+    box 79,8 14×11 r3 edge #3e5070 1.5 inside
+    line 84,8 to 84,19 #3e5070 1.5
     text 110.5,5.44 7×16.13 "⇆" #000000
-    text 130,7.75 39.03×12.66 "⌃⇧Space" #354662
+    text 130,7.75 39.03×12.66 "⌃⇧Space" #465f43
     circle 187.78,13.5 r5.69 edge #000000 1.5
     line 187.78,13.5 to 187.78,9.51 #000000 1.5
     line 187.78,13.5 to 190.74,13.5 #000000 1.5
     text 1203.7,5.44 12.6×16.13 "⌨" #000000
-    text 1180.16,7.75 13.95×12.66 "⌘/" #354662
+    text 1180.16,7.75 13.95×12.66 "⌘/" #465f43
     text 1231.7,5.44 12.6×16.13 "⚙" #000000
     box 1252,0 28×27 r6 #364a6926
-    box 1268,8 5×11 r0,3,3,0 #2a364b
-    box 1259,8 14×11 r3 edge #2a364b 1.5 inside
-    line 1268,8 to 1268,19 #2a364b 1.5
-  within 633.91,0 72.19×27
-    text 633.91,5.88 31.62×14.97 "alpha" #000000
-    text 668.44,5.88 5.96×14.97 "· " #354662
-    text 674.56,5.88 31.62×14.97 "alpha" #354662
+    box 1268,8 5×11 r0,3,3,0 #3e5070
+    box 1259,8 14×11 r3 edge #3e5070 1.5 inside
+    line 1268,8 to 1268,19 #3e5070 1.5
+  within 607.02,0 125.97×27
+    text 607.02,5.88 90.57×14.97 "Terminal Studio" #465f43
+    text 700.52,5.88 5.96×14.97 "· " #465f43
+    text 706.64,5.88 25.62×14.97 "beta" #000000
   within 0,0 1280×800
     line 0,27.5 to 1280,27.5 #3c3c3c 1
   within 0,28 180×772
@@ -170,11 +170,11 @@ window 2 "alpha — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 25.62×14.97 "beta" #cdd6f4
   within 0,28 180×772
@@ -186,40 +186,29 @@ window 2 "alpha — alpha"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
-    box 6,586 167×26 r6 #637fb2
-    box 6,586 167×26 r6 edge #3b3c4f 1
+    box 6,586 167×26 r6 #4e6189
     box 6,586 3×26 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
-    text 17,591.38 31.62×14.97 "alpha" #000000
-  within 0,585.81 180×214.19
-    text 154.16,592.38 11.7×14.97 "⚙" #00000066
-    box 6,616 167×26 r6 #5b7661
-  within 6,616 141×26
-    text 17,621.38 25.62×14.97 "beta" #ffffff
-  within 0,585.81 180×214.19
-    text 154.16,622.38 11.7×14.97 "⚙" #66666666
+    text 17,591.38 31.62×14.97 "alpha" #ffffff
+    text 154.16,592.38 11.7×14.97 "⚙" #afb7c9
+    box 6,616 167×26 r6 #769e78
+    box 6,616 167×26 r6 edge #3b3c4f 1
+    text 17,621.38 25.62×14.97 "beta" #000000
+    text 154.16,622.38 11.7×14.97 "⚙" #394d3a
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 62.06×26 #313244
   within 1101,28 179×772
-    box 1101,32 62.06×18 r6 #4154788c
+    box 1101,32 62.06×18 r6 #29364f3b
     text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
     box 1105,48 54.06×2 r1 #89b4fa
   within 1100,28 180×772
     line 1101,60 to 1280,60 #3c3c3c 1
   within 1101,66 179×494.41
-    text 1107,68.25 26.6×12.66 "alpha" #89b4fa
-    text 1141.69,68.25 3.03×12.66 "›" #6c7086
-    text 1152.72,68.28 78.62×12.81 "…/work/alpha" #89b4fa
-    box 1107,87 167×22 r3 #292a3b
-    box 1107,87 167×22 r3 edge #3b3c4f 1
-    text 1113,91.25 11.31×12.66 "🔍" #6c7086
-    text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
-    text 1107,115.88 100.03×14.97 "(empty directory)" #6c7086 italic
+    text 1107,65.88 104.03×14.97 "(no active session)" #969cb6 italic
   within 1100,28 180×772
     line 1136.8,564.4 to 1244.2,564.4 #3b3c4f 1
     box 1101,568.4 179×26 #191927
@@ -227,29 +216,17 @@ window 2 "alpha — alpha"
     box 1101,594.4 179×205.6 #1e1e2e
     text 1263.75,573.78 6.5×14.97 "▼" #cdd6f4
     text 1232.31,573.78 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,574.78 11.7×14.97 "⚙" #6c7086
+    text 1205.16,574.78 11.7×14.97 "⚙" #969cb6
     text 1105,573.78 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,572.5 14.4×18.38 "👁" #6c7086
+    text 1150.3,572.5 14.4×18.38 "👁" #969cb6
   within 1101,597.41 179×202.59
     text 1105,598.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,612.88 72.22×13.97 "workspace…" #cdd6f4
   within 0,0 1280×800
     line 1100.5,28 to 1100.5,800 #3c3c3c 1
   within 180,28 920×772
-    box 180,778 920×22 #89b4fa
-  within 188,778 812×22
-    text 188,783.25 26.6×12.66 "alpha" #000000
-    text 216.69,783.25 5.51×12.66 "· " #354662
-    text 222.41,783.25 26.6×12.66 "alpha" #354662
-  within 180,28 920×772
-    text 1007.5,783.19 9×11.47 "⊞" #000000
-    text 1025.5,783.19 9×11.47 "⊟" #000000
-    box 1040,781 16×16 r6 #11050814
-    text 1042.86,782.19 10.28×11.47 "✖" #000000
-    text 1063.5,783.19 5×11.47 "▲" #000000
-    text 1081.19,783.19 5.64×11.47 "−" #000000
-    box 180,28 920×750 #1e1e2e
-    text 537,395.38 205.86×14.97 "No sessions match the current filter" #6c7086
+    text 602,397.94 75.44×16.13 "No sessions." #969cb6
+    text 501,413.94 278.44×16.13 "Use '+ New' in the Sessions panel to add one." #969cb6
 -- files
 new data/active_scrollback/
 new data/active_scrollback/4102444811690-1.zst
@@ -303,7 +280,7 @@ new data/session.json
           "group_id": 1
         }
       },
-      "next_group_id": 2,
+      "next_group_id": 3,
       "next_split_id": 1
     },
     "last_pane_per_group": [
@@ -327,7 +304,7 @@ new data/session.json
           }
         },
         "labels": [],
-        "last_active_at": 4102444811340,
+        "last_active_at": 4102444801500,
         "manual_width": null,
         "workspace_id": null
       }
@@ -348,10 +325,24 @@ new data/session.json
     "shown_md_tabs": [],
     "window_nav_orders": [
       {
+        "group_layout": {
+          "focused_group_id": 0,
+          "groups": [],
+          "layout": {
+            "Leaf": {
+              "group_id": 0
+            }
+          },
+          "next_group_id": 3,
+          "next_split_id": 1
+        },
         "order": [
           0
         ],
         "session_sort": "auto",
+        "shows": {
+          "Workspace": 2
+        },
         "window": 1,
         "workspace_order": [
           1,
@@ -441,7 +432,7 @@ changed data/workspaces.json
 "alpha — alpha" 1280×800 at 100,60, pointer Default, not drawn again by itself
   Title("alpha — alpha")
   SetTheme(Dark)
-"alpha — alpha" 1280×800 at 140,100, focused, pointer Default, not drawn again by itself
+"Terminal Studio — beta" 1280×800 at 140,100, focused, pointer Default, not drawn again by itself
   opened with title "beta — Terminal Studio", inner_size [1280.0 800.0], min_inner_size [640.0 400.0], decorations false
   Title("Terminal Studio — beta")
   SetTheme(Dark)
@@ -449,7 +440,6 @@ changed data/workspaces.json
   Title("bee — beta")
   Focus
   Title("Terminal Studio — beta")
-  Title("alpha — alpha")
 -- state
 focus: pane 0 in split 1
 splits: 1
@@ -458,4 +448,4 @@ pane 0: terminal "alpha", session 1, in alpha
 session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/a_tab_closed_as_it_is_gone_to/work/alpha
 panels: left shown, right shown with Directory
 workspaces: alpha, beta; active: alpha
-window of beta: focus on pane 0
+window of beta: focus on pane none

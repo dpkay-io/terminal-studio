@@ -11,7 +11,7 @@ use super::harness::Harness;
 use crate::theme;
 
 /// What every window shows at one moment.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Shown(Vec<String>);
 
 impl Harness {
@@ -20,6 +20,14 @@ impl Harness {
         self.rest();
         let seen = self.at_rest.as_ref().expect("just came to rest");
         Shown(seen.drawn.concat())
+    }
+
+    /// What the window `number` alone shows (1 is the main one), once at
+    /// rest.
+    pub fn shown_in_window(&mut self, number: usize) -> Shown {
+        self.rest();
+        let seen = self.at_rest.as_ref().expect("just came to rest");
+        Shown(seen.drawn[number - 1].clone())
     }
 
     /// A step that writes only how the colours differ from `first`: each pair
@@ -132,14 +140,23 @@ impl Shown {
     pub fn readability(&self) -> Vec<Readability> {
         let mut boxes: Vec<(Rect, Color32)> = Vec::new();
         let mut found = Vec::new();
+        // What is drawn beyond it doesn't show.
+        let mut clip = Rect::EVERYTHING;
         for line in &self.0 {
             let line = line.trim_start();
+            if let Some(rest) = line.strip_prefix("within ") {
+                clip = place(rest).unwrap_or(Rect::EVERYTHING);
+                continue;
+            }
             let shape = line.strip_prefix("box ");
             if let Some(rest) = shape.or_else(|| line.strip_prefix("fill ")) {
-                let fill = rest.split_whitespace().skip(2).find(|w| w.starts_with('#'));
-                let edge_only = rest.contains(" edge ");
-                if let (Some(rect), Some(fill), false) = (place(rest), fill, edge_only) {
-                    boxes.push((rect, colour(fill)));
+                // The colour after "edge" is that of its outline.
+                let inside = rest.split_whitespace().skip(2);
+                let fill = inside
+                    .take_while(|w| *w != "edge")
+                    .find(|w| w.starts_with('#'));
+                if let (Some(rect), Some(fill)) = (place(rest), fill) {
+                    boxes.push((rect.intersect(clip), colour(fill)));
                 }
             } else if let Some(rest) = line.strip_prefix("text ") {
                 let (Some(rect), Some(open), Some(close)) =
@@ -153,8 +170,9 @@ impl Shown {
                 };
                 let text = &rest[open + 1..close];
                 let written = colour(written);
-                let contrast =
-                    character_centres(rect, text).filter_map(|at| contrast_at(&boxes, at, written));
+                let contrast = character_centres(rect, text)
+                    .filter(|at| clip.contains(*at))
+                    .filter_map(|at| contrast_at(&boxes, at, written));
                 if let Some(contrast) = contrast.min_by(f32::total_cmp) {
                     found.push(Readability {
                         text: text.to_owned(),
@@ -210,10 +228,10 @@ fn colour(written: &str) -> Color32 {
     Color32::from_rgba_premultiplied(part(1), part(3), part(5), part(7))
 }
 
-/// `top` painted on `under` (black where there is nothing yet).
+/// `top` painted on `under`: on black, which every window starts as, where
+/// there is nothing yet.
 fn over(top: Color32, under: Option<Color32>) -> Color32 {
-    let under = under.unwrap_or(Color32::BLACK);
-    under.blend(top)
+    under.unwrap_or(Color32::BLACK).blend(top)
 }
 
 #[cfg(test)]

@@ -12,6 +12,7 @@ use egui::{vec2, FontId, Pos2, Rect, Sense};
 use parking_lot::{Mutex, RwLock};
 
 use crate::app::settings::CursorStyle;
+use crate::terminal::cell_text::{marks, push_cell_text};
 use crate::terminal::selection::{ScreenSpan, TermSelection};
 use crate::terminal::Session;
 use crate::theme::{self, Theme};
@@ -31,6 +32,9 @@ pub struct TerminalGeometry {
     /// Session ID this geometry belongs to — used to route mouse/scroll events
     /// to the correct terminal in split pane views.
     pub session_id: Option<u32>,
+    /// The cell the terminal's cursor is on (column, row), shown or not;
+    /// None while the view is scrolled away from it.
+    pub caret: Option<(usize, usize)>,
 }
 
 impl TerminalGeometry {
@@ -41,6 +45,16 @@ impl TerminalGeometry {
         let col = ((pos.x - self.rect.min.x) / self.cell_w) as u16;
         let row = ((pos.y - self.rect.min.y) / self.cell_h) as u16;
         Some((col, row))
+    }
+
+    /// Where the cursor's cell is drawn.
+    pub fn caret_rect(&self) -> Option<Rect> {
+        let (col, row) = self.caret?;
+        let offset = vec2(col as f32 * self.cell_w, row as f32 * self.cell_h);
+        Some(Rect::from_min_size(
+            self.rect.min + offset,
+            vec2(self.cell_w, self.cell_h),
+        ))
     }
 
     /// The cell nearest `pos`: a point past the text area's edges counts as
@@ -125,10 +139,16 @@ const BUSY_REPAINT_AFTER: Duration = Duration::from_millis(8);
 #[derive(Default)]
 pub struct TerminalSnapshot {
     cells: Vec<CellInfo>,
+    /// The cells whose character has marks combining with it (accents), by
+    /// their place in `cells`, in order, with the whole text to draw.
+    marked: Vec<(usize, String)>,
     cols: usize,
     display_offset: usize,
     history: usize,
-    cursor: Option<(usize, usize)>,
+    /// Where the cursor is, shown or not; None while it is out of view.
+    caret: Option<(usize, usize)>,
+    /// Whether the program shows the cursor.
+    cursor_shown: bool,
     /// False until the first successful read.
     drawn: bool,
     /// What `cells` were copied for; None before the first copy.
@@ -193,6 +213,7 @@ impl<'a> TerminalView<'a> {
                 scrollbar_drag_offset: None,
                 scrollbar_hovered: false,
                 session_id: None,
+                caret: None,
             };
         }
 
@@ -225,6 +246,7 @@ impl<'a> TerminalView<'a> {
                     drop(session);
                 } else {
                     snap.cells.clear();
+                    snap.marked.clear();
                     snap.cells.reserve(visible_rows.saturating_mul(cols));
 
                     let min_line = -(history as i32);
@@ -278,6 +300,12 @@ impl<'a> TerminalView<'a> {
                             }
                             fg = theme::ensure_term_contrast(fg, visible_bg);
 
+                            if ch != ' ' && !marks(cell).is_empty() {
+                                let mut text = String::new();
+                                push_cell_text(&mut text, cell);
+                                let place = snap.cells.len();
+                                snap.marked.push((place, text));
+                            }
                             snap.cells.push(CellInfo {
                                 ch,
                                 fg,
@@ -290,7 +318,7 @@ impl<'a> TerminalView<'a> {
                         }
                     }
 
-                    let cursor = if show_cursor && display_offset == 0 {
+                    let caret = if display_offset == 0 {
                         let pt = grid.cursor.point;
                         let cx = pt.column.0;
                         let cy = pt.line.0;
@@ -307,7 +335,8 @@ impl<'a> TerminalView<'a> {
                     snap.cols = cols;
                     snap.display_offset = display_offset;
                     snap.history = history;
-                    snap.cursor = cursor;
+                    snap.caret = caret;
+                    snap.cursor_shown = show_cursor;
                     snap.drawn = true;
                     snap.content = Some(content);
                     snap.copies += 1;
@@ -326,11 +355,13 @@ impl<'a> TerminalView<'a> {
                     scrollbar_drag_offset: None,
                     scrollbar_hovered: false,
                     session_id: None,
+                    caret: None,
                 };
             }
         }
-        let (cols, display_offset, history, cursor) =
-            (snap.cols, snap.display_offset, snap.history, snap.cursor);
+        let (cols, display_offset, history, caret) =
+            (snap.cols, snap.display_offset, snap.history, snap.caret);
+        let cursor = caret.filter(|_| snap.cursor_shown);
 
         // ── Paint phase: no lock held. The cells as one kept mesh, rebuilt
         //    only when they or where and how they are drawn changed. ───────
@@ -348,8 +379,11 @@ impl<'a> TerminalView<'a> {
             _ => {
                 let shapes = term_mesh::cell_shapes(
                     ui,
-                    &snap.cells,
-                    cols,
+                    &term_mesh::Cells {
+                        cells: &snap.cells,
+                        marked: &snap.marked,
+                        cols,
+                    },
                     visible_rows,
                     rect.min,
                     paint_key.cell,
@@ -490,7 +524,7 @@ impl<'a> TerminalView<'a> {
             // Register with egui so the divider's interact_radius (5px)
             // doesn't steal drags that belong to the scrollbar.
             let sb_widget_id = ui.scope_id().with("term_sb_widget");
-            ui.interact(hit_rect, sb_widget_id, Sense::drag());
+            ui.interact(hit_rect, sb_widget_id, Sense::DRAG);
 
             let (pointer_pos, primary_pressed, any_down) = ui.input(|i| {
                 (
@@ -574,6 +608,7 @@ impl<'a> TerminalView<'a> {
             scrollbar_drag_offset,
             scrollbar_hovered,
             session_id: None,
+            caret,
         }
     }
 }
@@ -662,36 +697,47 @@ mod tests {
 
     /// One frame drawing the terminal in `pane`; the meshes it painted (the
     /// terminal's cells: one mesh, or none before anything was read).
-    fn frame(
+    fn frame_and_place(
         ctx: &egui::Context,
         session: &Arc<RwLock<Session>>,
         snapshot: &Mutex<TerminalSnapshot>,
         pane: Rect,
-    ) -> Vec<Arc<egui::Mesh>> {
+    ) -> (Vec<Arc<egui::Mesh>>, TerminalGeometry) {
         let input = egui::RawInput {
             screen_rect: Some(SCREEN),
             ..Default::default()
         };
+        let mut place = None;
         let output = crate::egui_test_frames::run_ui(ctx, input, |ui| {
             ui.scope_builder(egui::UiBuilder::new().max_rect(pane), |ui| {
-                TerminalView::new(Arc::clone(session), snapshot).show(
+                place = Some(TerminalView::new(Arc::clone(session), snapshot).show(
                     ui,
                     true,
                     1.0,
                     None,
                     theme::FONT_TERM,
                     CursorStyle::Block,
-                );
+                ));
             });
         });
-        output
+        let meshes = output
             .shapes
             .into_iter()
             .filter_map(|clipped| match clipped.shape {
                 egui::Shape::Mesh(mesh) => Some(mesh),
                 _ => None,
             })
-            .collect()
+            .collect();
+        (meshes, place.expect("it was drawn"))
+    }
+
+    fn frame(
+        ctx: &egui::Context,
+        session: &Arc<RwLock<Session>>,
+        snapshot: &Mutex<TerminalSnapshot>,
+        pane: Rect,
+    ) -> Vec<Arc<egui::Mesh>> {
+        frame_and_place(ctx, session, snapshot, pane).0
     }
 
     /// One frame with `events`, in a pane `height` high: what it says of the
@@ -1052,14 +1098,21 @@ mod tests {
         let cells = [
             cell('Q', red, false),
             cell('B', egui::Color32::TRANSPARENT, true),
+            cell('e', egui::Color32::TRANSPARENT, false),
         ];
+        // A variation selector, which no font here has a glyph for.
+        let no_glyph = char::from_u32(0xE0100).expect("a character");
+        let marked = [(2, ["e\u{301}", &no_glyph.to_string()].concat())];
         let ctx = egui::Context::default();
         let mut shapes = Vec::new();
         let _ = crate::egui_test_frames::run_ui(&ctx, egui::RawInput::default(), |ui| {
             shapes = super::super::term_mesh::cell_shapes(
                 ui,
-                &cells,
-                2,
+                &super::super::term_mesh::Cells {
+                    cells: &cells,
+                    marked: &marked,
+                    cols: 3,
+                },
                 1,
                 pos2(0.0, 0.0),
                 vec2(8.0, 16.0),
@@ -1073,12 +1126,46 @@ mod tests {
                 _ => None,
             })
             .collect();
-        assert_eq!(texts, ["Q", "B", "B"], "bold is drawn twice");
+        assert_eq!(
+            texts,
+            ["Q", "B", "B", "e\u{301}"],
+            "bold is drawn twice, an accent with its letter"
+        );
         let rects = shapes
             .iter()
             .filter(|s| matches!(s, egui::Shape::Rect(_)))
             .count();
         assert_eq!(rects, 1, "one background run, for the coloured cell");
+    }
+
+    #[test]
+    fn a_letter_keeps_its_accent_and_the_caret_is_known_when_hidden() {
+        let session = session_showing("e\u{301}x\x1b[?25l");
+        let snapshot = Mutex::new(TerminalSnapshot::default());
+        draw(&session, &snapshot);
+        let snap = snapshot.lock();
+        assert_eq!(snap.marked, [(0, "e\u{301}".to_owned())]);
+        assert_eq!(snap.cells[1].ch, 'x');
+        assert!(!snap.cursor_shown);
+        assert_eq!(snap.caret, Some((2, 0)));
+    }
+
+    #[test]
+    fn the_caret_is_where_its_cell_is() {
+        let mut geo = make_geo();
+        assert_eq!(geo.caret_rect(), None);
+        geo.caret = Some((3, 2));
+        let caret = geo.caret_rect().expect("in view");
+        assert_eq!(caret.min, pos2(130.0, 90.0));
+        assert_eq!(caret.size(), vec2(10.0, 20.0));
+    }
+
+    #[test]
+    fn a_drawn_terminal_says_where_its_cursor_is() {
+        let snapshot = Mutex::new(TerminalSnapshot::default());
+        let session = session_showing("write: ");
+        let (_, place) = frame_and_place(&egui::Context::default(), &session, &snapshot, PANE);
+        assert_eq!(place.caret, Some((7, 0)));
     }
 
     // ── TerminalGeometry::to_cell ──────────────────────────────────────────
@@ -1091,6 +1178,7 @@ mod tests {
             scrollbar_drag_offset: None,
             scrollbar_hovered: false,
             session_id: None,
+            caret: None,
         }
     }
 

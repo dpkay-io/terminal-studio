@@ -4,6 +4,7 @@
 use egui::{vec2, Key, Modifiers, PointerButton, Pos2};
 
 use crate::app::testkit::{Area, Harness, Scenario};
+use crate::shortcuts::AppAction;
 
 pub(super) fn all() -> Vec<Scenario> {
     Scenario::list(
@@ -14,12 +15,44 @@ pub(super) fn all() -> Vec<Scenario> {
             ("taking_a_workspace_back", taking_a_workspace_back),
             ("windows_come_back", windows_come_back),
             ("size_and_full_screen", size_and_full_screen),
+            ("resized_with_a_dialog_open", resized_with_a_dialog_open),
+            ("a_second_window_zoomed", a_second_window_zoomed),
             ("quitting", quitting),
         ],
     )
 }
 
 const CHORD: Modifiers = Modifiers::COMMAND.plus(Modifiers::SHIFT);
+
+/// The dialogs and the switcher stay in the middle and inside the window, and
+/// what is under the mouse is highlighted, without the mouse moving again.
+fn resized_with_a_dialog_open(h: &mut Harness) {
+    h.start_in_alpha();
+    let dialogs = [
+        AppAction::OpenQuickSwitcher,
+        AppAction::OpenSettings,
+        AppAction::ToggleShortcutHelp,
+    ];
+    for dialog in dialogs {
+        h.press_shortcut(dialog);
+        for size in [vec2(700.0, 420.0), vec2(1180.0, 760.0)] {
+            h.resize_window(size);
+            h.record(&format!("{dialog:?} in {} by {}", size.x, size.y));
+        }
+        h.escape();
+    }
+}
+
+/// A second window keeps the size the user gives it, zoomed or not.
+fn a_second_window_zoomed(h: &mut Harness) {
+    two_windows(h);
+    h.press_shortcut(AppAction::ZoomWindowOut);
+    h.record("zoomed out");
+    h.resize_window(vec2(900.0, 600.0));
+    h.record("and made smaller");
+    h.press_shortcut(AppAction::ZoomWindowReset);
+    h.record("back to its usual size");
+}
 
 /// The workspaces alpha and beta, with beta in a second window that has the
 /// keyboard.
@@ -42,14 +75,9 @@ fn a_window_of_its_own(h: &mut Harness) {
     h.click_text("Open in new window");
     h.settle("a window for beta", |p| p.extra_windows.len() == 1);
     h.focus_window(2);
-    // Its bar names alpha, the workspace shown in the main window: see the
-    // row on a second window in docs/restructure/bugs.md.
     h.record("beta in a window of its own, no tab in it yet");
     h.key(CHORD, Key::N);
     h.settle("its terminal", |p| p.sessions.len() == 2);
-    // The main window now shows beta's terminal where alpha's was, though
-    // its keys still go to alpha's (checked below): the splits are not
-    // each window's own (`swap_view`). See docs/restructure/bugs.md.
     h.record("a terminal in it");
 
     h.type_text("to beta");
@@ -126,6 +154,10 @@ fn taking_a_workspace_back(h: &mut Harness) {
     h.record("taken back by closing its window");
     let p = h.probe();
     assert_eq!((p.sessions.len(), p.panes.len()), (2, 2), "nothing closed");
+    h.focus_window(1);
+    h.type_text("here");
+    let typed: Vec<u8> = [1, 2].iter().flat_map(|&s| h.typed(s)).collect();
+    assert_eq!(typed, b"here", "a terminal has the keyboard");
 }
 
 /// Both windows, their tabs and splits after the app starts again.

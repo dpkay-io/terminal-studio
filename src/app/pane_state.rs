@@ -35,11 +35,16 @@ pub(super) struct PaneState {
     /// Monotonically-increasing counter for generating unique split node IDs.
     pub(super) next_split_id: u32,
 
-    // ── Editor-group fields (new layout system) ─────────────────
+    // ── The splits of the window being drawn (`window_splits.rs`) ──
     pub(super) groups: HashMap<GroupId, EditorGroup>,
     pub(super) group_layout: GroupNode,
     pub(super) focused_group_id: GroupId,
+    /// The split that fills the window; read through `zoomed_split.rs`.
+    pub(super) zoomed_group_id: Option<GroupId>,
     pub(super) next_group_id: u32,
+    /// The tabs other windows hold, and which (`None` = the main window);
+    /// `window_splits.rs`.
+    pub(super) elsewhere: HashMap<u32, Option<crate::workspace::WindowId>>,
     /// Each document pane's zoom (⌘ / Ctrl + scroll over it).
     pub(super) zoom: super::content_zoom::PaneZoom,
     /// A split was made, or a tab joined one while there were splits, since
@@ -58,7 +63,9 @@ impl PaneState {
             groups: HashMap::new(),
             group_layout: GroupNode::Leaf { group_id: 0 },
             focused_group_id: 0,
+            zoomed_group_id: None,
             next_group_id: 1,
+            elsewhere: HashMap::new(),
             zoom: super::content_zoom::PaneZoom::default(),
             split_changed: false,
         }
@@ -182,45 +189,32 @@ impl PaneState {
         Some(focused.unwrap_or(first))
     }
 
-    pub(super) fn find_file_editor(
-        &self,
-        path: &std::path::Path,
-        active_group: Option<u64>,
-    ) -> Option<u32> {
+    /// The tab editing the file `path`, in any window and workspace. A second
+    /// one would hold a second text, and whichever saved last would win.
+    pub(super) fn find_file_editor(&self, path: &std::path::Path) -> Option<u32> {
         use super::pane::PaneContent;
         self.panes
             .iter()
-            .find(|p| {
-                matches!(&p.content, PaneContent::FileEditor(ed) if ed.path == path && ed.workspace_id == active_group)
+            .find(|pane| {
+                matches!(&pane.content, PaneContent::FileEditor(ed) if ed.path == path && !ed.untitled)
             })
-            .map(|p| p.id)
-    }
-
-    pub(super) fn visible_leaf_indices(&self) -> Vec<usize> {
-        let mut indices = Vec::new();
-        for pane in &self.panes {
-            let root_id = pane.id;
-            let Some(tree) = self.pane_trees.get(&root_id) else {
-                continue;
-            };
-            for leaf_id in tree.leaf_ids() {
-                if let Some(leaf_idx) = self.panes.iter().position(|p| p.id == leaf_id) {
-                    indices.push(leaf_idx);
-                }
-            }
-        }
-        indices
+            .map(|pane| pane.id)
     }
 
     // ── Editor-group methods ────────────────────────────────────
 
-    /// The tab each split on screen shows, in layout order. A group that is
-    /// in no split (left over while the layout catches up) shows nothing.
+    /// The tab each split on screen shows, in layout order: just the zoomed
+    /// one's while there is one. A group that is in no split (left over while
+    /// the layout catches up) shows nothing.
     /// Written into `out`, which is cleared first and reused (this runs
     /// every frame).
     pub(super) fn shown_pane_ids_into(&self, out: &mut Vec<u32>) {
         out.clear();
+        let zoomed = self.zoomed_split();
         self.group_layout.for_each_group_id(&mut |gid| {
+            if zoomed.is_some_and(|zoomed| zoomed != gid) {
+                return;
+            }
             if let Some(pid) = self.groups.get(&gid).and_then(|g| g.active_pane_id) {
                 out.push(pid);
             }
@@ -496,9 +490,15 @@ impl PaneState {
         target_group_id: GroupId,
         at: Option<usize>,
     ) {
-        let source_group_id = match self.group_of(pane_id) {
-            Some(gid) => gid,
-            None => return,
+        let Some(source_group_id) = self.group_of(pane_id) else {
+            // From another window, which then lets go of it.
+            if self.is_elsewhere(pane_id) {
+                self.add_pane_to_group(target_group_id, pane_id, at);
+                if let Some(target) = self.groups.get_mut(&target_group_id) {
+                    target.activate(pane_id);
+                }
+            }
+            return;
         };
         if source_group_id == target_group_id {
             if let Some(group) = self.groups.get_mut(&target_group_id) {
@@ -768,98 +768,6 @@ mod tests {
     }
 
     #[test]
-    fn visible_leaf_indices_no_splits() {
-        let mut state = PaneState::new();
-        state.panes.push(make_pane(1));
-        state.panes.push(make_pane(2));
-        state.pane_trees.insert(
-            1,
-            PaneNode::Leaf {
-                pane_id: 1,
-                last_size: (0, 0),
-            },
-        );
-        state.pane_trees.insert(
-            2,
-            PaneNode::Leaf {
-                pane_id: 2,
-                last_size: (0, 0),
-            },
-        );
-        let result = state.visible_leaf_indices();
-        assert_eq!(result, vec![0, 1]);
-    }
-
-    #[test]
-    fn visible_leaf_indices_with_split() {
-        let mut state = PaneState::new();
-        state.panes.push(make_pane(1));
-        state.panes.push(make_pane(2));
-        state.panes.push(make_pane(3));
-        let mut tree1 = PaneNode::Leaf {
-            pane_id: 1,
-            last_size: (0, 0),
-        };
-        tree1.split_pane(1, 3, 10, SplitDir::Horizontal);
-        state.pane_trees.insert(1, tree1);
-        state.pane_trees.insert(
-            2,
-            PaneNode::Leaf {
-                pane_id: 2,
-                last_size: (0, 0),
-            },
-        );
-        let result = state.visible_leaf_indices();
-        assert_eq!(result, vec![0, 2, 1]);
-    }
-
-    #[test]
-    fn visible_leaf_indices_shows_all_regardless_of_workspace() {
-        let mut state = PaneState::new();
-        state.panes.push(make_pane(1));
-        state.panes.push(make_pane(2));
-        state.pane_trees.insert(
-            1,
-            PaneNode::Leaf {
-                pane_id: 1,
-                last_size: (0, 0),
-            },
-        );
-        state.pane_trees.insert(
-            2,
-            PaneNode::Leaf {
-                pane_id: 2,
-                last_size: (0, 0),
-            },
-        );
-        let result = state.visible_leaf_indices();
-        assert_eq!(result, vec![0, 1]);
-    }
-
-    #[test]
-    fn visible_leaf_indices_split_shows_all_leaves() {
-        let mut state = PaneState::new();
-        state.panes.push(make_pane(1));
-        state.panes.push(make_pane(2));
-        state.panes.push(make_pane(3));
-        let mut tree1 = PaneNode::Leaf {
-            pane_id: 1,
-            last_size: (0, 0),
-        };
-        tree1.split_pane(1, 3, 10, SplitDir::Horizontal);
-        state.pane_trees.insert(1, tree1);
-        state.pane_trees.insert(
-            2,
-            PaneNode::Leaf {
-                pane_id: 2,
-                last_size: (0, 0),
-            },
-        );
-        let result = state.visible_leaf_indices();
-        assert_eq!(result, vec![0, 2, 1]);
-    }
-
-    #[test]
     fn close_leaf_only_pane_in_tree() {
         let mut state = PaneState::new();
         state.panes.push(make_pane(1));
@@ -1075,18 +983,10 @@ mod tests {
     fn make_file_editor_pane(id: u32, path: &str, workspace_id: Option<u64>) -> PaneEntry {
         PaneEntry {
             id,
-            content: PaneContent::FileEditor(super::super::pane::FileEditorState {
-                path: std::path::PathBuf::from(path),
-                content: String::new(),
-                dirty: false,
-                save_error: false,
+            content: PaneContent::FileEditor(super::super::pane::FileEditorState::opening(
+                std::path::PathBuf::from(path),
                 workspace_id,
-                show_preview: false,
-                stale: false,
-                loading: false,
-                untitled: false,
-                saved_text_hash: None,
-            }),
+            )),
             manual_width: None,
             last_size: (0, 0),
             labels: vec![],
@@ -1095,113 +995,32 @@ mod tests {
         }
     }
 
+    /// Also one saved into another workspace's folder, restored from a
+    /// version that recorded the active one, or outside every workspace.
     #[test]
-    fn find_file_editor_same_workspace_matches() {
+    fn an_open_file_is_found_whichever_workspace_it_was_opened_in() {
         let mut state = PaneState::new();
-        state
-            .panes
-            .push(make_file_editor_pane(1, "/project/foo.rs", Some(42)));
-        let found = state.find_file_editor(std::path::Path::new("/project/foo.rs"), Some(42));
-        assert_eq!(found, Some(1));
+        state.panes.push(make_pane(9));
+        assert_eq!(state.find_file_editor("/project/foo.rs".as_ref()), None);
+        for (id, recorded) in [(1, None), (2, Some(42))] {
+            let path = format!("/project/{id}.rs");
+            state.panes.push(make_file_editor_pane(id, &path, recorded));
+        }
+        assert_eq!(state.find_file_editor("/project/1.rs".as_ref()), Some(1));
+        assert_eq!(state.find_file_editor("/project/2.rs".as_ref()), Some(2));
+        assert_eq!(state.find_file_editor("/project/3.rs".as_ref()), None);
     }
 
+    /// Its path is only its name.
     #[test]
-    fn find_file_editor_different_workspace_no_match() {
+    fn a_new_buffer_is_no_file() {
         let mut state = PaneState::new();
-        state
-            .panes
-            .push(make_file_editor_pane(1, "/project/foo.rs", Some(42)));
-        let found = state.find_file_editor(std::path::Path::new("/project/foo.rs"), Some(99));
-        assert_eq!(found, None);
-    }
-
-    #[test]
-    fn find_file_editor_none_workspace_no_match_when_active_is_some() {
-        let mut state = PaneState::new();
-        state
-            .panes
-            .push(make_file_editor_pane(1, "/project/foo.rs", None));
-        let found = state.find_file_editor(std::path::Path::new("/project/foo.rs"), Some(42));
-        assert_eq!(found, None);
-    }
-
-    #[test]
-    fn find_file_editor_some_workspace_no_match_when_active_is_none() {
-        let mut state = PaneState::new();
-        state
-            .panes
-            .push(make_file_editor_pane(1, "/project/foo.rs", Some(42)));
-        let found = state.find_file_editor(std::path::Path::new("/project/foo.rs"), None);
-        assert_eq!(found, None);
-    }
-
-    #[test]
-    fn find_file_editor_both_none_matches() {
-        let mut state = PaneState::new();
-        state
-            .panes
-            .push(make_file_editor_pane(1, "/project/foo.rs", None));
-        let found = state.find_file_editor(std::path::Path::new("/project/foo.rs"), None);
-        assert_eq!(found, Some(1));
-    }
-
-    #[test]
-    fn find_file_editor_different_path_no_match() {
-        let mut state = PaneState::new();
-        state
-            .panes
-            .push(make_file_editor_pane(1, "/project/foo.rs", Some(42)));
-        let found = state.find_file_editor(std::path::Path::new("/project/bar.rs"), Some(42));
-        assert_eq!(found, None);
-    }
-
-    #[test]
-    fn find_file_editor_picks_correct_among_multiple() {
-        let mut state = PaneState::new();
-        state
-            .panes
-            .push(make_file_editor_pane(1, "/project/foo.rs", Some(10)));
-        state
-            .panes
-            .push(make_file_editor_pane(2, "/project/foo.rs", Some(20)));
-        state
-            .panes
-            .push(make_file_editor_pane(3, "/project/bar.rs", Some(20)));
-
-        assert_eq!(
-            state.find_file_editor(std::path::Path::new("/project/foo.rs"), Some(10)),
-            Some(1)
-        );
-        assert_eq!(
-            state.find_file_editor(std::path::Path::new("/project/foo.rs"), Some(20)),
-            Some(2)
-        );
-        assert_eq!(
-            state.find_file_editor(std::path::Path::new("/project/bar.rs"), Some(20)),
-            Some(3)
-        );
-        assert_eq!(
-            state.find_file_editor(std::path::Path::new("/project/bar.rs"), Some(10)),
-            None
-        );
-    }
-
-    #[test]
-    fn find_file_editor_ignores_terminal_panes() {
-        let mut state = PaneState::new();
-        state.panes.push(make_pane(1));
-        state
-            .panes
-            .push(make_file_editor_pane(2, "/project/foo.rs", Some(42)));
-        let found = state.find_file_editor(std::path::Path::new("/project/foo.rs"), Some(42));
-        assert_eq!(found, Some(2));
-    }
-
-    #[test]
-    fn find_file_editor_empty_panes_returns_none() {
-        let state = PaneState::new();
-        let found = state.find_file_editor(std::path::Path::new("/any/path.rs"), Some(1));
-        assert_eq!(found, None);
+        let mut pane = make_file_editor_pane(1, "Untitled-1", None);
+        if let PaneContent::FileEditor(editor) = &mut pane.content {
+            editor.untitled = true;
+        }
+        state.panes.push(pane);
+        assert_eq!(state.find_file_editor("Untitled-1".as_ref()), None);
     }
 
     // ── Editor-group tests ──────────────────────────────────────

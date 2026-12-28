@@ -5,8 +5,10 @@ use std::sync::Arc;
 
 use parking_lot::RwLock;
 
-use super::conflict_parser::ConflictFile;
-use super::diff_parser::{DiffHunk, DiffViewMode};
+use super::conflict_pane::ConflictResolverState;
+use super::diff_parser::DiffViewMode;
+use super::git_file_diff::FileDiff;
+use super::git_worker::GitWorker;
 use crate::pty::ShellKind;
 use crate::terminal::Session;
 
@@ -39,10 +41,22 @@ pub(super) struct FileEditorState {
     /// buffer back to it (undo, retyping) leaves nothing unsaved. None until
     /// that text is known, and then any edit counts as unsaved.
     pub(super) saved_text_hash: Option<u64>,
+    /// The file's text changed behind unsaved edits: the editor never showed
+    /// the version `saved_text_hash` stands for (`save_guard`).
+    pub(super) unseen_file_text: bool,
+    /// The user gave up the edits for the file's text (`use_file_text`).
+    pub(super) drop_edits: bool,
+    /// Number of the last background read begun.
+    pub(super) last_read: u64,
+    /// The reads up to this one no longer count: a later one, or a save, has
+    /// already set what the file holds.
+    pub(super) settled_read: u64,
 }
 
 /// Fingerprint of an editor's text, compared to tell whether the buffer
-/// still matches its file. Computed once per edit, never per frame.
+/// still matches its file. Computed once per edit, never per frame. Also kept
+/// in the saved session: should Rust ever change the algorithm, edits
+/// restored then are asked about once when they are saved (`save_guard`).
 pub(super) fn text_hash(text: &str) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
@@ -51,6 +65,37 @@ pub(super) fn text_hash(text: &str) -> u64 {
 }
 
 impl FileEditorState {
+    /// A tab on `path` whose text is about to be read.
+    pub(super) fn opening(path: PathBuf, workspace_id: Option<u64>) -> Self {
+        Self {
+            path,
+            content: String::new(),
+            dirty: false,
+            save_error: false,
+            workspace_id,
+            show_preview: false,
+            stale: false,
+            loading: true,
+            untitled: false,
+            saved_text_hash: None,
+            unseen_file_text: false,
+            drop_edits: false,
+            last_read: 0,
+            settled_read: 0,
+        }
+    }
+
+    /// A new, empty buffer; `path` is only its name.
+    pub(super) fn untitled(path: PathBuf, workspace_id: Option<u64>) -> Self {
+        Self {
+            loading: false,
+            untitled: true,
+            // A new buffer's "file" is empty.
+            saved_text_hash: Some(text_hash("")),
+            ..Self::opening(path, workspace_id)
+        }
+    }
+
     /// A Markdown file, which can show its preview.
     pub(super) fn is_markdown(&self) -> bool {
         crate::util::is_markdown_path(&self.path)
@@ -66,6 +111,9 @@ impl FileEditorState {
     /// what the file already holds.
     pub(super) fn apply_edit(&mut self, text: String) {
         self.dirty = self.saved_text_hash != Some(text_hash(&text));
+        self.unseen_file_text &= self.dirty;
+        // Typed after asking for the file's text: not given up with the rest.
+        self.drop_edits = false;
         self.content = text;
         self.save_error = false;
     }
@@ -74,23 +122,73 @@ impl FileEditorState {
     /// when nothing in it is unsaved; either way it is what later edits are
     /// compared to.
     pub(super) fn apply_file_text(&mut self, text: String) {
-        self.saved_text_hash = Some(text_hash(&text));
+        let file = Some(text_hash(&text));
+        let changed = self.saved_text_hash != file;
+        self.saved_text_hash = file;
         if !self.dirty {
             self.content = text;
         }
         self.dirty = self.saved_text_hash != Some(text_hash(&self.content));
+        self.unseen_file_text = self.dirty && (self.unseen_file_text || changed);
         self.loading = false;
     }
 
     /// The buffer was just written to its file.
     pub(super) fn mark_saved(&mut self) {
         self.saved_text_hash = Some(text_hash(&self.content));
+        self.unseen_file_text = false;
+        self.drop_edits = false;
+        self.settled_read = self.last_read;
+        self.loading = false;
         self.dirty = false;
         self.save_error = false;
     }
 
-    /// Write the buffer to its file. An untitled buffer has none and needs a
-    /// Save As instead, so it is left alone and reported as not saved.
+    /// Give up the edits for the file's text, once that has been read.
+    pub(super) fn use_file_text(&mut self) {
+        self.drop_edits = true;
+        self.stale = true;
+    }
+
+    /// The file is being read again. Returns this read's number.
+    pub(super) fn begin_read(&mut self) -> u64 {
+        self.stale = false;
+        self.last_read += 1;
+        self.last_read
+    }
+
+    /// What the background read `read` found. A file that can't be read
+    /// opens empty; later on, the text shown stays, and so do edits that were
+    /// to be given up for it.
+    pub(super) fn apply_read(&mut self, read: u64, text: std::io::Result<String>) {
+        if read <= self.settled_read {
+            return;
+        }
+        match text {
+            Ok(text) => {
+                self.settled_read = read;
+                if std::mem::take(&mut self.drop_edits) {
+                    self.dirty = false;
+                    self.save_error = false;
+                }
+                self.apply_file_text(text);
+            }
+            Err(e) => {
+                log::warn!("Could not read {}: {e}", self.path.display());
+                if read < self.last_read {
+                    return; // the one after it is still to come
+                }
+                if self.loading {
+                    self.apply_file_text(String::new());
+                }
+                self.save_error |= std::mem::take(&mut self.drop_edits);
+            }
+        }
+    }
+
+    /// Write the buffer to its file, whatever that holds (`save_guard` looks
+    /// first). An untitled buffer has none and needs a Save As instead, so it
+    /// is left alone and reported as not saved.
     pub(super) fn write_to_disk(&mut self) -> bool {
         if self.untitled {
             return false;
@@ -109,22 +207,78 @@ impl FileEditorState {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Debug)]
 pub(super) struct FileDiffState {
     pub(super) path: PathBuf,
-    pub(super) old_content: String,
-    pub(super) new_content: String,
-    pub(super) hunks: Vec<DiffHunk>,
+    /// None until it was read.
+    pub(super) diff: Option<FileDiff>,
+    /// The file may have changed since: it is read again once it is on screen.
+    pub(super) to_read: bool,
+    /// Brings the diff that is being read; one at a time, so that no answer
+    /// is about another diff than the one shown.
+    reading: Option<mpsc::Receiver<Option<FileDiff>>>,
     pub(super) diff_mode: DiffViewMode,
     pub(super) current_hunk: usize,
-    pub(super) old_highlights: Option<Vec<Vec<(egui::Color32, String)>>>,
-    pub(super) new_highlights: Option<Vec<Vec<(egui::Color32, String)>>>,
-    pub(super) highlight_theme: crate::theme::ThemeId,
-    /// Diff content is being loaded from the git worker thread.
-    pub(super) loading: bool,
     pub(super) workspace_id: Option<u64>,
     /// When true, scroll to the first hunk on next render then clear.
     pub(super) scroll_to_first_hunk: bool,
+}
+
+impl FileDiffState {
+    pub(super) fn loading(
+        path: PathBuf,
+        diff_mode: DiffViewMode,
+        workspace_id: Option<u64>,
+    ) -> Self {
+        Self {
+            path,
+            diff: None,
+            to_read: true,
+            reading: None,
+            diff_mode,
+            current_hunk: 0,
+            workspace_id,
+            scroll_to_first_hunk: false,
+        }
+    }
+
+    pub(super) fn wants_to_be_read(&self) -> bool {
+        self.to_read && self.reading.is_none()
+    }
+
+    #[cfg(feature = "testkit")]
+    pub(super) fn is_being_read(&self) -> bool {
+        self.reading.is_some()
+    }
+
+    pub(super) fn read_by(&mut self, worker: &GitWorker) {
+        self.to_read = false;
+        let shown = self.diff.as_ref().map(|diff| diff.fingerprint);
+        self.reading = Some(worker.diff(&self.path, shown));
+    }
+
+    /// Shows the diff that was asked for, once it is there.
+    pub(super) fn take_answer(&mut self) {
+        let Some(answer) = self.reading.as_ref().map(mpsc::Receiver::try_recv) else {
+            return;
+        };
+        match answer {
+            Err(mpsc::TryRecvError::Empty) => return,
+            Ok(Some(diff)) => self.show(diff),
+            // As it was, or its reader failed.
+            Ok(None) | Err(mpsc::TryRecvError::Disconnected) => {}
+        }
+        self.reading = None;
+    }
+
+    /// Shows what the file's changes are now: the first of them at first,
+    /// later on what was in view.
+    fn show(&mut self, diff: FileDiff) {
+        let last_hunk = diff.hunks.len().saturating_sub(1);
+        self.current_hunk = self.current_hunk.min(last_hunk);
+        self.scroll_to_first_hunk |= self.diff.is_none() && !diff.hunks.is_empty();
+        self.diff = Some(diff);
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -132,14 +286,6 @@ pub(super) struct NoteEditorState {
     pub(super) workspace_id: Option<u64>,
     /// Showing the Markdown preview instead of the text box.
     pub(super) show_preview: bool,
-}
-
-#[derive(Clone, Debug)]
-pub(super) struct ConflictResolverState {
-    pub(super) path: std::path::PathBuf,
-    pub(super) content: ConflictFile,
-    pub(super) resolved_count: usize,
-    pub(super) side_by_side: bool,
 }
 
 #[derive(Debug)]
@@ -212,16 +358,11 @@ mod tests {
 
     fn editor(path: PathBuf, untitled: bool) -> FileEditorState {
         FileEditorState {
-            path,
             content: "edited".into(),
             dirty: true,
-            save_error: false,
-            workspace_id: None,
-            show_preview: false,
-            stale: false,
             loading: false,
             untitled,
-            saved_text_hash: None,
+            ..FileEditorState::opening(path, None)
         }
     }
 
@@ -306,16 +447,10 @@ mod tests {
     #[test]
     fn test_file_editor_state_clone() {
         let state = FileEditorState {
-            path: PathBuf::from("/tmp/test.rs"),
             content: "fn main() {}".to_string(),
             dirty: true,
-            save_error: false,
-            workspace_id: Some(42),
-            show_preview: false,
-            stale: false,
             loading: false,
-            untitled: false,
-            saved_text_hash: None,
+            ..FileEditorState::opening(PathBuf::from("/tmp/test.rs"), Some(42))
         };
         let cloned = state.clone();
         assert_eq!(cloned.path, state.path);
@@ -341,45 +476,23 @@ mod tests {
             scrollback_file: None,
         };
         let editor = PaneContent::FileEditor(FileEditorState {
-            path: PathBuf::from("test.txt"),
-            content: String::new(),
-            dirty: false,
-            save_error: false,
-            workspace_id: None,
-            show_preview: false,
-            stale: false,
             loading: false,
-            untitled: false,
-            saved_text_hash: None,
+            ..FileEditorState::opening(PathBuf::from("test.txt"), None)
         });
-        let diff = PaneContent::FileDiff(FileDiffState {
-            path: PathBuf::from("file.rs"),
-            old_content: String::new(),
-            new_content: "+added line".to_string(),
-            hunks: Vec::new(),
-            diff_mode: DiffViewMode::Inline,
-            current_hunk: 0,
-            old_highlights: None,
-            new_highlights: None,
-            highlight_theme: crate::theme::active().id,
-            loading: false,
-            workspace_id: None,
-            scroll_to_first_hunk: false,
-        });
+        let diff = PaneContent::FileDiff(FileDiffState::loading(
+            PathBuf::from("file.rs"),
+            DiffViewMode::Inline,
+            None,
+        ));
         let note = PaneContent::NoteEditor(NoteEditorState {
             workspace_id: Some(99),
             show_preview: false,
         });
-        let conflict = PaneContent::ConflictResolver(ConflictResolverState {
-            path: PathBuf::from("conflict.rs"),
-            content: crate::app::conflict_parser::ConflictFile {
-                path: PathBuf::from("conflict.rs"),
-                blocks: Vec::new(),
-                total_conflicts: 0,
-            },
-            resolved_count: 0,
-            side_by_side: false,
-        });
+        let conflict = PaneContent::ConflictResolver(ConflictResolverState::showing(
+            PathBuf::from("conflict.rs"),
+            "",
+            crate::app::conflict_parser::MARKER_LEN,
+        ));
 
         // All variants implement Debug
         assert!(!format!("{:?}", terminal).is_empty());
@@ -411,5 +524,56 @@ mod tests {
             RightTab::Directory,
             RightTab::Markdown(PathBuf::from("x.md"))
         );
+    }
+
+    /// A file that changes while it is read is read once more after that, and
+    /// what is shown in the end is what it holds.
+    #[test]
+    fn a_diff_is_read_once_at_a_time_and_ends_up_to_date() {
+        use crate::app::git_test_repo::TestRepo;
+        let repo = TestRepo::with(&[("a.txt", "a\n")]);
+        let worker = GitWorker::spawn(egui::Context::default());
+        let mut state =
+            FileDiffState::loading(repo.root().join("a.txt"), DiffViewMode::Inline, None);
+        for text in ["b\n", "a\n", "b\n"] {
+            repo.write("a.txt", text);
+            state.to_read = true;
+            state.read_by(&worker);
+            state.to_read = true;
+            assert!(!state.wants_to_be_read(), "one is under way");
+            let start = std::time::Instant::now();
+            while state.reading.is_some() {
+                assert!(start.elapsed().as_secs() < 10, "it takes too long");
+                state.take_answer();
+                std::thread::yield_now();
+            }
+            assert!(state.wants_to_be_read());
+            assert_eq!(state.diff.as_ref().unwrap().new_content, text);
+        }
+        // A reader that failed holds nothing up.
+        state.reading = Some(mpsc::channel().1);
+        state.take_answer();
+        assert!(state.wants_to_be_read() && state.diff.is_some());
+    }
+
+    /// The bug: a diff kept what the file held when it was opened.
+    #[test]
+    fn a_diff_read_again_shows_the_file_as_it_is_and_keeps_its_place() {
+        use crate::app::git_test_repo::TestRepo;
+        let before = "1\n2\n3\n4\n5\n6\n7\n8\n9\n";
+        let repo = TestRepo::with(&[("a.txt", before)]);
+        let file = repo.root().join("a.txt");
+        let mut state = FileDiffState::loading(file.clone(), DiffViewMode::Inline, None);
+        repo.write("a.txt", "one\n2\n3\n4\n5\n6\n7\n8\nnine\n");
+        state.show(FileDiff::read(&file, None).unwrap());
+        assert_eq!(state.diff.as_ref().unwrap().hunks.len(), 2);
+        assert!(std::mem::take(&mut state.scroll_to_first_hunk));
+
+        state.current_hunk = 1;
+        repo.write("a.txt", "one\n2\n3\n4\n5\n6\n7\n8\n9\n");
+        state.show(FileDiff::read(&file, None).unwrap());
+        assert_eq!(state.diff.as_ref().unwrap().hunks.len(), 1);
+        assert_eq!(state.current_hunk, 0, "the last one there is");
+        assert!(!state.scroll_to_first_hunk, "what was in view stays");
     }
 }

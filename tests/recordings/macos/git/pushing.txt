@@ -1,12 +1,14 @@
 == 1. a commit not yet pushed
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
-    circle 18,13.5 r6 #6c7086
-    circle 38,13.5 r6 #6c7086
-    circle 58,13.5 r6 #6c7086
+    circle 18,13.5 r6 #969cb6
+    circle 38,13.5 r6 #969cb6
+    circle 58,13.5 r6 #969cb6
     text 565.92,5.44 7×16.13 "←" #475e83
     text 593.92,5.44 7×16.13 "→" #475e83
     box 72,0 28×27 r6 #364a6926
@@ -41,11 +43,11 @@ window 1 "alpha — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -65,25 +67,23 @@ window 1 "alpha — alpha"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×40 r6 #637fb2
     box 6,586 167×40 r6 edge #3b3c4f 1
     box 6,586 3×40 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,590.38 31.62×14.97 "alpha" #000000
-  within 0,585.81 180×214.19
-    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
   within 6,586 167×40
-    text 17,610.75 23.26×12.66 "main" #00000099
+    text 17,610.75 23.26×12.66 "main" #10151e
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 111.69×26 #313244
   within 1101,28 179×772
-    text 1105,33.38 54.16×14.97 "Directory" #6c7086
-    box 1163.06,32 49.63×18 r6 #4154788c
+    text 1105,33.38 54.16×14.97 "Directory" #969cb6
+    box 1163.06,32 49.63×18 r6 #29364f3b
     text 1167.06,33.38 42×14.97 "Git Diff" #cdd6f4
     box 1167.06,48 41.63×2 r1 #89b4fa
   within 1100,28 180×772
@@ -103,9 +103,9 @@ window 1 "alpha — alpha"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
@@ -166,12 +166,14 @@ workspaces: alpha; active: alpha
 == 2. asked before pushing
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
-    circle 18,13.5 r6 #6c7086
-    circle 38,13.5 r6 #6c7086
-    circle 58,13.5 r6 #6c7086
+    circle 18,13.5 r6 #969cb6
+    circle 38,13.5 r6 #969cb6
+    circle 58,13.5 r6 #969cb6
     text 565.92,5.44 7×16.13 "←" #475e83
     text 593.92,5.44 7×16.13 "→" #475e83
     box 72,0 28×27 r6 #364a6926
@@ -206,11 +208,11 @@ window 1 "alpha — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -230,25 +232,23 @@ window 1 "alpha — alpha"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×40 r6 #637fb2
     box 6,586 167×40 r6 edge #3b3c4f 1
     box 6,586 3×40 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,590.38 31.62×14.97 "alpha" #000000
-  within 0,585.81 180×214.19
-    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
   within 6,586 167×40
-    text 17,610.75 23.26×12.66 "main" #00000099
+    text 17,610.75 23.26×12.66 "main" #10151e
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 111.69×26 #313244
   within 1101,28 179×772
-    text 1105,33.38 54.16×14.97 "Directory" #6c7086
-    box 1163.06,32 49.63×18 r6 #4154788c
+    text 1105,33.38 54.16×14.97 "Directory" #969cb6
+    box 1163.06,32 49.63×18 r6 #29364f3b
     text 1167.06,33.38 42×14.97 "Git Diff" #cdd6f4
     box 1167.06,48 41.63×2 r1 #89b4fa
   within 1100,28 180×772
@@ -268,9 +268,9 @@ window 1 "alpha — alpha"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
@@ -303,9 +303,9 @@ window 1 "alpha — alpha"
     text 488,403.38 62.4×14.97 "Force push" #cdd6f4
     box 470,404 14×14 r4 #313244
     box 470,431 38.06×19 r6 #364a6926 edge #3f547832 1 inside
-    text 475,432.88 27.4×14.97 "Push" #9dbef8
+    text 475,432.88 27.4×14.97 "Push" #e1ebfc
     box 516.06,431 48.34×19 r6 edge #3b3c4f 1 inside
-    text 521.06,432.88 38.32×14.97 "Cancel" #6c7086
+    text 521.06,432.88 38.32×14.97 "Cancel" #969cb6
 -- window
 "alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 536 ms
 -- state
@@ -321,12 +321,14 @@ open: push
 == 3. pushing (one frame)
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
-    circle 18,13.5 r6 #6c7086
-    circle 38,13.5 r6 #6c7086
-    circle 58,13.5 r6 #6c7086
+    circle 18,13.5 r6 #969cb6
+    circle 38,13.5 r6 #969cb6
+    circle 58,13.5 r6 #969cb6
     text 565.92,5.44 7×16.13 "←" #475e83
     text 593.92,5.44 7×16.13 "→" #475e83
     box 72,0 28×27 r6 #364a6926
@@ -361,11 +363,11 @@ window 1 "alpha — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -385,25 +387,23 @@ window 1 "alpha — alpha"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×40 r6 #637fb2
     box 6,586 167×40 r6 edge #3b3c4f 1
     box 6,586 3×40 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,590.38 31.62×14.97 "alpha" #000000
-  within 0,585.81 180×214.19
-    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
   within 6,586 167×40
-    text 17,610.75 23.26×12.66 "main" #00000099
+    text 17,610.75 23.26×12.66 "main" #10151e
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 111.69×26 #313244
   within 1101,28 179×772
-    text 1105,33.38 54.16×14.97 "Directory" #6c7086
-    box 1163.06,32 49.63×18 r6 #4154788c
+    text 1105,33.38 54.16×14.97 "Directory" #969cb6
+    box 1163.06,32 49.63×18 r6 #29364f3b
     text 1167.06,33.38 42×14.97 "Git Diff" #cdd6f4
     box 1167.06,48 41.63×2 r1 #89b4fa
   within 1100,28 180×772
@@ -423,9 +423,9 @@ window 1 "alpha — alpha"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
@@ -453,12 +453,14 @@ window 1 "alpha — alpha"
 == 4. pushed, and flashed (one frame)
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
-    circle 18,13.5 r6 #6c7086
-    circle 38,13.5 r6 #6c7086
-    circle 58,13.5 r6 #6c7086
+    circle 18,13.5 r6 #969cb6
+    circle 38,13.5 r6 #969cb6
+    circle 58,13.5 r6 #969cb6
     text 565.92,5.44 7×16.13 "←" #475e83
     text 593.92,5.44 7×16.13 "→" #475e83
     box 72,0 28×27 r6 #364a6926
@@ -493,11 +495,11 @@ window 1 "alpha — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -517,33 +519,31 @@ window 1 "alpha — alpha"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×40 r6 #637fb2
     box 6,586 167×40 r6 edge #3b3c4f 1
     box 6,586 3×40 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,590.38 31.62×14.97 "alpha" #000000
-  within 0,585.81 180×214.19
-    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
   within 6,586 167×40
-    text 17,610.75 23.26×12.66 "main" #00000099
+    text 17,610.75 23.26×12.66 "main" #10151e
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 111.69×26 #313244
   within 1101,28 179×772
-    text 1105,33.38 54.16×14.97 "Directory" #6c7086
-    box 1163.06,32 49.63×18 r6 #4154788c
+    text 1105,33.38 54.16×14.97 "Directory" #969cb6
+    box 1163.06,32 49.63×18 r6 #29364f3b
     text 1167.06,33.38 42×14.97 "Git Diff" #cdd6f4
     box 1167.06,48 41.63×2 r1 #89b4fa
   within 1100,28 180×772
     line 1101,60 to 1280,60 #3c3c3c 1
   within 1101,66 179×455.81
     text 1258.31,68.38 11.7×14.97 "↻" #cdd6f4
-    text 1154.5,94.94 71.99×16.13 "No changes" #6c7086 italic
-    text 1139.5,113.75 102.26×12.66 "Working tree is clean" #6c7086
+    text 1154.5,94.94 71.99×16.13 "No changes" #969cb6 italic
+    text 1139.5,113.75 102.26×12.66 "Working tree is clean" #969cb6
   within 1100,28 180×772
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
     box 1101,529.8 179×26 #191927
@@ -551,9 +551,9 @@ window 1 "alpha — alpha"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
@@ -583,12 +583,14 @@ window 1 "alpha — alpha"
 == 5. pushed
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
-    circle 18,13.5 r6 #6c7086
-    circle 38,13.5 r6 #6c7086
-    circle 58,13.5 r6 #6c7086
+    circle 18,13.5 r6 #969cb6
+    circle 38,13.5 r6 #969cb6
+    circle 58,13.5 r6 #969cb6
     text 565.92,5.44 7×16.13 "←" #475e83
     text 593.92,5.44 7×16.13 "→" #475e83
     box 72,0 28×27 r6 #364a6926
@@ -623,11 +625,11 @@ window 1 "alpha — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -647,33 +649,31 @@ window 1 "alpha — alpha"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×40 r6 #637fb2
     box 6,586 167×40 r6 edge #3b3c4f 1
     box 6,586 3×40 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,590.38 31.62×14.97 "alpha" #000000
-  within 0,585.81 180×214.19
-    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
   within 6,586 167×40
-    text 17,610.75 23.26×12.66 "main" #00000099
+    text 17,610.75 23.26×12.66 "main" #10151e
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 111.69×26 #313244
   within 1101,28 179×772
-    text 1105,33.38 54.16×14.97 "Directory" #6c7086
-    box 1163.06,32 49.63×18 r6 #4154788c
+    text 1105,33.38 54.16×14.97 "Directory" #969cb6
+    box 1163.06,32 49.63×18 r6 #29364f3b
     text 1167.06,33.38 42×14.97 "Git Diff" #cdd6f4
     box 1167.06,48 41.63×2 r1 #89b4fa
   within 1100,28 180×772
     line 1101,60 to 1280,60 #3c3c3c 1
   within 1101,66 179×455.81
     text 1258.31,68.38 11.7×14.97 "↻" #cdd6f4
-    text 1154.5,94.94 71.99×16.13 "No changes" #6c7086 italic
-    text 1139.5,113.75 102.26×12.66 "Working tree is clean" #6c7086
+    text 1154.5,94.94 71.99×16.13 "No changes" #969cb6 italic
+    text 1139.5,113.75 102.26×12.66 "Working tree is clean" #969cb6
   within 1100,28 180×772
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
     box 1101,529.8 179×26 #191927
@@ -681,9 +681,9 @@ window 1 "alpha — alpha"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
@@ -721,12 +721,14 @@ workspaces: alpha; active: alpha
 == 6. asked before forcing it
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
-    circle 18,13.5 r6 #6c7086
-    circle 38,13.5 r6 #6c7086
-    circle 58,13.5 r6 #6c7086
+    circle 18,13.5 r6 #969cb6
+    circle 38,13.5 r6 #969cb6
+    circle 58,13.5 r6 #969cb6
     text 565.92,5.44 7×16.13 "←" #475e83
     text 593.92,5.44 7×16.13 "→" #475e83
     box 72,0 28×27 r6 #364a6926
@@ -761,11 +763,11 @@ window 1 "alpha — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -785,25 +787,23 @@ window 1 "alpha — alpha"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×40 r6 #637fb2
     box 6,586 167×40 r6 edge #3b3c4f 1
     box 6,586 3×40 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,590.38 31.62×14.97 "alpha" #000000
-  within 0,585.81 180×214.19
-    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
   within 6,586 167×40
-    text 17,610.75 23.26×12.66 "main" #00000099
+    text 17,610.75 23.26×12.66 "main" #10151e
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 111.69×26 #313244
   within 1101,28 179×772
-    text 1105,33.38 54.16×14.97 "Directory" #6c7086
-    box 1163.06,32 49.63×18 r6 #4154788c
+    text 1105,33.38 54.16×14.97 "Directory" #969cb6
+    box 1163.06,32 49.63×18 r6 #29364f3b
     text 1167.06,33.38 42×14.97 "Git Diff" #cdd6f4
     box 1167.06,48 41.63×2 r1 #89b4fa
   within 1100,28 180×772
@@ -823,9 +823,9 @@ window 1 "alpha — alpha"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
@@ -851,19 +851,18 @@ window 1 "alpha — alpha"
     box 217.71,30 8.43×16.31 #cececec8
   within 0,0 1280×800
     box 0,0 1280×800 #0000008c
-    box 449,316 382×172 r12 blur 12 #0b0b1396
-    box 453,318 374×164 r8 #1e1e2e edge #585b70 1 inside
-    text 470,334.94 99.67×16.13 "Push to Remote" #cdd6f4
-    text 470,361.88 211.94×14.97 "Push commits to the remote branch?" #cdd6f4
-    text 488,387.38 62.4×14.97 "Force push" #cdd6f4
-    box 470,388 14×14 r4 #313244
-    path 473,395 477,399 481,391 edge #a6adc8 1
-    text 470,408.75 321.51×12.66 "⚠ This will overwrite remote history. Commits others have pulled " #f38ba8
-    text 470,421.75 58.71×12.66 "may be lost." #f38ba8
-    box 470,446 73.31×19 r6 #66374426 edge #74404e32 1 inside
-    text 475,447.88 63.4×14.97 "Force Push" #f38ba8
-    box 551.31,446 48.34×19 r6 edge #3b3c4f 1 inside
-    text 556.31,447.88 38.32×14.97 "Cancel" #6c7086
+    box 428,323 423.06×159 r12 blur 12 #0b0b1396
+    box 432,325 415.06×151 r8 #1e1e2e edge #585b70 1 inside
+    text 449,341.94 99.67×16.13 "Push to Remote" #cdd6f4
+    text 449,368.88 211.94×14.97 "Push commits to the remote branch?" #cdd6f4
+    text 467,394.38 62.4×14.97 "Force push" #cdd6f4
+    box 449,395 14×14 r4 #45475a edge #969696 1 inside
+    path 452,402 456,406 460,398 edge #f5f5f5 1.5
+    text 449,415.75 380.71×12.66 "⚠ This will overwrite remote history. Commits others have pulled may be lost." #f38ba8
+    box 449,440 73.31×19 r6 #66374426 edge #74404e32 1 inside
+    text 454,441.88 63.4×14.97 "Force Push" #fbdce5
+    box 530.31,440 48.34×19 r6 edge #3b3c4f 1 inside
+    text 535.31,441.88 38.32×14.97 "Cancel" #969cb6
 -- files
 new data/active_scrollback/
 new data/active_scrollback/4102444811656-1.zst
@@ -943,7 +942,7 @@ new data/session.json
   }
   (no line break at the end)
 -- window
-"alpha — alpha" 1280×800 at 100,60, focused, pointer Text, drawn again after 488 ms
+"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 488 ms
 -- state
 focus: pane 0 in split 1
 splits: 1
@@ -957,12 +956,14 @@ open: push
 == 7. a push that fails
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
-    circle 18,13.5 r6 #6c7086
-    circle 38,13.5 r6 #6c7086
-    circle 58,13.5 r6 #6c7086
+    circle 18,13.5 r6 #969cb6
+    circle 38,13.5 r6 #969cb6
+    circle 58,13.5 r6 #969cb6
     text 565.92,5.44 7×16.13 "←" #475e83
     text 593.92,5.44 7×16.13 "→" #475e83
     box 72,0 28×27 r6 #364a6926
@@ -997,11 +998,11 @@ window 1 "alpha — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -1021,61 +1022,59 @@ window 1 "alpha — alpha"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×40 r6 #637fb2
     box 6,586 167×40 r6 edge #3b3c4f 1
     box 6,586 3×40 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,590.38 31.62×14.97 "alpha" #000000
-  within 0,585.81 180×214.19
-    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
   within 6,586 167×40
-    text 17,610.75 23.26×12.66 "main" #00000099
+    text 17,610.75 23.26×12.66 "main" #10151e
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 111.69×26 #313244
   within 1101,28 179×772
-    text 1105,33.38 54.16×14.97 "Directory" #6c7086
-    box 1163.06,32 49.63×18 r6 #4154788c
+    text 1105,33.38 54.16×14.97 "Directory" #969cb6
+    box 1163.06,32 49.63×18 r6 #29364f3b
     text 1167.06,33.38 42×14.97 "Git Diff" #cdd6f4
     box 1167.06,48 41.63×2 r1 #89b4fa
   within 1100,28 180×772
     line 1101,60 to 1280,60 #3c3c3c 1
-  within 1101,66 179×447.81
+  within 1101,66 179×455.81
     text 1258.31,68.38 11.7×14.97 "↻" #cdd6f4
-    text 1107,88.38 84.03×14.97 "Committed (1)" #89b4fa
-    box 1234.25,87 31.75×18 r3 #404040 edge #969696 1 inside
-    text 1238.25,89.25 23.26×12.66 "Push" #9dbef8
-    text 1107,114.28 45.62×12.81 "93f915c" #f9e2af
-    text 1161.34,114.25 23.41×12.66 "third" #cdd6f4
-    line 1107,142 to 1274,142 #3c3c3c 1
-    box 1107,152 177.63×167 r6 #24151926
-    text 1113,155.75 53.41×12.66 "Push failed" #f38ba8
-    text 1113,171.78 165.62×12.81 "fatal: '../nowhere' does " #cdd6f4
-    text 1113,184.78 152.62×12.81 "not appear to be a git " #cdd6f4
-    text 1113,197.78 65.62×12.81 "repository" #cdd6f4
-    text 1113,210.78 145.62×12.81 "fatal: Could not read " #cdd6f4
-    text 1113,223.78 152.62×12.81 "from remote repository." #cdd6f4
-    text 1113,249.78 138.62×12.81 "Please make sure you " #cdd6f4
-    text 1113,262.78 158.62×12.81 "have the correct access " #cdd6f4
-    text 1113,275.78 39.62×12.81 "rights" #cdd6f4
-    text 1113,288.78 125.62×12.81 "and the repository " #cdd6f4
-    text 1113,301.78 46.62×12.81 "exists." #cdd6f4
+    box 1107,87 167×157.13 r6 #24151926
+    text 1262.5,90.75 5.5×12.66 "✕" #cdd6f4
+    text 1113,90.75 53.41×12.66 "Push failed" #f38ba8
+  within 1101,112 171×128.13
+    text 1113,111.78 131.62×12.81 "fatal: '../nowhere' " #cdd6f4
+    text 1113,124.78 145.62×12.81 "does not appear to be " #cdd6f4
+    text 1113,137.78 105.62×12.81 "a git repository" #cdd6f4
+    text 1113,150.78 145.62×12.81 "fatal: Could not read " #cdd6f4
+    text 1113,163.78 79.62×12.81 "from remote " #cdd6f4
+    text 1113,176.78 72.62×12.81 "repository." #cdd6f4
+    text 1113,202.78 138.62×12.81 "Please make sure you " #cdd6f4
+    text 1113,215.78 112.62×12.81 "have the correct " #cdd6f4
+    text 1113,228.78 86.62×12.81 "access rights" #cdd6f4
+  within 1101,66 179×455.81
+    text 1107,254.5 84.03×14.97 "Committed (1)" #89b4fa
+    box 1234.25,253.13 31.75×18 r3 #323232
+    text 1238.25,255.38 23.26×12.66 "Push" #9dbef8
+    text 1107,280.41 45.62×12.81 "93f915c" #f9e2af
+    text 1161.34,280.38 23.41×12.66 "third" #cdd6f4
+    line 1107,308.13 to 1274,308.13 #3c3c3c 1
   within 1100,28 180×772
-    box 1101,332 179×4 r6 #060606a0
-    box 1101,332 168.97×4 r6 #82889dc8
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
     box 1101,529.8 179×26 #191927
     box 1101,554.8 179×1 #3b3c4f
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4

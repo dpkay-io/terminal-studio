@@ -164,9 +164,8 @@ fn closing_tabs(h: &mut Harness) {
     assert_eq!(h.probe().panes.len(), 2);
     close_all(h);
     h.click_text("Close All");
-    // Checked and not recorded: the two go into Recently Closed in either
-    // order (docs/restructure/bugs.md).
     h.settle("none left", |p| p.panes.is_empty());
+    h.record("none left");
 }
 
 /// A tab with edits that are not saved asks first.
@@ -177,17 +176,10 @@ fn closing_with_unsaved_changes(h: &mut Harness) {
     h.type_text("draft");
     h.key(CHORD, Key::W);
     assert!(h.probe().dialog("save changes"));
-    // Off a Mac the close chord is Ctrl+Shift+W, and the text box deletes a
-    // word on it too: see docs/restructure/bugs.md.
-    let mac = cfg!(target_os = "macos");
-    assert_eq!(h.probe().panes[1].unsaved, mac);
+    assert!(h.probe().panes[1].unsaved);
     h.record("asked whether to save");
     h.click_text("Cancel");
     assert_eq!(h.probe().panes.len(), 2);
-    if !mac {
-        h.click(Pos2::new(600.0, 400.0), PointerButton::Primary);
-        h.type_text("draft");
-    }
     h.key(CHORD, Key::W);
     h.click_text("Don't Save");
     h.settle("the file is gone", |p| p.panes.len() == 1);

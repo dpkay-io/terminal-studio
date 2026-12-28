@@ -12,6 +12,7 @@ pub(super) fn all() -> Vec<Scenario> {
         Area::Search,
         &[
             ("finding_in_a_terminal", finding_in_a_terminal),
+            ("finding_in_a_narrow_split", finding_in_a_narrow_split),
             ("finding_in_a_file", finding_in_a_file),
             ("finding_a_file_by_name", finding_a_file_by_name),
             ("going_to_a_result_by_mouse", going_to_a_result_by_mouse),
@@ -41,6 +42,23 @@ fn click_in_bar(h: &mut Harness, arrow: &str) {
     let in_bar = found.iter().find(|r| r.min.y < BAR_BOTTOM);
     let at = in_bar.expect("an arrow of the search bar").center();
     h.click(at, PointerButton::Primary);
+}
+
+/// The bug: the box was four points wide, or reached into the split beside
+/// it. Without room for the count, a red edge says that nothing was found.
+fn finding_in_a_narrow_split(h: &mut Harness) {
+    h.start_in_alpha();
+    h.open_terminal();
+    h.press_shortcut(AppAction::SplitVertical);
+    h.settle("a split", |p| p.splits.len() == 2);
+    h.tile_window(egui::vec2(520.0, 700.0));
+    h.show(3, "a needle\r\n");
+    h.press_shortcut(AppAction::SearchTerminal);
+    h.type_text("needle");
+    assert_eq!(says(h, "1/1"), 0, "no room for it");
+    h.record("found, in a box that fits its split");
+    h.type_text("s");
+    h.record("nothing found");
 }
 
 fn finding_in_a_terminal(h: &mut Harness) {
@@ -213,15 +231,11 @@ fn finding_a_file_by_name(h: &mut Harness) {
 
 /// The keyboard's way through the results is with the session list.
 fn going_to_a_result_by_mouse(h: &mut Harness) {
-    const BOX: &str = "Search in all sessions\u{2026}";
     h.start_in_alpha();
     h.open_terminal();
     h.show(1, "the needle is here\r\n");
     h.show(2, "nothing to see\r\n");
     h.press_shortcut(AppAction::SearchAllSessions);
-    // The box does not take the keyboard by itself, see
-    // docs/restructure/bugs.md: it is clicked before anything is typed.
-    h.click_text(BOX);
     h.type_text("needle");
     h.settle("the match", |p| p.shows("1 match"));
     h.record("a line of a session that is not in front");
@@ -238,8 +252,7 @@ fn going_to_a_result_by_mouse(h: &mut Harness) {
     assert!(h.typed(1).is_empty() && h.typed(2).is_empty());
 }
 
-/// The filter of the session list, reached by key. "Focus terminal" does not
-/// give the keyboard back from it: see docs/restructure/bugs.md.
+/// The filter of the session list, reached and left by key.
 fn the_session_filter_by_key(h: &mut Harness) {
     h.start_in_alpha();
     h.press_shortcut(AppAction::ToggleLeftSidebar);
@@ -251,7 +264,7 @@ fn the_session_filter_by_key(h: &mut Harness) {
 
     h.press_shortcut(AppAction::FocusTerminal);
     h.type_text("q");
-    assert!(h.probe().shows("zzq"), "still typed into the filter");
-    assert!(h.typed(1).is_empty());
+    assert!(!h.probe().shows("zzq"), "the filter is as it was");
+    assert_eq!(h.typed(1), b"q");
     h.record("typed after asking for the terminal");
 }

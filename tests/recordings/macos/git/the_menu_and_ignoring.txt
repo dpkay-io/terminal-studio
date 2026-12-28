@@ -1,12 +1,14 @@
 == 1. the menu of a changed file
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
-    circle 18,13.5 r6 #6c7086
-    circle 38,13.5 r6 #6c7086
-    circle 58,13.5 r6 #6c7086
+    circle 18,13.5 r6 #969cb6
+    circle 38,13.5 r6 #969cb6
+    circle 58,13.5 r6 #969cb6
     text 565.92,5.44 7×16.13 "←" #475e83
     text 593.92,5.44 7×16.13 "→" #475e83
     box 72,0 28×27 r6 #364a6926
@@ -41,11 +43,11 @@ window 1 "alpha — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -65,26 +67,24 @@ window 1 "alpha — alpha"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×40 r6 #637fb2
     box 6,586 167×40 r6 edge #3b3c4f 1
     box 6,586 3×40 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,590.38 31.62×14.97 "alpha" #000000
-  within 0,585.81 180×214.19
-    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
   within 6,586 167×40
-    text 17,610.75 31.51×12.66 "main · " #00000099
-    text 48,610.75 51.41×12.66 "3 changed" #f9e2af
+    text 17,610.75 31.51×12.66 "main · " #10151e
+    text 48,610.75 51.41×12.66 "3 changed" #171510
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 130.03×26 #313244
   within 1101,28 179×772
-    text 1105,33.38 54.16×14.97 "Directory" #6c7086
-    box 1163.06,32 67.97×18 r6 #4154788c
+    text 1105,33.38 54.16×14.97 "Directory" #969cb6
+    box 1163.06,32 67.97×18 r6 #29364f3b
     text 1167.06,33.38 60.03×14.97 "Git Diff (3)" #cdd6f4
     box 1167.06,48 59.97×2 r1 #89b4fa
   within 1100,28 180×772
@@ -98,13 +98,13 @@ window 1 "alpha — alpha"
     text 1131,113.94 61.83×15.13 "kept.txt" #cdd6f4
     text 1257.56,113 8.43×16.31 "+" #a6e3a1
     text 1241.13,113 8.43×16.31 "↺" #f38ba8
-    box 1107,135 16×14 r6 #1b1c2240
-    text 1111.69,135.28 6.62×12.81 "?" #9d9fae
+    box 1107,135 16×14 r6 #26272e40
+    text 1111.69,135.28 6.62×12.81 "?" #b9bdce
     text 1131,134.94 93.83×15.13 "draft[1].txt" #cdd6f4
     text 1257.56,134 8.43×16.31 "+" #a6e3a1
     text 1241.13,134 8.43×16.31 "✕" #f38ba8
-    box 1107,156 16×14 r6 #1b1c2240
-    text 1111.69,156.28 6.62×12.81 "?" #9d9fae
+    box 1107,156 16×14 r6 #26272e40
+    text 1111.69,156.28 6.62×12.81 "?" #b9bdce
     text 1131,155.94 77.83×15.13 "secret.env" #cdd6f4
     text 1257.56,155 8.43×16.31 "+" #a6e3a1
     text 1241.13,155 8.43×16.31 "✕" #f38ba8
@@ -115,9 +115,9 @@ window 1 "alpha — alpha"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
@@ -190,12 +190,14 @@ workspaces: alpha; active: alpha
 == 2. added to .gitignore, and flashed (one frame)
 -- drawn
 window 1 "kept.txt — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
-    circle 18,13.5 r6 #6c7086
-    circle 38,13.5 r6 #6c7086
-    circle 58,13.5 r6 #6c7086
+    circle 18,13.5 r6 #969cb6
+    circle 38,13.5 r6 #969cb6
+    circle 58,13.5 r6 #969cb6
     text 558.64,5.44 7×16.13 "←" #000000
     text 586.64,5.44 7×16.13 "→" #475e83
     box 72,0 28×27 r6 #364a6926
@@ -232,11 +234,11 @@ window 1 "kept.txt — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -259,26 +261,24 @@ window 1 "kept.txt — alpha"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×40 r6 #637fb2
     box 6,586 167×40 r6 edge #3b3c4f 1
     box 6,586 3×40 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,590.38 31.62×14.97 "alpha" #000000
-  within 0,585.81 180×214.19
-    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
   within 6,586 167×40
-    text 17,610.75 31.51×12.66 "main · " #00000099
-    text 48,610.75 51.41×12.66 "3 changed" #f9e2af
+    text 17,610.75 31.51×12.66 "main · " #10151e
+    text 48,610.75 51.41×12.66 "3 changed" #171510
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 130.03×26 #313244
   within 1101,28 179×772
-    text 1105,33.38 54.16×14.97 "Directory" #6c7086
-    box 1163.06,32 67.97×18 r6 #4154788c
+    text 1105,33.38 54.16×14.97 "Directory" #969cb6
+    box 1163.06,32 67.97×18 r6 #29364f3b
     text 1167.06,33.38 60.03×14.97 "Git Diff (3)" #cdd6f4
     box 1167.06,48 59.97×2 r1 #89b4fa
   within 1100,28 180×772
@@ -292,13 +292,13 @@ window 1 "kept.txt — alpha"
     text 1131,113.94 61.83×15.13 "kept.txt" #cdd6f4
     text 1257.56,113 8.43×16.31 "+" #a6e3a1
     text 1241.13,113 8.43×16.31 "↺" #f38ba8
-    box 1107,135 16×14 r6 #1b1c2240
-    text 1111.69,135.28 6.62×12.81 "?" #9d9fae
+    box 1107,135 16×14 r6 #26272e40
+    text 1111.69,135.28 6.62×12.81 "?" #b9bdce
     text 1131,134.94 77.83×15.13 ".gitignore" #cdd6f4
     text 1257.56,134 8.43×16.31 "+" #a6e3a1
     text 1241.13,134 8.43×16.31 "✕" #f38ba8
-    box 1107,156 16×14 r6 #1b1c2240
-    text 1111.69,156.28 6.62×12.81 "?" #9d9fae
+    box 1107,156 16×14 r6 #26272e40
+    text 1111.69,156.28 6.62×12.81 "?" #b9bdce
     text 1131,155.94 93.83×15.13 "draft[1].txt" #cdd6f4
     text 1257.56,155 8.43×16.31 "+" #a6e3a1
     text 1241.13,155 8.43×16.31 "✕" #f38ba8
@@ -309,9 +309,9 @@ window 1 "kept.txt — alpha"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
@@ -333,8 +333,8 @@ window 1 "kept.txt — alpha"
     text 1081.19,783.19 5.64×11.47 "−" #000000
     box 180,28 920×750 #1e1e2e
   within 180,28 920×750
-    text 186.84,31.88 7.22×13.97 "1" #6c7086
-    text 186.84,49.88 7.22×13.97 "2" #6c7086
+    text 186.84,31.88 7.22×13.97 "1" #969cb6
+    text 186.84,49.88 7.22×13.97 "2" #969cb6
     box 198.06,28 1×38 #45475a
   within 206.06,29 52.56×57.88
     text 207.06,31.88 50.22×13.97 "changed" #cdd6f4
@@ -345,12 +345,14 @@ window 1 "kept.txt — alpha"
 == 3. ignored
 -- drawn
 window 1 "kept.txt — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
-    circle 18,13.5 r6 #6c7086
-    circle 38,13.5 r6 #6c7086
-    circle 58,13.5 r6 #6c7086
+    circle 18,13.5 r6 #969cb6
+    circle 38,13.5 r6 #969cb6
+    circle 58,13.5 r6 #969cb6
     text 558.64,5.44 7×16.13 "←" #000000
     text 586.64,5.44 7×16.13 "→" #475e83
     box 72,0 28×27 r6 #364a6926
@@ -387,11 +389,11 @@ window 1 "kept.txt — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -414,26 +416,24 @@ window 1 "kept.txt — alpha"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×40 r6 #637fb2
     box 6,586 167×40 r6 edge #3b3c4f 1
     box 6,586 3×40 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,590.38 31.62×14.97 "alpha" #000000
-  within 0,585.81 180×214.19
-    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
   within 6,586 167×40
-    text 17,610.75 31.51×12.66 "main · " #00000099
-    text 48,610.75 51.41×12.66 "3 changed" #f9e2af
+    text 17,610.75 31.51×12.66 "main · " #10151e
+    text 48,610.75 51.41×12.66 "3 changed" #171510
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 130.03×26 #313244
   within 1101,28 179×772
-    text 1105,33.38 54.16×14.97 "Directory" #6c7086
-    box 1163.06,32 67.97×18 r6 #4154788c
+    text 1105,33.38 54.16×14.97 "Directory" #969cb6
+    box 1163.06,32 67.97×18 r6 #29364f3b
     text 1167.06,33.38 60.03×14.97 "Git Diff (3)" #cdd6f4
     box 1167.06,48 59.97×2 r1 #89b4fa
   within 1100,28 180×772
@@ -447,13 +447,13 @@ window 1 "kept.txt — alpha"
     text 1131,113.94 61.83×15.13 "kept.txt" #cdd6f4
     text 1257.56,113 8.43×16.31 "+" #a6e3a1
     text 1241.13,113 8.43×16.31 "↺" #f38ba8
-    box 1107,135 16×14 r6 #1b1c2240
-    text 1111.69,135.28 6.62×12.81 "?" #9d9fae
+    box 1107,135 16×14 r6 #26272e40
+    text 1111.69,135.28 6.62×12.81 "?" #b9bdce
     text 1131,134.94 77.83×15.13 ".gitignore" #cdd6f4
     text 1257.56,134 8.43×16.31 "+" #a6e3a1
     text 1241.13,134 8.43×16.31 "✕" #f38ba8
-    box 1107,156 16×14 r6 #1b1c2240
-    text 1111.69,156.28 6.62×12.81 "?" #9d9fae
+    box 1107,156 16×14 r6 #26272e40
+    text 1111.69,156.28 6.62×12.81 "?" #b9bdce
     text 1131,155.94 93.83×15.13 "draft[1].txt" #cdd6f4
     text 1257.56,155 8.43×16.31 "+" #a6e3a1
     text 1241.13,155 8.43×16.31 "✕" #f38ba8
@@ -464,9 +464,9 @@ window 1 "kept.txt — alpha"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
@@ -488,8 +488,8 @@ window 1 "kept.txt — alpha"
     text 1081.19,783.19 5.64×11.47 "−" #000000
     box 180,28 920×750 #1e1e2e
   within 180,28 920×750
-    text 186.84,31.88 7.22×13.97 "1" #6c7086
-    text 186.84,49.88 7.22×13.97 "2" #6c7086
+    text 186.84,31.88 7.22×13.97 "1" #969cb6
+    text 186.84,49.88 7.22×13.97 "2" #969cb6
     box 198.06,28 1×38 #45475a
   within 206.06,29 52.56×57.88
     text 207.06,31.88 50.22×13.97 "changed" #cdd6f4
@@ -556,6 +556,8 @@ new data/session.json
             "content": "changed\\n",
             "dirty": false,
             "path": "/private/tmp/ts-scenarios/the_menu_and_ignoring/work/alpha/kept.txt",
+            "saved_text_hash": 8251984304659060795,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }
@@ -590,7 +592,7 @@ new data/session.json
   }
   (no line break at the end)
 new work/alpha/.gitignore
-  secret.env
+  /secret.env
 -- window
 "kept.txt — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 268 ms
   Title("kept.txt — alpha")
@@ -608,35 +610,17 @@ session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/the_menu_and_ign
 panels: left shown, right shown with GitDiff
 workspaces: alpha; active: alpha
 
-== 4. a name with brackets is not ignored
+== 4. it can't be written (one frame)
 -- drawn
 window 1 "kept.txt — alpha"
-  as in the last step
--- files
-changed work/alpha/.gitignore
-  secret.env
-  draft[1].txt
--- window
-"kept.txt — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 472 ms
--- state
-focus: pane 1 in split 1
-splits: 1
-split 1: panes [0, 1], shows 1
-pane 0: terminal "alpha", session 1, in alpha
-pane 1: editor "kept.txt", in alpha
-session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/the_menu_and_ignoring/work/alpha
-panels: left shown, right shown with GitDiff
-workspaces: alpha; active: alpha
-
-== 5. it can't be written (one frame)
--- drawn
-window 1 "kept.txt — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
-    circle 18,13.5 r6 #6c7086
-    circle 38,13.5 r6 #6c7086
-    circle 58,13.5 r6 #6c7086
+    circle 18,13.5 r6 #969cb6
+    circle 38,13.5 r6 #969cb6
+    circle 58,13.5 r6 #969cb6
     text 558.64,5.44 7×16.13 "←" #000000
     text 586.64,5.44 7×16.13 "→" #475e83
     box 72,0 28×27 r6 #364a6926
@@ -673,11 +657,11 @@ window 1 "kept.txt — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -700,49 +684,55 @@ window 1 "kept.txt — alpha"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×40 r6 #637fb2
     box 6,586 167×40 r6 edge #3b3c4f 1
     box 6,586 3×40 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,590.38 31.62×14.97 "alpha" #000000
-  within 0,585.81 180×214.19
-    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
   within 6,586 167×40
-    text 17,610.75 31.51×12.66 "main · " #00000099
-    text 48,610.75 51.41×12.66 "3 changed" #f9e2af
+    text 17,610.75 31.51×12.66 "main · " #10151e
+    text 48,610.75 51.41×12.66 "3 changed" #171510
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 130.03×26 #313244
   within 1101,28 179×772
-    text 1105,33.38 54.16×14.97 "Directory" #6c7086
-    box 1163.06,32 67.97×18 r6 #4154788c
+    text 1105,33.38 54.16×14.97 "Directory" #969cb6
+    box 1163.06,32 67.97×18 r6 #29364f3b
     text 1167.06,33.38 60.03×14.97 "Git Diff (3)" #cdd6f4
     box 1167.06,48 59.97×2 r1 #89b4fa
   within 1100,28 180×772
     line 1101,60 to 1280,60 #3c3c3c 1
   within 1101,66 179×455.81
     text 1258.31,68.38 11.7×14.97 "↻" #cdd6f4
-    text 1107,88.38 67.03×14.97 "Changes (3)" #ffffff
-    text 1257.56,88 8.43×16.31 "+" #a6e3a1
-    box 1107,114 16×14 r6 #3e392c40
-    text 1111.69,114.28 6.62×12.81 "M" #f9e2af
-    text 1131,113.94 61.83×15.13 "kept.txt" #cdd6f4
-    text 1257.56,113 8.43×16.31 "+" #a6e3a1
-    text 1241.13,113 8.43×16.31 "↺" #f38ba8
-    box 1107,135 16×14 r6 #1b1c2240
-    text 1111.69,135.28 6.62×12.81 "?" #9d9fae
-    text 1131,134.94 93.83×15.13 "draft[1].txt" #cdd6f4
-    text 1257.56,134 8.43×16.31 "+" #a6e3a1
-    text 1241.13,134 8.43×16.31 "✕" #f38ba8
-    box 1107,156 16×14 r6 #1b1c2240
-    text 1111.69,156.28 6.62×12.81 "?" #9d9fae
-    text 1131,155.94 77.83×15.13 "secret.env" #cdd6f4
-    text 1257.56,155 8.43×16.31 "+" #a6e3a1
-    text 1241.13,155 8.43×16.31 "✕" #f38ba8
+    box 1107,87 167×63 r6 #24151926
+    text 1262.5,90.75 5.5×12.66 "✕" #cdd6f4
+    text 1113,90.75 114.51×12.66 "Can't add secret.env to " #f38ba8
+    text 1113,103.75 47.03×12.66 ".gitignore" #f38ba8
+  within 1101,120 179×128.13
+    text 1113,119.78 125.62×12.81 "Is a directory (os " #cdd6f4
+    text 1113,132.78 59.62×12.81 "error 21)" #cdd6f4
+  within 1101,66 179×455.81
+    text 1107,160.38 67.03×14.97 "Changes (3)" #ffffff
+    text 1257.56,160 8.43×16.31 "+" #a6e3a1
+    box 1107,186 16×14 r6 #3e392c40
+    text 1111.69,186.28 6.62×12.81 "M" #f9e2af
+    text 1131,185.94 61.83×15.13 "kept.txt" #cdd6f4
+    text 1257.56,185 8.43×16.31 "+" #a6e3a1
+    text 1241.13,185 8.43×16.31 "↺" #f38ba8
+    box 1107,207 16×14 r6 #26272e40
+    text 1111.69,207.28 6.62×12.81 "?" #b9bdce
+    text 1131,206.94 93.83×15.13 "draft[1].txt" #cdd6f4
+    text 1257.56,206 8.43×16.31 "+" #a6e3a1
+    text 1241.13,206 8.43×16.31 "✕" #f38ba8
+    box 1107,228 16×14 r6 #26272e40
+    text 1111.69,228.28 6.62×12.81 "?" #b9bdce
+    text 1131,227.94 77.83×15.13 "secret.env" #cdd6f4
+    text 1257.56,227 8.43×16.31 "+" #a6e3a1
+    text 1241.13,227 8.43×16.31 "✕" #f38ba8
   within 1100,28 180×772
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
     box 1101,529.8 179×26 #191927
@@ -750,9 +740,9 @@ window 1 "kept.txt — alpha"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
@@ -774,10 +764,11 @@ window 1 "kept.txt — alpha"
     text 1081.19,783.19 5.64×11.47 "−" #000000
     box 180,28 920×750 #1e1e2e
   within 180,28 920×750
-    text 186.84,31.88 7.22×13.97 "1" #6c7086
-    text 186.84,49.88 7.22×13.97 "2" #6c7086
+    text 186.84,31.88 7.22×13.97 "1" #969cb6
+    text 186.84,49.88 7.22×13.97 "2" #969cb6
     box 198.06,28 1×38 #45475a
   within 206.06,29 52.56×57.88
     text 207.06,31.88 50.22×13.97 "changed" #cdd6f4
+    line 207.06,46.5 to 207.06,67.5 #c0deff 2
   within 180,28 920×772
     box 180,28 920×772 #291e2b77

@@ -58,8 +58,7 @@ pub struct Probe {
     pub cursor: Option<Rect>,
     /// Every piece of text on screen, window by window.
     pub texts: Vec<String>,
-    /// The pane last asked to be zoomed. Nothing draws by it, so it is left
-    /// out of [`Probe::describe`].
+    /// The split that fills the window for now, by its id.
     pub zoomed: Option<u32>,
     /// The Markdown files whose text is kept for the panel's tabs, by name,
     /// sorted. Left out of [`Probe::describe`] too: more than fit are kept.
@@ -153,7 +152,7 @@ impl Probe {
                 })
                 .collect(),
             panels: panels::panels(app, windows),
-            zoomed: app.zoomed_pane_id,
+            zoomed: app.pane_state.zoomed_split(),
             markdown_files: markdown_files(app),
             // Drawn, so the harness knows them.
             cursor: None,
@@ -309,7 +308,7 @@ fn markdown_files(app: &App) -> Vec<String> {
         let name = path.file_name().unwrap_or_default();
         name.to_string_lossy().into_owned()
     };
-    let mut names: Vec<_> = app.terminal_md_content.keys().map(name).collect();
+    let mut names: Vec<_> = app.markdown_texts.paths().map(name).collect();
     names.sort_unstable();
     names
 }
@@ -387,7 +386,7 @@ pub(super) fn open_dialogs(app: &App) -> Vec<&'static str> {
         app.workspace_dialog.is_some(),
         app.workspace_edit_dialog.is_some(),
         app.open_folder_dialog.is_some(),
-        app.show_new_label_dialog.is_some(),
+        app.new_label_dialog.is_some(),
         app.show_settings,
         app.show_shortcut_help,
         app.show_quick_switcher,
@@ -398,11 +397,11 @@ pub(super) fn open_dialogs(app: &App) -> Vec<&'static str> {
         app.text_search.active,
         app.show_close_all_confirm,
         app.pending_tab_close.is_some(),
-        app.show_commit_dialog,
-        app.show_push_dialog,
-        app.show_stage_all_confirm,
-        app.revert_confirm_file.is_some(),
-        app.delete_confirm_file.is_some(),
+        app.pending_replace.is_some(),
+        app.git_dialogs.commit.is_some(),
+        app.git_dialogs.push.is_some(),
+        app.git_dialogs.revert.is_some(),
+        app.git_dialogs.delete.is_some(),
         app.show_quit_confirm,
         app.rename_pane_id.is_some(),
     ];

@@ -27,3 +27,28 @@ fn without_texture_uploads(mut output: egui::FullOutput) -> egui::FullOutput {
     output.textures_delta.clear();
     output
 }
+
+/// A key pressed on its own.
+pub(crate) fn key_pressed(key: egui::Key) -> egui::Event {
+    egui::Event::Key {
+        key,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: egui::Modifiers::NONE,
+    }
+}
+
+/// A click at `pos`.
+pub(crate) fn click_at(pos: egui::Pos2) -> egui::RawInput {
+    let button = |pressed| egui::Event::PointerButton {
+        pos,
+        button: egui::PointerButton::Primary,
+        pressed,
+        modifiers: egui::Modifiers::NONE,
+    };
+    egui::RawInput {
+        events: vec![egui::Event::PointerMoved(pos), button(true), button(false)],
+        ..Default::default()
+    }
+}

@@ -1,7 +1,0 @@
-action:CommandPalette
-action:RevealInExplorer
-action:RightTabGitDiff
-action:ToggleRightSidebar
-dialog:palette
-pane:ConflictResolver
-pane:Terminal

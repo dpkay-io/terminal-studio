@@ -3,10 +3,11 @@
 //! one as the colours that differ from it, which also fails on anything else
 //! that differs. What is drawn is checked for being readable.
 
-use egui::{Key, Modifiers};
+use egui::{Key, Modifiers, MouseWheelUnit, Vec2};
 
 use super::git_steps::{open_diff, open_git};
-use crate::app::testkit::{Area, Harness, Scenario, Shown};
+use super::windows::two_windows;
+use crate::app::testkit::{Area, Harness, Readability, Scenario, Shown};
 use crate::shortcuts::AppAction;
 use crate::theme::{self, ThemeId};
 
@@ -20,18 +21,33 @@ pub(super) fn all() -> Vec<Scenario> {
             ("themes_from_catppuccin_mocha", |h| themes(h, 0)),
             ("themes_from_tokyo_night", |h| themes(h, EACH)),
             ("themes_from_github_dark", |h| themes(h, 2 * EACH)),
+            ("a_light_theme_saved", light_theme_saved),
+            ("a_second_window_in_a_light_theme", light_second_window),
         ],
     )
 }
 
-/// What `theme.rs` promises: WCAG AA on the title bar and the info bars, an
-/// icon's ratio on a greyed-out button and at least as much in a terminal.
+/// What `theme.rs` promises: WCAG AA for every text, an icon's ratio for the
+/// quiet ones and at least as much in a terminal, whose colours the program
+/// in it picks.
 const TEXT: f32 = theme::CONTRAST_AA;
 const FAINT: f32 = theme::CONTRAST_NON_TEXT;
 const TITLE_BAR: f32 = 28.0;
 /// How tall the strip under a pane is that names it.
 const INFO_BAR: f32 = 22.0;
-const HISTORY_ARROWS: [&str; 2] = ["\u{2190}", "\u{2192}"];
+/// Icons that are quiet on purpose, or greyed out while they do nothing.
+const QUIET_ICONS: [&str; 3] = ["\u{2190}", "\u{2192}", "\u{2699}"];
+/// The change arrows of a diff with one change: egui fades them further.
+const GREYED_OUT: [&str; 2] = ["\u{2191}", "\u{2193}"];
+
+/// What opens over the main screen.
+const OVERLAYS: [(&str, AppAction); 5] = [
+    ("the settings", AppAction::OpenSettings),
+    ("the shortcuts", AppAction::ToggleShortcutHelp),
+    ("the palette", AppAction::CommandPalette),
+    ("the switcher", AppAction::OpenQuickSwitcher),
+    ("closed sessions", AppAction::ReopenClosedSession),
+];
 
 /// The sixteen colours as text and as background, bold, faint and reversed.
 fn palette() -> String {
@@ -59,6 +75,11 @@ fn screen(h: &mut Harness) {
 
 fn pick_theme(h: &mut Harness, theme: ThemeId) {
     h.press_shortcut(AppAction::OpenSettings);
+    // One of the last, in a list that shows a few rows.
+    if h.texts(theme.name()).is_empty() {
+        let list = h.find_text(ThemeId::ALL[0].name()).center();
+        h.scroll(list, Vec2::new(0.0, -100.0), MouseWheelUnit::Line);
+    }
     h.click_text(theme.name());
     h.key(Modifiers::NONE, Key::Escape);
     let saved = h.data_file_text("settings.json").expect("saved");
@@ -88,25 +109,68 @@ fn themes(h: &mut Harness, from: usize) {
             Some((main, _)) => h.record_colours(name, main),
         }
         let main = h.shown();
-        check_bars_and_terminal(h, &main, name);
+        check_readable(h, &main, name);
         ask_to_quit(h);
         match &firsts {
             None => h.record(&format!("{name}: a dialog")),
             Some((_, dialog)) => h.record_colours(&format!("{name}: a dialog"), dialog),
         }
         let dialog = h.shown();
+        check_readable(h, &dialog, name);
         h.key(Modifiers::NONE, Key::Escape);
+        for (what, action) in OVERLAYS {
+            h.press_shortcut(action);
+            let shown = h.shown();
+            assert_ne!(shown, main, "{name}: {what} opened");
+            check_readable(h, &shown, &format!("{name}: {what}"));
+            h.key(Modifiers::NONE, Key::Escape);
+        }
         firsts.get_or_insert((main, dialog));
     }
 }
 
-fn check_bars_and_terminal(h: &mut Harness, shown: &Shown, theme: &str) {
+/// The bug: egui's own texts kept the dark theme's pale colour until a theme
+/// was picked again.
+fn light_theme_saved(h: &mut Harness) {
+    let light = serde_json::to_value(ThemeId::SolarizedLight).expect("a name");
+    h.setting("theme_id", light);
+    screen(h);
+    h.record("in the theme that was saved");
+    let shown = h.shown();
+    check_readable(h, &shown, "as saved");
+}
+
+/// How much `read` has to stand out where it isn't in a terminal.
+fn floor(read: &Readability) -> f32 {
+    if QUIET_ICONS.contains(&read.text.as_str()) {
+        FAINT
+    } else {
+        TEXT
+    }
+}
+
+/// The bug: a second window had black behind its panels, and a light theme's
+/// dark text on it.
+fn light_second_window(h: &mut Harness) {
+    two_windows(h);
+    pick_theme(h, ThemeId::SolarizedLight);
+    h.record("two windows in a light theme");
+    let shown = h.shown_in_window(2);
+    let texts = shown.readability();
+    assert!(texts.len() > 20, "{}", texts.len());
+    for read in texts {
+        assert!(read.contrast >= FAINT, "{read:?}");
+    }
+}
+
+/// Every text on screen can be read.
+fn check_readable(h: &mut Harness, shown: &Shown, theme: &str) {
     let panes = h.probe().panes;
     let shown_panes: Vec<_> = panes
         .iter()
         .filter_map(|p| Some((p.kind, p.rect?)))
         .collect();
-    let mut checked = [0; 3];
+    let mut checked = [0; 4];
     for read in shown.readability() {
         let at = read.rect.center();
         let in_bar = shown_panes.iter().any(|(_, pane)| {
@@ -117,14 +181,15 @@ fn check_bars_and_terminal(h: &mut Harness, shown: &Shown, theme: &str) {
             .iter()
             .any(|(kind, pane)| *kind == "terminal" && pane.contains(at));
         let (part, at_least) = if at.y < TITLE_BAR {
-            let greyed = HISTORY_ARROWS.contains(&read.text.as_str());
-            (0, if greyed { FAINT } else { TEXT })
+            (0, floor(&read))
         } else if in_bar {
-            (1, TEXT)
+            (1, floor(&read))
         } else if in_terminal {
             (2, FAINT)
-        } else {
+        } else if GREYED_OUT.contains(&read.text.as_str()) {
             continue;
+        } else {
+            (3, floor(&read))
         };
         checked[part] += 1;
         assert!(read.contrast >= at_least, "{theme}: {read:?}");

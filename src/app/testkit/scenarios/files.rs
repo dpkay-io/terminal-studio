@@ -2,10 +2,15 @@
 //! through its files, opening them, showing an open one in the tree and the
 //! Markdown a terminal speaks of.
 
+use std::time::Duration;
+
 use egui::{Key, Modifiers, PointerButton};
 
 use crate::app::testkit::{Area, Harness, Scenario};
 use crate::shortcuts::AppAction;
+
+/// The app looks for folders that are gone or back this often.
+const LOOKS_AGAIN: Duration = Duration::from_secs(3);
 
 pub(super) fn all() -> Vec<Scenario> {
     Scenario::list(
@@ -13,6 +18,8 @@ pub(super) fn all() -> Vec<Scenario> {
         &[
             ("opening_and_closing_folders", opening_and_closing_folders),
             ("changes_by_another_program", changes_by_another_program),
+            ("the_folder_deleted_and_back", the_folder_deleted_and_back),
+            ("two_windows_searching", two_windows_searching),
             ("menus_of_folders_and_matches", menus_of_folders_and_matches),
             ("searching_for_a_file", searching_for_a_file),
             ("opening_files", opening_files),
@@ -89,9 +96,6 @@ fn changes_by_another_program(h: &mut Harness) {
     h.settle("the new file", |p| p.shows(&file("added.txt")));
     h.record("a file added");
     h.write_file("alpha/src/added_below.txt", "new\n");
-    // What is in an open folder is kept for two seconds and no frame is
-    // asked for after them: see docs/restructure/bugs.md.
-    h.advance(std::time::Duration::from_secs(3));
     h.settle("the new one below", |p| p.shows(&file("added_below.txt")));
     h.record("one added in the open folder");
 
@@ -106,6 +110,44 @@ fn changes_by_another_program(h: &mut Harness) {
         !p.shows(&file("renamed.txt")) && !p.shows(&folder(true, "src"))
     });
     h.record("renamed, then removed with the folder");
+}
+
+/// The bug: the tree went on showing a folder that was gone, and showed
+/// nothing once it was back.
+fn the_folder_deleted_and_back(h: &mut Harness) {
+    a_project(h);
+    h.start_in_alpha();
+    // The shell itself stays in alpha: Windows keeps a program's folder.
+    let src = h.work().join("alpha").join("src");
+    h.shell_goes_to(1, &src);
+    assert!(shown(h, &file("main.txt")));
+    std::fs::remove_dir_all(&src).expect("removed");
+    h.settle("nothing in the tree", |p| !p.shows(&file("main.txt")));
+    h.advance(LOOKS_AGAIN);
+    h.record("the folder is gone");
+
+    h.write_file("alpha/src/back.txt", "back\n");
+    h.advance(LOOKS_AGAIN);
+    h.settle("what is in it now", |p| p.shows(&file("back.txt")));
+    h.record("the folder is back");
+    h.write_file("alpha/src/later.txt", "later\n");
+    h.settle("and is watched", |p| p.shows(&file("later.txt")));
+}
+
+/// The bug: both windows' searches were one, and each took the other's
+/// away, on and on.
+fn two_windows_searching(h: &mut Harness) {
+    h.write_file("alpha/of_alpha.txt", "one\n");
+    h.write_file("beta/of_beta.txt", "two\n");
+    super::windows::two_windows(h);
+    h.press_shortcut(AppAction::OpenFileFinder);
+    h.type_text("of_");
+    h.settle("beta's file", |p| p.shows("of_beta.txt"));
+    h.focus_window(1);
+    h.click_text("Search files\u{2026}");
+    h.type_text("of_");
+    h.settle("alpha's file", |p| p.shows(&file("of_alpha.txt")));
+    h.record("each window with what it found");
 }
 
 /// The menu a file has, on a folder of the tree and on a file the search
@@ -158,12 +200,11 @@ fn searching_for_a_file(h: &mut Harness) {
     h.key(Modifiers::NONE, Key::Escape);
     h.settle("the tree again", |p| p.shows(&folder(false, "src")));
     assert!(h.probe().panes.len() == 1);
-    // The terminal gets that Escape too: see docs/restructure/bugs.md.
-    assert_eq!(h.typed(1), b"\x1b");
+    assert!(h.typed(1).is_empty(), "the Escape was the box's");
 
     h.click_text("Search files\u{2026}");
-    h.type_text("innr");
-    h.settle("the file", |p| p.shows(&found));
+    h.type_text("INNR");
+    h.settle("the file, in any case", |p| p.shows(&found));
     pick(h, &found);
     h.settle("it in an editor", |p| p.shows("inside"));
     assert_eq!(h.probe().panes[1].kind, "editor");
@@ -241,9 +282,9 @@ fn showing_a_file_in_the_tree(h: &mut Harness) {
     h.record("going back to its tab opens them");
 
     pick(h, &folder(true, "src"));
-    // The chord does nothing while an editor has the keyboard: see
-    // docs/restructure/bugs.md.
     h.press_shortcut(AppAction::RevealInExplorer);
+    h.settle("the folders opened", |p| p.shows(&file("inner.txt")));
+    pick(h, &folder(true, "src"));
     assert!(!shown(h, &file("inner.txt")));
     h.key(CHORD, Key::P);
     h.type_text("Reveal file");
@@ -296,14 +337,18 @@ fn the_panel_by_its_keys(h: &mut Harness) {
     h.record("the tree searched, from the palette with the panel hidden");
     h.escape();
 
-    // Today's behaviour: see docs/restructure/bugs.md.
     search_from_the_palette(h);
-    h.type_text("other");
-    h.settle("the answer", |p| p.shows("No matching files"));
+    search_finds_only(h, "other", "other.txt", "findme.txt");
     h.record("the same search again, after Escape");
-    // Only the Escapes that left the field reached the shell as well: see
-    // docs/restructure/bugs.md.
-    assert_eq!(h.typed(1), b"\x1b\x1b");
+
+    // The palette's own search, with that one still open beside it.
+    h.press_shortcut(AppAction::OpenFileFinder);
+    h.type_text("find");
+    h.settle("its file", |p| p.shows("findme.txt"));
+    h.enter();
+    h.settle("the file opened", |p| p.panes.len() == 2);
+    assert_eq!(h.probe().panes[1].label, "findme.txt");
+    assert!(h.typed(1).is_empty(), "every key was a box's");
 }
 
 /// Hides the right panel and has the palette run the file search, which

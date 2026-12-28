@@ -2,26 +2,13 @@
 
 use std::time::Duration;
 
-use egui::{PointerButton, Pos2};
+use egui::PointerButton;
 
 use crate::app::testkit::Harness;
 use crate::shortcuts::AppAction;
 
 /// Where the right panel begins, at the width it starts with.
-const PANEL: f32 = PANEL_EDGE.x;
-
-/// Where the right panel's edge is, and where it is dragged to: far enough
-/// for the longest banner and its buttons.
-pub(super) const PANEL_EDGE: Pos2 = Pos2::new(1100.0, 400.0);
-pub(super) const WIDE_PANEL_EDGE: Pos2 = Pos2::new(700.0, 400.0);
-
-/// Widens the right panel by its edge. At its usual width the banner of a
-/// merge or a rebase pushes Continue and Abort out of it: see
-/// docs/restructure/bugs.md.
-pub(super) fn widen(h: &mut Harness) {
-    h.drag(PANEL_EDGE, WIDE_PANEL_EDGE);
-    assert!(h.probe().shows("Abort"), "the buttons are in view");
-}
+const PANEL: f32 = 1100.0;
 
 /// Starts in alpha with the git tab showing.
 pub(super) fn open_git(h: &mut Harness) {
@@ -73,14 +60,11 @@ pub(super) fn dialog_button(h: &mut Harness, label: &str) {
 pub(super) const DOUBLE_CLICK: Duration = Duration::from_millis(350);
 
 /// Clicks a changed file and waits out the pause in which a second click
-/// would open the file itself. The pane that then opens is named in the
-/// title bar a frame late, and nothing asks for that frame: see
-/// docs/restructure/bugs.md. Time passing here draws it.
+/// would open the file itself.
 pub(super) fn open_diff(h: &mut Harness, name: &str) {
     let at = h.in_panel(name);
     h.click(at, PointerButton::Primary);
     h.advance(DOUBLE_CLICK);
-    h.frame();
 }
 
 /// The file [`stopped_merge`] leaves in conflict.

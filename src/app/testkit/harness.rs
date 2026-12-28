@@ -159,6 +159,7 @@ impl Harness {
         }
         repaints::listen(&ctx);
         turns::begin();
+        crate::app_files::forget_all();
         self.last_frame = LastFrame::default();
         let windows = Windows::open_main(
             &ctx,

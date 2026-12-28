@@ -84,12 +84,8 @@ fn a_new_file_of_no_workspace(h: &mut Harness) {
     h.choose(filter, "Other");
     h.key(NEW_FILE, Key::N);
     h.settle("a new file", |p| p.panes.len() == 2);
-    // Listed under the active workspace, so the filter meant to keep it in
-    // view hides it: see docs/restructure/bugs.md.
-    assert!(h.probe().shows("No sessions match the current filter"));
-    h.record("hidden by the filter it was made under");
-    let filter = h.find_text("Other").center();
-    h.choose(filter, "All Workspaces");
+    assert!(!h.probe().shows("No sessions match the current filter"));
+    h.record("in view under the filter it was made under");
     // The box below the split's bar.
     h.click(egui::pos2(400.0, 200.0), PointerButton::Primary);
     h.type_text("kept");
@@ -115,8 +111,11 @@ fn rewritten_as_bytes(h: &mut Harness) {
     h.record("what is not text shows as question marks");
 }
 
+/// Clicks the file in the list of conflicts, which is below what may be said
+/// about it.
 fn click_listed(h: &mut Harness) {
-    let at = h.in_panel(PROBLEM_FILE);
+    let named = h.texts(PROBLEM_FILE);
+    let at = named.last().expect("listed").center();
     h.click(at, PointerButton::Primary);
 }
 
@@ -137,7 +136,7 @@ fn broken_conflicts(h: &mut Harness) {
 
     std::fs::write(&file, conflicted).expect("written");
     click_listed(h);
-    h.settle("the resolver", |p| p.shows("resolved"));
+    h.settle("the resolver", |p| p.shows("0/1 resolved"));
     // A folder where the file was: the choice can't be written.
     std::fs::remove_file(&file).expect("removed");
     std::fs::create_dir(&file).expect("made");

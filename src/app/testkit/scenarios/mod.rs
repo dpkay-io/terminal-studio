@@ -12,6 +12,7 @@ mod files;
 mod git;
 mod git_history;
 mod git_steps;
+mod keyboard;
 mod keys_more;
 mod layout;
 mod limits;
@@ -36,10 +37,13 @@ mod settings_beyond;
 mod smoke;
 mod splits;
 mod tabs;
+mod tabs_of_windows;
 mod terminal;
 mod terminal_heavy;
+mod terminal_input;
 mod terminal_more;
 mod themes;
+mod unusual_text;
 mod window_more;
 mod windows;
 mod workspaces;
@@ -63,7 +67,9 @@ pub(super) fn all() -> Vec<Scenario> {
         limits::all(),
         terminal::all(),
         terminal_heavy::all(),
+        terminal_input::all(),
         terminal_more::all(),
+        unusual_text::all(),
         keys_more::all(),
         mouse_more::all(),
         panel_states::all(),
@@ -72,6 +78,7 @@ pub(super) fn all() -> Vec<Scenario> {
         splits::all(),
         drag::all(),
         windows::all(),
+        tabs_of_windows::all(),
         across_windows::all(),
         workspaces::all(),
         session_list::all(),
@@ -80,6 +87,7 @@ pub(super) fn all() -> Vec<Scenario> {
         notes::all(),
         panel_more::all(),
         rebound::all(),
+        keyboard::all(),
         git::all(),
         git_history::all(),
         conflicts::all(),

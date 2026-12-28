@@ -3,9 +3,7 @@
 
 use egui::PointerButton;
 
-use super::git_steps::{
-    back_to, commit, open_git, read, record_the_flash, widen, PANEL_EDGE, WIDE_PANEL_EDGE,
-};
+use super::git_steps::{back_to, commit, open_git, read, record_the_flash};
 use crate::app::testkit::{Area, Harness, Scenario};
 use crate::shortcuts::AppAction;
 
@@ -65,12 +63,6 @@ fn two_stories(h: &mut Harness) {
     diverged(h, &[(STORY, base, ours, theirs)]);
 }
 
-/// Puts the panel back: beside a wide one the resolver's buttons are out of
-/// sight, see docs/restructure/bugs.md.
-fn narrow(h: &mut Harness) {
-    h.drag(WIDE_PANEL_EDGE, PANEL_EDGE);
-}
-
 /// Clicks a file of the panel: its name stands lower down as well.
 fn pick(h: &mut Harness, name: &str) {
     let found = h.texts(name);
@@ -114,8 +106,6 @@ fn revealing_a_conflicted_file(h: &mut Harness) {
     reveal(h);
     assert!(!h.probe().right_panel, "a terminal has no file to show");
     h.press_shortcut(AppAction::ToggleRightSidebar);
-    widen(h);
-    narrow(h);
     resolve(h, STORY);
     h.press_shortcut(AppAction::ToggleRightSidebar);
     reveal(h);
@@ -138,18 +128,13 @@ fn resolving_a_merge(h: &mut Harness) {
     two_stories(h);
     h.git_stops("alpha", &["merge", "feature"]);
     open_git(h);
-    // The message's first line stands where the branch's name should: see
-    // docs/restructure/bugs.md.
-    assert!(h.probe().shows("Merging branch 'Merge branch 'feature''"));
-    assert!(!h.probe().shows("Abort"), "pushed out of the panel");
+    // On two lines, for the panel is narrow.
+    assert!(h.probe().shows("Merging branch ") && h.probe().shows("'feature'"));
     h.record("a merge with a conflict");
-    widen(h);
-    h.record("the panel widened to reach the buttons");
     h.click_text("Continue");
     // A button that did something would have git answer with a flash.
     record_the_flash(h, "Continue, greyed out, does nothing");
     assert!(h.probe().shows("Conflicts (1)"));
-    narrow(h);
 
     resolve(h, STORY);
     h.record("both conflicts, inline");
@@ -164,11 +149,9 @@ fn resolving_a_merge(h: &mut Harness) {
     assert_eq!(read(h, STORY), Some(story("one of main", "two of feature")));
     h.record("the other from the branch");
 
-    // Nothing in the panel stages it: see docs/restructure/bugs.md.
-    assert!(h.probe().shows("Conflicts (1)") && h.texts("+").is_empty());
-    stage_outside(h, STORY);
-    widen(h);
-    h.record("staged from outside, it can continue");
+    take(h, "+");
+    h.settle("no conflict left", |p| !p.shows("Conflicts ("));
+    h.record("marked as resolved, it can continue");
     h.click_text("Continue");
     record_the_flash(h, "continued, and flashed");
     h.settle("merged", |p| !p.shows("Merging"));
@@ -201,39 +184,42 @@ fn taking_both_and_all(h: &mut Harness) {
 
     resolve(h, "windows.txt");
     take(h, "All Ours");
-    // The file's line endings are gone: see docs/restructure/bugs.md.
-    assert_eq!(read(h, "windows.txt"), Some(ours));
+    assert_eq!(read(h, "windows.txt"), Some(crlf(&ours)));
     h.record("all from main");
 }
 
-/// Stage All marks what is still in conflict as resolved, markers and all:
-/// see docs/restructure/bugs.md.
+/// Stage All leaves alone what is still in conflict, and marking such a file
+/// as resolved is refused.
 fn staging_all_during_a_merge(h: &mut Harness) {
     two_stories(h);
     h.git_stops("alpha", &["merge", "feature"]);
     h.write_file("alpha/notes.txt", "not part of the merge\n");
     open_git(h);
-    // The banner pushes the header's button out of the panel as well.
-    widen(h);
     let plus = h.texts("+");
-    assert_eq!(plus.len(), 2, "Stage All and the one file: {plus:#?}");
-    let all = plus.iter().min_by(|a, b| a.min.y.total_cmp(&b.min.y));
-    let all = all.expect("two of them").center();
-    h.click(all, PointerButton::Primary);
-    h.settle("no conflict left", |p| !p.shows("Conflicts ("));
-    h.record("the conflict counts as resolved");
-    h.click_text("Continue");
-    h.settle("merged", |p| !p.shows("Merging"));
-    let committed = h.git("alpha", &["show", &format!("HEAD:{STORY}")]);
-    assert!(committed.contains("<<<<<<< HEAD"), "{committed}");
-    h.record("the markers are committed");
+    assert_eq!(
+        plus.len(),
+        3,
+        "the conflict, Stage All, the file: {plus:#?}"
+    );
+    h.click(plus[1].center(), PointerButton::Primary);
+    h.settle("the file staged", |p| p.shows("Staged (1)"));
+    assert!(h.probe().shows("Conflicts (1)"));
+    h.record("all but the conflict staged");
+    take(h, "+");
+    h.settle("refused", |p| p.shows("Can't stage story.txt"));
+    assert!(h.probe().shows("Conflicts (1)"));
+    h.record("not with markers in it");
+    // The file may show markers as an example.
+    h.click_text("Mark as Resolved Anyway");
+    h.settle("taken at the user's word", |p| p.shows("Staged (2)"));
+    assert!(!h.probe().shows("Can't stage story.txt"));
+    h.record("marked as resolved anyway");
 }
 
 fn continue_and_abort_that_fail(h: &mut Harness) {
     two_stories(h);
     h.git_stops("alpha", &["merge", "feature"]);
     open_git(h);
-    widen(h);
     let lock = h.write_file("alpha/.git/index.lock", "");
     h.settle("still merging", |p| p.shows("Merging"));
     h.click_text("Abort");
@@ -262,28 +248,28 @@ fn continue_and_abort_that_fail(h: &mut Harness) {
     assert_eq!(log(h, "%s"), "Merge branch 'feature'");
 }
 
-/// The resolver writes what it read when it was opened, over whatever the
-/// file holds by then: see docs/restructure/bugs.md.
+/// The resolver never writes over what another program wrote.
 fn a_file_changed_while_resolving(h: &mut Harness) {
     two_stories(h);
     h.git_stops("alpha", &["merge", "feature"]);
     open_git(h);
     resolve(h, STORY);
-    h.write_file("alpha/story.txt", "settled in another editor\n");
+    let edited = read(h, STORY).expect("there").replace("title", "edited");
+    h.write_file("alpha/story.txt", &edited);
+    take(h, "Ours");
+    assert_eq!(read(h, STORY), Some(edited), "the edit is kept");
+    h.record("the file as it is now, and the pane says so");
     take(h, "Ours");
     let written = read(h, STORY).expect("there");
-    assert!(written.starts_with("title\n\none of main\n"));
-    assert!(!written.contains("another editor"), "the edit is gone");
-    h.record("the other editor's text is gone");
+    assert!(written.starts_with("edited\n\none of main\n"));
 
-    widen(h);
     h.click_text("Abort");
     h.settle("aborted", |p| !p.shows("Merging"));
-    assert_eq!(read(h, STORY), Some(story("one of main", "two of main")));
-    narrow(h);
+    let restored = Some(story("one of main", "two of main"));
+    assert_eq!(read(h, STORY), restored);
     take(h, "Theirs");
-    assert_eq!(read(h, STORY), Some(story("one of main", "two of feature")));
-    h.record("and the aborted merge is written back");
+    assert_eq!(read(h, STORY), restored);
+    h.record("nothing left to resolve");
 }
 
 /// `topic` changed the same line twice and is rebased onto a `main` that
@@ -303,10 +289,7 @@ fn rebasing(h: &mut Harness) {
     h.git("alpha", &["checkout", "-q", "topic"]);
     h.git_stops("alpha", &["rebase", "main"]);
     open_git(h);
-    // The commit's whole id stands where a branch's name should: see
-    // docs/restructure/bugs.md.
     h.record("the first of two steps");
-    widen(h);
     let lock = h.write_file("alpha/.git/index.lock", "");
     h.settle("still rebasing", |p| p.shows("Rebasing"));
     h.click_text("Abort");
@@ -319,34 +302,26 @@ fn rebasing(h: &mut Harness) {
     assert_eq!(log(h, "%s"), "topic twice");
     h.record("aborted");
 
-    narrow(h);
     h.git_stops("alpha", &["rebase", "main"]);
-    h.settle("rebasing again", |p| p.shows("step 1/2"));
+    h.settle("rebasing again", |p| p.shows("step 1 of 2"));
     resolve(h, STORY);
     take(h, "Ours");
     stage_outside(h, STORY);
     // Keeping what main has leaves nothing to commit: give it something.
     h.write_file("alpha/story.txt", &story("one of main, kept", "two"));
     stage_outside(h, STORY);
-    widen(h);
     h.click_text("Continue");
-    // Git ends with an error when the next step conflicts, and the app
-    // flashes it as one: see docs/restructure/bugs.md.
     record_the_flash(h, "stopped at the next conflict");
-    h.settle("the second step", |p| p.shows("step 2/2"));
+    h.settle("the second step", |p| p.shows("step 2 of 2"));
     h.record("the second step conflicts too");
 
-    // The pane of the first step comes back, with that step's text: see
-    // docs/restructure/bugs.md.
-    narrow(h);
     back_to(h, 0);
     pick(h, STORY);
     assert_eq!(h.probe().focused_pane, Some(1), "the pane it had");
-    assert!(h.probe().shows("1/1 resolved"));
-    h.record("the first step's pane, to the front");
+    assert!(h.probe().shows("0/1 resolved"));
+    h.record("the same pane, with this step's conflict");
     h.write_file("alpha/story.txt", &story("one of both", "two"));
     stage_outside(h, STORY);
-    widen(h);
     h.click_text("Continue");
     h.settle("rebased", |p| !p.shows("Rebasing"));
     assert_eq!(log(h, "%s"), "topic twice");
@@ -366,9 +341,8 @@ fn cherry_picking(h: &mut Harness) {
     resolve(h, STORY);
     take(h, "Ours");
     stage_outside(h, STORY);
-    // Nothing is left of the commit, and git says so to nobody.
     h.click_text("Continue");
-    record_the_flash(h, "nothing left to commit");
+    record_the_flash(h, "nothing left to commit, and git's advice");
     assert!(h.probe().shows("Cherry-picking"));
     // Something staged for the abort to take back.
     h.write_file("alpha/story.txt", &story("one, half done", "two"));
@@ -406,18 +380,24 @@ fn files_renamed_on_both_sides(h: &mut Harness) {
     h.git("alpha", &["commit", "-qm", "renamed on main"]);
     h.git_stops("alpha", &["merge", "feature"]);
     open_git(h);
-    // Git counts three conflicts and the panel none: see
-    // docs/restructure/bugs.md.
-    assert!(!h.probe().shows("Conflicts ("));
-    h.record("no conflict listed, and Continue offered");
-    widen(h);
+    assert!(h.probe().shows("Conflicts (3)"));
+    h.record("each name of it is a conflict");
+    pick(h, STORY);
+    h.settle("why", |p| p.shows("Nothing to choose"));
+    h.record("a name that is gone has nothing to choose from");
+    for left in ["Conflicts (2)", "Conflicts (1)"] {
+        take(h, "+");
+        h.settle("one less", |p| p.shows(left));
+    }
+    take(h, "+");
+    h.settle("none left", |p| !p.shows("Conflicts ("));
     h.click_text("Continue");
-    record_the_flash(h, "git will not");
-    assert!(h.probe().shows("Merging"));
+    h.settle("merged", |p| !p.shows("Merging"));
+    assert_eq!(h.git("alpha", &["ls-files"]), "ours.txt\ntheirs.txt");
 }
 
 /// With `merge.conflictStyle = diff3` the text both sides started from is
-/// marked too, and counts as part of "ours": see docs/restructure/bugs.md.
+/// marked too, and is part of neither.
 fn markers_with_the_base_in_them(h: &mut Harness) {
     let base = story("one", "two");
     let ours = story("one of main", "two");
@@ -427,11 +407,8 @@ fn markers_with_the_base_in_them(h: &mut Harness) {
     h.git_stops("alpha", &["merge", "feature"]);
     open_git(h);
     resolve(h, STORY);
-    h.record("the base shown as part of ours");
+    h.record("the base is no part of ours");
     take(h, "Ours");
     let written = read(h, STORY).expect("there");
-    // The base commit's id is the same every time: its date is.
-    let ours_with_the_base = "one of main\n||||||| 0878d4a\none";
-    assert_eq!(written, story(ours_with_the_base, "two"));
-    h.record("markers written into the resolved file");
+    assert_eq!(written, story("one of main", "two"));
 }

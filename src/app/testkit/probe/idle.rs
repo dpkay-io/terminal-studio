@@ -52,7 +52,7 @@ pub(in crate::app::testkit) fn pending(app: &App, shells: &ShellLink) -> Vec<Str
     for pane in &app.pane_state.panes {
         let loading = match &pane.content {
             PaneContent::FileEditor(editor) => editor.loading || editor.stale,
-            PaneContent::FileDiff(diff) => diff.loading,
+            PaneContent::FileDiff(diff) => diff.is_being_read(),
             _ => false,
         };
         if loading {
@@ -65,18 +65,20 @@ pub(in crate::app::testkit) fn pending(app: &App, shells: &ShellLink) -> Vec<Str
         }
     }
     for (what, busy) in [
-        ("folders in the file tree", !app.subdir_loading.is_empty()),
-        ("loaded files", !app.file_load_results.lock().is_empty()),
-        ("loaded Markdown", !app.md_load_results.lock().is_empty()),
-        ("a push", app.push_in_progress),
+        ("folders in the file tree", app.folder_listings.is_reading()),
+        ("loaded files", !app.file_reads.lock().is_empty()),
+        ("loaded Markdown", !app.markdown_loads.is_empty()),
+        ("a push", app.workers.git_worker.is_at_a_long_change()),
         (
             "the search through sessions",
             !app.workers.search_worker.results().completed,
         ),
         (
             "the search for files",
-            !app.workers.file_search_worker.results().completed,
+            app.workers.file_search_worker.is_searching()
+                || app.workers.palette_file_search.is_searching(),
         ),
+        ("texts of Markdown tabs", app.markdown_texts.is_reading()),
     ] {
         if busy {
             waiting.push(what.into());
@@ -145,12 +147,11 @@ pub(in crate::app::testkit) fn hidden_state(app: &App) -> String {
         .flat_map(|watch| &watch.dir_data)
         .map(|(dir, data)| {
             format!(
-                "{} {} {:?} {:?} {}",
+                "{} {:?} {:?} {:?}",
                 dir.display(),
-                data.dir_entries.len(),
-                data.git_status,
+                data.listing.as_ref().map(|entries| entries.len()),
+                data.git,
                 data.git_unpushed,
-                data.git_diff.len()
             )
         })
         .collect();

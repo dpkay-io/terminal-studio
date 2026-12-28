@@ -1,4 +1,0 @@
-action:NewTerminalTab
-dialog:close all
-dialog:rename
-pane:Terminal

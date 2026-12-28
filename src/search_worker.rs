@@ -5,12 +5,12 @@ use std::thread;
 use std::time::Duration;
 
 use alacritty_terminal::grid::Dimensions;
-use alacritty_terminal::index::{Column, Line};
-use alacritty_terminal::term::cell::Flags;
 use fuzzy_matcher::skim::SkimMatcherV2;
 use fuzzy_matcher::FuzzyMatcher;
 use parking_lot::{Mutex, RwLock};
 
+use crate::terminal::cell_text::push_cell_text;
+use crate::terminal::written_lines::visit_line;
 use crate::terminal::Session;
 
 #[derive(Clone)]
@@ -41,6 +41,27 @@ pub struct SearchWorker {
     thread_running: bool,
 }
 
+/// How far into a line a match may begin for the line to be shown from its
+/// start: a narrow list shows about this much.
+const SHOWN_FROM_START: usize = 24;
+/// How much is shown before a match further on.
+const SHOWN_BEFORE_MATCH: usize = 8;
+
+/// More than a list as wide as the screen shows of a line.
+const MAX_SHOWN: usize = 400;
+
+/// `line` as a result shows it: from its start, or from a little before the
+/// match when that is far along (`first_match` counts characters).
+fn excerpt(line: &str, first_match: usize) -> String {
+    if first_match <= SHOWN_FROM_START {
+        return line.chars().take(MAX_SHOWN).collect();
+    }
+    let rest = line.chars().skip(first_match - SHOWN_BEFORE_MATCH);
+    std::iter::once('\u{2026}')
+        .chain(rest.take(MAX_SHOWN))
+        .collect()
+}
+
 impl SearchWorker {
     pub fn spawn(ctx: egui::Context) -> Self {
         let (tx, rx) = mpsc::channel::<SearchJob>();
@@ -59,7 +80,7 @@ impl SearchWorker {
         let thread_running = match thread::Builder::new()
             .name("search-worker".into())
             .spawn_worker(move || {
-                let matcher = SkimMatcherV2::default();
+                let matcher = SkimMatcherV2::default().ignore_case();
                 while alive_bg.load(Ordering::Relaxed) {
                     let job = match rx.recv_timeout(Duration::from_secs(1)) {
                         Ok(j) => j,
@@ -84,35 +105,29 @@ impl SearchWorker {
                         let lines: Vec<String> = {
                             let session = session_lock.read();
                             let term = &session.term;
-                            let grid = term.grid();
-                            let cols = term.columns();
-                            let total_lines = term.screen_lines() as i32;
-                            let history = grid.history_size() as i32;
+                            let end = term.screen_lines() as i32;
 
                             let mut extracted = Vec::new();
-                            for line_idx in (-history)..total_lines {
-                                let mut line_text = String::with_capacity(cols);
-                                for col in 0..cols {
-                                    let cell = &grid[Line(line_idx)][Column(col)];
-                                    if cell.flags.contains(Flags::WIDE_CHAR_SPACER) {
-                                        continue;
-                                    }
-                                    line_text.push(cell.c);
-                                }
-                                let trimmed = line_text.trim_end().to_string();
-                                if !trimmed.is_empty() {
-                                    extracted.push(trimmed);
+                            let mut next = -(term.grid().history_size() as i32);
+                            while next < end {
+                                let mut line_text = String::with_capacity(term.columns());
+                                next = visit_line(term, next, |_, cell| {
+                                    push_cell_text(&mut line_text, cell);
+                                });
+                                line_text.truncate(line_text.trim_end().len());
+                                if !line_text.is_empty() {
+                                    extracted.push(line_text);
                                 }
                             }
                             extracted
                         };
 
                         for trimmed in &lines {
-                            if let Some(score) = matcher.fuzzy_match(trimmed, &job.query) {
+                            if let Some((score, at)) = matcher.fuzzy_indices(trimmed, &job.query) {
                                 all_matches.push(GlobalSearchMatch {
                                     session_id: *session_id,
                                     session_title: session_title.clone(),
-                                    line_text: trimmed.clone(),
+                                    line_text: excerpt(trimmed, at.first().copied().unwrap_or(0)),
                                     score,
                                 });
                             }
@@ -182,6 +197,8 @@ impl SearchWorker {
         *g += 1;
         let mut res = self.results.lock();
         res.matches.clear();
+        // The same words asked for again are a new search.
+        res.query.clear();
         res.completed = true;
     }
 }
@@ -320,5 +337,36 @@ mod tests {
                 window[1].score
             );
         }
+    }
+
+    #[test]
+    fn a_word_that_wraps_is_found_and_shown() {
+        let padding = "x".repeat(200);
+        let session = make_session_with_content(1, format!("{padding} needle").as_bytes());
+        let worker = SearchWorker::spawn(egui::Context::default());
+        worker.search("needle".into(), vec![(1, "S1".to_string(), session)]);
+        wait_for_results(&worker);
+        let res = worker.results();
+        assert_eq!(res.matches.len(), 1, "one line, one result");
+        assert_eq!(res.matches[0].line_text, "\u{2026}xxxxxxx needle");
+    }
+
+    #[test]
+    fn a_result_shows_its_match() {
+        assert_eq!(excerpt("日本 abc", 3), "日本 abc");
+        assert_eq!(excerpt(&"x".repeat(5000), 0).len(), MAX_SHOWN);
+        let far = format!("{}match", "日".repeat(30));
+        assert_eq!(
+            excerpt(&far, 30),
+            format!("\u{2026}{}match", "日".repeat(8))
+        );
+    }
+
+    #[test]
+    fn a_cancelled_search_can_be_asked_for_again() {
+        let worker = SearchWorker::spawn(egui::Context::default());
+        worker.results.lock().query = "same words".into();
+        worker.cancel();
+        assert!(worker.results().query.is_empty());
     }
 }

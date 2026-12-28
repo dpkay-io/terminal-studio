@@ -116,7 +116,7 @@ fn copy_with_nothing_selected(h: &mut Harness) {
 }
 
 /// The filter hides the only tab, and the middle says so. The hidden terminal
-/// gets no mouse, but keeps the keyboard: see docs/restructure/bugs.md.
+/// gets no mouse and no keys.
 fn hidden_by_the_filter(h: &mut Harness) {
     h.start_in_alpha();
     let filter = h.find_text("All Workspaces").center();
@@ -140,5 +140,5 @@ fn hidden_by_the_filter(h: &mut Harness) {
     }
     h.type_text("unseen");
     h.enter();
-    assert_eq!(h.typed(1), b"unseen\r", "typed and run");
+    assert_eq!(h.typed(1), b"", "nothing typed out of sight");
 }

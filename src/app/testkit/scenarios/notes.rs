@@ -136,13 +136,31 @@ fn each_workspace_its_own(h: &mut Harness) {
     assert_eq!(h.probe().panes.len(), 3);
     h.record("its pane to the front again");
 
-    // Undo in the panel reaches back into the other workspace's note and
-    // saves it over this one: see docs/restructure/bugs.md.
     end_of_line(h, "beta plans");
     h.key(Modifiers::COMMAND, Key::Z);
     h.advance(SAVED_AFTER);
-    assert_eq!(kept(h, "beta.md").as_deref(), Some("alpha plans now\n"));
-    h.record("undo brought the first workspace's notes here");
+    assert_eq!(kept(h, "beta.md").as_deref(), Some("beta plans\n"));
+    h.record("undo leaves this workspace's notes alone");
+
+    // Another program's text is not taken back either.
+    h.data_file("notes/beta.md", "beta plans, elsewhere\n");
+    h.settle("the other text", |p| p.shows("beta plans, elsewhere"));
+    h.key(Modifiers::COMMAND, Key::Z);
+    h.advance(SAVED_AFTER);
+    assert_eq!(
+        kept(h, "beta.md").as_deref(),
+        Some("beta plans, elsewhere\n")
+    );
+    // What is typed here is.
+    h.type_text("!!");
+    h.advance(SAVED_AFTER);
+    assert!(kept(h, "beta.md").is_some_and(|text| text.contains("!!")));
+    h.key(Modifiers::COMMAND, Key::Z);
+    h.advance(SAVED_AFTER);
+    assert_eq!(
+        kept(h, "beta.md").as_deref(),
+        Some("beta plans, elsewhere\n")
+    );
 }
 
 fn linking_and_unlinking(h: &mut Harness) {
@@ -167,9 +185,9 @@ fn linking_and_unlinking(h: &mut Harness) {
 
     file_menu(h);
     h.click_text("Copy Path");
-    // The app keeps the file's canonical path, which on Windows begins
-    // with `\\?\`: see docs/restructure/bugs.md.
-    let linked = std::fs::canonicalize(&page).expect("there");
+    // Without the `\\?\` it used to begin with on Windows.
+    let linked = crate::util::resolved(&page);
+    assert!(!linked.display().to_string().starts_with(r"\\?\"));
     assert_eq!(h.clipboard(), linked.display().to_string());
     file_menu(h);
     h.click_text(REVEAL_IN_FILE_MANAGER_LABEL);
@@ -283,8 +301,7 @@ fn saving_that_fails(h: &mut Harness) {
     h.record("saved once it could be");
 }
 
-/// Undo reaches behind what another program wrote, with nothing typed, and
-/// the old text is saved over it: see docs/restructure/bugs.md.
+/// Undo does not reach behind what another program wrote.
 fn undo_after_an_outside_change(h: &mut Harness) {
     h.data_file("notes/alpha.md", "as it was\n");
     h.start_in_alpha();
@@ -295,8 +312,8 @@ fn undo_after_an_outside_change(h: &mut Harness) {
 
     h.key(Modifiers::COMMAND, Key::Z);
     h.advance(SAVED_AFTER);
-    assert_eq!(kept(h, "alpha.md").as_deref(), Some("as it was\n"));
-    h.record("undo wrote the old text back");
+    assert_eq!(kept(h, "alpha.md").as_deref(), Some("rewritten\n"));
+    h.record("undo leaves the other program's text");
 }
 
 /// The notes folded away and back by key, from the terminal and from the
@@ -312,7 +329,6 @@ fn hidden_and_shown_by_key(h: &mut Harness) {
     h.click_text("Notes for this");
     h.type_text("kept");
     h.press_shortcut(AppAction::ToggleNotes);
-    // The box keeps the chord: see docs/restructure/bugs.md.
-    assert!(h.probe().shows("kept"), "still open");
+    assert!(!h.probe().shows("kept"), "folded away");
     h.record("asked for from the notes' box");
 }

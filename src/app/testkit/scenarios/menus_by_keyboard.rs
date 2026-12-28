@@ -1,7 +1,6 @@
 //! Menus worked without the mouse: Shift+Tab or Tab from a filter box to the
 //! button, Enter or Space to open its menu, Tab to an entry and Enter to
-//! pick it. The entries of egui's own menus show no focus ring
-//! (docs/restructure/bugs.md), so what was picked says which one it was.
+//! pick it. What was picked says which entry it was.
 
 use egui::{Key, Modifiers};
 
@@ -92,10 +91,6 @@ fn by_keyboard(h: &mut Harness) {
     tabs(h, Modifiers::NONE, 3);
     press(h, Key::Enter);
     assert_eq!(listed(h, "cherry"), 0, "beta has no tab");
-    // Unlike a click, a pick by keyboard leaves the list open
-    // (docs/restructure/bugs.md).
-    assert_eq!(h.texts("Other").len(), 1, "still open");
+    assert!(h.texts("Other").is_empty(), "closed by the pick");
     h.record("filtered by keyboard");
-    press(h, Key::Escape);
-    assert!(h.texts("Other").is_empty(), "until Escape");
 }

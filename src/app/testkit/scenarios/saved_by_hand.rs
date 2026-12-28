@@ -110,9 +110,7 @@ fn commands_and_conversations(h: &mut Harness) {
     });
     assert_eq!(h.typed(1), format!("make watch{RUN}").as_bytes());
     let p = h.probe();
-    // The saved git tab is dropped before the folder was ever read: see the
-    // row on it in docs/restructure/bugs.md.
-    assert_eq!(p.right_tab, "Directory");
+    assert_eq!(p.right_tab, "GitDiff", "the tab it was left on");
     assert_eq!(
         p.panes.len(),
         7,

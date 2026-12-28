@@ -1,12 +1,14 @@
 == 1. two folders picked
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
-    circle 18,13.5 r6 #6c7086
-    circle 38,13.5 r6 #6c7086
-    circle 58,13.5 r6 #6c7086
+    circle 18,13.5 r6 #969cb6
+    circle 38,13.5 r6 #969cb6
+    circle 58,13.5 r6 #969cb6
     text 584.41,5.44 7×16.13 "←" #475e83
     text 612.41,5.44 7×16.13 "→" #475e83
     box 72,0 28×27 r6 #364a6926
@@ -40,11 +42,11 @@ window 1 "alpha — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -64,35 +66,33 @@ window 1 "alpha — alpha"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×26 r6 #637fb2
     box 6,586 167×26 r6 edge #3b3c4f 1
     box 6,586 3×26 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,591.38 31.62×14.97 "alpha" #000000
-  within 0,585.81 180×214.19
-    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 62.06×26 #313244
   within 1101,28 179×772
-    box 1101,32 62.06×18 r6 #4154788c
+    box 1101,32 62.06×18 r6 #29364f3b
     text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
     box 1105,48 54.06×2 r1 #89b4fa
   within 1100,28 180×772
     line 1101,60 to 1280,60 #3c3c3c 1
   within 1101,66 179×455.81
     text 1107,68.25 26.6×12.66 "alpha" #89b4fa
-    text 1141.69,68.25 3.03×12.66 "›" #6c7086
+    text 1141.69,68.25 3.03×12.66 "›" #969cb6
     text 1152.72,68.28 78.62×12.81 "…/work/alpha" #89b4fa
     box 1107,87 167×22 r3 #292a3b
     box 1107,87 167×22 r3 edge #3b3c4f 1
-    text 1113,91.25 11.31×12.66 "🔍" #6c7086
+    text 1113,91.25 11.31×12.66 "🔍" #969cb6
     text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
-    text 1107,115.88 100.03×14.97 "(empty directory)" #6c7086 italic
+    text 1107,115.88 100.03×14.97 "(empty directory)" #969cb6 italic
   within 1100,28 180×772
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
     box 1101,529.8 179×26 #191927
@@ -100,9 +100,9 @@ window 1 "alpha — alpha"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
@@ -127,44 +127,44 @@ window 1 "alpha — alpha"
     box 217.71,30 8.43×16.31 #cececec8
   within 0,0 1280×800
     box 0,0 1280×800 #0000008c
-    box 336,260 608×284 r12 blur 12 #0b0b1396
-    box 340,262 600×276 r8 #1e1e2e edge #585b70 1 inside
-    text 357,278.94 94.99×16.13 "Open 2 Folders" #cdd6f4
-    text 357,305.75 451.71×12.66 "Each folder opens in its own terminal. Colors are picked to stand apart; click one to change it." #a6adc8
-    text 357,329.88 49.32×14.97 "Terminal" #a6adc8
-    box 357,350 37.78×28 r6 #45475a edge #3b3c4f 1 inside
-    text 362,356.38 27.4×14.97 "Bash" #cdd6f4
-    box 400.78,350 28.25×28 r6 #89b4fa
-    text 404.78,356.38 19.4×14.97 "Zsh" #1e1e2e
-    box 435.03,350 32.81×28 r6 #45475a edge #3b3c4f 1 inside
-    text 440.03,356.38 22.4×14.97 "Fish" #cdd6f4
-    box 473.84,350 24.13×28 r6 #45475a edge #3b3c4f 1 inside
-    text 478.84,356.38 13.4×14.97 "Sh" #cdd6f4
+    box 339,260 602×284 r12 blur 12 #0b0b1396
+    box 343,262 594×276 r8 #1e1e2e edge #585b70 1 inside
+    text 360,278.94 94.99×16.13 "Open 2 Folders" #cdd6f4
+    text 360,305.75 451.71×12.66 "Each folder opens in its own terminal. Colors are picked to stand apart; click one to change it." #a6adc8
+    text 360,329.88 49.32×14.97 "Terminal" #a6adc8
+    box 360,350 37.78×28 r6 #45475a edge #3b3c4f 1 inside
+    text 365,356.38 27.4×14.97 "Bash" #cdd6f4
+    box 403.78,350 28.25×28 r6 #89b4fa
+    text 407.78,356.38 19.4×14.97 "Zsh" #000000
+    box 438.03,350 32.81×28 r6 #45475a edge #3b3c4f 1 inside
+    text 443.03,356.38 22.4×14.97 "Fish" #cdd6f4
+    box 476.84,350 24.13×28 r6 #45475a edge #3b3c4f 1 inside
+    text 481.84,356.38 13.4×14.97 "Sh" #cdd6f4
   within 0,393 1280×320
-    box 357,395 14×14 r4 #313244
-    path 360,402 364,406 368,398 edge #a6adc8 1
-    box 383,393 24×24 r6 #c85050 edge #6c7086 1 inside
-    box 415,396 508×18 r6 #0a0a0a edge #c0deff 1 inside
-  within 418,396 56.44×17
-    text 419,396.88 54.4×14.97 "🚀 launch" #cdd6f4
-    line 473.44,395.5 to 473.44,413.5 #c0deff 2
+    box 360,395 14×14 r4 #313244
+    path 363,402 367,406 371,398 edge #a6adc8 1
+    box 386,393 24×24 r6 #c85050 edge #969cb6 1 inside
+    box 418,396 502×18 r6 #0a0a0a edge #c0deff 1 inside
+  within 421,396 56.44×17
+    text 422,396.88 54.4×14.97 "🚀 launch" #cdd6f4
+    line 476.44,395.5 to 476.44,413.5 #c0deff 2
   within 0,393 1280×320
-    text 375,419.78 103.62×12.81 "…/work/🚀 launch" #89b4fa
-    line 366,420 to 366,431 #3c3c3c 1
-    box 357,444 14×14 r4 #313244
-    path 360,451 364,455 368,447 edge #a6adc8 1
-    box 383,442 24×24 r6 #dcc83c edge #6c7086 1 inside
-    box 415,445 508×18 r6 #0a0a0a
-  within 418,445 502×17
-    text 419,445.88 509.45×14.97 "a folder whose name goes on and on well past the width of any card or row of any dialog" #cdd6f4
+    text 378,419.78 103.62×12.81 "…/work/🚀 launch" #89b4fa
+    line 369,420 to 369,431 #3c3c3c 1
+    box 360,444 14×14 r4 #313244
+    path 363,451 367,455 371,447 edge #a6adc8 1
+    box 386,442 24×24 r6 #dcc83c edge #969cb6 1 inside
+    box 418,445 502×18 r6 #0a0a0a
+  within 421,445 496×17
+    text 422,445.88 509.45×14.97 "a folder whose name goes on and on well past the width of any card or row of any dialog" #cdd6f4
   within 0,393 1280×320
-    text 375,468.78 541.62×12.81 "…/work/a folder whose name goes on and on well past the width of any card or row …" #89b4fa
-    line 366,469 to 366,480 #3c3c3c 1
+    text 378,468.78 541.62×12.81 "…/work/a folder whose name goes on and on well past the width of any card or row …" #89b4fa
+    line 369,469 to 369,480 #3c3c3c 1
   within 0,0 1280×800
-    box 357,502 42.16×19 r6 #364a6926 edge #3f547832 1 inside
-    text 362,503.88 31.4×14.97 "Open" #9dbef8
-    box 407.16,502 48.34×19 r6 edge #3b3c4f 1 inside
-    text 412.16,503.88 38.32×14.97 "Cancel" #6c7086
+    box 360,502 42.16×19 r6 #364a6926 edge #3f547832 1 inside
+    text 365,503.88 31.4×14.97 "Open" #e1ebfc
+    box 410.16,502 48.34×19 r6 edge #3b3c4f 1 inside
+    text 415.16,503.88 38.32×14.97 "Cancel" #969cb6
 -- files
 new data/notes/
 new data/shell-integration/
@@ -205,12 +205,14 @@ open: open folders
 == 2. opened as workspaces
 -- drawn
 window 1 "🚀 launch — 🚀 launch"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #c85050
     line 0,27 to 1280,27 #3b3c4f 1
-    circle 18,13.5 r6 #6c7086
-    circle 38,13.5 r6 #6c7086
-    circle 58,13.5 r6 #6c7086
+    circle 18,13.5 r6 #969cb6
+    circle 38,13.5 r6 #969cb6
+    circle 58,13.5 r6 #969cb6
     text 561.5,5.44 7×16.13 "←" #000000
     text 589.5,5.44 7×16.13 "→" #4b1e1e
     box 72,0 28×27 r6 #364a6926
@@ -246,11 +248,11 @@ window 1 "🚀 launch — 🚀 launch"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -276,47 +278,41 @@ window 1 "🚀 launch — 🚀 launch"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×26 r6 #4e6189
     box 6,586 3×26 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,591.38 31.62×14.97 "alpha" #ffffff
-  within 0,585.81 180×214.19
-    text 154.16,592.38 11.7×14.97 "⚙" #66666666
+    text 154.16,592.38 11.7×14.97 "⚙" #afb7c9
     box 6,616 167×26 r6 #8c3e44
     box 6,616 167×26 r6 edge #3b3c4f 1
     box 6,616 3×26 r6,0,0,6 #a6e3a1
-  within 6,616 141×26
     text 17,621.38 54.4×14.97 "🚀 launch" #cdd6f4
-  within 0,585.81 180×214.19
-    text 154.16,622.38 11.7×14.97 "⚙" #52566266
+    text 154.16,622.38 11.7×14.97 "⚙" #b7a2b8
     box 6,646 167×26 r6 #736a34
     box 6,646 3×26 r6,0,0,6 #a6e3a1
-  within 6,646 141×26
-    text 17,651.38 509.45×14.97 "a folder whose name goes on and on well past the width of any card or row of any dialog" #ffffff
-  within 0,585.81 180×214.19
-    text 154.16,652.38 11.7×14.97 "⚙" #66666666
+    text 17,651.38 125.95×14.97 "a folder whose nam…" #ffffff
+    text 154.16,652.38 11.7×14.97 "⚙" #c5c1ab
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 62.06×26 #313244
   within 1101,28 179×772
-    box 1101,32 62.06×18 r6 #4154788c
+    box 1101,32 62.06×18 r6 #29364f3b
     text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
     box 1105,48 54.06×2 r1 #89b4fa
   within 1100,28 180×772
     line 1101,60 to 1280,60 #3c3c3c 1
   within 1101,66 179×455.81
     text 1107,68.25 45.26×12.66 "🚀 launch" #da8a8a
-    text 1161.06,68.25 3.03×12.66 "›" #6c7086
+    text 1161.06,68.25 3.03×12.66 "›" #969cb6
     text 1172.09,68.28 96.62×12.81 "…/work/🚀 laun…" #89b4fa
     box 1107,87 167×22 r3 #292a3b
     box 1107,87 167×22 r3 edge #3b3c4f 1
-    text 1113,91.25 11.31×12.66 "🔍" #6c7086
+    text 1113,91.25 11.31×12.66 "🔍" #969cb6
     text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
-    text 1107,115.88 100.03×14.97 "(empty directory)" #6c7086 italic
+    text 1107,115.88 100.03×14.97 "(empty directory)" #969cb6 italic
   within 1100,28 180×772
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
     box 1101,529.8 179×26 #191927
@@ -324,9 +320,9 @@ window 1 "🚀 launch — 🚀 launch"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4

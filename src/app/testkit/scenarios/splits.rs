@@ -217,11 +217,19 @@ fn tab_bar_and_info_bar(h: &mut Harness) {
 /// The whole window bigger and smaller.
 fn zooming(h: &mut Harness) {
     side_by_side(h);
-    // "Zoom pane" changes nothing: see docs/restructure/bugs.md.
     let before = h.probe().sessions.clone();
+    let columns_of = |h: &mut Harness| h.probe().sessions[1].size.0;
     h.key(CHORD, Key::Z);
-    h.record("the chord that was to zoom the pane");
-    assert_eq!(h.probe().sessions[1].size, before[1].size);
+    h.settle("the split fills the window", |p| {
+        p.sessions[1].size.0 > before[1].size.0
+    });
+    assert!(h.probe().zoomed.is_some());
+    h.record("the focused split alone");
+    let all = h.find_text("\u{2750}").center();
+    h.click(all, PointerButton::Primary);
+    h.settle("both splits", |p| p.zoomed.is_none());
+    assert_eq!(columns_of(h), before[1].size.0, "as wide as it was");
+    h.record("both again, by the bar's button");
 
     let columns = |h: &mut Harness| h.probe().sessions[0].size.0;
     let at_first = columns(h);

@@ -1,6 +1,0 @@
-action:NewTerminalTab
-dialog:rename
-drag:Tab
-drop:GroupTabBar
-drop:NavRow
-pane:Terminal

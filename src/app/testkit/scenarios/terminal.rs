@@ -7,6 +7,7 @@ use std::time::Duration;
 use egui::{vec2, Key, Modifiers, MouseWheelUnit, PointerButton, Pos2};
 
 use crate::app::testkit::{Area, Harness, Scenario};
+use crate::shortcuts::AppAction;
 
 pub(super) fn all() -> Vec<Scenario> {
     Scenario::list(
@@ -19,6 +20,7 @@ pub(super) fn all() -> Vec<Scenario> {
             ("pasting", pasting),
             ("wheel_trackpad_and_scrollbar", wheel_trackpad_and_scrollbar),
             ("links_in_output", links_in_output),
+            ("lines_that_wrap", lines_that_wrap),
             ("shells_that_exit", shells_that_exit),
             ("composed_and_wide_text", composed_and_wide_text),
         ],
@@ -335,8 +337,8 @@ fn paste(h: &mut Harness, text: &str) -> Vec<u8> {
 fn pasting(h: &mut Harness) {
     h.start_showing(&numbered(60));
     assert_eq!(paste(h, "one two"), b"one two");
-    assert_eq!(paste(h, "a\nb\r\nc\n"), b"a\nb\nc\n");
-    h.record("pasted as it is");
+    assert_eq!(paste(h, "a\nb\r\nc\n"), b"a\rb\rc\r");
+    h.record("pasted, each line break as Enter");
 
     h.shell_prints(1, b"\x1b[?2004h");
     assert_eq!(paste(h, "a\nb"), b"\x1b[200~a\nb\x1b[201~");
@@ -418,6 +420,37 @@ fn links_in_output(h: &mut Harness) {
     h.record("the file opened in a tab");
 }
 
+/// A command and a link too long for one row: each copied, selected, found
+/// and opened as one.
+fn lines_that_wrap(h: &mut Harness) {
+    h.start_in_alpha();
+    let cols = h.probe().sessions[0].size.0;
+    let command = format!("run {}needle end", "x".repeat(cols - 7));
+    let (_, second) = command.split_at(cols);
+    let url = format!("https://example.com/{}/page", "y".repeat(cols));
+    let (_, url_second) = url.split_at(cols);
+    h.show(1, &format!("{command}\r\n{url}\r\nlast\r\n"));
+
+    let end_of_word = h.at_char(second, 1);
+    h.double_click(end_of_word);
+    h.record("a double click selects the word in both rows");
+    assert_eq!(copy(h), command.split(' ').nth(1).unwrap());
+    h.triple_click(end_of_word);
+    assert_eq!(copy(h), command);
+
+    h.hold(Modifiers::COMMAND);
+    let end_of_url = h.at_char(url_second, 3);
+    h.move_to(end_of_url);
+    h.record("the link is underlined in both rows");
+    h.click(end_of_url, PointerButton::Primary);
+    h.hold(Modifiers::NONE);
+    assert_eq!(h.asked(), [format!("open {url}")]);
+
+    h.press_shortcut(AppAction::SearchTerminal);
+    h.type_text("needle");
+    h.record("the word found over the edge");
+}
+
 fn new_terminal(h: &mut Harness, sessions: usize) {
     h.key(Modifiers::COMMAND | Modifiers::SHIFT, Key::N);
     h.settle("another terminal", |p| p.sessions.len() == sessions);
@@ -460,10 +493,8 @@ fn composed_and_wide_text(h: &mut Harness) {
     h.frame();
     assert_eq!(h.typed(1), WIDE.as_bytes());
 
-    // What an input method composes never gets to the shell: see
-    // docs/restructure/bugs.md.
     h.compose(&["に", "にほ"], "日本");
-    assert!(h.typed(1).is_empty());
+    assert_eq!(h.typed(1), "日本".as_bytes());
 
     h.show(1, &format!("{WIDE}\r\nplain\r\n"));
     h.record("typed, and shown by the shell");
@@ -471,8 +502,7 @@ fn composed_and_wide_text(h: &mut Harness) {
     // In the fourth column: 日, after "né ".
     h.triple_click(terminal.min + vec2(34.0, 10.0));
     h.record("its line selected");
-    // Without the joiner and the accent: see docs/restructure/bugs.md.
-    assert_eq!(copy(h), "né 日本語 👩💻 e");
+    assert_eq!(copy(h), WIDE);
 
     let name = h.name_of(1);
     let row = h.in_list(&name);

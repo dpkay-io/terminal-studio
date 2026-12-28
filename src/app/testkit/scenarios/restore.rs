@@ -149,6 +149,34 @@ const WRITTEN_BY_THE_APP: [&str; 4] = [
     "workspaces.json",
 ];
 
+/// Versions up to 0.25 kept one set of splits for every window. Beta's tab
+/// (6) goes from the main window's second split into one of its own window,
+/// and that split shows the tab used last of those it has left.
+const TAB_INTO_ITS_WINDOW: [&str; 12] = [
+    "group_layout.groups.1.active_pane_index: 6 -> 3",
+    "group_layout.groups.1.pane_indices.3: 6 -> absent",
+    "group_layout.next_group_id: 3 -> 4",
+    "window_nav_orders.0.group_layout.focused_group_id: absent -> 3",
+    "window_nav_orders.0.group_layout.groups.0.active_pane_index: absent -> 6",
+    "window_nav_orders.0.group_layout.groups.0.id: absent -> 3",
+    "window_nav_orders.0.group_layout.groups.0.info_bar: absent -> null",
+    "window_nav_orders.0.group_layout.groups.0.pane_indices.0: absent -> 6",
+    "window_nav_orders.0.group_layout.layout.Leaf.group_id: absent -> 3",
+    "window_nav_orders.0.group_layout.next_group_id: absent -> 4",
+    "window_nav_orders.0.group_layout.next_split_id: absent -> 2",
+    "window_nav_orders.0.shows.Workspace: absent -> 2",
+];
+
+/// What is kept of a file's text on disk beside the text in its tab, so that
+/// a save never destroys what the tab has not shown: a file as it was read,
+/// and one with edits that the older version left.
+const TEXT_ON_DISK: [&str; 4] = [
+    "panes.3.content.FileEditor.saved_text_hash: absent -> 8621962155085618698",
+    "panes.3.content.FileEditor.unseen_file_text: absent -> false",
+    "panes.5.content.FileEditor.saved_text_hash: absent -> 15732855532823489821",
+    "panes.5.content.FileEditor.unseen_file_text: absent -> true",
+];
+
 /// Checks that what is saved now holds what the old version saved. `new` are
 /// the fields only today's version writes, with the values it gives them.
 fn assert_kept(h: &Harness, version: &str, new: &[(&str, Value)]) {
@@ -164,11 +192,15 @@ fn assert_kept(h: &Harness, version: &str, new: &[(&str, Value)]) {
     // The fields that may differ, all there are:
     // the pane in front is stamped again when it is shown.
     found.retain(|line| !line.starts_with("panes.1.last_active_at: "));
-    let added: Vec<String> = new
+    let added = new
         .iter()
-        .map(|(path, value)| format!("{path}: absent -> {value}"))
-        .collect();
-    assert_eq!(found, added, "session.json");
+        .map(|(path, value)| format!("{path}: absent -> {value}"));
+    let mut expected: Vec<String> = added.collect();
+    expected.extend(TAB_INTO_ITS_WINDOW.map(str::to_owned));
+    expected.extend(TEXT_ON_DISK.map(str::to_owned));
+    expected.sort();
+    found.sort();
+    assert_eq!(found, expected, "session.json");
     // Each terminal's output is all still there, also where more follows it.
     assert_eq!(now_output.len(), old_output.len());
     for ((at, now), (was_at, was)) in now_output.iter().zip(&old_output) {
@@ -267,13 +299,10 @@ fn open_old(h: &mut Harness, version: &str, right_widths: [f32; 2], new: &[(&str
         .iter()
         .map(|s| (s.panes.clone(), s.shows))
         .collect();
-    assert_eq!(
-        splits,
-        [(vec![0, 1, 5], Some(1)), (vec![2, 3, 4, 6], Some(6))]
-    );
+    assert_eq!(splits, [(vec![0, 1, 5], Some(1)), (vec![2, 3, 4], Some(3))]);
     assert_eq!((p.focused_pane, p.focused_split), (Some(1), 1));
     assert_eq!(p.panes[1].labels, [1]);
-    assert_eq!(p.extra_windows, [("beta".to_owned(), None)]);
+    assert_eq!(p.extra_windows, [("beta".to_owned(), Some(6))]);
     assert_panels(h, right_widths);
     // The second window has the focus, as the one opened last.
     h.focus_window(1);
@@ -308,8 +337,6 @@ fn open_old(h: &mut Harness, version: &str, right_widths: [f32; 2], new: &[(&str
         std::fs::read_to_string(&linked).is_ok_and(|text| text.contains("typed here"))
     });
 
-    // With a second window open the main one's splits show that window's
-    // tab (docs/restructure/bugs.md), so it is closed first.
     h.close_window();
     h.settle("one window", |p| p.extra_windows.is_empty());
     let plan = h.in_list("plan.txt");
@@ -401,8 +428,8 @@ fn chords_of_your_own(h: &mut Harness) {
     h.escape();
     assert_eq!(
         h.probe().dialogs,
-        ["palette"],
-        "Escape shuts Settings first"
+        ["settings"],
+        "Escape shuts the one on top first"
     );
     h.escape();
     assert!(h.probe().dialogs.is_empty());

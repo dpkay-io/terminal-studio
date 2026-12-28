@@ -1,5 +1,0 @@
-action:MoveTabToNextGroup
-action:MoveTabToPrevGroup
-action:NextWorkspace
-action:PrevWorkspace
-pane:Terminal

@@ -1,6 +1,8 @@
 == 1. the work, the title bar without its hints
 -- drawn
 window 1 "a terminal with a name far too long for any narrow window — alpha"
+  within 0,0 427×700
+    box 0,0 427×700 #181825
   within 0,0 427×28
     box 0,0 427×27 #89b4fa
     line 0,27 to 427,27 #3b3c4f 1
@@ -24,8 +26,6 @@ window 1 "a terminal with a name far too long for any narrow window — alpha"
     box 279,8 5×11 r0,3,3,0 #2a364b
     box 270,8 14×11 r3 edge #2a364b 1.5 inside
     line 279,8 to 279,19 #2a364b 1.5
-  within 184.38,0 0×27
-    text 184.38,5.88 339.08×14.97 "a terminal with a name far too long for any narrow window" #000000
   within 0,0 427×700
     line 0,27.5 to 427,27.5 #3c3c3c 1
   within 0,28 180×672
@@ -39,11 +39,11 @@ window 1 "a terminal with a name far too long for any narrow window — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -80,40 +80,36 @@ window 1 "a terminal with a name far too long for any narrow window — alpha"
     text 128.5,470.19 6.5×14.97 "⇅" #cdd6f4
     box 6,493.81 167×22 r3 #292a3b
     box 6,493.81 167×22 r3 edge #3b3c4f 1
-    text 12,498.06 11.31×12.66 "🔍" #6c7086
+    text 12,498.06 11.31×12.66 "🔍" #969cb6
     text 31.31,497.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,520.81 180×179.19
     box 6,521 167×26 r6 #637fb2
     box 6,521 167×26 r6 edge #3b3c4f 1
     box 6,521 3×26 r6,0,0,6 #a6e3a1
-  within 6,521 141×26
     text 17,526.38 31.62×14.97 "alpha" #000000
-  within 0,520.81 180×179.19
-    text 154.16,527.38 11.7×14.97 "⚙" #00000066
+    text 154.16,527.38 11.7×14.97 "⚙" #283449
     box 6,551 167×26 r6 #5b7661
-  within 6,551 141×26
     text 17,556.38 25.62×14.97 "beta" #ffffff
-  within 0,520.81 180×179.19
-    text 154.16,557.38 11.7×14.97 "⚙" #66666666
+    text 154.16,557.38 11.7×14.97 "⚙" #c7d0c9
   within 0,0 427×700
     line 179.5,28 to 179.5,700 #3c3c3c 1
   within 247,28 180×672
     box 248,28 62.06×26 #313244
   within 248,28 179×672
-    box 248,32 62.06×18 r6 #4154788c
+    box 248,32 62.06×18 r6 #29364f3b
     text 252,33.38 54.16×14.97 "Directory" #cdd6f4
     box 252,48 54.06×2 r1 #89b4fa
   within 247,28 180×672
     line 248,60 to 427,60 #3c3c3c 1
   within 248,66 179×390.81
-    text 254,68.28 137.62×12.81 "…\\427_points_wide\\ho…" #89b4fa
-    box 399.63,66 14.22×18 r6 #323232
-    text 403.63,68.25 6.2×12.66 "+" #9dbef8
+    text 254,68.25 26.6×12.66 "alpha" #89b4fa
+    text 288.69,68.25 3.02×12.66 "›" #969cb6
+    text 299.72,68.28 78.62×12.81 "…\\work\\alpha" #89b4fa
     box 254,87 167×22 r3 #292a3b
     box 254,87 167×22 r3 edge #3b3c4f 1
-    text 260,91.25 11.31×12.66 "🔍" #6c7086
+    text 260,91.25 11.31×12.66 "🔍" #969cb6
     text 279.31,90.75 65.96×12.66 "Search files…" #cdd6f4
-    text 254,115.88 100.03×14.97 "(empty directory)" #6c7086 italic
+    text 254,115.88 54.03×14.97 "≡ plan.txt" #b8c0e0
   within 247,28 180×672
     line 283.8,460.8 to 391.2,460.8 #3b3c4f 1
     box 248,464.8 179×26 #191927
@@ -121,9 +117,9 @@ window 1 "a terminal with a name far too long for any narrow window — alpha"
     box 248,490.8 179×209.2 #1e1e2e
     text 410.75,470.19 6.5×14.97 "▼" #cdd6f4
     text 379.31,470.19 13.37×14.97 "⬜" #cdd6f4
-    text 352.16,471.19 11.7×14.97 "⚙" #6c7086
+    text 352.16,471.19 11.7×14.97 "⚙" #969cb6
     text 252,470.19 34.56×14.97 "Notes" #cdd6f4
-    text 297.3,468.91 14.4×18.38 "👁" #6c7086
+    text 297.3,468.91 14.4×18.38 "👁" #969cb6
   within 248,493.81 179×206.19
     text 252,495.88 108.22×13.97 "Notes for this " #cdd6f4
     text 252,509.88 72.22×13.97 "workspace…" #cdd6f4
@@ -131,34 +127,32 @@ window 1 "a terminal with a name far too long for any narrow window — alpha"
     line 247.5,28 to 247.5,700 #3c3c3c 1
   within 180,28 67×672
     box 180,339 67×22 #89b4fa
-  within 188,339 0×22
+  within 188,339 13×22
     text 188,344.25 37.26×12.66 "plan.txt" #000000
   within 180,28 67×672
-    box 172,339 16×22 #89b4fa
-    text 175.03,344.25 10.96×12.66 "…" #354662
-    box 187,342 16×16 r6 #11050814
-    text 189.86,343.19 10.28×11.47 "✖" #000000
-    text 210.5,344.19 5×11.47 "▲" #000000
-    text 228.19,344.19 5.64×11.47 "−" #000000
+    box 185,339 16×22 #89b4fa
+    text 188.03,344.25 10.96×12.66 "…" #354662
+    text 210.5,344.19 5×11.47 "⊡" #000000
+    box 223,342 16×16 r6 #11050814
+    text 225.86,343.19 10.28×11.47 "✖" #000000
     box 180,28 67×311 #1e1e2e
   within 180,28 67×303
-    text 186.84,30.88 7.22×13.97 "1" #6c7086
-    text 186.84,46.88 7.22×13.97 "2" #6c7086
+    text 186.84,30.88 7.22×13.97 "1" #969cb6
+    text 186.84,46.88 7.22×13.97 "2" #969cb6
     box 198.06,28 1×34 #45475a
   within 206.06,29 40.94×57.88
     text 207.06,30.88 440.22×13.97 "a line that is long enough to meet the edge of a narrow split" #cdd6f4
   within 180,28 67×672
     box 180,678 67×22 #7ea3e2
     box 180,678 67×2 #455a7d80
-  within 188,678 0×22
+  within 188,678 13×22
     text 188,683.25 286.52×12.66 "a terminal with a name far too long for any narrow window" #000000
   within 180,28 67×672
-    box 172,678 16×22 #7ea3e2
-    text 175.03,683.25 10.96×12.66 "…" #2a374c
-    box 187,681 16×16 r6 #11050814
-    text 189.86,682.19 10.28×11.47 "✖" #000000
-    text 210.5,683.19 5×11.47 "▲" #000000
-    text 228.19,683.19 5.64×11.47 "−" #000000
+    box 185,678 16×22 #7ea3e2
+    text 188.03,683.25 10.96×12.66 "…" #2a374c
+    text 210.5,683.19 5×11.47 "⊡" #000000
+    box 223,681 16×16 r6 #11050814
+    text 225.86,682.19 10.28×11.47 "✖" #000000
   within 180,367 67×311
     box 180,367 67×311 #1e1e2e
     text 184,369 25.43×16.31 "ts$" #cdd6f4
@@ -254,6 +248,8 @@ new data/session.json
             "content": "a line that is long enough to meet the edge of a narrow split\\n",
             "dirty": false,
             "path": "C:\\\\ts-scenarios\\\\427_points_wide\\\\work\\\\alpha\\\\plan.txt",
+            "saved_text_hash": 18288266545283017017,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }
@@ -290,7 +286,7 @@ new data/session.json
       {
         "claude_session_id": null,
         "command": null,
-        "cwd": "C:\\\\ts-scenarios\\\\427_points_wide\\\\home",
+        "cwd": "C:\\\\ts-scenarios\\\\427_points_wide\\\\work\\\\alpha",
         "scrollback_file": null,
         "title": "powershell.exe",
         "title_pinned": false
@@ -308,12 +304,12 @@ new data/session.json
   }
   (no line break at the end)
 -- window
-"a terminal with a name far too long for any narrow window — alpha" 427×700 at 100,60, focused, pointer PointingHand, drawn without pause
+"a terminal with a name far too long for any narrow window — alpha" 427×700 at 100,60, focused, pointer PointingHand, drawn again after 568 ms
   Title("alpha — alpha")
   SetTheme(Dark)
   Title("powershell.exe — alpha")
   Title("plan.txt — alpha")
-  Title("home — alpha")
+  Title("alpha — alpha")
   Title("powershell.exe — alpha")
   Title("a terminal with a name far too long for any narrow window — alpha")
   InnerSize([640.0 700.0])
@@ -326,13 +322,15 @@ pane 0: terminal "powershell.exe", session 1, in alpha
 pane 1: editor "plan.txt", in alpha
 pane 2: terminal "a terminal with a name far too long for any narrow window", session 2, in alpha
 session 1: powershell "C:\\ts-scenarios\\427_points_wide\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\427_points_wide\work\alpha
-session 2: powershell "a terminal with a name far too long for any narrow window" 6×18 in C:\ts-scenarios\427_points_wide\home
+session 2: powershell "a terminal with a name far too long for any narrow window" 6×18 in C:\ts-scenarios\427_points_wide\work\alpha
 panels: left shown, right shown with Directory
 workspaces: alpha, beta; active: alpha
 
 == 2. the file brought to the front
 -- drawn
 window 1 "plan.txt — alpha"
+  within 0,0 427×700
+    box 0,0 427×700 #181825
   within 0,0 427×28
     box 0,0 427×27 #89b4fa
     line 0,27 to 427,27 #3b3c4f 1
@@ -369,11 +367,11 @@ window 1 "plan.txt — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -410,38 +408,34 @@ window 1 "plan.txt — alpha"
     text 128.5,470.19 6.5×14.97 "⇅" #cdd6f4
     box 6,493.81 167×22 r3 #292a3b
     box 6,493.81 167×22 r3 edge #3b3c4f 1
-    text 12,498.06 11.31×12.66 "🔍" #6c7086
+    text 12,498.06 11.31×12.66 "🔍" #969cb6
     text 31.31,497.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,520.81 180×179.19
     box 6,521 167×26 r6 #637fb2
     box 6,521 167×26 r6 edge #3b3c4f 1
     box 6,521 3×26 r6,0,0,6 #a6e3a1
-  within 6,521 141×26
     text 17,526.38 31.62×14.97 "alpha" #000000
-  within 0,520.81 180×179.19
-    text 154.16,527.38 11.7×14.97 "⚙" #00000066
+    text 154.16,527.38 11.7×14.97 "⚙" #283449
     box 6,551 167×26 r6 #5b7661
-  within 6,551 141×26
     text 17,556.38 25.62×14.97 "beta" #ffffff
-  within 0,520.81 180×179.19
-    text 154.16,557.38 11.7×14.97 "⚙" #66666666
+    text 154.16,557.38 11.7×14.97 "⚙" #c7d0c9
   within 0,0 427×700
     line 179.5,28 to 179.5,700 #3c3c3c 1
   within 247,28 180×672
     box 248,28 62.06×26 #313244
   within 248,28 179×672
-    box 248,32 62.06×18 r6 #4154788c
+    box 248,32 62.06×18 r6 #29364f3b
     text 252,33.38 54.16×14.97 "Directory" #cdd6f4
     box 252,48 54.06×2 r1 #89b4fa
   within 247,28 180×672
     line 248,60 to 427,60 #3c3c3c 1
   within 248,66 179×390.81
     text 254,68.25 26.6×12.66 "alpha" #89b4fa
-    text 288.69,68.25 3.02×12.66 "›" #6c7086
+    text 288.69,68.25 3.02×12.66 "›" #969cb6
     text 299.72,68.28 78.62×12.81 "…\\work\\alpha" #89b4fa
     box 254,87 167×22 r3 #292a3b
     box 254,87 167×22 r3 edge #3b3c4f 1
-    text 260,91.25 11.31×12.66 "🔍" #6c7086
+    text 260,91.25 11.31×12.66 "🔍" #969cb6
     text 279.31,90.75 65.96×12.66 "Search files…" #cdd6f4
     text 254,115.88 54.03×14.97 "≡ plan.txt" #b8c0e0
   within 247,28 180×672
@@ -451,9 +445,9 @@ window 1 "plan.txt — alpha"
     box 248,490.8 179×209.2 #1e1e2e
     text 410.75,470.19 6.5×14.97 "▼" #cdd6f4
     text 379.31,470.19 13.37×14.97 "⬜" #cdd6f4
-    text 352.16,471.19 11.7×14.97 "⚙" #6c7086
+    text 352.16,471.19 11.7×14.97 "⚙" #969cb6
     text 252,470.19 34.56×14.97 "Notes" #cdd6f4
-    text 297.3,468.91 14.4×18.38 "👁" #6c7086
+    text 297.3,468.91 14.4×18.38 "👁" #969cb6
   within 248,493.81 179×206.19
     text 252,495.88 108.22×13.97 "Notes for this " #cdd6f4
     text 252,509.88 72.22×13.97 "workspace…" #cdd6f4
@@ -462,34 +456,32 @@ window 1 "plan.txt — alpha"
   within 180,28 67×672
     box 180,339 67×22 #7ea3e2
     box 180,339 67×2 #455a7d80
-  within 188,339 0×22
+  within 188,339 13×22
     text 188,344.25 37.26×12.66 "plan.txt" #000000
   within 180,28 67×672
-    box 172,339 16×22 #7ea3e2
-    text 175.03,344.25 10.96×12.66 "…" #2a374c
-    box 187,342 16×16 r6 #11050814
-    text 189.86,343.19 10.28×11.47 "✖" #000000
-    text 210.5,344.19 5×11.47 "▲" #000000
-    text 228.19,344.19 5.64×11.47 "−" #000000
+    box 185,339 16×22 #7ea3e2
+    text 188.03,344.25 10.96×12.66 "…" #2a374c
+    text 210.5,344.19 5×11.47 "⊡" #000000
+    box 223,342 16×16 r6 #11050814
+    text 225.86,343.19 10.28×11.47 "✖" #000000
     box 180,28 67×311 #1e1e2e
   within 180,28 67×303
-    text 186.84,30.88 7.22×13.97 "1" #6c7086
-    text 186.84,46.88 7.22×13.97 "2" #6c7086
+    text 186.84,30.88 7.22×13.97 "1" #969cb6
+    text 186.84,46.88 7.22×13.97 "2" #969cb6
     box 198.06,28 1×34 #45475a
   within 206.06,29 40.94×57.88
     text 207.06,30.88 440.22×13.97 "a line that is long enough to meet the edge of a narrow split" #cdd6f4
     line 207.06,44.5 to 207.06,63.5 #c0deff 2
   within 180,28 67×672
     box 180,678 67×22 #89b4fa
-  within 188,678 0×22
+  within 188,678 13×22
     text 188,683.25 286.52×12.66 "a terminal with a name far too long for any narrow window" #000000
   within 180,28 67×672
-    box 172,678 16×22 #89b4fa
-    text 175.03,683.25 10.96×12.66 "…" #354662
-    box 187,681 16×16 r6 #11050814
-    text 189.86,682.19 10.28×11.47 "✖" #000000
-    text 210.5,683.19 5×11.47 "▲" #000000
-    text 228.19,683.19 5.64×11.47 "−" #000000
+    box 185,678 16×22 #89b4fa
+    text 188.03,683.25 10.96×12.66 "…" #354662
+    text 210.5,683.19 5×11.47 "⊡" #000000
+    box 223,681 16×16 r6 #11050814
+    text 225.86,682.19 10.28×11.47 "✖" #000000
   within 180,367 67×311
     box 180,367 67×311 #1e1e2e
     text 184,369 25.43×16.31 "ts$" #cdd6f4
@@ -497,10 +489,8 @@ window 1 "plan.txt — alpha"
   within 180,28 67×672
     line 180,364 to 247,364 #3b3c4f 1
 -- window
-"plan.txt — alpha" 427×700 at 100,60, focused, pointer PointingHand, drawn without pause
-  InnerSize([640.0 700.0])
+"plan.txt — alpha" 427×700 at 100,60, focused, pointer PointingHand, drawn again after 108 ms
   Title("plan.txt — alpha")
-  InnerSize([640.0 700.0])
 -- state
 focus: pane 1 in split 1
 splits: (1 / 2 at 0.50)
@@ -510,13 +500,15 @@ pane 0: terminal "powershell.exe", session 1, in alpha
 pane 1: editor "plan.txt", in alpha
 pane 2: terminal "a terminal with a name far too long for any narrow window", session 2, in alpha
 session 1: powershell "C:\\ts-scenarios\\427_points_wide\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\427_points_wide\work\alpha
-session 2: powershell "a terminal with a name far too long for any narrow window" 6×18 in C:\ts-scenarios\427_points_wide\home
+session 2: powershell "a terminal with a name far too long for any narrow window" 6×18 in C:\ts-scenarios\427_points_wide\work\alpha
 panels: left shown, right shown with Directory
 workspaces: alpha, beta; active: alpha
 
 == 3. settings, open
 -- drawn
 window 1 "plan.txt — alpha"
+  within 0,0 427×700
+    box 0,0 427×700 #181825
   within 0,0 427×28
     box 0,0 427×27 #89b4fa
     line 0,27 to 427,27 #3b3c4f 1
@@ -554,11 +546,11 @@ window 1 "plan.txt — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -595,38 +587,34 @@ window 1 "plan.txt — alpha"
     text 128.5,470.19 6.5×14.97 "⇅" #cdd6f4
     box 6,493.81 167×22 r3 #292a3b
     box 6,493.81 167×22 r3 edge #3b3c4f 1
-    text 12,498.06 11.31×12.66 "🔍" #6c7086
+    text 12,498.06 11.31×12.66 "🔍" #969cb6
     text 31.31,497.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,520.81 180×179.19
     box 6,521 167×26 r6 #637fb2
     box 6,521 167×26 r6 edge #3b3c4f 1
     box 6,521 3×26 r6,0,0,6 #a6e3a1
-  within 6,521 141×26
     text 17,526.38 31.62×14.97 "alpha" #000000
-  within 0,520.81 180×179.19
-    text 154.16,527.38 11.7×14.97 "⚙" #00000066
+    text 154.16,527.38 11.7×14.97 "⚙" #283449
     box 6,551 167×26 r6 #5b7661
-  within 6,551 141×26
     text 17,556.38 25.62×14.97 "beta" #ffffff
-  within 0,520.81 180×179.19
-    text 154.16,557.38 11.7×14.97 "⚙" #66666666
+    text 154.16,557.38 11.7×14.97 "⚙" #c7d0c9
   within 0,0 427×700
     line 179.5,28 to 179.5,700 #3c3c3c 1
   within 247,28 180×672
     box 248,28 62.06×26 #313244
   within 248,28 179×672
-    box 248,32 62.06×18 r6 #4154788c
+    box 248,32 62.06×18 r6 #29364f3b
     text 252,33.38 54.16×14.97 "Directory" #cdd6f4
     box 252,48 54.06×2 r1 #89b4fa
   within 247,28 180×672
     line 248,60 to 427,60 #3c3c3c 1
   within 248,66 179×390.81
     text 254,68.25 26.6×12.66 "alpha" #89b4fa
-    text 288.69,68.25 3.02×12.66 "›" #6c7086
+    text 288.69,68.25 3.02×12.66 "›" #969cb6
     text 299.72,68.28 78.62×12.81 "…\\work\\alpha" #89b4fa
     box 254,87 167×22 r3 #292a3b
     box 254,87 167×22 r3 edge #3b3c4f 1
-    text 260,91.25 11.31×12.66 "🔍" #6c7086
+    text 260,91.25 11.31×12.66 "🔍" #969cb6
     text 279.31,90.75 65.96×12.66 "Search files…" #cdd6f4
     text 254,115.88 54.03×14.97 "≡ plan.txt" #b8c0e0
   within 247,28 180×672
@@ -636,9 +624,9 @@ window 1 "plan.txt — alpha"
     box 248,490.8 179×209.2 #1e1e2e
     text 410.75,470.19 6.5×14.97 "▼" #cdd6f4
     text 379.31,470.19 13.37×14.97 "⬜" #cdd6f4
-    text 352.16,471.19 11.7×14.97 "⚙" #6c7086
+    text 352.16,471.19 11.7×14.97 "⚙" #969cb6
     text 252,470.19 34.56×14.97 "Notes" #cdd6f4
-    text 297.3,468.91 14.4×18.38 "👁" #6c7086
+    text 297.3,468.91 14.4×18.38 "👁" #969cb6
   within 248,493.81 179×206.19
     text 252,495.88 108.22×13.97 "Notes for this " #cdd6f4
     text 252,509.88 72.22×13.97 "workspace…" #cdd6f4
@@ -647,33 +635,31 @@ window 1 "plan.txt — alpha"
   within 180,28 67×672
     box 180,339 67×22 #7ea3e2
     box 180,339 67×2 #455a7d80
-  within 188,339 0×22
+  within 188,339 13×22
     text 188,344.25 37.26×12.66 "plan.txt" #000000
   within 180,28 67×672
-    box 172,339 16×22 #7ea3e2
-    text 175.03,344.25 10.96×12.66 "…" #2a374c
-    box 187,342 16×16 r6 #11050814
-    text 189.86,343.19 10.28×11.47 "✖" #000000
-    text 210.5,344.19 5×11.47 "▲" #000000
-    text 228.19,344.19 5.64×11.47 "−" #000000
+    box 185,339 16×22 #7ea3e2
+    text 188.03,344.25 10.96×12.66 "…" #2a374c
+    text 210.5,344.19 5×11.47 "⊡" #000000
+    box 223,342 16×16 r6 #11050814
+    text 225.86,343.19 10.28×11.47 "✖" #000000
     box 180,28 67×311 #1e1e2e
   within 180,28 67×303
-    text 186.84,30.88 7.22×13.97 "1" #6c7086
-    text 186.84,46.88 7.22×13.97 "2" #6c7086
+    text 186.84,30.88 7.22×13.97 "1" #969cb6
+    text 186.84,46.88 7.22×13.97 "2" #969cb6
     box 198.06,28 1×34 #45475a
   within 206.06,29 40.94×57.88
     text 207.06,30.88 440.22×13.97 "a line that is long enough to meet the edge of a narrow split" #cdd6f4
   within 180,28 67×672
     box 180,678 67×22 #89b4fa
-  within 188,678 0×22
+  within 188,678 13×22
     text 188,683.25 286.52×12.66 "a terminal with a name far too long for any narrow window" #000000
   within 180,28 67×672
-    box 172,678 16×22 #89b4fa
-    text 175.03,683.25 10.96×12.66 "…" #354662
-    box 187,681 16×16 r6 #11050814
-    text 189.86,682.19 10.28×11.47 "✖" #000000
-    text 210.5,683.19 5×11.47 "▲" #000000
-    text 228.19,683.19 5.64×11.47 "−" #000000
+    box 185,678 16×22 #89b4fa
+    text 188.03,683.25 10.96×12.66 "…" #354662
+    text 210.5,683.19 5×11.47 "⊡" #000000
+    box 223,681 16×16 r6 #11050814
+    text 225.86,682.19 10.28×11.47 "✖" #000000
   within 180,367 67×311
     box 180,367 67×311 #1e1e2e
     text 184,369 25.43×16.31 "ts$" #cdd6f4
@@ -682,153 +668,127 @@ window 1 "plan.txt — alpha"
     line 180,364 to 247,364 #3b3c4f 1
   within 0,0 427×700
     box 0,0 427×700 #0000008c
-    box -16,86 458×533 r12 blur 12 #0b0b1396
-    box -12,88 450×525 r8 #1e1e2e edge #585b70 1 inside
-    text 5,105.94 50.99×16.13 "Settings" #ffffff
-    box 397,105 24×24 r6 #323232
-    text 405.05,108.94 7.9×16.13 "×" #6c7086
-    box 5,132 416×1 #3b3c4f
+    box 19,86 390×533 r12 blur 12 #0b0b1396
+    box 23,88 382×525 r8 #1e1e2e edge #585b70 1 inside
+    text 40,105.94 50.99×16.13 "Settings" #ffffff
+    box 336,105 24×24 r6 #323232
+    text 344.05,108.94 7.9×16.13 "×" #969cb6
+    box 40,132 320×1 #3b3c4f
   within 0,136 419×460
-    text 23,145.38 172.4×14.97 "Restore last session on launch" #cdd6f4
-    box 5,146 14×14 r4 #313244
-    path 8,153 12,157 16,149 edge #a6adc8 1
-    text 5,168.75 267.71×12.66 "When disabled, always opens a fresh session on launch." #6c7086
-    text 23,194.38 163.03×14.97 "Save terminal output on exit" #cdd6f4
-    box 5,195 14×14 r4 #313244
-    path 8,202 12,206 16,198 edge #a6adc8 1
-    text 5,217.75 320.71×12.66 "Preserves terminal scrollback so it is visible when the app restarts." #6c7086
-    text 23,243.38 154.56×14.97 "Remember closed sessions" #cdd6f4
-    box 5,244 14×14 r4 #313244
-    path 8,251 12,255 16,247 edge #a6adc8 1
-    text 5,266.75 358.41×12.66 "Saves closed terminal sessions so they can be restored later (Ctrl+Shift+R)" #6c7086
-    text 5,292.38 197.2×14.97 "Max closed sessions to remember:" #cdd6f4
-    box 210.66,291 40×18 r6 #323232
-    text 223.33,292.38 14.33×14.97 "50" #cdd6f4
-    text 23,321.38 155.03×14.97 "Show tabs above each split" #cdd6f4
-    box 5,322 14×14 r4 #313244
-    text 23,350.38 217.86×14.97 "Show workspace color on the title bar" #cdd6f4
-    box 5,351 14×14 r4 #313244
-    path 8,358 12,362 16,354 edge #a6adc8 1
-    text 5,379.38 197.2×14.97 "Session list rows that stay in place:" #cdd6f4
-    box 210.59,378 40×18 r6 #323232
-    text 226.92,379.38 7.33×14.97 "7" #cdd6f4
-    text 5,400.38 218.2×14.97 "Workspace list rows that stay in place:" #cdd6f4
-    box 231.13,399 40×18 r6 #323232
-    text 247.45,400.38 7.33×14.97 "5" #cdd6f4
-    text 23,421.38 183.86×14.97 "Show system monitor in titlebar" #cdd6f4
-    box 5,422 14×14 r4 #313244
-    box 5,457 25.5×1 #1011191f
-    box 387.5,457 25.5×1 #1011191f
-    box 30.5,457 25.5×1 #1b1b263f
-    box 362,457 25.5×1 #1b1b263f
-    box 56,457 25.5×1 #2223305f
-    box 336.5,457 25.5×1 #2223305f
-    box 81.5,457 25.5×1 #2929387f
-    box 311,457 25.5×1 #2929387f
-    box 107,457 25.5×1 #2e2f3e9f
-    box 285.5,457 25.5×1 #2e2f3e9f
-    box 132.5,457 25.5×1 #333444bf
-    box 260,457 25.5×1 #333444bf
-    box 158,457 25.5×1 #37384adf
-    box 234.5,457 25.5×1 #37384adf
-    box 183.5,457 25.5×1 #3b3c4f
-    box 209,457 25.5×1 #3b3c4f
-    text 5,468.75 35.1×12.66 "THEME" #a6adc8
-  within 0,489 411×107
-    box 5,489 60×41 r6 #313244
-    box 5,489 60×41 r6 edge #89b4fa 1
-    box 9,493 13×20 r3,0,0,3 #1e1e2e
-    box 22,493 13×20 #313244
-    box 35,493 13×20 #89b4fa
-    box 48,493 13×20 r0,3,3,0 #a6e3a1
-    text 9,515.75 89.6×12.66 "Catppuccin Mocha" #cdd6f4
-    box 73,489 60×41 r6 #313244
-    box 77,493 13×20 r3,0,0,3 #282a36
-    box 90,493 13×20 #373948
-    box 103,493 13×20 #8be9fd
-    box 116,493 13×20 r0,3,3,0 #50fa7b
-    text 77,515.75 36.6×12.66 "Dracula" #6c7086
-    box 141,489 60×41 r6 #313244
-    box 145,493 13×20 r3,0,0,3 #2e3440
-    box 158,493 13×20 #3b4252
-    box 171,493 13×20 #88c0d0
-    box 184,493 13×20 r0,3,3,0 #a3be8c
-    text 145,515.75 24.41×12.66 "Nord" #6c7086
-    box 209,489 60×41 r6 #313244
-    box 213,493 13×20 r3,0,0,3 #002b36
-    box 226,493 13×20 #073642
-    box 239,493 13×20 #268bd2
-    box 252,493 13×20 r0,3,3,0 #859900
-    text 213,515.75 69.45×12.66 "Solarized Dark" #6c7086
-    box 277,489 60×41 r6 #313244
-    box 281,493 13×20 r3,0,0,3 #282828
-    box 294,493 13×20 #3c3836
-    box 307,493 13×20 #83a598
-    box 320,493 13×20 r0,3,3,0 #b8bb26
-    text 281,515.75 66.45×12.66 "Gruvbox Dark" #6c7086
-    box 345,489 60×41 r6 #313244
-    box 349,493 13×20 r3,0,0,3 #24283b
-    box 362,493 13×20 #34384e
-    box 375,493 13×20 #7aa2f7
-    box 388,493 13×20 r0,3,3,0 #9ece6a
-    text 349,515.75 58.26×12.66 "Tokyo Night" #6c7086
-    box 5,535 60×41 r6 #313244
-    box 9,539 13×20 r3,0,0,3 #232136
-    box 22,539 13×20 #2a273f
-    box 35,539 13×20 #9ccfd8
-    box 48,539 13×20 r0,3,3,0 #31748f
-    text 9,561.75 47.03×12.66 "Rosé Pine" #6c7086
-    box 73,535 60×41 r6 #313244
-    box 77,539 13×20 r3,0,0,3 #282c34
-    box 90,539 13×20 #353941
-    box 103,539 13×20 #61afef
-    box 116,539 13×20 r0,3,3,0 #98c379
-    text 77,561.75 45.44×12.66 "One Dark" #6c7086
-    box 141,535 60×41 r6 #313244
-    box 145,539 13×20 r3,0,0,3 #2f352f
-    box 158,539 13×20 #3e443e
-    box 171,539 13×20 #7fbbb3
-    box 184,539 13×20 r0,3,3,0 #a7c080
-    text 145,561.75 76.45×12.66 "Everforest Dark" #6c7086
-    box 209,535 60×41 r6 #313244
-    box 213,539 13×20 r3,0,0,3 #272822
-    box 226,539 13×20 #383932
-    box 239,539 13×20 #66d9ef
-    box 252,539 13×20 r0,3,3,0 #a6e22e
-    text 213,561.75 41.61×12.66 "Monokai" #6c7086
-    box 277,535 60×41 r6 #313244
-    box 281,539 13×20 r3,0,0,3 #24292f
-    box 294,539 13×20 #30363d
-    box 307,539 13×20 #58a6ff
-    box 320,539 13×20 r0,3,3,0 #3fb950
-    text 281,561.75 59.45×12.66 "GitHub Dark" #6c7086
-    box 345,535 60×41 r6 #313244
-    box 349,539 13×20 r3,0,0,3 #0f141e
-    box 362,539 13×20 #1c222e
-    box 375,539 13×20 #39bae6
-    box 388,539 13×20 r0,3,3,0 #aad94c
-    text 349,561.75 43.45×12.66 "Ayu Dark" #6c7086
-    box 5,581 60×41 r6 #313244
-    box 9,585 13×20 r3,0,0,3 #212121
-    box 22,585 13×20 #303030
-    box 35,585 13×20 #82aaff
-    box 48,585 13×20 r0,3,3,0 #c3e88d
-    box 73,581 60×41 r6 #313244
-    box 77,585 13×20 r3,0,0,3 #fdf6e3
-    box 90,585 13×20 #eee8d5
-    box 103,585 13×20 #268bd2
-    box 116,585 13×20 r0,3,3,0 #859900
-    box 141,581 60×41 r6 #313244
-    box 145,585 13×20 r3,0,0,3 #eff1f5
-    box 158,585 13×20 #ccd0da
-    box 171,585 13×20 #1e66f5
-    box 184,585 13×20 r0,3,3,0 #40a02b
+    text 58,145.38 172.4×14.97 "Restore last session on launch" #cdd6f4
+    box 40,146 14×14 r4 #313244
+    path 43,153 47,157 51,149 edge #a6adc8 1
+    text 40,168.75 267.71×12.66 "When disabled, always opens a fresh session on launch." #969cb6
+    text 58,194.38 163.03×14.97 "Save terminal output on exit" #cdd6f4
+    box 40,195 14×14 r4 #313244
+    path 43,202 47,206 51,198 edge #a6adc8 1
+    text 40,217.75 279.51×12.66 "Preserves terminal scrollback so it is visible when the app " #969cb6
+    text 40,230.75 40.71×12.66 "restarts." #969cb6
+    text 58,256.38 154.56×14.97 "Remember closed sessions" #cdd6f4
+    box 40,257 14×14 r4 #313244
+    path 43,264 47,268 51,260 edge #a6adc8 1
+    text 40,279.75 291.51×12.66 "Saves closed terminal sessions so they can be restored later " #969cb6
+    text 40,292.75 66.41×12.66 "(Ctrl+Shift+R)" #969cb6
+    text 40,318.38 197.2×14.97 "Max closed sessions to remember:" #cdd6f4
+    box 245.66,317 40×18 r6 #323232
+    text 258.33,318.38 14.33×14.97 "50" #cdd6f4
+    text 58,347.38 155.03×14.97 "Show tabs above each split" #cdd6f4
+    box 40,348 14×14 r4 #313244
+    text 58,376.38 217.86×14.97 "Show workspace color on the title bar" #cdd6f4
+    box 40,377 14×14 r4 #313244
+    path 43,384 47,388 51,380 edge #a6adc8 1
+    text 40,405.38 197.2×14.97 "Session list rows that stay in place:" #cdd6f4
+    box 245.59,404 40×18 r6 #323232
+    text 261.92,405.38 7.33×14.97 "7" #cdd6f4
+    text 40,426.38 218.2×14.97 "Workspace list rows that stay in place:" #cdd6f4
+    box 266.13,425 40×18 r6 #323232
+    text 282.45,426.38 7.33×14.97 "5" #cdd6f4
+    text 58,447.38 183.86×14.97 "Show system monitor in titlebar" #cdd6f4
+    box 40,448 14×14 r4 #313244
+    box 40,483 19.5×1 #1011191f
+    box 332.5,483 19.5×1 #1011191f
+    box 59.5,483 19.5×1 #1b1b263f
+    box 313,483 19.5×1 #1b1b263f
+    box 79,483 19.5×1 #2223305f
+    box 293.5,483 19.5×1 #2223305f
+    box 98.5,483 19.5×1 #2929387f
+    box 274,483 19.5×1 #2929387f
+    box 118,483 19.5×1 #2e2f3e9f
+    box 254.5,483 19.5×1 #2e2f3e9f
+    box 137.5,483 19.5×1 #333444bf
+    box 235,483 19.5×1 #333444bf
+    box 157,483 19.5×1 #37384adf
+    box 215.5,483 19.5×1 #37384adf
+    box 176.5,483 19.5×1 #3b3c4f
+    box 196,483 19.5×1 #3b3c4f
+    text 40,494.75 35.11×12.66 "THEME" #a6adc8
+  within 0,515 411×81
+    box 40,515 60×41 r6 #313244
+    box 40,515 60×41 r6 edge #89b4fa 1
+    box 44,519 13×20 r3,0,0,3 #1e1e2e
+    box 57,519 13×20 #313244
+    box 70,519 13×20 #89b4fa
+    box 83,519 13×20 r0,3,3,0 #a6e3a1
+    text 44,541.75 89.6×12.66 "Catppuccin Mocha" #cdd6f4
+    box 108,515 60×41 r6 #313244
+    box 112,519 13×20 r3,0,0,3 #282a36
+    box 125,519 13×20 #373948
+    box 138,519 13×20 #8be9fd
+    box 151,519 13×20 r0,3,3,0 #50fa7b
+    text 112,541.75 36.6×12.66 "Dracula" #969cb6
+    box 176,515 60×41 r6 #313244
+    box 180,519 13×20 r3,0,0,3 #2e3440
+    box 193,519 13×20 #3b4252
+    box 206,519 13×20 #88c0d0
+    box 219,519 13×20 r0,3,3,0 #a3be8c
+    text 180,541.75 24.41×12.66 "Nord" #969cb6
+    box 244,515 60×41 r6 #313244
+    box 248,519 13×20 r3,0,0,3 #002b36
+    box 261,519 13×20 #073642
+    box 274,519 13×20 #268bd2
+    box 287,519 13×20 r0,3,3,0 #859900
+    text 248,541.75 69.45×12.66 "Solarized Dark" #969cb6
+    box 312,515 60×41 r6 #313244
+    box 316,519 13×20 r3,0,0,3 #282828
+    box 329,519 13×20 #3c3836
+    box 342,519 13×20 #83a598
+    box 355,519 13×20 r0,3,3,0 #b8bb26
+    text 316,541.75 66.45×12.66 "Gruvbox Dark" #969cb6
+    box 40,561 60×41 r6 #313244
+    box 44,565 13×20 r3,0,0,3 #24283b
+    box 57,565 13×20 #34384e
+    box 70,565 13×20 #7aa2f7
+    box 83,565 13×20 r0,3,3,0 #9ece6a
+    text 44,587.75 58.26×12.66 "Tokyo Night" #969cb6
+    box 108,561 60×41 r6 #313244
+    box 112,565 13×20 r3,0,0,3 #232136
+    box 125,565 13×20 #2a273f
+    box 138,565 13×20 #9ccfd8
+    box 151,565 13×20 r0,3,3,0 #31748f
+    text 112,587.75 47.03×12.66 "Rosé Pine" #969cb6
+    box 176,561 60×41 r6 #313244
+    box 180,565 13×20 r3,0,0,3 #282c34
+    box 193,565 13×20 #353941
+    box 206,565 13×20 #61afef
+    box 219,565 13×20 r0,3,3,0 #98c379
+    text 180,587.75 45.45×12.66 "One Dark" #969cb6
+    box 244,561 60×41 r6 #313244
+    box 248,565 13×20 r3,0,0,3 #2f352f
+    box 261,565 13×20 #3e443e
+    box 274,565 13×20 #7fbbb3
+    box 287,565 13×20 r0,3,3,0 #a7c080
+    text 248,587.75 76.45×12.66 "Everforest Dark" #969cb6
+    box 312,561 60×41 r6 #313244
+    box 316,565 13×20 r3,0,0,3 #272822
+    box 329,565 13×20 #383932
+    box 342,565 13×20 #66d9ef
+    box 355,565 13×20 r0,3,3,0 #a6e22e
+    text 316,587.75 41.61×12.66 "Monokai" #969cb6
   within 0,0 427×700
-    box 417,136 4×460 r6 #060606a0
-    box 417,136 4×246.33 r6 #82889dc8
+    box 384,136 4×460 r6 #060606a0
+    box 384,136 4×246.33 r6 #82889dc8
 -- window
-"plan.txt — alpha" 427×700 at 100,60, focused, pointer Default, drawn without pause
-  InnerSize([640.0 700.0])
+"plan.txt — alpha" 427×700 at 100,60, focused, pointer Default, not drawn again by itself
 -- state
 focus: pane 1 in split 1
 splits: (1 / 2 at 0.50)
@@ -838,7 +798,7 @@ pane 0: terminal "powershell.exe", session 1, in alpha
 pane 1: editor "plan.txt", in alpha
 pane 2: terminal "a terminal with a name far too long for any narrow window", session 2, in alpha
 session 1: powershell "C:\\ts-scenarios\\427_points_wide\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\427_points_wide\work\alpha
-session 2: powershell "a terminal with a name far too long for any narrow window" 6×18 in C:\ts-scenarios\427_points_wide\home
+session 2: powershell "a terminal with a name far too long for any narrow window" 6×18 in C:\ts-scenarios\427_points_wide\work\alpha
 panels: left shown, right shown with Directory
 workspaces: alpha, beta; active: alpha
 open: settings
@@ -846,6 +806,8 @@ open: settings
 == 4. shortcuts, open
 -- drawn
 window 1 "plan.txt — alpha"
+  within 0,0 427×700
+    box 0,0 427×700 #181825
   within 0,0 427×28
     box 0,0 427×27 #89b4fa
     line 0,27 to 427,27 #3b3c4f 1
@@ -883,11 +845,11 @@ window 1 "plan.txt — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -924,38 +886,34 @@ window 1 "plan.txt — alpha"
     text 128.5,470.19 6.5×14.97 "⇅" #cdd6f4
     box 6,493.81 167×22 r3 #292a3b
     box 6,493.81 167×22 r3 edge #3b3c4f 1
-    text 12,498.06 11.31×12.66 "🔍" #6c7086
+    text 12,498.06 11.31×12.66 "🔍" #969cb6
     text 31.31,497.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,520.81 180×179.19
     box 6,521 167×26 r6 #637fb2
     box 6,521 167×26 r6 edge #3b3c4f 1
     box 6,521 3×26 r6,0,0,6 #a6e3a1
-  within 6,521 141×26
     text 17,526.38 31.62×14.97 "alpha" #000000
-  within 0,520.81 180×179.19
-    text 154.16,527.38 11.7×14.97 "⚙" #00000066
+    text 154.16,527.38 11.7×14.97 "⚙" #283449
     box 6,551 167×26 r6 #5b7661
-  within 6,551 141×26
     text 17,556.38 25.62×14.97 "beta" #ffffff
-  within 0,520.81 180×179.19
-    text 154.16,557.38 11.7×14.97 "⚙" #66666666
+    text 154.16,557.38 11.7×14.97 "⚙" #c7d0c9
   within 0,0 427×700
     line 179.5,28 to 179.5,700 #3c3c3c 1
   within 247,28 180×672
     box 248,28 62.06×26 #313244
   within 248,28 179×672
-    box 248,32 62.06×18 r6 #4154788c
+    box 248,32 62.06×18 r6 #29364f3b
     text 252,33.38 54.16×14.97 "Directory" #cdd6f4
     box 252,48 54.06×2 r1 #89b4fa
   within 247,28 180×672
     line 248,60 to 427,60 #3c3c3c 1
   within 248,66 179×390.81
     text 254,68.25 26.6×12.66 "alpha" #89b4fa
-    text 288.69,68.25 3.02×12.66 "›" #6c7086
+    text 288.69,68.25 3.02×12.66 "›" #969cb6
     text 299.72,68.28 78.62×12.81 "…\\work\\alpha" #89b4fa
     box 254,87 167×22 r3 #292a3b
     box 254,87 167×22 r3 edge #3b3c4f 1
-    text 260,91.25 11.31×12.66 "🔍" #6c7086
+    text 260,91.25 11.31×12.66 "🔍" #969cb6
     text 279.31,90.75 65.96×12.66 "Search files…" #cdd6f4
     text 254,115.88 54.03×14.97 "≡ plan.txt" #b8c0e0
   within 247,28 180×672
@@ -965,9 +923,9 @@ window 1 "plan.txt — alpha"
     box 248,490.8 179×209.2 #1e1e2e
     text 410.75,470.19 6.5×14.97 "▼" #cdd6f4
     text 379.31,470.19 13.37×14.97 "⬜" #cdd6f4
-    text 352.16,471.19 11.7×14.97 "⚙" #6c7086
+    text 352.16,471.19 11.7×14.97 "⚙" #969cb6
     text 252,470.19 34.56×14.97 "Notes" #cdd6f4
-    text 297.3,468.91 14.4×18.38 "👁" #6c7086
+    text 297.3,468.91 14.4×18.38 "👁" #969cb6
   within 248,493.81 179×206.19
     text 252,495.88 108.22×13.97 "Notes for this " #cdd6f4
     text 252,509.88 72.22×13.97 "workspace…" #cdd6f4
@@ -976,33 +934,31 @@ window 1 "plan.txt — alpha"
   within 180,28 67×672
     box 180,339 67×22 #7ea3e2
     box 180,339 67×2 #455a7d80
-  within 188,339 0×22
+  within 188,339 13×22
     text 188,344.25 37.26×12.66 "plan.txt" #000000
   within 180,28 67×672
-    box 172,339 16×22 #7ea3e2
-    text 175.03,344.25 10.96×12.66 "…" #2a374c
-    box 187,342 16×16 r6 #11050814
-    text 189.86,343.19 10.28×11.47 "✖" #000000
-    text 210.5,344.19 5×11.47 "▲" #000000
-    text 228.19,344.19 5.64×11.47 "−" #000000
+    box 185,339 16×22 #7ea3e2
+    text 188.03,344.25 10.96×12.66 "…" #2a374c
+    text 210.5,344.19 5×11.47 "⊡" #000000
+    box 223,342 16×16 r6 #11050814
+    text 225.86,343.19 10.28×11.47 "✖" #000000
     box 180,28 67×311 #1e1e2e
   within 180,28 67×303
-    text 186.84,30.88 7.22×13.97 "1" #6c7086
-    text 186.84,46.88 7.22×13.97 "2" #6c7086
+    text 186.84,30.88 7.22×13.97 "1" #969cb6
+    text 186.84,46.88 7.22×13.97 "2" #969cb6
     box 198.06,28 1×34 #45475a
   within 206.06,29 40.94×57.88
     text 207.06,30.88 440.22×13.97 "a line that is long enough to meet the edge of a narrow split" #cdd6f4
   within 180,28 67×672
     box 180,678 67×22 #89b4fa
-  within 188,678 0×22
+  within 188,678 13×22
     text 188,683.25 286.52×12.66 "a terminal with a name far too long for any narrow window" #000000
   within 180,28 67×672
-    box 172,678 16×22 #89b4fa
-    text 175.03,683.25 10.96×12.66 "…" #354662
-    box 187,681 16×16 r6 #11050814
-    text 189.86,682.19 10.28×11.47 "✖" #000000
-    text 210.5,683.19 5×11.47 "▲" #000000
-    text 228.19,683.19 5.64×11.47 "−" #000000
+    box 185,678 16×22 #89b4fa
+    text 188.03,683.25 10.96×12.66 "…" #354662
+    text 210.5,683.19 5×11.47 "⊡" #000000
+    box 223,681 16×16 r6 #11050814
+    text 225.86,682.19 10.28×11.47 "✖" #000000
   within 180,367 67×311
     box 180,367 67×311 #1e1e2e
     text 184,369 25.43×16.31 "ts$" #cdd6f4
@@ -1011,119 +967,75 @@ window 1 "plan.txt — alpha"
     line 180,364 to 247,364 #3b3c4f 1
   within 0,0 427×700
     box 0,0 427×700 #0000008c
-    box -35,92 496×521 r12 blur 12 #0b0b1396
-    box -31,94 488×513 r8 #1e1e2e edge #585b70 1 inside
-    text -14,111.94 121.99×16.13 "Keyboard Shortcuts" #ffffff
-    box 416,111 24×24 r6 #323232
-    text 424.05,114.94 7.9×16.13 "×" #6c7086
-    box -14,138 454×1 #3b3c4f
+    box 3,92 421×521 r12 blur 12 #0b0b1396
+    box 7,94 413×513 r8 #1e1e2e edge #585b70 1 inside
+    text 24,111.94 121.99×16.13 "Keyboard Shortcuts" #ffffff
+    box 379,111 24×24 r6 #323232
+    text 387.05,114.94 7.9×16.13 "×" #969cb6
+    box 24,138 379×1 #3b3c4f
   within 0,146 419×444
-    text -14,151.88 97.4×14.97 "Panel Navigation" #89b4fa
-    text -14,173.38 107.86×14.97 "Toggle left sidebar" #cdd6f4
-    box 137,172 68×18 r3 #45475a
-    text 141,174.25 59.93×12.66 "Ctrl+Shift+B" #c3c8da
-    text -14,194.38 114.86×14.97 "Toggle right sidebar" #cdd6f4
-    box 137.91,193 67.09×18 r3 #45475a
-    text 142,195.25 59.1×12.66 "Ctrl+Shift+E" #c3c8da
-    text -14,215.38 82.86×14.97 "Toggle tab bar" #cdd6f4
-    box 117.97,214 87.03×18 r3 #45475a
-    text 122,216.25 79.03×12.66 "Ctrl+Alt+Shift+T" #c3c8da
-    text -14,236.38 84.32×14.97 "Focus terminal" #cdd6f4
-    box 139.88,235 65.13×18 r3 #45475a
-    text 144,237.25 57.14×12.66 "Ctrl+Shift+`" #c3c8da
-    text -14,257.38 102.4×14.97 "Toggle full screen" #cdd6f4
-    box 178.78,256 26.22×18 r3 #45475a
-    text 183,258.25 18.2×12.66 "F11" #c3c8da
-    text -14,282.88 101.03×14.97 "Tab Management" #89b4fa
-    text -14,304.38 99.58×14.97 "New terminal tab" #cdd6f4
-    box 136,303 69×18 r3 #45475a
-    text 140,305.25 60.8×12.66 "Ctrl+Shift+N" #c3c8da
-    text -14,325.38 47.12×14.97 "New file" #cdd6f4
-    box 145,324 60×18 r3 #45475a
-    text 149,326.25 51.8×12.66 "Ctrl+Alt+N" #c3c8da
-    text -14,346.38 108.12×14.97 "Close current pane" #cdd6f4
-    box 133.88,345 71.13×18 r3 #45475a
-    text 138,347.25 63.13×12.66 "Ctrl+Shift+W" #c3c8da
-    text -14,367.38 71.58×14.97 "Previous tab" #cdd6f4
-    box 140.59,366 64.41×18 r3 #45475a
-    text 145,368.25 56.41×12.66 "Ctrl+Shift+[" #c3c8da
-    text -14,388.38 49.58×14.97 "Next tab" #cdd6f4
-    box 140.59,387 64.41×18 r3 #45475a
-    text 145,389.25 56.41×12.66 "Ctrl+Shift+]" #c3c8da
-    text -14,409.38 121.4×14.97 "Switch to last session" #cdd6f4
-    box 155.59,408 49.41×18 r3 #45475a
-    text 160,410.25 41.41×12.66 "Ctrl+Tab" #c3c8da
-    text -14,430.38 45.43×14.97 "Go back" #cdd6f4
-    box 149.59,429 55.41×18 r3 #45475a
-    text 154,431.25 47.41×12.66 "Ctrl+Alt+[" #c3c8da
-    text -14,451.38 65.58×14.97 "Go forward" #cdd6f4
-    box 149.59,450 55.41×18 r3 #45475a
-    text 154,452.25 47.41×12.66 "Ctrl+Alt+]" #c3c8da
-    text -14,472.38 86.33×14.97 "Switch to tab 1" #cdd6f4
-    box 137.78,471 67.22×18 r3 #45475a
-    text 142,473.25 59.2×12.66 "Ctrl+Shift+1" #c3c8da
-    text -14,493.38 86.33×14.97 "Switch to tab 9" #cdd6f4
-    box 137.78,492 67.22×18 r3 #45475a
-    text 142,494.25 59.2×12.66 "Ctrl+Shift+9" #c3c8da
-    text -14,518.88 62.56×14.97 "Pane Splits" #89b4fa
-    text -14,540.38 87.32×14.97 "Split horizontal" #cdd6f4
-    box 140,539 65×18 r3 #45475a
-    text 144,541.25 56.95×12.66 "Ctrl+Shift+\\" #c3c8da
-    text -14,561.38 70.32×14.97 "Split vertical" #cdd6f4
-    box 140.91,560 64.09×18 r3 #45475a
-    text 145,562.25 56.1×12.66 "Ctrl+Shift+-" #c3c8da
-    text -14,582.38 202.03×14.97 "Unsplit (tabs join the split beside it)" #cdd6f4
-    box 120,581 85×18 r3 #45475a
-    text 124,583.25 76.95×12.66 "Ctrl+Alt+Shift+\\" #c3c8da
-    text 213,151.88 42.4×14.97 "Session" #89b4fa
-    text 213,173.38 99.4×14.97 "Duplicate session" #cdd6f4
-    box 364,172 68×18 r3 #45475a
-    text 368,174.25 59.59×12.66 "Ctrl+Shift+K" #c3c8da
-    text 213,194.38 84.4×14.97 "Copy selection" #cdd6f4
-    box 364,193 68×18 r3 #45475a
-    text 368,195.25 59.7×12.66 "Ctrl+Shift+C" #c3c8da
-    text 213,215.38 129.4×14.97 "Reopen closed session" #cdd6f4
-    box 364,214 68×18 r3 #45475a
-    text 368,216.25 59.8×12.66 "Ctrl+Shift+R" #c3c8da
-    text 213,240.88 38.4×14.97 "Search" #89b4fa
-    text 213,262.38 88.56×14.97 "Search sessions" #cdd6f4
-    box 365,261 67×18 r3 #45475a
-    text 369,263.25 58.72×12.66 "Ctrl+Shift+F" #c3c8da
-    text 213,283.38 107.16×14.97 "Search in directory" #cdd6f4
-    box 363,282 69×18 r3 #45475a
-    text 367,284.25 60.72×12.66 "Ctrl+Shift+D" #c3c8da
-    text 213,304.38 90.32×14.97 "Search terminal" #cdd6f4
-    box 394,303 38×18 r3 #45475a
-    text 398,305.25 29.72×12.66 "Ctrl+F" #c3c8da
-    text 213,325.38 104.56×14.97 "Search all sessions" #cdd6f4
-    box 364.97,324 67.03×18 r3 #45475a
-    text 369,326.25 59.03×12.66 "Ctrl+Shift+T" #c3c8da
-    text 213,346.38 90.86×14.97 "Open file finder" #cdd6f4
-    box 393,345 39×18 r3 #45475a
-    text 397,347.25 30.51×12.66 "Ctrl+P" #c3c8da
-    text 213,371.88 33.22×14.97 "Zoom" #89b4fa
-    text 213,393.38 142.03×14.97 "Zoom in (whole window)" #cdd6f4
-    box 393.78,392 38.22×18 r3 #45475a
-    text 398,394.25 30.2×12.66 "Ctrl+=" #c3c8da
-    text 213,414.38 151.03×14.97 "Zoom out (whole window)" #cdd6f4
-    box 396.91,413 35.09×18 r3 #45475a
-    text 401,415.25 27.1×12.66 "Ctrl+-" #c3c8da
-    text 213,435.38 156.03×14.97 "Actual size (whole window)" #cdd6f4
-    box 393.78,434 38.22×18 r3 #45475a
-    text 398,436.25 30.2×12.66 "Ctrl+0" #c3c8da
-    text 213,460.88 26.58×14.97 "Help" #89b4fa
-    text 213,482.38 112.56×14.97 "Keyboard shortcuts" #cdd6f4
-    box 367,481 65×18 r3 #45475a
-    text 371,483.25 56.95×12.66 "Ctrl+Shift+/" #c3c8da
-    text 213,503.38 104.12×14.97 "Command palette" #cdd6f4
-    box 364,502 68×18 r3 #45475a
-    text 368,504.25 59.51×12.66 "Ctrl+Shift+P" #c3c8da
+    text 24,151.88 97.4×14.97 "Panel Navigation" #89b4fa
+    box 327,172 68×18 r3 #45475a
+    text 331,174.25 59.93×12.66 "Ctrl+Shift+B" #c3c8da
+    text 24,173.38 107.86×14.97 "Toggle left sidebar" #cdd6f4
+    box 327.91,193 67.09×18 r3 #45475a
+    text 332,195.25 59.11×12.66 "Ctrl+Shift+E" #c3c8da
+    text 24,194.38 114.86×14.97 "Toggle right sidebar" #cdd6f4
+    box 307.97,214 87.03×18 r3 #45475a
+    text 312,216.25 79.03×12.66 "Ctrl+Alt+Shift+T" #c3c8da
+    text 24,215.38 82.86×14.97 "Toggle tab bar" #cdd6f4
+    box 329.88,235 65.13×18 r3 #45475a
+    text 334,237.25 57.14×12.66 "Ctrl+Shift+`" #c3c8da
+    text 24,236.38 84.32×14.97 "Focus terminal" #cdd6f4
+    box 368.78,256 26.22×18 r3 #45475a
+    text 373,258.25 18.2×12.66 "F11" #c3c8da
+    text 24,257.38 102.4×14.97 "Toggle full screen" #cdd6f4
+    text 24,282.88 101.03×14.97 "Tab Management" #89b4fa
+    box 326,303 69×18 r3 #45475a
+    text 330,305.25 60.8×12.66 "Ctrl+Shift+N" #c3c8da
+    text 24,304.38 99.58×14.97 "New terminal tab" #cdd6f4
+    box 335,324 60×18 r3 #45475a
+    text 339,326.25 51.8×12.66 "Ctrl+Alt+N" #c3c8da
+    text 24,325.38 47.12×14.97 "New file" #cdd6f4
+    box 323.88,345 71.13×18 r3 #45475a
+    text 328,347.25 63.13×12.66 "Ctrl+Shift+W" #c3c8da
+    text 24,346.38 108.12×14.97 "Close current pane" #cdd6f4
+    box 330.59,366 64.41×18 r3 #45475a
+    text 335,368.25 56.41×12.66 "Ctrl+Shift+[" #c3c8da
+    text 24,367.38 71.58×14.97 "Previous tab" #cdd6f4
+    box 330.59,387 64.41×18 r3 #45475a
+    text 335,389.25 56.41×12.66 "Ctrl+Shift+]" #c3c8da
+    text 24,388.38 49.58×14.97 "Next tab" #cdd6f4
+    box 345.59,408 49.41×18 r3 #45475a
+    text 350,410.25 41.41×12.66 "Ctrl+Tab" #c3c8da
+    text 24,409.38 121.4×14.97 "Switch to last session" #cdd6f4
+    box 339.59,429 55.41×18 r3 #45475a
+    text 344,431.25 47.41×12.66 "Ctrl+Alt+[" #c3c8da
+    text 24,430.38 45.43×14.97 "Go back" #cdd6f4
+    box 339.59,450 55.41×18 r3 #45475a
+    text 344,452.25 47.41×12.66 "Ctrl+Alt+]" #c3c8da
+    text 24,451.38 65.58×14.97 "Go forward" #cdd6f4
+    box 327.78,471 67.22×18 r3 #45475a
+    text 332,473.25 59.2×12.66 "Ctrl+Shift+1" #c3c8da
+    text 24,472.38 86.33×14.97 "Switch to tab 1" #cdd6f4
+    box 327.78,492 67.22×18 r3 #45475a
+    text 332,494.25 59.2×12.66 "Ctrl+Shift+9" #c3c8da
+    text 24,493.38 86.33×14.97 "Switch to tab 9" #cdd6f4
+    text 24,518.88 62.56×14.97 "Pane Splits" #89b4fa
+    box 330,539 65×18 r3 #45475a
+    text 334,541.25 56.95×12.66 "Ctrl+Shift+\\" #c3c8da
+    text 24,540.38 87.32×14.97 "Split horizontal" #cdd6f4
+    box 330.91,560 64.09×18 r3 #45475a
+    text 335,562.25 56.1×12.66 "Ctrl+Shift+-" #c3c8da
+    text 24,561.38 70.32×14.97 "Split vertical" #cdd6f4
+    box 310,581 85×18 r3 #45475a
+    text 314,583.25 76.95×12.66 "Ctrl+Alt+Shift+\\" #c3c8da
+    text 24,582.38 202.03×14.97 "Unsplit (tabs join the split beside it)" #cdd6f4
   within 0,0 427×700
-    box 423,146 4×444 r6 #060606a0
-    box 423,146 4×219.28 r6 #82889dc8
+    box 399,146 4×444 r6 #060606a0
+    box 399,146 4×154.5 r6 #82889dc8
 -- window
-"plan.txt — alpha" 427×700 at 100,60, focused, pointer Default, drawn without pause
-  InnerSize([640.0 700.0])
+"plan.txt — alpha" 427×700 at 100,60, focused, pointer Default, not drawn again by itself
 -- state
 focus: pane 1 in split 1
 splits: (1 / 2 at 0.50)
@@ -1133,7 +1045,7 @@ pane 0: terminal "powershell.exe", session 1, in alpha
 pane 1: editor "plan.txt", in alpha
 pane 2: terminal "a terminal with a name far too long for any narrow window", session 2, in alpha
 session 1: powershell "C:\\ts-scenarios\\427_points_wide\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\427_points_wide\work\alpha
-session 2: powershell "a terminal with a name far too long for any narrow window" 6×18 in C:\ts-scenarios\427_points_wide\home
+session 2: powershell "a terminal with a name far too long for any narrow window" 6×18 in C:\ts-scenarios\427_points_wide\work\alpha
 panels: left shown, right shown with Directory
 workspaces: alpha, beta; active: alpha
 open: shortcuts
@@ -1141,6 +1053,8 @@ open: shortcuts
 == 5. palette, open
 -- drawn
 window 1 "plan.txt — alpha"
+  within 0,0 427×700
+    box 0,0 427×700 #181825
   within 0,0 427×28
     box 0,0 427×27 #89b4fa
     line 0,27 to 427,27 #3b3c4f 1
@@ -1177,11 +1091,11 @@ window 1 "plan.txt — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -1218,38 +1132,34 @@ window 1 "plan.txt — alpha"
     text 128.5,470.19 6.5×14.97 "⇅" #cdd6f4
     box 6,493.81 167×22 r3 #292a3b
     box 6,493.81 167×22 r3 edge #3b3c4f 1
-    text 12,498.06 11.31×12.66 "🔍" #6c7086
+    text 12,498.06 11.31×12.66 "🔍" #969cb6
     text 31.31,497.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,520.81 180×179.19
     box 6,521 167×26 r6 #637fb2
     box 6,521 167×26 r6 edge #3b3c4f 1
     box 6,521 3×26 r6,0,0,6 #a6e3a1
-  within 6,521 141×26
     text 17,526.38 31.62×14.97 "alpha" #000000
-  within 0,520.81 180×179.19
-    text 154.16,527.38 11.7×14.97 "⚙" #00000066
+    text 154.16,527.38 11.7×14.97 "⚙" #283449
     box 6,551 167×26 r6 #5b7661
-  within 6,551 141×26
     text 17,556.38 25.62×14.97 "beta" #ffffff
-  within 0,520.81 180×179.19
-    text 154.16,557.38 11.7×14.97 "⚙" #66666666
+    text 154.16,557.38 11.7×14.97 "⚙" #c7d0c9
   within 0,0 427×700
     line 179.5,28 to 179.5,700 #3c3c3c 1
   within 247,28 180×672
     box 248,28 62.06×26 #313244
   within 248,28 179×672
-    box 248,32 62.06×18 r6 #4154788c
+    box 248,32 62.06×18 r6 #29364f3b
     text 252,33.38 54.16×14.97 "Directory" #cdd6f4
     box 252,48 54.06×2 r1 #89b4fa
   within 247,28 180×672
     line 248,60 to 427,60 #3c3c3c 1
   within 248,66 179×390.81
     text 254,68.25 26.6×12.66 "alpha" #89b4fa
-    text 288.69,68.25 3.02×12.66 "›" #6c7086
+    text 288.69,68.25 3.02×12.66 "›" #969cb6
     text 299.72,68.28 78.62×12.81 "…\\work\\alpha" #89b4fa
     box 254,87 167×22 r3 #292a3b
     box 254,87 167×22 r3 edge #3b3c4f 1
-    text 260,91.25 11.31×12.66 "🔍" #6c7086
+    text 260,91.25 11.31×12.66 "🔍" #969cb6
     text 279.31,90.75 65.96×12.66 "Search files…" #cdd6f4
     text 254,115.88 54.03×14.97 "≡ plan.txt" #b8c0e0
   within 247,28 180×672
@@ -1259,9 +1169,9 @@ window 1 "plan.txt — alpha"
     box 248,490.8 179×209.2 #1e1e2e
     text 410.75,470.19 6.5×14.97 "▼" #cdd6f4
     text 379.31,470.19 13.37×14.97 "⬜" #cdd6f4
-    text 352.16,471.19 11.7×14.97 "⚙" #6c7086
+    text 352.16,471.19 11.7×14.97 "⚙" #969cb6
     text 252,470.19 34.56×14.97 "Notes" #cdd6f4
-    text 297.3,468.91 14.4×18.38 "👁" #6c7086
+    text 297.3,468.91 14.4×18.38 "👁" #969cb6
   within 248,493.81 179×206.19
     text 252,495.88 108.22×13.97 "Notes for this " #cdd6f4
     text 252,509.88 72.22×13.97 "workspace…" #cdd6f4
@@ -1270,33 +1180,31 @@ window 1 "plan.txt — alpha"
   within 180,28 67×672
     box 180,339 67×22 #7ea3e2
     box 180,339 67×2 #455a7d80
-  within 188,339 0×22
+  within 188,339 13×22
     text 188,344.25 37.26×12.66 "plan.txt" #000000
   within 180,28 67×672
-    box 172,339 16×22 #7ea3e2
-    text 175.03,344.25 10.96×12.66 "…" #2a374c
-    box 187,342 16×16 r6 #11050814
-    text 189.86,343.19 10.28×11.47 "✖" #000000
-    text 210.5,344.19 5×11.47 "▲" #000000
-    text 228.19,344.19 5.64×11.47 "−" #000000
+    box 185,339 16×22 #7ea3e2
+    text 188.03,344.25 10.96×12.66 "…" #2a374c
+    text 210.5,344.19 5×11.47 "⊡" #000000
+    box 223,342 16×16 r6 #11050814
+    text 225.86,343.19 10.28×11.47 "✖" #000000
     box 180,28 67×311 #1e1e2e
   within 180,28 67×303
-    text 186.84,30.88 7.22×13.97 "1" #6c7086
-    text 186.84,46.88 7.22×13.97 "2" #6c7086
+    text 186.84,30.88 7.22×13.97 "1" #969cb6
+    text 186.84,46.88 7.22×13.97 "2" #969cb6
     box 198.06,28 1×34 #45475a
   within 206.06,29 40.94×57.88
     text 207.06,30.88 440.22×13.97 "a line that is long enough to meet the edge of a narrow split" #cdd6f4
   within 180,28 67×672
     box 180,678 67×22 #89b4fa
-  within 188,678 0×22
+  within 188,678 13×22
     text 188,683.25 286.52×12.66 "a terminal with a name far too long for any narrow window" #000000
   within 180,28 67×672
-    box 172,678 16×22 #89b4fa
-    text 175.03,683.25 10.96×12.66 "…" #354662
-    box 187,681 16×16 r6 #11050814
-    text 189.86,682.19 10.28×11.47 "✖" #000000
-    text 210.5,683.19 5×11.47 "▲" #000000
-    text 228.19,683.19 5.64×11.47 "−" #000000
+    box 185,678 16×22 #89b4fa
+    text 188.03,683.25 10.96×12.66 "…" #354662
+    text 210.5,683.19 5×11.47 "⊡" #000000
+    box 223,681 16×16 r6 #11050814
+    text 225.86,682.19 10.28×11.47 "✖" #000000
   within 180,367 67×311
     box 180,367 67×311 #1e1e2e
     text 184,369 25.43×16.31 "ts$" #cdd6f4
@@ -1317,40 +1225,40 @@ window 1 "plan.txt — alpha"
     box 63,122 304×26 r6 #45475a
     text 69,129.7 91.11×12.66 "Toggle left sidebar" #cdd6f4
     box 269.53,126.5 91.47×17 r3 #585b70
-    text 275.53,128.28 78.62×12.81 "Ctrl+Shift+B" #b8c0e0
+    text 275.53,128.28 78.62×12.81 "Ctrl+Shift+B" #dfe1e9
     text 69,158.7 97.11×12.66 "Toggle right sidebar" #a6adc8
     box 269.53,155.5 91.47×17 r3 #313244
-    text 275.53,157.28 78.62×12.81 "Ctrl+Shift+E" #6c7086
+    text 275.53,157.28 78.62×12.81 "Ctrl+Shift+E" #969cb6
     text 69,187.7 70.11×12.66 "Toggle tab bar" #a6adc8
     box 243.03,184.5 117.97×17 r3 #313244
-    text 249.03,186.28 105.62×12.81 "Ctrl+Alt+Shift+T" #6c7086
+    text 249.03,186.28 105.62×12.81 "Ctrl+Alt+Shift+T" #969cb6
     text 69,216.7 71.8×12.66 "Focus terminal" #a6adc8
     box 269.53,213.5 91.47×17 r3 #313244
-    text 275.53,215.28 78.62×12.81 "Ctrl+Shift+`" #6c7086
+    text 275.53,215.28 78.62×12.81 "Ctrl+Shift+`" #969cb6
     text 69,245.7 84.41×12.66 "New terminal tab" #a6adc8
     box 269.53,242.5 91.47×17 r3 #313244
-    text 275.53,244.28 78.62×12.81 "Ctrl+Shift+N" #6c7086
+    text 275.53,244.28 78.62×12.81 "Ctrl+Shift+N" #969cb6
     text 69,274.7 40.03×12.66 "New file" #a6adc8
     box 282.78,271.5 78.22×17 r3 #313244
-    text 288.78,273.28 65.62×12.81 "Ctrl+Alt+N" #6c7086
+    text 288.78,273.28 65.62×12.81 "Ctrl+Alt+N" #969cb6
     text 69,303.7 92.03×12.66 "Close current pane" #a6adc8
     box 269.53,300.5 91.47×17 r3 #313244
-    text 275.53,302.28 78.62×12.81 "Ctrl+Shift+W" #6c7086
+    text 275.53,302.28 78.62×12.81 "Ctrl+Shift+W" #969cb6
     text 69,332.7 103.26×12.66 "Switch to last session" #a6adc8
     box 296.03,329.5 64.97×17 r3 #313244
-    text 302.03,331.28 52.62×12.81 "Ctrl+Tab" #6c7086
+    text 302.03,331.28 52.62×12.81 "Ctrl+Tab" #969cb6
     text 69,361.7 38.44×12.66 "Go back" #a6adc8
     box 282.78,358.5 78.22×17 r3 #313244
-    text 288.78,360.28 65.62×12.81 "Ctrl+Alt+[" #6c7086
+    text 288.78,360.28 65.62×12.81 "Ctrl+Alt+[" #969cb6
     text 69,390.7 55.41×12.66 "Go forward" #a6adc8
     box 282.78,387.5 78.22×17 r3 #313244
-    text 288.78,389.28 65.62×12.81 "Ctrl+Alt+]" #6c7086
+    text 288.78,389.28 65.62×12.81 "Ctrl+Alt+]" #969cb6
     text 69,419.7 73.8×12.66 "Split horizontal" #a6adc8
     box 269.53,416.5 91.47×17 r3 #313244
-    text 275.53,418.28 78.62×12.81 "Ctrl+Shift+\\" #6c7086
+    text 275.53,418.28 78.62×12.81 "Ctrl+Shift+\\" #969cb6
   within 0,0 427×700
     box 63,434 312×1 #3b3c4f
-    text 63,444.25 133.03×12.66 "↑↓ navigate  ⏎ run  Esc close" #6c7086
+    text 63,444.25 133.03×12.66 "↑↓ navigate  ⏎ run  Esc close" #969cb6
 -- files
 new data/active_scrollback/4102444823552-2.zst
   ts$\r
@@ -1433,6 +1341,8 @@ changed data/session.json
             "content": "a line that is long enough to meet the edge of a narrow split\\n",
             "dirty": false,
             "path": "C:\\\\ts-scenarios\\\\427_points_wide\\\\work\\\\alpha\\\\plan.txt",
+            "saved_text_hash": 18288266545283017017,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }
@@ -1469,7 +1379,7 @@ changed data/session.json
       {
         "claude_session_id": null,
         "command": null,
-        "cwd": "C:\\\\ts-scenarios\\\\427_points_wide\\\\home",
+        "cwd": "C:\\\\ts-scenarios\\\\427_points_wide\\\\work\\\\alpha",
         "scrollback_file": "4102444823552-2.zst",
         "title": "a terminal with a name far too long for any narrow window",
         "title_pinned": true
@@ -1487,8 +1397,7 @@ changed data/session.json
   }
   (no line break at the end)
 -- window
-"plan.txt — alpha" 427×700 at 100,60, focused, pointer Default, drawn without pause
-  InnerSize([640.0 700.0])
+"plan.txt — alpha" 427×700 at 100,60, focused, pointer Default, drawn again after 248 ms
 -- state
 focus: pane 1 in split 1
 splits: (1 / 2 at 0.50)
@@ -1498,7 +1407,7 @@ pane 0: terminal "powershell.exe", session 1, in alpha
 pane 1: editor "plan.txt", in alpha
 pane 2: terminal "a terminal with a name far too long for any narrow window", session 2, in alpha
 session 1: powershell "C:\\ts-scenarios\\427_points_wide\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\427_points_wide\work\alpha
-session 2: powershell "a terminal with a name far too long for any narrow window" 6×18 in C:\ts-scenarios\427_points_wide\home
+session 2: powershell "a terminal with a name far too long for any narrow window" 6×18 in C:\ts-scenarios\427_points_wide\work\alpha
 panels: left shown, right shown with Directory
 workspaces: alpha, beta; active: alpha
 open: palette
@@ -1506,6 +1415,8 @@ open: palette
 == 6. wide again
 -- drawn
 window 1 "plan.txt — alpha"
+  within 0,0 1280×700
+    box 0,0 1280×700 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -1548,11 +1459,11 @@ window 1 "plan.txt — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -1589,38 +1500,34 @@ window 1 "plan.txt — alpha"
     text 128.5,470.19 6.5×14.97 "⇅" #cdd6f4
     box 6,493.81 167×22 r3 #292a3b
     box 6,493.81 167×22 r3 edge #3b3c4f 1
-    text 12,498.06 11.31×12.66 "🔍" #6c7086
+    text 12,498.06 11.31×12.66 "🔍" #969cb6
     text 31.31,497.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,520.81 180×179.19
     box 6,521 167×26 r6 #637fb2
     box 6,521 167×26 r6 edge #3b3c4f 1
     box 6,521 3×26 r6,0,0,6 #a6e3a1
-  within 6,521 141×26
     text 17,526.38 31.62×14.97 "alpha" #000000
-  within 0,520.81 180×179.19
-    text 154.16,527.38 11.7×14.97 "⚙" #00000066
+    text 154.16,527.38 11.7×14.97 "⚙" #283449
     box 6,551 167×26 r6 #5b7661
-  within 6,551 141×26
     text 17,556.38 25.62×14.97 "beta" #ffffff
-  within 0,520.81 180×179.19
-    text 154.16,557.38 11.7×14.97 "⚙" #66666666
+    text 154.16,557.38 11.7×14.97 "⚙" #c7d0c9
   within 0,0 1280×700
     line 179.5,28 to 179.5,700 #3c3c3c 1
   within 1100,28 180×672
     box 1101,28 62.06×26 #313244
   within 1101,28 179×672
-    box 1101,32 62.06×18 r6 #4154788c
+    box 1101,32 62.06×18 r6 #29364f3b
     text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
     box 1105,48 54.06×2 r1 #89b4fa
   within 1100,28 180×672
     line 1101,60 to 1280,60 #3c3c3c 1
   within 1101,66 179×390.81
     text 1107,68.25 26.6×12.66 "alpha" #89b4fa
-    text 1141.69,68.25 3.03×12.66 "›" #6c7086
+    text 1141.69,68.25 3.03×12.66 "›" #969cb6
     text 1152.72,68.28 78.62×12.81 "…\\work\\alpha" #89b4fa
     box 1107,87 167×22 r3 #292a3b
     box 1107,87 167×22 r3 edge #3b3c4f 1
-    text 1113,91.25 11.31×12.66 "🔍" #6c7086
+    text 1113,91.25 11.31×12.66 "🔍" #969cb6
     text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
     text 1107,115.88 54.03×14.97 "≡ plan.txt" #b8c0e0
   within 1100,28 180×672
@@ -1630,9 +1537,9 @@ window 1 "plan.txt — alpha"
     box 1101,490.8 179×209.2 #1e1e2e
     text 1263.75,470.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,470.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,471.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,471.19 11.7×14.97 "⚙" #969cb6
     text 1105,470.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,468.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,468.91 14.4×18.38 "👁" #969cb6
   within 1101,493.81 179×206.19
     text 1105,495.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,509.88 72.22×13.97 "workspace…" #cdd6f4
@@ -1655,8 +1562,8 @@ window 1 "plan.txt — alpha"
     text 1081.19,344.19 5.64×11.47 "−" #000000
     box 180,28 920×311 #1e1e2e
   within 180,28 920×311
-    text 186.84,30.88 7.22×13.97 "1" #6c7086
-    text 186.84,46.88 7.22×13.97 "2" #6c7086
+    text 186.84,30.88 7.22×13.97 "1" #969cb6
+    text 186.84,46.88 7.22×13.97 "2" #969cb6
     box 198.06,28 1×34 #45475a
   within 206.06,29 442.69×57.88
     text 207.06,30.88 440.22×13.97 "a line that is long enough to meet the edge of a narrow split" #cdd6f4
@@ -1683,7 +1590,6 @@ window 1 "plan.txt — alpha"
     line 180,364 to 1100,364 #3b3c4f 1
 -- window
 "plan.txt — alpha" 1280×700 at 100,60, focused, pointer PointingHand, drawn again after 500 ms
-  InnerSize([640.0 700.0])
 -- state
 focus: pane 1 in split 1
 splits: (1 / 2 at 0.50)
@@ -1693,6 +1599,6 @@ pane 0: terminal "powershell.exe", session 1, in alpha
 pane 1: editor "plan.txt", in alpha
 pane 2: terminal "a terminal with a name far too long for any narrow window", session 2, in alpha
 session 1: powershell "C:\\ts-scenarios\\427_points_wide\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\427_points_wide\work\alpha
-session 2: powershell "a terminal with a name far too long for any narrow window" 107×18 in C:\ts-scenarios\427_points_wide\home
+session 2: powershell "a terminal with a name far too long for any narrow window" 107×18 in C:\ts-scenarios\427_points_wide\work\alpha
 panels: left shown, right shown with Directory
 workspaces: alpha, beta; active: alpha

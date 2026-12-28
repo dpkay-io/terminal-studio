@@ -22,8 +22,44 @@ pub(crate) fn icon_color(
             let on = [t.surface1.r(), t.surface1.g(), t.surface1.b()];
             theme::lerp_color(fg, theme::faded_text_on(t.fg_secondary, on, 0.0), hover_t)
         }
-        IconButtonStyle::Danger => theme::lerp_color(fg, t.error, hover_t),
+        IconButtonStyle::Danger => {
+            let hovered = theme::readable_on(t.error, danger_fill(t, 1.0));
+            theme::lerp_color(fg, hovered, hover_t)
+        }
     }
+}
+
+/// Behind a Danger icon: a tint of what it is on, and opaque once hovered,
+/// so the icon reads on any workspace colour.
+fn danger_fill(t: &theme::Theme, hover_t: f32) -> egui::Color32 {
+    let idle = theme::with_alpha(t.error, theme::ALPHA_BTN_IDLE);
+    let hovered = t
+        .surface0
+        .blend(theme::with_alpha(t.error, theme::ALPHA_BTN_HOVER));
+    theme::lerp_color(idle, hovered, hover_t)
+}
+
+/// A Danger icon at rest.
+pub fn danger_icon_color() -> egui::Color32 {
+    let t = theme::active();
+    theme::readable_on(t.danger_fg, t.surface0.blend(danger_fill(t, 0.0)))
+}
+
+/// `colour` as the text of a plain button, which egui fills itself.
+pub fn on_plain_button(ui: &egui::Ui, colour: egui::Color32) -> egui::Color32 {
+    theme::readable_on(colour, ui.visuals().widgets.inactive.weak_bg_fill)
+}
+
+/// The text of a tab or toggle egui fills while hovered, `hover_t` of the
+/// way there: quiet at rest.
+pub fn hovered_tab_text(ui: &egui::Ui, hover_t: f32) -> egui::Color32 {
+    let t = theme::active();
+    let fill = ui.visuals().widgets.hovered.weak_bg_fill;
+    theme::lerp_color(
+        t.fg_muted,
+        theme::readable_on(t.fg_secondary, fill),
+        hover_t,
+    )
 }
 
 /// A clickable icon in `rect`, drawn in `fg` at rest (see [`icon_color`]).
@@ -49,11 +85,7 @@ pub fn icon_button(
         IconButtonStyle::Default => {
             theme::lerp_color(egui::Color32::TRANSPARENT, t.surface1, hover_t)
         }
-        IconButtonStyle::Danger => {
-            let idle = crate::theme::with_alpha(t.error, theme::ALPHA_BTN_IDLE);
-            let hovered = crate::theme::with_alpha(t.error, theme::ALPHA_BTN_HOVER);
-            theme::lerp_color(idle, hovered, hover_t)
-        }
+        IconButtonStyle::Danger => danger_fill(t, hover_t),
     };
 
     let text_color = icon_color(t, &style, fg, hover_t);
@@ -85,23 +117,21 @@ pub fn action_button(
     style: ActionButtonStyle,
 ) -> egui::Response {
     let t = theme::active();
-    let btn = match style {
-        ActionButtonStyle::Primary => {
-            egui::Button::new(egui::RichText::new(label).color(t.accent_strong))
-                .fill(crate::theme::with_alpha(t.accent, theme::ALPHA_BTN_FILL))
-                .stroke(egui::Stroke::new(
-                    theme::STROKE_THIN,
-                    crate::theme::with_alpha(t.accent, theme::ALPHA_BTN_STROKE),
-                ))
-                .corner_radius(theme::R_MD)
-        }
-        ActionButtonStyle::Danger => egui::Button::new(egui::RichText::new(label).color(t.error))
-            .fill(crate::theme::with_alpha(t.error, theme::ALPHA_BTN_FILL))
+    // Its colour on a light tint of it, on a dialog.
+    let tinted = |text: egui::Color32, tint: egui::Color32| {
+        let fill = theme::with_alpha(tint, theme::ALPHA_BTN_FILL);
+        let text = theme::readable_on(text, t.bg_term.blend(fill));
+        egui::Button::new(egui::RichText::new(label).color(text))
+            .fill(fill)
             .stroke(egui::Stroke::new(
                 theme::STROKE_THIN,
-                crate::theme::with_alpha(t.error, theme::ALPHA_BTN_STROKE),
+                theme::with_alpha(tint, theme::ALPHA_BTN_STROKE),
             ))
-            .corner_radius(theme::R_MD),
+            .corner_radius(theme::R_MD)
+    };
+    let btn = match style {
+        ActionButtonStyle::Primary => tinted(t.accent_strong, t.accent),
+        ActionButtonStyle::Danger => tinted(t.error, t.error),
         ActionButtonStyle::Cancel => {
             egui::Button::new(egui::RichText::new(label).color(t.fg_muted))
                 .fill(egui::Color32::TRANSPARENT)
@@ -116,16 +146,29 @@ pub fn action_button(
     resp
 }
 
+/// A filled button whose text reads on `fill`.
+pub fn choice_button(ui: &mut egui::Ui, label: &str, fill: egui::Color32, size: f32) -> bool {
+    let text = theme::text_on(theme::rgb(fill));
+    let label = egui::RichText::new(label).size(size).color(text);
+    let button = egui::Button::new(label)
+        .fill(fill)
+        .corner_radius(theme::R_SM);
+    ui.add(button)
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
+        .clicked()
+}
+
 // ── Toggle chip ────────────────────────────────────────────────────────────
 
 pub fn toggle_chip(ui: &mut egui::Ui, label: &str, selected: bool) -> egui::Response {
     let t = theme::active();
+    let fill = if selected { t.accent } else { t.surface1 };
     let btn = egui::Button::new(
         egui::RichText::new(label)
             .size(theme::FONT_UI_MD)
-            .color(if selected { t.base } else { t.text }),
+            .color(theme::text_on(theme::rgb(fill))),
     )
-    .fill(if selected { t.accent } else { t.surface1 })
+    .fill(fill)
     .stroke(if selected {
         egui::Stroke::NONE
     } else {
@@ -221,7 +264,17 @@ mod tests {
         for style in [IconButtonStyle::Default, IconButtonStyle::Danger] {
             assert_eq!(icon_color(t, &style, fg, 0.0), fg);
         }
-        assert_eq!(icon_color(t, &IconButtonStyle::Danger, fg, 1.0), t.error);
+    }
+
+    /// The bug: the red cross at under 4:1 on its own red tint.
+    #[test]
+    fn a_danger_icon_reads_on_its_tint() {
+        for t in theme::all_themes() {
+            let c = icon_color(t, &IconButtonStyle::Danger, egui::Color32::BLACK, 1.0);
+            let on = danger_fill(t, 1.0);
+            let contrast = theme::contrast_between(c, theme::rgb(on));
+            assert!(contrast >= theme::CONTRAST_AA, "{:?}: {contrast}", t.id);
+        }
     }
 
     /// Hovered, a default icon reads (AA) on the hover fill in every theme.

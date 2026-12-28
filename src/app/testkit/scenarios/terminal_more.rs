@@ -46,9 +46,8 @@ fn what_programs_ask_for(h: &mut Harness) {
     h.wait_for("the bell", |_| true);
     h.record_frame("the bell flashes the pane");
 
-    // A command that runs for long in a tab that is left should be marked
-    // once done. After a shell's first prompt it never is: see
-    // docs/restructure/bugs.md.
+    // A command that runs for long in a tab that is left is marked once done.
+    h.enter();
     h.shell_prints(1, b"building\r\n");
     let second = h.last_in_list(&first);
     h.click(second, PointerButton::Primary);
@@ -60,9 +59,9 @@ fn what_programs_ask_for(h: &mut Harness) {
     h.advance(LONG_COMMAND);
     let folder = h.work().join("alpha");
     h.change_folder(1, &folder);
-    h.record("a long command ended in the tab behind, unmarked");
+    h.record("a long command ended in the tab behind");
 
-    // Zoom pane does nothing: see docs/restructure/bugs.md.
+    // The only split fills the window as it is.
     h.press_shortcut(AppAction::ZoomPane);
     h.record("asked to zoom, nothing changes");
     h.press_shortcut(AppAction::ZoomPane);
@@ -75,7 +74,7 @@ fn moves_with_a_button_held(h: &mut Harness) {
     let history: String = (1..=60).map(|n| format!("old {n}\r\n")).collect();
     h.start_showing(&format!("{history}{LINE}\r\n"));
     let at = h.at_char(LINE, 3);
-    let near = at + vec2(3.0, 0.0);
+    let near = h.at_char(LINE, 4);
     // Scrolling less than a line does nothing, without a program and with.
     h.scroll(at, vec2(0.0, 3.0), MouseWheelUnit::Point);
     assert_eq!(h.probe().sessions[0].scrolled_back, 0);
@@ -89,8 +88,6 @@ fn moves_with_a_button_held(h: &mut Harness) {
 
     for (button, held) in [(PointerButton::Middle, 1u8), (PointerButton::Secondary, 2)] {
         h.move_to(at);
-        // Without waiting: a button held for long counts as a drag, and then
-        // nothing is reported (docs/restructure/bugs.md).
         h.button(button, true);
         h.move_to(near);
         let sent = h.typed(1);
@@ -136,17 +133,12 @@ fn colours_and_a_beam(h: &mut Harness) {
     h.drag(inside(1.5), inside(2.3));
     h.record("both wide characters shown as selected");
     h.key(Modifiers::COMMAND, egui::Key::C);
-    // What is lit up and what is copied differ: see the row on wide characters
-    // in docs/restructure/bugs.md.
-    assert_eq!(h.clipboard(), "\u{5b57}");
+    assert_eq!(h.clipboard(), WIDE);
     let first = inside(0.3);
     h.click(inside(8.0), PointerButton::Primary);
     h.double_click(first);
     h.key(Modifiers::COMMAND, egui::Key::C);
-    // A wide character's second cell is a blank, so the word ends there: see
-    // the row on a double click on Chinese or Japanese text in
-    // docs/restructure/bugs.md.
-    assert_eq!(h.clipboard(), "\u{6f22}");
+    assert_eq!(h.clipboard(), WIDE);
 }
 
 const EARLY: &str = "typed early";

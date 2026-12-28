@@ -1,32 +1,36 @@
-== 1. its note opens as the one of no workspace
+== 1. its own note opens
 -- drawn
-window 1 "Notes · Other"
+window 1 "Notes · zero — zero"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
-    box 0,0 1280×27 #181825
+    box 0,0 1280×27 #b4befe
     line 0,27 to 1280,27 #3b3c4f 1
-    circle 18,13.5 r6 #6c7086
-    circle 38,13.5 r6 #6c7086
-    circle 58,13.5 r6 #6c7086
-    text 581.45,5.44 7×16.13 "←" #b8c0e0
-    text 609.45,5.44 7×16.13 "→" #63677d
+    circle 18,13.5 r6 #969cb6
+    circle 38,13.5 r6 #969cb6
+    circle 58,13.5 r6 #969cb6
+    text 568.75,5.44 7×16.13 "←" #000000
+    text 596.75,5.44 7×16.13 "→" #5e6385
     box 72,0 28×27 r6 #364a6926
-    box 79,8 5×11 r3,0,0,3 #89b4fa
-    box 79,8 14×11 r3 edge #89b4fa 1.5 inside
-    line 84,8 to 84,19 #89b4fa 1.5
-    text 110.5,5.44 7×16.13 "⇆" #b8c0e0
-    text 130,7.75 39.03×12.66 "⌃⇧Space" #7d829b
-    circle 187.78,13.5 r5.69 edge #b8c0e0 1.5
-    line 187.78,13.5 to 187.78,9.51 #b8c0e0 1.5
-    line 187.78,13.5 to 190.74,13.5 #b8c0e0 1.5
-    text 1203.7,5.44 12.6×16.13 "⌨" #b8c0e0
-    text 1180.16,7.75 13.95×12.66 "⌘/" #7d829b
-    text 1231.7,5.44 12.6×16.13 "⚙" #b8c0e0
+    box 79,8 5×11 r3,0,0,3 #2a364b
+    box 79,8 14×11 r3 edge #2a364b 1.5 inside
+    line 84,8 to 84,19 #2a364b 1.5
+    text 110.5,5.44 7×16.13 "⇆" #000000
+    text 130,7.75 39.03×12.66 "⌃⇧Space" #464a64
+    circle 187.78,13.5 r5.69 edge #000000 1.5
+    line 187.78,13.5 to 187.78,9.51 #000000 1.5
+    line 187.78,13.5 to 190.74,13.5 #000000 1.5
+    text 1203.7,5.44 12.6×16.13 "⌨" #000000
+    text 1180.16,7.75 13.95×12.66 "⌘/" #464a64
+    text 1231.7,5.44 12.6×16.13 "⚙" #000000
     box 1252,0 28×27 r6 #364a6926
-    box 1268,8 5×11 r0,3,3,0 #89b4fa
-    box 1259,8 14×11 r3 edge #89b4fa 1.5 inside
-    line 1268,8 to 1268,19 #89b4fa 1.5
-  within 630.95,0 78.09×27
-    text 630.95,5.88 77.86×14.97 "Notes · Other" #b8c0e0
+    box 1268,8 5×11 r0,3,3,0 #2a364b
+    box 1259,8 14×11 r3 edge #2a364b 1.5 inside
+    line 1268,8 to 1268,19 #2a364b 1.5
+  within 618.25,0 103.5×27
+    text 618.25,5.88 68.57×14.97 "Notes · zero" #000000
+    text 690.25,5.88 5.96×14.97 "· " #464a64
+    text 696.38,5.88 24.57×14.97 "zero" #464a64
   within 0,0 1280×800
     line 0,27.5 to 1280,27.5 #3c3c3c 1
   within 0,28 180×772
@@ -40,22 +44,23 @@ window 1 "Notes · Other"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
     text 18,125.38 33.12×14.97 "home" #a6adc8
   within 6,149 167×26
     box 6,149 167×26 r6 #313244
+    box 6,149 3×26 r6,0,0,6 #b4befe
   within 0,120 180×401.81
     box 149,149 24×26 r6 #11050814
     text 157.05,153.94 7.9×16.13 "×" #e7a1be
   within 6,149 167×26
-    text 18,154.38 77.86×14.97 "Notes · Other" #cdd6f4
+    text 18,154.38 68.57×14.97 "Notes · zero" #cdd6f4
   within 0,28 180×772
     line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
     box 6,529.8 167×270.2 #191927
@@ -65,32 +70,38 @@ window 1 "Notes · Other"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
-    box 6,586 167×28 r6 #585b70
-    box 6,586 167×28 r6 edge #cdd6f4 2
+    box 6,586 167×28 r6 #313244
+    box 6,586 167×28 r6 edge #969cb6 1
     box 6,586 3×28 r6,0,0,6 #a6e3a1
-    text 14,590.94 17.19×16.13 "▶ " #cdd6f4
-    text 31,591.94 37.24×16.13 "Other" #cdd6f4
-    box 6,618 167×26 r6 #61668b
-  within 6,618 141×26
-    text 17,623.38 24.57×14.97 "zero" #ffffff
-  within 0,585.81 180×214.19
-    text 129.63,623.38 13.37×14.97 "📝" #ffffff
-    text 154.16,624.38 11.7×14.97 "⚙" #66666666
+    text 14,591.94 37.24×16.13 "Other" #a6adc8
+    box 6,618 167×26 r6 #7f86b5
+    box 6,618 167×26 r6 edge #3b3c4f 1
+    box 6,618 3×26 r6,0,0,6 #a6e3a1
+    text 17,623.38 24.57×14.97 "zero" #000000
+    text 129.63,623.38 13.37×14.97 "📝" #000000
+    text 154.16,624.38 11.7×14.97 "⚙" #393c51
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 62.06×26 #313244
   within 1101,28 179×772
-    box 1101,32 62.06×18 r6 #4154788c
+    box 1101,32 62.06×18 r6 #29364f3b
     text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
     box 1105,48 54.06×2 r1 #89b4fa
   within 1100,28 180×772
     line 1101,60 to 1280,60 #3c3c3c 1
   within 1101,66 179×455.81
-    text 1107,65.88 104.03×14.97 "(no active session)" #6c7086 italic
+    text 1107,68.25 21.4×12.66 "zero" #b4befe
+    text 1136.47,68.25 3.03×12.66 "›" #969cb6
+    text 1147.5,68.28 72.62×12.81 "…/work/zero" #89b4fa
+    box 1107,87 167×22 r3 #292a3b
+    box 1107,87 167×22 r3 edge #3b3c4f 1
+    text 1113,91.25 11.31×12.66 "🔍" #969cb6
+    text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
+    text 1107,115.88 100.03×14.97 "(empty directory)" #969cb6 italic
   within 1100,28 180×772
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
     box 1101,529.8 179×26 #191927
@@ -98,34 +109,35 @@ window 1 "Notes · Other"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
   within 0,0 1280×800
     line 1100.5,28 to 1100.5,800 #3c3c3c 1
   within 180,28 920×772
-    box 180,778 920×22 #313244
+    box 180,778 920×22 #b4befe
   within 188,778 812×22
-    text 188,783.25 66.11×12.66 "Notes · Other" #b8c0e0
+    text 188,783.25 58.4×12.66 "Notes · zero" #000000
+    text 248.38,783.25 5.51×12.66 "· " #464a64
+    text 254.09,783.25 21.4×12.66 "zero" #464a64
   within 180,28 920×772
-    text 1007.5,783.19 9×11.47 "⊞" #b8c0e0
-    text 1025.5,783.19 9×11.47 "⊟" #b8c0e0
+    text 1007.5,783.19 9×11.47 "⊞" #000000
+    text 1025.5,783.19 9×11.47 "⊟" #000000
     box 1040,781 16×16 r6 #11050814
-    text 1042.86,782.19 10.28×11.47 "✖" #b8c0e0
-    text 1063.5,783.19 5×11.47 "▲" #b8c0e0
-    text 1081.19,783.19 5.64×11.47 "−" #b8c0e0
+    text 1042.86,782.19 10.28×11.47 "✖" #000000
+    text 1063.5,783.19 5×11.47 "▲" #000000
+    text 1081.19,783.19 5.64×11.47 "−" #000000
     box 180,28 920×750 #1e1e2e
-    text 1081.16,34.38 11.7×14.97 "⚙" #6c7086
-    text 184,32.94 84.24×16.13 "Notes · Other" #cdd6f4
-    text 278.92,32.09 14.4×18.38 "👁" #6c7086
+    text 1081.16,34.38 11.7×14.97 "⚙" #969cb6
+    text 184,32.94 74.15×16.13 "Notes · zero" #cdd6f4
+    text 269.11,32.09 14.4×18.38 "👁" #969cb6
     line 180,60 to 1100,60 #3c3c3c 1
-  within 180,66 920×712
-    text 184,67.88 180.22×13.97 "Notes for this workspace…" #cdd6f4
-  within 183,67 182.63×16
-    line 184,66.5 to 184,83.5 #c0deff 2
+  within 183,67 74.25×57.88
+    text 184,67.88 72.22×13.97 "kept apart" #cdd6f4
+    line 256.25,66.5 to 256.25,83.5 #c0deff 2
 -- files
 new data/session.json
   {
@@ -182,7 +194,7 @@ new data/session.json
         "content": {
           "NoteEditor": {
             "show_preview": false,
-            "workspace_id": null
+            "workspace_id": 0
           }
         },
         "labels": [],
@@ -234,16 +246,16 @@ new data/shell-integration/zsh/.zshrc
   }
   precmd_functions+=(_terminal_studio_osc7)
 -- window
-"Notes · Other" 1280×800 at 100,60, focused, pointer Default, drawn again after 456 ms
+"Notes · zero — zero" 1280×800 at 100,60, focused, pointer Default, drawn again after 456 ms
   Title("home")
   SetTheme(Dark)
-  Title("Notes · Other")
+  Title("Notes · zero — zero")
 -- state
 focus: pane 1 in split 1
 splits: 1
 split 1: panes [0, 1], shows 1
 pane 0: terminal "home", session 1, in no workspace
-pane 1: notes "Notes · Other", in no workspace
+pane 1: notes "Notes · zero", in zero
 session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/the_note_of_a_workspace_numbered_zero/home
 panels: left shown, right shown with Directory
 workspaces: zero; active: none

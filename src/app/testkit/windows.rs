@@ -14,6 +14,7 @@ use egui::{
 use parking_lot::Mutex;
 
 use super::fake_desktop::FakeDesktop;
+use super::input_method::InputMethod;
 use super::{carets, new_window};
 use crate::os_cursor::ScreenUnit;
 
@@ -52,6 +53,7 @@ pub(super) struct Window {
     pub(super) hovered_files: Vec<egui::HoveredFile>,
     pub(super) dropped_files: Vec<std::sync::Arc<dyn egui::DroppedFile + Send + Sync>>,
     pub(super) drawn: Drawn,
+    pub(super) input_method: InputMethod,
     /// How the text box with the keyboard draws its cursor, in this frame.
     text_box_cursor: Option<Stroke>,
     /// How long after the last frame the app wants the next one.
@@ -94,6 +96,7 @@ impl Window {
             hovered_files: Vec::new(),
             dropped_files: Vec::new(),
             drawn: Drawn::default(),
+            input_method: InputMethod::default(),
             text_box_cursor: None,
             next_frame: Duration::MAX,
             commands: Vec::new(),
@@ -126,6 +129,8 @@ pub(super) struct Windows {
     desktop: FakeDesktop,
     /// Pixels to a point.
     scale: f32,
+    /// egui's own: the app asks for sizes in points of it.
+    zoom: f32,
     started: Instant,
     /// The main window's last frame asked to cancel a close.
     close_cancelled: bool,
@@ -152,6 +157,7 @@ impl Windows {
             desktop,
             scale,
             started: crate::clock::now(),
+            zoom: 1.0,
             close_cancelled: false,
         }));
         windows.borrow_mut().open[0].info.focused = Some(true);
@@ -242,6 +248,7 @@ impl Windows {
 
     /// Takes in what a frame of the window `id` gave.
     pub(super) fn after_frame(&mut self, ctx: &egui::Context, id: ViewportId, output: FullOutput) {
+        self.zoom = ctx.zoom_factor();
         let FullOutput {
             platform_output,
             mut textures_delta,
@@ -264,6 +271,9 @@ impl Windows {
         }
         if let Some(window) = self.find(id) {
             window.info.events.clear();
+            window
+                .input_method
+                .after_frame(platform_output.ime.as_ref());
             let cursor = window.text_box_cursor.take();
             window.drawn = Drawn {
                 text_box_cursor: cursor.map(|cursor| carets::find(&shapes, cursor)),
@@ -312,6 +322,7 @@ impl Windows {
         let at = self.open.last().map_or(MAIN_AT, |w| w.rect.min) + NEXT_WINDOW;
         let opened = new_window::describe(&builder);
         let mut window = Window::new(id, Some(parent), builder, at, self.scale);
+        window.resize(window.rect.size() * self.zoom);
         window.commands.push(opened);
         self.open.push(window);
         self.focus(id);
@@ -326,7 +337,7 @@ impl Windows {
         if id == ViewportId::ROOT && command == ViewportCommand::CancelClose {
             self.close_cancelled = true;
         }
-        let clipboard = self.desktop.text();
+        let (clipboard, zoom) = (self.desktop.text(), self.zoom);
         let Some(window) = self.find(id) else {
             return;
         };
@@ -336,11 +347,11 @@ impl Windows {
             ViewportCommand::Title(title) => window.info.title = Some(title),
             ViewportCommand::InnerSize(size) => {
                 if !window.tiled {
-                    window.resize(size);
+                    window.resize(size * zoom);
                 }
             }
             ViewportCommand::OuterPosition(at) => {
-                window.rect = Rect::from_min_size(at, window.rect.size());
+                window.rect = Rect::from_min_size(at * zoom, window.rect.size());
                 window.restored = window.rect;
             }
             ViewportCommand::Maximized(on) => {

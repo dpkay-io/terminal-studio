@@ -1,4 +1,0 @@
-action:SearchTerminal
-dialog:find in text
-pane:FileEditor
-pane:Terminal

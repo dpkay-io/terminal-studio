@@ -1,6 +1,8 @@
 == 1. started as new
 -- drawn
 window 1 "home"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #181825
     line 0,27 to 1280,27 #3b3c4f 1
@@ -30,96 +32,104 @@ window 1 "home"
     text 669.34,5.88 33.12×14.97 "home" #b8c0e0
   within 0,0 1280×800
     line 0,27.5 to 1280,27.5 #3c3c3c 1
-  within 0,28 180×772
-    box 118.81,32 54.19×18 r6 #323232
-    text 122.81,33.38 45.5×14.97 "+ New ▾" #cdd6f4
-    box 96.31,32 14.5×18 r6 #323232
-    text 100.31,33.38 6.5×14.97 "⇅" #cdd6f4
-    text 6,33.38 67.03×14.97 "Sessions (1)" #ffffff
-    line 6,60 to 173,60 #3c3c3c 1
-    box 6,66 167×22 r3 #292a3b
-    box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
-    text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
-    box 6,93 167×22 r3 #292a3b
-    box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
-  within 12,93 145.5×22
-    text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
-  within 6,120 167×26
-    box 6,120 167×26 r6 #313244
-  within 0,120 180×401.81
-    box 149,120 24×26 r6 #11050814
-    text 157.05,124.94 7.9×16.13 "×" #e7a1be
-  within 6,120 167×26
-    text 18,125.38 33.12×14.97 "home" #cdd6f4
-  within 0,28 180×772
-    line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
-    box 6,529.8 167×270.2 #191927
-    text 6,535.19 87.03×14.97 "Workspaces (0)" #ffffff
-    text 156.75,535.19 6.5×14.97 "▼" #cdd6f4
-    box 124.5,533.81 14.5×18 r6 #323232
-    text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
-    box 6,558.81 167×22 r3 #292a3b
-    box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
-    text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
-  within 0,585.81 180×214.19
-    box 6,586 167×28 r6 #585b70
-    box 6,586 167×28 r6 edge #cdd6f4 2
-    box 6,586 3×28 r6,0,0,6 #a6e3a1
-    text 14,590.94 17.19×16.13 "▶ " #cdd6f4
-    text 31,591.94 37.24×16.13 "Other" #cdd6f4
-    text 151.63,591.88 13.37×14.97 "📝" #cdd6f4
+  within 0,28 1280×39
+    box 0,28 1280×38 #3e3b41
+    text 1261.5,39.38 6.5×14.97 "✕" #cdd6f4
+    text 1130.78,39.38 121.86×14.97 "Show in File Manager" #cdd6f4
+    text 12,31.88 1083.96×14.97 "⚠ Could not read your settings, workspaces, links between notes and files, labels, recent files, shortcuts, other windows and open tabs, so the app goes on without. The old files are kept as " #cdd6f4
+    text 12,46.88 875.2×14.97 "settings.json.bak, workspaces.json.bak, links.json.bak, labels.json.bak, recent_files.json.bak, keybindings.json.bak, windows.json.bak and session.json.bak." #cdd6f4
   within 0,0 1280×800
-    line 179.5,28 to 179.5,800 #3c3c3c 1
-  within 1100,28 180×772
-    box 1101,28 62.06×26 #313244
-  within 1101,28 179×772
-    box 1101,32 62.06×18 r6 #4154788c
-    text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
-    box 1105,48 54.06×2 r1 #89b4fa
-  within 1100,28 180×772
-    line 1101,60 to 1280,60 #3c3c3c 1
-  within 1101,66 179×455.81
-    text 1107,68.28 131.62×12.81 "…/damaged_files/home" #89b4fa
-    box 1247.44,66 14.22×18 r6 #323232
-    text 1251.44,68.25 6.2×12.66 "+" #9dbef8
-    box 1107,87 167×22 r3 #292a3b
-    box 1107,87 167×22 r3 edge #3b3c4f 1
-    text 1113,91.25 11.31×12.66 "🔍" #6c7086
-    text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
-    text 1107,115.88 100.03×14.97 "(empty directory)" #6c7086 italic
-  within 1100,28 180×772
-    line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
-    box 1101,529.8 179×26 #191927
-    box 1101,554.8 179×1 #3b3c4f
-    box 1101,555.8 179×244.2 #1e1e2e
-    text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
-    text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
-    text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
-  within 1104,560 117.22×57.88
-    text 1105,560.88 115.22×13.97 "kept beside the " #cdd6f4
-    text 1105,574.88 94.22×13.97 "damaged files" #cdd6f4
+    line 0,66.5 to 1280,66.5 #3c3c3c 1
+  within 0,67 180×733
+    box 118.81,71 54.19×18 r6 #323232
+    text 122.81,72.38 45.5×14.97 "+ New ▾" #cdd6f4
+    box 96.31,71 14.5×18 r6 #323232
+    text 100.31,72.38 6.5×14.97 "⇅" #cdd6f4
+    text 6,72.38 67.03×14.97 "Sessions (1)" #ffffff
+    line 6,99 to 173,99 #3c3c3c 1
+    box 6,105 167×22 r3 #292a3b
+    box 6,105 167×22 r3 edge #3b3c4f 1
+    text 12,109.25 11.31×12.66 "🔍" #969cb6
+    text 31.31,108.75 78.96×12.66 "Filter sessions…" #cdd6f4
+    box 6,132 167×22 r3 #292a3b
+    box 6,132 167×22 r3 edge #3b3c4f 1
+    text 161.5,137.25 5.5×12.66 "▾" #969cb6
+  within 12,132 145.5×22
+    text 12,135.38 86.56×14.97 "All Workspaces" #cdd6f4
+  within 6,159 167×26
+    box 6,159 167×26 r6 #313244
+  within 0,159 180×376.44
+    box 149,159 24×26 r6 #11050814
+    text 157.05,163.94 7.9×16.13 "×" #e7a1be
+  within 6,159 167×26
+    text 18,164.38 33.12×14.97 "home" #cdd6f4
+  within 0,67 180×733
+    line 39.4,539.45 to 139.6,539.45 #3b3c4f 1
+    box 6,543.45 167×256.55 #191927
+    text 6,548.81 87.03×14.97 "Workspaces (0)" #ffffff
+    text 156.75,548.81 6.5×14.97 "▼" #cdd6f4
+    box 124.5,547.44 14.5×18 r6 #323232
+    text 128.5,548.81 6.5×14.97 "⇅" #cdd6f4
+    box 6,572.44 167×22 r3 #292a3b
+    box 6,572.44 167×22 r3 edge #3b3c4f 1
+    text 12,576.69 11.31×12.66 "🔍" #969cb6
+    text 31.31,576.19 95.96×12.66 "Filter workspaces…" #cdd6f4
+  within 0,599.44 180×200.56
+    box 6,599 167×28 r6 #585b70
+    box 6,599 167×28 r6 edge #cdd6f4 2
+    box 6,599 3×28 r6,0,0,6 #a6e3a1
+    text 14,603.94 17.19×16.13 "▶ " #cdd6f4
+    text 31,604.94 37.24×16.13 "Other" #cdd6f4
+    text 151.63,604.88 13.37×14.97 "📝" #cdd6f4
   within 0,0 1280×800
-    line 1100.5,28 to 1100.5,800 #3c3c3c 1
-  within 180,28 920×772
+    line 179.5,67 to 179.5,800 #3c3c3c 1
+  within 1100,67 180×733
+    box 1101,67 62.06×26 #313244
+  within 1101,67 179×733
+    box 1101,71 62.06×18 r6 #29364f3b
+    text 1105,72.38 54.16×14.97 "Directory" #cdd6f4
+    box 1105,87 54.06×2 r1 #89b4fa
+  within 1100,67 180×733
+    line 1101,99 to 1280,99 #3c3c3c 1
+  within 1101,105 179×430.44
+    text 1107,107.28 131.62×12.81 "…/damaged_files/home" #89b4fa
+    box 1247.44,105 14.22×18 r6 #323232
+    text 1251.44,107.25 6.2×12.66 "+" #9dbef8
+    box 1107,126 167×22 r3 #292a3b
+    box 1107,126 167×22 r3 edge #3b3c4f 1
+    text 1113,130.25 11.31×12.66 "🔍" #969cb6
+    text 1132.31,129.75 65.96×12.66 "Search files…" #cdd6f4
+    text 1107,154.88 100.03×14.97 "(empty directory)" #969cb6 italic
+  within 1100,67 180×733
+    line 1136.8,539.45 to 1244.2,539.45 #3b3c4f 1
+    box 1101,543.45 179×26 #191927
+    box 1101,568.45 179×1 #3b3c4f
+    box 1101,569.45 179×230.55 #1e1e2e
+    text 1263.75,548.81 6.5×14.97 "▼" #cdd6f4
+    text 1232.31,548.81 13.37×14.97 "⬜" #cdd6f4
+    text 1205.16,549.81 11.7×14.97 "⚙" #969cb6
+    text 1105,548.81 34.56×14.97 "Notes" #cdd6f4
+    text 1150.3,547.53 14.4×18.38 "👁" #969cb6
+  within 1104,573 117.22×57.88
+    text 1105,573.88 115.22×13.97 "kept beside the " #cdd6f4
+    text 1105,587.88 94.22×13.97 "damaged files" #cdd6f4
+  within 0,0 1280×800
+    line 1100.5,67 to 1100.5,800 #3c3c3c 1
+  within 180,67 920×733
     box 180,778 920×22 #313244
   within 188,778 812×22
     text 188,783.25 28.03×12.66 "home" #b8c0e0
-  within 180,28 920×772
+  within 180,67 920×733
     text 1007.5,783.19 9×11.47 "⊞" #b8c0e0
     text 1025.5,783.19 9×11.47 "⊟" #b8c0e0
     box 1040,781 16×16 r6 #11050814
     text 1042.86,782.19 10.28×11.47 "✖" #b8c0e0
     text 1063.5,783.19 5×11.47 "▲" #b8c0e0
     text 1081.19,783.19 5.64×11.47 "−" #b8c0e0
-  within 180,28 920×750
-    box 180,28 920×750 #1e1e2e
-    text 184,30 25.43×16.31 "ts$" #cdd6f4
-    box 217.71,30 8.43×16.31 #cececec8
+  within 180,67 920×711
+    box 180,67 920×711 #1e1e2e
+    text 184,69 25.43×16.31 "ts$" #cdd6f4
+    box 217.71,69 8.43×16.31 #cececec8
 -- files
 new data/keybindings.json.bak
   { "keybindings.json" was cut off here
@@ -161,6 +171,12 @@ new data/shell-integration/zsh/.zshrc
 new data/windows.json.bak
   { "windows.json" was cut off here
   (no line break at the end)
+changed data/workspaces.json
+  {
+    "workspaces": [],
+    "first_id": 4102444801500
+  }
+  (no line break at the end)
 new data/workspaces.json.bak
   { "workspaces.json" was cut off here
   (no line break at the end)
@@ -173,6 +189,6 @@ focus: pane 0 in split 1
 splits: 1
 split 1: panes [0], shows 0
 pane 0: terminal "home", session 1, in no workspace
-session 1: zsh "Session 1" 107×45 in /tmp/ts-scenarios/damaged_files/home
+session 1: zsh "Session 1" 107×43 in /tmp/ts-scenarios/damaged_files/home
 panels: left shown, right shown with Directory
 workspaces: ; active: none

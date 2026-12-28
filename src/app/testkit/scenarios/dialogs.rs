@@ -6,6 +6,8 @@ use egui::{Key, Modifiers, PointerButton, Pos2};
 
 use super::git_steps::{dialog_button, open_git};
 use crate::app::testkit::{Area, Harness, Scenario};
+use crate::app::ui::note_preview::NOTES_PLACEHOLDER;
+use crate::shortcuts::AppAction;
 
 pub(super) fn all() -> Vec<Scenario> {
     Scenario::list(
@@ -19,6 +21,7 @@ pub(super) fn all() -> Vec<Scenario> {
             ("leaving_the_revert_dialog", revert),
             ("leaving_the_delete_dialog", delete),
             ("the_new_label_window", new_label_window),
+            ("typing_on_after_a_dialog", typing_on),
         ],
     )
 }
@@ -79,6 +82,34 @@ const PLAIN_WAYS: [Way; 4] = [
     Way::Keyboard(1),
 ];
 
+/// The bug: after a dialog was left, what was typed next went to the
+/// terminal instead of the text box it was typed in before.
+fn typing_on(h: &mut Harness) {
+    h.start_in_alpha();
+    let box_of_notes = h.in_panel_starting(&NOTES_PLACEHOLDER[..9]);
+    h.click(box_of_notes, PointerButton::Primary);
+    let mut typed = String::new();
+    for way in PLAIN_WAYS {
+        h.close_window();
+        assert!(h.dialog_open("quit"));
+        take(h, way);
+        assert!(!h.dialog_open("quit"), "after {way:?}");
+        h.type_text("on ");
+        typed += "on ";
+        assert!(h.probe().shows(typed.trim_end()), "after {way:?}");
+    }
+    h.record("the notes, typed in after each dialog");
+    assert!(h.typed(1).is_empty(), "nothing went to the terminal");
+
+    // Unless the terminal is what was asked for.
+    h.press_shortcut(AppAction::CommandPalette);
+    h.type_text("focus terminal");
+    h.key(Modifiers::NONE, Key::Enter);
+    assert!(!h.dialog_open("palette"));
+    h.type_text("ls");
+    assert_eq!(h.typed(1), b"ls");
+}
+
 fn workspace_names(h: &mut Harness) -> Vec<String> {
     h.probe().workspaces
 }
@@ -101,12 +132,8 @@ fn workspace_dialogs(h: &mut Harness) {
         &[Way::Escape, Way::ClickOutside],
         named,
     );
-    // Its Cancel button does nothing: see docs/restructure/bugs.md.
     save(h);
     dialog_button(h, "Cancel");
-    assert!(h.dialog_open("new workspace"), "still open");
-    h.record("Cancel leaves it open");
-    take(h, Way::Escape);
     assert!(!h.dialog_open("new workspace"));
     named(h);
 
@@ -177,9 +204,8 @@ fn closing_dialogs(h: &mut Harness) {
 
     all(h);
     h.key(Modifiers::NONE, Key::Enter);
-    // Not recorded: the order the closed sessions are kept in differs from
-    // run to run, see docs/restructure/bugs.md.
     h.settle("all closed", |p| p.panes.is_empty());
+    h.record("all closed");
 
     // With no terminal left the window closes without asking.
     h.key(Modifiers::COMMAND | Modifiers::SHIFT, Key::N);
@@ -205,8 +231,6 @@ fn unsaved_changes(h: &mut Harness) {
     h.click(end, PointerButton::Primary);
     h.type_text("!");
 
-    // By the split's cross: the chord that closes a tab is Ctrl+Shift+W off
-    // a Mac, which also deletes a word in the editor (bugs.md).
     let close = |h: &mut Harness| {
         let row = h.in_list("* notes.txt");
         h.click(row, PointerButton::Secondary);
@@ -367,31 +391,29 @@ fn delete(h: &mut Harness) {
     assert_eq!(read(h, "new.txt"), None);
 }
 
-/// It is not a dialog of the app's usual kind: neither Escape nor a click
-/// outside closes it, and it does not take the keyboard. See
-/// docs/restructure/bugs.md.
 fn new_label_window(h: &mut Harness) {
     h.start_in_alpha();
     let name = h.name_of(1);
-    let row = h.in_list(&name);
-    h.click(row, PointerButton::Secondary);
-    h.click_text("Labels");
-    h.click_text("+ New label\u{2026}");
-    assert!(h.dialog_open("new label"));
-    h.type_text("x");
-    assert_eq!(h.typed(1), b"x", "typed into the shell, not the name");
-    h.click(OUTSIDE, PointerButton::Primary);
-    assert!(h.dialog_open("new label"), "a click outside");
-    h.key(Modifiers::NONE, Key::Escape);
-    assert!(h.dialog_open("new label"), "Escape");
-    assert_eq!(h.typed(1), b"\x1b", "which the shell got");
-    h.record("still open after Escape and a click outside");
-    h.click_text("Create");
-    assert!(
-        h.dialog_open("new label"),
-        "nothing to create without a name"
-    );
-    assert_eq!(h.data_file_text("labels.json"), None);
-    h.click_text("Cancel");
+    let ask = |h: &mut Harness| {
+        let row = h.in_list(&name);
+        h.click(row, PointerButton::Secondary);
+        h.click_text("Labels");
+        h.click_text("+ New label\u{2026}");
+    };
+    let none = |h: &mut Harness| {
+        assert_eq!(h.data_file_text("labels.json"), None);
+        assert!(h.typed(1).is_empty(), "nothing reached the shell");
+    };
+    leave_every_way(h, "new label", ask, &PLAIN_WAYS, none);
+
+    ask(h);
+    h.key(Modifiers::NONE, Key::Enter);
+    assert!(h.dialog_open("new label"), "no name, nothing to create");
+    h.type_text("soon");
+    h.record("named");
+    h.key(Modifiers::NONE, Key::Enter);
     assert!(!h.dialog_open("new label"));
+    let saved = h.data_file_text("labels.json").expect("saved");
+    assert!(saved.contains("soon"), "{saved}");
+    assert!(h.typed(1).is_empty(), "nothing reached the shell");
 }
