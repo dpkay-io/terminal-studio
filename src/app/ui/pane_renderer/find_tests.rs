@@ -437,3 +437,38 @@ fn highlighted_text_wraps_anew_when_the_pane_is_resized() {
     pane.screen.x /= 2.0;
     assert!(rows(&mut pane) > wide);
 }
+
+/// The bug: a match in the first lines stayed under the find bar, which no
+/// scrolling could move it out from.
+#[test]
+fn a_match_on_the_first_line_is_not_under_the_find_bar() {
+    for kind in ALL {
+        let mut pane = Pane::new(kind, format!("{NEAR}\n{}", text("hay")));
+        pane.find();
+        let at = pane.seen(NEAR).expect("on screen");
+        let pane_rect = egui::Rect::from_min_size(egui::Pos2::ZERO, SCREEN);
+        let covered_to = find_bar::covered_to(pane_rect);
+        assert!(at.y > covered_to, "{kind:?}: {} under {covered_to}", at.y);
+    }
+}
+
+#[test]
+fn opening_and_closing_find_leaves_a_scrolled_view_where_it_is() {
+    let lines: String = (0..GAP).map(|i| format!("line {i}.\n")).collect();
+    for kind in ALL {
+        let mut pane = Pane::new(kind, lines.clone());
+        pane.search.active = false;
+        pane.wheel(400.0);
+        let marker = (0..GAP)
+            .map(|i| format!("line {i}."))
+            .find(|m| pane.seen_at(m).is_some_and(|y| y > SCREEN.y / 2.0))
+            .expect("a line in view");
+        let before = pane.seen_at(&marker);
+        pane.search.active = true;
+        pane.settle();
+        assert_eq!(pane.seen_at(&marker), before, "{kind:?}: opened");
+        pane.search.active = false;
+        pane.settle();
+        assert_eq!(pane.seen_at(&marker), before, "{kind:?}: closed");
+    }
+}

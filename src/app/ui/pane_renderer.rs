@@ -14,6 +14,7 @@ use super::super::{App, CloseAllTarget};
 use super::editor_gutter::paint_line_numbers;
 use super::find_bar::{self, FindBar, FindStep};
 use super::find_reveal::{for_each_match_rect, scroll_into_view};
+use super::find_room::show_with_room;
 use super::info_bar::InfoBarAction;
 use super::note_text_box::note_text_box;
 use super::split_divider::SplitEdit;
@@ -468,12 +469,18 @@ fn render_file_editor_leaf(
             }
             let maybe_syntax = syntax::find_syntax_for_file(&ed.path);
 
-            egui::ScrollArea::both()
+            let area = egui::ScrollArea::both()
                 .id_salt(("editor_scroll", pane_id))
                 // Where find scrolls to is where the next frame draws.
                 .animated(false)
-                .auto_shrink([false; 2])
-                .show(ui, |ui| {
+                .auto_shrink([false; 2]);
+            let view = ("editor_scroll", pane_id);
+            show_with_room(
+                ui,
+                area,
+                view,
+                search_active.then(|| find_bar::covered_to(pane_rect)),
+                |ui| {
                     scale_text_styles(ui.style_mut(), zoom);
                     let line_count = if text.ends_with('\n') {
                         text.lines().count() + 1
@@ -585,7 +592,8 @@ fn render_file_editor_leaf(
                             show_matches(ui, &text_box, rctx.text_search, pane_rect);
                         }
                     });
-                });
+                },
+            );
         }
 
         if is_focused && rctx.text_search.active {
@@ -675,12 +683,18 @@ fn render_note_editor_leaf(
             text.clone()
         });
 
-        egui::ScrollArea::both()
+        let area = egui::ScrollArea::both()
             .id_salt(("note_editor_scroll", pane_id))
             // Where find scrolls to is where the next frame draws.
             .animated(false)
-            .auto_shrink([false; 2])
-            .show(ui, |ui| {
+            .auto_shrink([false; 2]);
+        let view = ("note_editor_scroll", pane_id);
+        show_with_room(
+            ui,
+            area,
+            view,
+            search_active.then(|| find_bar::covered_to(pane_rect)),
+            |ui| {
                 scale_text_styles(ui.style_mut(), zoom);
                 let id = ui.make_persistent_id(NOTE_TEXT_ID);
                 let text_box = note_text_box(ui, id, note, text, |text_box| {
@@ -692,7 +706,8 @@ fn render_note_editor_leaf(
                 if search_active {
                     show_matches(ui, &text_box, rctx.text_search, pane_rect);
                 }
-            });
+            },
+        );
 
         if let Some(content) = content_snapshot {
             render_text_find_bar(ui, pane_rect, &content, rctx.text_search, rctx.modal_open);
@@ -768,12 +783,18 @@ fn render_file_diff_leaf(
         .map(|found| DiffScroll::Match { found, covered_to })
         .or(hunk.map(DiffScroll::Hunk));
 
-    egui::ScrollArea::both()
+    let area = egui::ScrollArea::both()
         .id_salt(("diff_scroll", pane_id))
         // Where find scrolls to is where the next frame draws.
         .animated(false)
-        .auto_shrink([false; 2])
-        .show(ui, |ui| {
+        .auto_shrink([false; 2]);
+    let view = ("diff_scroll", pane_id);
+    show_with_room(
+        ui,
+        area,
+        view,
+        (is_focused && rctx.text_search.active).then_some(covered_to),
+        |ui| {
             scale_text_styles(ui.style_mut(), zoom);
             let content = super::super::git_diff::DiffContent {
                 old_content: &diff.old_content,
@@ -800,7 +821,8 @@ fn render_file_diff_leaf(
                     );
                 }
             }
-        });
+        },
+    );
 
     if is_focused && rctx.text_search.active {
         render_text_find_bar(
