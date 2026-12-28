@@ -266,7 +266,7 @@ fn duplicating_what_runs(h: &mut Harness) {
     h.start_in_alpha();
     h.drag(PANEL_EDGE, WIDE_EDGE);
     h.program_runs(1, "vim");
-    h.draw_until("the program seen", |p| p.shows("Duplicate"));
+    h.settle("the program seen", |p| p.shows("Duplicate"));
     let button = h.find_text("Duplicate").center();
     hover(h, button);
     assert!(h.probe().shows("Duplicate: vim"));

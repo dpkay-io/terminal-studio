@@ -1,0 +1,560 @@
+== 1. a column of twenty-six, one tab left out
+-- drawn
+window 1 "Untitled-26 — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
+  within 0,0 1280×28
+    box 0,0 1280×27 #89b4fa
+    line 0,27 to 1280,27 #3b3c4f 1
+    circle 18,13.5 r6 #969cb6
+    circle 38,13.5 r6 #969cb6
+    circle 58,13.5 r6 #969cb6
+    text 567.31,5.44 7×16.13 "←" #000000
+    text 595.31,5.44 7×16.13 "→" #475e83
+    box 72,0 28×27 r6 #364a6926
+    box 79,8 5×11 r3,0,0,3 #2a364b
+    box 79,8 14×11 r3 edge #2a364b 1.5 inside
+    line 84,8 to 84,19 #2a364b 1.5
+    box 100,0 28×27 r6 #364a6926
+    text 110.5,5.44 7×16.13 "⇆" #2a364b
+    circle 142,13.5 r5.69 edge #000000 1.5
+    line 142,13.5 to 142,9.51 #000000 1.5
+    line 142,13.5 to 144.96,13.5 #000000 1.5
+    text 1203.7,5.44 12.6×16.13 "⌨" #000000
+    text 1180.16,7.75 13.95×12.66 "⌘/" #354662
+    text 1231.7,5.44 12.6×16.13 "⚙" #000000
+    box 1252,0 28×27 r6 #364a6926
+    box 1268,8 5×11 r0,3,3,0 #2a364b
+    box 1259,8 14×11 r3 edge #2a364b 1.5 inside
+    line 1268,8 to 1268,19 #2a364b 1.5
+  within 616.81,0 106.38×27
+    text 616.81,5.88 65.33×14.97 "Untitled-26" #000000
+    text 685.53,5.88 5.96×14.97 "· " #354662
+    text 691.66,5.88 31.62×14.97 "alpha" #354662
+  within 0,0 1280×800
+    line 0,27.5 to 1280,27.5 #3c3c3c 1
+  within 0,28 180×772
+    box 118.81,32 54.19×18 r6 #323232
+    text 122.81,33.38 45.5×14.97 "+ New ▾" #cdd6f4
+    box 96.31,32 14.5×18 r6 #323232
+    text 100.31,33.38 6.5×14.97 "⋯" #cdd6f4
+    box 73.81,32 14.5×18 r6 #323232
+    text 77.81,33.38 6.5×14.97 "⇅" #cdd6f4
+    text 6,33.38 54.95×14.97 "Session…" #ffffff
+    line 6,60 to 173,60 #3c3c3c 1
+    box 6,66 167×22 r3 #292a3b
+    box 6,66 167×22 r3 edge #3b3c4f 1
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
+    text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
+    box 6,93 167×22 r3 #292a3b
+    box 6,93 167×22 r3 edge #3b3c4f 1
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
+  within 12,93 145.5×22
+    text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
+  within 6,120 167×26
+    box 6,120 167×26 r6 #313244
+    box 6,120 3×26 r6,0,0,6 #89b4fa
+  within 0,120 180×401.81
+    box 149,120 24×26 r6 #11050814
+    text 157.05,124.94 7.9×16.13 "×" #e7a1be
+  within 6,120 167×26
+    text 18,125.38 65.33×14.97 "Untitled-26" #cdd6f4
+  within 6,149 167×26
+    box 6,149 3×26 r6,0,0,6 #89b4fa
+    text 18,154.38 65.33×14.97 "Untitled-25" #a6adc8
+  within 6,178 167×26
+    box 6,178 3×26 r6,0,0,6 #89b4fa
+    text 18,183.38 65.33×14.97 "Untitled-24" #a6adc8
+  within 6,207 167×26
+    box 6,207 3×26 r6,0,0,6 #89b4fa
+    text 18,212.38 65.33×14.97 "Untitled-23" #a6adc8
+  within 6,236 167×26
+    box 6,236 3×26 r6,0,0,6 #89b4fa
+    text 18,241.38 65.33×14.97 "Untitled-22" #a6adc8
+  within 6,265 167×26
+    box 6,265 3×26 r6,0,0,6 #89b4fa
+    text 18,270.38 65.33×14.97 "Untitled-21" #a6adc8
+  within 6,294 167×26
+    box 6,294 3×26 r6,0,0,6 #89b4fa
+    text 18,299.38 65.33×14.97 "Untitled-20" #a6adc8
+  within 6,323 167×26
+    box 6,323 3×26 r6,0,0,6 #89b4fa
+    text 18,328.38 65.33×14.97 "Untitled-19" #a6adc8
+  within 6,352 167×26
+    box 6,352 3×26 r6,0,0,6 #89b4fa
+    text 18,357.38 65.33×14.97 "Untitled-18" #a6adc8
+  within 6,381 167×26
+    box 6,381 3×26 r6,0,0,6 #89b4fa
+    text 18,386.38 65.33×14.97 "Untitled-17" #a6adc8
+  within 6,410 167×26
+    box 6,410 3×26 r6,0,0,6 #89b4fa
+    text 18,415.38 65.33×14.97 "Untitled-16" #a6adc8
+  within 6,439 167×26
+    box 6,439 3×26 r6,0,0,6 #89b4fa
+    text 18,444.38 65.33×14.97 "Untitled-15" #a6adc8
+  within 6,468 167×26
+    box 6,468 3×26 r6,0,0,6 #89b4fa
+    text 18,473.38 65.33×14.97 "Untitled-14" #a6adc8
+  within 6,497 167×24.81
+    box 6,497 3×26 r6,0,0,6 #89b4fa
+    text 18,502.38 65.33×14.97 "Untitled-13" #a6adc8
+  within 0,28 180×772
+    line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
+    box 6,529.8 167×270.2 #191927
+    text 6,535.19 87.03×14.97 "Workspaces (1)" #ffffff
+    text 156.75,535.19 6.5×14.97 "▼" #cdd6f4
+    box 124.5,533.81 14.5×18 r6 #323232
+    text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
+    box 6,558.81 167×22 r3 #292a3b
+    box 6,558.81 167×22 r3 edge #3b3c4f 1
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
+    text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
+  within 0,585.81 180×214.19
+    box 6,586 167×26 r6 #637fb2
+    box 6,586 167×26 r6 edge #3b3c4f 1
+    box 6,586 3×26 r6,0,0,6 #a6e3a1
+    text 17,591.38 31.62×14.97 "alpha" #000000
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
+  within 0,0 1280×800
+    line 179.5,28 to 179.5,800 #3c3c3c 1
+  within 1100,28 180×772
+    box 1101,28 62.06×26 #313244
+  within 1101,28 179×772
+    box 1101,32 62.06×18 r6 #29364f3b
+    text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
+    box 1105,48 54.06×2 r1 #89b4fa
+  within 1100,28 180×772
+    line 1101,60 to 1280,60 #3c3c3c 1
+  within 1101,66 179×455.81
+    text 1107,68.25 26.6×12.66 "alpha" #89b4fa
+    text 1141.69,68.25 3.03×12.66 "›" #969cb6
+    text 1152.72,68.28 78.62×12.81 "…/work/alpha" #89b4fa
+    box 1107,87 167×22 r3 #292a3b
+    box 1107,87 167×22 r3 edge #3b3c4f 1
+    text 1113,91.25 11.31×12.66 "🔍" #969cb6
+    text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
+    text 1107,115.88 100.03×14.97 "(empty directory)" #969cb6 italic
+  within 1100,28 180×772
+    line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
+    box 1101,529.8 179×26 #191927
+    box 1101,554.8 179×1 #3b3c4f
+    box 1101,555.8 179×244.2 #1e1e2e
+    text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
+    text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
+    text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
+  within 1101,558.81 179×241.19
+    text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
+    text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
+  within 0,0 1280×800
+    line 1100.5,28 to 1100.5,800 #3c3c3c 1
+  within 180,28 920×772
+    box 180,778 920×22 #89b4fa
+  within 188,778 812×22
+    text 188,783.25 55.2×12.66 "Untitled-26" #000000
+    text 245.63,783.25 5.51×12.66 "· " #354662
+    text 251.34,783.25 26.6×12.66 "alpha" #354662
+  within 180,28 920×772
+    text 1007.5,783.19 9×11.47 "⊞" #000000
+    text 1025.5,783.19 9×11.47 "⊟" #000000
+    box 1040,781 16×16 r6 #11050814
+    text 1042.86,782.19 10.28×11.47 "✖" #000000
+    text 1063.5,783.19 5×11.47 "▲" #000000
+    text 1081.19,783.19 5.64×11.47 "−" #000000
+    box 180,28 920×750 #1e1e2e
+  within 180,28 920×750
+    text 186.84,31.88 7.22×13.97 "1" #969cb6
+    box 198.06,28 1×20 #45475a
+  within 0,0 1280×800
+    box 0,0 1280×800 #0000008c
+    box 15,-244 1250×1288 r8 #1e1e2e edge #3c3c3c 1 inside
+  within 32,0 1216×800
+    box 32,-29 125×39 r6 #313244
+    text 56.06,-7.25 94.2×12.66 "…/alpha/Untitled-2" #969cb6
+    box 32,15 126.38×39 r6 #313244
+    fill 37,20.5 14×14 #969cb6
+    text 40,21.25 9.51×12.66 "d " #1e1e2e
+    text 57.44,18.88 58.33×14.97 "Untitled-3" #cdd6f4
+    text 57.44,36.75 94.2×12.66 "…/alpha/Untitled-3" #969cb6
+    box 32,59 125.97×39 r6 #313244
+    fill 37,64.5 13×14 #969cb6
+    text 40,65.25 8.51×12.66 "e " #1e1e2e
+    text 57.03,62.88 58.33×14.97 "Untitled-4" #cdd6f4
+    text 57.03,80.75 94.2×12.66 "…/alpha/Untitled-4" #969cb6
+    box 32,103 124.09×39 r6 #313244
+    fill 37,108.5 11×14 #969cb6
+    text 40,109.25 6.51×12.66 "f " #1e1e2e
+    text 55.16,106.88 58.33×14.97 "Untitled-5" #cdd6f4
+    text 55.16,124.75 94.2×12.66 "…/alpha/Untitled-5" #969cb6
+    box 32,147 126.25×39 r6 #313244
+    fill 37,152.5 13×14 #969cb6
+    text 40,153.25 8.51×12.66 "g " #1e1e2e
+    text 57.31,150.88 58.33×14.97 "Untitled-6" #cdd6f4
+    text 57.31,168.75 94.2×12.66 "…/alpha/Untitled-6" #969cb6
+    box 32,191 126.22×39 r6 #313244
+    fill 37,196.5 13×14 #969cb6
+    text 40,197.25 8.51×12.66 "h " #1e1e2e
+    text 57.28,194.88 58.33×14.97 "Untitled-7" #cdd6f4
+    text 57.28,212.75 94.2×12.66 "…/alpha/Untitled-7" #969cb6
+    box 32,235 122.56×39 r6 #313244
+    fill 37,240.5 10×14 #969cb6
+    text 40,241.25 5.51×12.66 "i " #1e1e2e
+    text 53.63,238.88 58.33×14.97 "Untitled-8" #cdd6f4
+    text 53.63,256.75 94.2×12.66 "…/alpha/Untitled-8" #969cb6
+    box 32,279 122.56×39 r6 #313244
+    fill 37,284.5 10×14 #969cb6
+    text 40,285.25 5.51×12.66 "j " #1e1e2e
+    text 53.63,282.88 58.33×14.97 "Untitled-9" #cdd6f4
+    text 53.63,300.75 94.2×12.66 "…/alpha/Untitled-9" #969cb6
+    box 32,323 131.63×39 r6 #313244
+    fill 37,328.5 13×14 #969cb6
+    text 40,329.25 8.51×12.66 "k " #1e1e2e
+    text 56.47,326.88 65.33×14.97 "Untitled-10" #cdd6f4
+    text 56.47,344.75 101.2×12.66 "…/alpha/Untitled-10" #969cb6
+    box 32,367 128.97×39 r6 #313244
+    fill 37,372.5 10×14 #969cb6
+    text 40,373.25 5.51×12.66 "l " #1e1e2e
+    text 53.81,370.88 65.33×14.97 "Untitled-11" #cdd6f4
+    text 53.81,388.75 101.2×12.66 "…/alpha/Untitled-11" #969cb6
+    box 32,411 135.66×39 r6 #313244
+    fill 37,416.5 17×14 #969cb6
+    text 40,417.25 12.51×12.66 "m " #1e1e2e
+    text 60.5,414.88 65.33×14.97 "Untitled-12" #cdd6f4
+    text 60.5,432.75 101.2×12.66 "…/alpha/Untitled-12" #969cb6
+    box 32,455 132.44×39 r6 #313244
+    fill 37,460.5 13×14 #969cb6
+    text 40,461.25 8.51×12.66 "n " #1e1e2e
+    text 57.28,458.88 65.33×14.97 "Untitled-13" #cdd6f4
+    text 57.28,476.75 101.2×12.66 "…/alpha/Untitled-13" #969cb6
+    box 32,499 132.56×39 r6 #313244
+    fill 37,504.5 14×14 #969cb6
+    text 40,505.25 9.51×12.66 "o " #1e1e2e
+    text 57.41,502.88 65.33×14.97 "Untitled-14" #cdd6f4
+    text 57.41,520.75 101.2×12.66 "…/alpha/Untitled-14" #969cb6
+    box 32,543 132.59×39 r6 #313244
+    fill 37,548.5 14×14 #969cb6
+    text 40,549.25 9.51×12.66 "p " #1e1e2e
+    text 57.44,546.88 65.33×14.97 "Untitled-15" #cdd6f4
+    text 57.44,564.75 101.2×12.66 "…/alpha/Untitled-15" #969cb6
+    box 32,587 132.59×39 r6 #313244
+    fill 37,592.5 14×14 #969cb6
+    text 40,593.25 9.51×12.66 "q " #1e1e2e
+    text 57.44,590.88 65.33×14.97 "Untitled-16" #cdd6f4
+    text 57.44,608.75 101.2×12.66 "…/alpha/Untitled-16" #969cb6
+    box 32,631 130.28×39 r6 #313244
+    fill 37,636.5 11×14 #969cb6
+    text 40,637.25 6.51×12.66 "r " #1e1e2e
+    text 55.13,634.88 65.33×14.97 "Untitled-17" #cdd6f4
+    text 55.13,652.75 101.2×12.66 "…/alpha/Untitled-17" #969cb6
+    box 32,675 130.88×39 r6 #313244
+    fill 37,680.5 12×14 #969cb6
+    text 40,681.25 7.51×12.66 "s " #1e1e2e
+    text 55.72,678.88 65.33×14.97 "Untitled-18" #cdd6f4
+    text 55.72,696.75 101.2×12.66 "…/alpha/Untitled-18" #969cb6
+    box 32,719 130.44×39 r6 #313244
+    fill 37,724.5 11×14 #969cb6
+    text 40,725.25 6.51×12.66 "t " #1e1e2e
+    text 55.28,722.88 65.33×14.97 "Untitled-19" #cdd6f4
+    text 55.28,740.75 101.2×12.66 "…/alpha/Untitled-19" #969cb6
+    box 32,763 132.44×39 r6 #313244
+    fill 37,768.5 13×14 #969cb6
+    text 40,769.25 8.51×12.66 "u " #1e1e2e
+    text 57.28,766.88 65.33×14.97 "Untitled-20" #cdd6f4
+    text 57.28,784.75 101.2×12.66 "…/alpha/Untitled-20" #969cb6
+-- files
+new data/active_scrollback/
+new data/active_scrollback/4102444811824-1.zst
+  ts$\r
+new data/notes/
+new data/session.json
+  {
+    "active_group": 1,
+    "active_pane_index": 7,
+    "active_session_index": 0,
+    "group_layout": {
+      "focused_group_id": 1,
+      "groups": [
+        {
+          "active_pane_index": 7,
+          "id": 1,
+          "info_bar": null,
+          "pane_indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        }
+      ],
+      "layout": {
+        "Leaf": {
+          "group_id": 1
+        }
+      },
+      "next_group_id": 2,
+      "next_split_id": 1
+    },
+    "last_pane_per_group": [
+      [
+        1,
+        7
+      ]
+    ],
+    "left_panel_width": 180.0,
+    "nav_order": [
+      7,
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "notes_panel_collapsed": false,
+    "notes_panel_preview": false,
+    "notes_panel_ratio": 0.35,
+    "panes": [
+      {
+        "content": {
+          "Terminal": {
+            "session_index": 0
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444801500,
+        "manual_width": null,
+        "workspace_id": null
+      },
+      {
+        "content": {
+          "FileEditor": {
+            "content": "",
+            "dirty": false,
+            "path": "/private/tmp/ts-scenarios/more_tabs_than_the_switcher_has_letters/work/alpha/Untitled-1",
+            "saved_text_hash": 3476900567878811119,
+            "unseen_file_text": false,
+            "untitled": true,
+            "workspace_id": 1
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444802732,
+        "manual_width": null,
+        "workspace_id": 1
+      },
+      {
+        "content": {
+          "FileEditor": {
+            "content": "",
+            "dirty": false,
+            "path": "/private/tmp/ts-scenarios/more_tabs_than_the_switcher_has_letters/work/alpha/Untitled-2",
+            "saved_text_hash": 3476900567878811119,
+            "unseen_file_text": false,
+            "untitled": true,
+            "workspace_id": 1
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444803964,
+        "manual_width": null,
+        "workspace_id": 1
+      },
+      {
+        "content": {
+          "FileEditor": {
+            "content": "",
+            "dirty": false,
+            "path": "/private/tmp/ts-scenarios/more_tabs_than_the_switcher_has_letters/work/alpha/Untitled-3",
+            "saved_text_hash": 3476900567878811119,
+            "unseen_file_text": false,
+            "untitled": true,
+            "workspace_id": 1
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444805596,
+        "manual_width": null,
+        "workspace_id": 1
+      },
+      {
+        "content": {
+          "FileEditor": {
+            "content": "",
+            "dirty": false,
+            "path": "/private/tmp/ts-scenarios/more_tabs_than_the_switcher_has_letters/work/alpha/Untitled-4",
+            "saved_text_hash": 3476900567878811119,
+            "unseen_file_text": false,
+            "untitled": true,
+            "workspace_id": 1
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444806828,
+        "manual_width": null,
+        "workspace_id": 1
+      },
+      {
+        "content": {
+          "FileEditor": {
+            "content": "",
+            "dirty": false,
+            "path": "/private/tmp/ts-scenarios/more_tabs_than_the_switcher_has_letters/work/alpha/Untitled-5",
+            "saved_text_hash": 3476900567878811119,
+            "unseen_file_text": false,
+            "untitled": true,
+            "workspace_id": 1
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444808560,
+        "manual_width": null,
+        "workspace_id": 1
+      },
+      {
+        "content": {
+          "FileEditor": {
+            "content": "",
+            "dirty": false,
+            "path": "/private/tmp/ts-scenarios/more_tabs_than_the_switcher_has_letters/work/alpha/Untitled-6",
+            "saved_text_hash": 3476900567878811119,
+            "unseen_file_text": false,
+            "untitled": true,
+            "workspace_id": 1
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444809792,
+        "manual_width": null,
+        "workspace_id": 1
+      },
+      {
+        "content": {
+          "FileEditor": {
+            "content": "",
+            "dirty": false,
+            "path": "/private/tmp/ts-scenarios/more_tabs_than_the_switcher_has_letters/work/alpha/Untitled-7",
+            "saved_text_hash": 3476900567878811119,
+            "unseen_file_text": false,
+            "untitled": true,
+            "workspace_id": 1
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444811024,
+        "manual_width": null,
+        "workspace_id": 1
+      }
+    ],
+    "right_panel_width": 180.0,
+    "right_tab": "Directory",
+    "session_sort": "auto",
+    "sessions": [
+      {
+        "claude_session_id": null,
+        "command": null,
+        "cwd": "/private/tmp/ts-scenarios/more_tabs_than_the_switcher_has_letters/work/alpha",
+        "scrollback_file": "4102444811824-1.zst",
+        "title": "alpha",
+        "title_pinned": false
+      }
+    ],
+    "shown_md_tabs": [],
+    "window_nav_orders": [],
+    "workspace_order": [
+      1
+    ],
+    "workspace_panel_collapsed": false,
+    "workspace_panel_ratio": 0.35,
+    "workspace_sort": "auto"
+  }
+  (no line break at the end)
+new data/shell-integration/
+new data/shell-integration/zsh/
+new data/shell-integration/zsh/.zlogin
+  [[ -f "${_ts_orig_zdotdir:-$HOME}/.zlogin" ]] && builtin source "${_ts_orig_zdotdir:-$HOME}/.zlogin"
+new data/shell-integration/zsh/.zprofile
+  [[ -f "${_ts_orig_zdotdir:-$HOME}/.zprofile" ]] && builtin source "${_ts_orig_zdotdir:-$HOME}/.zprofile"
+new data/shell-integration/zsh/.zshenv
+  # Terminal Studio — zsh shell integration
+  _ts_orig_zdotdir="${_TS_ORIG_ZDOTDIR:-$HOME}"
+  [[ -f "$_ts_orig_zdotdir/.zshenv" ]] && builtin source "$_ts_orig_zdotdir/.zshenv"
+new data/shell-integration/zsh/.zshrc
+  builtin export ZDOTDIR="${_ts_orig_zdotdir:-$HOME}"
+  [[ -f "$ZDOTDIR/.zshrc" ]] && builtin source "$ZDOTDIR/.zshrc"
+  unset _ts_orig_zdotdir
+  
+  _terminal_studio_osc7() {
+    builtin printf '\\e]7;file://%s%s\\a' "$HOST" "$PWD"
+  }
+  precmd_functions+=(_terminal_studio_osc7)
+-- window
+"Untitled-26 — alpha" 1280×800 at 100,60, focused, pointer Default, not drawn again by itself
+  Title("alpha — alpha")
+  SetTheme(Dark)
+  Title("Untitled-1 — alpha")
+  Title("Untitled-2 — alpha")
+  Title("Untitled-3 — alpha")
+  Title("Untitled-4 — alpha")
+  Title("Untitled-5 — alpha")
+  Title("Untitled-6 — alpha")
+  Title("Untitled-7 — alpha")
+  Title("Untitled-8 — alpha")
+  Title("Untitled-9 — alpha")
+  Title("Untitled-10 — alpha")
+  Title("Untitled-11 — alpha")
+  Title("Untitled-12 — alpha")
+  Title("Untitled-13 — alpha")
+  Title("Untitled-14 — alpha")
+  Title("Untitled-15 — alpha")
+  Title("Untitled-16 — alpha")
+  Title("Untitled-17 — alpha")
+  Title("Untitled-18 — alpha")
+  Title("Untitled-19 — alpha")
+  Title("Untitled-20 — alpha")
+  Title("Untitled-21 — alpha")
+  Title("Untitled-22 — alpha")
+  Title("Untitled-23 — alpha")
+  Title("Untitled-24 — alpha")
+  Title("Untitled-25 — alpha")
+  Title("Untitled-26 — alpha")
+-- state
+focus: pane 26 in split 1
+splits: 1
+split 1: panes [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26], shows 26
+pane 0: terminal "alpha", session 1, in alpha
+pane 1: editor "Untitled-1", in alpha
+pane 2: editor "Untitled-2", in alpha
+pane 3: editor "Untitled-3", in alpha
+pane 4: editor "Untitled-4", in alpha
+pane 5: editor "Untitled-5", in alpha
+pane 6: editor "Untitled-6", in alpha
+pane 7: editor "Untitled-7", in alpha
+pane 8: editor "Untitled-8", in alpha
+pane 9: editor "Untitled-9", in alpha
+pane 10: editor "Untitled-10", in alpha
+pane 11: editor "Untitled-11", in alpha
+pane 12: editor "Untitled-12", in alpha
+pane 13: editor "Untitled-13", in alpha
+pane 14: editor "Untitled-14", in alpha
+pane 15: editor "Untitled-15", in alpha
+pane 16: editor "Untitled-16", in alpha
+pane 17: editor "Untitled-17", in alpha
+pane 18: editor "Untitled-18", in alpha
+pane 19: editor "Untitled-19", in alpha
+pane 20: editor "Untitled-20", in alpha
+pane 21: editor "Untitled-21", in alpha
+pane 22: editor "Untitled-22", in alpha
+pane 23: editor "Untitled-23", in alpha
+pane 24: editor "Untitled-24", in alpha
+pane 25: editor "Untitled-25", in alpha
+pane 26: editor "Untitled-26", in alpha
+session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/more_tabs_than_the_switcher_has_letters/work/alpha
+panels: left shown, right shown with Directory
+workspaces: alpha; active: alpha
+open: switcher

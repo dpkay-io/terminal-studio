@@ -5,6 +5,7 @@ mod closing;
 mod conflicts;
 pub(super) mod coverage_of_features;
 mod dialogs;
+mod dialogs_more;
 mod drag;
 mod editor;
 mod failures;
@@ -100,6 +101,7 @@ pub(super) fn all() -> Vec<Scenario> {
         search_names::all(),
         search_switching::all(),
         dialogs::all(),
+        dialogs_more::all(),
         menus::all(),
         menus_by_keyboard::all(),
     ]
