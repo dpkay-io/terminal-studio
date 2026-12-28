@@ -3,7 +3,7 @@ use super::{list_sort, sort_menu, WorkspaceSectionActions};
 use crate::app::ui::search_bar::search_bar_persistent;
 use crate::shortcuts::AppAction;
 use crate::theme;
-use crate::ui_kit;
+use crate::ui_kit::{self, scroll_area, ScrollKind, SectionHeader};
 
 /// How far a card's gear steps back while the pointer is elsewhere.
 const IDLE_GEAR_FADE: f32 = 0.6;
@@ -57,55 +57,31 @@ impl App {
 
     /// Render the workspace header row with collapse/expand toggle.
     fn render_workspace_header(&mut self, ui: &mut egui::Ui, ws_count: usize) {
-        ui.allocate_ui_with_layout(
-            egui::vec2(ui.available_width(), theme::HEADER_H),
-            egui::Layout::left_to_right(egui::Align::Center),
-            |ui| {
-                ui.label(
-                    egui::RichText::new(format!("Workspaces ({})", ws_count))
-                        .strong()
-                        .size(theme::FONT_UI_MD),
-                );
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let arrow = if self.workspace_panel_collapsed {
-                        "\u{25b6}"
-                    } else {
-                        "\u{25bc}"
-                    };
-                    let collapse_resp = ui.add(
-                        egui::Button::new(egui::RichText::new(arrow).size(theme::FONT_UI_MD))
-                            .min_size(egui::vec2(theme::HEADER_H, theme::HEADER_H))
-                            .frame(false),
-                    );
-                    if collapse_resp.hovered() {
-                        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-                    }
-                    if collapse_resp
-                        .on_hover_text(format!(
-                            "{} / {} to switch",
-                            self.shortcut_registry
-                                .label_for(AppAction::PrevWorkspace)
-                                .unwrap_or_default(),
-                            self.shortcut_registry
-                                .label_for(AppAction::NextWorkspace)
-                                .unwrap_or_default(),
-                        ))
-                        .clicked()
-                    {
-                        self.workspace_panel_collapsed = !self.workspace_panel_collapsed;
-                    }
-                    // Before the collapse arrow (laid out right to left).
-                    if sort_menu::sort_menu_button(
-                        ui,
-                        &mut self.workspace_sort,
-                        &list_sort::WorkspaceSort::ALL,
-                        list_sort::WorkspaceSort::label,
-                    ) {
-                        self.save_session();
-                    }
-                });
-            },
+        let tip = format!(
+            "{} / {} to switch",
+            self.shortcut_registry
+                .label_for(AppAction::PrevWorkspace)
+                .unwrap_or_default(),
+            self.shortcut_registry
+                .label_for(AppAction::NextWorkspace)
+                .unwrap_or_default(),
         );
+        let header = SectionHeader::panel(format!("Workspaces ({})", ws_count))
+            .collapsed(self.workspace_panel_collapsed, tip)
+            .show(ui, |ui| {
+                // Before the collapse arrow (laid out right to left).
+                if sort_menu::sort_menu_button(
+                    ui,
+                    &mut self.workspace_sort,
+                    &list_sort::WorkspaceSort::ALL,
+                    list_sort::WorkspaceSort::label,
+                ) {
+                    self.save_session();
+                }
+            });
+        if header.toggled() {
+            self.workspace_panel_collapsed = !self.workspace_panel_collapsed;
+        }
     }
 
     /// Render the scrollable list of workspace cards and the "Other" group.
@@ -208,29 +184,29 @@ impl App {
             // The order was held last frame: one more frame applies what waited.
             ui.ctx().request_repaint();
         }
-        ui.spacing_mut().scroll.bar_width = 0.0;
-        ui.spacing_mut().scroll.floating_allocated_width = 0.0;
-        ui.spacing_mut().scroll.floating_width = 0.0;
-        egui::ScrollArea::vertical()
-            .id_salt(self.vp_id("ws_panel_scroll"))
-            .show(ui, |ui| {
-                let outer_w = outer_w.max(0.0);
-                ui.set_min_width(outer_w);
-                ui.set_max_width(outer_w);
-                ui.spacing_mut().item_spacing.y = theme::SP_2;
+        scroll_area(ui, self.vp_id("ws_panel_scroll"), ScrollKind::Panel).show(ui, |ui| {
+            let outer_w = outer_w.max(0.0);
+            ui.set_min_width(outer_w);
+            ui.set_max_width(outer_w);
+            ui.spacing_mut().item_spacing.y = theme::SP_2;
 
-                if has_active_other && !filtering {
-                    self.render_other_group(ui, actions, active_group_snap, has_active_other);
-                }
+            if has_active_other && !filtering {
+                self.render_other_group(ui, actions, active_group_snap, has_active_other);
+            }
 
-                for card in &bufs.cards {
-                    self.render_workspace_card(ui, actions, card, active_group_snap);
-                }
-            });
+            for card in &bufs.cards {
+                self.render_workspace_card(ui, actions, card, active_group_snap);
+            }
+        });
         self.workspace_list_bufs = bufs;
     }
 
     /// Render a single workspace card with name, git info row, and indicators.
+    #[expect(
+        clippy::too_many_lines,
+        clippy::disallowed_methods,
+        reason = "restructure: Task 24"
+    )]
     fn render_workspace_card(
         &mut self,
         ui: &mut egui::Ui,
@@ -288,8 +264,7 @@ impl App {
         // Animated hover tint: brighten card background when hovered
         let card_hover_id = egui::Id::unique(("ws_card_hover", data.id));
         let card_hovered = name_resp.hovered() || gear_resp.hovered();
-        let hover_t =
-            crate::app::ui::animation::animated_hover(ui.ctx(), card_hover_id, card_hovered);
+        let hover_t = crate::ui_kit::animated_hover(ui.ctx(), card_hover_id, card_hovered);
         let hover_boost = 0.08_f32;
         let effective_tint = (base_tint_factor + hover_boost * hover_t).min(1.0);
         let card_rgb = theme::tinted(data.color, effective_tint);
@@ -324,7 +299,7 @@ impl App {
                 gear_rect.left() - theme::SP_2 - note.size().x
             });
             let name_x = full_rect.left() + theme::SP_4 + theme::CARD_BAR_W;
-            let name_galley = ui_kit::one_line_elided(
+            let name_galley = ui_kit::elided(
                 ui,
                 &data.name,
                 egui::FontId::proportional(theme::FONT_UI_MD),
@@ -486,6 +461,7 @@ impl App {
     }
 
     /// Render the "Other" (unaffiliated) workspace group at the top of the list.
+    #[expect(clippy::disallowed_methods, reason = "restructure: Task 24")]
     fn render_other_group(
         &self,
         ui: &mut egui::Ui,

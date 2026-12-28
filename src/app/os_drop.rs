@@ -300,6 +300,7 @@ impl App {
 
 /// Dims and outlines the zone files would land in, with what a drop there
 /// does.
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 14")]
 fn paint_drop_zone(ctx: &egui::Context, zone: &DropZone, count: usize) {
     let t = theme::active();
     let rect = zone.rect();

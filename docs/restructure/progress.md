@@ -14,6 +14,11 @@ This file records each step of the restructure as it lands: what was done, in wh
 | The bug fixes, brought in | #113 | Everything fixed for `master` so far, as the same commits, and the recordings that change with it: 307 scenarios. |
 | 7b. Scenarios for the large UI files | #116 | 48 more scenarios, 355 in all. Lines nothing can reach are named in hand-checks.md; bugs found are in bugs.md. |
 | 7c. Recordings proven and locked | #117 | A deliberate bug for each scenario file that had none; one more scenario, 356 in all; a CI job that fails when a recording changes without the label `recording-change`. |
+| 8. Frame benchmark | #120 | `tests/frame_bench.rs` times whole frames in five cases; `scripts/compare-bench.sh <ref>` compares two builds. Baseline against itself three times, all passed; a 1 ms sleep per frame fails it, and so do a few clones per list row (by the allocation count). |
+| 9. Structure limits | #120 | `tests/structure.rs` with lists that only shrink (19 long files, 41 layer crossings, 35 long functions, and the raw controls of each file), plain threads named file by file, Clippy limits on long functions and raw controls with today's violations marked, unused code removed. |
+| 10. Base controls | #120 | `ui_kit` has `IconButton`, `Button`, `TextField`, `Toggle`, `Chip`, `Badge`, `Swatch`, tooltips and text styles, one file each, in place of `buttons.rs` and `text.rs`; each is tested against the egui it replaced. What has no component yet is listed, site by site, in `controls.md`. No recording changes. |
+| 11. Structure components | #120 | `TabStrip`, `ListRow`, `SectionHeader`, `EmptyState` and `scroll_area` in `ui_kit`, used by the right panel's tabs, the palette, the git and side panels and the empty panes. Each draws as the code it replaced; no recording changes. |
+| Two bug fixes, brought in | #120 | #118 (the pointing hand on everything to click) and #119 (long names cut in the palette, tabs that brighten, readable titles), both for `master`. `Toggle`, `ListRow` and `TabStrip` do what the files they brought did. One more scenario (a theme pointed at), 357 in all; 26 recordings follow. |
 
 ## Task 7b proof runs
 
@@ -107,3 +112,44 @@ Bugs that were not noticed at first, and why:
 | Unsplit reports the wrong tab to bring to the front | `apply_unsplit` takes the focus from the split's own front tab | no effect to see |
 | output no longer puts a scrolled-back view where it was | no scenario cleared the history while scrolled back: `alacritty_terminal` 0.26 keeps the view through ordinary output (`Grid::scroll_up`), and the app's own restore acts when the output puts the view back to the newest (`ESC[3J`, which `clear` sends, or `ESC c`) | a new scenario: with only this bug in, `terminal/clearing_while_scrolled_back` fails (0 lines up instead of 10) |
 | restored output keeps trailing empty lines | the capture leaves none (`scrollback_capture.rs`); none of the scenarios restores a file that has some | not added: only a file from elsewhere could have them |
+
+## Task 8: how much the frame benchmark varies
+
+Measured on the Mac (macOS, Apple silicon), `scripts/compare-bench.sh HEAD`, one build against itself: three comparisons before the benchmark counted allocations and three after.
+
+| Case | Frame, ms | Allocations a frame | Largest difference in time | Recorded | Slower from |
+|---|---|---|---|---|---|
+| `idle` | 0.068 | 627 | 9.0 % (0.007 ms) | 9 %, floor 0.01 ms | +14.7 % (the floor) |
+| `typing` | 0.51 | 9068 | 1.1 % | 2 % | +5 % |
+| `heavy_output` | 0.50 | 9156 | 2.2 % | 3 % | +5 % |
+| `fifty_tabs` | 0.116 | 1170 | 1.9 % | 2 % | +5 % |
+| `four_terminals` | 0.52 | 8936 | 1.7 % (6.1 % once) | 2 % | +5 % |
+
+The recorded values are in `scripts/bench-variation.txt`, which the script reads; a change within 5 % passes whatever is recorded. `idle`'s frame is so short that noise alone went past 5 %, so it also has a floor of 0.01 ms. On 0.068 ms that floor is 14.7 %: a smaller slowdown of `idle`'s time passes (its allocations are still held to 5 %). The 6.1 % of `four_terminals` came once, while another program was running tests, and the second measurement cleared it.
+
+**Allocations.** Every run of one build counted the same number in every case, so the recorded variation is 0: more than 5 % and more than 10 allocations a frame fails. The bytes are shown, not judged. Two label clones, a path clone under the session lock and a labels clone, added by hand to every row of the session list, moved `fifty_tabs`' time by -0.3 % and +1.2 % and its count by +12.8 % (1170 to 1320): it failed for its allocations. The counting allocator is in the benchmark's program only; with and without it, 16 alternating runs gave `idle` 0.0672 / 0.0696 ms, `fifty_tabs` 0.1149 / 0.1177 ms and `four_terminals` 0.518 / 0.527 ms. Both sides of a comparison count.
+
+**Mean and 95th percentile** are shown for a cost that only some frames have. They are warned about, never failed, when the median is within its limit and the mean rose by more than 10 % or the 95th percentile by more than 25 % (and by more than the case's floor). One build against itself on a quiet machine stayed within 3.4 % and 8.2 %; both `idle` warnings came while another build had the load at 17.
+
+**What a step is compared with:** `origin/restructure`, and at the end of each phase also the tag `restructure-bench-baseline`, which shows what small steps added up to. The tag is set when this step is merged.
+
+Measuring a comparison takes about 80 s after building, twice that when a case is measured again. Medians varied by up to 25 % while each timed frame followed a few milliseconds of waiting, so between frames the benchmark now waits only for the output it printed.
+
+## Task 9: the structure limits and merges from master
+
+The lists in `tests/structure/` hold what broke a rule when the limits came in, and only shrink. Two exceptions. Code that moves (the plan moves files) takes its entry to the new name while the list's total does not rise. A merge of `master` into `restructure` brings code written without these rules, so it may raise an entry or add one (and add `#[expect]`s, or a row in `tests/structure/allowed.rs`); the merge commit says which and why. A new source file from `master` needs a row in `tests/structure/layers.rs`. A new `ui_kit` or `theme` component may add to `raw_controls.txt`, and its commit says so.
+
+`src/app/ui/git_panel.rs` is in `oversized.txt`: its six `#[expect]`s, one per function so that the rest of the file stays checked, take it from 600 to 606 lines. Task 28 takes both out.
+
+Task 31 (the move to `crates/`): the structure test reads `crates/*/src` as soon as it exists and holds it to the file, function, dead-code, control and thread rules. It fails until each crate says `[lints] workspace = true` and the root has `[workspace.lints.clippy] too_many_lines = "warn"`. These are not added now: a `[workspace]` table would change how the checkouts under `target/` and `.claude/` build. The layer table covers the root `src/` only; the crates' own dependencies hold the layers after the move.
+
+Left for later tasks:
+
+- Marked `restructure: Task N`, but not named in that task's files in the plan: `os_drop.rs`, `app/ui/{app_files_notice,find_bar,workspace_dialogs,note_text_box}.rs` (Task 14), `app/ui/failure_box.rs` and `git_panel.rs` (Task 28), `app/term_ime.rs` (Task 17), `pty/mod.rs`, `pty/foreground.rs` and `terminal_pass.rs::show` (Task 29).
+- Only tests make `DropTarget::TabBar`, `DropTarget::PaneArea` and `DragPayload::Session`: the old flat-list drop resolver in `drag.rs` and its `DragAction` arms in `state.rs` run in tests only. Task 26 decides; removing them takes their tests with them.
+
+## Task 11: structure components
+
+`ui_kit` has `TabStrip` (the right panel's tabs), `ListRow` (the command palette's rows; `list_item` is gone), `SectionHeader` (the settings' captions, the git panel's list titles, the workspaces' header; `collapse_arrow` also in the notes), `EmptyState` (the panes', switcher's, file list's and git panel's notices) and `scroll_area` (the side panel's lists, the previews, editors, diffs, conflicts and the palette). `animated_hover` moved to `ui_kit`. controls.md says how the big rows fit.
+
+Left out of the plan's signatures: `TabStripResponse` has no context menu (the tabs have none), and `ListRow` takes `selected(bool)`, not `RowState`, which is the session list's three states with no second user yet (Task 24).

@@ -62,7 +62,7 @@ window 1 "powershell.exe — alpha"
     text 18,125.38 87.12×14.97 "powershell.exe" #073642
   within 6,149 167×26
     box 6,149 3×26 r6,0,0,6 #a6e3a1
-    text 159.34,155.25 11.31×12.66 "↗" #268bd2
+    text 159.34,155.25 11.31×12.66 "↗" #1a6b9c
     text 18,154.38 87.12×14.97 "powershell.exe" #4d6972
   within 0,28 180×772
     line 39.4,525.8 to 139.6,525.8 #e5dfce 1

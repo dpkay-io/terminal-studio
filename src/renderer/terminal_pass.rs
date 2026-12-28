@@ -171,6 +171,11 @@ impl<'a> TerminalView<'a> {
 
     /// Render the terminal. `cursor_alpha` controls blink fade (0.0–1.0).
     /// Scroll position is read from the term's internal `display_offset`.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the terminal draws the program's own colours, in the font from the settings"
+    )]
+    #[expect(clippy::too_many_lines, reason = "restructure: Task 29")]
     pub fn show(
         &self,
         ui: &mut egui::Ui,
@@ -613,6 +618,10 @@ impl<'a> TerminalView<'a> {
     }
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the terminal draws the program's own colours, in the font from the settings"
+)]
 fn resolve_color(color: Color, is_fg: bool, t: &Theme) -> egui::Color32 {
     match color {
         Color::Named(named) => resolve_named(named, is_fg, t),
@@ -686,6 +695,10 @@ fn ansi_indexed(index: u8, t: &Theme) -> (u8, u8, u8) {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "tests build what they draw with egui directly"
+)]
 mod tests {
     use super::*;
     use egui::{pos2, vec2, Rect};
@@ -1324,6 +1337,7 @@ mod tests {
 #[cfg(test)]
 mod frame_cost {
     use super::*;
+    use crate::bench_support::{median_p95, screen_line};
     use alacritty_terminal::vte::ansi::{Processor, StdSyncHandler};
     use egui::{pos2, vec2};
     use std::time::Instant;
@@ -1333,35 +1347,12 @@ mod frame_cost {
     /// (columns, rows, panes side by side, pixels per point)
     const LAYOUTS: [(u16, u16, usize, f32); 3] =
         [(200, 50, 1, 2.0), (240, 65, 2, 2.0), (120, 65, 4, 1.0)];
-    /// Printable ASCII starts here; this many characters follow.
-    const FIRST_PRINTABLE: u8 = 33;
-    const PRINTABLE: u32 = 94;
-    /// Every this many characters is a space.
-    const SPACE_EVERY: u32 = 6;
-
-    fn line(row: u32, cols: u16) -> String {
-        let mut line = format!("\x1b[3{}m", row % 8);
-        for c in 0..cols as u32 {
-            let n = (row * 31 + c * 7) % PRINTABLE;
-            line.push(if n.is_multiple_of(SPACE_EVERY) {
-                ' '
-            } else {
-                (FIRST_PRINTABLE + n as u8) as char
-            });
-        }
-        line + "\r\n"
-    }
 
     fn feed(session: &Arc<RwLock<Session>>, text: &str) {
         let mut s = session.write();
         let mut processor: Processor<StdSyncHandler> = Processor::new();
         processor.advance(&mut s.term, text.as_bytes());
         s.mark_content_changed();
-    }
-
-    fn median_p95(mut v: Vec<f64>) -> (f64, f64) {
-        v.sort_by(|a, b| a.total_cmp(b));
-        (v[v.len() / 2], v[v.len() * 95 / 100])
     }
 
     /// Milliseconds per frame (UI pass + tessellation), `output` = one new
@@ -1372,7 +1363,9 @@ mod frame_cost {
         let sessions: Vec<_> = (0..panes)
             .map(|_| {
                 let s = Arc::new(RwLock::new(Session::new_for_test(1, cols, rows)));
-                let text: String = (0..rows as u32 * 2).map(|r| line(r, cols)).collect();
+                let text: String = (0..rows as u32 * 2)
+                    .map(|r| screen_line(r, cols) + "\r\n")
+                    .collect();
                 feed(&s, &text);
                 s
             })
@@ -1385,7 +1378,7 @@ mod frame_cost {
         for i in 0..WARMUP + FRAMES {
             if output {
                 for s in &sessions {
-                    feed(s, &line(i as u32, cols));
+                    feed(s, &(screen_line(i as u32, cols) + "\r\n"));
                 }
             }
             let input = egui::RawInput {

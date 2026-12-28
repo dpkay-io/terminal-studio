@@ -897,7 +897,7 @@ window 1 "banana — alpha"
     text 400,137.38 45.12×14.97 "Restore" #cdd6f4
     text 400,158.38 113.16×14.97 "Delete from history" #cdd6f4
 -- window
-"banana — alpha" 1280×800 at 100,60, focused, pointer Text, drawn again after 180 ms
+"banana — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 180 ms
 -- state
 focus: pane 4 in split 1
 splits: 1

@@ -22,7 +22,7 @@ use crate::app::App;
 use crate::editor_group::GroupNode;
 use crate::pane_tree::SplitDir;
 
-pub(super) use idle::{hidden_state, pending, watched_folders, Questions};
+pub(super) use idle::{busy, hidden_state, pending, watched_folders, Questions};
 
 /// The app at one moment.
 #[derive(Clone, Debug, Default)]

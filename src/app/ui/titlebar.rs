@@ -170,6 +170,7 @@ const WINDOW_CONTROLS_RIGHT: f32 = 3.0 * theme::TITLEBAR_BTN_W;
 /// workspace and git branch.
 type TitleSegments = Vec<(std::sync::Arc<egui::Galley>, egui::Color32)>;
 
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 25")]
 fn titlebar_title_segments(
     ui: &egui::Ui,
     session_title: &Option<String>,
@@ -399,6 +400,7 @@ impl App {
             None => desc.to_string(),
         }
     }
+    #[expect(clippy::too_many_lines, reason = "restructure: Task 25")]
     pub(in crate::app) fn render_titlebar(&mut self, root_ui: &mut egui::Ui) {
         let ctx = &root_ui.ctx().clone();
         // Request an extra repaint the frame after the window gains focus so that
@@ -583,6 +585,7 @@ impl App {
     /// The shortcut hint beside `button`, laid out; None when it has none,
     /// the chord is unbound, or its view is open (the button then shows its
     /// open state instead).
+    #[expect(clippy::disallowed_methods, reason = "restructure: Task 25")]
     fn titlebar_hint(
         &self,
         painter: &egui::Painter,
@@ -629,6 +632,7 @@ impl App {
 
     /// ← Back or → Forward, greyed out (no pointer, no click) while there
     /// is no tab to go to that way.
+    #[expect(clippy::disallowed_methods, reason = "restructure: Task 25")]
     fn titlebar_history_button(
         &mut self,
         ui: &mut egui::Ui,
@@ -719,6 +723,7 @@ impl App {
 
     /// The traffic lights at the bar's left end.
     #[cfg(target_os = "macos")]
+    #[expect(clippy::disallowed_methods, reason = "restructure: Task 25")]
     fn paint_window_controls(&mut self, ui: &mut egui::Ui, r: egui::Rect, _text: TitlebarText) {
         let ctx = &ui.ctx().clone();
         let painter = ui.painter().clone();
@@ -780,15 +785,11 @@ impl App {
                 egui::Rect::from_min_size(egui::pos2(x, r.min.y), egui::vec2(btn_w, r.height()));
             let id = self.vp_id("tb_btn").with(idx);
             let resp = if idx == 0 {
-                crate::ui_kit::icon_button(
-                    ui,
-                    id,
-                    br,
-                    symbol,
-                    theme::FONT_UI_MD,
-                    text.primary,
-                    crate::ui_kit::IconButtonStyle::Danger,
-                )
+                crate::ui_kit::IconButton::new(symbol)
+                    .size(crate::ui_kit::IconSize::Window)
+                    .colour(text.primary)
+                    .style(crate::ui_kit::IconButtonStyle::Danger)
+                    .show_at(ui, id, br)
             } else {
                 let face = IconFace {
                     icon: ButtonIcon::Glyph(symbol),
@@ -820,6 +821,7 @@ impl App {
 impl App {
     /// Paint the update pill (see `update_pill`) in `slot`, a full-height
     /// title bar slot from `TitlebarLayout`.
+    #[expect(clippy::disallowed_methods, reason = "restructure: Task 25")]
     fn paint_update_pill(&mut self, ui: &egui::Ui, painter: &egui::Painter, slot: egui::Rect) {
         let Some(checker) = self.workers.update_checker.as_ref() else {
             return;
@@ -838,7 +840,7 @@ impl App {
         painter.rect_filled(rect, theme::R_MD, bg);
 
         // Long labels (brew's step) end in an ellipsis; hover shows them whole.
-        let galley = crate::ui_kit::one_line_elided(
+        let galley = crate::ui_kit::elided(
             ui,
             &pill.label,
             egui::FontId::proportional(theme::FONT_UI_SM),
@@ -916,7 +918,7 @@ fn button_face(
     if hovered {
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
     }
-    let hover_t = crate::app::ui::animation::animated_hover(ui.ctx(), id, hovered);
+    let hover_t = crate::ui_kit::animated_hover(ui.ctx(), id, hovered);
     let bg = theme::lerp_color(
         egui::Color32::TRANSPARENT,
         theme::active().surface1,

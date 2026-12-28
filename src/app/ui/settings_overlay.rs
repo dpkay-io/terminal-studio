@@ -2,7 +2,7 @@ use super::super::settings::{self, CursorStyle, STABLE_ROWS_MAX};
 use super::super::App;
 use crate::shortcuts::AppAction;
 use crate::theme;
-use crate::ui_kit;
+use crate::ui_kit::{self, SectionHeader, Toggle};
 use crate::updater::UpdateStatus;
 
 const TITLEBAR_COLOR_LABEL: &str = "Show workspace color on the title bar";
@@ -34,6 +34,11 @@ fn stable_rows_setting(ui: &mut egui::Ui, label: &str, hint: &str, rows: &mut us
 }
 
 impl App {
+    #[expect(
+        clippy::too_many_lines,
+        clippy::disallowed_methods,
+        reason = "restructure: Task 25"
+    )]
     pub(in crate::app) fn render_settings_overlay(&mut self, ctx: &egui::Context) {
         if self.show_settings {
             let mut settings_changed = false;
@@ -81,15 +86,14 @@ impl App {
 
                             // Restore last session
                             let mut restore = self.settings.restore_last_session;
-                            if ui
-                                .checkbox(&mut restore, "Restore last session on launch")
-                                .changed()
+                            if Toggle::new(&mut restore, "Restore last session on launch")
+                                .changed(ui)
                             {
                                 self.settings.restore_last_session = restore;
                                 settings_changed = true;
                             }
                             ui.add_space(theme::SP_2);
-                            ui.label(ui_kit::label_muted(
+                            ui.label(ui_kit::muted(
                                 "When disabled, always opens a fresh session on launch.",
                             ));
 
@@ -98,16 +102,15 @@ impl App {
                             // Save scrollback on exit
                             {
                                 let mut save_exit = self.settings.save_scrollback_on_exit;
-                                if ui
-                                    .checkbox(&mut save_exit, "Save terminal output on exit")
-                                    .changed()
+                                if Toggle::new(&mut save_exit, "Save terminal output on exit")
+                                    .changed(ui)
                                 {
                                     self.settings.save_scrollback_on_exit = save_exit;
                                     self.workers.scrollback_saver.set_enabled(save_exit);
                                     settings_changed = true;
                                 }
                                 ui.add_space(theme::SP_2);
-                                ui.label(ui_kit::label_muted(
+                                ui.label(ui_kit::muted(
                                     "Preserves terminal scrollback so it is visible when the app restarts.",
                                 ));
                             }
@@ -117,15 +120,14 @@ impl App {
                             // Save scrollback on close
                             {
                                 let mut save_close = self.settings.save_scrollback_on_close;
-                                if ui
-                                    .checkbox(&mut save_close, "Remember closed sessions")
-                                    .changed()
+                                if Toggle::new(&mut save_close, "Remember closed sessions")
+                                    .changed(ui)
                                 {
                                     self.settings.save_scrollback_on_close = save_close;
                                     settings_changed = true;
                                 }
                                 ui.add_space(theme::SP_2);
-                                ui.label(ui_kit::label_muted(
+                                ui.label(ui_kit::muted(
                                     self.shortcut_tooltip(
                                         "Saves closed terminal sessions so they can be restored later",
                                         AppAction::ReopenClosedSession,
@@ -155,8 +157,8 @@ impl App {
                             // the setting itself.
                             {
                                 let mut show = self.settings.show_tab_bar;
-                                if ui
-                                    .checkbox(&mut show, "Show tabs above each split")
+                                if Toggle::new(&mut show, "Show tabs above each split")
+                                    .show(ui)
                                     .on_hover_text(self.shortcut_tooltip(
                                         "The session list shows every tab either way",
                                         AppAction::ToggleTabBar,
@@ -170,13 +172,13 @@ impl App {
                             ui.add_space(theme::SP_4);
 
                             // The title bar in the active workspace's colour.
-                            if ui
-                                .checkbox(
-                                    &mut self.settings.workspace_color_on_titlebar,
-                                    TITLEBAR_COLOR_LABEL,
-                                )
-                                .on_hover_text(TITLEBAR_COLOR_HINT)
-                                .changed()
+                            if Toggle::new(
+                                &mut self.settings.workspace_color_on_titlebar,
+                                TITLEBAR_COLOR_LABEL,
+                            )
+                            .show(ui)
+                            .on_hover_text(TITLEBAR_COLOR_HINT)
+                            .changed()
                             {
                                 settings_changed = true;
                             }
@@ -201,9 +203,8 @@ impl App {
                             // Show system monitor
                             {
                                 let mut show = self.settings.show_sys_monitor;
-                                if ui
-                                    .checkbox(&mut show, "Show system monitor in titlebar")
-                                    .changed()
+                                if Toggle::new(&mut show, "Show system monitor in titlebar")
+                                    .changed(ui)
                                 {
                                     self.settings.show_sys_monitor = show;
                                     if show {
@@ -229,13 +230,7 @@ impl App {
                             ui.add_space(theme::SP_4);
 
                             // Theme picker
-                            ui.label(
-                                egui::RichText::new("THEME")
-                                    .size(theme::FONT_UI_SM)
-                                    .color(theme::active().fg_secondary)
-                                    .strong(),
-                            );
-                            ui.add_space(theme::SP_2);
+                            SectionHeader::caption("THEME").show(ui, |_| {});
                             let current = self.settings.theme_id;
                             egui::ScrollArea::vertical()
                                 .id_salt("settings_theme_scroll")
@@ -260,6 +255,7 @@ impl App {
                                                     egui::vec2(swatch_outer_w, swatch_outer_h),
                                                     egui::Sense::click(),
                                                 );
+                                                let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
 
                                                 let bg_color = if resp.hovered() {
                                                     t_cur.surface1
@@ -351,13 +347,7 @@ impl App {
                                 crate::ui_kit::gradient_separator(ui.painter(), sep_rect);
                             }
                             ui.add_space(theme::SP_4);
-                            ui.label(
-                                egui::RichText::new("TERMINAL")
-                                    .size(theme::FONT_UI_SM)
-                                    .color(theme::active().fg_secondary)
-                                    .strong(),
-                            );
-                            ui.add_space(theme::SP_2);
+                            SectionHeader::caption("TERMINAL").show(ui, |_| {});
 
                             // Font size
                             ui.horizontal(|ui| {
@@ -418,7 +408,7 @@ impl App {
                             // Cursor blink
                             {
                                 let mut blink = self.settings.cursor_blink;
-                                if ui.checkbox(&mut blink, "Cursor blink").changed() {
+                                if Toggle::new(&mut blink, "Cursor blink").changed(ui) {
                                     self.settings.cursor_blink = blink;
                                     settings_changed = true;
                                 }
@@ -428,9 +418,8 @@ impl App {
                             // Scroll on output
                             {
                                 let mut soo = self.settings.scroll_on_output;
-                                if ui
-                                    .checkbox(&mut soo, "Scroll to bottom on new output")
-                                    .changed()
+                                if Toggle::new(&mut soo, "Scroll to bottom on new output")
+                                    .changed(ui)
                                 {
                                     self.settings.scroll_on_output = soo;
                                     settings_changed = true;
@@ -468,29 +457,28 @@ impl App {
                                     .collect();
                                 ui.horizontal(|ui| {
                                     ui.label("Default shell:");
-                                    egui::ComboBox::from_id_salt(self.vp_id("settings_shell"))
-                                        .selected_text(&shell_display)
-                                        .show_ui(ui, |ui| {
-                                            if ui
-                                                .selectable_label(
-                                                    self.settings.default_shell.is_none(),
-                                                    "Auto-detect",
-                                                )
-                                                .clicked()
-                                            {
-                                                self.settings.default_shell = None;
+                                    let id = self.vp_id("settings_shell");
+                                    ui_kit::drop_down(ui, id, &shell_display, |ui| {
+                                        if ui
+                                            .selectable_label(
+                                                self.settings.default_shell.is_none(),
+                                                "Auto-detect",
+                                            )
+                                            .clicked()
+                                        {
+                                            self.settings.default_shell = None;
+                                            settings_changed = true;
+                                        }
+                                        for name in &shells {
+                                            let is_sel = self.settings.default_shell.as_deref()
+                                                == Some(name.as_str());
+                                            if ui.selectable_label(is_sel, name).clicked() {
+                                                self.settings.default_shell =
+                                                    Some(name.clone());
                                                 settings_changed = true;
                                             }
-                                            for name in &shells {
-                                                let is_sel = self.settings.default_shell.as_deref()
-                                                    == Some(name.as_str());
-                                                if ui.selectable_label(is_sel, name).clicked() {
-                                                    self.settings.default_shell =
-                                                        Some(name.clone());
-                                                    settings_changed = true;
-                                                }
-                                            }
-                                        });
+                                        }
+                                    });
                                 });
                             }
 
@@ -501,34 +489,27 @@ impl App {
                                 crate::ui_kit::gradient_separator(ui.painter(), sep_rect);
                             }
                             ui.add_space(theme::SP_4);
-                            ui.label(
-                                egui::RichText::new("LOGGING")
-                                    .size(theme::FONT_UI_SM)
-                                    .color(theme::active().fg_secondary)
-                                    .strong(),
-                            );
-                            ui.add_space(theme::SP_2);
+                            SectionHeader::caption("LOGGING").show(ui, |_| {});
 
                             ui.horizontal(|ui| {
                                 ui.label("Log level:");
                                 let current_level = self.settings.log_level;
-                                egui::ComboBox::from_id_salt(self.vp_id("settings_log_level"))
-                                    .selected_text(current_level.name())
-                                    .show_ui(ui, |ui| {
-                                        for &level in crate::logging::LogLevel::ALL {
-                                            let resp = ui.selectable_label(
-                                                current_level == level,
-                                                format!("{} — {}", level.name(), level.description()),
-                                            );
-                                            if resp.clicked() && current_level != level {
-                                                self.settings.log_level = level;
-                                                settings_changed = true;
-                                            }
+                                let id = self.vp_id("settings_log_level");
+                                ui_kit::drop_down(ui, id, current_level.name(), |ui| {
+                                    for &level in crate::logging::LogLevel::ALL {
+                                        let resp = ui.selectable_label(
+                                            current_level == level,
+                                            format!("{} — {}", level.name(), level.description()),
+                                        );
+                                        if resp.clicked() && current_level != level {
+                                            self.settings.log_level = level;
+                                            settings_changed = true;
                                         }
-                                    });
+                                    }
+                                });
                             });
                             ui.add_space(theme::SP_2);
-                            ui.label(ui_kit::label_muted(
+                            ui.label(ui_kit::muted(
                                 "Changes take effect on restart. Override with RUST_LOG env var.",
                             ));
                             ui.add_space(theme::SP_2);
@@ -546,13 +527,7 @@ impl App {
                                 crate::ui_kit::gradient_separator(ui.painter(), sep_rect);
                             }
                             ui.add_space(theme::SP_4);
-                            ui.label(
-                                egui::RichText::new("ABOUT")
-                                    .size(theme::FONT_UI_SM)
-                                    .color(theme::active().fg_secondary)
-                                    .strong(),
-                            );
-                            ui.add_space(theme::SP_2);
+                            SectionHeader::caption("ABOUT").show(ui, |_| {});
                             ui.horizontal(|ui| {
                                 ui.label(format!("Version {}", shown_version()));
                                 ui.with_layout(
@@ -735,10 +710,8 @@ impl App {
                             ui.add_space(theme::SP_2);
                             ui.horizontal(|ui| {
                                 let t = theme::active();
-                                ui_kit::shortcut_badge(
-                                    ui,
-                                    &format!("{}Arrow", crate::shortcuts::alt_modifier_label()),
-                                );
+                                let alt = crate::shortcuts::alt_modifier_label();
+                                ui_kit::Badge::new(&format!("{alt}Arrow")).show(ui);
                                 ui.label(
                                     egui::RichText::new("Move focus between split panes")
                                         .size(theme::FONT_UI_SM)
@@ -767,7 +740,7 @@ fn shortcut_row(ui: &mut egui::Ui, description: &str, keys: &str, os_reserved: b
     let t = theme::active();
     ui.horizontal(|ui| {
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            ui_kit::shortcut_badge(ui, keys);
+            ui_kit::Badge::new(keys).show(ui);
             if os_reserved {
                 let warning_fg = theme::ensure_readable(t.yellow_rgb, t.surface0_rgb);
                 ui.label(

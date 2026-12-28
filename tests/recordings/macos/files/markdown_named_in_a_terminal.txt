@@ -302,7 +302,7 @@ window 1 "alpha — alpha"
 new work/alpha/second.md
   # Inside second.md
 -- window
-"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 552 ms
+"alpha — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 552 ms
 -- state
 focus: pane 0 in split 1
 splits: 1
@@ -449,7 +449,7 @@ window 1 "alpha — alpha"
     text 184,112 118.43×16.31 "wrote third.md" #cdd6f4
     box 184,127.88 8.43×16.31 #cececec8
 -- window
-"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 352 ms
+"alpha — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 352 ms
 -- state
 focus: pane 0 in split 1
 splits: 1
@@ -595,7 +595,7 @@ window 1 "alpha — alpha"
 deleted work/alpha/first.md
 deleted work/alpha/second.md
 -- window
-"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, not drawn again by itself
+"alpha — alpha" 1280×800 at 100,60, focused, pointer PointingHand, not drawn again by itself
 -- state
 focus: pane 0 in split 1
 splits: 1

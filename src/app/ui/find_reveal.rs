@@ -107,6 +107,10 @@ pub(in crate::app) fn scroll_into_view(
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "tests build what they draw with egui directly"
+)]
 mod tests {
     use super::*;
     use crate::egui_test_frames::run_ui;

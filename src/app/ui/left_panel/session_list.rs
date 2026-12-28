@@ -16,6 +16,7 @@ use crate::shortcuts::AppAction;
 use crate::theme;
 use crate::ui_kit;
 use crate::ui_kit::TextEditFontHint as _;
+use crate::ui_kit::{scroll_area, ScrollKind};
 use fuzzy_matcher::FuzzyMatcher;
 use std::collections::HashMap;
 
@@ -151,6 +152,7 @@ fn session_header_title(count: usize) -> String {
 }
 
 /// Width of a header text at the header's font, plus the gap after it.
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 24")]
 fn header_text_width(ui: &egui::Ui, text: &str) -> f32 {
     let font = egui::FontId::proportional(theme::FONT_UI_MD);
     let w = ui.fonts_mut(|f| {
@@ -355,6 +357,7 @@ impl App {
     }
 
     /// Render the session header row with "+ New", "Close All", and "Duplicate" buttons.
+    #[expect(clippy::disallowed_methods, reason = "restructure: Task 24")]
     fn render_session_header(
         &mut self,
         ui: &mut egui::Ui,
@@ -464,6 +467,7 @@ impl App {
     /// one first, with its shortcut), then New File. Shared by the "+ New"
     /// menu and each split header's menu, which also sets the split they
     /// open in. Closes the menu and returns true once one is picked.
+    #[expect(clippy::disallowed_methods, reason = "restructure: Task 24")]
     fn new_tab_menu_items(&self, ui: &mut egui::Ui, actions: &mut SessionListActions) -> bool {
         let default_shell = self.configured_shell();
         // The registry is the single source of a chord; an unbound action
@@ -515,6 +519,7 @@ impl App {
     }
 
     /// Render the workspace filter dropdown at the top of the session list.
+    #[expect(clippy::disallowed_methods, reason = "restructure: Task 24")]
     fn render_workspace_filter_dropdown(&mut self, ui: &mut egui::Ui, width: f32) {
         let ws_names: Vec<(Option<Option<u64>>, String)> = {
             let mut items: Vec<(Option<Option<u64>>, String)> =
@@ -601,6 +606,7 @@ impl App {
         }
     }
 
+    #[expect(clippy::disallowed_methods, reason = "restructure: Task 24")]
     fn render_label_filter_dropdown(&mut self, ui: &mut egui::Ui, width: f32) {
         let assigned: std::collections::HashSet<u32> = self
             .pane_state
@@ -701,6 +707,7 @@ impl App {
 
     /// Render the global search results list, with keyboard navigation while
     /// the search's box has the keyboard (`box_has_keys`).
+    #[expect(clippy::disallowed_methods, reason = "restructure: Task 24")]
     fn render_global_search_results(
         &mut self,
         ctx: &egui::Context,
@@ -825,9 +832,6 @@ impl App {
         actions: &mut SessionListActions,
     ) {
         let outer_w = ui.available_width();
-        ui.spacing_mut().scroll.bar_width = 0.0;
-        ui.spacing_mut().scroll.floating_allocated_width = 0.0;
-        ui.spacing_mut().scroll.floating_width = 0.0;
         // Visible viewport of the list, measured on the OUTER ui: the scroll
         // area fills the remaining panel space, whereas the inner ui's
         // `max_rect` is the virtual content area and can extend far past what
@@ -835,121 +839,119 @@ impl App {
         // any layer painted on top, so an open menu does not count as "inside".
         let list_rect = ui.available_rect_before_wrap();
         let pointer_inside = ui.rect_contains_pointer(list_rect);
-        egui::ScrollArea::vertical()
-            .id_salt(self.vp_id("sessions_scroll"))
-            .show(ui, |ui| {
-                let outer_w = outer_w.max(0.0);
-                ui.set_min_width(outer_w);
-                ui.set_max_width(outer_w);
-                // Refreshed at the start of the frame; held on the next one
-                // while the pointer is over the list.
-                self.nav_list_hovered = pointer_inside;
-                if !pointer_inside && self.nav_order.held() {
-                    ui.ctx().request_repaint();
-                }
-                // Panes currently on screen — one per split. Computed once per
-                // frame, not once per row: this list redraws every frame.
-                let mut bufs = std::mem::take(&mut self.session_list_bufs);
-                self.pane_state.shown_pane_ids_into(&mut bufs.shown);
+        scroll_area(ui, self.vp_id("sessions_scroll"), ScrollKind::Panel).show(ui, |ui| {
+            let outer_w = outer_w.max(0.0);
+            ui.set_min_width(outer_w);
+            ui.set_max_width(outer_w);
+            // Refreshed at the start of the frame; held on the next one
+            // while the pointer is over the list.
+            self.nav_list_hovered = pointer_inside;
+            if !pointer_inside && self.nav_order.held() {
+                ui.ctx().request_repaint();
+            }
+            // Panes currently on screen — one per split. Computed once per
+            // frame, not once per row: this list redraws every frame.
+            let mut bufs = std::mem::take(&mut self.session_list_bufs);
+            self.pane_state.shown_pane_ids_into(&mut bufs.shown);
 
-                // Pass 1: compute each row's label and apply the filters, in
-                // the list's own order, so a section with no surviving rows
-                // never draws its header.
-                bufs.pane_index.clear();
-                bufs.pane_index.extend(
-                    self.pane_state
-                        .panes
-                        .iter()
-                        .enumerate()
-                        .map(|(i, p)| (p.id, i)),
-                );
-                bufs.visible.clear();
-                for id in self.nav_order.order() {
-                    let Some(&i) = bufs.pane_index.get(id) else {
-                        continue;
-                    };
-                    if let Some(row) = self.row_label(i, session_filter) {
-                        bufs.visible.push((i, row));
-                    }
-                }
-
-                // Pass 2: group and order the visible rows by the window's
-                // sort (`list_sort`; Auto is the nav order in split
-                // sections). A pane in no on-screen split (see
-                // `PaneState::pane_sections_into`) would be unreachable —
-                // the left nav is the only navigator — so it lands in "Other".
-                let sort = self.session_sort;
-                if sort.shows_splits() {
-                    sections::section_labels_into(
-                        &self.pane_state.group_layout,
-                        &mut bufs.section_names,
-                    );
-                } else {
-                    bufs.section_names.clear();
-                }
+            // Pass 1: compute each row's label and apply the filters, in
+            // the list's own order, so a section with no surviving rows
+            // never draws its header.
+            bufs.pane_index.clear();
+            bufs.pane_index.extend(
                 self.pane_state
-                    .pane_sections_into(&mut self.nav_sections_buf);
-                let rows = self.list_rows(&bufs.visible);
-                bufs.sorted.sort(
-                    sort,
-                    &SortInput {
-                        rows: &rows,
-                        auto_order: self.nav_order.order(),
-                        time_order: self.session_time_order.order(),
-                        split_names: &bufs.section_names,
-                    },
-                );
-
-                // Pass 3: draw. A row listed again (under a second label)
-                // gets its own widget ids (`copy`); its rename box opens in
-                // the copy whose menu asked for it.
-                let rename_copy = match self.rename_site {
-                    RenameSite::List { copy } => copy,
-                    RenameSite::TabBar => 0,
+                    .panes
+                    .iter()
+                    .enumerate()
+                    .map(|(i, p)| (p.id, i)),
+            );
+            bufs.visible.clear();
+            for id in self.nav_order.order() {
+                let Some(&i) = bufs.pane_index.get(id) else {
+                    continue;
                 };
-                let renaming_in_list = !self.renaming_in_tab_bar();
-                for (header, listed) in bufs.sorted.groups() {
-                    if let Some(header) = header {
-                        bufs.heading.clear();
-                        bufs.heading.push_str(
-                            SortInput {
-                                rows: &self.list_rows(&bufs.visible),
-                                auto_order: &[],
-                                time_order: &[],
-                                split_names: &bufs.section_names,
-                            }
-                            .header_name(header),
-                        );
-                        let split = match header {
-                            GroupHeader::Split(gid) => Some(gid),
-                            _ => None,
-                        };
-                        self.render_section_header(ui, split, &bufs.heading, actions);
-                    }
-                    for entry in listed {
-                        let (pane_idx, ref row) = bufs.visible[entry.row];
-                        let renaming = renaming_in_list
-                            && self.rename_pane_id == Some(self.pane_state.panes[pane_idx].id)
-                            && entry.copy
-                                == list_sort::rename_copy(
-                                    rename_copy,
-                                    bufs.sorted.copies_of(entry.row),
-                                );
-                        self.render_session_row(
-                            ui,
-                            pane_idx,
-                            row,
-                            &bufs.shown,
-                            RowCopy {
-                                copy: entry.copy,
-                                renaming,
-                            },
-                            actions,
-                        );
-                    }
+                if let Some(row) = self.row_label(i, session_filter) {
+                    bufs.visible.push((i, row));
                 }
-                self.session_list_bufs = bufs;
-            });
+            }
+
+            // Pass 2: group and order the visible rows by the window's
+            // sort (`list_sort`; Auto is the nav order in split
+            // sections). A pane in no on-screen split (see
+            // `PaneState::pane_sections_into`) would be unreachable —
+            // the left nav is the only navigator — so it lands in "Other".
+            let sort = self.session_sort;
+            if sort.shows_splits() {
+                sections::section_labels_into(
+                    &self.pane_state.group_layout,
+                    &mut bufs.section_names,
+                );
+            } else {
+                bufs.section_names.clear();
+            }
+            self.pane_state
+                .pane_sections_into(&mut self.nav_sections_buf);
+            let rows = self.list_rows(&bufs.visible);
+            bufs.sorted.sort(
+                sort,
+                &SortInput {
+                    rows: &rows,
+                    auto_order: self.nav_order.order(),
+                    time_order: self.session_time_order.order(),
+                    split_names: &bufs.section_names,
+                },
+            );
+
+            // Pass 3: draw. A row listed again (under a second label)
+            // gets its own widget ids (`copy`); its rename box opens in
+            // the copy whose menu asked for it.
+            let rename_copy = match self.rename_site {
+                RenameSite::List { copy } => copy,
+                RenameSite::TabBar => 0,
+            };
+            let renaming_in_list = !self.renaming_in_tab_bar();
+            for (header, listed) in bufs.sorted.groups() {
+                if let Some(header) = header {
+                    bufs.heading.clear();
+                    bufs.heading.push_str(
+                        SortInput {
+                            rows: &self.list_rows(&bufs.visible),
+                            auto_order: &[],
+                            time_order: &[],
+                            split_names: &bufs.section_names,
+                        }
+                        .header_name(header),
+                    );
+                    let split = match header {
+                        GroupHeader::Split(gid) => Some(gid),
+                        _ => None,
+                    };
+                    self.render_section_header(ui, split, &bufs.heading, actions);
+                }
+                for entry in listed {
+                    let (pane_idx, ref row) = bufs.visible[entry.row];
+                    let renaming = renaming_in_list
+                        && self.rename_pane_id == Some(self.pane_state.panes[pane_idx].id)
+                        && entry.copy
+                            == list_sort::rename_copy(
+                                rename_copy,
+                                bufs.sorted.copies_of(entry.row),
+                            );
+                    self.render_session_row(
+                        ui,
+                        pane_idx,
+                        row,
+                        &bufs.shown,
+                        RowCopy {
+                            copy: entry.copy,
+                            renaming,
+                        },
+                        actions,
+                    );
+                }
+            }
+            self.session_list_bufs = bufs;
+        });
     }
 
     /// The rows `visible` names, as the sorts read them.
@@ -967,6 +969,7 @@ impl App {
 
     /// Section header naming one split. `group_id` is `None` for the trailing
     /// "Other" section, which has no group to compare against the focus.
+    #[expect(clippy::disallowed_methods, reason = "restructure: Task 24")]
     fn render_section_header(
         &mut self,
         ui: &mut egui::Ui,
@@ -1033,7 +1036,7 @@ impl App {
         let text_x = rect.min.x + theme::SP_3;
         let text_end = new_button.map_or(rect.max.x, |b| b.min.x);
         let color = if is_focused { t.text } else { t.subtext0 };
-        let galley = ui_kit::one_line_elided(
+        let galley = ui_kit::elided(
             ui,
             label,
             egui::FontId::proportional(theme::FONT_UI_SM),
@@ -1053,16 +1056,12 @@ impl App {
         };
 
         if let (Some(gid), Some(button)) = (group_id, new_button) {
-            let new_resp = ui_kit::icon_button(
-                ui,
-                ui.scope_id().with(("split_header_new", gid)),
-                button,
-                NEW_IN_SPLIT_ICON,
-                theme::FONT_UI_LG,
-                color,
-                ui_kit::IconButtonStyle::Default,
-            )
-            .on_hover_text(new_in_split_tooltip(label));
+            let id = ui.scope_id().with(("split_header_new", gid));
+            let new_resp = ui_kit::IconButton::new(NEW_IN_SPLIT_ICON)
+                .size(ui_kit::IconSize::Add)
+                .colour(color)
+                .show_at(ui, id, button)
+                .on_hover_text(new_in_split_tooltip(label));
             if new_resp.clicked() {
                 actions.spawn_new_session = Some(self.configured_shell());
                 actions.new_in_split = Some(gid);
@@ -1074,6 +1073,7 @@ impl App {
     /// A split section header's right-click menu: a new terminal (any
     /// shell) or file in that split, then leave split mode for that split
     /// or for all of them, keeping every tab open.
+    #[expect(clippy::disallowed_methods, reason = "restructure: Task 24")]
     fn section_header_menu(
         &mut self,
         resp: &egui::Response,
@@ -1165,6 +1165,11 @@ impl App {
     }
 
     /// Render one row of the session list.
+    #[expect(
+        clippy::too_many_lines,
+        clippy::disallowed_methods,
+        reason = "restructure: Task 24"
+    )]
     fn render_session_row(
         &mut self,
         ui: &mut egui::Ui,
@@ -1216,7 +1221,7 @@ impl App {
         // Paint background — animated hover transition
         let row_hovered = resp.hovered();
         let hover_id = egui::Id::unique(("sess_row_hover", pane.id, copy));
-        let hover_t = crate::app::ui::animation::animated_hover(ui.ctx(), hover_id, row_hovered);
+        let hover_t = crate::ui_kit::animated_hover(ui.ctx(), hover_id, row_hovered);
         let t = theme::active();
         let bg = match state {
             sections::RowState::Focused => t.bg_row_active,
@@ -1272,7 +1277,7 @@ impl App {
 
         // Close button — hidden when row is idle, fades in on hover/active
         let show_close = is_active || row_hovered;
-        let close_anim_t = crate::app::ui::animation::animated_hover(
+        let close_anim_t = crate::ui_kit::animated_hover(
             ui.ctx(),
             egui::Id::unique(("sess_close_anim", pane.id, copy)),
             show_close,
@@ -1283,15 +1288,15 @@ impl App {
                 egui::vec2(theme::BTN_W, row_rect.height()),
             );
             let close_color = ui_kit::danger_icon_color().gamma_multiply(close_anim_t);
-            let result = ui_kit::icon_button(
-                ui,
-                egui::Id::unique(("pane_quit", pane.id, copy)),
-                quit_rect,
-                "\u{00d7}",
-                theme::FONT_TERM,
-                close_color,
-                ui_kit::IconButtonStyle::Danger,
-            );
+            let result = ui_kit::IconButton::new("\u{00d7}")
+                .size(ui_kit::IconSize::Close)
+                .colour(close_color)
+                .style(ui_kit::IconButtonStyle::Danger)
+                .show_at(
+                    ui,
+                    egui::Id::unique(("pane_quit", pane.id, copy)),
+                    quit_rect,
+                );
             Some((result, quit_rect))
         } else {
             None
@@ -1317,7 +1322,7 @@ impl App {
                 egui::Align2::CENTER_CENTER,
                 "\u{2197}",
                 egui::FontId::proportional(theme::FONT_UI_SM),
-                theme::active().blue,
+                theme::active().fg_path,
             );
         }
 
@@ -1459,7 +1464,7 @@ impl App {
             );
             self.render_rename_field(ui, edit_rect, text_color, pane_id, actions);
         } else {
-            let galley = ui_kit::one_line_elided(
+            let galley = ui_kit::elided(
                 ui,
                 label,
                 egui::FontId::proportional(theme::FONT_UI_MD),
@@ -1603,6 +1608,7 @@ impl App {
     /// session list or the tab bar (whichever the rename started from). It
     /// takes the keyboard at once; Enter or clicking away commits, Escape
     /// cancels.
+    #[expect(clippy::disallowed_methods, reason = "restructure: Task 24")]
     pub(in crate::app) fn render_rename_field(
         &mut self,
         ui: &mut egui::Ui,
@@ -1680,6 +1686,7 @@ impl App {
 
     /// A tab's right-click menu, the same in the session list and the tab
     /// bar. `site` says where a Rename opens its box.
+    #[expect(clippy::disallowed_methods, reason = "restructure: Task 24")]
     pub(in crate::app) fn pane_menu(
         &self,
         ui: &mut egui::Ui,
@@ -1786,6 +1793,7 @@ impl App {
 
 /// The name of what a filter button filters by, whole on hover when it does
 /// not fit.
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 24")]
 fn show_chosen_filter(
     ui: &egui::Ui,
     rect: egui::Rect,
@@ -1796,7 +1804,7 @@ fn show_chosen_filter(
         egui::FontId::proportional(theme::FONT_UI_MD),
         theme::active().text,
     );
-    let galley = ui_kit::one_line_elided(ui, name, font, color, rect.width());
+    let galley = ui_kit::elided(ui, name, font, color, rect.width());
     let top = rect.center().y - galley.size().y / 2.0;
     let is_cut = galley.elided;
     ui.painter()
@@ -1832,6 +1840,7 @@ fn show_filter_dropdown(
 }
 
 /// The tab menu's Duplicate: of the tab the menu is of, not the one in front.
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 24")]
 fn duplicate_item(
     ui: &mut egui::Ui,
     pane_id: u32,

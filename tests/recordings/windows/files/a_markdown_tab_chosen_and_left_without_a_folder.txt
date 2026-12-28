@@ -131,7 +131,7 @@ new data/notes/
 new work/alpha/first.md
   # Inside first.md
 -- window
-"powershell.exe — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 504 ms
+"powershell.exe — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 504 ms
   Title("alpha — alpha")
   SetTheme(Dark)
   Title("powershell.exe — alpha")
@@ -271,7 +271,7 @@ window 1 "powershell.exe"
     text 184,30 151.43×16.31 "ts$ wrote first.md" #cdd6f4
     box 184,46.31 8.43×16.31 #cececec8
 -- window
-"powershell.exe" 1280×800 at 100,60, focused, pointer Default, drawn again after 504 ms
+"powershell.exe" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 504 ms
   Title("powershell.exe")
 -- state
 focus: pane 0 in split 1

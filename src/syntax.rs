@@ -122,6 +122,10 @@ pub fn find_syntax_for_language(lang: &str) -> Option<&'static SyntaxReference> 
 
 /// The editor's text format in `color`: its monospace font, lines
 /// `theme::code_line_height` apart.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the code font, at the size the style gives"
+)]
 fn code_format(ui: &egui::Ui, color: Color32) -> TextFormat {
     let size = ui.style().text_styles[&TextStyle::Monospace].size;
     TextFormat {

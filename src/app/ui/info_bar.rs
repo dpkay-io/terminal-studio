@@ -5,7 +5,7 @@ use crate::editor_group::GroupId;
 use crate::pane_tree::SplitDir;
 use crate::shortcuts::AppAction;
 use crate::theme;
-use crate::ui_kit::{icon_button, IconButtonStyle};
+use crate::ui_kit::{IconButton, IconButtonStyle};
 
 const BTN_SIZE: f32 = 16.0;
 const TOGGLE_ICON_SIZE: f32 = 14.0;
@@ -71,6 +71,15 @@ struct InfoBarLayout {
     unsplit: Option<egui::Rect>,
     split_v: Option<egui::Rect>,
     split_h: Option<egui::Rect>,
+}
+
+/// The icon and hover text of the button that moves the bar to the other edge.
+fn move_face(is_top: bool) -> (&'static str, &'static str) {
+    if is_top {
+        ("▼", "Move to bottom")
+    } else {
+        ("▲", "Move to top")
+    }
 }
 
 fn info_bar_layout(rect: egui::Rect, with_unsplit: bool) -> InfoBarLayout {
@@ -184,6 +193,11 @@ impl App {
         }
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        clippy::disallowed_methods,
+        reason = "restructure: Task 14"
+    )]
     pub(in crate::app) fn render_info_bar(
         &self,
         ui: &mut egui::Ui,
@@ -295,17 +309,15 @@ impl App {
 
         // Action buttons on the right
         let is_top = self.info_bar_position(group_id) == InfoBarPosition::Top;
-        let toggle_icon = if is_top { "▼" } else { "▲" };
-        let toggle_tooltip = if is_top {
-            "Move to bottom"
-        } else {
-            "Move to top"
-        };
+        let (toggle_icon, toggle_tooltip) = move_face(is_top);
 
         // Widget ids carry `group_id`: sibling splits render two info bars per frame.
         let button = |ui: &mut egui::Ui, id: &str, rect, icon, style| {
             let id = ui.scope_id().with((id, group_id));
-            icon_button(ui, id, rect, icon, theme::ICON_SM, fg, style)
+            IconButton::new(icon)
+                .colour(fg)
+                .style(style)
+                .show_at(ui, id, rect)
         };
 
         if let Some(rect) = layout.split_h {
@@ -429,17 +441,10 @@ impl App {
         // Opaque backing so the icon reads over whatever text is under it.
         ui.painter()
             .rect_filled(btn_rect.expand(theme::ICON_PAD), theme::R_MD, t.surface0);
-        icon_button(
-            ui,
-            ui.scope_id().with("info_bar_show"),
-            btn_rect,
-            "ℹ",
-            theme::ICON_SM,
-            t.text,
-            IconButtonStyle::Default,
-        )
-        .on_hover_text("Show info bar")
-        .clicked()
+        IconButton::new("ℹ")
+            .tooltip("Show info bar")
+            .show_at(ui, ui.scope_id().with("info_bar_show"), btn_rect)
+            .clicked()
     }
 
     fn info_bar_data(
@@ -530,7 +535,7 @@ mod tests {
                         ("branch", text.tertiary),
                         (
                             "idle icon",
-                            icon_color(t, &IconButtonStyle::Default, text.primary, 0.0),
+                            icon_color(t, IconButtonStyle::Default, text.primary, 0.0),
                         ),
                     ] {
                         let ratio = theme::contrast_between(colour, bg);
@@ -541,7 +546,7 @@ mod tests {
                             t.id
                         );
                     }
-                    let hovered = icon_color(t, &IconButtonStyle::Default, text.primary, 1.0);
+                    let hovered = icon_color(t, IconButtonStyle::Default, text.primary, 1.0);
                     let fill = [t.surface1.r(), t.surface1.g(), t.surface1.b()];
                     assert!(
                         theme::contrast_between(hovered, fill) >= theme::CONTRAST_AA,

@@ -22,6 +22,11 @@ fn shown_cwd(cwd: &str) -> Cow<'_, str> {
 }
 
 impl App {
+    #[expect(
+        clippy::too_many_lines,
+        clippy::disallowed_methods,
+        reason = "restructure: Task 14"
+    )]
     pub(in crate::app) fn render_closed_sessions_picker(&mut self, ctx: &egui::Context) {
         if !self.show_closed_sessions {
             return;
@@ -255,7 +260,8 @@ impl App {
                                             row_rect,
                                             egui::Id::unique(("closed_sess_row", record.id)),
                                             egui::Sense::click(),
-                                        );
+                                        )
+                                        .on_hover_cursor(egui::CursorIcon::PointingHand);
 
                                         if row_resp.clicked() {
                                             restore_id = Some(record.id);

@@ -34,6 +34,10 @@ pub(in crate::app) fn show_focus_ring(ctx: &egui::Context, terminal: Option<egui
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "tests build what they draw with egui directly"
+)]
 mod tests {
     use super::*;
     use crate::egui_test_frames::run_ui;

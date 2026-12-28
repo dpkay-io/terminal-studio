@@ -5,9 +5,12 @@ use crate::editor_group::GroupId;
 use crate::pane_tree::SplitDir;
 
 #[derive(Clone, Debug)]
-#[allow(dead_code)]
 pub(super) enum DragPayload {
     Tab(u32),
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "restructure: Task 26; only the tests make it")
+    )]
     Session(u32),
     Workspace(u64),
     File(PathBuf),
@@ -16,9 +19,16 @@ pub(super) enum DragPayload {
 }
 
 #[derive(Clone, Debug)]
-#[allow(dead_code)]
 pub(super) enum DropTarget {
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "restructure: Task 26; only the tests make it")
+    )]
     TabBar(usize),
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "restructure: Task 26; only the tests make it")
+    )]
     PaneArea,
     NewWindow,
     GroupArea(GroupId),
@@ -44,7 +54,6 @@ pub(super) enum DropTarget {
     },
 }
 
-#[allow(dead_code)]
 pub(super) enum DragAction {
     // ── Old flat-list variants (kept for backward compat) ──────
     ReorderTab {
@@ -247,6 +256,7 @@ impl DragState {
         self.label.clear();
     }
 
+    #[expect(clippy::disallowed_methods, reason = "restructure: Task 26")]
     pub(super) fn paint_overlay(&self, ctx: &egui::Context) {
         if !self.is_active() || self.label.is_empty() {
             return;
@@ -412,6 +422,7 @@ pub(super) fn reorder_index(from: usize, position: usize) -> usize {
     }
 }
 
+#[expect(clippy::too_many_lines, reason = "restructure: Task 26")]
 pub(super) fn resolve_group(
     payload: DragPayload,
     target: DropTarget,

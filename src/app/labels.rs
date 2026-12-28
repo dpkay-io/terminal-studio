@@ -107,7 +107,7 @@ impl LabelRegistry {
         id
     }
 
-    #[allow(dead_code)]
+    #[cfg(test)]
     pub(super) fn remove_custom(&mut self, id: LabelId) -> bool {
         if let Some(pos) = self.labels.iter().position(|l| l.id == id && !l.builtin) {
             self.labels.remove(pos);
@@ -227,6 +227,10 @@ pub(super) fn builtin_labels() -> Vec<LabelDef> {
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 #[cfg(test)]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "tests build what they draw with egui directly"
+)]
 mod tests {
     use super::*;
 

@@ -109,6 +109,7 @@ fn below_the_output(geo: &TerminalGeometry) -> egui::Rect {
 
 /// Draws `text` over the terminal from its cursor on, underlined, moved left
 /// when it would run past the right edge.
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 17")]
 fn paint_composing(
     ui: &egui::Ui,
     geo: &TerminalGeometry,

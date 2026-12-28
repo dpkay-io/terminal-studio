@@ -7,9 +7,16 @@ use super::pane::PaneEntry;
 use super::settings::InfoBarPosition;
 
 /// Returned by [`PaneState::close_leaf`] so the caller can perform session cleanup.
-#[allow(dead_code)]
 pub(super) struct CloseLeafInfo {
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "the tests check what closing removed")
+    )]
     pub removed_pane_ids: Vec<u32>,
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "the tests check what closing removed")
+    )]
     pub tree_removed: bool,
 }
 
@@ -85,10 +92,26 @@ impl PaneState {
         self.panes.iter_mut().find(|p| p.id == id)
     }
 
-    #[allow(dead_code)]
+    #[cfg(test)]
     pub(super) fn remove(&mut self, id: u32) -> Option<PaneEntry> {
         let pos = self.panes.iter().position(|p| p.id == id)?;
         Some(self.panes.remove(pos))
+    }
+
+    #[cfg(test)]
+    pub(super) fn active(&self) -> Option<&PaneEntry> {
+        self.active_pane_id.and_then(|id| self.find(id))
+    }
+
+    #[cfg(test)]
+    pub(super) fn active_mut(&mut self) -> Option<&mut PaneEntry> {
+        let id = self.active_pane_id?;
+        self.find_mut(id)
+    }
+
+    #[cfg(test)]
+    pub(super) fn focused_group(&self) -> Option<&EditorGroup> {
+        self.groups.get(&self.focused_group_id)
     }
 
     pub(super) fn root_of(&self, pane_id: u32) -> Option<u32> {
@@ -99,17 +122,6 @@ impl PaneState {
             .iter()
             .find(|(_, tree)| tree.leaf_ids().contains(&pane_id))
             .map(|(&rpid, _)| rpid)
-    }
-
-    #[allow(dead_code)]
-    pub(super) fn active(&self) -> Option<&PaneEntry> {
-        self.active_pane_id.and_then(|id| self.find(id))
-    }
-
-    #[allow(dead_code)]
-    pub(super) fn active_mut(&mut self) -> Option<&mut PaneEntry> {
-        let id = self.active_pane_id?;
-        self.find_mut(id)
     }
 
     /// Remove a leaf pane from its tree, performing all necessary tree surgery.
@@ -270,18 +282,6 @@ impl PaneState {
                 out.entry(pane.id).or_insert(only);
             }
         }
-    }
-
-    /// Get the focused group.
-    #[allow(dead_code)]
-    pub(super) fn focused_group(&self) -> Option<&EditorGroup> {
-        self.groups.get(&self.focused_group_id)
-    }
-
-    /// Get the focused group mutably.
-    #[allow(dead_code)]
-    pub(super) fn focused_group_mut(&mut self) -> Option<&mut EditorGroup> {
-        self.groups.get_mut(&self.focused_group_id)
     }
 
     /// Where a split's info bar sits: the split's own choice, else `default`.

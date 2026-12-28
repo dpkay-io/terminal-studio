@@ -1,7 +1,7 @@
 use crate::app::conflict_pane::ConflictResolverState;
 use crate::app::conflict_parser::{ConflictBlock, Line, Resolution};
 use crate::theme;
-use crate::ui_kit;
+use crate::ui_kit::{scroll_area, ScrollKind, Tone, ToolbarButton};
 
 /// Said when a choice was not written because the file is another by now.
 pub(in crate::app) const CHANGED_OUTSIDE: &str =
@@ -61,6 +61,7 @@ fn progress_text(resolved: usize, total: usize) -> String {
 
 /// The conflict resolver pane: its toolbar, then the file's lines at `zoom`
 /// (1.0: as designed).
+#[expect(clippy::too_many_lines, reason = "restructure: Task 26")]
 pub(in crate::app) fn render_conflict_resolver(
     ui: &mut egui::Ui,
     state: &ConflictResolverState,
@@ -78,17 +79,16 @@ pub(in crate::app) fn render_conflict_resolver(
         let modes = [(false, "Inline"), (true, "Side by Side")];
         for (side_by_side, label) in modes {
             let active = state.side_by_side == side_by_side;
-            let fill = if active { t.accent } else { t.surface1 };
-            if ui_kit::choice_button(ui, label, fill, theme::FONT_UI_SM) && !active {
+            if ToolbarButton::mode(label, active).clicked(ui) && !active {
                 view_toggle = Some(side_by_side);
             }
         }
         if state.resolved_count < state.content.total_conflicts {
             ui.add_space(theme::SP_4);
-            if ui_kit::choice_button(ui, "All Ours", t.success, theme::FONT_UI_SM) {
+            if ToolbarButton::new("All Ours", Tone::Success, 1.0).clicked(ui) {
                 action = Some(ConflictAction::AllOurs);
             }
-            if ui_kit::choice_button(ui, "All Theirs", t.error, theme::FONT_UI_SM) {
+            if ToolbarButton::new("All Theirs", Tone::Error, 1.0).clicked(ui) {
                 action = Some(ConflictAction::AllTheirs);
             }
         }
@@ -110,82 +110,80 @@ pub(in crate::app) fn render_conflict_resolver(
     let total_conflicts = state.content.total_conflicts;
 
     // ── Scrollable content ──
-    egui::ScrollArea::both()
-        .id_salt(("conflict_scroll", state.path.display().to_string()))
-        .auto_shrink([false; 2])
-        .show(ui, |ui| {
-            let t = &Zoomed { theme: t, zoom };
-            let mut line_number: usize = 1;
-            for block in &state.content.blocks {
-                match block {
-                    ConflictBlock::Context { lines } => {
-                        for line in lines {
-                            render_context_line(ui, line_number, line.text(), t);
-                            line_number += 1;
-                        }
+    let salt = ("conflict_scroll", state.path.display().to_string());
+    scroll_area(ui, salt, ScrollKind::Document).show(ui, |ui| {
+        let t = &Zoomed { theme: t, zoom };
+        let mut line_number: usize = 1;
+        for block in &state.content.blocks {
+            match block {
+                ConflictBlock::Context { lines } => {
+                    for line in lines {
+                        render_context_line(ui, line_number, line.text(), t);
+                        line_number += 1;
                     }
-                    ConflictBlock::Conflict {
-                        index,
-                        ours_lines,
-                        theirs_lines,
-                        ours_label,
-                        theirs_label,
-                        resolved,
-                        ..
-                    } => {
-                        if let Some(resolution) = resolved {
-                            if side_by_side {
-                                render_resolved_block_sbs(
-                                    ui,
-                                    &mut line_number,
-                                    ours_lines,
-                                    theirs_lines,
-                                    resolution,
-                                    t,
-                                );
-                            } else {
-                                render_resolved_block(
-                                    ui,
-                                    &mut line_number,
-                                    ours_lines,
-                                    theirs_lines,
-                                    resolution,
-                                    t,
-                                );
-                            }
-                        } else if side_by_side {
-                            let block_action = render_conflict_block_sbs(
+                }
+                ConflictBlock::Conflict {
+                    index,
+                    ours_lines,
+                    theirs_lines,
+                    ours_label,
+                    theirs_label,
+                    resolved,
+                    ..
+                } => {
+                    if let Some(resolution) = resolved {
+                        if side_by_side {
+                            render_resolved_block_sbs(
                                 ui,
-                                *index,
+                                &mut line_number,
                                 ours_lines,
                                 theirs_lines,
-                                ours_label,
-                                theirs_label,
-                                total_conflicts,
+                                resolution,
                                 t,
                             );
-                            if action.is_none() {
-                                action = block_action;
-                            }
                         } else {
-                            let block_action = render_conflict_block(
+                            render_resolved_block(
                                 ui,
-                                *index,
+                                &mut line_number,
                                 ours_lines,
                                 theirs_lines,
-                                ours_label,
-                                theirs_label,
-                                total_conflicts,
+                                resolution,
                                 t,
                             );
-                            if action.is_none() {
-                                action = block_action;
-                            }
+                        }
+                    } else if side_by_side {
+                        let block_action = render_conflict_block_sbs(
+                            ui,
+                            *index,
+                            ours_lines,
+                            theirs_lines,
+                            ours_label,
+                            theirs_label,
+                            total_conflicts,
+                            t,
+                        );
+                        if action.is_none() {
+                            action = block_action;
+                        }
+                    } else {
+                        let block_action = render_conflict_block(
+                            ui,
+                            *index,
+                            ours_lines,
+                            theirs_lines,
+                            ours_label,
+                            theirs_label,
+                            total_conflicts,
+                            t,
+                        );
+                        if action.is_none() {
+                            action = block_action;
                         }
                     }
                 }
             }
-        });
+        }
+    });
 
     ConflictResolverResult {
         action,
@@ -249,12 +247,12 @@ fn choices_bar(
                         .color(t.text),
                 );
                 ui.add_space(t.px(theme::SP_2));
-                for (label, fill, resolution) in [
-                    ("Ours", t.success, Resolution::Ours),
-                    ("Theirs", t.error, Resolution::Theirs),
-                    ("Both", t.accent, Resolution::Both),
+                for (label, tone, resolution) in [
+                    ("Ours", Tone::Success, Resolution::Ours),
+                    ("Theirs", Tone::Error, Resolution::Theirs),
+                    ("Both", Tone::Accent, Resolution::Both),
                 ] {
-                    if ui_kit::choice_button(ui, label, fill, t.px(theme::FONT_UI_SM)) {
+                    if ToolbarButton::new(label, tone, t.zoom).clicked(ui) {
                         action = Some(ConflictAction::Single {
                             conflict_index,
                             resolution,

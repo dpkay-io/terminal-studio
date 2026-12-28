@@ -71,7 +71,10 @@ jobs:
           sudo apt-get install -y pkg-config libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev
       - name: Test the harness itself
         run: cargo test --features testkit --lib testkit
+      - name: Check the frame benchmark's cases work (no times)
+        run: cargo test --features testkit --test frame_bench
       - name: Play every scenario twice
+        if: ${{ !cancelled() }}
         run: cargo test --features testkit --test scenarios -- --repeat 2
       # Often enough that one that is only usually the same is found out,
       # before others rely on it: 20 times each, or fewer where that would

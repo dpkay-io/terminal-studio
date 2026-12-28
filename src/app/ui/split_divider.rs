@@ -57,6 +57,7 @@ pub(in crate::app) fn ratio_at(dir: SplitDir, rect: egui::Rect, at: f32, ratio: 
 
 /// Draw the divider of split `split_id` (`dir`, at `ratio`) in `div_rect`,
 /// the split covering `rect`, and record a drag or a menu pick in `edits`.
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 12")]
 pub(in crate::app) fn split_divider(
     ui: &mut egui::Ui,
     split_id: u32,

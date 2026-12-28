@@ -76,6 +76,10 @@ impl egui::Plugin for TypingOrder {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "tests build what they draw with egui directly"
+)]
 mod tests {
     use super::*;
 

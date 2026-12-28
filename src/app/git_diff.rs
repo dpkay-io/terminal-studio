@@ -1,6 +1,6 @@
 use super::diff_parser::{DiffLineKind, DiffViewMode};
 use super::diff_scroll::{row_height, scroll_to_match, DiffScroll};
-use crate::theme;
+use crate::{theme, ui_kit};
 
 const HUNK_PREV_ICON: &str = "\u{2191}";
 const HUNK_NEXT_ICON: &str = "\u{2193}";
@@ -22,6 +22,7 @@ fn hunk_position_label(hunk_count: usize, current_hunk: usize) -> String {
 
 /// One of the change arrows; greyed out while there is nowhere to go.
 /// Whether it was clicked.
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 28")]
 fn hunk_nav_button(ui: &mut egui::Ui, icon: &str, enabled: bool, tip: &str) -> bool {
     let t = theme::active();
     let resp = ui.add_enabled(
@@ -73,8 +74,7 @@ pub(super) fn render_diff_toolbar(
 
         for (mode, label) in &modes {
             let is_active = current_mode == *mode;
-            let fill = if is_active { t.accent } else { t.surface1 };
-            if crate::ui_kit::choice_button(ui, label, fill, theme::FONT_UI_SM) && !is_active {
+            if ui_kit::ToolbarButton::mode(label, is_active).clicked(ui) && !is_active {
                 mode_change = Some(*mode);
             }
         }
@@ -233,6 +233,11 @@ fn compute_hunk_start_indices(
 
 /// Lines are sized by `ui`'s monospace text style; `zoom` scales the
 /// rest (gutters, fonts set here) to match it.
+#[expect(
+    clippy::too_many_lines,
+    clippy::disallowed_methods,
+    reason = "restructure: Task 28"
+)]
 pub(super) fn render_inline_diff_full(
     ui: &mut egui::Ui,
     content: &DiffContent<'_>,
@@ -422,6 +427,11 @@ fn compute_sbs_hunk_start_indices(
 
 /// Lines are sized by `ui`'s monospace text style; `zoom` scales the
 /// rest (gutters, fonts set here) to match it.
+#[expect(
+    clippy::too_many_lines,
+    clippy::disallowed_methods,
+    reason = "restructure: Task 28"
+)]
 pub(super) fn render_side_by_side_diff(
     ui: &mut egui::Ui,
     content: &DiffContent<'_>,

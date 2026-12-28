@@ -8,6 +8,7 @@ use crate::shortcuts::{AppAction, Shortcut};
 use crate::theme;
 use crate::ui_kit;
 use crate::ui_kit::TextEditFontHint as _;
+use crate::ui_kit::{EmptyState, FillSize};
 use fuzzy_matcher::skim::SkimMatcherV2;
 use fuzzy_matcher::FuzzyMatcher;
 
@@ -85,6 +86,11 @@ impl App {
         }
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        clippy::disallowed_methods,
+        reason = "restructure: Task 25"
+    )]
     pub(in crate::app) fn render_quick_switcher(&mut self, ctx: &egui::Context) {
         if !self.show_quick_switcher {
             return;
@@ -211,12 +217,12 @@ impl App {
                     ui.horizontal(|ui| {
                         ui.label(ui_kit::heading("Quick Switcher").color(t.text));
                         ui.add_space(theme::SP_6);
-                        ui_kit::shortcut_badge(
-                            ui,
+                        ui_kit::Badge::new(
                             self.shortcut_registry
                                 .label_for(AppAction::OpenQuickSwitcher)
                                 .unwrap_or_default(),
-                        );
+                        )
+                        .show(ui);
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             if ui
                                 .add(
@@ -447,13 +453,9 @@ impl App {
                         .show(ui, |ui| {
                             ui.set_min_height(scroll_h);
                             if groups.is_empty() {
-                                ui.centered_and_justified(|ui| {
-                                    ui.label(
-                                        egui::RichText::new("No active sessions")
-                                            .size(theme::FONT_TERM)
-                                            .color(t.overlay0),
-                                    );
-                                });
+                                EmptyState::new("No active sessions")
+                                    .fill(FillSize::Term)
+                                    .show(ui);
                                 return;
                             }
 
@@ -573,11 +575,10 @@ impl App {
                                                             );
                                                             if !entry.cwd.is_empty() {
                                                                 ui.label(
-                                                                    ui_kit::hint(&entry.cwd).color(
-                                                                        theme::readable_on(
+                                                                    ui_kit::muted(&entry.cwd)
+                                                                        .color(theme::readable_on(
                                                                             t.overlay0, fill,
-                                                                        ),
-                                                                    ),
+                                                                        )),
                                                                 );
                                                             }
                                                         });
@@ -684,6 +685,7 @@ impl App {
 
     /// Closes these panes, their sessions once no pane shows them, and
     /// empty splits; keeps one terminal open when nothing is left.
+    #[expect(clippy::too_many_lines, reason = "restructure: Task 25")]
     fn close_panes(&mut self, pane_ids: &[u32]) {
         log::debug!("close: {} tabs together {pane_ids:?}", pane_ids.len());
         for &pid in pane_ids {
@@ -845,14 +847,10 @@ impl App {
             }
 
             ui_kit::dialog_footer(ui, |ui| {
-                if ui_kit::action_button(ui, "Close All", true, ui_kit::ActionButtonStyle::Danger)
-                    .clicked()
-                {
+                if ui_kit::Button::danger("Close All").clicked(ui) {
                     do_close = true;
                 }
-                if ui_kit::action_button(ui, "Cancel", true, ui_kit::ActionButtonStyle::Cancel)
-                    .clicked()
-                {
+                if ui_kit::Button::new("Cancel").clicked(ui) {
                     cancel_clicked = true;
                 }
             });
@@ -915,20 +913,13 @@ impl App {
                 ui.label(UNSAVED_FILE_BODY);
             }
             ui_kit::dialog_footer(ui, |ui| {
-                if !untitled
-                    && ui_kit::action_button(ui, "Save", true, ui_kit::ActionButtonStyle::Primary)
-                        .clicked()
-                {
+                if !untitled && ui_kit::Button::primary("Save").clicked(ui) {
                     save = true;
                 }
-                if ui_kit::action_button(ui, "Don't Save", true, ui_kit::ActionButtonStyle::Danger)
-                    .clicked()
-                {
+                if ui_kit::Button::danger("Don't Save").clicked(ui) {
                     discard = true;
                 }
-                if ui_kit::action_button(ui, "Cancel", true, ui_kit::ActionButtonStyle::Cancel)
-                    .clicked()
-                {
+                if ui_kit::Button::new("Cancel").clicked(ui) {
                     cancel = true;
                 }
             });
@@ -951,6 +942,7 @@ impl App {
         }
     }
 
+    #[expect(clippy::too_many_lines, reason = "restructure: Task 25")]
     pub(in crate::app) fn render_quit_confirm(&mut self, ctx: &egui::Context) {
         if !self.show_quit_confirm {
             return;
@@ -1049,14 +1041,10 @@ impl App {
             }
 
             ui_kit::dialog_footer(ui, |ui| {
-                if ui_kit::action_button(ui, "Quit", true, ui_kit::ActionButtonStyle::Danger)
-                    .clicked()
-                {
+                if ui_kit::Button::danger("Quit").clicked(ui) {
                     do_quit = true;
                 }
-                if ui_kit::action_button(ui, "Cancel", true, ui_kit::ActionButtonStyle::Cancel)
-                    .clicked()
-                {
+                if ui_kit::Button::new("Cancel").clicked(ui) {
                     cancel_clicked = true;
                 }
             });
@@ -1075,6 +1063,7 @@ impl App {
         }
     }
 
+    #[expect(clippy::disallowed_methods, reason = "restructure: Task 25")]
     pub(in crate::app) fn render_commit_dialog(&mut self, ctx: &egui::Context) {
         let Some(mut dialog) = self.git_dialogs.commit.take() else {
             return;
@@ -1096,7 +1085,7 @@ impl App {
         let resp = ui_kit::dialog(ctx, self.vp_id("commit"), config, |ui| {
             ui_kit::dialog_header(ui, "Commit");
 
-            ui.label(ui_kit::label_secondary("Message"));
+            ui.label(ui_kit::secondary("Message"));
             let msg_resp = ui.add(
                 egui::TextEdit::multiline(&mut dialog.message)
                     .id(msg_id)
@@ -1113,29 +1102,23 @@ impl App {
             }
             ui.add_space(theme::SP_3);
 
-            let amend = ui.checkbox(&mut dialog.amend, "Amend last commit");
+            let amend = ui_kit::Toggle::new(&mut dialog.amend, "Amend last commit").show(ui);
             if amend.changed() {
                 dialog.amend_clicked();
             }
 
             let can_commit = dialog.can_commit();
             ui_kit::dialog_footer(ui, |ui| {
-                if ui_kit::action_button(
-                    ui,
-                    "Commit",
-                    can_commit,
-                    ui_kit::ActionButtonStyle::Primary,
-                )
-                .clicked()
+                if ui_kit::Button::primary("Commit")
+                    .enabled(can_commit)
+                    .clicked(ui)
                 {
                     do_commit = true;
                 }
-                if ui_kit::action_button(ui, "Cancel", true, ui_kit::ActionButtonStyle::Cancel)
-                    .clicked()
-                {
+                if ui_kit::Button::new("Cancel").clicked(ui) {
                     cancel_clicked = true;
                 }
-                ui.label(ui_kit::hint(format!(
+                ui.label(ui_kit::muted(format!(
                     "{} to commit",
                     Shortcut::primary(egui::Key::Enter).label()
                 )));
@@ -1181,7 +1164,7 @@ impl App {
             ui.label("Push commits to the remote branch?");
             ui.add_space(theme::SP_3);
 
-            ui.checkbox(&mut dialog.force, "Force push");
+            ui_kit::Toggle::new(&mut dialog.force, "Force push").show(ui);
             if dialog.force {
                 ui.add_space(theme::SP_1);
                 ui.label(
@@ -1193,29 +1176,13 @@ impl App {
 
             ui_kit::dialog_footer(ui, |ui| {
                 if dialog.force {
-                    if ui_kit::action_button(
-                        ui,
-                        "Force Push",
-                        true,
-                        ui_kit::ActionButtonStyle::Danger,
-                    )
-                    .clicked()
-                    {
+                    if ui_kit::Button::danger("Force Push").clicked(ui) {
                         do_push = true;
                     }
-                } else if ui_kit::action_button(
-                    ui,
-                    "Push",
-                    true,
-                    ui_kit::ActionButtonStyle::Primary,
-                )
-                .clicked()
-                {
+                } else if ui_kit::Button::primary("Push").clicked(ui) {
                     do_push = true;
                 }
-                if ui_kit::action_button(ui, "Cancel", true, ui_kit::ActionButtonStyle::Cancel)
-                    .clicked()
-                {
+                if ui_kit::Button::new("Cancel").clicked(ui) {
                     cancel_clicked = true;
                 }
             });
@@ -1269,14 +1236,10 @@ impl App {
             );
 
             ui_kit::dialog_footer(ui, |ui| {
-                if ui_kit::action_button(ui, "Yes", true, ui_kit::ActionButtonStyle::Danger)
-                    .clicked()
-                {
+                if ui_kit::Button::danger("Yes").clicked(ui) {
                     do_revert = true;
                 }
-                if ui_kit::action_button(ui, "No", true, ui_kit::ActionButtonStyle::Cancel)
-                    .clicked()
-                {
+                if ui_kit::Button::new("No").clicked(ui) {
                     cancel_clicked = true;
                 }
             });
@@ -1319,14 +1282,10 @@ impl App {
             );
 
             ui_kit::dialog_footer(ui, |ui| {
-                if ui_kit::action_button(ui, "Delete", true, ui_kit::ActionButtonStyle::Danger)
-                    .clicked()
-                {
+                if ui_kit::Button::danger("Delete").clicked(ui) {
                     do_delete = true;
                 }
-                if ui_kit::action_button(ui, "Cancel", true, ui_kit::ActionButtonStyle::Cancel)
-                    .clicked()
-                {
+                if ui_kit::Button::new("Cancel").clicked(ui) {
                     cancel_clicked = true;
                 }
             });

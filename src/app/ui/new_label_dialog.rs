@@ -30,7 +30,7 @@ impl NewLabelDialog {
 
     fn fields(&mut self, ui: &mut egui::Ui) {
         ui.label("Name");
-        let name = ui.add(ui_kit::name_box(&mut self.name));
+        let name = ui_kit::TextField::new(&mut self.name).show(ui);
         if ui_kit::just_shown(ui.ctx(), name.id) {
             name.request_focus();
         }
@@ -70,10 +70,10 @@ impl App {
             ui_kit::dialog_header(ui, "New Label");
             dialog.fields(ui);
             ui_kit::dialog_footer(ui, |ui| {
-                let style = ui_kit::ActionButtonStyle::Primary;
-                create = ui_kit::action_button(ui, "Create", dialog.can_create(), style).clicked();
-                let style = ui_kit::ActionButtonStyle::Cancel;
-                cancel = ui_kit::action_button(ui, "Cancel", true, style).clicked();
+                create = ui_kit::Button::primary("Create")
+                    .enabled(dialog.can_create())
+                    .clicked(ui);
+                cancel = ui_kit::Button::new("Cancel").clicked(ui);
             });
         });
         if ui_kit::enter_answers(ctx, id) {

@@ -38,6 +38,7 @@ pub(in crate::app) fn failure_box(ui: &mut egui::Ui, title: &str, reason: &str, 
 
 /// The same with a ✕ and, if there is a label `anyway` for it, a button that
 /// does it all the same.
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 28")]
 pub(in crate::app) fn failure_box_to_answer(
     ui: &mut egui::Ui,
     title: &str,
@@ -97,6 +98,7 @@ fn title_label(title: &str) -> egui::Label {
     egui::Label::new(title.strong().color(colour)).wrap()
 }
 
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 28")]
 fn reason_text(ui: &mut egui::Ui, title: &str, reason: &str, in_view: InView) {
     let font = egui::FontId::monospace(theme::FONT_UI_SM);
     let row_height = ui.fonts_mut(|fonts| fonts.row_height(&font));

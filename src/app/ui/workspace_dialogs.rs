@@ -30,7 +30,7 @@ fn name_field(
     own: Option<u64>,
 ) {
     ui.label("Name");
-    let field = ui.add(ui_kit::name_box(name).hint_text(hint));
+    let field = ui_kit::TextField::new(name).hint(hint).show(ui);
     if ui_kit::just_shown(ui.ctx(), field.id) {
         field.request_focus();
     }
@@ -54,13 +54,8 @@ fn save_fields(
     name_field(ui, &mut dlg.name, "e.g. My Project", store, None);
     ui.add_space(theme::SP_4);
 
-    ui.label(
-        egui::RichText::new(theme::short_path(&dlg.path))
-            .monospace()
-            .size(theme::FONT_UI_SM)
-            .color(theme::active().fg_path),
-    )
-    .on_hover_text(dlg.path.display().to_string());
+    ui.label(ui_kit::code(theme::short_path(&dlg.path)).color(theme::active().fg_path))
+        .on_hover_text(dlg.path.display().to_string());
     ui.add_space(theme::SP_4);
 
     ui.label("Color");
@@ -68,16 +63,19 @@ fn save_fields(
 
     let can_save = can_be_named(store, &dlg.name, None);
     ui_kit::dialog_footer(ui, |ui| {
-        if ui_kit::action_button(ui, "Save", can_save, ui_kit::ActionButtonStyle::Primary).clicked()
+        if ui_kit::Button::primary("Save")
+            .enabled(can_save)
+            .clicked(ui)
         {
             answer.save = true;
         }
-        if ui_kit::action_button(ui, "Cancel", true, ui_kit::ActionButtonStyle::Cancel).clicked() {
+        if ui_kit::Button::new("Cancel").clicked(ui) {
             answer.cancel = true;
         }
     });
 }
 
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 14")]
 fn edit_fields(
     ui: &mut egui::Ui,
     dlg: &mut WorkspaceEditDialog,
@@ -109,33 +107,23 @@ fn edit_fields(
         );
         ui.add_space(theme::SP_4);
         ui.horizontal(|ui| {
-            if ui_kit::action_button(
-                ui,
-                "Delete Workspace",
-                true,
-                ui_kit::ActionButtonStyle::Danger,
-            )
-            .clicked()
-            {
+            if ui_kit::Button::danger("Delete Workspace").clicked(ui) {
                 answer.delete = true;
             }
-            if ui_kit::action_button(ui, "Cancel", true, ui_kit::ActionButtonStyle::Cancel)
-                .clicked()
-            {
+            if ui_kit::Button::new("Cancel").clicked(ui) {
                 dlg.confirm_delete = false;
             }
         });
     } else {
         let can_save = can_be_named(store, &dlg.name, Some(dlg.workspace_id));
         ui_kit::dialog_footer(ui, |ui| {
-            if ui_kit::action_button(ui, "Save", can_save, ui_kit::ActionButtonStyle::Primary)
-                .clicked()
+            if ui_kit::Button::primary("Save")
+                .enabled(can_save)
+                .clicked(ui)
             {
                 answer.save = true;
             }
-            if ui_kit::action_button(ui, "Cancel", true, ui_kit::ActionButtonStyle::Cancel)
-                .clicked()
-            {
+            if ui_kit::Button::new("Cancel").clicked(ui) {
                 answer.cancel = true;
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {

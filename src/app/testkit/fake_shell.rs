@@ -146,7 +146,7 @@ pub(super) fn position(bytes: &[u8], what: &[u8]) -> Option<usize> {
 // ── The program ──────────────────────────────────────────────────────────────
 
 /// Whether the app started this process as a shell.
-pub(super) fn was_started_as_one() -> bool {
+fn was_started_as_one() -> bool {
     std::env::var_os(PORT_VAR).is_some() && super::scratch::SHELLS.contains(&own_name().as_str())
 }
 
@@ -156,7 +156,18 @@ fn own_name() -> String {
     stem.unwrap_or_default().to_string_lossy().into_owned()
 }
 
-pub(super) fn run() -> ExitCode {
+/// Runs as a shell, or as a program in one, if that is what the app started
+/// this process as.
+pub(super) fn run_if_started_as_one() -> Option<ExitCode> {
+    // Idling first: what a shell starts inherits how it was started.
+    if was_started_to_idle() {
+        Some(idle())
+    } else {
+        was_started_as_one().then(run)
+    }
+}
+
+fn run() -> ExitCode {
     match serve() {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
@@ -224,11 +235,11 @@ fn idle_program(name: &str) -> std::io::Result<std::process::Child> {
         .spawn()
 }
 
-pub(super) fn was_started_to_idle() -> bool {
+fn was_started_to_idle() -> bool {
     std::env::var_os(IDLE_VAR).is_some()
 }
 
-pub(super) fn idle() -> ExitCode {
+fn idle() -> ExitCode {
     /// Longer than any scenario; it is stopped before.
     const LONGER_THAN_ANY_SCENARIO: Duration = Duration::from_secs(600);
     std::thread::sleep(LONGER_THAN_ANY_SCENARIO);

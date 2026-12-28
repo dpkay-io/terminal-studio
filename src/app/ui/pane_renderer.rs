@@ -25,6 +25,7 @@ use crate::pane_tree::{split_rect, SplitDir};
 use crate::renderer::terminal_pass::TerminalGeometry;
 use crate::syntax;
 use crate::theme;
+use crate::ui_kit::{scroll_area, EmptyState, FillSize, ScrollKind};
 
 /// The digit the editor's line-number gutter is measured by.
 const GUTTER_DIGIT: char = '0';
@@ -34,14 +35,9 @@ const GUTTER_PAD_CHARS: f32 = 1.5;
 const SEPARATOR_W: f32 = 1.0;
 
 /// Actions emitted by the 3-dot context menu on split panes.
-#[allow(dead_code)]
 pub(in crate::app) enum PaneContextAction {
-    MoveToTab(u32),
-    Close(u32),
     /// Try a restored terminal again whose shell could not be started.
     StartAgain(u32),
-    SplitHorizontal(u32),
-    SplitVertical(u32),
     ConflictResolve {
         pane_id: u32,
         action: super::conflict_resolver::ConflictAction,
@@ -52,7 +48,6 @@ pub(in crate::app) enum PaneContextAction {
 ///
 /// This struct exists so we can pass references to output accumulators and
 /// read-only state without capturing `&mut self`.
-#[allow(dead_code)]
 pub(in crate::app) struct RenderCtx<'a> {
     pub sessions: &'a [SessionEntry],
     pub panes: &'a [PaneEntry],
@@ -66,11 +61,9 @@ pub(in crate::app) struct RenderCtx<'a> {
     /// Where each terminal of this window is drawn in this frame.
     pub drawn_terminals: &'a mut Vec<TerminalGeometry>,
     pub active_term_ui_id: &'a mut Option<egui::Id>,
-    pub clicked_pane_id: &'a mut Option<u32>,
     pub editor_saves: &'a mut Vec<u32>,
     pub editor_preview_toggles: &'a mut Vec<u32>,
     pub pane_rects_snap: &'a mut Vec<(u32, egui::Rect)>,
-    pub split_edits: &'a mut Vec<SplitEdit>,
     pub pane_context_actions: &'a mut Vec<PaneContextAction>,
     pub term_selection: &'a Option<TermSelection>,
     pub term_selection_sid: Option<u32>,
@@ -79,7 +72,6 @@ pub(in crate::app) struct RenderCtx<'a> {
     pub modal_open: bool,
     pub font_size: f32,
     pub cursor_style: CursorStyle,
-    pub has_splits: bool,
     pub flash: &'a crate::app::feedback::FlashManager,
     pub text_search: &'a mut crate::search::TextSearchState,
     pub diff_mode_changes: &'a mut Vec<(u32, super::super::diff_parser::DiffViewMode)>,
@@ -381,6 +373,11 @@ fn render_text_find_bar(
     }
 }
 
+#[expect(
+    clippy::too_many_lines,
+    clippy::disallowed_methods,
+    reason = "restructure: Task 26"
+)]
 fn render_file_editor_leaf(
     ui: &mut egui::Ui,
     ed: &super::super::pane::FileEditorState,
@@ -395,13 +392,9 @@ fn render_file_editor_leaf(
         return;
     }
     if !file_browser::is_supported_text_file(&ed.path, &ed.content) {
-        ui.centered_and_justified(|ui| {
-            ui.label(
-                egui::RichText::new("Binary file — cannot display as text")
-                    .size(theme::FONT_STATUS)
-                    .color(theme::active().overlay0),
-            );
-        });
+        EmptyState::new("Binary file — cannot display as text")
+            .fill(FillSize::Notice)
+            .show(ui);
     } else {
         let is_md = ed.is_markdown();
         // While find is open every split's text has the room for its bar, so
@@ -438,12 +431,9 @@ fn render_file_editor_leaf(
         let search_active = is_focused && rctx.text_search.active;
 
         if previewing {
-            egui::ScrollArea::vertical()
-                .id_salt(("editor_preview_scroll", pane_id))
-                .auto_shrink([false; 2])
-                .show(ui, |ui| {
-                    render_markdown_zoomed(ui, &ed.content, zoom);
-                });
+            scroll_area(ui, ("editor_preview_scroll", pane_id), ScrollKind::Page).show(ui, |ui| {
+                render_markdown_zoomed(ui, &ed.content, zoom);
+            });
         } else if let Some(et) = rctx
             .editor_texts
             .get_or_load(pane_id, || Some(ed.content.as_str()))
@@ -455,11 +445,9 @@ fn render_file_editor_leaf(
             }
             let maybe_syntax = syntax::find_syntax_for_file(&ed.path);
 
-            let area = egui::ScrollArea::both()
-                .id_salt(("editor_scroll", pane_id))
+            let area = scroll_area(ui, ("editor_scroll", pane_id), ScrollKind::Document)
                 // Where find scrolls to is where the next frame draws.
-                .animated(false)
-                .auto_shrink([false; 2]);
+                .animated(false);
             let view = ("editor_scroll", pane_id);
             show_with_room(
                 ui,
@@ -617,12 +605,9 @@ fn render_note_editor_leaf(
 
     if previewing {
         if let Some(text) = pane_text(rctx.panes, rctx.notes, pane_id) {
-            egui::ScrollArea::vertical()
-                .id_salt(("note_preview_scroll", pane_id))
-                .auto_shrink([false; 2])
-                .show(ui, |ui| {
-                    super::note_preview::render_note_preview(ui, text, zoom)
-                });
+            scroll_area(ui, ("note_preview_scroll", pane_id), ScrollKind::Page).show(ui, |ui| {
+                super::note_preview::render_note_preview(ui, text, zoom)
+            });
         }
         document_zoom_badge(ui, pane_id, pane_rect, zoom, rctx);
         return;
@@ -643,11 +628,9 @@ fn render_note_editor_leaf(
             text.clone()
         });
 
-        let area = egui::ScrollArea::both()
-            .id_salt(("note_editor_scroll", pane_id))
+        let area = scroll_area(ui, ("note_editor_scroll", pane_id), ScrollKind::Document)
             // Where find scrolls to is where the next frame draws.
-            .animated(false)
-            .auto_shrink([false; 2]);
+            .animated(false);
         let view = ("note_editor_scroll", pane_id);
         show_with_room(
             ui,
@@ -683,6 +666,7 @@ struct DiffLeafResult {
     clear_scroll_to_first: bool,
 }
 
+#[expect(clippy::too_many_lines, reason = "restructure: Task 26")]
 fn render_file_diff_leaf(
     ui: &mut egui::Ui,
     d: &super::super::pane::FileDiffState,
@@ -743,11 +727,9 @@ fn render_file_diff_leaf(
         .map(|found| DiffScroll::Match { found, covered_to })
         .or(hunk.map(DiffScroll::Hunk));
 
-    let area = egui::ScrollArea::both()
-        .id_salt(("diff_scroll", pane_id))
+    let area = scroll_area(ui, ("diff_scroll", pane_id), ScrollKind::Document)
         // Where find scrolls to is where the next frame draws.
-        .animated(false)
-        .auto_shrink([false; 2]);
+        .animated(false);
     let view = ("diff_scroll", pane_id);
     show_with_room(
         ui,
@@ -1082,13 +1064,13 @@ fn apply_info_bar_action(app: &mut App, action: InfoBarAction, ctx: &egui::Conte
 
 /// Recursively render the group layout tree.
 #[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_lines, reason = "restructure: Task 26")]
 fn render_group_node(
     app: &mut App,
     ui: &mut egui::Ui,
     node: &GroupNode,
     rect: egui::Rect,
     editor_texts: &mut EditorTexts,
-    clicked_pane_id: &mut Option<u32>,
     clicked_group_id: &mut Option<GroupId>,
     editor_saves: &mut Vec<u32>,
     editor_preview_toggles: &mut Vec<u32>,
@@ -1119,13 +1101,7 @@ fn render_group_node(
                     .painter()
                     .rect_filled(rect, 0.0, theme::active().bg_term);
                 leaf_ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
-                    ui.centered_and_justified(|ui| {
-                        ui.label(
-                            egui::RichText::new("Empty group")
-                                .color(theme::active().overlay0)
-                                .size(theme::FONT_TERM),
-                        );
-                    });
+                    EmptyState::new("Empty group").fill(FillSize::Term).show(ui);
                 });
                 // No drop target: this leaf names a group that is not in the
                 // map, so a move would detach the pane and have nowhere to put
@@ -1225,13 +1201,9 @@ fn render_group_node(
                 let t = theme::active();
                 leaf_ui.painter().rect_filled(content_rect, 0.0, t.bg_term);
                 leaf_ui.scope_builder(egui::UiBuilder::new().max_rect(content_rect), |ui| {
-                    ui.centered_and_justified(|ui| {
-                        ui.label(
-                            egui::RichText::new("No sessions match the current filter")
-                                .color(t.overlay0)
-                                .size(theme::FONT_UI_MD),
-                        );
-                    });
+                    EmptyState::new("No sessions match the current filter")
+                        .fill(FillSize::Body)
+                        .show(ui);
                 });
                 hit_test_drop(app, &leaf_ui, body, content_rect, group_id);
                 return;
@@ -1240,7 +1212,6 @@ fn render_group_node(
             // Render the active pane's content
             let active_pid = group.active_pane_id;
             if let Some(pid) = active_pid {
-                let has_splits = app.pane_state.groups.len() > 1;
                 let mut diff_mode_changes = Vec::new();
                 let mut diff_hunk_navigations: Vec<(u32, usize)> = Vec::new();
                 let mut diff_clear_scroll_to_first: Vec<u32> = Vec::new();
@@ -1268,18 +1239,15 @@ fn render_group_node(
                         active_term_geo: &mut app.active_term_geo,
                         drawn_terminals: &mut app.drawn_terminals,
                         active_term_ui_id: &mut app.active_term_ui_id,
-                        clicked_pane_id,
                         editor_saves,
                         editor_preview_toggles,
                         pane_rects_snap,
-                        split_edits,
                         pane_context_actions,
                         term_selection: &app.term_selection,
                         term_selection_sid: app.term_selection_sid,
                         modal_open,
                         font_size: app.settings.font_size,
                         cursor_style: app.settings.cursor_style,
-                        has_splits,
                         flash: &app.flash,
                         text_search: &mut app.text_search,
                         diff_mode_changes: &mut diff_mode_changes,
@@ -1395,7 +1363,6 @@ fn render_group_node(
                     b,
                     rect,
                     editor_texts,
-                    clicked_pane_id,
                     clicked_group_id,
                     editor_saves,
                     editor_preview_toggles,
@@ -1413,7 +1380,6 @@ fn render_group_node(
                     a,
                     rect,
                     editor_texts,
-                    clicked_pane_id,
                     clicked_group_id,
                     editor_saves,
                     editor_preview_toggles,
@@ -1432,7 +1398,6 @@ fn render_group_node(
                 a,
                 rect_a,
                 editor_texts,
-                clicked_pane_id,
                 clicked_group_id,
                 editor_saves,
                 editor_preview_toggles,
@@ -1446,7 +1411,6 @@ fn render_group_node(
                 b,
                 rect_b,
                 editor_texts,
-                clicked_pane_id,
                 clicked_group_id,
                 editor_saves,
                 editor_preview_toggles,
@@ -1478,7 +1442,6 @@ impl App {
         ui: &mut egui::Ui,
         content_rect: egui::Rect,
         editor_texts: &mut EditorTexts,
-        clicked_pane_id: &mut Option<u32>,
         clicked_group_id: &mut Option<GroupId>,
         editor_saves: &mut Vec<u32>,
         editor_preview_toggles: &mut Vec<u32>,
@@ -1504,7 +1467,6 @@ impl App {
             &layout,
             content_rect,
             editor_texts,
-            clicked_pane_id,
             clicked_group_id,
             editor_saves,
             editor_preview_toggles,
@@ -1523,6 +1485,10 @@ impl App {
 mod find_tests;
 
 #[cfg(test)]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "tests build what they draw with egui directly"
+)]
 mod tests {
     use super::*;
     use std::sync::atomic::{AtomicBool, Ordering};

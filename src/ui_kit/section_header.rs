@@ -1,0 +1,406 @@
+//! The title over a part of a panel or a dialog, with what can be done to
+//! that part.
+
+use super::pointer::hand_on_hover;
+use crate::theme;
+
+const COLLAPSED_GLYPH: &str = "\u{25b6}";
+const OPEN_GLYPH: &str = "\u{25bc}";
+
+enum Look {
+    Caption,
+    List { colour: Option<egui::Color32> },
+    Panel { collapse: Option<(bool, String)> },
+}
+
+pub struct SectionHeader {
+    title: String,
+    look: Look,
+}
+
+pub struct SectionHeaderResponse {
+    #[cfg(test)]
+    title: egui::Response,
+    /// The collapse arrow of a panel that has one.
+    pub collapse: Option<egui::Response>,
+}
+
+impl SectionHeaderResponse {
+    /// Whether the collapse arrow was clicked.
+    pub fn toggled(&self) -> bool {
+        self.collapse.as_ref().is_some_and(egui::Response::clicked)
+    }
+}
+
+impl SectionHeader {
+    /// A dialog's small quiet title, over its settings.
+    pub fn caption(title: impl Into<String>) -> Self {
+        Self::with(title, Look::Caption)
+    }
+
+    /// The title of a list inside a panel, its actions at the right edge.
+    pub fn new(title: impl Into<String>) -> Self {
+        Self::with(title, Look::List { colour: None })
+    }
+
+    /// The header row of one of a side panel's parts.
+    pub fn panel(title: impl Into<String>) -> Self {
+        Self::with(title, Look::Panel { collapse: None })
+    }
+
+    fn with(title: impl Into<String>, look: Look) -> Self {
+        Self {
+            title: title.into(),
+            look,
+        }
+    }
+
+    /// What a list's title stands for, such as a kind of change. Only a list
+    /// takes a colour.
+    pub fn colour(mut self, of: egui::Color32) -> Self {
+        if let Look::List { colour } = &mut self.look {
+            *colour = Some(of);
+        }
+        self
+    }
+
+    /// Gives a panel a collapse arrow, with its hover text. Only a panel
+    /// takes one.
+    pub fn collapsed(mut self, collapsed: bool, tip: String) -> Self {
+        if let Look::Panel { collapse } = &mut self.look {
+            *collapse = Some((collapsed, tip));
+        }
+        self
+    }
+
+    /// `actions` are laid out from the right edge, after a panel's arrow. A
+    /// caption has none: they are not drawn.
+    pub fn show(
+        self,
+        ui: &mut egui::Ui,
+        actions: impl FnOnce(&mut egui::Ui),
+    ) -> SectionHeaderResponse {
+        match self.look {
+            Look::Caption => caption(ui, self.title),
+            Look::List { colour } => list(ui, self.title, colour, actions),
+            Look::Panel { collapse } => panel(ui, self.title, collapse, actions),
+        }
+    }
+}
+
+fn caption(ui: &mut egui::Ui, title: String) -> SectionHeaderResponse {
+    let title = egui::RichText::new(title)
+        .size(theme::FONT_UI_SM)
+        .color(theme::active().fg_secondary)
+        .strong();
+    let _title = ui.label(title);
+    ui.add_space(theme::SP_2);
+    SectionHeaderResponse {
+        #[cfg(test)]
+        title: _title,
+        collapse: None,
+    }
+}
+
+fn strong(title: String) -> egui::RichText {
+    egui::RichText::new(title).strong().size(theme::FONT_UI_MD)
+}
+
+fn list(
+    ui: &mut egui::Ui,
+    title: String,
+    colour: Option<egui::Color32>,
+    actions: impl FnOnce(&mut egui::Ui),
+) -> SectionHeaderResponse {
+    let _row = ui.horizontal(|ui| {
+        let mut title = strong(title);
+        if let Some(colour) = colour {
+            title = title.color(colour);
+        }
+        let title = ui.label(title);
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            ui.add_space(theme::SP_4);
+            actions(ui);
+        });
+        title
+    });
+    ui.add_space(theme::SP_2);
+    SectionHeaderResponse {
+        #[cfg(test)]
+        title: _row.inner,
+        collapse: None,
+    }
+}
+
+fn panel(
+    ui: &mut egui::Ui,
+    title: String,
+    collapse: Option<(bool, String)>,
+    actions: impl FnOnce(&mut egui::Ui),
+) -> SectionHeaderResponse {
+    ui.allocate_ui_with_layout(
+        egui::vec2(ui.available_width(), theme::HEADER_H),
+        egui::Layout::left_to_right(egui::Align::Center),
+        |ui| {
+            let _title = ui.label(strong(title));
+            let collapse = ui
+                .with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let arrow = collapse.map(|(collapsed, tip)| collapse_arrow(ui, collapsed, tip));
+                    actions(ui);
+                    arrow
+                })
+                .inner;
+            SectionHeaderResponse {
+                #[cfg(test)]
+                title: _title,
+                collapse,
+            }
+        },
+    )
+    .inner
+}
+
+/// The ▶ / ▼ that opens and shuts a part of a panel.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "ui_kit is where the controls are built from egui"
+)]
+pub fn collapse_arrow(ui: &mut egui::Ui, collapsed: bool, tip: String) -> egui::Response {
+    let arrow = if collapsed {
+        COLLAPSED_GLYPH
+    } else {
+        OPEN_GLYPH
+    };
+    let square = egui::vec2(theme::HEADER_H, theme::HEADER_H);
+    let text = egui::RichText::new(arrow).size(theme::FONT_UI_MD);
+    let resp = ui.add(egui::Button::new(text).min_size(square).frame(false));
+    hand_on_hover(&resp);
+    resp.on_hover_text(tip)
+}
+
+#[cfg(test)]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "tests build what they draw with egui directly"
+)]
+mod tests {
+    use super::*;
+    use crate::egui_test_frames::{click_at, run_ui};
+    use crate::ui_kit::testing::{app_context, assert_draws_like, pressed};
+
+    const TITLE: &str = "Workspaces (3)";
+    const TIP: &str = "\u{2318}[ / \u{2318}] to switch";
+    const ACTION: &str = "Push";
+
+    fn action(ui: &mut egui::Ui) -> egui::Response {
+        ui.button(ACTION)
+    }
+
+    /// The title, or the button among the actions.
+    fn component(ui: &mut egui::Ui, header: SectionHeader, want_action: bool) -> egui::Response {
+        let mut button = None;
+        let shown = header.show(ui, |ui| button = Some(action(ui)));
+        match button {
+            Some(button) if want_action => button,
+            _ => shown.title,
+        }
+    }
+
+    /// As in the settings.
+    fn caption_by_hand(ui: &mut egui::Ui) -> egui::Response {
+        let title = ui.label(
+            egui::RichText::new(TITLE)
+                .size(theme::FONT_UI_SM)
+                .color(theme::active().fg_secondary)
+                .strong(),
+        );
+        ui.add_space(theme::SP_2);
+        title
+    }
+
+    /// The git panel's `section_header`.
+    fn list_by_hand(
+        ui: &mut egui::Ui,
+        colour: Option<egui::Color32>,
+        want_action: bool,
+    ) -> egui::Response {
+        let (mut label, mut button) = (None, None);
+        ui.horizontal(|ui| {
+            let mut title = egui::RichText::new(TITLE).strong().size(theme::FONT_UI_MD);
+            if let Some(colour) = colour {
+                title = title.color(colour);
+            }
+            label = Some(ui.label(title));
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.add_space(theme::SP_4);
+                button = Some(action(ui));
+            });
+        });
+        ui.add_space(theme::SP_2);
+        if want_action { button } else { label }.expect("drawn")
+    }
+
+    /// The workspaces' header: the title, the arrow, then the sort button.
+    fn panel_by_hand(ui: &mut egui::Ui, collapsed: bool, widget: usize) -> egui::Response {
+        let mut widgets = Vec::new();
+        ui.allocate_ui_with_layout(
+            egui::vec2(ui.available_width(), theme::HEADER_H),
+            egui::Layout::left_to_right(egui::Align::Center),
+            |ui| {
+                widgets.push(ui.label(egui::RichText::new(TITLE).strong().size(theme::FONT_UI_MD)));
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let arrow = if collapsed { "\u{25b6}" } else { "\u{25bc}" };
+                    let resp = ui.add(
+                        egui::Button::new(egui::RichText::new(arrow).size(theme::FONT_UI_MD))
+                            .min_size(egui::vec2(theme::HEADER_H, theme::HEADER_H))
+                            .frame(false),
+                    );
+                    if resp.hovered() {
+                        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+                    }
+                    widgets.push(resp.on_hover_text(TIP.to_string()));
+                    widgets.push(action(ui));
+                });
+            },
+        );
+        widgets.swap_remove(widget)
+    }
+
+    #[test]
+    fn a_caption_draws_as_the_settings_titles_did() {
+        assert_draws_like(
+            |ui| component(ui, SectionHeader::caption(TITLE), false),
+            caption_by_hand,
+        );
+    }
+
+    #[test]
+    fn a_list_title_draws_as_the_git_panels_did() {
+        for colour in [None, Some(theme::active().warning)] {
+            for want_action in [false, true] {
+                assert_draws_like(
+                    |ui| {
+                        let header = SectionHeader::new(TITLE);
+                        let header = match colour {
+                            Some(colour) => header.colour(colour),
+                            None => header,
+                        };
+                        component(ui, header, want_action)
+                    },
+                    |ui| list_by_hand(ui, colour, want_action),
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_panel_header_draws_as_the_workspaces_did() {
+        for collapsed in [false, true] {
+            for widget in 0..3 {
+                assert_draws_like(
+                    |ui| {
+                        let mut button = None;
+                        let shown = SectionHeader::panel(TITLE)
+                            .collapsed(collapsed, TIP.into())
+                            .show(ui, |ui| button = Some(action(ui)));
+                        [Some(shown.title), shown.collapse, button]
+                            .into_iter()
+                            .nth(widget)
+                            .flatten()
+                            .expect("drawn")
+                    },
+                    |ui| panel_by_hand(ui, collapsed, widget),
+                );
+            }
+        }
+    }
+
+    /// Where the next widget goes.
+    fn after(draw: impl FnOnce(&mut egui::Ui)) -> egui::Rect {
+        let mut at = None;
+        let mut draw = Some(draw);
+        run_ui(&app_context(), egui::RawInput::default(), |ui| {
+            if let Some(draw) = draw.take() {
+                draw(ui);
+                at = Some(ui.cursor());
+            }
+        });
+        at.expect("a frame was drawn")
+    }
+
+    #[test]
+    fn a_caption_and_a_list_title_leave_the_space_they_did() {
+        assert_eq!(
+            after(|ui| {
+                SectionHeader::caption(TITLE).show(ui, |_| {});
+            }),
+            after(|ui| {
+                caption_by_hand(ui);
+            }),
+        );
+        assert_eq!(
+            after(|ui| {
+                SectionHeader::new(TITLE).show(ui, |ui| {
+                    action(ui);
+                });
+            }),
+            after(|ui| {
+                list_by_hand(ui, None, false);
+            }),
+        );
+    }
+
+    #[test]
+    fn a_click_on_the_arrow_toggles_unless_disabled() {
+        let draw = |ui: &mut egui::Ui| {
+            SectionHeader::panel(TITLE)
+                .collapsed(false, TIP.into())
+                .show(ui, |_| {})
+        };
+        let arrow = |ui: &mut egui::Ui| draw(ui).collapse.expect("an arrow");
+        assert_eq!(pressed(true, arrow), (true, egui::CursorIcon::PointingHand));
+        assert_eq!(pressed(false, arrow), (false, egui::CursorIcon::Default));
+        let ctx = egui::Context::default();
+        let (mut at, mut toggled) = (egui::Pos2::ZERO, false);
+        run_ui(&ctx, egui::RawInput::default(), |ui| {
+            at = arrow(ui).rect.center();
+        });
+        run_ui(&ctx, click_at(at), |ui| toggled |= draw(ui).toggled());
+        assert!(toggled);
+    }
+
+    #[test]
+    fn a_header_without_an_arrow_never_toggles() {
+        run_ui(&egui::Context::default(), egui::RawInput::default(), |ui| {
+            let shown = SectionHeader::panel(TITLE).show(ui, |_| {});
+            assert!(shown.collapse.is_none() && !shown.toggled());
+        });
+    }
+
+    /// "Committed" is too faint in four themes, as before (bugs.md).
+    #[test]
+    fn a_title_with_a_colour_of_its_own_reads_in_every_theme() {
+        let mut unreadable = Vec::new();
+        for t in theme::all_themes() {
+            let texts = [
+                ("caption", t.fg_secondary, t.bg_term),
+                ("conflicts", t.warning, t.surface0),
+                ("committed", t.blue, t.surface0),
+                ("staged", t.git_added, t.surface0),
+            ];
+            for (name, colour, fill) in texts {
+                let ratio = theme::contrast_between(colour, theme::rgb(fill));
+                if ratio < theme::CONTRAST_AA {
+                    unreadable.push(format!("{:?} {name} {ratio:.2}:1", t.id));
+                }
+            }
+        }
+        let known = [
+            "SolarizedDark committed 3.53:1",
+            "GruvboxDark committed 4.31:1",
+            "SolarizedLight committed 3.00:1",
+            "CatppuccinLatte committed 3.18:1",
+        ];
+        assert_eq!(unreadable, known);
+    }
+}

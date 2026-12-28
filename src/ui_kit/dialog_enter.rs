@@ -13,14 +13,6 @@ pub fn enter_answers(ctx: &egui::Context, id: egui::Id) -> bool {
         && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter))
 }
 
-/// The box for a name in a dialog that Enter answers. Enter is left to the
-/// dialog: the box keeps the keyboard when the name can't be taken.
-pub fn name_box(text: &mut String) -> egui::TextEdit<'_> {
-    egui::TextEdit::singleline(text)
-        .desired_width(f32::INFINITY)
-        .return_key(None)
-}
-
 /// Whether something other than a text box has the keyboard. A box that Enter
 /// just took it from counts as none.
 fn button_has_keyboard(ctx: &egui::Context) -> bool {
@@ -29,6 +21,10 @@ fn button_has_keyboard(ctx: &egui::Context) -> bool {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "tests build what they draw with egui directly"
+)]
 mod tests {
     use super::*;
     use crate::egui_test_frames::{key_pressed, run_pass};
@@ -88,7 +84,7 @@ mod tests {
             let mut answered = false;
             run_pass(&ctx, input, |ctx| {
                 overlay(ctx, id, OverlayPlace::Center, false, |ui, _| {
-                    let field = ui.add(name_box(&mut name));
+                    let field = crate::ui_kit::TextField::new(&mut name).show(ui);
                     if crate::ui_kit::just_shown(ui.ctx(), field.id) {
                         field.request_focus();
                     }

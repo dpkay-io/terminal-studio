@@ -328,7 +328,7 @@ window 1 "alpha — alpha"
     text 184,128 168.43×16.31 "wrote zeta-report.md" #cdd6f4
     box 184,144.19 8.43×16.31 #cececec8
 -- window
-"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, not drawn again by itself
+"alpha — alpha" 1280×800 at 100,60, focused, pointer PointingHand, not drawn again by itself
 -- state
 focus: pane 0 in split 1
 splits: 1
@@ -507,7 +507,7 @@ window 1 "alpha — alpha"
     text 184,128 168.43×16.31 "wrote zeta-report.md" #cdd6f4
     box 184,144.19 8.43×16.31 #cececec8
 -- window
-"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, not drawn again by itself
+"alpha — alpha" 1280×800 at 100,60, focused, pointer PointingHand, not drawn again by itself
 -- state
 focus: pane 0 in split 1
 splits: 1
@@ -603,7 +603,7 @@ window 1 "alpha — alpha"
   within 1101,28 179×772
     text 1094.06,33.38 60.03×14.97 "Git Diff (6)" #969cb6
     box 1158.03,32 116.22×18 r6 #404040 edge #969696 1 inside
-    text 1162.03,33.38 108.03×14.97 "alpha-notes.md (6)" #969cb6
+    text 1162.03,33.38 108.03×14.97 "alpha-notes.md (6)" #a6adc8
     text 1274.25,34.25 5.5×12.66 "▾" #979db7
   within 1100,28 180×772
     box 1101,50 179×4 r6 #060606a0
@@ -757,7 +757,7 @@ new data/session.json
   }
   (no line break at the end)
 -- window
-"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, not drawn again by itself
+"alpha — alpha" 1280×800 at 100,60, focused, pointer PointingHand, not drawn again by itself
 -- state
 focus: pane 0 in split 1
 splits: 1
@@ -934,7 +934,7 @@ window 1 "alpha — alpha"
     line 1067,186 to 1267,186 #3c3c3c 1
     text 1071,194.25 57.41×12.66 "Close All (6)" #f38ba8
 -- window
-"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, not drawn again by itself
+"alpha — alpha" 1280×800 at 100,60, focused, pointer PointingHand, not drawn again by itself
 -- state
 focus: pane 0 in split 1
 splits: 1

@@ -129,6 +129,7 @@ pub(super) fn apply_theme_visuals(ctx: &egui::Context) {
 }
 
 impl App {
+    #[expect(clippy::too_many_lines, reason = "restructure: Task 23")]
     pub fn new(cc: &eframe::CreationContext) -> Self {
         let ctx = cc.egui_ctx.clone();
 
@@ -399,6 +400,7 @@ impl App {
         self.spawn_session_inner(shell, cols, rows, cwd, scrollback)
     }
 
+    #[expect(clippy::too_many_lines, reason = "restructure: Task 23")]
     fn spawn_session_inner(
         &mut self,
         shell: &ShellKind,
@@ -1406,6 +1408,7 @@ impl App {
         }
     }
 
+    #[expect(clippy::too_many_lines, reason = "restructure: Task 23")]
     pub(super) fn save_session(&self) {
         if !self
             .deferred_saves
@@ -1645,6 +1648,7 @@ impl App {
         }
     }
 
+    #[expect(clippy::too_many_lines, reason = "restructure: Task 23")]
     pub(super) fn restore_session(&mut self) -> bool {
         let Some(path) = session_data_path() else {
             return false;
@@ -2016,6 +2020,7 @@ impl App {
 
     /// The title bar's system monitor: CPU and RAM, one 11 px row each
     /// (the bar is 28 px tall), with the network rate in its hover text.
+    #[expect(clippy::disallowed_methods, reason = "restructure: Task 23")]
     pub(super) fn paint_sys_monitor(
         &self,
         ui: &egui::Ui,
@@ -2178,6 +2183,7 @@ impl App {
         }
     }
 
+    #[expect(clippy::too_many_lines, reason = "restructure: Task 23")]
     pub(super) fn execute_drag_action(&mut self, action: drag::DragAction, ctx: &egui::Context) {
         use drag::DragAction;
         match action {

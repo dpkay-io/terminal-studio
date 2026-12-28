@@ -39,7 +39,6 @@ impl Dimensions for TermSize {
 // ── EventProxy: bridges alacritty events back to our session state ────────────
 
 pub struct EventProxy {
-    #[allow(dead_code)]
     pub id: u32,
     title: Arc<Mutex<String>>,
     pub title_locked: Arc<AtomicBool>,

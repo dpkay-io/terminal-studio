@@ -27,6 +27,10 @@ pub(super) fn draw_again_after_change(ctx: &egui::Context) {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "tests build what they draw with egui directly"
+)]
 mod tests {
     use super::*;
     use crate::egui_test_frames::run_ui;

@@ -149,6 +149,7 @@ mod platform {
         process_tree().descendants(pid)
     }
 
+    #[expect(clippy::too_many_lines, reason = "restructure: Task 29")]
     fn get_process_cmdline(pid: u32) -> Option<Arguments> {
         use std::mem;
         use windows_sys::Win32::System::Diagnostics::Debug::ReadProcessMemory;

@@ -272,20 +272,26 @@ impl Harness {
 
     /// One character of [`Harness::type_text`], without waiting first.
     pub fn type_now(&mut self, char: char) {
+        if let Some(key) = self.press_char(char) {
+            self.frame();
+            self.release(key);
+        }
+        self.frame();
+    }
+
+    /// Gives the next frame the typing of `char`: its key going down, with
+    /// its text, or the text alone when it has no key. The key to release.
+    pub(super) fn press_char(&mut self, char: char) -> Option<Key> {
         let typed = char.to_string();
         let key = match char {
             ' ' => Some(Key::Space),
             _ => Key::from_name(&typed.to_uppercase()),
         };
         match key {
-            Some(key) => {
-                self.press(key, Some(typed));
-                self.frame();
-                self.release(key);
-            }
+            Some(key) => self.press(key, Some(typed)),
             None => self.send(Event::Text(typed)),
         }
-        self.frame();
+        key
     }
 
     fn press(&mut self, key: Key, text: Option<String>) {
@@ -312,7 +318,7 @@ impl Harness {
         }
     }
 
-    fn release(&mut self, key: Key) {
+    pub(super) fn release(&mut self, key: Key) {
         self.send_key(key, false);
     }
 

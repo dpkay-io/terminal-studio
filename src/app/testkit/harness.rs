@@ -13,6 +13,7 @@ use super::fake_desktop::FakeDesktop;
 use super::features;
 use super::file_reports::FileReports;
 use super::files::FileWatch;
+use super::meter::{self, Cost};
 use super::probe::{self, Probe};
 use super::recorder::{Recorder, Step};
 use super::repaints::{self, LastFrame};
@@ -25,7 +26,7 @@ use super::windows::{SharedWindows, Windows};
 use crate::app::App;
 
 /// Between two frames, at 60 a second.
-const FRAME: Duration = Duration::from_millis(16);
+pub(super) const FRAME: Duration = Duration::from_millis(16);
 /// Where eframe keeps egui's memory from one run to the next.
 const EGUI_MEMORY: &str = "egui";
 
@@ -205,20 +206,25 @@ impl Harness {
         self.draw();
     }
 
-    pub(super) fn draw(&mut self) {
+    /// What eframe does for one frame: the app's part, and what that
+    /// cost. `None` when there is no app, or this frame closed it.
+    pub(super) fn app_frame(&mut self) -> Option<Cost> {
         let (Some(app), Some(windows)) = (&mut self.app, &self.windows) else {
-            return;
+            return None;
         };
         let (ctx, frame) = (&self.ctx, &mut self.frame);
         let mut input = windows
             .borrow_mut()
             .take_input(ViewportId::ROOT, ctx.zoom_factor());
-        app.raw_input_hook(ctx, &mut input);
-        let close_asked = input.viewport().close_requested();
-        let output = ctx.run_ui(input, |ui| {
-            app.logic(ui.ctx(), frame);
-            app.ui(ui, frame);
-            windows.borrow_mut().note_text_box_cursor(ui.ctx());
+        let ((close_asked, output), cost) = meter::measure(|| {
+            app.raw_input_hook(ctx, &mut input);
+            let close_asked = input.viewport().close_requested();
+            let output = ctx.run_ui(input, |ui| {
+                app.logic(ui.ctx(), frame);
+                app.ui(ui, frame);
+                windows.borrow_mut().note_text_box_cursor(ui.ctx());
+            });
+            (close_asked, output)
         });
         let shown: Vec<ViewportId> = output.viewport_output.keys().copied().collect();
         let cancelled = {
@@ -229,11 +235,19 @@ impl Harness {
         };
         if close_asked && !cancelled {
             self.close_app();
-            return;
+            return None;
         }
         if let Some(app) = &self.app {
             features::on_screen(app);
             probe::follow_sizes(app);
+        }
+        Some(cost)
+    }
+
+    /// Draws one frame, at this moment, and looks at what it shows.
+    pub(super) fn draw(&mut self) {
+        if self.app_frame().is_none() {
+            return;
         }
         let pictures = self.pictures();
         if let (Some(check), Some(main)) = (self.watch, pictures.first()) {

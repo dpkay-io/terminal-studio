@@ -3,7 +3,8 @@
 #
 # Usage: scripts/check.sh [here] [linux] [--repeat N]
 #   here    this system: formatting, Clippy, unit tests and (where the code has
-#           them) the recorded scenarios. On Windows run it in Git Bash.
+#           them) the recorded scenarios and the frame benchmark's cases (that
+#           they work; no times). On Windows run it in Git Bash.
 #   linux   the same on Ubuntu in a container, and Clippy for Windows. Needs a
 #           running Docker (macOS: `brew install colima docker`, `colima start
 #           --cpu 6 --memory 10`).
@@ -23,6 +24,8 @@ readonly PASS=0 FAILED=1 NOT_RUN=2
 readonly WINDOWS_TARGET=x86_64-pc-windows-gnu
 readonly LOGS="target/check"
 readonly SHOWN_LINES=40
+# Tries at fetching the dependencies before it counts as not possible.
+readonly FETCH_TRIES=3 FETCH_PAUSE_SECONDS=5
 
 repeat=1
 parts=()
@@ -31,11 +34,11 @@ while [ $# -gt 0 ]; do
     here | linux) parts+=("$1") ;;
     --repeat)
       repeat=${2:-}
-      case "$repeat" in '' | *[!0-9]* | 0) echo "--repeat needs a number" >&2; exit $NOT_RUN ;; esac
+      case "$repeat" in '' | *[!0-9]* | 0) echo "--repeat needs a number" >&2; exit "$NOT_RUN" ;; esac
       shift
       ;;
     -h | --help) sed -n '2,/^set /p' "$0" | sed -e '$d' -e 's/^# \{0,1\}//'; exit 0 ;;
-    *) echo "unknown: $1 (see scripts/check.sh --help)" >&2; exit $NOT_RUN ;;
+    *) echo "unknown: $1 (see scripts/check.sh --help)" >&2; exit "$NOT_RUN" ;;
   esac
   shift
 done
@@ -52,7 +55,7 @@ if [ ${#parts[@]} -eq 0 ]; then
   [ "$here" = Linux ] || parts+=(linux)
 fi
 
-mkdir -p "$LOGS" || exit $NOT_RUN
+mkdir -p "$LOGS" || exit "$NOT_RUN"
 outcome=$PASS
 not_checked=()
 
@@ -69,19 +72,48 @@ step() {
     # What failed first, where the tool says so; then how it ended.
     grep -nE '^(error|FAILED |test .* FAILED|thread .* panicked)' "$log" | head -n "$SHOWN_LINES"
     tail -n "$SHOWN_LINES" "$log" | sed 's/^/    /'
-    [ "$outcome" -eq $NOT_RUN ] || outcome=$FAILED
+    [ "$outcome" -eq "$NOT_RUN" ] || outcome=$FAILED
   fi
 }
 
 has_scenarios() { grep -q '^testkit = ' Cargo.toml; }
+has_frame_bench() { [ -f tests/frame_bench.rs ]; }
+
+has_windows_target() {
+  local installed
+  # Not a pipe into grep -q: under pipefail that can fail although it matched.
+  installed=$(rustup target list --installed 2>/dev/null) || return 1
+  grep -qx "$WINDOWS_TARGET" <<<"$installed"
+}
+
+# The dependencies, before any step needs them: a network failure in the
+# middle of one would read as that step failing. Only those of the systems it
+# builds for: offline, there may be no others.
+fetch() {
+  local try log="$LOGS/$here-fetch.log" targets
+  targets=(--target "$(rustc -vV | sed -n 's/^host: //p')")
+  if [ "$here" = Linux ] && has_windows_target; then targets+=(--target "$WINDOWS_TARGET"); fi
+  for try in $(seq "$FETCH_TRIES"); do
+    cargo fetch "${targets[@]}" >"$log" 2>&1 && return 0
+    [ "$try" = "$FETCH_TRIES" ] || sleep "$FETCH_PAUSE_SECONDS"
+  done
+  echo "– $here: could not run: the dependencies could not be fetched, see $log"
+  tail -n "$SHOWN_LINES" "$log" | sed 's/^/    /'
+  return 1
+}
 
 check_here() {
   step "formatting" cargo fmt --check
+  if ! fetch; then
+    worst "$NOT_RUN"
+    not_checked+=("everything on $here that needs the dependencies")
+    return
+  fi
   step "Clippy" cargo clippy --all-targets -- -D warnings
   if has_scenarios; then
     step "Clippy with the scenarios" cargo clippy --all-targets --features testkit -- -D warnings
   fi
-  if [ "$here" = Linux ] && rustup target list --installed 2>/dev/null | grep -qx "$WINDOWS_TARGET"; then
+  if [ "$here" = Linux ] && has_windows_target; then
     local with=()
     if has_scenarios; then with=(--features testkit); fi
     step "Clippy for Windows" cargo clippy --target "$WINDOWS_TARGET" --all-targets ${with[@]+"${with[@]}"} -- -D warnings
@@ -89,6 +121,9 @@ check_here() {
   step "unit tests" cargo test
   if has_scenarios; then
     step "scenario harness" cargo test --features testkit --lib testkit
+    if has_frame_bench; then
+      step "frame benchmark cases" cargo test --features testkit --test frame_bench
+    fi
     step "scenarios" cargo test --features testkit --test scenarios -- --repeat "$repeat"
   fi
 }

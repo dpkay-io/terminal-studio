@@ -32,6 +32,7 @@ fn badge_tip(zoom: f32) -> String {
 /// The badge in the bottom-right corner of `pane_rect` while `zoom` is not
 /// 100 %. Draw it after the pane's content so it sits on top. Whether it
 /// was clicked (back to 100 %).
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 14")]
 pub(in crate::app) fn zoom_badge(ui: &mut egui::Ui, pane_rect: egui::Rect, zoom: f32) -> bool {
     if zoom == ZOOM_DEFAULT {
         return false;

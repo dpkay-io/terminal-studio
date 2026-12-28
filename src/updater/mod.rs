@@ -51,8 +51,6 @@ pub enum UpdateStatus {
 #[derive(Clone, Debug)]
 pub struct UpdateState {
     pub status: UpdateStatus,
-    #[allow(dead_code)]
-    pub current_version: String,
     pub last_check: Option<u64>,
 }
 
@@ -70,7 +68,6 @@ impl UpdateChecker {
     pub fn spawn(ctx: egui::Context, last_check: Option<u64>) -> Option<Self> {
         let state = Arc::new(Mutex::new(UpdateState {
             status: UpdateStatus::Idle,
-            current_version: env!("CARGO_PKG_VERSION").to_string(),
             last_check,
         }));
         let shared = state.clone();
@@ -425,7 +422,6 @@ mod tests {
     fn status_after(json: &serde_json::Value, install: &InstallKind) -> UpdateStatus {
         let shared = Arc::new(Mutex::new(UpdateState {
             status: UpdateStatus::Idle,
-            current_version: env!("CARGO_PKG_VERSION").to_string(),
             last_check: None,
         }));
         parse_release(&shared, &egui::Context::default(), json, install);

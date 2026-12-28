@@ -4,7 +4,7 @@
 use super::super::save_guard::Replaces;
 use super::super::App;
 use super::pane_labels::file_name;
-use crate::ui_kit::{self, ActionButtonStyle};
+use crate::ui_kit::{self, ButtonKind};
 
 const DIALOG_W: f32 = 420.0;
 const DIALOG_MAX_H: f32 = 200.0;
@@ -50,15 +50,15 @@ fn contents(ui: &mut egui::Ui, name: &str, replaces: Replaces) -> Option<Answer>
     let mut answer = None;
     ui_kit::dialog_footer(ui, |ui| {
         let mut button = |label, style, chosen| {
-            if ui_kit::action_button(ui, label, true, style).clicked() {
+            if ui_kit::Button::new(label).kind(style).clicked(ui) {
                 answer = Some(chosen);
             }
         };
-        button(REPLACE, ActionButtonStyle::Danger, Answer::Replace);
+        button(REPLACE, ButtonKind::Danger, Answer::Replace);
         if replaces == Replaces::AnotherVersion {
-            button(USE_FILE, ActionButtonStyle::Danger, Answer::UseFile);
+            button(USE_FILE, ButtonKind::Danger, Answer::UseFile);
         }
-        button(CANCEL, ActionButtonStyle::Cancel, Answer::Cancel);
+        button(CANCEL, ButtonKind::Secondary, Answer::Cancel);
     });
     answer
 }

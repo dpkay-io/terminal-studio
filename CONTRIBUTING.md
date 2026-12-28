@@ -45,17 +45,21 @@ cargo build --release
 cargo test           # all unit tests
 cargo clippy         # lints
 scripts/check.sh     # everything GitHub checks, before a push
+scripts/compare-bench.sh origin/restructure   # is a frame slower? before each pull request
 RUST_LOG=debug cargo run   # with debug logging (Linux/macOS)
 $env:RUST_LOG="debug"; cargo run   # Windows PowerShell
 ```
 
 See [README.md](README.md) for platform-specific prerequisites.
 
+`scripts/compare-bench.sh <ref>` times whole frames of this checkout and of `<ref>`, counts their allocations, and fails when a case got slower or allocates more. A step of the restructure is compared with `origin/restructure`; at the end of each phase it is also compared with the tag `restructure-bench-baseline`, which shows what small steps added up to. Run it on a quiet machine; CI only checks that the cases work, as shared runners are too noisy to time. `<ref>` must have the benchmark (`tests/frame_bench.rs`), which `master` does not have yet.
+
 ---
 
 ## Code Conventions
 
 - **Colors**: always use constants from `src/theme.rs`. Never hardcode `Color32::from_rgb(…)` in `app.rs`.
+- **Limits CI enforces**: a file has 600 lines of production code at most and a function 100 (those already over may not grow); threads start with `util::StartThread`; views build buttons, text boxes, fonts and colours through `src/ui_kit/` and `src/theme.rs`; the layers in `tests/structure/layers.rs` use only what they may (a new file needs a row there); unused code is deleted, not allowed for a whole file. `tests/structure.rs` and Clippy say what to change when one is broken.
 - **Platform guards**: wrap Windows-specific code with `#[cfg(target_os = "windows")]`.
 - **No new dependencies** without discussion — keep the build lightweight.
 - **Tests**: new terminal emulator behavior should come with a test in `src/terminal/tests.rs`.

@@ -1,4 +1,3 @@
-#![allow(dead_code)]
 use crate::theme;
 use serde::{Deserialize, Serialize};
 
@@ -60,6 +59,7 @@ impl PaneNode {
     }
 
     /// Update the recorded last_size for a specific leaf.
+    #[cfg(test)]
     pub fn update_size(&mut self, pane_id: u32, size: (u16, u16)) {
         match self {
             PaneNode::Leaf {
@@ -78,6 +78,7 @@ impl PaneNode {
 
     /// Split `target_id` in `dir`, inserting `new_pane_id` as the second half.
     /// Returns `true` if the leaf was found and replaced.
+    #[cfg(test)]
     pub fn split_pane(
         &mut self,
         target_id: u32,
@@ -115,6 +116,7 @@ impl PaneNode {
 
     /// Split `target_id` in `dir`, inserting an existing subtree as the second half.
     /// Returns `true` if the leaf was found and replaced.
+    #[cfg(test)]
     pub fn split_pane_with_node(
         &mut self,
         target_id: u32,
@@ -169,22 +171,6 @@ impl PaneNode {
                 },
             },
             _ => RemoveResult::NotFound,
-        }
-    }
-
-    /// Remap all pane_ids in the tree using the given mapping.
-    /// IDs not present in the map are left unchanged.
-    pub fn remap_ids(&mut self, id_map: &std::collections::HashMap<u32, u32>) {
-        match self {
-            PaneNode::Leaf { pane_id, .. } => {
-                if let Some(&new_id) = id_map.get(pane_id) {
-                    *pane_id = new_id;
-                }
-            }
-            PaneNode::Split { a, b, .. } => {
-                a.remap_ids(id_map);
-                b.remap_ids(id_map);
-            }
         }
     }
 

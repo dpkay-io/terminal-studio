@@ -12,6 +12,7 @@ use crate::app::git_commits::CommitLine;
 use crate::app::git_state::{GitState, Operation};
 use crate::git::parser::{FileChangeKind, GitFileStatus};
 use crate::theme;
+use crate::ui_kit::{EmptyState, SectionHeader};
 
 const BADGE_SIZE: egui::Vec2 = egui::vec2(16.0, 14.0);
 /// How strong a badge's colour is behind its letter.
@@ -141,28 +142,32 @@ impl GitPanel<'_> {
         };
         if !lists.conflicts.is_empty() {
             let title = format!("Conflicts ({})", lists.conflicts.len());
-            section_header(ui, &title, Some(theme::active().warning), |_| {});
+            SectionHeader::new(title)
+                .colour(theme::active().warning)
+                .show(ui, |_| {});
             rows.show(ui, List::Conflicts, &lists.conflicts);
             section_end(ui);
         }
         self.unpushed_section(ui, width, rows.actions);
         if !lists.staged.is_empty() {
             let title = format!("Staged ({})", lists.staged.len());
-            section_header(ui, &title, Some(theme::active().git_added), |ui| {
-                let colour = theme::active().git_removed;
-                if row_button(ui, UNSTAGE_ICON, colour, "Unstage All") {
-                    rows.actions.push(PanelAction::Change(Change::UnstageAll));
-                }
-                if text_button(ui, "Commit", "Commit staged changes") {
-                    rows.actions.push(PanelAction::Commit);
-                }
-            });
+            SectionHeader::new(title)
+                .colour(theme::active().git_added)
+                .show(ui, |ui| {
+                    let colour = theme::active().git_removed;
+                    if row_button(ui, UNSTAGE_ICON, colour, "Unstage All") {
+                        rows.actions.push(PanelAction::Change(Change::UnstageAll));
+                    }
+                    if text_button(ui, "Commit", "Commit staged changes") {
+                        rows.actions.push(PanelAction::Commit);
+                    }
+                });
             rows.show(ui, List::Staged, &lists.staged);
             section_end(ui);
         }
         if !lists.changes.is_empty() {
             let title = format!("Changes ({})", lists.changes.len());
-            section_header(ui, &title, None, |ui| {
+            SectionHeader::new(title).show(ui, |ui| {
                 let colour = theme::active().git_added;
                 if row_button(ui, STAGE_ICON, colour, "Stage All") {
                     rows.actions.push(PanelAction::Change(Change::StageAll));
@@ -173,7 +178,9 @@ impl GitPanel<'_> {
 
         let clean = matches!(self.state, Some(Ok(state)) if state.files.is_empty());
         if clean && self.unpushed.is_empty() && !self.pushing() && self.problem.is_none() {
-            nothing_changed(ui);
+            EmptyState::new("No changes")
+                .hint("Working tree is clean")
+                .show(ui);
         }
         actions
     }
@@ -207,6 +214,7 @@ impl GitPanel<'_> {
         lists
     }
 
+    #[expect(clippy::disallowed_methods, reason = "restructure: Task 28")]
     fn refresh_row(&self, ui: &mut egui::Ui, actions: &mut Vec<PanelAction>) {
         let t = theme::active();
         ui.horizontal(|ui| {
@@ -284,7 +292,7 @@ impl GitPanel<'_> {
             0 => "Committed".to_string(),
             commits => format!("Committed ({commits})"),
         };
-        section_header(ui, &title, Some(t.blue), |ui| {
+        SectionHeader::new(title).colour(t.fg_path).show(ui, |ui| {
             if pushing {
                 busy(ui, "Pushing\u{2026}");
             } else if text_button(ui, "Push", "Push to remote") {
@@ -295,7 +303,7 @@ impl GitPanel<'_> {
             ui.horizontal(|ui| {
                 ui.set_max_width(width);
                 let small = |text: &str| egui::RichText::new(text).size(theme::FONT_UI_SM);
-                ui.label(small(id).monospace().color(t.warning));
+                ui.label(crate::ui_kit::code(id).color(t.warning));
                 ui.add(egui::Label::new(small(message).color(t.text)).truncate());
             });
         }
@@ -404,6 +412,7 @@ impl Rows<'_> {
         }
     }
 
+    #[expect(clippy::disallowed_methods, reason = "restructure: Task 28")]
     fn menu(&mut self, ui: &mut egui::Ui, list: List, file: &GitFileStatus) {
         let full = self.root.join(&file.path);
         let untracked = file.kind == FileChangeKind::Untracked;
@@ -477,6 +486,7 @@ fn revert(file: &GitFileStatus) -> PanelAction {
 }
 
 /// The letter for what happened to a file.
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 28")]
 fn badge(ui: &mut egui::Ui, kind: FileChangeKind) {
     let t = theme::active();
     let (letter, colour) = match kind {
@@ -499,33 +509,13 @@ fn badge(ui: &mut egui::Ui, kind: FileChangeKind) {
     );
 }
 
-/// A list's title, with its buttons at the right edge.
-fn section_header(
-    ui: &mut egui::Ui,
-    title: &str,
-    colour: Option<egui::Color32>,
-    buttons: impl FnOnce(&mut egui::Ui),
-) {
-    ui.horizontal(|ui| {
-        let mut title = egui::RichText::new(title).strong().size(theme::FONT_UI_MD);
-        if let Some(colour) = colour {
-            title = title.color(colour);
-        }
-        ui.label(title);
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            ui.add_space(theme::SP_4);
-            buttons(ui);
-        });
-    });
-    ui.add_space(theme::SP_2);
-}
-
 fn section_end(ui: &mut egui::Ui) {
     ui.add_space(theme::SP_3);
     ui.separator();
     ui.add_space(theme::SP_2);
 }
 
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 28")]
 fn row_button(ui: &mut egui::Ui, icon: &str, colour: egui::Color32, tip: &str) -> bool {
     let icon = egui::RichText::new(icon)
         .monospace()
@@ -538,6 +528,7 @@ fn row_button(ui: &mut egui::Ui, icon: &str, colour: egui::Color32, tip: &str) -
         .clicked()
 }
 
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 28")]
 fn text_button(ui: &mut egui::Ui, label: &str, tip: &str) -> bool {
     let label =
         egui::RichText::new(label)
@@ -552,6 +543,7 @@ fn text_button(ui: &mut egui::Ui, label: &str, tip: &str) -> bool {
         .clicked()
 }
 
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 28")]
 fn filled_button(
     ui: &mut egui::Ui,
     label: &str,
@@ -578,24 +570,6 @@ fn busy(ui: &mut egui::Ui, what: &str) {
             .size(theme::FONT_UI_SM)
             .color(theme::active().subtext0),
     );
-}
-
-fn nothing_changed(ui: &mut egui::Ui) {
-    let colour = theme::active().overlay0;
-    ui.add_space(theme::SP_4);
-    ui.vertical_centered(|ui| {
-        ui.label(
-            egui::RichText::new("No changes")
-                .italics()
-                .color(colour)
-                .size(theme::FONT_UI_LG),
-        );
-        ui.label(
-            egui::RichText::new("Working tree is clean")
-                .size(theme::FONT_UI_SM)
-                .color(colour),
-        );
-    });
 }
 
 #[cfg(test)]

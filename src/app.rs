@@ -145,6 +145,9 @@ mod zoomed_split;
 // ── Re-imports from submodules ───────────────────────────────────────────────
 
 use crate::terminal::selection::{self, GridPoint};
+use crate::ui_kit::{
+    collapse_arrow, scroll_area, EmptyState, FillSize, ScrollKind, Tab, TabStrip, TabTrailing,
+};
 use file_browser::{render_dir_tree, render_flat_file_list, RevealState};
 use labels::LabelRegistry;
 use markdown::render_markdown;
@@ -588,6 +591,7 @@ impl eframe::App for App {
         }
     }
 
+    #[expect(clippy::too_many_lines, reason = "restructure: Task 20")]
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         // A handle of its own, so `ui` stays free for the panels below.
         let ctx = &ui.ctx().clone();
@@ -1081,6 +1085,11 @@ impl eframe::App for App {
         }
     }
 }
+/// The places of the right panel's tabs in its tab strip.
+const DIRECTORY_TAB: usize = 0;
+const GIT_TAB: usize = 1;
+const MARKDOWN_TAB: usize = 2;
+
 impl App {
     pub(crate) fn vp_id(&self, base: &str) -> egui::Id {
         let id = egui::Id::unique(base);
@@ -1340,6 +1349,11 @@ impl App {
 
     /// One window's contents, drawn into its root `ui` (the main window's or
     /// an extra window's viewport).
+    #[expect(
+        clippy::too_many_lines,
+        clippy::disallowed_methods,
+        reason = "restructure: Task 20"
+    )]
     fn render_window_body(&mut self, ui: &mut egui::Ui) {
         let ctx = &ui.ctx().clone();
         // Also while it is minimized: the text is to be on disk.
@@ -1456,295 +1470,115 @@ impl App {
                 let content_rect =
                     egui::Rect::from_min_size(panel_rect.min, egui::vec2(panel_w, content_h));
                 ui.scope_builder(egui::UiBuilder::new().max_rect(content_rect), |ui| {
-                        egui::Frame::NONE
-                            .fill(theme::active().surface0)
-                            .inner_margin(egui::Margin::ZERO)
-                            .show(ui, |ui| {
-                                let prev_scroll = ui.style().spacing.scroll;
-                                ui.style_mut().spacing.scroll.bar_width = theme::SCROLLBAR_W_IDLE;
-                                ui.style_mut().spacing.scroll.handle_min_length = theme::SCROLLBAR_MIN_THUMB * 0.5;
-                                ui.style_mut().spacing.scroll.bar_inner_margin = 1.0;
-                                ui.style_mut().spacing.scroll.floating_allocated_width = 0.0;
-                                let scroll_output = egui::ScrollArea::horizontal()
-                                    .id_salt(self.vp_id("right_tab_bar"))
-                                    .max_height(theme::HEADER_H)
-                                    .show(ui, |ui| {
-                                        ui.set_min_height(theme::HEADER_H);
-                                        ui.horizontal(|ui| {
-                                            ui.set_min_height(theme::HEADER_H);
-                                            ui.spacing_mut().item_spacing.x = 0.0;
+                        let md_popup_id = self.vp_id("md_tabs_popup");
+                        let md_menu_open =
+                            md_tabs.len() > 1 && egui::Popup::is_id_open(ui.ctx(), md_popup_id);
+                        let shown_md = match &active_tab {
+                            RightTab::Markdown(path) => Some(path),
+                            _ => None,
+                        };
+                        // The one tab for Markdown files names the one shown,
+                        // else the first, and how many there are.
+                        let md_label = shown_md.or(md_tabs.first()).filter(|_| !md_tabs.is_empty()).map(|path| {
+                            let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                            match md_tabs.len() {
+                                1 => name,
+                                count => format!("{name} ({count})"),
+                            }
+                        });
+                        let git_label = match git_changes {
+                            0 => std::borrow::Cow::Borrowed("Git Diff"),
+                            changes => format!("Git Diff ({changes})").into(),
+                        };
+                        let hover_id = self.vp_id("right_tab_hover");
+                        let tabs = [
+                            Some(Tab::new(hover_id.with(DIRECTORY_TAB), "Directory").tip(
+                                self.shortcut_tooltip("Directory", AppAction::RightTabDirectory),
+                            )),
+                            is_git.then(|| {
+                                Tab::new(hover_id.with(GIT_TAB), &git_label).tip(
+                                    self.shortcut_tooltip("Git changes", AppAction::RightTabGitDiff),
+                                )
+                            }),
+                            md_label.as_deref().map(|label| {
+                                let trailing = if md_tabs.len() == 1 {
+                                    TabTrailing::Close {
+                                        tip: self.shortcut_tooltip("Close tab", AppAction::CloseCurrentPane),
+                                    }
+                                } else {
+                                    TabTrailing::Menu { open: md_menu_open }
+                                };
+                                Tab::new(hover_id.with(MARKDOWN_TAB), label).trailing(trailing)
+                            }),
+                        ];
+                        let strip = TabStrip::new(self.vp_id("right_tab_bar"), tabs)
+                            .active(Some(match active_tab {
+                                RightTab::Directory => DIRECTORY_TAB,
+                                RightTab::GitDiff => GIT_TAB,
+                                RightTab::Markdown(_) => MARKDOWN_TAB,
+                            }))
+                            .show(ui);
+                        match strip.selected() {
+                            Some(DIRECTORY_TAB) => new_tab = Some(RightTab::Directory),
+                            Some(GIT_TAB) => new_tab = Some(RightTab::GitDiff),
+                            Some(MARKDOWN_TAB) if md_tabs.len() == 1 => {
+                                new_tab = Some(RightTab::Markdown(md_tabs[0].clone()));
+                            }
+                            _ => {}
+                        }
+                        if strip.closed() == Some(MARKDOWN_TAB) {
+                            close_tab = Some(md_tabs[0].clone());
+                        }
 
-                                            {
-                                                let t = theme::active();
-                                                let is_active_tab =
-                                                    active_tab == RightTab::Directory;
-                                                let tab_hover_t =
-                                                    crate::app::ui::animation::animated_hover(
-                                                        ui.ctx(),
-                                                        self.vp_id("right_tab_hover").with(0usize),
-                                                        false,
-                                                    );
-                                                let tab_color = if is_active_tab {
-                                                    t.text
-                                                } else {
-                                                    crate::ui_kit::hovered_tab_text(ui, tab_hover_t)
-                                                };
-                                                let resp = ui.selectable_label(
-                                                    is_active_tab,
-                                                    egui::RichText::new("Directory")
-                                                        .size(theme::FONT_UI_MD)
-                                                        .color(tab_color),
+                        if let Some(resp) = strip.tabs[MARKDOWN_TAB].as_ref().filter(|_| md_tabs.len() > 1) {
+                            let t = theme::active();
+                            let screen_h = ui.ctx().content_rect().height();
+                            let popup_max_h = (screen_h * 0.5).max(120.0);
+                            crate::ui_kit::popup_below(
+                                resp,
+                                md_popup_id,
+                                resp.clicked().then_some(egui::SetOpenCommand::Toggle),
+                                egui::PopupCloseBehavior::CloseOnClickOutside,
+                                |ui: &mut egui::Ui| {
+                                    ui.set_min_width(200.0);
+                                    egui::ScrollArea::vertical()
+                                        .max_height(popup_max_h)
+                                        .show(ui, |ui| {
+                                        for path in &md_tabs {
+                                            let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                                            let is_active = active_tab == RightTab::Markdown(path.clone());
+                                            ui.horizontal(|ui| {
+                                                let item_resp = ui.selectable_label(
+                                                    is_active,
+                                                    egui::RichText::new(&name).size(theme::FONT_UI_SM),
                                                 );
-                                                // Update hover animation with actual hovered state
-                                                let _ =
-                                                    crate::app::ui::animation::animated_hover(
-                                                        ui.ctx(),
-                                                        self.vp_id("right_tab_hover").with(0usize),
-                                                        resp.hovered(),
-                                                    );
-                                                if resp.clicked() {
-                                                    new_tab = Some(RightTab::Directory);
+                                                if item_resp.clicked() {
+                                                    new_tab = Some(RightTab::Markdown(path.clone()));
                                                 }
-                                                if is_active_tab {
-                                                    let underline_rect =
-                                                        egui::Rect::from_min_size(
-                                                            egui::pos2(
-                                                                resp.rect.min.x + theme::SP_2,
-                                                                resp.rect.max.y - 2.0,
-                                                            ),
-                                                            egui::vec2(
-                                                                resp.rect.width()
-                                                                    - theme::SP_2 * 2.0,
-                                                                2.0,
-                                                            ),
-                                                        );
-                                                    ui.painter().rect_filled(
-                                                        underline_rect,
-                                                        egui::CornerRadius::same(1),
-                                                        t.accent,
-                                                    );
-                                                }
-                                                resp.on_hover_text(self.shortcut_tooltip("Directory", AppAction::RightTabDirectory));
-                                            }
-
-                                            if is_git {
-                                                let t = theme::active();
-                                                let is_active_tab =
-                                                    active_tab == RightTab::GitDiff;
-                                                let tab_hover_t =
-                                                    crate::app::ui::animation::animated_hover(
-                                                        ui.ctx(),
-                                                        self.vp_id("right_tab_hover").with(1usize),
-                                                        false,
-                                                    );
-                                                let tab_color = if is_active_tab {
-                                                    t.text
-                                                } else {
-                                                    crate::ui_kit::hovered_tab_text(ui, tab_hover_t)
-                                                };
-                                                let tab_label = if git_changes > 0 {
-                                                    format!("Git Diff ({})", git_changes)
-                                                } else {
-                                                    "Git Diff".to_string()
-                                                };
-                                                let resp = ui.selectable_label(
-                                                    is_active_tab,
-                                                    egui::RichText::new(&tab_label)
-                                                        .size(theme::FONT_UI_MD)
-                                                        .color(tab_color),
-                                                );
-                                                let _ =
-                                                    crate::app::ui::animation::animated_hover(
-                                                        ui.ctx(),
-                                                        self.vp_id("right_tab_hover").with(1usize),
-                                                        resp.hovered(),
-                                                    );
-                                                if resp.clicked() {
-                                                    new_tab = Some(RightTab::GitDiff);
-                                                }
-                                                if is_active_tab {
-                                                    let underline_rect =
-                                                        egui::Rect::from_min_size(
-                                                            egui::pos2(
-                                                                resp.rect.min.x + theme::SP_2,
-                                                                resp.rect.max.y - 2.0,
-                                                            ),
-                                                            egui::vec2(
-                                                                resp.rect.width()
-                                                                    - theme::SP_2 * 2.0,
-                                                                2.0,
-                                                            ),
-                                                        );
-                                                    ui.painter().rect_filled(
-                                                        underline_rect,
-                                                        egui::CornerRadius::same(1),
-                                                        t.accent,
-                                                    );
-                                                }
-                                                resp.on_hover_text(self.shortcut_tooltip("Git changes", AppAction::RightTabGitDiff));
-                                            }
-
-                                            if !md_tabs.is_empty() {
-                                                let t = theme::active();
-                                                let is_any_md_active = matches!(active_tab, RightTab::Markdown(_));
-                                                let active_md_name = if let RightTab::Markdown(ref p) = active_tab {
-                                                    p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
-                                                } else {
-                                                    md_tabs[0].file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
-                                                };
-                                                let md_count = md_tabs.len();
-                                                let md_tab_id = self.vp_id("right_tab_hover").with(2usize);
-                                                let tab_hover_t = crate::app::ui::animation::animated_hover(
-                                                    ui.ctx(), md_tab_id, false,
-                                                );
-                                                let tab_color = if is_any_md_active {
-                                                    t.text
-                                                } else {
-                                                    crate::ui_kit::hovered_tab_text(ui, tab_hover_t)
-                                                };
-
-                                                if md_count == 1 {
-                                                    // Single MD file: simple tab with ×
-                                                    let path = &md_tabs[0];
-                                                    let resp = ui.selectable_label(
-                                                        is_any_md_active,
-                                                        egui::RichText::new(&active_md_name)
-                                                            .size(theme::FONT_UI_MD)
-                                                            .color(tab_color),
-                                                    );
-                                                    let _ = crate::app::ui::animation::animated_hover(
-                                                        ui.ctx(), md_tab_id, resp.hovered(),
-                                                    );
-                                                    if resp.clicked() {
-                                                        new_tab = Some(RightTab::Markdown(path.clone()));
-                                                    }
-                                                    if is_any_md_active {
-                                                        let underline_rect = egui::Rect::from_min_size(
-                                                            egui::pos2(resp.rect.min.x + theme::SP_2, resp.rect.max.y - 2.0),
-                                                            egui::vec2(resp.rect.width() - theme::SP_2 * 2.0, 2.0),
-                                                        );
-                                                        ui.painter().rect_filled(underline_rect, egui::CornerRadius::same(1), t.accent);
-                                                    }
-                                                    ui.add_space(theme::SP_1);
+                                                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                                     if ui.add(
                                                         egui::Button::new(
-                                                            egui::RichText::new("×").size(theme::FONT_UI_MD).color(t.overlay1),
-                                                        ).frame(false).min_size(egui::vec2(theme::HEADER_H, theme::HEADER_H)),
-                                                    ).on_hover_text(self.shortcut_tooltip("Close tab", AppAction::CloseCurrentPane)).clicked() {
+                                                            egui::RichText::new("×").size(theme::FONT_UI_SM).color(t.overlay1),
+                                                        ).frame(false),
+                                                    ).on_hover_text("Close").clicked() {
                                                         close_tab = Some(path.clone());
                                                     }
-                                                } else {
-                                                    // Multiple MD files: consolidated tab with dropdown
-                                                    let popup_id = self.vp_id("md_tabs_popup");
-                                                    let is_popup_open = egui::Popup::is_id_open(ui.ctx(), popup_id);
-                                                    let label = format!("{} ({})", active_md_name, md_count);
-                                                    let resp = ui.selectable_label(
-                                                        is_any_md_active || is_popup_open,
-                                                        egui::RichText::new(&label)
-                                                            .size(theme::FONT_UI_MD)
-                                                            .color(if is_popup_open { t.text } else { tab_color }),
-                                                    );
-                                                    let _ = crate::app::ui::animation::animated_hover(
-                                                        ui.ctx(), md_tab_id, resp.hovered(),
-                                                    );
-                                                    if is_any_md_active {
-                                                        let underline_rect = egui::Rect::from_min_size(
-                                                            egui::pos2(resp.rect.min.x + theme::SP_2, resp.rect.max.y - 2.0),
-                                                            egui::vec2(resp.rect.width() - theme::SP_2 * 2.0, 2.0),
-                                                        );
-                                                        ui.painter().rect_filled(underline_rect, egui::CornerRadius::same(1), t.accent);
-                                                    }
-                                                    // Chevron
-                                                    ui.label(
-                                                        egui::RichText::new(if is_popup_open { "▴" } else { "▾" })
-                                                            .size(theme::FONT_UI_SM)
-                                                            .color(t.overlay1),
-                                                    );
-
-                                                    {
-                                                        let screen_h = ui.ctx().content_rect().height();
-                                                        let popup_max_h = (screen_h * 0.5).max(120.0);
-                                                        crate::ui_kit::popup_below(
-                                                            &resp,
-                                                            popup_id,
-                                                            resp.clicked().then_some(egui::SetOpenCommand::Toggle),
-                                                            egui::PopupCloseBehavior::CloseOnClickOutside,
-                                                            |ui: &mut egui::Ui| {
-                                                                ui.set_min_width(200.0);
-                                                                egui::ScrollArea::vertical()
-                                                                    .max_height(popup_max_h)
-                                                                    .show(ui, |ui| {
-                                                                    for path in &md_tabs {
-                                                                        let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-                                                                        let is_active = active_tab == RightTab::Markdown(path.clone());
-                                                                        ui.horizontal(|ui| {
-                                                                            let item_resp = ui.selectable_label(
-                                                                                is_active,
-                                                                                egui::RichText::new(&name).size(theme::FONT_UI_SM),
-                                                                            );
-                                                                            if item_resp.clicked() {
-                                                                                new_tab = Some(RightTab::Markdown(path.clone()));
-                                                                            }
-                                                                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                                                                if ui.add(
-                                                                                    egui::Button::new(
-                                                                                        egui::RichText::new("×").size(theme::FONT_UI_SM).color(t.overlay1),
-                                                                                    ).frame(false),
-                                                                                ).on_hover_text("Close").clicked() {
-                                                                                    close_tab = Some(path.clone());
-                                                                                }
-                                                                            });
-                                                                        });
-                                                                    }
-                                                                });
-                                                                ui.separator();
-                                                                if ui.selectable_label(
-                                                                    false,
-                                                                    egui::RichText::new(format!("Close All ({})", md_count))
-                                                                        .size(theme::FONT_UI_SM)
-                                                                        .color(t.error),
-                                                                ).clicked() {
-                                                                    close_all_md = true;
-                                                                }
-                                                            },
-                                                        );
-                                                    }
-                                                }
-                                            }
-                                        });
+                                                });
+                                            });
+                                        }
                                     });
-                                ui.style_mut().spacing.scroll = prev_scroll;
-                                {
-                                    let inner = scroll_output.inner_rect;
-                                    let offset_x = scroll_output.state.clamped_offset().x;
-                                    let content_w = scroll_output.content_size.x;
-                                    if offset_x > 1.0 {
-                                        let fade = egui::Rect::from_min_size(inner.left_top(), egui::vec2(14.0, inner.height()));
-                                        ui.painter().rect_filled(fade, 0.0, egui::Color32::from_black_alpha(theme::ALPHA_SCROLL_INDICATOR));
-                                        ui.painter().text(
-                                            fade.center(),
-                                            egui::Align2::CENTER_CENTER,
-                                            "\u{2039}",
-                                            egui::FontId::proportional(theme::FONT_UI_SM),
-                                            theme::active().text,
-                                        );
+                                    ui.separator();
+                                    if ui.selectable_label(
+                                        false,
+                                        egui::RichText::new(format!("Close All ({})", md_tabs.len()))
+                                            .size(theme::FONT_UI_SM)
+                                            .color(t.error),
+                                    ).clicked() {
+                                        close_all_md = true;
                                     }
-                                    if content_w > inner.width() + offset_x + 1.0 {
-                                        let fade = egui::Rect::from_min_max(
-                                            egui::pos2(inner.right() - 14.0, inner.top()),
-                                            inner.right_bottom(),
-                                        );
-                                        ui.painter().rect_filled(fade, 0.0, egui::Color32::from_black_alpha(theme::ALPHA_SCROLL_INDICATOR));
-                                        ui.painter().text(
-                                            fade.center(),
-                                            egui::Align2::CENTER_CENTER,
-                                            "\u{203a}",
-                                            egui::FontId::proportional(theme::FONT_UI_SM),
-                                            theme::active().text,
-                                        );
-                                    }
-                                }
-                            });
+                                },
+                            );
+                        }
 
                         ui.separator();
 
@@ -1864,12 +1698,7 @@ impl App {
                                                         &mut self.drag_state,
                                                     );
                                                 } else {
-                                                    ui.label(
-                                                        egui::RichText::new("Searching…")
-                                                            .italics()
-                                                            .color(theme::active().overlay0)
-                                                            .size(theme::FONT_UI_MD),
-                                                    );
+                                                    EmptyState::new("Searching…").show(ui);
                                                 }
                                             } else {
                                                 let mut reveal = RevealState {
@@ -1889,12 +1718,7 @@ impl App {
                                                 self.reveal_highlight = reveal.highlight;
                                             }
                                         } else {
-                                            ui.label(
-                                                egui::RichText::new(no_folder_text(self.pane_state.active_pane_id.is_some()))
-                                                    .italics()
-                                                    .color(theme::active().overlay0)
-                                                    .size(theme::FONT_UI_MD),
-                                            );
+                                            EmptyState::new(no_folder_text(self.pane_state.active_pane_id.is_some())).show(ui);
                                         }
                                     }
                                     RightTab::GitDiff => {
@@ -2043,19 +1867,7 @@ impl App {
                         preview_tips: &preview_tips,
                     }
                     .show(ui, &mut note_link_actions, |ui| {
-                        let square = egui::vec2(theme::HEADER_H, theme::HEADER_H);
-                        let arrow = if collapsed { "▶" } else { "▼" };
-                        collapse_clicked = ui
-                            .add(
-                                egui::Button::new(
-                                    egui::RichText::new(arrow).size(theme::FONT_UI_MD),
-                                )
-                                .min_size(square)
-                                .frame(false),
-                            )
-                            .on_hover_cursor(egui::CursorIcon::PointingHand)
-                            .on_hover_text(toggle_tip)
-                            .clicked();
+                        collapse_clicked = collapse_arrow(ui, collapsed, toggle_tip).clicked();
                         if ui::preview_header::open_in_pane_button(ui).clicked() {
                             pending_open_note = Some(self.active_group);
                         }
@@ -2070,9 +1882,7 @@ impl App {
                     if !self.notes_panel_collapsed {
                         if previewing {
                             self.notes_preview_takes_keyboard(ui);
-                            egui::ScrollArea::vertical()
-                                .id_salt(self.vp_id("notes_preview_scroll"))
-                                .auto_shrink([false; 2])
+                            scroll_area(ui, self.vp_id("notes_preview_scroll"), ScrollKind::Page)
                                 .show(ui, |ui| {
                                     render_note_preview(
                                         ui,
@@ -2082,16 +1892,15 @@ impl App {
                                 });
                         } else {
                             let mut note_text = self.note_store.get(note_key).to_string();
-                            let typed = egui::ScrollArea::both()
-                                .id_salt(self.vp_id("notes_scroll"))
-                                .auto_shrink([false; 2])
-                                .show(ui, |ui| {
-                                    let id = self.notes_text_id();
-                                    let text_box =
-                                        note_text_box(ui, id, note_key, &mut note_text, |b| b);
-                                    text_box.response.response.changed()
-                                })
-                                .inner;
+                            let typed =
+                                scroll_area(ui, self.vp_id("notes_scroll"), ScrollKind::Document)
+                                    .show(ui, |ui| {
+                                        let id = self.notes_text_id();
+                                        let text_box =
+                                            note_text_box(ui, id, note_key, &mut note_text, |b| b);
+                                        text_box.response.response.changed()
+                                    })
+                                    .inner;
                             if typed {
                                 edited_panel_note = Some((note_key, note_text));
                             }
@@ -2210,12 +2019,7 @@ impl App {
             let has_any_panes = self.pane_state.groups.values().any(|g| !g.is_empty());
             if !has_any_panes {
                 // Empty — show placeholder
-                ui.centered_and_justified(|ui| {
-                    ui.label(
-                        egui::RichText::new("No sessions.\nUse '+ New' in the Sessions panel to add one.")
-                            .color(theme::active().overlay0).size(theme::FONT_TERM)
-                    );
-                });
+                EmptyState::new("No sessions.\nUse '+ New' in the Sessions panel to add one.").fill(FillSize::Term).show(ui);
                 self.panels_are_drawn(ctx);
                 self.run_global_shortcuts(ctx);
                 self.run_text_box_shortcuts(ctx);
@@ -2224,7 +2028,6 @@ impl App {
                     ui,
                     panel_rect,
                     &mut editor_texts,
-                    &mut clicked_pane_id,
                     &mut clicked_group_id,
                     &mut editor_saves,
                     &mut editor_preview_toggles,
@@ -2700,20 +2503,8 @@ impl App {
         for action in pane_context_actions {
             use ui::PaneContextAction;
             match action {
-                PaneContextAction::MoveToTab(_pid) => {}
                 PaneContextAction::StartAgain(pid) => {
                     self.not_started.forget(pid);
-                }
-                PaneContextAction::Close(pid) => {
-                    self.request_close_tab(pid, close_guard::TabClose::Pane);
-                }
-                PaneContextAction::SplitHorizontal(pid) | PaneContextAction::SplitVertical(pid) => {
-                    let dir = if matches!(action, PaneContextAction::SplitHorizontal(_)) {
-                        SplitDir::Horizontal
-                    } else {
-                        SplitDir::Vertical
-                    };
-                    self.split_beside(pid, dir, ctx);
                 }
                 PaneContextAction::ConflictResolve { pane_id, action } => {
                     self.resolve_conflict(pane_id, action);

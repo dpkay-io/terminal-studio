@@ -20,6 +20,16 @@ name = "scenarios"
 harness = false
 required-features = ["testkit"]
 
+# Times whole frames of the app; a few only, unless run with `--bench`.
+[[test]]
+name = "frame_bench"
+harness = false
+required-features = ["testkit"]
+
+# A function has 100 lines at most (`clippy.toml`). CI turns warnings into errors.
+[lints.clippy]
+too_many_lines = "warn"
+
 [features]
 # Lets tests replace the clock and the desktop (clipboard, file pickers,
 # opening links) and run the whole app. Never on in a build people use.
@@ -131,6 +141,11 @@ libc = { version = "0.2", optional = true }
 
 [dev-dependencies]
 tempfile = "3"
+# `tests/structure.rs` reads the source as the compiler does, with line
+# numbers. Both are already in the tree via the derive macros. Without their
+# default `proc-macro`, which a test has no use for.
+syn = { version = "2", default-features = false, features = ["full", "parsing", "printing", "visit"] }
+proc-macro2 = { version = "1", default-features = false, features = ["span-locations"] }
 # Builds the event-loop errors eframe reports, for the renderer-fallback
 # tests. Same version eframe uses; no features, so test builds enable none
 # eframe does not already.

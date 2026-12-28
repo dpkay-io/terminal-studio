@@ -8,15 +8,17 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1965 on macOS)
+cargo test               # all unit tests (2031 on macOS)
 cargo test --features testkit --test scenarios   # the whole app in recorded scenarios
 cargo test --features testkit --lib testkit      # the scenario harness's own tests
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
+cargo test --release --features testkit --test frame_bench -- --bench [case...]   # whole-frame cost
+scripts/compare-bench.sh <ref>   # is a frame slower than at <ref>? Run before each pull request (not CI)
 RUST_LOG=debug cargo run # enable debug logging
 scripts/check.sh         # what GitHub checks, here and on Linux (Docker): before every push
 ```
 
-`scripts/check.sh` runs the steps of `.github/workflows/ci.yml` (change both together) and names what it could not check. Its Linux part (`scripts/check/linux.sh`, `linux.Dockerfile`: GitHub's Ubuntu version) copies the checkout into a container, also runs Clippy for Windows, and puts recordings that differ in `target/check/recorded/linux`. `devcycle.yaml` + `scripts/check/devcycle.sh`: the same as a gate before a merge or release. `.github/workflows/rerun-lost-jobs.yml` runs jobs again that GitHub found no machine for.
+`scripts/check.sh` runs the steps of `.github/workflows/ci.yml` (change both together) and names what it could not check. It also runs the frame benchmark's cases (that they work, no times), and fetches the dependencies first so that a network failure reads as not run. Its Linux part (`scripts/check/linux.sh`, `linux.Dockerfile`: GitHub's Ubuntu version) copies the checkout into a container, also runs Clippy for Windows, and puts recordings that differ in `target/check/recorded/linux`. `devcycle.yaml` + `scripts/check/devcycle.sh`: the same as a gate before a merge or release. `.github/workflows/rerun-lost-jobs.yml` runs jobs again that GitHub found no machine for.
 
 The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and release builds all use it. Rust 1.100.0 couldn't compile `objc2 0.4.1`, which eframe 0.28 pulled in on macOS; eframe 0.37 no longer does. Move the pin in its own PR once build + clippy pass on the new version.
 
@@ -45,6 +47,7 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 | `src/app_files.rs` | The app's own JSON files: every one is read (`load()` / `load_from()`: a damaged or unreadable one is kept under another name) and written (`save()` / `save_to()` / `save_text()`) here, so a problem is never only a line in the log. `problems()`: what was lost at the start (`Lost`) and whose latest save failed (`Unsaved`, gone once a save works); `revision()` changes with them and asks the window (`show_in()`) for a frame. Shown by `ui/app_files_notice.rs`. A failed save's text is kept and tried again (`save_again()`: the scrollback saver every 5 s, and at the end); `read()` returns it meanwhile. `give_up()`: a file that can't be used is kept under another name; when that fails, before the first save, which fails too until it works, so nothing is ever written over a file that could be neither read nor kept |
 | `src/util.rs` | `load_json()` (`JsonFile`: read, missing, damaged — with its copy, the one an earlier start made or a new one that never replaces another — or unreadable, after a few tries; it never moves or removes anything), `is_missing()` (not there, as opposed to not readable), `resolved()` (links followed, without Windows' `\\?\`), `safe_json_load()`, `set_aside()` (moves a file or folder to its `free_backup_path()`: `<name>.bak`, or `<name>.<time>.bak` when that is taken, so nothing set aside is ever replaced), `atomic_write()` (keeps the file's permissions), directory expansion, panic handler, `is_markdown_path()` / `MARKDOWN_EXTENSIONS` / `PLAIN_TEXT_EXTENSIONS`, `reveal_in_file_manager()` (a file not written yet is shown by its folder), `StartThread` (`spawn_tracked()` for work that ends by itself, `spawn_worker()` for a worker that takes its own turns) and `spawn_tracked()` without a name: the only ways to start a thread (`clippy.toml` refuses the others), so the scenario tests know of its work; in a normal build just `std::thread` |
 | `src/egui_test_frames.rs` | Tests only: `run_ui()` / `run_pass()` run one headless egui frame and clear its texture uploads (epaint asserts they are never dropped unapplied) |
+| `src/bench_support.rs` | Tests and `testkit` only: `median_p95()` and `screen_line()`, shared by the terminal's `frame_cost` and the whole app's frame benchmark |
 | `src/x11_probe.rs` | `default_display_has_present()`: asks `$DISPLAY`'s X server (`XQueryExtension`, libX11 loaded at runtime, its own connection closed at once) whether it has Present, before wgpu picks a backend; `None` without libX11 or a server, and off Linux |
 | `src/os_cursor.rs` | The pointer's screen position asked of the OS (CoreGraphics / `GetCursorPos` / X11 `XQueryPointer` via runtime-loaded libX11), and `to_window_points()`. Needed while files are dragged in from another app: winit 0.30 gives hovered/dropped files no position and the window gets no mouse moves then |
 | `src/desktop.rs` | `desktop()`: what the app asks of the desktop — clipboard, opening links and folders, showing a file in the file manager, the system's file pickers (`Desktop` trait, `SystemDesktop`; `PickRequest`, `SaveRequest`, `FileFilter`). Never call `arboard`, `rfd`, `open::that` or `reveal_in_file_manager` anywhere else: tests put a stand-in here with `install()` (the `testkit` feature only). Calls run on the caller's thread |
@@ -262,26 +265,56 @@ Runs the whole app without a window, one process per scenario, and compares ever
 | `src/app/testkit/windows.rs`, `new_window.rs`, `fake_desktop.rs` | Windows without a screen (viewport commands, extra windows drawn inside the main one's frame, what a new one is opened with); clipboard, pickers and links |
 | `src/app/testkit/background.rs` | What the app hears that a scenario can't have, said by the scenario on a thread of its own: `update_status()`, `system_stats()`, `menu_bar()` (macOS: picks a menu bar item). Under a scenario the updater and `restart_app()` only write down what was asked (`updater_asked()`), and the system monitor doesn't poll |
 | `src/app/testkit/colours.rs` | `shown()`, `record_colours()` (a step as the colour pairs that differ from an earlier one, other differences line by line), `Shown::readability()` (each text's contrast with what is filled under it, from the recorded shapes) |
-| `src/app/testkit/fake_shell.rs`, `shell_link.rs`, `shells.rs` | The test program as every shell: prints only what the scenario sends, reports every byte it receives; marks tell when input was read and output reached the grid; `shell_prints()`, `run_command()` |
+| `src/app/testkit/fake_shell.rs`, `shell_link.rs`, `shells.rs` | The test program as every shell: prints only what the scenario sends, reports every byte it receives; marks tell when input was read and output reached the grid; `shell_prints()`, `run_command()`, `let_output_arrive()` (waits for printed output only, without drawing or coming to rest) |
 | `src/app/testkit/console_screen.rs`, `terminal_screen.rs` | Windows: whether a terminal shows what its console does, but for what a console can't know: the text the app itself restored, and lines a taller terminal shows again (checked against what it held when last at rest). A terminal's rows as text |
 | `src/app/testkit/file_reports.rs`, `under_way.rs` | When the app's watcher has heard of every file change; work on threads nothing keeps track of |
 | `src/app/testkit/recorder.rs`, `drawing.rs`, `terminal_drawing.rs`, `mesh_pieces.rs`, `carets.rs`, `files.rs`, `diff.rs` | Writing a step down: shapes as text, a terminal's mesh read back into its text, where the cursor is, changed files (the whole scratch folder); explaining a difference. What can't be put into words (images, GPU callbacks) fails |
 | `src/app/testkit/scenarios/` | The scenarios, a file per area (two for the terminal); `coverage_of_features.rs` fails a run of all of them unless every `AppAction`, dialog, pane kind, drag payload and drop target occurred in one (exhaustive `match`es; `UNREACHABLE` names what no user can bring about) |
+| `tests/frame_bench.rs`, `src/app/testkit/bench/` | How long a whole frame takes (`logic`, `ui`, every window, tessellation; nothing else) in `idle`, `typing`, `heavy_output`, `fifty_tabs` (30 terminals, the most that run, and 20 new files) and `four_terminals`, each in a process of its own with the harness's fake shells: 60 frames to warm up, 300 timed, one line per case with median, mean and p95, and the median frame's allocations and bytes on the main thread (the counting allocator is in `tests/frame_bench.rs` only). Without `--bench` a few frames each, as a check that it still works. `cases.rs` (set-up, what happens before each frame, a check that it arrived), `play.rs` (the timed frame), `figures.rs` (that line, written and read), `judge.rs` (`--judge`: whether one build is slower), `../meter.rs` (time and allocations of a span) |
+| `scripts/compare-bench.sh`, `scripts/bench-variation.txt` | Builds `<ref>` (kept under `target/compare-bench`) and this checkout in release, runs both five times in turn, and fails (1) when a case is slower twice in a row: its time by more than 5 % or its recorded variation, whichever is larger, and than its floor, or its allocations a frame likewise and by more than 10. Warns when only the mean or the 95th percentile rose by a lot. 2 when no comparison could be made (also a result that is not finite, not above nought, or missing). Says when `src/app/testkit` or the benchmark differs from `<ref>`. A restructure step is compared with `origin/restructure`, a phase's end also with the tag `restructure-bench-baseline` |
+
+### Structure limits (`tests/structure.rs`)
+
+| File | Responsibility |
+|------|---------------|
+| `tests/structure.rs` | Reads `src/` of every package (the root, and each `crates/*`) once and holds it to: a file has at most 600 production lines (all but its `#[cfg(test)]` items; test-only files don't count), a function allowed to pass 100 lines gets no longer, layers use only what they may (root `src/` only), no more raw controls are built by hand, no plain threads or egui-premultiplied colours, unused code is allowed one item at a time with a reason, every crate takes the workspace's lints |
+| `tests/structure/layers.rs` | Each source file's future layer (`core`, `terminal`, `ui`, `app`) and what each may use: core nothing of ours, terminal core, ui nothing of ours, app all; core and terminal no `egui` / `eframe`. A new file outside a listed folder needs a row |
+| `tests/structure/oversized.txt`, `long_functions.txt`, `raw_controls.txt`, `layers.txt` | What broke a rule when it came in; entries may only shrink or go (nothing rewrites them: a failure prints the lines to put in and take out). Code that moves takes its entry to the new name while the list's total doesn't rise; only a merge from `master` may raise it, and its commit says so. A function's length is its lines from `fn` to the closing brace without blank and `//` lines (not Clippy's count) |
+| `tests/structure/controls.rs`, `allowed.rs` | The raw controls are the `egui` paths of `clippy.toml`'s `disallowed-methods` (the one list of names), counted per file through `use`s of any kind (renames, re-exports, globs, a child's `use super::*`; `resolve.rs`, the layer rule's resolver) and in macros; a name a ban is about that can't be followed fails; `std::thread::spawn`, `Builder` / `Scope` spawns and `from_rgba_unmultiplied` only in the files `allowed.rs` names for that ban, with why. These hold inside an `#[expect(clippy::disallowed_methods)]`, which switches Clippy off for all of them |
+| `tests/structure/source.rs`, `attrs.rs`, `tree.rs`, `resolve.rs`, `rules.rs`, `lists.rs`, `packages.rs` | A file's test lines, modules, imports, paths, calls and allowed long functions (`syn`); what attributes allow; the module tree from `mod` lines (a file of tests must be declared `#[cfg(test)]`); where a path written in a module leads; the rules; the lists; the packages read |
+| `tests/structure/tests_*.rs` | The rules on small made-up input |
+
+What the check can't see. Layers: a type reached only through a value or method (no path names it), a bare name after a `use` or through a glob (only the `use` line counts, so more uses of it don't), one `use` swapped for another of the same pair of files, paths inside strings (serde's `default = "…"`), what a macro expands to, and names brought in by a `use …::*` of a file in an allowed layer. Controls: ways to the same look that neither it nor Clippy names (`selectable_label`, `ui.link`, `Button::selectable`, `FontId { … }`, `from_gray`, `from_rgb_additive`, `RichText::size`), a type alias (`type B = egui::Button<'static>; B::new()`), a path in angle brackets (`<egui::Button>::new`), a name a macro of ours defines when a glob brings it in, a `use` written inside a macro call (`cfg_if! { … }`), `extern crate egui as e`, and a `use` inside one function, which is read as the whole module's. Threads: a `spawn` with one argument counts as a plain thread whatever it is called on. Lengths: only functions that carry an allowance are measured; the others are Clippy's.
 
 ### UI Kit (`src/ui_kit/`)
 
 | File | Responsibility |
 |------|---------------|
-| `src/ui_kit/buttons.rs` | `IconButton`, `ActionButton`, `IconButtonStyle` (Default, Danger), `ActionButtonStyle`; themed button wrappers; `icon_color()`: an icon button is drawn in the caller's colour at rest (readable on what it sits on), the theme's text made AA on `surface1` while hovered (Default) or the error red (Danger); `color_swatch()` (✓ on the chosen one, in a colour that reads on it); `on_plain_button()`: a colour as text on egui's own button fill; `choice_button()`: a filled button whose text reads on its fill |
+| `src/ui_kit/animation.rs` | `animated_hover()`: a hover fade kept under an id |
+| `src/ui_kit/badge.rs` | `Badge`: a keyboard shortcut in a small chip |
+| `src/ui_kit/button.rs` | `Button` with words on it: `new()` (a dialog's `Secondary` answer), `primary()`, `danger()`, `ButtonKind`; `ToolbarButton` (`new(label, Tone, zoom)`, `mode(label, in_use)`: the small filled button over a document, with no disabled look of its own); `on_plain_button()` (a colour as text on egui's own button fill), `hovered_tab_text()` |
 | `src/ui_kit/containers.rs` | `dialog()`, `DialogConfig`, `DialogResponse`, `DialogAnchor`, `DialogWidth`; flex-box layouts; `popup_below()` (a popup list under a widget, items filling its width — every dropdown and the terminal menu) |
 | `src/ui_kit/layout.rs` | Grid/flex helpers; responsive layout utilities |
-| `src/ui_kit/lists.rs` | Scrollable list rendering with selection tracking; `step_selection()` (arrow keys) and `select_row()` (the row the mouse is moved to; one that only rests there selects nothing), for the palette's lists |
+| `src/ui_kit/list_row.rs` | `ListRow::new(id).width().selected().title().kind().subtitle().keys().whole().show(ui)`: a picked row of a dialog's list (the palette): kind chip, title, quiet text or a shortcut chip at the right edge; what doesn't fit ends in … (a subtitle starts with it) and is shown whole on hover; selection and hover fade; hand |
+| `src/ui_kit/lists.rs` | `step_selection()` (arrow keys) and `select_row()` (the row the mouse is moved to; one that only rests there selects nothing), for the palette's lists |
 | `src/ui_kit/overlay.rs` | `overlay()`: what every dialog, picker and the palette is drawn on — the window behind dimmed and out of reach (clicks, scrolling, Tab, arrows; a text box behind gives the keyboard up), the one opened last on top. On egui's `Foreground`, so menus and drop-downs opened from a dialog are drawn over it. A click outside closes only where the caller lets it. A centred one goes back to the middle when its size changes by more than a pixel's rounding |
 | `src/ui_kit/keyboard_return.rs` | `give_keyboard_back()`: once the last overlay is closed, the text box it took the keyboard from has it again, unless it led to a tab (`times_tab_asked_for`: also to the active one, as Focus terminal does) or another text box. Last in each window's frame |
 | `src/ui_kit/overlay_keys.rs` | Which open overlay is on top: Escape (`escape_closes()`, asked by `overlay()`) closes the one opened last, `is_top_overlay()` |
 | `src/ui_kit/just_shown.rs` | `just_shown(ctx, id)`: the first frame something is open, per window: when a dialog's text box takes the keyboard (never a flag the windows share) |
-| `src/ui_kit/dialog_enter.rs` | `enter_answers(ctx, id)`: Enter as a dialog's answer, never in the frame that opens it (that Enter was typed before the question was there); only the dialog on top is answered, and Enter on a focused button presses that button. `name_box()`: the name box of such a dialog, which leaves Enter to the dialog and so keeps the keyboard when the name can't be taken |
-| `src/ui_kit/text.rs` | Rich text formatting, emphasis, code inline styling; `one_line_elided()` (one line ending in …) and `full_hover_text()` (a tooltip that never wraps, so it grows when its text does); `TextEditFontHint::font_with_hint()` (a text box's font and its placeholder in that same font) |
+| `src/ui_kit/dialog_enter.rs` | `enter_answers(ctx, id)`: Enter as a dialog's answer, never in the frame that opens it (that Enter was typed before the question was there); only the dialog on top is answered, and Enter on a focused button presses that button. Its names are typed into a `TextField` |
+| `src/ui_kit/empty_state.rs` | `EmptyState::new(title)` (an italic line where the content would start), `.fill(FillSize)` (in the middle of an empty area), `.hint()` (near the top, a smaller line under it) |
+| `src/ui_kit/icon_button.rs` | `IconButton`, only for a rectangle the caller already laid out (`show_at`; an icon button that flows in the layout has no component yet, see `docs/restructure/controls.md`), in an `IconSize` (by where it is) and an `IconButtonStyle` (Default, Danger); `icon_color()`: the caller's colour at rest (readable on what it sits on), the theme's text made AA on `surface1` while hovered (Default) or the error red (Danger); `danger_icon_color()` |
+| `src/ui_kit/section_header.rs` | `SectionHeader`: `caption()` (settings titles), `new().colour()` (the git panel's lists, actions at the right), `panel().collapsed()` (a side panel part: title, ▶ / ▼, actions); `show(ui, actions)` → `toggled()`. `collapse_arrow()`, also the notes' |
+| `src/ui_kit/scroll.rs` | `scroll_area(ui, id, ScrollKind)`: `Panel` (a side panel's list, its bar unseen and taking no room, set on the `Ui` around it too), `Page` (down, keeps its room), `Document` (both ways, keeps its room). Returns egui's builder |
+| `src/ui_kit/swatch.rs` | `Swatch`: a colour to pick; ✓ on the chosen one, in a colour that reads on it, else an optional mark |
+| `src/ui_kit/tab_strip.rs` | `TabStrip::new(id, [Option<Tab>; N]).active(index).show(ui)` → `TabStripResponse` (`selected()`, `closed()`, each tab's response): the right panel's tabs; scrolls sideways with a shade at a cut end; `TabTrailing::Close` / `Menu` (the caller opens the menu on the tab's response). A `None` tab keeps the others' places |
+| `src/ui_kit/text.rs` | The text styles: `heading()`, `label()`, `secondary()`, `muted()`, `code()`; `elided()` (one line ending in …), `elided_at_start()` (for a path), `one_line_wrap()` |
+| `src/ui_kit/text_field.rs` | `TextField`, only for names in dialogs: the one-line box of a dialog that Enter answers (it leaves Enter to the dialog, so keeps the keyboard when the name can't be taken); `TextEditFontHint::font_with_hint()` (a text box's font and its placeholder in that same font) |
+| `src/ui_kit/choices.rs` | `radio()`, `drop_down()`: egui's, with the pointing hand. egui's own buttons, menus and their entries get it from the style (`interact_cursor`, set in `theme::apply_widget_metrics()`) |
+| `src/ui_kit/toggle.rs` | `Toggle` (egui's checkbox with its words and the pointing hand), `Chip` (one of a row of choices) |
+| `src/ui_kit/pointer.rs` | `hand_on_hover()`: the pointing hand, for every component that shows it |
+| `src/ui_kit/tooltip.rs` | `full_hover_text()` (a tooltip that never wraps, so it grows when its text does), `tooltip_at_pointer()` (for a spot that is no widget of its own) |
+| `src/ui_kit/testing.rs` | Tests only: `assert_draws_like()` (a component and the egui it stands in for draw the same shapes and pointer, at rest, hovered and disabled), `pressed()`, `app_context()` (a context with the app's style) |
 
 ### Utilities & Infrastructure
 
@@ -435,6 +468,14 @@ winit is patched to one commit on top of v0.30.13 (the open 0.30 backport rust-w
 
 ## Conventions
 
+**Limits CI enforces:**
+- Files: 600 production lines (aim for 400), and the layers above (`cargo test --test structure`)
+- Functions: 100 lines (`clippy::too_many_lines`, `clippy.toml`); those already longer may not grow
+- No raw `egui::Button` / `ui.button` / `TextEdit` / `FontId` / `Color32::from_rgb`: use `ui_kit` and `theme` (`disallowed-methods`, and counted by the structure test)
+- Threads start with `util::StartThread`, translucent colours with `theme::rgba_unmultiplied`
+- Today's exceptions carry `#[expect(…, reason = "…")]` (`restructure: Task N` names the task that removes them); the build fails once one is no longer needed. Don't add new ones
+- `allow(dead_code)` / `expect(dead_code)`: one item, with a reason (a whole file only per system, behind `cfg_attr`)
+
 **Colors:** Always use constants from `theme.rs`. Never hardcode RGB in `app.rs`.
 
 ```rust
@@ -457,7 +498,7 @@ Color32::from_rgb(30, 30, 46)
 - Radii: `R_NONE` (0), `R_SM` (3), `R_MD` (6), `R_LG` (8)
 - Typography: `FONT_HEADING_1` (22), `FONT_HEADING_2` (18), `FONT_STATUS` (16), `FONT_TERM` (14), `FONT_UI_LG` (14), `FONT_UI_MD` (13, body; egui's Body/Button), `FONT_UI_SM` (11) = `FONT_MIN` — no text smaller (also `GIT_FONT_SZ`; `ICON_*` are icon glyph sizes). Code lines: `CODE_LINE_HEIGHT` (1.5 on macOS, 1.35 elsewhere; the file editor only, never the terminal)
 - Alpha: `ALPHA_CURSOR`, `ALPHA_SELECTION`, `ALPHA_OVERLAY_DIM`, `ALPHA_SCROLLBAR_*`, `ALPHA_FLASH`
-- Blend factors: `BLEND_SUBTLE` (0.15), `BLEND_LIGHT` (0.30), `BLEND_MEDIUM` (0.50), `BLEND_STRONG` (0.75)
+- Blend factors: `BLEND_SUBTLE` (0.15), `BLEND_LIGHT` (0.30), `BLEND_MEDIUM` (0.50), `BLEND_STRONG` (0.75, tests only)
 - Icons: `ICON_SM` (10), `ICON_MD` (14), `ICON_LG` (18), `ICON_STROKE`, `ICON_PAD`
 - Semantic colors on `Theme`: `accent`, `accent_muted`, `accent_strong`, `success`, `warning`, `error`, `flash_bg`, `flash_success_bg`, `flash_error_bg`
 - Flash feedback: use `FlashManager` in `app/feedback.rs` — call `flash.trigger(target, kind)`, render via `flash.render_on_rect()`
@@ -491,8 +532,18 @@ Color32::from_rgb(30, 30, 46)
 2. Register in `worker_manager.rs` for lifecycle management
 3. Start/stop from `App` init/drop
 
+**Draw a control:**
+- Use the component: a builder ending in `.show(ui)` (`Button` also has `.clicked(ui)` and `Toggle` `.changed(ui)`; `IconButton` draws with `.show_at(ui, id, rect)`, only into a rectangle already laid out; `TextField` is for names in dialogs; what has no component yet is listed in `docs/restructure/controls.md`), such as `Button::danger("Delete").clicked(ui)`, `Toggle::new(&mut on, "Force push").show(ui)`, `TextField::new(&mut name).hint("Name").show(ui)`
+- Text is one of `ui_kit::{heading, label, secondary, muted, code}`; change its colour with `.color()` only where the colour says something
+- A look no component has is a new named variant of one (not a colour or size passed in by the caller, unless that colour is the point), listed in `docs/restructure/ui-differences.md`
+
 **Add a reusable UI component:**
-- Add to `src/ui_kit/` — buttons, containers, lists, layout, text are the existing categories
+- One file in `src/ui_kit/`, for something drawn in two places or a base egui control views would build by hand. It uses only `theme` and `ui_kit`
+- A screen's structure comes from there too: `TabStrip`, `ListRow`, `SectionHeader`, `EmptyState`, `scroll_area()`
+- Test it with `ui_kit/testing.rs`: draws like the egui it stands in for, clicks, pointer, disabled, text readable in every theme. A raw control it adds goes into `tests/structure/raw_controls.txt`, and the commit says so
+
+**Add a source file:**
+- Under `src/app/` or `src/` directly it needs a row in `tests/structure/layers.rs`
 
 **Add a scenario test:**
 1. Add a function and its `Scenario` to the area's file in `src/app/testkit/scenarios/` (a new area: also `Area` and `scenarios/mod.rs`)
@@ -577,6 +628,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/os_cursor.rs` | 4 (+1 Linux) | pixels and points to window points (zoom), no scale no position, OS pointer finite; Linux: no X display makes no connection, so nothing calls `XCloseDisplay(NULL)` (headless SIGSEGV) |
 | `src/desktop.rs` | 6 | the real desktop is the default, an installed one is used, installing after the first use is refused, every picker's options (title, filter, folder, file name); dialogs are built, never shown |
 | `src/clock.rs` | 4 | follows the real clock until held, a held clock stands still and moves only when advanced, advancing the real one is refused, a time still to come has no elapsed time |
+| `src/bench_support.rs` | 2 | median and 95th percentile, a screen line's width and variety |
 | `src/app/ui/open_folders_dialog.rs` | 5 | the first name field takes the keyboard (one and several folders) and keeps it after Enter, rows draw for saved/unsaved/nested, title, problem wording |
 | `src/app/ui/new_label_dialog.rs` | 1 | Enter without a name leaves the keyboard in the box |
 | `src/app/ui/color_choice.rs` | 4 | a swatch click inside a dialog-layer area picks it, the custom picker opens inline (no popup); an automatic colour outside the presets and a preset both show as chosen |
@@ -586,7 +638,18 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/ui/titlebar_icons.rs` | 6 | a panel icon fills its panel only while open, on its own side, left and right mirror, outline pixel-aligned and icon-sized at every scale, clock hands at 12 and 3 inside the face, every icon paints (panel: outline + divider, + fill when open) |
 | `src/app/focus_history.rs` | 13 | walks back and forward in focus order, going back isn't recorded, a new focus after Back drops forward, skips unusable tabs, nothing to go back to (alone, hidden), no repeats / no focus, bounded, closed tabs forgotten (cursor to the nearest earlier tab), neighbours merge, a failed step changes nothing, the focused tab is never a target, Forward only after going back |
 | `src/app/back_navigation.rs` | 4 | each history action has its step (nothing else does), a closed tab is skipped and forgotten, a hidden tab is skipped but kept, only hidden or closed tabs leave nowhere to go |
-| `src/ui_kit/buttons.rs` | 6 | an idle icon takes its caller's colour (default and danger), a hovered one reads on the hover fill in every theme, the red cross on its red tint too, an icon button clicks with a pointing hand; disabled, it never clicks or points; the chosen swatch's ✓ reads (AA) on every swatch colour |
+| `src/ui_kit/icon_button.rs` | 9 | an idle icon takes its caller's colour (default and danger), a hovered one reads on the hover fill in every theme, the red cross on its red tint too, an icon button clicks with a pointing hand; disabled, it never clicks or points; draws as the function it replaced (its colours, size, widget id, sense and tooltip words), with nothing asked for too; each size is its points |
+| `src/ui_kit/button.rs` | 6 | dialog and toolbar buttons draw as the functions they replaced (enabled and disabled), each tone is its theme colour, the way in use is filled with the accent, clicks with a pointing hand unless disabled, text AA on its fill in every theme |
+| `src/ui_kit/toggle.rs` | 6 | a chip draws as the function it replaced, clicks with a pointing hand unless disabled, text AA in every theme; a toggle draws as egui's checkbox, a click turns it unless disabled (egui's arrow pointer), `changed()` says so |
+| `src/ui_kit/swatch.rs` | 5 | the chosen swatch's ✓ reads (AA) on every swatch colour, draws as the function it replaced (chosen or not, marked with hover text), shows its hover text's words, clicks with a pointing hand unless disabled |
+| `src/ui_kit/tab_strip.rs` | 8 | a tab brightens under the pointer, and only that one, never the shown or the open one; each closable tab has a × that answers, draws as the pasted tabs did (each tab and the ×, every third tab, active, hovered, disabled, id and sense; the fades at a cut end), which tab or × was clicked, nothing when disabled, the hand, a hidden tab keeps the places, names AA in every theme |
+| `src/ui_kit/list_row.rs` | 10 | a long title ends before the keys and before the end of a long subtitle, a long subtitle leaves a short title whole, whole text on hover only when cut, a subtitle cut to nothing left out; takes the room there is without a width, rows with room draw as the palette's did (file with and without folder, command with and without keys, selected, hovered, disabled, id and sense), fades frame by frame, hand unless disabled, texts and chips AA in every theme |
+| `src/ui_kit/section_header.rs` | 7 | the space left under a caption and a list title, each look draws as the code it replaced (title, arrow, actions; hovered, disabled, id and sense), the arrow toggles with a hand unless disabled, none without one, coloured titles AA in every theme but the known "Committed" one |
+| `src/ui_kit/empty_state.rs` | 3 | each look draws as the code it replaced (id and sense too), several lines all shown, words AA in every theme |
+| `src/ui_kit/scroll.rs` | 2 | each kind scrolls, takes room and draws as the area it replaced, with little and with more than fits, in the app's scroll style; an area told not to animate does not |
+| `src/ui_kit/badge.rs` | 2 | draws as the function it replaced, text AA in every theme |
+| `src/ui_kit/text_field.rs` | 4 | a placeholder is drawn in its text box's font (font id and text style), draws as the name box it replaced, takes a click with the text pointer unless disabled |
+| `src/ui_kit/tooltip.rs` | 2 | a long hover text is one line, a tooltip at the pointer shows what it is given |
 | `src/lib.rs` | 8 | civil dates for log names, the launcher's StartupWMClass is the window class, the .deb declares every library opened at start-up |
 | `src/app/watcher.rs` | 23 | file system watch, git refresh debounce, directory caching, a state is that of every folder of its repository, a folder watched or let go asks for a frame, a renamed file refreshes its folder; letting go of a folder keeps one below it and the one it is in watched, a folder asked for is known as such; a watched folder that goes is gone from the one it was in, one made again at once is still watched, a folder that is gone says so whenever it is asked for, what git said goes with the repository, one that became a repository among missed changes is one, a deleted folder is gone and read again once back, an open file's changes and removal, changes through a link (Unix), more changes than are kept (read again once a second, none left out) |
 | `src/app/folder_watches.rs` | 3 (+4 Unix) | letting go of one folder keeps those below, above, under another name and behind a link in it watched, a link that leads elsewhere now is followed, a change known under every name, a folder in the place of another is watched |
@@ -628,7 +691,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/workspace_git_worker.rs` | 8 | workspace-scoped git state |
 | `src/file_search_worker.rs` | 7 | files by name in any case, none hidden or too deep, equal matches by path, several folders at once, results stay while other words are searched for, a cancelled search starts anew, a thread that is gone is not waited for |
 | `src/app/feedback.rs` | 7 | trigger/tick, flash expiry, alpha decay, duplicate replacement, color generation |
-| `src/app/markdown.rs` | 15 | markdown rendering (headers, code, lists, blockquotes) |
+| `src/app/markdown.rs` | 16 | markdown rendering (headers, code, lists, blockquotes), a callout's title at AA in every theme |
 | `src/md_detector.rs` | 6 | markdown path detection |
 | `src/url_detector.rs` | 2 | addresses and where they stand, the sentence, quotes and brackets around them left out |
 | `src/util.rs` | 20 (+2 Windows) | milliseconds since 1970, tracked work gives back its result, atomic write (permissions kept, Unix), JSON files read, missing or damaged (cut short, not UTF-8, zeros) with a copy kept once and never written over, one that can't be read left alone, what was set aside before is kept, directory expansion, git root, parent dir of a bare name, Markdown by extension, reveal falls back to the folder; a missing path told from an unreadable one, Windows' verbatim prefix taken off only where the path works without it |
@@ -642,7 +705,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/search_worker.rs` | 9 | cross-session fuzzy search, a cancelled search asked for again, a word that wraps, a result shows its match |
 | `src/pty/shell_integration.rs` | 5 | shell prompt integration helpers |
 | `src/app/window_zoom.rs` | 5 | egui left alone zooms on ⇧⌘- (the bug), once off egui answers no default chord (no zoom, no close), Ctrl+Q reaches the terminal off macOS, the zoom actions zoom, the zoom keys match exactly (⌘+ by Shift+= or a keypad +; ⇧⌘- only splits) |
-| `src/app/ui/command_palette.rs` | 8 | command filtering, action dispatch, unique labels, file finder and New file listed |
+| `src/app/ui/command_palette.rs` | 9 | a cut file's whole path on hover, command filtering, action dispatch, unique labels, file finder and New file listed |
 | `src/single_instance.rs` | 3 | singleton guard (Windows/Unix) |
 | `src/logging.rs` | 10 | log level enum, serde roundtrip, cleanup edge cases, configured level loading |
 | `src/updater/mod.rs` | 5 | cask version = Cargo.toml version guard, release parsing per install kind |
@@ -660,9 +723,10 @@ Color32::from_rgb(30, 30, 46)
 | `src/renderer_choice.rs` | 14 | default/forced renderer order, `--renderer=` parsing, fallback only for renderer failures, a set `WGPU_POWER_PREF` wins, integrated GPU by default on Linux only, the wgpu options carry it; an X server without Present keeps wgpu off Vulkan (GL kept), a set `WGPU_BACKEND` wins, other displays keep every backend, X11 only without Wayland (empty variables unset) |
 | `src/x11_probe.rs` | 0 (+2 Linux) | no server gives no answer (nothing closed), a server lists its extensions and not a made-up one |
 | `src/app/state.rs` | 16 | pane workspace follows the folder, falls back to the opening workspace, none when deleted; a discard request runs the frame's UI once (egui would run it twice); egui's style follows the app theme, not the OS; the style keeps the app's widget metrics and placeholder colour, a pane of a deleted workspace is under Other |
+| `src/ui_kit/choices.rs` | 3 | everything to click shows the pointing hand (checkbox, radio choice, drop-down, button, menu entry, list entry, menu, submenu), greyed out it keeps the arrow, plain text never shows it |
 | `src/ui_kit/containers.rs` | 1 | popup list items fill a list at least as wide as its anchor |
 | `src/ui_kit/lists.rs` | 2 | the arrow keys stay in the list; only a moving mouse selects, the keys move on under a resting one and scroll |
-| `src/ui_kit/text.rs` | 2 | a placeholder is drawn in its text box's font (font id and text style) |
+| `src/ui_kit/text.rs` | 3 | each text style as before, text too long ends in an ellipsis and fits, secondary and muted text AA on a dialog in every theme |
 | `src/app/ui/pane_renderer.rs` | 13 | drop-preview geometry: join covers the leaf, each edge covers the matching half; the active text box id is read and written without taking egui's context lock twice (no deadlock, also while another thread asks for repaints); a press in another split's content focuses it, outside it or on a popup over it does not; on its bar or edge grab strip only a click does, a drag from its bar never; a text box that takes the keyboard shows its cursor at once; a terminal with the keyboard keeps it without ending a composition |
 | `src/app/ui/pane_labels.rs` | 32 | per-content-kind display text (a note: "Notes · <workspace>"), tooltips (a note: where it is kept), pane directory, workspace colour, untitled buffer numbering, the workspace rule (subfolder, outside every workspace, no folder yet, folder over opened-in, files, notes, deleted) |
 | `src/app/ui/workspace_dialogs.rs` | 2 | Save Workspace and Workspace Settings keep the keyboard in the name box after Enter on a taken name |
@@ -706,7 +770,9 @@ Color32::from_rgb(30, 30, 46)
 | `src/macos_key_repeat.rs` | 1 | the accent menu is off once installed |
 | `src/app/macos_quit.rs` | 2 | a macOS quit request is cancelled and reported once, names NUL-terminated |
 | `src/app/testkit/` | 79 (feature `testkit`) | refuses to start outside its scratch folder (also through a link), deletes only its own; the same shapes give the same text, one point / colour / letter / slant / vertical place more gives another; what has no words is refused (images, callbacks); a terminal's mesh reads back as text, any other point by point; a rest ends with the cursor shown, a text box's caret found; unasked changes on screen, whatever else asks; threads take turns, one at a time; what a window is opened with, only the main one refuses to close; restored text the Windows console doesn't have, also more than fits, wrapped, cleared or drawn anew, and a screen from before the last print or resize never counts; input and output marks wherever the bytes are cut; printing never waits for the shell to read; file and folder changes per step, only unordered lists sorted; differences explained; the command line, nothing chosen / recorded / finished fails; recordings without a scenario; fixtures name no place of their own, their `@WORK@` mark; a feature no scenario has is named, an unreachable one that occurs too |
-| `tests/scenarios.rs` | 356 scenarios (feature `testkit`): the areas below and | `smoke/start_type_split_save` (start, type, split, second window, quit), `smoke/mouse_files_and_restart` (scroll, select, copy, paste, dropped files, edit and save, divider, restart, a shell that ends), `smoke/restored_output` (more output than fits, restored, pushed out by new; a split whose shell prints at once) |
+| `src/app/testkit/bench/` | 19 (feature `testkit`) | frame benchmark: only `--bench` measures, a case chosen by part of its name, the number of frames crosses to its process; a result line written and read, unusable figures refused, the mean and each figure's median; the judge: median of the runs, the larger of 5 % and the variation, the floor, slower twice (in the same thing), more allocations, warnings for the mean and p95, missing and new cases, another number of results, the variation file, nothing not finite or below nought |
+| `src/app/testkit/meter.rs` | 1 (feature `testkit`) | a measured span's cost, costs added up |
+| `tests/scenarios.rs` | 357 scenarios (feature `testkit`): the areas below and | `smoke/start_type_split_save` (start, type, split, second window, quit), `smoke/mouse_files_and_restart` (scroll, select, copy, paste, dropped files, edit and save, divider, restart, a shell that ends), `smoke/restored_output` (more output than fits, restored, pushed out by new; a split whose shell prints at once) |
 | `scenarios/terminal.rs`, `terminal_heavy.rs` | 12 scenarios | keys and modifiers as bytes, mouse reporting, word / line / drag selection and autoscroll, copy, paste and bracketed paste, wheel, trackpad and scrollbar, links, a clear while scrolled back, exited shells, 10,000 lines while typing and splitting, composed and wide characters |
 | `scenarios/terminal_input.rs` | 10 scenarios | what a program is sent beyond plain keys and clicks: drags it asked for, keys in the form it asked for, control characters, composed text; following its output |
 | `scenarios/terminal_more.rs` | 4 scenarios | what a program asks of the app besides text, a mouse that moves with a button held, colours and cursors |
@@ -740,7 +806,7 @@ Color32::from_rgb(30, 30, 46)
 | `scenarios/dialogs.rs` | 9 scenarios | every way out of every dialog (Escape, outside click, buttons by mouse and keyboard, Enter where it answers), the New Label window |
 | `scenarios/menus.rs` | 7 scenarios (1 macOS only) | closing every tab of a split from its ✖, the command palette, leaving menus without picking, entries no other area opens, the Markdown tabs menu, a custom colour, the macOS menu bar |
 | `scenarios/menus_by_keyboard.rs` | 1 scenario | the new-tab menu, the sort menu and the workspace filter worked by Tab, Space and Enter |
-| `scenarios/settings.rs`, `settings_beyond.rs` | 9 scenarios | every setting and what it changes, the hidden drop-downs, keyboard use, every updater state, the shortcut sheet, a rebound chord |
+| `scenarios/settings.rs`, `settings_beyond.rs` | 10 scenarios | the hand over a theme, every setting and what it changes, the hidden drop-downs, keyboard use, every updater state, the shortcut sheet, a rebound chord |
 | `scenarios/themes.rs` | 5 scenarios | a terminal in every colour beside a diff, and a dialog, in all 15 themes; contrast of the title bar, info bars and terminal |
 | `scenarios/restore.rs` | 4 scenarios | config folders of 0.23, 0.24 and 0.25; chords of the person's own |
 | `scenarios/restore_more.rs` | 6 scenarios | a conversation in the tab in front, nothing saved, a record that is gone |
@@ -748,7 +814,8 @@ Color32::from_rgb(30, 30, 46)
 | `scenarios/failures.rs` | 8 scenarios | damaged files, a data folder that cannot be written, a folder that is gone, no `git` |
 | `scenarios/limits.rs` | 8 scenarios | too many terminals at once or in all, a shell that cannot be run, which shell is started |
 | `scenarios/layout.rs` | 4 scenarios | the same work at 427 to 2560 points wide |
-| **Total** | **1965 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| `tests/structure.rs` | 48 (not in the total) | the rules on the real tree; on made-up input: uses in place, in macros and through re-exports, `egui` in core, test code and undeclared test files, files without a layer, rows without a file, list messages, allowances of unused code and long functions, function lengths, raw controls under other names, plain threads, crate lints |
+| **Total** | **2031 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 

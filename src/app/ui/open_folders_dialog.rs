@@ -57,9 +57,10 @@ fn problem_label(ui: &mut egui::Ui, text: &str) {
     );
 }
 
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 14")]
 fn path_label(ui: &mut egui::Ui, entry: &FolderEntry, max_width: f32) {
     let t = theme::active();
-    let galley = ui_kit::one_line_elided(
+    let galley = ui_kit::elided(
         ui,
         &theme::short_path(&entry.path),
         egui::FontId::monospace(theme::FONT_UI_SM),
@@ -71,13 +72,16 @@ fn path_label(ui: &mut egui::Ui, entry: &FolderEntry, max_width: f32) {
 }
 
 fn shell_chips(ui: &mut egui::Ui, dialog: &mut OpenFolderDialog) {
-    ui.label(ui_kit::label_secondary("Terminal"));
+    ui.label(ui_kit::secondary("Terminal"));
     ui.add_space(theme::SP_1);
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = egui::vec2(theme::SP_3, theme::SP_3);
         for shell in &dialog.available_shells {
             let selected = dialog.selected_shell == *shell;
-            if ui_kit::toggle_chip(ui, shell.display_name(), selected).clicked() {
+            if ui_kit::Chip::new(shell.display_name(), selected)
+                .show(ui)
+                .clicked()
+            {
                 dialog.selected_shell = shell.clone();
             }
         }
@@ -90,7 +94,8 @@ fn opens(ui: &egui::Ui) -> bool {
 }
 
 fn name_field(ui: &mut egui::Ui, entry: &mut FolderEntry, focus: bool) {
-    let resp = ui.add(ui_kit::name_box(&mut entry.name).hint_text(NAME_HINT));
+    let field = ui_kit::TextField::new(&mut entry.name).hint(NAME_HINT);
+    let resp = field.show(ui);
     if focus {
         resp.request_focus();
     }
@@ -98,6 +103,7 @@ fn name_field(ui: &mut egui::Ui, entry: &mut FolderEntry, focus: bool) {
 
 /// The full form for one folder. Returns the parent workspace to open
 /// instead, when the user asks for it.
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 14")]
 fn single_folder_form(
     ui: &mut egui::Ui,
     dialog: &mut OpenFolderDialog,
@@ -129,10 +135,10 @@ fn single_folder_form(
     ui.add_space(theme::SP_5);
 
     let entry = &mut dialog.entries[0];
-    ui.checkbox(&mut entry.save_as_workspace, ui_kit::label(SAVE_LABEL));
+    ui_kit::Toggle::new(&mut entry.save_as_workspace, ui_kit::label(SAVE_LABEL)).show(ui);
     ui.add_space(theme::SP_3);
     if entry.save_as_workspace {
-        ui.label(ui_kit::label_secondary("Name"));
+        ui.label(ui_kit::secondary("Name"));
         name_field(ui, entry, focus);
         if check.name_missing {
             problem_label(ui, NAME_MISSING);
@@ -140,7 +146,7 @@ fn single_folder_form(
             problem_label(ui, NAME_TAKEN);
         }
         ui.add_space(theme::SP_3);
-        ui.label(ui_kit::label_secondary("Color"));
+        ui.label(ui_kit::secondary("Color"));
         color_choices(ui, &mut entry.color);
         if check.color_taken {
             problem_label(ui, COLOR_TAKEN);
@@ -170,7 +176,8 @@ fn folder_row(ui: &mut egui::Ui, entry: &mut FolderEntry, check: &EntryCheck, fo
     let t = theme::active();
     let colors_open_id = ui.scope_id().with("colors_open");
     ui.horizontal(|ui| {
-        ui.checkbox(&mut entry.save_as_workspace, "")
+        ui_kit::Toggle::new(&mut entry.save_as_workspace, "")
+            .show(ui)
             .on_hover_text(SAVE_TOOLTIP);
         if entry.save_as_workspace {
             color_button(ui, entry, colors_open_id);
@@ -209,8 +216,9 @@ fn folder_row(ui: &mut egui::Ui, entry: &mut FolderEntry, check: &EntryCheck, fo
 /// A swatch in the folder's colour; clicking it shows the colour choices
 /// under the row (see `color_choices` for why not a popup).
 fn color_button(ui: &mut egui::Ui, entry: &FolderEntry, open_id: egui::Id) {
-    let resp =
-        ui_kit::color_swatch(ui, entry.color.color(), false).on_hover_text(COLOR_BUTTON_TOOLTIP);
+    let resp = ui_kit::Swatch::new(entry.color.color())
+        .tooltip(COLOR_BUTTON_TOOLTIP)
+        .show(ui);
     if resp.clicked() {
         ui.data_mut(|d| {
             let open = d.get_temp_mut_or_default::<bool>(open_id);
@@ -257,14 +265,13 @@ impl App {
                 open_parent = single_folder_form(ui, &mut dialog, &checks[0]);
             }
             ui_kit::dialog_footer(ui, |ui| {
-                if ui_kit::action_button(ui, "Open", can_open, ui_kit::ActionButtonStyle::Primary)
-                    .clicked()
+                if ui_kit::Button::primary("Open")
+                    .enabled(can_open)
+                    .clicked(ui)
                 {
                     open_it = true;
                 }
-                if ui_kit::action_button(ui, "Cancel", true, ui_kit::ActionButtonStyle::Cancel)
-                    .clicked()
-                {
+                if ui_kit::Button::new("Cancel").clicked(ui) {
                     cancel_clicked = true;
                 }
             });
