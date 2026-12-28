@@ -250,14 +250,14 @@ What all of them share:
 |---|---|---|---|---|
 | `split_divider.rs:144` a split's divider | right click | one, with hover text | picking it (`ui.close`) | entry moved; the divider lights while it is open and shows no hover text of its own |
 | `info_bar.rs:369` unsplit ⊡ | right click | Unsplit, Unsplit All | a pick | entries moved |
-| `info_bar.rs:392` close ✖ | right click | Close All | a pick | entry moved |
+| `info_bar.rs:392` close ✖ | right click | Close All Tabs in This Split | a pick | entry moved |
 | `file_browser.rs:180, 265, 327` folders, files, found files | right click | Copy path, Show in Finder | a pick | entries moved |
 | `closed_sessions_picker.rs:270` a closed session | right click, over the picker's overlay | Restore, Delete from history | a pick | entries moved |
 | `git_panel.rs:385` a changed file | right click | up to seven, separators, one red (Delete or Revert) | a click inside | entries moved |
-| `workspace_section.rs:425` a workspace card's name | right click | Focus window or Open here, Open workspace, Open in new window, Edit workspace…, Close all sessions (red) | a pick | "Close all sessions" moved; the rest Task 24 |
+| `workspace_section.rs:425` a workspace card's name | right click | Focus window and Open here (a workspace another window shows), else Open workspace and Open in new window; then Edit workspace…, and Close all sessions (red) while it has one | a pick | "Close all sessions" moved; the rest Task 24 |
 | `workspace_section.rs:547` "Other", while it has sessions | right click | Close all sessions | a pick | moved |
 | `session_list.rs:1084` a split's header | right click | the new-tab entries, Unsplit, Unsplit All | a pick | Task 24: `MenuItem` |
-| `session_list.rs:1501`, `tab_bar.rs:322` a tab (`pane_menu`) | right click | Rename, Duplicate, Copy path, Show in Finder, Labels ▸, Close | a pick; the Labels submenu stays open on a tick | Task 24: `MenuItem`, plus a label's colour |
+| `session_list.rs:1501`, `tab_bar.rs:322` a tab (`pane_menu`) | right click | Rename (a terminal), Duplicate, Copy path and Show in Finder (a tab with a folder), Labels ▸, Close (red) | a pick; the Labels submenu stays open on a tick | Task 24: `MenuItem`, plus a label's colour |
 
 egui's `Response::context_menu` is already one call and nothing is added to it, so there is no `context_menu()` of ours.
 
@@ -271,12 +271,12 @@ egui's `Response::context_menu` is already one call and nothing is added to it, 
 | `notes_header.rs:265` notes file ⚙ | `Popup::menu` under the button: radios, items with hover text | click toggles; a pick, outside, Escape close | egui's | entries: `MenuItem` when the header's task comes |
 | `session_list.rs:594, 676` filter drop-downs | `popup_below` under a painted 22-high box, `selectable_label`s | a click on the box toggles; any click inside or outside closes | egui's | `popup_below` moved to `popup.rs`; entries Task 24 |
 | `app.rs:1537` Markdown files | `popup_below` under the tab, 200 wide at least, scrolls past half the window (120 at least) | a click on the tab toggles; `CloseOnClickOutside`, so it stays open on a pick and on a × | egui's | `popup_below`, entries `MenuItem` (`md_files_tab.rs`) |
-| `term_context_menu.rs:84` terminal menu | `popup_below` under a 1 × 1 point at the pointer, 140 wide, entries 22 high | right click on a terminal opens (`Popup::open_id`); a pick, outside, Escape close | the terminal's key loop stands down while any popup is open | entries moved |
+| `term_context_menu.rs:84` terminal menu | `popup_below` under a 160 × 1 line at the pointer, so at least 160 wide (the menu's own floor is 140), entries 22 high | right click on a terminal opens (`Popup::open_id`); a pick, outside, Escape close | the terminal's key loop stands down while any popup is open | entries moved |
 | `settings_overlay.rs:461, 498` | `ComboBox` (`drop_down()`), inside the Settings dialog | a click toggles; a pick or outside closes | egui's | entries moved: `MenuItem::checked` |
 
 ### Dialogs
 
-Every one drew: `overlay()` centred, a click outside and Escape close it; frame `bg_term`, `R_LG` (8), 1 px `surface2`, shadow (0, 2) blur 12 spread 4 `shadow_md`, margin 16; no wider or higher than the window leaves; the title 14 pt strong `text` with 8 under it; the footer 8 under the body, buttons in a row. Settings and the shortcut sheet have instead a title row with a × (24 square, `R_MD`, 14 pt, `fg_muted`, hand) and a 1 px `border_subtle` line. All are built by `Dialog` now; the buttons are Task 10's. Each takes the keyboard when it opens (`overlay()`), and gives it back to a text box it took it from (`keyboard_return`).
+Every one drew: `overlay()` centred, a click outside and Escape close it; frame `bg_term`, `R_LG` (8), 1 px `surface2`, shadow (0, 2) blur 12 spread 4 `shadow_md`, margin 16; no wider or higher than the window leaves; the title 14 pt strong `text` with 8 under it; the footer 8 under the body, buttons in a row. Settings and the shortcut sheet have instead a title row with a × (24 square, `R_MD`, 14 pt, `fg_muted`, hand) and a 1 px `border_subtle` line. All are built by `Dialog` now; the buttons are Task 10's. What had the keyboard gives it up when one opens (`overlay()`), and a text box gets it back once all are closed (`keyboard_return`).
 
 | Site | Width × max height | Keyboard on opening | Enter | Buttons | Component |
 |---|---|---|---|---|---|
@@ -289,7 +289,7 @@ Every one drew: `overlay()` centred, a click outside and Escape close it; frame 
 | `dialogs.rs:1161` push | at least 340 × 180 | none | pushes | Push or Force Push, Cancel | moved: `Dialog` (a checkbox) |
 | `replace_file_dialog.rs:84` | exactly 420 × 200 | none | nothing | Replace File, Use File's Version, Cancel | moved: `Dialog`, `Exactly` |
 | `new_label_dialog.rs:67` | exactly 340 × 240 | the name | creates, if named | Create, Cancel | moved: `Dialog`, `Exactly` |
-| `workspace_dialogs.rs:165, 217` | 40 %, 300–480 × 280 | the name | saves, if it can | Save, Cancel (and Delete) | moved: `Dialog` |
+| `workspace_dialogs.rs:165, 217` | 40 %, 300–480 × 280 | the name | saves, if it can; nothing while Delete is being asked about | Save, Cancel; Workspace Settings also Delete, which asks in place ("Are you sure? This cannot be undone.", Delete Workspace, Cancel) | moved: `Dialog` |
 | `open_folders_dialog.rs:252` | 45 %, 360–560 × 560 | the first name | opens, if it can | Open, Cancel | moved: `Dialog` |
 | `settings_overlay.rs:48` | 38 %, 320–520 × 85 % of the window (300–520) | none | nothing | × | moved: `Dialog::closable` |
 | `settings_overlay.rs:643` shortcuts | 55 %, 400–680 × 72 % (300–560) | none | nothing | × | moved: `Dialog::closable` |
