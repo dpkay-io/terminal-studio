@@ -24,8 +24,6 @@ BIN="$DIR/terminal-studio-linux"
 APP=/usr/bin/terminal-studio
 DISPLAY_NUM=99
 ALIVE_SECS=10
-# How long the virtual screen may take to come up on a busy machine.
-SCREEN_WAIT_SECS=60
 SCREEN=1280x800x24
 # Libraries the window system code opens at run time (dlopen), so neither
 # ldd nor the package manager knows the app needs them.
@@ -108,16 +106,9 @@ install_app
 report_libraries
 
 section "starting Xvfb :$DISPLAY_NUM"
-# It writes its number to -displayfd once it takes connections.
-SCREEN_READY=$(mktemp)
-Xvfb ":$DISPLAY_NUM" -displayfd 3 -screen 0 "$SCREEN" -nolisten tcp \
-  3>"$SCREEN_READY" >/tmp/xvfb.log 2>&1 &
-for ((waited = 0; waited < SCREEN_WAIT_SECS; waited++)); do
-  if [ -s "$SCREEN_READY" ] || ! kill -0 $! 2>/dev/null; then break; fi
-  sleep 1
-done
-if [ ! -s "$SCREEN_READY" ]; then
-  echo "the virtual screen did not come up (waited $waited s)"
+Xvfb ":$DISPLAY_NUM" -screen 0 "$SCREEN" -nolisten tcp >/tmp/xvfb.log 2>&1 &
+sleep 2
+if ! kill -0 $! 2>/dev/null; then
   cat /tmp/xvfb.log
   exit 2
 fi
