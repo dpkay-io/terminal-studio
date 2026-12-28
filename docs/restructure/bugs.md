@@ -139,6 +139,9 @@ The restructure must not change how the app behaves. Bugs found along the way ar
 | Find's bar lies over the first lines of a file, note or diff, so a match there stays hidden under it | `render_file_editor_leaf`, `render_note_editor_leaf`, `render_file_diff_leaf` in `src/app/ui/pane_renderer.rs` | 7b | Fixed in PR #115 (for `master`) |
 | Once the message about output that could not be kept tells where earlier output is, the next terminal whose output is lost takes that place out of it again | `note_dropped_output` in `src/app_files.rs` | 7c | Fixed in PR #115 (for `master`) |
 | Checkboxes show the arrow pointer, not the pointing hand, although they are clicked like buttons. So do most menu entries and the settings' drop-downs (read in the code: they are egui's own, with no hand cursor set) | `Toggle` (`ui.checkbox`), `ui.button` in menus, `ComboBox` in `src/app/ui/settings_overlay.rs` | 10 | Open |
+| The right panel's tabs never brighten under the pointer: the hover fade is asked for twice a frame, first as not hovered, and egui moves it only on the first, so it stays at nothing. So a tab under the pointer keeps the quiet `fg_muted` on egui's hover fill: 3.0 to 4.3 : 1, under AA, in 12 of the 15 themes | `show_tab` in `ui_kit/tab_strip.rs` | 11 | Fixed in #119, not here yet |
+| In the command palette a long command or file name runs under its shortcut or its folder, and a folder wider than the row is drawn past the row's edge: nothing is cut with … or shown on hover | `ui_kit/list_row.rs` (before: `render_file_row`) | 11 | Fixed in #119, not here yet |
+| The git panel's "Committed" title is too faint to read well on four themes (Solarized dark and light, Gruvbox dark, Catppuccin Latte: 3.0 to 4.3 : 1, under AA's 4.5) | `GitPanel::unpushed_section` (the theme's blue on the panel) | 11 | Fixed in #119, not here yet |
 
 
 ## Found while fixing those
@@ -152,6 +155,3 @@ Each with a test, in the pull request it belongs to:
 - **#112, after a resize:** dialogs beside the middle; stale highlights; the switcher wider than its window; a second window asked for its size of a frame before; the shortcut sheet hopping by a pixel; a find box four points wide.
 
 Left as it is: on Linux a folder watched both by itself and through a link has one watch (`notify` 6 keeps one per folder), so one of its two names hears of changes.
-| The right panel's tabs never brighten under the pointer: the hover fade is asked for twice a frame, first as not hovered, and egui moves it only on the first, so it stays at nothing. So a tab under the pointer keeps the quiet `fg_muted` on egui's hover fill: 3.0 to 4.3 : 1, under AA, in 12 of the 15 themes | `show_tab` in `ui_kit/tab_strip.rs` | 11 | Fixed in #119, not here yet |
-| In the command palette a long command or file name runs under its shortcut or its folder, and a folder wider than the row is drawn past the row's edge: nothing is cut with … or shown on hover | `ui_kit/list_row.rs` (before: `render_file_row`) | 11 | Fixed in #119, not here yet |
-| The git panel's "Committed" title is too faint to read well on four themes (Solarized dark and light, Gruvbox dark, Catppuccin Latte: 3.0 to 4.3 : 1, under AA's 4.5) | `GitPanel::unpushed_section` (the theme's blue on the panel) | 11 | Fixed in #119, not here yet |

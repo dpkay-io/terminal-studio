@@ -313,7 +313,7 @@ What the check can't see. Layers: a type reached only through a value or method 
 | `src/ui_kit/toggle.rs` | `Toggle` (egui's checkbox with its words), `Chip` (one of a row of choices) |
 | `src/ui_kit/pointer.rs` | `hand_on_hover()`: the pointing hand, for every component that shows it |
 | `src/ui_kit/tooltip.rs` | `full_hover_text()` (a tooltip that never wraps, so it grows when its text does), `tooltip_at_pointer()` (for a spot that is no widget of its own) |
-| `src/ui_kit/testing.rs` | Tests only: `assert_draws_like()` (a component and the egui it stands in for draw the same shapes and pointer, at rest, hovered and disabled), `pressed()` |
+| `src/ui_kit/testing.rs` | Tests only: `assert_draws_like()` (a component and the egui it stands in for draw the same shapes and pointer, at rest, hovered and disabled), `pressed()`, `app_context()` (a context with the app's style) |
 
 ### Utilities & Infrastructure
 
