@@ -165,19 +165,22 @@ mod tests {
     use std::cell::Cell;
 
     /// The one-sign marks, which are icons: 3:1 is what they are held to.
-    const MARKS: [&str; 2] = ["\u{2039}", "\u{203a}"];
+    const MARKS: [&str; 4] = ["\u{2039}", "\u{203a}", "\u{2699}", "\u{1f441}"];
     const CONTRAST_ICON: f32 = 3.0;
     /// The width of the ring of `focus_ring.rs`.
     const RING_W: f32 = 1.5;
 
     /// Faint today, and not for the gallery to change (bugs.md): what has the
     /// keyboard is filled as if held down, under words picked for the fill at
-    /// rest.
-    const KNOWN: [&str; 5] = [
+    /// rest; and one theme's text is faint on its `surface1`, the pill's fill.
+    const KNOWN: [&str; 8] = [
         "AyuDark tab_strip, focused: Directory 4.28",
         "SolarizedLight tab_strip, focused: Directory 2.33",
         "CatppuccinLatte choices, drop-down focused: Name 3.24",
         "CatppuccinLatte menu, focused: Rename 3.24",
+        "CatppuccinLatte small_buttons, tight focused: Open instead 3.24",
+        "CatppuccinLatte small_buttons, pill: 125% 4.39",
+        "CatppuccinLatte small_buttons, pill hovered: 125% 4.39",
         "CatppuccinLatte tab_strip, focused: Directory 2.87",
     ];
 

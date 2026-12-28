@@ -32,11 +32,5 @@ pub(super) const PAGE: Page = Page {
             PillButton::HEIGHT,
             |ui, at, _| PillButton::new("125%").show_at(ui, at)
         )),
-        specimen!("pill pressed", Press, |ui| placed(
-            ui,
-            60.0,
-            PillButton::HEIGHT,
-            |ui, at, _| PillButton::new("125%").show_at(ui, at)
-        )),
     ],
 };

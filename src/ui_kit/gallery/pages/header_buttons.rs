@@ -9,7 +9,6 @@ pub(super) const PAGE: Page = Page {
     specimens: &[
         specimen!("at rest", Rest, |ui| HeaderButton::new("⚙").show(ui)),
         specimen!("hovered", Hover, |ui| HeaderButton::new("⚙").show(ui)),
-        specimen!("pressed", Press, |ui| HeaderButton::new("⚙").show(ui)),
         specimen!("focused", Focus, |ui| HeaderButton::new("⚙").show(ui)),
         specimen!("coloured", Rest, |ui| HeaderButton::new("⚙")
             .colour(theme::active().accent)

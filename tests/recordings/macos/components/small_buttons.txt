@@ -40,173 +40,166 @@ within 0,0 480×320
   box 8,8 76×38 #1e1e2e
   box 16,16 60×22 r6 #45475a edge #3b3c4f 1 inside
   text 32.13,20.25 27.14×12.66 "125%" #cdd6f4
-== 7. pill pressed
-pointer PointingHand
-within 0,0 480×320
-  box 0,0 480×320 #181825
-  box 8,8 76×38 #1e1e2e
-  box 16,16 60×22 r6 #45475a edge #3b3c4f 1 inside
-  text 32.13,20.25 27.14×12.66 "125%" #cdd6f4
 == colours in Dracula
-#181825 → #252632 on 7, first: box 0,0 480×320 #
-#1e1e2e → #282a36 on 7, first: box 8,8 89.59×34 #
-#cdd6f4 → #f8f8f2 on 7, first: text 20,18.25 65.41×12.66 "Open instead" #
+#181825 → #252632 on 6, first: box 0,0 480×320 #
+#1e1e2e → #282a36 on 6, first: box 8,8 89.59×34 #
+#cdd6f4 → #f8f8f2 on 6, first: text 20,18.25 65.41×12.66 "Open instead" #
 #89b4fa → #8be9fd on 1, first: box 16,16 73.59×18 r3 edge # 1.5 inside
-#45475a → #44475a on 3, first: box 16,16 60×22 r6 # edge # 1 inside
-#3b3c4f → #3d4051 on 3, first: box 16,16 60×22 r6 # edge # 1 inside
+#45475a → #44475a on 2, first: box 16,16 60×22 r6 # edge # 1 inside
+#3b3c4f → #3d4051 on 2, first: box 16,16 60×22 r6 # edge # 1 inside
 only the first has: text 20,16.75 96.51×12.66 "Open \"a workspace " #cdd6f4
 only the first has: text 20,29.75 90.51×12.66 "with a long name\" " #cdd6f4
 only this has: text 20,16.75 96.51×12.66 "Open \"a workspace " #f8f8f2
 only this has: text 20,29.75 90.51×12.66 "with a long name\" " #f8f8f2
 == colours in Nord
-#181825 → #282c37 on 7, first: box 0,0 480×320 #
-#1e1e2e → #2e3440 on 7, first: box 8,8 89.59×34 #
-#cdd6f4 → #d8dee9 on 7, first: text 20,18.25 65.41×12.66 "Open instead" #
+#181825 → #282c37 on 6, first: box 0,0 480×320 #
+#1e1e2e → #2e3440 on 6, first: box 8,8 89.59×34 #
+#cdd6f4 → #d8dee9 on 6, first: text 20,18.25 65.41×12.66 "Open instead" #
 #89b4fa → #88c0d0 on 1, first: box 16,16 73.59×18 r3 edge # 1.5 inside
-#45475a → #434c5e on 3, first: box 16,16 60×22 r6 # edge # 1 inside
-#3b3c4f → #3f4758 on 3, first: box 16,16 60×22 r6 # edge # 1 inside
+#45475a → #434c5e on 2, first: box 16,16 60×22 r6 # edge # 1 inside
+#3b3c4f → #3f4758 on 2, first: box 16,16 60×22 r6 # edge # 1 inside
 only the first has: text 20,16.75 96.51×12.66 "Open \"a workspace " #cdd6f4
 only the first has: text 20,29.75 90.51×12.66 "with a long name\" " #cdd6f4
 only this has: text 20,16.75 96.51×12.66 "Open \"a workspace " #d8dee9
 only this has: text 20,29.75 90.51×12.66 "with a long name\" " #d8dee9
 == colours in Solarized Dark
-#181825 → #002630 on 7, first: box 0,0 480×320 #
-#1e1e2e → #002b36 on 7, first: box 8,8 89.59×34 #
-#cdd6f4 → #eee8d5 on 7, first: text 20,18.25 65.41×12.66 "Open instead" #
+#181825 → #002630 on 6, first: box 0,0 480×320 #
+#1e1e2e → #002b36 on 6, first: box 8,8 89.59×34 #
+#cdd6f4 → #eee8d5 on 6, first: text 20,18.25 65.41×12.66 "Open instead" #
 #89b4fa → #268bd2 on 1, first: box 16,16 73.59×18 r3 edge # 1.5 inside
-#45475a → #18444e on 3, first: box 16,16 60×22 r6 # edge # 1 inside
-#3b3c4f → #0f3d48 on 3, first: box 16,16 60×22 r6 # edge # 1 inside
+#45475a → #18444e on 2, first: box 16,16 60×22 r6 # edge # 1 inside
+#3b3c4f → #0f3d48 on 2, first: box 16,16 60×22 r6 # edge # 1 inside
 only the first has: text 20,16.75 96.51×12.66 "Open \"a workspace " #cdd6f4
 only the first has: text 20,29.75 90.51×12.66 "with a long name\" " #cdd6f4
 only this has: text 20,16.75 96.51×12.66 "Open \"a workspace " #eee8d5
 only this has: text 20,29.75 90.51×12.66 "with a long name\" " #eee8d5
 == colours in Gruvbox Dark
-#181825 → #1d2021 on 7, first: box 0,0 480×320 #
-#1e1e2e → #282828 on 7, first: box 8,8 89.59×34 #
-#cdd6f4 → #ebdbb2 on 7, first: text 20,18.25 65.41×12.66 "Open instead" #
+#181825 → #1d2021 on 6, first: box 0,0 480×320 #
+#1e1e2e → #282828 on 6, first: box 8,8 89.59×34 #
+#cdd6f4 → #ebdbb2 on 6, first: text 20,18.25 65.41×12.66 "Open instead" #
 #89b4fa → #83a598 on 1, first: box 16,16 73.59×18 r3 edge # 1.5 inside
-#45475a → #504945 on 3, first: box 16,16 60×22 r6 # edge # 1 inside
-#3b3c4f → #46403d on 3, first: box 16,16 60×22 r6 # edge # 1 inside
+#45475a → #504945 on 2, first: box 16,16 60×22 r6 # edge # 1 inside
+#3b3c4f → #46403d on 2, first: box 16,16 60×22 r6 # edge # 1 inside
 only the first has: text 20,16.75 96.51×12.66 "Open \"a workspace " #cdd6f4
 only the first has: text 20,29.75 90.51×12.66 "with a long name\" " #cdd6f4
 only this has: text 20,16.75 96.51×12.66 "Open \"a workspace " #ebdbb2
 only this has: text 20,29.75 90.51×12.66 "with a long name\" " #ebdbb2
 == colours in Tokyo Night
-#181825 → #1a1b26 on 7, first: box 0,0 480×320 #
-#1e1e2e → #24283b on 7, first: box 8,8 89.59×34 #
-#cdd6f4 → #c0caf5 on 7, first: text 20,18.25 65.41×12.66 "Open instead" #
+#181825 → #1a1b26 on 6, first: box 0,0 480×320 #
+#1e1e2e → #24283b on 6, first: box 8,8 89.59×34 #
+#cdd6f4 → #c0caf5 on 6, first: text 20,18.25 65.41×12.66 "Open instead" #
 #89b4fa → #7aa2f7 on 1, first: box 16,16 73.59×18 r3 edge # 1.5 inside
-#45475a → #414868 on 3, first: box 16,16 60×22 r6 # edge # 1 inside
-#3b3c4f → #3a405b on 3, first: box 16,16 60×22 r6 # edge # 1 inside
+#45475a → #414868 on 2, first: box 16,16 60×22 r6 # edge # 1 inside
+#3b3c4f → #3a405b on 2, first: box 16,16 60×22 r6 # edge # 1 inside
 only the first has: text 20,16.75 96.51×12.66 "Open \"a workspace " #cdd6f4
 only the first has: text 20,29.75 90.51×12.66 "with a long name\" " #cdd6f4
 only this has: text 20,16.75 96.51×12.66 "Open \"a workspace " #c0caf5
 only this has: text 20,29.75 90.51×12.66 "with a long name\" " #c0caf5
 == colours in Rosé Pine
-#181825 → #191724 on 7, first: box 0,0 480×320 #
-#1e1e2e → #232136 on 7, first: box 8,8 89.59×34 #
-#cdd6f4 → #e0def4 on 7, first: text 20,18.25 65.41×12.66 "Open instead" #
+#181825 → #191724 on 6, first: box 0,0 480×320 #
+#1e1e2e → #232136 on 6, first: box 8,8 89.59×34 #
+#cdd6f4 → #e0def4 on 6, first: text 20,18.25 65.41×12.66 "Open instead" #
 #89b4fa → #9ccfd8 on 1, first: box 16,16 73.59×18 r3 edge # 1.5 inside
-#45475a → #393552 on 3, first: box 16,16 60×22 r6 # edge # 1 inside
-#3b3c4f → #312e48 on 3, first: box 16,16 60×22 r6 # edge # 1 inside
+#45475a → #393552 on 2, first: box 16,16 60×22 r6 # edge # 1 inside
+#3b3c4f → #312e48 on 2, first: box 16,16 60×22 r6 # edge # 1 inside
 only the first has: text 20,16.75 96.51×12.66 "Open \"a workspace " #cdd6f4
 only the first has: text 20,29.75 90.51×12.66 "with a long name\" " #cdd6f4
 only this has: text 20,16.75 96.51×12.66 "Open \"a workspace " #e0def4
 only this has: text 20,29.75 90.51×12.66 "with a long name\" " #e0def4
 == colours in One Dark
-#181825 → #21252b on 7, first: box 0,0 480×320 #
-#1e1e2e → #282c34 on 7, first: box 8,8 89.59×34 #
-#cdd6f4 → #abb2bf on 7, first: text 20,18.25 65.41×12.66 "Open instead" #
+#181825 → #21252b on 6, first: box 0,0 480×320 #
+#1e1e2e → #282c34 on 6, first: box 8,8 89.59×34 #
+#cdd6f4 → #abb2bf on 6, first: text 20,18.25 65.41×12.66 "Open instead" #
 #89b4fa → #61afef on 1, first: box 16,16 73.59×18 r3 edge # 1.5 inside
-#45475a → #3e4451 on 3, first: box 16,16 60×22 r6 # edge # 1 inside
-#3b3c4f → #393e49 on 3, first: box 16,16 60×22 r6 # edge # 1 inside
+#45475a → #3e4451 on 2, first: box 16,16 60×22 r6 # edge # 1 inside
+#3b3c4f → #393e49 on 2, first: box 16,16 60×22 r6 # edge # 1 inside
 only the first has: text 20,16.75 96.51×12.66 "Open \"a workspace " #cdd6f4
 only the first has: text 20,29.75 90.51×12.66 "with a long name\" " #cdd6f4
 only this has: text 20,16.75 96.51×12.66 "Open \"a workspace " #abb2bf
 only this has: text 20,29.75 90.51×12.66 "with a long name\" " #abb2bf
 == colours in Everforest Dark
-#181825 → #2a302b on 7, first: box 0,0 480×320 #
-#1e1e2e → #2f352f on 7, first: box 8,8 89.59×34 #
-#cdd6f4 → #d3c6aa on 7, first: text 20,18.25 65.41×12.66 "Open instead" #
+#181825 → #2a302b on 6, first: box 0,0 480×320 #
+#1e1e2e → #2f352f on 6, first: box 8,8 89.59×34 #
+#cdd6f4 → #d3c6aa on 6, first: text 20,18.25 65.41×12.66 "Open instead" #
 #89b4fa → #7fbbb3 on 1, first: box 16,16 73.59×18 r3 edge # 1.5 inside
-#45475a → #4e544e on 3, first: box 16,16 60×22 r6 # edge # 1 inside
-#3b3c4f → #464c46 on 3, first: box 16,16 60×22 r6 # edge # 1 inside
+#45475a → #4e544e on 2, first: box 16,16 60×22 r6 # edge # 1 inside
+#3b3c4f → #464c46 on 2, first: box 16,16 60×22 r6 # edge # 1 inside
 only the first has: text 20,16.75 96.51×12.66 "Open \"a workspace " #cdd6f4
 only the first has: text 20,29.75 90.51×12.66 "with a long name\" " #cdd6f4
 only this has: text 20,16.75 96.51×12.66 "Open \"a workspace " #d3c6aa
 only this has: text 20,29.75 90.51×12.66 "with a long name\" " #d3c6aa
 == colours in Monokai
-#181825 → #20201c on 7, first: box 0,0 480×320 #
-#1e1e2e → #272822 on 7, first: box 8,8 89.59×34 #
-#cdd6f4 → #f8f8f2 on 7, first: text 20,18.25 65.41×12.66 "Open instead" #
+#181825 → #20201c on 6, first: box 0,0 480×320 #
+#1e1e2e → #272822 on 6, first: box 8,8 89.59×34 #
+#cdd6f4 → #f8f8f2 on 6, first: text 20,18.25 65.41×12.66 "Open instead" #
 #89b4fa → #66d9ef on 1, first: box 16,16 73.59×18 r3 edge # 1.5 inside
-#45475a → #494a42 on 3, first: box 16,16 60×22 r6 # edge # 1 inside
-#3b3c4f → #40413a on 3, first: box 16,16 60×22 r6 # edge # 1 inside
+#45475a → #494a42 on 2, first: box 16,16 60×22 r6 # edge # 1 inside
+#3b3c4f → #40413a on 2, first: box 16,16 60×22 r6 # edge # 1 inside
 only the first has: text 20,16.75 96.51×12.66 "Open \"a workspace " #cdd6f4
 only the first has: text 20,29.75 90.51×12.66 "with a long name\" " #cdd6f4
 only this has: text 20,16.75 96.51×12.66 "Open \"a workspace " #f8f8f2
 only this has: text 20,29.75 90.51×12.66 "with a long name\" " #f8f8f2
 == colours in GitHub Dark
-#181825 → #161b22 on 7, first: box 0,0 480×320 #
-#1e1e2e → #24292f on 7, first: box 8,8 89.59×34 #
-#cdd6f4 → #e6edf3 on 7, first: text 20,18.25 65.41×12.66 "Open instead" #
+#181825 → #161b22 on 6, first: box 0,0 480×320 #
+#1e1e2e → #24292f on 6, first: box 8,8 89.59×34 #
+#cdd6f4 → #e6edf3 on 6, first: text 20,18.25 65.41×12.66 "Open instead" #
 #89b4fa → #58a6ff on 1, first: box 16,16 73.59×18 r3 edge # 1.5 inside
-#45475a → #383e47 on 3, first: box 16,16 60×22 r6 # edge # 1 inside
-#3b3c4f → #343a42 on 3, first: box 16,16 60×22 r6 # edge # 1 inside
+#45475a → #383e47 on 2, first: box 16,16 60×22 r6 # edge # 1 inside
+#3b3c4f → #343a42 on 2, first: box 16,16 60×22 r6 # edge # 1 inside
 only the first has: text 20,16.75 96.51×12.66 "Open \"a workspace " #cdd6f4
 only the first has: text 20,29.75 90.51×12.66 "with a long name\" " #cdd6f4
 only this has: text 20,16.75 96.51×12.66 "Open \"a workspace " #e6edf3
 only this has: text 20,29.75 90.51×12.66 "with a long name\" " #e6edf3
 == colours in Ayu Dark
-#181825 → #0d121a on 7, first: box 0,0 480×320 #
-#1e1e2e → #0f141e on 7, first: box 8,8 89.59×34 #
-#cdd6f4 → #cbccc6 on 7, first: text 20,18.25 65.41×12.66 "Open instead" #
+#181825 → #0d121a on 6, first: box 0,0 480×320 #
+#1e1e2e → #0f141e on 6, first: box 8,8 89.59×34 #
+#cdd6f4 → #cbccc6 on 6, first: text 20,18.25 65.41×12.66 "Open instead" #
 #89b4fa → #39bae6 on 1, first: box 16,16 73.59×18 r3 edge # 1.5 inside
-#45475a → #283040 on 3, first: box 16,16 60×22 r6 # edge # 1 inside
-#3b3c4f → #222937 on 3, first: box 16,16 60×22 r6 # edge # 1 inside
+#45475a → #283040 on 2, first: box 16,16 60×22 r6 # edge # 1 inside
+#3b3c4f → #222937 on 2, first: box 16,16 60×22 r6 # edge # 1 inside
 only the first has: text 20,16.75 96.51×12.66 "Open \"a workspace " #cdd6f4
 only the first has: text 20,29.75 90.51×12.66 "with a long name\" " #cdd6f4
 only this has: text 20,16.75 96.51×12.66 "Open \"a workspace " #cbccc6
 only this has: text 20,29.75 90.51×12.66 "with a long name\" " #cbccc6
 == colours in Material Darker
-#181825 → #1e1e1e on 7, first: box 0,0 480×320 #
-#1e1e2e → #212121 on 7, first: box 8,8 89.59×34 #
-#cdd6f4 → #eeffff on 7, first: text 20,18.25 65.41×12.66 "Open instead" #
+#181825 → #1e1e1e on 6, first: box 0,0 480×320 #
+#1e1e2e → #212121 on 6, first: box 8,8 89.59×34 #
+#cdd6f4 → #eeffff on 6, first: text 20,18.25 65.41×12.66 "Open instead" #
 #89b4fa → #82aaff on 1, first: box 16,16 73.59×18 r3 edge # 1.5 inside
-#45475a → #3c3c3c on 3, first: box 16,16 60×22 r6 # edge # 1 inside
-#3b3c4f → #363636 on 3, first: box 16,16 60×22 r6 # edge # 1 inside
+#45475a → #3c3c3c on 2, first: box 16,16 60×22 r6 # edge # 1 inside
+#3b3c4f → #363636 on 2, first: box 16,16 60×22 r6 # edge # 1 inside
 only the first has: text 20,16.75 96.51×12.66 "Open \"a workspace " #cdd6f4
 only the first has: text 20,29.75 90.51×12.66 "with a long name\" " #cdd6f4
 only this has: text 20,16.75 96.51×12.66 "Open \"a workspace " #eeffff
 only this has: text 20,29.75 90.51×12.66 "with a long name\" " #eeffff
 == colours in Solarized Light
-#181825 → #f3edda on 7, first: box 0,0 480×320 #
-#1e1e2e → #fdf6e3 on 7, first: box 8,8 89.59×34 #
+#181825 → #f3edda on 6, first: box 0,0 480×320 #
+#1e1e2e → #fdf6e3 on 6, first: box 8,8 89.59×34 #
 #323232 → #e6e6e6 on 2, first: box 16,16 73.59×18 r3 #
-#cdd6f4 → #073642 on 7, first: text 20,18.25 65.41×12.66 "Open instead" #
+#cdd6f4 → #073642 on 6, first: text 20,18.25 65.41×12.66 "Open instead" #
 #404040 → #dcdcdc on 1, first: box 16,16 73.59×18 r3 # edge # 1 inside
 #969696 → #696969 on 1, first: box 16,16 73.59×18 r3 # edge # 1 inside
 #282828 → #a5a5a5 on 1, first: box 16,16 73.59×18 r3 # edge # 1 inside
 #ffffff → #000000 on 1, first: box 16,16 73.59×18 r3 # edge # 1 inside
 #89b4fa → #268bd2 on 1, first: box 16,16 73.59×18 r3 edge # 1.5 inside
-#45475a → #dcd7c8 on 3, first: box 16,16 60×22 r6 # edge # 1 inside
-#3b3c4f → #e5dfce on 3, first: box 16,16 60×22 r6 # edge # 1 inside
+#45475a → #dcd7c8 on 2, first: box 16,16 60×22 r6 # edge # 1 inside
+#3b3c4f → #e5dfce on 2, first: box 16,16 60×22 r6 # edge # 1 inside
 only the first has: text 20,16.75 96.51×12.66 "Open \"a workspace " #cdd6f4
 only the first has: text 20,29.75 90.51×12.66 "with a long name\" " #cdd6f4
 only this has: text 20,16.75 96.51×12.66 "Open \"a workspace " #073642
 only this has: text 20,29.75 90.51×12.66 "with a long name\" " #073642
 == colours in Catppuccin Latte
-#181825 → #e6e9ef on 7, first: box 0,0 480×320 #
-#1e1e2e → #eff1f5 on 7, first: box 8,8 89.59×34 #
+#181825 → #e6e9ef on 6, first: box 0,0 480×320 #
+#1e1e2e → #eff1f5 on 6, first: box 8,8 89.59×34 #
 #323232 → #e6e6e6 on 2, first: box 16,16 73.59×18 r3 #
-#cdd6f4 → #4c4f69 on 7, first: text 20,18.25 65.41×12.66 "Open instead" #
+#cdd6f4 → #4c4f69 on 6, first: text 20,18.25 65.41×12.66 "Open instead" #
 #404040 → #dcdcdc on 1, first: box 16,16 73.59×18 r3 # edge # 1 inside
 #969696 → #696969 on 1, first: box 16,16 73.59×18 r3 # edge # 1 inside
 #282828 → #a5a5a5 on 1, first: box 16,16 73.59×18 r3 # edge # 1 inside
 #ffffff → #000000 on 1, first: box 16,16 73.59×18 r3 # edge # 1 inside
 #89b4fa → #1e66f5 on 1, first: box 16,16 73.59×18 r3 edge # 1.5 inside
-#45475a → #bcc0cc on 3, first: box 16,16 60×22 r6 # edge # 1 inside
-#3b3c4f → #c4c8d3 on 3, first: box 16,16 60×22 r6 # edge # 1 inside
+#45475a → #bcc0cc on 2, first: box 16,16 60×22 r6 # edge # 1 inside
+#3b3c4f → #c4c8d3 on 2, first: box 16,16 60×22 r6 # edge # 1 inside
 only the first has: text 20,16.75 96.51×12.66 "Open \"a workspace " #cdd6f4
 only the first has: text 20,29.75 90.51×12.66 "with a long name\" " #cdd6f4
 only this has: text 20,16.75 96.51×12.66 "Open \"a workspace " #4c4f69

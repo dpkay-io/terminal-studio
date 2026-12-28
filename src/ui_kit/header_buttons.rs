@@ -58,10 +58,6 @@ impl<'a> IconToggle<'a> {
         Self { icon, on }
     }
 
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "ui_kit is where the controls are built from egui"
-    )]
     pub fn show(self, ui: &mut egui::Ui) -> egui::Response {
         let t = theme::active();
         let colour = if self.on { t.text } else { t.fg_muted };
