@@ -100,6 +100,12 @@ impl NoteStore {
         Self::with_dir(notes_dir, Some(ctx.clone()), workspaces)
     }
 
+    /// A store with no folder behind it: no notes, nothing written.
+    #[cfg(test)]
+    pub(crate) fn empty() -> Self {
+        Self::with_dir(None, None, &[])
+    }
+
     fn with_dir(
         notes_dir: Option<PathBuf>,
         repaint: Option<egui::Context>,

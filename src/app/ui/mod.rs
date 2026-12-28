@@ -8,6 +8,7 @@ pub(crate) mod debounce;
 mod dialogs;
 pub(in crate::app) mod failure_box;
 pub(in crate::app) mod find_bar;
+pub(in crate::app) mod find_reveal;
 pub(in crate::app) mod focus_ring;
 pub(in crate::app) mod git_panel;
 pub(super) mod info_bar;

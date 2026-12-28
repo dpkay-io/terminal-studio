@@ -131,7 +131,7 @@ impl SearchState {
 
 // ── Plain-text search (for file editors, notes, diffs) ─────────────────
 
-#[allow(dead_code)]
+#[derive(Clone, Copy)]
 pub struct TextSearchMatch {
     pub line: usize,
     pub col_start: usize,
@@ -143,6 +143,9 @@ pub struct TextSearchState {
     pub matches: Vec<TextSearchMatch>,
     pub current_index: Option<usize>,
     pub active: bool,
+    /// The current match was just gone to and is still to be brought into
+    /// view; once it has been, the view is the user's to scroll.
+    to_reveal: bool,
 }
 
 impl TextSearchState {
@@ -152,6 +155,7 @@ impl TextSearchState {
             matches: Vec::new(),
             current_index: None,
             active: false,
+            to_reveal: false,
         }
     }
 
@@ -180,12 +184,14 @@ impl TextSearchState {
         if !self.matches.is_empty() {
             self.current_index = Some(0);
         }
+        self.to_reveal = !self.matches.is_empty();
     }
 
     pub fn next_match(&mut self) {
         if let Some(idx) = self.current_index {
             if !self.matches.is_empty() {
                 self.current_index = Some((idx + 1) % self.matches.len());
+                self.to_reveal = true;
             }
         }
     }
@@ -198,6 +204,7 @@ impl TextSearchState {
                 } else {
                     idx - 1
                 });
+                self.to_reveal = true;
             }
         }
     }
@@ -206,7 +213,18 @@ impl TextSearchState {
         self.current_index.and_then(|i| self.matches.get(i))
     }
 
+    pub fn is_waiting_to_reveal(&self) -> bool {
+        self.to_reveal
+    }
+
+    /// The match to bring into view, once.
+    pub fn take_reveal(&mut self) -> Option<TextSearchMatch> {
+        let waiting = std::mem::take(&mut self.to_reveal);
+        self.current_match().filter(|_| waiting).copied()
+    }
+
     pub fn clear(&mut self) {
+        self.to_reveal = false;
         self.query.clear();
         self.matches.clear();
         self.current_index = None;

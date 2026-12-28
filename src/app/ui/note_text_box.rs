@@ -63,22 +63,23 @@ pub(in crate::app) fn note_text_box(
     note: NoteKey,
     text: &mut String,
     finish: impl FnOnce(egui::TextEdit<'_>) -> egui::TextEdit<'_>,
-) -> egui::Response {
+) -> egui::text_edit::TextEditOutput {
     let slot = id.with(SHOWN_SLOT);
     let left = ui.data(|d| d.get_temp::<Shown>(slot));
     let shows = Shown::new(note, text);
     if let Some(left) = left.filter(|left| *left != shows) {
         change_history(ui.ctx(), id, left, shows);
     }
-    let response = ui.add(finish(
+    let text_box = finish(
         egui::TextEdit::multiline(text)
             .id(id)
             .font_with_hint(egui::TextStyle::Monospace, NOTES_PLACEHOLDER)
             .desired_width(f32::INFINITY)
             .frame(theme::frameless_text_edit()),
-    ));
+    )
+    .show(ui);
     ui.data_mut(|d| d.insert_temp(slot, Shown::new(note, text)));
-    response
+    text_box
 }
 
 /// Gives the box the history and cursor of what it `shows` now, from when it

@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1891 on macOS)
+cargo test               # all unit tests (1899 on macOS)
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
 RUST_LOG=debug cargo run # enable debug logging
 ```
@@ -162,6 +162,7 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 | `src/app/git_cmd.rs` | Every run of git: `git()` returns what it printed or why it failed in words, stopped after the time its `Patience` allows. `by_name()`: a file as a literal pathspec, never by git's option for it, which hooks would inherit; `in_parts()`: names in as many commands as they need |
 | `src/app/git_test_repo.rs` | Tests only: `TestRepo`, a throwaway repository |
 | `src/app/git_diff.rs` | The inline and side-by-side diff views and the diff pane's toolbar (↑ ↓ change arrows always shown, greyed out with "No changes" when there is nothing to step to); `DiffContent` + zoom for the inline / side-by-side views |
+| `src/app/diff_scroll.rs` | `DiffScroll` (a change's start, or what find went to), `row_height()` (a line's row is never lower than a widget; the lines not drawn count the same), `scroll_to_match()` (sideways too in the inline view) |
 | `src/app/conflict_parser.rs` | Conflict markers to blocks and back, byte for byte: every line keeps its ending (CRLF, no last newline), the common text of the `diff3` styles is on neither side, markers have the length the caller gives (`MARKER_LEN`, seven, unless `conflict-marker-size` says otherwise; others are text). A conflict in which it is unclear which line is the `|||||||`, `=======` or `>>>>>>>` is counted in `unclear` and not offered. Pure |
 | `src/app/conflict_pane.rs` | `ConflictResolverState`: opening a conflicted file and writing each choice into it, only while the file still holds what the pane shows; otherwise nothing is written and the pane shows the file as it is now (`changed_outside`). `App::resolve_conflict()`, `open_conflict_resolver()` (an open pane is brought up to date; a file that is gone, has no markers or is not text says so in the git panel). A link stays one: its file is written |
 | `src/app/git_dialogs.rs` | `GitDialogs`: the git panel's open dialogs (commit, push, revert, delete), per window (`WindowView.git_dialogs`), each with the folder and repository it was opened in (`GitPlace`): it acts there, wherever the terminal is by the time it is answered. `App::keep_refused_commit_of()` keeps a refused message of a window that closes |
@@ -207,6 +208,7 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 | `src/app/window_zoom.rs` | Whole-window zoom (egui's `zoom_factor`): ⌘= / ⌘+ in, ⌘- out, ⌘0 back to 100 % (Ctrl off macOS), as the app's own exact-match shortcuts (`AppAction::ZoomWindow*`). `disable_builtin_shortcuts()`: egui's built-in zoom keys ignore Shift/Alt and fire after the frame (⇧⌘- split *and* zoomed out), so they are off; egui's quit key is off where it is Ctrl+Q (the terminal's) |
 | `src/app/ui/command_palette.rs` | Command palette: action search/filter/dispatch; keyboard-driven execution |
 | `src/app/ui/find_bar.rs` | `FindBar`: the find bar over a terminal, file, note or diff (box, ▲ ▼, "3/12"; Enter / F3 only while the box has the keyboard). It takes the keyboard as it opens and from its own tab, never from a dialog or another text box the user went to. What it finds in is the caller's |
+| `src/app/ui/find_reveal.rs` | Find in a file, note or diff: `match_rects()` (where matches are in a text box's laid-out text, wrapped rows included; pure), `scroll_into_view()` — the one rule: a match in view stays where it is, else it goes to the middle. Asked for once per match gone to (`TextSearchState::take_reveal()`), so the view is free to scroll afterwards |
 | `src/app/ui/open_folders_dialog.rs` | The Open Folder dialog: one folder gets the full form (path, "inside workspace" note with Open-instead, shell, Save as Workspace, name, colour); several get a compact row each (tick, colour swatch that expands the colour choices inline, name, path) |
 | `src/app/ui/new_label_dialog.rs` | `NewLabelDialog`: the New Label dialog (name and icon; Enter creates, the name box takes the keyboard) |
 | `src/app/ui/color_choice.rs` | `color_choices()`: the preset swatches plus a custom swatch whose picker opens inline — every workspace dialog uses it. Nothing here is a popup, so the dialog stays as it is while a colour is picked. The chosen swatch shows a ✓ (`SWATCH_CHOSEN_GLYPH`); a custom or automatic colour outside the presets is shown chosen on the custom swatch |
@@ -471,6 +473,8 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/layout_shortcuts.rs` | 8 | layout keys from an editor apply only from its own text box, the notes box or its preview, or no focus — never a rename or filter field; parked focus is seen where it was and given back unless something took it |
 | `src/app/next_frame.rs` | 1 | only the search box asked for takes the keyboard, once |
 | `src/app/ui/find_bar.rs` | 4 | (real egui frames) takes the keyboard from its tab as it opens, leaves it to another box the user went to, never takes it from a dialog and has it once that is gone; counts from one, fits a narrow tab |
+| `src/app/ui/find_reveal.rs` | 2 | a match is on the row its line wrapped to, a match over a wrap has a rectangle on each row |
+| `src/app/ui/pane_renderer/find_tests.rs` | 6 | real frames of a file, note, inline and side-by-side diff: first / next / previous match in the middle, zoomed, wrapped lines before it, scrolled away and back, scrolled sideways, a match in view stays put |
 | `src/ui_kit/just_shown.rs` | 2 | the first frame of each opening, per window |
 | `src/ui_kit/dialog_enter.rs` | 4 | an Enter from before the dialog is no answer, the next one is; only the dialog on top is answered; Enter on a button presses that one, Enter leaves the keyboard in the name box |
 | `src/app/text_box_chords.rs` | 3 | real egui frames: the close shortcut deletes a word unless it is held (the bug), held it deletes nothing and still closes, Ctrl+W without a shortcut still deletes a word |
@@ -651,7 +655,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/macos_hotkeys.rs` | 5 | macOS's own shortcuts read (⇧⌘3, ⌃⌘Space), unknown key codes skipped, unique key codes, the live system list |
 | `src/macos_key_repeat.rs` | 1 | the accent menu is off once installed |
 | `src/app/macos_quit.rs` | 2 | a macOS quit request is cancelled and reported once, names NUL-terminated |
-| **Total** | **1891 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1899 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 

@@ -35,6 +35,7 @@ mod content_zoom;
 mod cursor_blink;
 mod deferred_terminals;
 mod diff_parser;
+mod diff_scroll;
 mod disk_changes;
 mod drag;
 mod duplicate_tab;
@@ -2088,7 +2089,9 @@ impl App {
                                 .auto_shrink([false; 2])
                                 .show(ui, |ui| {
                                     let id = self.notes_text_id();
-                                    note_text_box(ui, id, note_key, &mut note_text, |b| b).changed()
+                                    let text_box =
+                                        note_text_box(ui, id, note_key, &mut note_text, |b| b);
+                                    text_box.response.response.changed()
                                 })
                                 .inner;
                             if typed {
