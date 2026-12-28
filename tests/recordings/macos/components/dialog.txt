@@ -1,0 +1,74 @@
+== 1. open
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 58.16×35 #1e1e2e
+  box 16,16 42.16×19 r6 edge #3b3c4f 1 inside
+  text 21,17.88 31.4×14.97 "Open" #969cb6
+  box 0,0 480×320 #0000008c
+  box 49,105 382×114 r12 blur 12 #0b0b1396
+  box 53,107 374×106 r8 #1e1e2e edge #585b70 1 inside
+  text 70,123.94 88.32×16.13 "Save changes?" #cdd6f4
+  text 70,150.88 115.2×14.97 "Words in the dialog." #cdd6f4
+  box 70,177 36.69×19 r6 #364a6926 edge #3f547832 1 inside
+  text 75,178.88 26.12×14.97 "Save" #e1ebfc
+  box 114.69,177 103.31×19 r6 #66374426 edge #74404e32 1 inside
+  text 119.69,178.88 92.56×14.97 "Discard changes" #fbdce5
+  box 226,177 48.34×19 r6 edge #3b3c4f 1 inside
+  text 231,178.88 38.32×14.97 "Cancel" #969cb6
+== 2. with a close button
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 58.16×35 #1e1e2e
+  box 16,16 42.16×19 r6 edge #3b3c4f 1 inside
+  text 21,17.88 31.4×14.97 "Open" #969cb6
+  box 0,0 480×320 #0000008c
+  box 3,103 474×118 r12 blur 12 #0b0b1396
+  box 7,105 466×110 r8 #1e1e2e edge #585b70 1 inside
+  text 24,122.94 50.99×16.13 "Settings" #ffffff
+  box 432,122 24×24 r6 #323232
+  text 440.05,125.94 7.9×16.13 "×" #969cb6
+  box 24,149 432×1 #3b3c4f
+  text 24,152.88 115.2×14.97 "Words in the dialog." #cdd6f4
+  box 24,179 36.69×19 r6 #364a6926 edge #3f547832 1 inside
+  text 29,180.88 26.12×14.97 "Save" #e1ebfc
+  box 68.69,179 103.31×19 r6 #66374426 edge #74404e32 1 inside
+  text 73.69,180.88 92.56×14.97 "Discard changes" #fbdce5
+  box 180,179 48.34×19 r6 edge #3b3c4f 1 inside
+  text 185,180.88 38.32×14.97 "Cancel" #969cb6
+== 3. narrow, the answers wrap
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 58.16×35 #1e1e2e
+  box 16,16 42.16×19 r6 edge #3b3c4f 1 inside
+  text 21,17.88 31.4×14.97 "Open" #969cb6
+  box 0,0 480×320 #0000008c
+  box 129,94 222×136 r12 blur 12 #0b0b1396
+  box 133,96 214×128 r8 #1e1e2e edge #585b70 1 inside
+  text 150,112.94 88.32×16.13 "Save changes?" #cdd6f4
+  text 150,139.88 115.2×14.97 "Words in the dialog." #cdd6f4
+  box 150,166 36.69×19 r6 #364a6926 edge #3f547832 1 inside
+  text 155,167.88 26.12×14.97 "Save" #e1ebfc
+  box 194.69,166 103.31×19 r6 #66374426 edge #74404e32 1 inside
+  text 199.69,167.88 92.56×14.97 "Discard changes" #fbdce5
+  box 150,188 48.34×19 r6 edge #3b3c4f 1 inside
+  text 155,189.88 38.32×14.97 "Cancel" #969cb6
+== 4. long CJK and emoji title
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 58.16×35 #1e1e2e
+  box 16,16 42.16×19 r6 edge #3b3c4f 1 inside
+  text 21,17.88 31.4×14.97 "Open" #969cb6
+  box 0,0 480×320 #0000008c
+  box 89,97 302×130 r12 blur 12 #0b0b1396
+  box 93,99 294×122 r8 #1e1e2e edge #585b70 1 inside
+  text 110,115.94 66.19×16.13 "設定を保存しますか " #cdd6f4
+  text 176,114.94 17.19×16.13 "💾 " #cdd6f4
+  text 193,115.94 163.19×16.13 "before the window closes " #cdd6f4
+  text 110,131.94 74.42×16.13 "and it is lost" #cdd6f4
+  text 110,158.88 115.2×14.97 "Words in the dialog." #cdd6f4
+  box 110,185 36.69×19 r6 #364a6926 edge #3f547832 1 inside
+  text 115,186.88 26.12×14.97 "Save" #e1ebfc
+  box 154.69,185 103.31×19 r6 #66374426 edge #74404e32 1 inside
+  text 159.69,186.88 92.56×14.97 "Discard changes" #fbdce5
+  box 266,185 48.34×19 r6 edge #3b3c4f 1 inside
+  text 271,186.88 38.32×14.97 "Cancel" #969cb6

@@ -1,0 +1,47 @@
+== 1. at rest
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 40×40 #181825
+  text 23.5,22.19 9×11.47 "⊞" #cdd6f4
+== 2. hovered, with a tooltip
+pointer PointingHand
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 40×40 #181825
+  box 16,16 24×24 r6 #45475a
+  text 23.5,22.19 9×11.47 "⊞" #c3c8da
+  box 16,44 108.59×29 r6 #1e1e2e edge #3c3c3c 1 inside
+  text 23,50.88 94.03×14.97 "Split to the right" #cdd6f4
+== 3. danger
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 40×40 #181825
+  box 16,16 24×24 r6 #11050814
+  text 22.86,21.19 10.28×11.47 "✖" #e7a1be
+== 4. danger hovered
+pointer PointingHand
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 40×40 #181825
+  box 16,16 24×24 r6 #a76d8b
+  text 22.86,21.19 10.28×11.47 "✖" #160d10
+== 5. close size
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 40×40 #181825
+  text 24.5,19.94 7×16.13 "✕" #cdd6f4
+== 6. find size
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 40×40 #181825
+  text 25.25,22.25 5.5×12.66 "↑" #cdd6f4
+== 7. window size
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 40×40 #181825
+  text 24.75,20.38 6.5×14.97 "□" #cdd6f4
+== 8. add size
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 40×40 #181825
+  text 24.05,19.94 7.9×16.13 "+" #cdd6f4

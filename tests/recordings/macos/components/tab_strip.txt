@@ -1,0 +1,67 @@
+== 1. first chosen
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 239.88×42 #181825
+  box 16,16 223.88×26 #313244
+within 16,0 420×320
+  box 16,20 62.06×18 r6 #29364f3b
+  text 20,21.38 54.16×14.97 "Directory" #cdd6f4
+  box 20,36 54.06×2 r1 #89b4fa
+  text 82.06,21.38 60.03×14.97 "Git Diff (2)" #969cb6
+  text 150.03,21.38 57.58×14.97 "読んで 📘.md" #969cb6
+  text 223.2,21.38 7.33×14.97 "×" #979db7
+== 2. hovered, with a tooltip
+pointer PointingHand
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 239.88×42 #181825
+  box 16,16 223.88×26 #313244
+within 16,0 420×320
+  box 16,20 62.06×18 r6 #404040 edge #969696 1 inside
+  text 20,21.38 54.16×14.97 "Directory" #a6adc8
+  text 82.06,21.38 60.03×14.97 "Git Diff (2)" #969cb6
+  text 150.03,21.38 57.58×14.97 "読んで 📘.md" #969cb6
+  text 223.2,21.38 7.33×14.97 "×" #979db7
+within 0,0 480×320
+  box 16,42 98.13×29 r6 #1e1e2e edge #3c3c3c 1 inside
+  text 23,48.88 61.03×14.97 "Directory (" #cdd6f4
+  text 84,49.88 11.7×14.97 "⌘" #cdd6f4
+  text 95,48.88 12.03×14.97 "1)" #cdd6f4
+== 3. close button hovered
+pointer PointingHand
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 239.88×42 #181825
+  box 16,16 223.88×26 #313244
+within 16,0 420×320
+  text 20,21.38 54.16×14.97 "Directory" #969cb6
+  text 82.06,21.38 60.03×14.97 "Git Diff (2)" #969cb6
+  text 150.03,21.38 57.58×14.97 "読んで 📘.md" #969cb6
+  text 223.2,21.38 7.33×14.97 "×" #979db7
+within 0,0 480×320
+  box 214,46 67.69×29 r6 #1e1e2e edge #3c3c3c 1 inside
+  text 221,52.88 53.58×14.97 "Close tab" #cdd6f4
+== 4. menu arrow, open
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 217.38×42 #181825
+  box 16,16 201.38×26 #313244
+within 16,0 420×320
+  text 20,21.38 54.16×14.97 "Directory" #969cb6
+  text 82.06,21.38 60.03×14.97 "Git Diff (2)" #969cb6
+  box 146.03,20 65.84×18 r6 #29364f3b
+  text 150.03,21.38 57.58×14.97 "読んで 📘.md" #cdd6f4
+  text 211.88,22.25 5.5×12.66 "▴" #979db7
+== 5. narrow, more to the right
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 136×42 #181825
+  box 16,16 120×26 #313244
+within 16,0 120×320
+  box 16,20 62.06×18 r6 #29364f3b
+  text 20,21.38 54.16×14.97 "Directory" #cdd6f4
+  box 20,36 54.06×2 r1 #89b4fa
+  text 82.06,21.38 60.03×14.97 "Git Diff (2)" #969cb6
+within 0,0 480×320
+  box 122,16 14×26 #0000003c
+  text 127.48,23.25 3.02×12.66 "›" #cdd6f4

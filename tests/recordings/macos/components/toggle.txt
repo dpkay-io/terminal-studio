@@ -1,0 +1,73 @@
+== 1. chip
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 57.5×44 #1e1e2e
+  box 16,16 41.5×28 r6 #45475a edge #3b3c4f 1 inside
+  text 21,22.38 31.44×14.97 "Block" #cdd6f4
+== 2. chip chosen
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 55.5×44 #1e1e2e
+  box 16,16 39.5×28 r6 #89b4fa
+  text 20,22.38 31.44×14.97 "Block" #000000
+== 3. chip hovered
+pointer PointingHand
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 55.5×44 #1e1e2e
+  box 16,16 39.5×28 r6 #45475a edge #3b3c4f 1 inside
+  text 20,22.38 31.44×14.97 "Block" #cdd6f4
+== 4. chip pressed
+pointer PointingHand
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 55.5×44 #1e1e2e
+  box 16,16 39.5×28 r6 #45475a edge #3b3c4f 1 inside
+  text 20,22.38 31.44×14.97 "Block" #cdd6f4
+== 5. chip focused
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 55.5×44 #1e1e2e
+  box 16,16 39.5×28 r6 #45475a edge #3b3c4f 1 inside
+  text 20,22.38 31.44×14.97 "Block" #cdd6f4
+== 6. chip, CJK and emoji
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 46.47×44 #1e1e2e
+  box 16,16 30.47×28 r6 #89b4fa
+  text 20,22.38 22.5×14.97 "下線 ▁" #000000
+== 7. off
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 132.5×34 #1e1e2e
+  text 34,17.38 97.86×14.97 "Show the tab bar" #cdd6f4
+  box 16,18 14×14 r4 #313244
+== 8. on
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 132.5×34 #1e1e2e
+  text 34,17.38 97.86×14.97 "Show the tab bar" #cdd6f4
+  box 16,18 14×14 r4 #313244
+  path 19,25 23,29 27,21 edge #a6adc8 1
+== 9. hovered
+pointer PointingHand
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 76.91×34 #1e1e2e
+  text 34,17.38 42.86×14.97 "Tab bar" #cdd6f4
+  box 16,18 14×14 r4 #45475a edge #969696 1 inside
+== 10. focused
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 76.91×34 #1e1e2e
+  text 34,17.38 42.86×14.97 "Tab bar" #cdd6f4
+  box 16,18 14×14 r4 #585b70 edge #ffffff 1 inside
+== 11. narrow
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 128.97×61 #1e1e2e
+  text 34,15.88 94.96×14.97 "Save the output " #cdd6f4
+  text 34,30.88 71.96×14.97 "of terminals " #cdd6f4
+  text 34,45.88 81.45×14.97 "when quitting" #cdd6f4
+  box 16,31.5 14×14 r4 #313244
+  path 19,38.5 23,42.5 27,34.5 edge #a6adc8 1

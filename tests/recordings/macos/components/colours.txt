@@ -1,0 +1,684 @@
+== 1. Dracula
+#181825 → #252632 on 188, first: box 0,0 480×320 #
+#1e1e2e → #282a36 on 111, first: box 8,8 45.91×29 #
+#45475a → #44475a on 12, first: box 16,16 29.91×13 r3 #
+#c3c8da → #c9cbd6 on 4, first: text 20,16.75 9.9×12.66 "⌘" #
+#3b3c4f → #3d4051 on 37, first: box 16,16 48.34×19 r6 edge # 1 inside
+#969cb6 → #9aa4c1 on 65, first: text 21,17.88 38.31×14.97 "Cancel" #
+#364a6926 → #37626b26 on 7, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#3f547832 → #406f7932 on 7, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#e1ebfc → #101617 on 7, first: text 21,17.88 26.12×14.97 "Save" #
+#66374426 → #6b313026 on 8, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#74404e32 → #79383832 on 8, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#fbdce5 → #fde5e4 on 8, first: text 21,17.88 38.12×14.97 "Delete" #
+#1b253513 → #1c313613 on 1, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#202a3c19 → #20383d19 on 1, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#71767e80 → #080b0c80 on 1, first: text 21,17.88 26.12×14.97 "Save" #
+#89b4fa → #8be9fd on 11, first: box 16,16 41.88×18 r3 #
+#cdd6f4 → #f8f8f2 on 116, first: text 20,18.25 23.26×12.66 "Next" #
+#a6e3a1 → #50fa7b on 3, first: box 16,16 35.88×18 r3 #
+#f38ba8 → #fd7d7c on 3, first: box 16,16 40.5×18 r3 #
+#313244 → #373948 on 20, first: circle 23,25 r7 #
+#a6adc8 → #aeb2c2 on 25, first: circle 23,25 r2.67 #
+#585b70 → #53556c on 11, first: circle 23,25 r7 # edge # 1
+#29364f3b → #2e4b543e on 5, first: box 23,41 86×18 r6 #
+#0b0b1396 → #15161e96 on 7, first: box 49,105 382×114 r12 blur 12 #
+#f9e2af → #f1fa8c on 1, first: text 70,159.88 169.2×14.97 "2 files have unsaved changes." #
+#11050814 → #12040414 on 1, first: box 16,16 24×24 r6 #
+#e7a1be → #fc8584 on 3, first: text 22.86,21.19 10.28×11.47 "✖" #
+#a76d8b → #b16b76 on 1, first: box 16,16 24×24 r6 #
+#160d10 → #170c0c on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+#caddfc → #8be9fd on 1, first: text 26,22.28 12.62×12.81 "rs" #
+#dfe1e9 → #d1d6e3 on 2, first: text 407.47,23.28 9.9×12.81 "⌘" #
+#1011191f → #1112191f on 2, first: box 16,16 10×1 #
+#1b1b263f → #1c1e273f on 2, first: box 26,16 10×1 #
+#2223305f → #2426315f on 2, first: box 36,16 10×1 #
+#2929387f → #2a2c397f on 2, first: box 46,16 10×1 #
+#2e2f3e9f → #3032409f on 2, first: box 56,16 10×1 #
+#333444bf → #343746bf on 2, first: box 66,16 10×1 #
+#37384adf → #393c4cdf on 2, first: box 76,16 10×1 #
+#676b7a80 → #7c7c7980 on 1, first: text 25,24.38 31.12×14.97 "Paste" #
+#82889dc8 → #888c98c8 on 4, first: box 373.75,16 0×32 r6 #
+#292a3b → #313340 on 5, first: box 16,16 420×22 r3 #
+#5875a564 → #5a99a764 on 1, first: box 16,16 420×22 r3 edge # 1
+#374b6b64 → #38636d64 on 4, first: line 19,16 to 19,96 # 1
+#979db7 → #a4a8b6 on 4, first: text 223.2,21.38 7.33×14.97 "×" #
+== 2. Nord
+#181825 → #282c37 on 188, first: box 0,0 480×320 #
+#1e1e2e → #2e3440 on 111, first: box 8,8 45.91×29 #
+#45475a → #434c5e on 12, first: box 16,16 29.91×13 r3 #
+#c3c8da → #c4cad4 on 4, first: text 20,16.75 9.9×12.66 "⌘" #
+#3b3c4f → #3f4758 on 37, first: box 16,16 48.34×19 r6 edge # 1 inside
+#969cb6 → #acb4c2 on 65, first: text 21,17.88 38.31×14.97 "Cancel" #
+#364a6926 → #364f5626 on 7, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#3f547832 → #3e5a6332 on 7, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#e1ebfc → #050607 on 7, first: text 21,17.88 26.12×14.97 "Save" #
+#66374426 → #55444826 on 8, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#74404e32 → #614e5332 on 8, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#fbdce5 → #fcfbfb on 8, first: text 21,17.88 38.12×14.97 "Delete" #
+#1b253513 → #1b282b13 on 1, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#202a3c19 → #1f2d3219 on 1, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#71767e80 → #03030480 on 1, first: text 21,17.88 26.12×14.97 "Save" #
+#89b4fa → #88c0d0 on 11, first: box 16,16 41.88×18 r3 #
+#cdd6f4 → #d8dee9 on 116, first: text 20,18.25 23.26×12.66 "Next" #
+#a6e3a1 → #a3be8c on 3, first: box 16,16 35.88×18 r3 #
+#f38ba8 → #cda7b1 on 3, first: box 16,16 40.5×18 r3 #
+#313244 → #3b4252 on 20, first: circle 23,25 r7 #
+#a6adc8 → #a7b0bf on 25, first: circle 23,25 r2.67 #
+#585b70 → #4c566a on 11, first: circle 23,25 r7 # edge # 1
+#29364f3b → #1c292f1a on 5, first: box 23,41 86×18 r6 #
+#0b0b1396 → #1a1d2596 on 7, first: box 49,105 382×114 r12 blur 12 #
+#f9e2af → #ebcb8b on 1, first: text 70,159.88 169.2×14.97 "2 files have unsaved changes." #
+#11050814 → #0c080914 on 1, first: box 16,16 24×24 r6 #
+#e7a1be → #ddc4cb on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+#a76d8b → #99899a on 1, first: box 16,16 24×24 r6 #
+#160d10 → #2a2224 on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+#caddfc → #afd5df on 1, first: text 26,22.28 12.62×12.81 "rs" #
+#dfe1e9 → #c7cdd6 on 2, first: text 407.47,23.28 9.9×12.81 "⌘" #
+#1011191f → #12151c1f on 2, first: box 16,16 10×1 #
+#1b1b263f → #1d212b3f on 2, first: box 26,16 10×1 #
+#2223305f → #252a365f on 2, first: box 36,16 10×1 #
+#2929387f → #2c323e7f on 2, first: box 46,16 10×1 #
+#2e2f3e9f → #3138469f on 2, first: box 56,16 10×1 #
+#333444bf → #363d4cbf on 2, first: box 66,16 10×1 #
+#37384adf → #3b4252df on 2, first: box 76,16 10×1 #
+#e7a1be → #cca7b1 on 2, first: text 25,24.38 47.32×14.97 "Close all" #
+#676b7a80 → #6c6f7580 on 1, first: text 25,24.38 31.12×14.97 "Paste" #
+#82889dc8 → #838a96c8 on 4, first: box 373.75,16 0×32 r6 #
+#292a3b → #353c4a on 5, first: box 16,16 420×22 r3 #
+#5875a564 → #587d8864 on 1, first: box 16,16 420×22 r3 edge # 1
+#374b6b64 → #37505864 on 4, first: line 19,16 to 19,96 # 1
+#979db7 → #a7afbe on 4, first: text 223.2,21.38 7.33×14.97 "×" #
+== 3. Solarized Dark
+#181825 → #002630 on 188, first: box 0,0 480×320 #
+#1e1e2e → #002b36 on 111, first: box 8,8 45.91×29 #
+#45475a → #18444e on 12, first: box 16,16 29.91×13 r3 #
+#c3c8da → #b5bebd on 4, first: text 20,16.75 9.9×12.66 "⌘" #
+#3b3c4f → #0f3d48 on 37, first: box 16,16 48.34×19 r6 edge # 1 inside
+#969cb6 → #909b99 on 64, first: text 21,17.88 38.31×14.97 "Cancel" #
+#364a6926 → #0a375726 on 7, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#3f547832 → #0c406432 on 7, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#e1ebfc → #b9d7eb on 7, first: text 21,17.88 26.12×14.97 "Save" #
+#66374426 → #5f332e26 on 8, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#74404e32 → #6c3b3532 on 8, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#fbdce5 → #f2c7c2 on 8, first: text 21,17.88 38.12×14.97 "Delete" #
+#1b253513 → #051c2c13 on 1, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#202a3c19 → #06203219 on 1, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#71767e80 → #5d6c7680 on 1, first: text 21,17.88 26.12×14.97 "Save" #
+#89b4fa → #268bd2 on 7, first: box 16,16 41.88×18 r3 #
+#cdd6f4 → #eee8d5 on 116, first: text 20,18.25 23.26×12.66 "Next" #
+#a6e3a1 → #92a21a on 2, first: box 16,16 35.88×18 r3 #
+#f38ba8 → #e38177 on 3, first: box 16,16 40.5×18 r3 #
+#313244 → #073642 on 20, first: circle 23,25 r7 #
+#a6adc8 → #909e9d on 24, first: circle 23,25 r2.67 #
+#585b70 → #2a545e on 11, first: circle 23,25 r7 # edge # 1
+#29364f3b → #0c47698c on 5, first: box 23,41 86×18 r6 #
+#0b0b1396 → #00182096 on 7, first: box 49,105 382×114 r12 blur 12 #
+#f9e2af → #bc941a on 1, first: text 70,159.88 169.2×14.97 "2 files have unsaved changes." #
+#969cb6 → #b5bcbb on 1, first: text 440.05,125.94 7.9×16.13 "×" #
+#11050814 → #0f040414 on 1, first: box 16,16 24×24 r6 #
+#e7a1be → #e38075 on 3, first: text 22.86,21.19 10.28×11.47 "✖" #
+#a76d8b → #7e6a6e on 1, first: box 16,16 24×24 r6 #
+#160d10 → #fcf3f2 on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+#89b4fa → #58a2d2 on 4, first: text 26,22.28 12.62×12.81 "rs" #
+#caddfc → #b4d5eb on 1, first: text 26,22.28 12.62×12.81 "rs" #
+#dfe1e9 → #cdd2d1 on 2, first: text 407.47,23.28 9.9×12.81 "⌘" #
+#a6e3a1 → #859900 on 1, first: box 16,16 3×40 r6 #
+#1011191f → #0211161f on 2, first: box 16,16 10×1 #
+#1b1b263f → #041c223f on 2, first: box 26,16 10×1 #
+#2223305f → #06242b5f on 2, first: box 36,16 10×1 #
+#2929387f → #082a327f on 2, first: box 46,16 10×1 #
+#2e2f3e9f → #0a30399f on 2, first: box 56,16 10×1 #
+#333444bf → #0c343ebf on 2, first: box 66,16 10×1 #
+#37384adf → #0d3943df on 2, first: box 76,16 10×1 #
+#676b7a80 → #77746b80 on 1, first: text 25,24.38 31.12×14.97 "Paste" #
+#82889dc8 → #717c7bc8 on 4, first: box 373.75,16 0×32 r6 #
+#292a3b → #04313d on 5, first: box 16,16 420×22 r3 #
+#5875a564 → #155a8a64 on 1, first: box 16,16 420×22 r3 edge # 1
+#374b6b64 → #0a385964 on 4, first: line 19,16 to 19,96 # 1
+#979db7 → #8f9d9c on 4, first: text 223.2,21.38 7.33×14.97 "×" #
+#a6adc8 → #b5bebd on 1, first: text 20,21.38 54.16×14.97 "Directory" #
+== 4. Gruvbox Dark
+#181825 → #1d2021 on 188, first: box 0,0 480×320 #
+#1e1e2e → #282828 on 111, first: box 8,8 45.91×29 #
+#45475a → #504945 on 12, first: box 16,16 29.91×13 r3 #
+#c3c8da → #cac0b0 on 4, first: text 20,16.75 9.9×12.66 "⌘" #
+#3b3c4f → #46403d on 37, first: box 16,16 48.34×19 r6 edge # 1 inside
+#969cb6 → #b3a58b on 65, first: text 21,17.88 38.31×14.97 "Cancel" #
+#364a6926 → #34433d26 on 7, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#3f547832 → #3c4d4632 on 7, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#e1ebfc → #e3e8e2 on 7, first: text 21,17.88 26.12×14.97 "Save" #
+#66374426 → #67362926 on 8, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#74404e32 → #753e2f32 on 8, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#fbdce5 → #fbdbd3 on 8, first: text 21,17.88 38.12×14.97 "Delete" #
+#1b253513 → #1a221f13 on 1, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#202a3c19 → #1e272319 on 1, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#71767e80 → #72747180 on 1, first: text 21,17.88 26.12×14.97 "Save" #
+#89b4fa → #83a598 on 7, first: box 16,16 41.88×18 r3 #
+#cdd6f4 → #ebdbb2 on 116, first: text 20,18.25 23.26×12.66 "Next" #
+#a6e3a1 → #b8bb26 on 3, first: box 16,16 35.88×18 r3 #
+#f38ba8 → #f4886b on 3, first: box 16,16 40.5×18 r3 #
+#313244 → #3c3836 on 20, first: circle 23,25 r7 #
+#a6adc8 → #b0a189 on 24, first: circle 23,25 r2.67 #
+#585b70 → #665c54 on 11, first: circle 23,25 r7 # edge # 1
+#29364f3b → #323d3950 on 5, first: box 23,41 86×18 r6 #
+#0b0b1396 → #10101096 on 7, first: box 49,105 382×114 r12 blur 12 #
+#f9e2af → #fabd2f on 1, first: text 70,159.88 169.2×14.97 "2 files have unsaved changes." #
+#11050814 → #11050314 on 1, first: box 16,16 24×24 r6 #
+#e7a1be → #f7af9b on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+#a76d8b → #b0705e on 1, first: box 16,16 24×24 r6 #
+#160d10 → #21130f on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+#89b4fa → #90ab9b on 4, first: text 26,22.28 12.62×12.81 "rs" #
+#caddfc → #dde5e1 on 1, first: text 26,22.28 12.62×12.81 "rs" #
+#dfe1e9 → #ddd7cb on 2, first: text 407.47,23.28 9.9×12.81 "⌘" #
+#1011191f → #1512111f on 2, first: box 16,16 10×1 #
+#1b1b263f → #211e1c3f on 2, first: box 26,16 10×1 #
+#2223305f → #2a26245f on 2, first: box 36,16 10×1 #
+#2929387f → #312c2a7f on 2, first: box 46,16 10×1 #
+#2e2f3e9f → #3732309f on 2, first: box 56,16 10×1 #
+#333444bf → #3c3734bf on 2, first: box 66,16 10×1 #
+#37384adf → #413c39df on 2, first: box 76,16 10×1 #
+#e7a1be → #f38769 on 2, first: text 25,24.38 47.32×14.97 "Close all" #
+#676b7a80 → #766e5980 on 1, first: text 25,24.38 31.12×14.97 "Paste" #
+#82889dc8 → #8a7e6bc8 on 4, first: box 373.75,16 0×32 r6 #
+#292a3b → #343130 on 5, first: box 16,16 420×22 r3 #
+#5875a564 → #546b6264 on 1, first: box 16,16 420×22 r3 edge # 1
+#374b6b64 → #34443e64 on 4, first: line 19,16 to 19,96 # 1
+#979db7 → #b3a48b on 4, first: text 223.2,21.38 7.33×14.97 "×" #
+#a6adc8 → #cac0b0 on 1, first: text 20,21.38 54.16×14.97 "Directory" #
+== 5. Tokyo Night
+#181825 → #1a1b26 on 188, first: box 0,0 480×320 #
+#1e1e2e → #24283b on 111, first: box 8,8 45.91×29 #
+#45475a → #414868 on 12, first: box 16,16 29.91×13 r3 #
+#c3c8da → #bfc6d7 on 4, first: text 20,16.75 9.9×12.66 "⌘" #
+#3b3c4f → #3a405b on 37, first: box 16,16 48.34×19 r6 edge # 1 inside
+#969cb6 → #97a1c8 on 65, first: text 21,17.88 38.31×14.97 "Cancel" #
+#364a6926 → #30426826 on 7, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#3f547832 → #374b7632 on 7, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#e1ebfc → #dde7fc on 7, first: text 21,17.88 26.12×14.97 "Save" #
+#66374426 → #65323e26 on 8, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#74404e32 → #733a4732 on 8, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#fbdce5 → #fad9e0 on 8, first: text 21,17.88 38.12×14.97 "Delete" #
+#1b253513 → #18213413 on 1, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#202a3c19 → #1c263b19 on 1, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#71767e80 → #6f747e80 on 1, first: text 21,17.88 26.12×14.97 "Save" #
+#89b4fa → #7aa2f7 on 11, first: box 16,16 41.88×18 r3 #
+#cdd6f4 → #c0caf5 on 116, first: text 20,18.25 23.26×12.66 "Next" #
+#a6e3a1 → #9ece6a on 3, first: box 16,16 35.88×18 r3 #
+#f38ba8 → #f0809a on 3, first: box 16,16 40.5×18 r3 #
+#313244 → #34384e on 20, first: circle 23,25 r7 #
+#a6adc8 → #a0aac3 on 24, first: circle 23,25 r2.67 #
+#585b70 → #565f89 on 11, first: circle 23,25 r7 # edge # 1
+#29364f3b → #1a243b1f on 5, first: box 23,41 86×18 r6 #
+#0b0b1396 → #0f0f1596 on 7, first: box 49,105 382×114 r12 blur 12 #
+#f9e2af → #e0af68 on 1, first: text 70,159.88 169.2×14.97 "2 files have unsaved changes." #
+#11050814 → #10040714 on 1, first: box 16,16 24×24 r6 #
+#e7a1be → #e68fac on 3, first: text 22.86,21.19 10.28×11.47 "✖" #
+#a76d8b → #a86c8a on 1, first: box 16,16 24×24 r6 #
+#160d10 → #160c0e on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+#caddfc → #d7e3fc on 1, first: text 26,22.28 12.62×12.81 "rs" #
+#dfe1e9 → #dfe3ee on 2, first: text 407.47,23.28 9.9×12.81 "⌘" #
+#1011191f → #10121e1f on 2, first: box 16,16 10×1 #
+#1b1b263f → #1a1e2d3f on 2, first: box 26,16 10×1 #
+#2223305f → #2226385f on 2, first: box 36,16 10×1 #
+#2929387f → #282c417f on 2, first: box 46,16 10×1 #
+#2e2f3e9f → #2d32489f on 2, first: box 56,16 10×1 #
+#333444bf → #32374fbf on 2, first: box 66,16 10×1 #
+#37384adf → #363c55df on 2, first: box 76,16 10×1 #
+#676b7a80 → #60657b80 on 1, first: text 25,24.38 31.12×14.97 "Paste" #
+#82889dc8 → #7d8599c8 on 4, first: box 373.75,16 0×32 r6 #
+#292a3b → #2d3146 on 5, first: box 16,16 420×22 r3 #
+#5875a564 → #4e69a364 on 1, first: box 16,16 420×22 r3 edge # 1
+#374b6b64 → #30436a64 on 4, first: line 19,16 to 19,96 # 1
+#979db7 → #99a3c4 on 4, first: text 223.2,21.38 7.33×14.97 "×" #
+#a6adc8 → #bfc6d7 on 1, first: text 20,21.38 54.16×14.97 "Directory" #
+== 6. Rosé Pine
+#181825 → #191724 on 188, first: box 0,0 480×320 #
+#1e1e2e → #232136 on 111, first: box 8,8 45.91×29 #
+#45475a → #393552 on 12, first: box 16,16 29.91×13 r3 #
+#c3c8da → #a5a0be on 4, first: text 20,16.75 9.9×12.66 "⌘" #
+#3b3c4f → #312e48 on 37, first: box 16,16 48.34×19 r6 edge # 1 inside
+#969cb6 → #918ea8 on 64, first: text 21,17.88 38.31×14.97 "Cancel" #
+#364a6926 → #3f565a26 on 7, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#3f547832 → #48626732 on 7, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#e1ebfc → #eff5f8 on 7, first: text 21,17.88 26.12×14.97 "Save" #
+#66374426 → #632b3a26 on 8, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#74404e32 → #70314332 on 8, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#fbdce5 → #f8d4de on 8, first: text 21,17.88 38.12×14.97 "Delete" #
+#1b253513 → #202b2d13 on 1, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#202a3c19 → #24313419 on 1, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#71767e80 → #787b7c80 on 1, first: text 21,17.88 26.12×14.97 "Save" #
+#89b4fa → #9ccfd8 on 11, first: box 16,16 41.88×18 r3 #
+#cdd6f4 → #e0def4 on 116, first: text 20,18.25 23.26×12.66 "Next" #
+#a6e3a1 → #729bb4 on 2, first: box 16,16 35.88×18 r3 #
+#f38ba8 → #eb6f92 on 3, first: box 16,16 40.5×18 r3 #
+#313244 → #2a273f on 20, first: circle 23,25 r7 #
+#a6adc8 → #a5a0be on 24, first: circle 23,25 r2.67 #
+#585b70 → #484464 on 11, first: circle 23,25 r7 # edge # 1
+#29364f3b → #3a4a5452 on 5, first: box 23,41 86×18 r6 #
+#0b0b1396 → #0f0d1496 on 7, first: box 49,105 382×114 r12 blur 12 #
+#f9e2af → #f6c177 on 1, first: text 70,159.88 169.2×14.97 "2 files have unsaved changes." #
+#969cb6 → #b5b3c5 on 1, first: text 440.05,125.94 7.9×16.13 "×" #
+#11050814 → #10030614 on 1, first: box 16,16 24×24 r6 #
+#e7a1be → #e790af on 3, first: text 22.86,21.19 10.28×11.47 "✖" #
+#a76d8b → #9d557b on 1, first: box 16,16 24×24 r6 #
+#160d10 → #fbebf0 on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+#caddfc → #9ccfd8 on 1, first: text 26,22.28 12.62×12.81 "rs" #
+#dfe1e9 → #cdccd8 on 2, first: text 407.47,23.28 9.9×12.81 "⌘" #
+#a6e3a1 → #31748f on 1, first: box 16,16 3×40 r6 #
+#1011191f → #0c0b161f on 2, first: box 16,16 10×1 #
+#1b1b263f → #1513223f on 2, first: box 26,16 10×1 #
+#2223305f → #1c1a2b5f on 2, first: box 36,16 10×1 #
+#2929387f → #211f327f on 2, first: box 46,16 10×1 #
+#2e2f3e9f → #2623399f on 2, first: box 56,16 10×1 #
+#333444bf → #2a273ebf on 2, first: box 66,16 10×1 #
+#37384adf → #2e2b43df on 2, first: box 76,16 10×1 #
+#676b7a80 → #706f7a80 on 1, first: text 25,24.38 31.12×14.97 "Paste" #
+#82889dc8 → #817d95c8 on 4, first: box 373.75,16 0×32 r6 #
+#292a3b → #27243b on 5, first: box 16,16 420×22 r3 #
+#5875a564 → #65888e64 on 1, first: box 16,16 420×22 r3 edge # 1
+#374b6b64 → #40585c64 on 4, first: line 19,16 to 19,96 # 1
+#979db7 → #9591ae on 4, first: text 223.2,21.38 7.33×14.97 "×" #
+#a6adc8 → #c3bfd3 on 1, first: text 20,21.38 54.16×14.97 "Directory" #
+== 7. One Dark
+#181825 → #21252b on 188, first: box 0,0 480×320 #
+#1e1e2e → #282c34 on 111, first: box 8,8 45.91×29 #
+#45475a → #3e4451 on 12, first: box 16,16 29.91×13 r3 #
+#c3c8da → #bdc1ca on 4, first: text 20,16.75 9.9×12.66 "⌘" #
+#3b3c4f → #393e49 on 37, first: box 16,16 48.34×19 r6 edge # 1 inside
+#969cb6 → #9ca3b0 on 65, first: text 21,17.88 38.31×14.97 "Cancel" #
+#364a6926 → #24476426 on 7, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#3f547832 → #2a527232 on 7, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#e1ebfc → #e3eff8 on 7, first: text 21,17.88 26.12×14.97 "Save" #
+#66374426 → #4d3f4426 on 8, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#74404e32 → #58484e32 on 8, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#fbdce5 → #f1ebed on 8, first: text 21,17.88 38.12×14.97 "Delete" #
+#1b253513 → #12243213 on 1, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#202a3c19 → #15293919 on 1, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#71767e80 → #72787c80 on 1, first: text 21,17.88 26.12×14.97 "Save" #
+#89b4fa → #61afef on 11, first: box 16,16 41.88×18 r3 #
+#cdd6f4 → #abb2bf on 116, first: text 20,18.25 23.26×12.66 "Next" #
+#a6e3a1 → #98c379 on 3, first: box 16,16 35.88×18 r3 #
+#f38ba8 → #bb9ca7 on 3, first: box 16,16 40.5×18 r3 #
+#313244 → #353941 on 20, first: circle 23,25 r7 #
+#a6adc8 → #9da3b0 on 24, first: circle 23,25 r2.67 #
+#585b70 → #4e5462 on 11, first: circle 23,25 r7 # edge # 1
+#29364f3b → #050d1506 on 5, first: box 23,41 86×18 r6 #
+#0b0b1396 → #13141896 on 7, first: box 49,105 382×114 r12 blur 12 #
+#f9e2af → #e5c07b on 1, first: text 70,159.88 169.2×14.97 "2 files have unsaved changes." #
+#11050814 → #0a070814 on 1, first: box 16,16 24×24 r6 #
+#e7a1be → #d3bbc3 on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+#a76d8b → #8b7d89 on 1, first: box 16,16 24×24 r6 #
+#160d10 → #1a1617 on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+#caddfc → #b8dbf7 on 1, first: text 26,22.28 12.62×12.81 "rs" #
+#dfe1e9 → #d3d5db on 2, first: text 407.47,23.28 9.9×12.81 "⌘" #
+#1011191f → #0f12161f on 2, first: box 16,16 10×1 #
+#1b1b263f → #1a1c233f on 2, first: box 26,16 10×1 #
+#2223305f → #21242c5f on 2, first: box 36,16 10×1 #
+#2929387f → #272b337f on 2, first: box 46,16 10×1 #
+#2e2f3e9f → #2c30399f on 2, first: box 56,16 10×1 #
+#333444bf → #31353fbf on 2, first: box 66,16 10×1 #
+#37384adf → #353a44df on 2, first: box 76,16 10×1 #
+#e7a1be → #bd99a5 on 2, first: text 25,24.38 47.32×14.97 "Close all" #
+#676b7a80 → #56596080 on 1, first: text 25,24.38 31.12×14.97 "Paste" #
+#82889dc8 → #7b808ac8 on 4, first: box 373.75,16 0×32 r6 #
+#292a3b → #2f333b on 5, first: box 16,16 420×22 r3 #
+#5875a564 → #3d729d64 on 1, first: box 16,16 420×22 r3 edge # 1
+#374b6b64 → #25496664 on 4, first: line 19,16 to 19,96 # 1
+#979db7 → #9da3b0 on 4, first: text 223.2,21.38 7.33×14.97 "×" #
+#a6adc8 → #bdc1ca on 1, first: text 20,21.38 54.16×14.97 "Directory" #
+== 8. Everforest Dark
+#181825 → #2a302b on 188, first: box 0,0 480×320 #
+#1e1e2e → #2f352f on 111, first: box 8,8 45.91×29 #
+#45475a → #4e544e on 12, first: box 16,16 29.91×13 r3 #
+#c3c8da → #cbcac0 on 4, first: text 20,16.75 9.9×12.66 "⌘" #
+#3b3c4f → #464c46 on 37, first: box 16,16 48.34×19 r6 edge # 1 inside
+#969cb6 → #bab29b on 65, first: text 21,17.88 38.31×14.97 "Cancel" #
+#364a6926 → #324d4926 on 7, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#3f547832 → #3a585432 on 7, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#e1ebfc → #fafbfb on 7, first: text 21,17.88 26.12×14.97 "Save" #
+#66374426 → #5c423c26 on 8, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#74404e32 → #694b4532 on 8, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#fbdce5 → #fcf9f8 on 8, first: text 21,17.88 38.12×14.97 "Delete" #
+#1b253513 → #19272513 on 1, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#202a3c19 → #1d2c2a19 on 1, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#71767e80 → #7d7e7e80 on 1, first: text 21,17.88 26.12×14.97 "Save" #
+#89b4fa → #7fbbb3 on 11, first: box 16,16 41.88×18 r3 #
+#cdd6f4 → #d3c6aa on 116, first: text 20,18.25 23.26×12.66 "Next" #
+#a6e3a1 → #a7c080 on 3, first: box 16,16 35.88×18 r3 #
+#f38ba8 → #dca295 on 3, first: box 16,16 40.5×18 r3 #
+#313244 → #3e443e on 20, first: circle 23,25 r7 #
+#a6adc8 → #b1b0a1 on 25, first: circle 23,25 r2.67 #
+#585b70 → #5d645d on 11, first: circle 23,25 r7 # edge # 1
+#29364f3b → #0c151309 on 5, first: box 23,41 86×18 r6 #
+#0b0b1396 → #1b201c96 on 7, first: box 49,105 382×114 r12 blur 12 #
+#f9e2af → #dbbc7f on 1, first: text 70,159.88 169.2×14.97 "2 files have unsaved changes." #
+#11050814 → #0e070614 on 1, first: box 16,16 24×24 r6 #
+#e7a1be → #e7c1b8 on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+#a76d8b → #a4887c on 1, first: box 16,16 24×24 r6 #
+#160d10 → #2c201e on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+#caddfc → #d8eae8 on 1, first: text 26,22.28 12.62×12.81 "rs" #
+#dfe1e9 → #eae7e1 on 2, first: text 407.47,23.28 9.9×12.81 "⌘" #
+#1011191f → #1517151f on 2, first: box 16,16 10×1 #
+#1b1b263f → #2124213f on 2, first: box 26,16 10×1 #
+#2223305f → #2a2e2a5f on 2, first: box 36,16 10×1 #
+#2929387f → #3135317f on 2, first: box 46,16 10×1 #
+#2e2f3e9f → #373c379f on 2, first: box 56,16 10×1 #
+#333444bf → #3c423cbf on 2, first: box 66,16 10×1 #
+#37384adf → #414741df on 2, first: box 76,16 10×1 #
+#e7a1be → #dba295 on 2, first: text 25,24.38 47.32×14.97 "Close all" #
+#676b7a80 → #6a635580 on 1, first: text 25,24.38 31.12×14.97 "Paste" #
+#82889dc8 → #8b8a7ec8 on 4, first: box 373.75,16 0×32 r6 #
+#292a3b → #383e38 on 5, first: box 16,16 420×22 r3 #
+#5875a564 → #517a7564 on 1, first: box 16,16 420×22 r3 edge # 1
+#374b6b64 → #324e4b64 on 4, first: line 19,16 to 19,96 # 1
+#979db7 → #b6b09c on 4, first: text 223.2,21.38 7.33×14.97 "×" #
+== 9. Monokai
+#181825 → #20201c on 188, first: box 0,0 480×320 #
+#1e1e2e → #272822 on 111, first: box 8,8 45.91×29 #
+#45475a → #494a42 on 12, first: box 16,16 29.91×13 r3 #
+#c3c8da → #c5c2b5 on 4, first: text 20,16.75 9.9×12.66 "⌘" #
+#3b3c4f → #40413a on 37, first: box 16,16 48.34×19 r6 edge # 1 inside
+#969cb6 → #a6a395 on 65, first: text 21,17.88 38.31×14.97 "Cancel" #
+#364a6926 → #265a6426 on 7, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#3f547832 → #2d677232 on 7, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#e1ebfc → #f7fcfd on 7, first: text 21,17.88 26.12×14.97 "Save" #
+#66374426 → #69334526 on 8, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#74404e32 → #773b4f32 on 8, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#fbdce5 → #fcd9e5 on 8, first: text 21,17.88 38.12×14.97 "Delete" #
+#1b253513 → #132d3213 on 1, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#202a3c19 → #17343919 on 1, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#71767e80 → #7c7e7f80 on 1, first: text 21,17.88 26.12×14.97 "Save" #
+#89b4fa → #66d9ef on 11, first: box 16,16 41.88×18 r3 #
+#cdd6f4 → #f8f8f2 on 116, first: text 20,18.25 23.26×12.66 "Next" #
+#a6e3a1 → #a6e22e on 3, first: box 16,16 35.88×18 r3 #
+#f38ba8 → #f881aa on 3, first: box 16,16 40.5×18 r3 #
+#313244 → #383932 on 20, first: circle 23,25 r7 #
+#a6adc8 → #a8a490 on 24, first: circle 23,25 r2.67 #
+#585b70 → #5a5b52 on 11, first: circle 23,25 r7 # edge # 1
+#29364f3b → #2b555b5d on 5, first: box 23,41 86×18 r6 #
+#0b0b1396 → #11110f96 on 7, first: box 49,105 382×114 r12 blur 12 #
+#f9e2af → #e6db74 on 1, first: text 70,159.88 169.2×14.97 "2 files have unsaved changes." #
+#11050814 → #11040814 on 1, first: box 16,16 24×24 r6 #
+#e7a1be → #faa4c1 on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+#a76d8b → #af6d7e on 1, first: box 16,16 24×24 r6 #
+#160d10 → #221217 on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+#caddfc → #99e5f4 on 1, first: text 26,22.28 12.62×12.81 "rs" #
+#dfe1e9 → #d7d5cf on 2, first: text 407.47,23.28 9.9×12.81 "⌘" #
+#1011191f → #1213101f on 2, first: box 16,16 10×1 #
+#1b1b263f → #1e1e1a3f on 2, first: box 26,16 10×1 #
+#2223305f → #2626225f on 2, first: box 36,16 10×1 #
+#2929387f → #2c2d287f on 2, first: box 46,16 10×1 #
+#2e2f3e9f → #32332d9f on 2, first: box 56,16 10×1 #
+#333444bf → #373832bf on 2, first: box 66,16 10×1 #
+#37384adf → #3c3d36df on 2, first: box 76,16 10×1 #
+#e7a1be → #f877a3 on 2, first: text 25,24.38 47.32×14.97 "Close all" #
+#676b7a80 → #7c7c7980 on 1, first: text 25,24.38 31.12×14.97 "Paste" #
+#82889dc8 → #848171c8 on 4, first: box 373.75,16 0×32 r6 #
+#292a3b → #31322b on 5, first: box 16,16 420×22 r3 #
+#5875a564 → #418e9d64 on 1, first: box 16,16 420×22 r3 edge # 1
+#374b6b64 → #275c6664 on 4, first: line 19,16 to 19,96 # 1
+#979db7 → #aaa796 on 4, first: text 223.2,21.38 7.33×14.97 "×" #
+#a6adc8 → #c5c2b5 on 1, first: text 20,21.38 54.16×14.97 "Directory" #
+== 10. GitHub Dark
+#181825 → #161b22 on 188, first: box 0,0 480×320 #
+#1e1e2e → #24292f on 111, first: box 8,8 45.91×29 #
+#45475a → #383e47 on 12, first: box 16,16 29.91×13 r3 #
+#c3c8da → #a3acb6 on 4, first: text 20,16.75 9.9×12.66 "⌘" #
+#3b3c4f → #343a42 on 37, first: box 16,16 48.34×19 r6 edge # 1 inside
+#969cb6 → #9ba2ab on 65, first: text 21,17.88 38.31×14.97 "Cancel" #
+#364a6926 → #20436c26 on 7, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#3f547832 → #264d7a32 on 7, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#e1ebfc → #d9eafd on 7, first: text 21,17.88 26.12×14.97 "Save" #
+#66374426 → #662f2c26 on 8, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#74404e32 → #74363332 on 8, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#fbdce5 → #fbd7d5 on 8, first: text 21,17.88 38.12×14.97 "Delete" #
+#1b253513 → #10223613 on 1, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#202a3c19 → #13273d19 on 1, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#71767e80 → #6d757f80 on 1, first: text 21,17.88 26.12×14.97 "Save" #
+#89b4fa → #58a6ff on 11, first: box 16,16 41.88×18 r3 #
+#cdd6f4 → #e6edf3 on 116, first: text 20,18.25 23.26×12.66 "Next" #
+#a6e3a1 → #3fb950 on 3, first: box 16,16 35.88×18 r3 #
+#f38ba8 → #f37873 on 3, first: box 16,16 40.5×18 r3 #
+#313244 → #30363d on 20, first: circle 23,25 r7 #
+#a6adc8 → #a3acb6 on 25, first: circle 23,25 r2.67 #
+#585b70 → #484f58 on 11, first: circle 23,25 r7 # edge # 1
+#29364f3b → #2f527a8c on 5, first: box 23,41 86×18 r6 #
+#0b0b1396 → #080b1096 on 7, first: box 49,105 382×114 r12 blur 12 #
+#f9e2af → #d29922 on 1, first: text 70,159.88 169.2×14.97 "2 files have unsaved changes." #
+#11050814 → #11040414 on 1, first: box 16,16 24×24 r6 #
+#e7a1be → #f27f7c on 3, first: text 22.86,21.19 10.28×11.47 "✖" #
+#a76d8b → #a66569 on 1, first: box 16,16 24×24 r6 #
+#160d10 → #070404 on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+#caddfc → #8fc3ff on 1, first: text 26,22.28 12.62×12.81 "rs" #
+#dfe1e9 → #bcc1c7 on 2, first: text 407.47,23.28 9.9×12.81 "⌘" #
+#1011191f → #0d10131f on 2, first: box 16,16 10×1 #
+#1b1b263f → #171a1f3f on 2, first: box 26,16 10×1 #
+#2223305f → #1e22275f on 2, first: box 36,16 10×1 #
+#2929387f → #23282e7f on 2, first: box 46,16 10×1 #
+#2e2f3e9f → #282d349f on 2, first: box 56,16 10×1 #
+#333444bf → #2d3239bf on 2, first: box 66,16 10×1 #
+#37384adf → #30363edf on 2, first: box 76,16 10×1 #
+#676b7a80 → #73777a80 on 1, first: text 25,24.38 31.12×14.97 "Paste" #
+#82889dc8 → #80878fc8 on 4, first: box 373.75,16 0×32 r6 #
+#292a3b → #2b3037 on 5, first: box 16,16 420×22 r3 #
+#5875a564 → #376ca864 on 1, first: box 16,16 420×22 r3 edge # 1
+#374b6b64 → #21456d64 on 4, first: line 19,16 to 19,96 # 1
+#979db7 → #969fa8 on 4, first: text 223.2,21.38 7.33×14.97 "×" #
+== 11. Ayu Dark
+#181825 → #0d121a on 188, first: box 0,0 480×320 #
+#1e1e2e → #0f141e on 111, first: box 8,8 45.91×29 #
+#45475a → #283040 on 12, first: box 16,16 29.91×13 r3 #
+#c3c8da → #b2b9c3 on 4, first: text 20,16.75 9.9×12.66 "⌘" #
+#3b3c4f → #222937 on 37, first: box 16,16 48.34×19 r6 edge # 1 inside
+#969cb6 → #848b94 on 64, first: text 21,17.88 38.31×14.97 "Cancel" #
+#364a6926 → #124c6026 on 7, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#3f547832 → #16576e32 on 7, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#e1ebfc → #b9e2ef on 7, first: text 21,17.88 26.12×14.97 "Save" #
+#66374426 → #652b2f26 on 8, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#74404e32 → #73323632 on 8, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#fbdce5 → #f8bfc3 on 8, first: text 21,17.88 38.12×14.97 "Delete" #
+#1b253513 → #09263013 on 1, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#202a3c19 → #0b2c3719 on 1, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#71767e80 → #5d717880 on 1, first: text 21,17.88 26.12×14.97 "Save" #
+#89b4fa → #39bae6 on 11, first: box 16,16 41.88×18 r3 #
+#cdd6f4 → #cbccc6 on 116, first: text 20,18.25 23.26×12.66 "Next" #
+#a6e3a1 → #aad94c on 3, first: box 16,16 35.88×18 r3 #
+#f38ba8 → #f07178 on 3, first: box 16,16 40.5×18 r3 #
+#313244 → #1c222e on 20, first: circle 23,25 r7 #
+#a6adc8 → #8c96a5 on 24, first: circle 23,25 r2.67 #
+#585b70 → #374152 on 11, first: circle 23,25 r7 # edge # 1
+#29364f3b → #16485c69 on 5, first: box 23,41 86×18 r6 #
+#0b0b1396 → #06090d96 on 7, first: box 49,105 382×114 r12 blur 12 #
+#f9e2af → #ffb454 on 1, first: text 70,159.88 169.2×14.97 "2 files have unsaved changes." #
+#969cb6 → #adb1b7 on 1, first: text 440.05,125.94 7.9×16.13 "×" #
+#11050814 → #10030414 on 1, first: box 16,16 24×24 r6 #
+#e7a1be → #e48c8f on 3, first: text 22.86,21.19 10.28×11.47 "✖" #
+#a76d8b → #96525f on 1, first: box 16,16 24×24 r6 #
+#160d10 → #fbe2e4 on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+#caddfc → #39bae6 on 1, first: text 26,22.28 12.62×12.81 "rs" #
+#dfe1e9 → #adb1b7 on 2, first: text 407.47,23.28 9.9×12.81 "⌘" #
+#1011191f → #06090f1f on 2, first: box 16,16 10×1 #
+#1b1b263f → #0d11193f on 2, first: box 26,16 10×1 #
+#2223305f → #1216205f on 2, first: box 36,16 10×1 #
+#2929387f → #161b267f on 2, first: box 46,16 10×1 #
+#2e2f3e9f → #191f2b9f on 2, first: box 56,16 10×1 #
+#333444bf → #1d232fbf on 2, first: box 66,16 10×1 #
+#37384adf → #1f2633df on 2, first: box 76,16 10×1 #
+#676b7a80 → #66666380 on 1, first: text 25,24.38 31.12×14.97 "Paste" #
+#82889dc8 → #6e7681c8 on 4, first: box 373.75,16 0×32 r6 #
+#292a3b → #161c27 on 5, first: box 16,16 420×22 r3 #
+#5875a564 → #22799764 on 1, first: box 16,16 420×22 r3 edge # 1
+#374b6b64 → #124d6264 on 4, first: line 19,16 to 19,96 # 1
+#979db7 → #838b96 on 4, first: text 223.2,21.38 7.33×14.97 "×" #
+#a6adc8 → #b2b9c3 on 1, first: text 20,21.38 54.16×14.97 "Directory" #
+== 12. Material Darker
+#181825 → #1e1e1e on 188, first: box 0,0 480×320 #
+#1e1e2e → #212121 on 111, first: box 8,8 45.91×29 #
+#45475a → #3c3c3c on 12, first: box 16,16 29.91×13 r3 #
+#c3c8da → #bebebe on 4, first: text 20,16.75 9.9×12.66 "⌘" #
+#3b3c4f → #363636 on 37, first: box 16,16 48.34×19 r6 edge # 1 inside
+#969cb6 → #979e9e on 65, first: text 21,17.88 38.31×14.97 "Cancel" #
+#364a6926 → #33456c26 on 7, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#3f547832 → #3b4f7a32 on 7, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#e1ebfc → #d5e4ff on 7, first: text 21,17.88 26.12×14.97 "Save" #
+#66374426 → #652b2f26 on 8, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#74404e32 → #73323632 on 8, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#fbdce5 → #f8bfc3 on 8, first: text 21,17.88 38.12×14.97 "Delete" #
+#1b253513 → #1a233613 on 1, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#202a3c19 → #1e283d19 on 1, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#71767e80 → #6b728080 on 1, first: text 21,17.88 26.12×14.97 "Save" #
+#89b4fa → #82aaff on 11, first: box 16,16 41.88×18 r3 #
+#cdd6f4 → #eeffff on 116, first: text 20,18.25 23.26×12.66 "Next" #
+#a6e3a1 → #c3e88d on 3, first: box 16,16 35.88×18 r3 #
+#f38ba8 → #f07178 on 3, first: box 16,16 40.5×18 r3 #
+#313244 → #303030 on 20, first: circle 23,25 r7 #
+#a6adc8 → #9e9e9e on 24, first: circle 23,25 r2.67 #
+#585b70 → #4a4a4a on 11, first: circle 23,25 r7 # edge # 1
+#29364f3b → #4051768c on 5, first: box 23,41 86×18 r6 #
+#0b0b1396 → #11111196 on 7, first: box 49,105 382×114 r12 blur 12 #
+#f9e2af → #ffcb6b on 1, first: text 70,159.88 169.2×14.97 "2 files have unsaved changes." #
+#11050814 → #10030414 on 1, first: box 16,16 24×24 r6 #
+#e7a1be → #ef9ba0 on 3, first: text 22.86,21.19 10.28×11.47 "✖" #
+#a76d8b → #a55d61 on 1, first: box 16,16 24×24 r6 #
+#160d10 → #fdf5f7 on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+#caddfc → #abc6ff on 1, first: text 26,22.28 12.62×12.81 "rs" #
+#dfe1e9 → #b9bebe on 2, first: text 407.47,23.28 9.9×12.81 "⌘" #
+#1011191f → #0e0e0e1f on 2, first: box 16,16 10×1 #
+#1b1b263f → #1818183f on 2, first: box 26,16 10×1 #
+#2223305f → #1f1f1f5f on 2, first: box 36,16 10×1 #
+#2929387f → #2525257f on 2, first: box 46,16 10×1 #
+#2e2f3e9f → #2a2a2a9f on 2, first: box 56,16 10×1 #
+#333444bf → #2e2e2ebf on 2, first: box 66,16 10×1 #
+#37384adf → #323232df on 2, first: box 76,16 10×1 #
+#676b7a80 → #77808080 on 1, first: text 25,24.38 31.12×14.97 "Paste" #
+#82889dc8 → #7c7c7cc8 on 4, first: box 373.75,16 0×32 r6 #
+#292a3b → #2a2a2a on 5, first: box 16,16 420×22 r3 #
+#5875a564 → #536fa864 on 1, first: box 16,16 420×22 r3 edge # 1
+#374b6b64 → #34476d64 on 4, first: line 19,16 to 19,96 # 1
+#979db7 → #969999 on 4, first: text 223.2,21.38 7.33×14.97 "×" #
+#a6adc8 → #bebebe on 1, first: text 20,21.38 54.16×14.97 "Directory" #
+== 13. Solarized Light
+#181825 → #f3edda on 188, first: box 0,0 480×320 #
+#1e1e2e → #fdf6e3 on 111, first: box 8,8 45.91×29 #
+#45475a → #dcd7c8 on 12, first: box 16,16 29.91×13 r3 #
+#c3c8da → #34464c on 4, first: text 20,16.75 9.9×12.66 "⌘" #
+#3b3c4f → #e5dfce on 37, first: box 16,16 48.34×19 r6 edge # 1 inside
+#969cb6 → #4d6b71 on 65, first: text 21,17.88 38.31×14.97 "Cancel" #
+#364a6926 → #0a375726 on 7, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#3f547832 → #0c406432 on 7, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#e1ebfc → #1a6d9f on 7, first: text 21,17.88 26.12×14.97 "Save" #
+#66374426 → #500f0e26 on 8, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#74404e32 → #5b121232 on 8, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#fbdce5 → #812221 on 8, first: text 21,17.88 38.12×14.97 "Delete" #
+#1b253513 → #051c2c13 on 1, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#202a3c19 → #06203219 on 1, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#71767e80 → #0d375080 on 1, first: text 21,17.88 26.12×14.97 "Save" #
+#89b4fa → #268bd2 on 7, first: box 16,16 41.88×18 r3 #
+#cdd6f4 → #000000 on 7, first: text 20,18.25 23.26×12.66 "Next" #
+#a6e3a1 → #4d6d1c on 2, first: box 16,16 35.88×18 r3 #
+#000000 → #ffffff on 2, first: text 20,18.25 27.03×12.66 "Stage" #
+#f38ba8 → #c13231 on 3, first: box 16,16 40.5×18 r3 #
+#cdd6f4 → #073642 on 108, first: text 34,17.38 31.43×14.97 "Block" #
+#313244 → #eee8d5 on 20, first: circle 23,25 r7 #
+#a6adc8 → #4d6972 on 24, first: circle 23,25 r2.67 #
+#969696 → #696969 on 4, first: circle 23,25 r7 # edge # 1
+#585b70 → #c8c3b4 on 11, first: circle 23,25 r7 # edge # 1
+#ffffff → #000000 on 9, first: circle 23,25 r7 # edge # 1
+#323232 → #e6e6e6 on 6, first: box 16,16 100×18 r6 #
+#2d2d2d → #dcdcdc on 1, first: box 16,16 100×18 r6 # edge # 1 inside
+#3c3c3c → #a0a0a0 on 1, first: box 16,16 100×18 r6 # edge # 1 inside
+#d2d2d2 → #000000 on 1, first: outline 100.1,21.85 109.9,21.85 105,28.15 #
+#3c3c3c → #bebebe on 26, first: box 16,34 100×53 r6 # edge # 1 inside
+#29364f3b → #658fa68c on 5, first: box 23,41 86×18 r6 #
+#0b0b1396 → #bcb7a896 on 7, first: box 49,105 382×114 r12 blur 12 #
+#f9e2af → #736918 on 1, first: text 70,159.88 169.2×14.97 "2 files have unsaved changes." #
+#11050814 → #0b010114 on 1, first: box 16,16 24×24 r6 #
+#e7a1be → #9c3334 on 3, first: text 22.86,21.19 10.28×11.47 "✖" #
+#a76d8b → #ffc4b5 on 1, first: box 16,16 24×24 r6 #
+#160d10 → #812221 on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+#89b4fa → #1a6b9c on 4, first: text 26,22.28 12.62×12.81 "rs" #
+#caddfc → #124868 on 1, first: text 26,22.28 12.62×12.81 "rs" #
+#dfe1e9 → #34484c on 2, first: text 407.47,23.28 9.9×12.81 "⌘" #
+#a6e3a1 → #859900 on 1, first: box 16,16 3×40 r6 #
+#1011191f → #57544d1f on 2, first: box 16,16 10×1 #
+#1b1b263f → #7a766d3f on 2, first: box 26,16 10×1 #
+#2223305f → #938f845f on 2, first: box 36,16 10×1 #
+#2929387f → #a8a3977f on 2, first: box 46,16 10×1 #
+#2e2f3e9f → #bab5a79f on 2, first: box 56,16 10×1 #
+#333444bf → #c9c4b5bf on 2, first: box 66,16 10×1 #
+#37384adf → #d8d2c2df on 2, first: box 76,16 10×1 #
+#404040 → #dcdcdc on 2, first: box 23,23 51.5×18 r6 #
+#676b7a80 → #041b2180 on 1, first: text 25,24.38 31.12×14.97 "Paste" #
+#060606a0 → #a0a0a0a0 on 4, first: box 373.75,16 0×70 r6 #
+#82889dc8 → #3c5259c8 on 4, first: box 373.75,16 0×32 r6 #
+#292a3b → #f4edda on 5, first: box 16,16 420×22 r3 #
+#5875a564 → #155a8a64 on 1, first: box 16,16 420×22 r3 edge # 1
+#374b6b64 → #0a385964 on 4, first: line 19,16 to 19,96 # 1
+#cdd6f4 → #ffffff on 1, first: text 24.05,19.94 7.9×16.13 "+" #
+#979db7 → #4c6a71 on 4, first: text 223.2,21.38 7.33×14.97 "×" #
+#a6adc8 → #34464c on 1, first: text 20,21.38 54.16×14.97 "Directory" #
+#0a0a0a → #ffffff on 5, first: box 16,16 420×18 r6 #
+#c0deff → #00537d on 1, first: box 16,16 420×18 r6 # edge # 1 inside
+== 14. Catppuccin Latte
+#181825 → #e6e9ef on 188, first: box 0,0 480×320 #
+#1e1e2e → #eff1f5 on 111, first: box 8,8 45.91×29 #
+#45475a → #bcc0cc on 12, first: box 16,16 29.91×13 r3 #
+#c3c8da → #383a4b on 4, first: text 20,16.75 9.9×12.66 "⌘" #
+#3b3c4f → #c4c8d3 on 37, first: box 16,16 48.34×19 r6 edge # 1 inside
+#969cb6 → #545770 on 65, first: text 21,17.88 38.31×14.97 "Cancel" #
+#364a6926 → #06266726 on 7, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#3f547832 → #082d7532 on 7, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#e1ebfc → #3b579a on 7, first: text 21,17.88 26.12×14.97 "Save" #
+#66374426 → #44081926 on 8, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#74404e32 → #4e0b1e32 on 8, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#fbdce5 → #a82348 on 8, first: text 21,17.88 38.12×14.97 "Delete" #
+#1b253513 → #03133413 on 1, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#202a3c19 → #04173b19 on 1, first: box 16,16 36.69×19 r6 # edge # 1 inside
+#71767e80 → #1e2c4d80 on 1, first: text 21,17.88 26.12×14.97 "Save" #
+#89b4fa → #1e66f5 on 7, first: box 16,16 41.88×18 r3 #
+#000000 → #ffffff on 7, first: text 20,18.25 33.26×12.66 "Accept" #
+#cdd6f4 → #000000 on 7, first: text 20,18.25 23.26×12.66 "Next" #
+#a6e3a1 → #4a5961 on 2, first: box 16,16 35.88×18 r3 #
+#f38ba8 → #a82348 on 3, first: box 16,16 40.5×18 r3 #
+#cdd6f4 → #4c4f69 on 108, first: text 34,17.38 31.43×14.97 "Block" #
+#313244 → #ccd0da on 20, first: circle 23,25 r7 #
+#a6adc8 → #545770 on 25, first: circle 23,25 r2.67 #
+#969696 → #696969 on 4, first: circle 23,25 r7 # edge # 1
+#585b70 → #acb0be on 11, first: circle 23,25 r7 # edge # 1
+#ffffff → #000000 on 9, first: circle 23,25 r7 # edge # 1
+#323232 → #e6e6e6 on 6, first: box 16,16 100×18 r6 #
+#2d2d2d → #dcdcdc on 1, first: box 16,16 100×18 r6 # edge # 1 inside
+#3c3c3c → #a0a0a0 on 1, first: box 16,16 100×18 r6 # edge # 1 inside
+#d2d2d2 → #000000 on 1, first: outline 100.1,21.85 109.9,21.85 105,28.15 #
+#3c3c3c → #bebebe on 26, first: box 16,34 100×53 r6 # edge # 1 inside
+#29364f3b → #5d7dbc8c on 5, first: box 23,41 86×18 r6 #
+#0b0b1396 → #aeb1b796 on 7, first: box 49,105 382×114 r12 blur 12 #
+#f9e2af → #5e565f on 1, first: text 70,159.88 169.2×14.97 "2 files have unsaved changes." #
+#11050814 → #08000114 on 1, first: box 16,16 24×24 r6 #
+#e7a1be → #711730 on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+#a76d8b → #f1aac5 on 1, first: box 16,16 24×24 r6 #
+#160d10 → #701830 on 1, first: text 22.86,21.19 10.28×11.47 "✖" #
+#89b4fa → #3d5694 on 4, first: text 26,22.28 12.62×12.81 "rs" #
+#caddfc → #293a63 on 1, first: text 26,22.28 12.62×12.81 "rs" #
+#dfe1e9 → #383a4b on 2, first: text 407.47,23.28 9.9×12.81 "⌘" #
+#a6e3a1 → #40a02b on 1, first: box 16,16 3×40 r6 #
+#1011191f → #494b4f1f on 2, first: box 16,16 10×1 #
+#1b1b263f → #676a703f on 2, first: box 26,16 10×1 #
+#2223305f → #7d80875f on 2, first: box 36,16 10×1 #
+#2929387f → #8f929a7f on 2, first: box 46,16 10×1 #
+#2e2f3e9f → #9ea2ab9f on 2, first: box 56,16 10×1 #
+#333444bf → #acb0b9bf on 2, first: box 66,16 10×1 #
+#37384adf → #b9bcc7df on 2, first: box 76,16 10×1 #
+#404040 → #dcdcdc on 2, first: box 23,23 51.5×18 r6 #
+#e7a1be → #a92247 on 2, first: text 25,24.38 47.32×14.97 "Close all" #
+#676b7a80 → #26283580 on 1, first: text 25,24.38 31.12×14.97 "Paste" #
+#060606a0 → #a0a0a0a0 on 4, first: box 373.75,16 0×70 r6 #
+#82889dc8 → #424458c8 on 4, first: box 373.75,16 0×32 r6 #
+#292a3b → #dadde4 on 5, first: box 16,16 420×22 r3 #
+#5875a564 → #1041a164 on 1, first: box 16,16 420×22 r3 edge # 1
+#374b6b64 → #07276864 on 4, first: line 19,16 to 19,96 # 1
+#cdd6f4 → #ffffff on 1, first: text 24.05,19.94 7.9×16.13 "+" #
+#979db7 → #555870 on 4, first: text 223.2,21.38 7.33×14.97 "×" #
+#0a0a0a → #ffffff on 5, first: box 16,16 420×18 r6 #
+#c0deff → #00537d on 1, first: box 16,16 420×18 r6 # edge # 1 inside

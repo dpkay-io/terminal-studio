@@ -1,0 +1,49 @@
+== 1. loses
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 58.16×35 #1e1e2e
+  box 16,16 42.16×19 r6 edge #3b3c4f 1 inside
+  text 21,17.88 31.4×14.97 "Open" #969cb6
+  box 0,0 480×320 #0000008c
+  box 49,105 382×114 r12 blur 12 #0b0b1396
+  box 53,107 374×106 r8 #1e1e2e edge #585b70 1 inside
+  text 70,123.94 27.42×16.13 "Quit" #cdd6f4
+  text 70,150.88 118.94×14.97 "Quit with 3 sessions?" #cdd6f4
+  box 70,177 35.56×19 r6 #66374426 edge #74404e32 1 inside
+  text 75,178.88 25.03×14.97 "Quit" #fbdce5
+  box 113.56,177 48.34×19 r6 edge #3b3c4f 1 inside
+  text 118.56,178.88 38.32×14.97 "Cancel" #969cb6
+== 2. loses, with a note
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 58.16×35 #1e1e2e
+  box 16,16 42.16×19 r6 edge #3b3c4f 1 inside
+  text 21,17.88 31.4×14.97 "Open" #969cb6
+  box 0,0 480×320 #0000008c
+  box 49,96 382×132 r12 blur 12 #0b0b1396
+  box 53,98 374×124 r8 #1e1e2e edge #585b70 1 inside
+  text 70,114.94 52.57×16.13 "Close All" #cdd6f4
+  text 70,141.88 96.94×14.97 "Close 3 sessions?" #cdd6f4
+  text 70,159.88 169.2×14.97 "2 files have unsaved changes." #f9e2af
+  box 70,186 41.5×19 r6 #66374426 edge #74404e32 1 inside
+  text 75,187.88 31.12×14.97 "Close" #fbdce5
+  box 119.5,186 48.34×19 r6 edge #3b3c4f 1 inside
+  text 124.5,187.88 38.32×14.97 "Cancel" #969cb6
+== 3. for good
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 58.16×35 #1e1e2e
+  box 16,16 42.16×19 r6 edge #3b3c4f 1 inside
+  text 21,17.88 31.4×14.97 "Open" #969cb6
+  box 0,0 480×320 #0000008c
+  box 49,96 382×132 r12 blur 12 #0b0b1396
+  box 53,98 374×124 r8 #1e1e2e edge #585b70 1 inside
+  text 70,114.94 66.67×16.13 "Delete File" #cdd6f4
+  text 70,141.88 83.96×14.97 "Delete 設定.json " #cdd6f4
+  text 154,142.88 11.7×14.97 "🗑" #cdd6f4
+  text 166,141.88 4.94×14.97 "?" #cdd6f4
+  text 70,161.75 113.71×12.66 "This cannot be undone." #f38ba8
+  box 70,186 48.84×19 r6 #66374426 edge #74404e32 1 inside
+  text 75,187.88 38.12×14.97 "Delete" #fbdce5
+  box 126.84,186 39.47×19 r6 edge #3b3c4f 1 inside
+  text 131.84,187.88 29.58×14.97 "Keep" #969cb6

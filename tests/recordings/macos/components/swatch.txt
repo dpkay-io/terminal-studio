@@ -1,0 +1,31 @@
+== 1. at rest
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 40×40 #1e1e2e
+  box 16,16 24×24 r6 #89b4fa edge #969cb6 1 inside
+== 2. chosen
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 40×40 #1e1e2e
+  box 16,16 24×24 r6 #89b4fa edge #cdd6f4 2 inside
+  text 24.5,19.94 7×16.13 "✓" #000000
+== 3. chosen, light colour
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 40×40 #1e1e2e
+  box 16,16 24×24 r6 #faf0c8 edge #cdd6f4 2 inside
+  text 24.5,19.94 7×16.13 "✓" #000000
+== 4. with a mark
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 40×40 #1e1e2e
+  box 16,16 24×24 r6 #3c3c50 edge #969cb6 1 inside
+  text 24.05,19.94 7.9×16.13 "+" #cdd6f4
+== 5. hovered, with a tooltip
+pointer PointingHand
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 40×40 #1e1e2e
+  box 16,16 24×24 r6 #89b4fa edge #969cb6 1 inside
+  box 16,44 40.03×29 r6 #1e1e2e edge #3c3c3c 1 inside
+  text 23,50.88 26.12×14.97 "Blue" #cdd6f4
