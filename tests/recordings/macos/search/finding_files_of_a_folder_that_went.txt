@@ -164,6 +164,36 @@ new data/shell-integration/zsh/.zshrc
     builtin printf '\\e]7;file://%s%s\\a' "$HOST" "$PWD"
   }
   precmd_functions+=(_terminal_studio_osc7)
+changed data/workspaces.json
+  {
+    "workspaces": [
+      {
+        "id": 1,
+        "name": "alpha",
+        "path": "/private/tmp/ts-scenarios/finding_files_of_a_folder_that_went/work/alpha",
+        "color": [
+          137,
+          180,
+          250
+        ],
+        "host_window_id": null,
+        "last_activated": 4102444803948
+      },
+      {
+        "id": 2,
+        "name": "beta",
+        "path": "/private/tmp/ts-scenarios/finding_files_of_a_folder_that_went/work/beta",
+        "color": [
+          166,
+          227,
+          161
+        ],
+        "host_window_id": null,
+        "last_activated": 0
+      }
+    ]
+  }
+  (no line break at the end)
 deleted work/alpha/
 deleted work/alpha/notes.txt
 -- window
@@ -178,5 +208,5 @@ split 1: panes [0], shows 0
 pane 0: terminal "alpha", session 1, in alpha
 session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/finding_files_of_a_folder_that_went/work/alpha
 panels: left shown, right shown with Directory
-workspaces: alpha, beta; active: beta
+workspaces: alpha, beta; active: alpha
 open: palette

@@ -77,6 +77,10 @@ fn a_folder_that_went(h: &mut Harness) {
     // folder a program stands in.
     let alpha = h.work().join("alpha");
     h.change_folder(1, &alpha);
+    let card = h.in_cards("alpha");
+    h.click(card, egui::PointerButton::Primary);
+    assert_eq!(h.probe().active_workspace.as_deref(), Some("alpha"));
+    assert_eq!(h.probe().sessions.len(), 1, "no shell was started in alpha");
     std::fs::remove_dir_all(alpha).expect("removed");
     finder(h, "notes");
     h.settle("nothing", |p| p.shows("No matching files"));
