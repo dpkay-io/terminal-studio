@@ -10,7 +10,6 @@ src/app/term_ime.rs 1
 src/app/testkit/gestures.rs 2
 src/app/testkit/input.rs 6
 src/app/testkit/terminal_drawing.rs 1
-src/app/ui/app_files_notice.rs 1
 src/app/ui/command_palette.rs 3
 src/app/ui/dialogs.rs 3
 src/app/ui/failure_box.rs 3
