@@ -1061,6 +1061,8 @@ mod tests {
 
     /// A folder and a `.git` that are not the ones watched any more: git is
     /// asked again, and the files open in the new folder are read again.
+    /// Windows moves no folder while one in it is watched.
+    #[cfg(unix)]
     #[test]
     fn what_was_put_in_the_place_of_a_watched_folder_is_read_again() {
         let parent = tempfile::tempdir().unwrap();
