@@ -12,7 +12,7 @@ This file records each step of the restructure as it lands: what was done, in wh
 | 6b. Scenarios: old config folders, failures, window widths, feature coverage | #100 | 16 scenarios recorded on macOS; Linux and Windows recordings come from CI. A full run now fails unless every action, dialog, pane kind, drag and drop target occurs. Restores from folders written by 0.23.2, 0.24.0 and 0.25.0. Bugs found are in bugs.md, none fixed; one loses saved terminal output. |
 | 7a. Scenarios for `app.rs` | #107 | What no scenario reached in `app.rs` got one: 243 in all. Bugs found are in bugs.md. |
 | The bug fixes, brought in | #113 | Everything fixed for `master` so far, as the same commits, and the recordings that change with it: 307 scenarios. |
-| 7b. Scenarios for the large UI files | not opened yet | 48 more scenarios, 354 in all. Lines nothing can reach are named in hand-checks.md; bugs found are in bugs.md. |
+| 7b. Scenarios for the large UI files | not opened yet | 48 more scenarios, 355 in all. Lines nothing can reach are named in hand-checks.md; bugs found are in bugs.md. |
 
 ## Task 7b proof runs
 
@@ -100,9 +100,9 @@ Bugs that were not noticed at first, and why:
 |---|---|---|
 | sorting by name minds the case | every name in `sorting_the_rows` was in lower case | the scenario renames a row with a capital and checks the order |
 | going somewhere new after Back keeps what was ahead | `back_forward_and_last` never went anywhere new after Back | the scenario does, and checks where Back leads |
-| a terminal's drag is reported only inside the terminal | `mouse_more` presses outside a terminal, it never drags out of one | nothing to add: on a clean tree, all 355 scenarios fail only `terminal/a_drag_a_program_follows` |
+| a terminal's drag is reported only inside the terminal | `mouse_more` presses outside a terminal, it never drags out of one | nothing to add: with only this bug in, of all 355 scenarios only `terminal/a_drag_a_program_follows` fails |
 | no chord counts as taken by the system | the settings scenarios give the system no chord | nothing to add: `failures/a_chord_the_system_takes` fails |
 | the workspace filter's list closes only on a click outside | a pick closes the list itself (`ui.close()`) | no effect to see; the row above breaks the close |
 | Unsplit reports the wrong tab to bring to the front | `apply_unsplit` takes the focus from the split's own front tab | no effect to see |
 | output no longer puts a scrolled-back view where it was | `alacritty_terminal` 0.26 keeps the view itself (`Grid::scroll_up`), so the app's own restore changes nothing | no effect to see |
-| restored output keeps trailing empty lines | the capture leaves none (`scrollback_capture.rs`); none of the 355 scenarios restores a file that has some | not added: only a file from elsewhere could have them |
+| restored output keeps trailing empty lines | the capture leaves none (`scrollback_capture.rs`); none of the scenarios restores a file that has some | not added: only a file from elsewhere could have them |

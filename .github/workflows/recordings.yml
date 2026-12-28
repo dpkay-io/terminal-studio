@@ -6,7 +6,11 @@ name: Recordings
 on:
   pull_request:
     branches: [restructure]
-    types: [opened, synchronize, reopened, labeled, unlabeled]
+    types: [opened, synchronize, reopened, edited, labeled, unlabeled] # edited: the base changed
+
+concurrency:
+  group: recordings-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   unchanged:
@@ -18,4 +22,4 @@ jobs:
         with:
           fetch-depth: 0 # the diff needs where the branches parted
       - name: No recording altered or removed
-        run: git diff --exit-code --no-renames --diff-filter=MD origin/restructure...HEAD -- tests/recordings
+        run: git diff --exit-code --no-renames --diff-filter=MDT origin/restructure...HEAD -- tests/recordings
