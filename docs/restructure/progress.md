@@ -14,7 +14,7 @@ This file records each step of the restructure as it lands: what was done, in wh
 | The bug fixes, brought in | #113 | Everything fixed for `master` so far, as the same commits, and the recordings that change with it: 307 scenarios. |
 | 7b. Scenarios for the large UI files | #116 | 48 more scenarios, 355 in all. Lines nothing can reach are named in hand-checks.md; bugs found are in bugs.md. |
 | 7c. Recordings proven and locked | #117 | A deliberate bug for each scenario file that had none; one more scenario, 356 in all; a CI job that fails when a recording changes without the label `recording-change`. |
-| 8. Frame benchmark | not opened yet | `tests/frame_bench.rs` times whole frames in five cases; `scripts/compare-bench.sh <ref>` compares two builds. Baseline against itself three times, all passed; a 1 ms sleep per frame fails it. |
+| 8. Frame benchmark | not opened yet | `tests/frame_bench.rs` times whole frames in five cases; `scripts/compare-bench.sh <ref>` compares two builds. Baseline against itself three times, all passed; a 1 ms sleep per frame fails it, and so do a few clones per list row (by the allocation count). |
 
 ## Task 7b proof runs
 
@@ -111,16 +111,22 @@ Bugs that were not noticed at first, and why:
 
 ## Task 8: how much the frame benchmark varies
 
-Measured on the Mac (macOS, Apple silicon), other programs quiet (load 2–3), `scripts/compare-bench.sh HEAD` three times; five passes of five runs per build, since two comparisons measured twice. Medians of one build against itself:
+Measured on the Mac (macOS, Apple silicon), `scripts/compare-bench.sh HEAD`, one build against itself: three comparisons before the benchmark counted allocations and three after.
 
-| Case | Frame, ms | Largest difference | Recorded |
-|---|---|---|---|
-| `idle` | 0.068 | 8.1 % (0.006 ms) | 9 %, floor 0.01 ms |
-| `typing` | 0.50 | 1.0 % | 1 % |
-| `heavy_output` | 0.49 | 2.2 % | 3 % |
-| `fifty_tabs` | 0.115 | 1.9 % | 2 % |
-| `four_terminals` | 0.51 | 1.7 % | 2 % |
+| Case | Frame, ms | Allocations a frame | Largest difference in time | Recorded | Slower from |
+|---|---|---|---|---|---|
+| `idle` | 0.068 | 627 | 9.0 % (0.007 ms) | 9 %, floor 0.01 ms | +14.7 % (the floor) |
+| `typing` | 0.51 | 9068 | 1.1 % | 2 % | +5 % |
+| `heavy_output` | 0.50 | 9156 | 2.2 % | 3 % | +5 % |
+| `fifty_tabs` | 0.116 | 1170 | 1.9 % | 2 % | +5 % |
+| `four_terminals` | 0.52 | 8936 | 1.7 % (6.1 % once) | 2 % | +5 % |
 
-The recorded values are in `scripts/bench-variation.txt`, which the script reads; a change within 5 % passes whatever is recorded. `idle` needs a floor in milliseconds too: its frame is so short that noise alone went past 5 % twice in three comparisons (each cleared by the second measurement). 0.01 ms is about twice the largest difference seen.
+The recorded values are in `scripts/bench-variation.txt`, which the script reads; a change within 5 % passes whatever is recorded. `idle`'s frame is so short that noise alone went past 5 %, so it also has a floor of 0.01 ms. On 0.068 ms that floor is 14.7 %: a smaller slowdown of `idle`'s time passes (its allocations are still held to 5 %). The 6.1 % of `four_terminals` came once, while another program was running tests, and the second measurement cleared it.
+
+**Allocations.** Every run of one build counted the same number in every case, so the recorded variation is 0: more than 5 % and more than 10 allocations a frame fails. The bytes are shown, not judged. Two label clones, a path clone under the session lock and a labels clone, added by hand to every row of the session list, moved `fifty_tabs`' time by -0.3 % and +1.2 % and its count by +12.8 % (1170 to 1320): it failed for its allocations. The counting allocator is in the benchmark's program only; with and without it, 16 alternating runs gave `idle` 0.0672 / 0.0696 ms, `fifty_tabs` 0.1149 / 0.1177 ms and `four_terminals` 0.518 / 0.527 ms. Both sides of a comparison count.
+
+**Mean and 95th percentile** are shown for a cost that only some frames have. They are warned about, never failed, when the median is within its limit and the mean rose by more than 10 % or the 95th percentile by more than 25 % (and by more than the case's floor). One build against itself on a quiet machine stayed within 3.4 % and 8.2 %; both `idle` warnings came while another build had the load at 17.
+
+**What a step is compared with:** `origin/restructure`, and at the end of each phase also the tag `restructure-bench-baseline`, which shows what small steps added up to. The tag is set when this step is merged.
 
 Measuring a comparison takes about 80 s after building, twice that when a case is measured again. Medians varied by up to 25 % while each timed frame followed a few milliseconds of waiting, so between frames the benchmark now waits only for the output it printed.
