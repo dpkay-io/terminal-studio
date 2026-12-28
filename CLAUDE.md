@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1935 on macOS)
+cargo test               # all unit tests (1936 on macOS)
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
 RUST_LOG=debug cargo run # enable debug logging
 ```
@@ -512,7 +512,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/ui/zoom_badge.rs` | 5 | a Ctrl/⌘ wheel notch zooms at 60, 144 and 240 Hz (real egui frames), a pinch over the pane asks for zoom, elsewhere nothing, badge only while zoomed and a click resets, hover text says how |
 | `src/app/ui/preview_header.rs` | 3 | title keeps its room before a badge, toggle hover text with the shortcut, a file header's 👁 beside its name (a click on the name does nothing) |
 | `src/git/parser.rs` | 26 | git status --porcelain parsing, C-style unquoting (any octal escape), file status kinds, every unmerged pair, both names of a rename, a type change |
-| `src/app_files.rs` | 9 | a save that works again clears only its own problem, a lost file named once, a damaged file noted with its copy and a failed save until it works, plain names and reasons, kept where it was last, a loss noted again changes nothing, only what was seen is forgotten, a failed save is read meanwhile and tried again, a file that can't be moved is never written over (Unix), output lost later leaves where the earlier is kept |
+| `src/app_files.rs` | 10 | a save that works again clears only its own problem, files that cannot be saved named in one order, a lost file named once, a damaged file noted with its copy and a failed save until it works, plain names and reasons, kept where it was last, a loss noted again changes nothing, only what was seen is forgotten, a failed save is read meanwhile and tried again, a file that can't be moved is never written over (Unix), output lost later leaves where the earlier is kept |
 | `src/app/saved_output.rs` | 5 | read back and held until then (by several), kept when it can't be read, nothing to keep when it isn't there, output nothing else holds is moved out once nobody reads it, output that was read is not said to be unreadable |
 | `src/app/closed_session_saves.rs` | 5 | the end waits for every save, but not for ever; recorded in the order they were closed, however long each takes to read; one that fails holds up no other, one that never waited passes its place on, one that hangs holds up the others only so long |
 | `src/app/save_as.rs` | 1 | each window takes its own answers, the main one also those of closed windows |
@@ -666,7 +666,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/macos_hotkeys.rs` | 5 | macOS's own shortcuts read (⇧⌘3, ⌃⌘Space), unknown key codes skipped, unique key codes, the live system list |
 | `src/macos_key_repeat.rs` | 1 | the accent menu is off once installed |
 | `src/app/macos_quit.rs` | 2 | a macOS quit request is cancelled and reported once, names NUL-terminated |
-| **Total** | **1935 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1936 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 
