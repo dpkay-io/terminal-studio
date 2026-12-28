@@ -75,8 +75,7 @@ impl App {
 
                             // Restore last session
                             let mut restore = self.settings.restore_last_session;
-                            if ui
-                                .checkbox(&mut restore, "Restore last session on launch")
+                            if ui_kit::checkbox(ui, &mut restore, "Restore last session on launch")
                                 .changed()
                             {
                                 self.settings.restore_last_session = restore;
@@ -92,8 +91,7 @@ impl App {
                             // Save scrollback on exit
                             {
                                 let mut save_exit = self.settings.save_scrollback_on_exit;
-                                if ui
-                                    .checkbox(&mut save_exit, "Save terminal output on exit")
+                                if ui_kit::checkbox(ui, &mut save_exit, "Save terminal output on exit")
                                     .changed()
                                 {
                                     self.settings.save_scrollback_on_exit = save_exit;
@@ -111,8 +109,7 @@ impl App {
                             // Save scrollback on close
                             {
                                 let mut save_close = self.settings.save_scrollback_on_close;
-                                if ui
-                                    .checkbox(&mut save_close, "Remember closed sessions")
+                                if ui_kit::checkbox(ui, &mut save_close, "Remember closed sessions")
                                     .changed()
                                 {
                                     self.settings.save_scrollback_on_close = save_close;
@@ -149,8 +146,7 @@ impl App {
                             // the setting itself.
                             {
                                 let mut show = self.settings.show_tab_bar;
-                                if ui
-                                    .checkbox(&mut show, "Show tabs above each split")
+                                if ui_kit::checkbox(ui, &mut show, "Show tabs above each split")
                                     .on_hover_text(self.shortcut_tooltip(
                                         "The session list shows every tab either way",
                                         AppAction::ToggleTabBar,
@@ -164,8 +160,8 @@ impl App {
                             ui.add_space(theme::SP_4);
 
                             // The title bar in the active workspace's colour.
-                            if ui
-                                .checkbox(
+                            if ui_kit::checkbox(
+                                    ui,
                                     &mut self.settings.workspace_color_on_titlebar,
                                     TITLEBAR_COLOR_LABEL,
                                 )
@@ -195,8 +191,7 @@ impl App {
                             // Show system monitor
                             {
                                 let mut show = self.settings.show_sys_monitor;
-                                if ui
-                                    .checkbox(&mut show, "Show system monitor in titlebar")
+                                if ui_kit::checkbox(ui, &mut show, "Show system monitor in titlebar")
                                     .changed()
                                 {
                                     self.settings.show_sys_monitor = show;
@@ -411,7 +406,7 @@ impl App {
                             // Cursor blink
                             {
                                 let mut blink = self.settings.cursor_blink;
-                                if ui.checkbox(&mut blink, "Cursor blink").changed() {
+                                if ui_kit::checkbox(ui, &mut blink, "Cursor blink").changed() {
                                     self.settings.cursor_blink = blink;
                                     settings_changed = true;
                                 }
@@ -421,8 +416,7 @@ impl App {
                             // Scroll on output
                             {
                                 let mut soo = self.settings.scroll_on_output;
-                                if ui
-                                    .checkbox(&mut soo, "Scroll to bottom on new output")
+                                if ui_kit::checkbox(ui, &mut soo, "Scroll to bottom on new output")
                                     .changed()
                                 {
                                     self.settings.scroll_on_output = soo;
@@ -461,29 +455,28 @@ impl App {
                                     .collect();
                                 ui.horizontal(|ui| {
                                     ui.label("Default shell:");
-                                    egui::ComboBox::from_id_salt(self.vp_id("settings_shell"))
-                                        .selected_text(&shell_display)
-                                        .show_ui(ui, |ui| {
-                                            if ui
-                                                .selectable_label(
-                                                    self.settings.default_shell.is_none(),
-                                                    "Auto-detect",
-                                                )
-                                                .clicked()
-                                            {
-                                                self.settings.default_shell = None;
+                                    let id = self.vp_id("settings_shell");
+                                    ui_kit::drop_down(ui, id, &shell_display, |ui| {
+                                        if ui
+                                            .selectable_label(
+                                                self.settings.default_shell.is_none(),
+                                                "Auto-detect",
+                                            )
+                                            .clicked()
+                                        {
+                                            self.settings.default_shell = None;
+                                            settings_changed = true;
+                                        }
+                                        for name in &shells {
+                                            let is_sel = self.settings.default_shell.as_deref()
+                                                == Some(name.as_str());
+                                            if ui.selectable_label(is_sel, name).clicked() {
+                                                self.settings.default_shell =
+                                                    Some(name.clone());
                                                 settings_changed = true;
                                             }
-                                            for name in &shells {
-                                                let is_sel = self.settings.default_shell.as_deref()
-                                                    == Some(name.as_str());
-                                                if ui.selectable_label(is_sel, name).clicked() {
-                                                    self.settings.default_shell =
-                                                        Some(name.clone());
-                                                    settings_changed = true;
-                                                }
-                                            }
-                                        });
+                                        }
+                                    });
                                 });
                             }
 
@@ -505,20 +498,19 @@ impl App {
                             ui.horizontal(|ui| {
                                 ui.label("Log level:");
                                 let current_level = self.settings.log_level;
-                                egui::ComboBox::from_id_salt(self.vp_id("settings_log_level"))
-                                    .selected_text(current_level.name())
-                                    .show_ui(ui, |ui| {
-                                        for &level in crate::logging::LogLevel::ALL {
-                                            let resp = ui.selectable_label(
-                                                current_level == level,
-                                                format!("{} — {}", level.name(), level.description()),
-                                            );
-                                            if resp.clicked() && current_level != level {
-                                                self.settings.log_level = level;
-                                                settings_changed = true;
-                                            }
+                                let id = self.vp_id("settings_log_level");
+                                ui_kit::drop_down(ui, id, current_level.name(), |ui| {
+                                    for &level in crate::logging::LogLevel::ALL {
+                                        let resp = ui.selectable_label(
+                                            current_level == level,
+                                            format!("{} — {}", level.name(), level.description()),
+                                        );
+                                        if resp.clicked() && current_level != level {
+                                            self.settings.log_level = level;
+                                            settings_changed = true;
                                         }
-                                    });
+                                    }
+                                });
                             });
                             ui.add_space(theme::SP_2);
                             ui.label(ui_kit::label_muted(

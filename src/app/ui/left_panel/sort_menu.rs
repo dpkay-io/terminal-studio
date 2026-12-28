@@ -24,7 +24,7 @@ pub(super) fn sort_menu_button<S: Copy + PartialEq>(
             egui::RichText::new(SORT_ICON).size(theme::FONT_UI_MD),
             |ui| {
                 for &sort in all {
-                    if ui.radio(*current == sort, label(sort)).clicked() {
+                    if crate::ui_kit::radio(ui, *current == sort, label(sort)).clicked() {
                         picked = Some(sort);
                         ui.close();
                     }
