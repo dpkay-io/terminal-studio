@@ -60,7 +60,7 @@ impl<'a> PillButton<'a> {
     pub fn show_at(self, ui: &mut egui::Ui, rect: egui::Rect) -> egui::Response {
         let t = theme::active();
         let look = Look {
-            text: Some(t.text),
+            text: Some(pill_text(t)),
             fill: Some(t.surface1),
             stroke: Some(t.border_subtle),
             radius: theme::R_MD,
@@ -68,6 +68,11 @@ impl<'a> PillButton<'a> {
         };
         ui.put(rect, |ui: &mut egui::Ui| draw(ui, self.label, look, true))
     }
+}
+
+/// A pill's words, readable on its fill.
+fn pill_text(t: &theme::Theme) -> egui::Color32 {
+    theme::readable_on(t.text, t.surface1)
 }
 
 #[cfg(test)]
@@ -138,16 +143,12 @@ mod tests {
         assert_eq!(pressed(false, pill), none);
     }
 
-    /// On its own fill. One theme falls short, as before (bugs.md).
+    /// 4.39:1 in Catppuccin Latte with the theme's text as it is.
     #[test]
-    fn a_pills_words_read_in_every_theme_but_one() {
-        let mut unreadable = Vec::new();
+    fn a_pills_words_read_in_every_theme() {
         for t in theme::all_themes() {
-            let ratio = theme::contrast_between(t.text, theme::rgb(t.surface1));
-            if ratio < theme::CONTRAST_AA {
-                unreadable.push(format!("{:?} {ratio:.2}", t.id));
-            }
+            let ratio = theme::contrast_between(pill_text(t), theme::rgb(t.surface1));
+            assert!(ratio >= theme::CONTRAST_AA, "{:?} {ratio:.2}", t.id);
         }
-        assert_eq!(unreadable, ["CatppuccinLatte 4.39"]);
     }
 }

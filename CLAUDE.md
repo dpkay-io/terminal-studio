@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (2081 on macOS)
+cargo test               # all unit tests (2082 on macOS)
 cargo test --features testkit --test scenarios   # the whole app in recorded scenarios
 cargo test --features testkit --lib testkit      # the scenario harness's own tests
 cargo run --example gallery --features testkit   # every component in each state and theme
@@ -751,7 +751,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/ui_kit/lists.rs` | 2 | the arrow keys stay in the list; only a moving mouse selects, the keys move on under a resting one and scroll |
 | `src/ui_kit/text.rs` | 3 | each text style as before, text too long ends in an ellipsis and fits, secondary and muted text AA on a dialog in every theme |
 | `src/ui_kit/header_buttons.rs` | 3 | both draw as the egui they replaced, hand unless disabled |
-| `src/ui_kit/small_buttons.rs` | 4 | both draw as the egui they replaced, hand unless disabled, the pill's words AA in every theme but one (named) |
+| `src/ui_kit/small_buttons.rs` | 4 | both draw as the egui they replaced, hand unless disabled, the pill's words AA in every theme |
 | `src/ui_kit/framed_search.rs` | 3 | draws as the text box it replaced, takes typing under its id, takes a click unless disabled |
 | `src/ui_kit/path_line.rs` | 3 | draws as the label it replaced, the whole path on hover, AA in every theme |
 | `src/app/ui/pane_renderer.rs` | 13 | drop-preview geometry: join covers the leaf, each edge covers the matching half; the active text box id is read and written without taking egui's context lock twice (no deadlock, also while another thread asks for repaints); a press in another split's content focuses it, outside it or on a popup over it does not; on its bar or edge grab strip only a click does, a drag from its bar never; a text box that takes the keyboard shows its cursor at once; a terminal with the keyboard keeps it without ending a composition |
@@ -799,8 +799,8 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/testkit/` | 86 (feature `testkit`) | every specimen of the gallery reads at AA in every theme (disabled ones aside, the tab strip's ‹ › at 3:1), a pressed one unlike a hovered one, a focused one ringed or with its cursor, every component that takes the keyboard is shown with it, the gallery's window rings what Tab reaches, the default theme is back after a failed drawing, a recording made by the runner has a time limit; refuses to start outside its scratch folder (also through a link), deletes only its own; the same shapes give the same text, one point / colour / letter / slant / vertical place more gives another; what has no words is refused (images, callbacks); a terminal's mesh reads back as text, any other point by point; a rest ends with the cursor shown, a text box's caret found; unasked changes on screen, whatever else asks; threads take turns, one at a time; what a window is opened with, only the main one refuses to close; restored text the Windows console doesn't have, also more than fits, wrapped, cleared or drawn anew, and a screen from before the last print or resize never counts; input and output marks wherever the bytes are cut; printing never waits for the shell to read; file and folder changes per step, only unordered lists sorted; differences explained; the command line, nothing chosen / recorded / finished fails; recordings without a scenario; fixtures name no place of their own, their `@WORK@` mark; a feature no scenario has is named, an unreachable one that occurs too |
 | `src/app/testkit/bench/` | 19 (feature `testkit`) | frame benchmark: only `--bench` measures, a case chosen by part of its name, the number of frames crosses to its process; a result line written and read, unusable figures refused, the mean and each figure's median; the judge: median of the runs, the larger of 5 % and the variation, the floor, slower twice (in the same thing), more allocations, warnings for the mean and p95, missing and new cases, another number of results, the variation file, nothing not finite or below nought |
 | `src/app/testkit/meter.rs` | 1 (feature `testkit`) | a measured span's cost, costs added up |
-| `tests/scenarios.rs` | 380 scenarios (feature `testkit`): the areas below and | `smoke/start_type_split_save` (start, type, split, second window, quit), `smoke/mouse_files_and_restart` (scroll, select, copy, paste, dropped files, edit and save, divider, restart, a shell that ends), `smoke/restored_output` (more output than fits, restored, pushed out by new; a split whose shell prints at once) |
-| `testkit/gallery.rs` | 22 scenarios | each component's specimens as drawn (`components/`), then their colours in the 14 other themes |
+| `tests/scenarios.rs` | 388 scenarios (feature `testkit`): the areas below and | `smoke/start_type_split_save` (start, type, split, second window, quit), `smoke/mouse_files_and_restart` (scroll, select, copy, paste, dropped files, edit and save, divider, restart, a shell that ends), `smoke/restored_output` (more output than fits, restored, pushed out by new; a split whose shell prints at once) |
+| `testkit/gallery.rs` | 26 scenarios | each component's specimens as drawn (`components/`), then their colours in the 14 other themes |
 | `scenarios/terminal.rs`, `terminal_heavy.rs` | 12 scenarios | keys and modifiers as bytes, mouse reporting, word / line / drag selection and autoscroll, copy, paste and bracketed paste, wheel, trackpad and scrollbar, links, a clear while scrolled back, exited shells, 10,000 lines while typing and splitting, composed and wide characters |
 | `scenarios/terminal_input.rs` | 10 scenarios | what a program is sent beyond plain keys and clicks: drags it asked for, keys in the form it asked for, control characters, composed text; following its output |
 | `scenarios/terminal_more.rs` | 4 scenarios | what a program asks of the app besides text, a mouse that moves with a button held, colours and cursors |
@@ -843,7 +843,7 @@ Color32::from_rgb(30, 30, 46)
 | `scenarios/limits.rs` | 8 scenarios | too many terminals at once or in all, a shell that cannot be run, which shell is started |
 | `scenarios/layout.rs` | 4 scenarios | the same work at 427 to 2560 points wide |
 | `tests/structure.rs` | 48 (not in the total) | the rules on the real tree; on made-up input: uses in place, in macros and through re-exports, `egui` in core, test code and undeclared test files, files without a layer, rows without a file, list messages, allowances of unused code and long functions, function lengths, raw controls under other names, plain threads, crate lints |
-| **Total** | **2081 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **2082 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 

@@ -15,7 +15,7 @@ within 0,0 480×320
 within 0,0 480×320
   box 0,0 480×320 #181825
   box 8,8 89.59×34 #1e1e2e
-  box 16,16 73.59×18 r3 #282828 edge #ffffff 1 inside
+  box 16,16 73.59×18 r3 #404040 edge #ffffff 1 inside
   text 20,18.25 65.41×12.66 "Open instead" #cdd6f4
 within 14.5,14.5 76.59×21
   box 16,16 73.59×18 r3 edge #89b4fa 1.5 inside
@@ -177,9 +177,8 @@ only this has: text 20,29.75 90.51×12.66 "with a long name\" " #eeffff
 #1e1e2e → #fdf6e3 on 6, first: box 8,8 89.59×34 #
 #323232 → #e6e6e6 on 2, first: box 16,16 73.59×18 r3 #
 #cdd6f4 → #073642 on 6, first: text 20,18.25 65.41×12.66 "Open instead" #
-#404040 → #dcdcdc on 1, first: box 16,16 73.59×18 r3 # edge # 1 inside
+#404040 → #dcdcdc on 2, first: box 16,16 73.59×18 r3 # edge # 1 inside
 #969696 → #696969 on 1, first: box 16,16 73.59×18 r3 # edge # 1 inside
-#282828 → #a5a5a5 on 1, first: box 16,16 73.59×18 r3 # edge # 1 inside
 #ffffff → #000000 on 1, first: box 16,16 73.59×18 r3 # edge # 1 inside
 #89b4fa → #268bd2 on 1, first: box 16,16 73.59×18 r3 edge # 1.5 inside
 #45475a → #dcd7c8 on 2, first: box 16,16 60×22 r6 # edge # 1 inside
@@ -192,14 +191,14 @@ only this has: text 20,29.75 90.51×12.66 "with a long name\" " #073642
 #181825 → #e6e9ef on 6, first: box 0,0 480×320 #
 #1e1e2e → #eff1f5 on 6, first: box 8,8 89.59×34 #
 #323232 → #e6e6e6 on 2, first: box 16,16 73.59×18 r3 #
-#cdd6f4 → #4c4f69 on 6, first: text 20,18.25 65.41×12.66 "Open instead" #
-#404040 → #dcdcdc on 1, first: box 16,16 73.59×18 r3 # edge # 1 inside
+#cdd6f4 → #4c4f69 on 4, first: text 20,18.25 65.41×12.66 "Open instead" #
+#404040 → #dcdcdc on 2, first: box 16,16 73.59×18 r3 # edge # 1 inside
 #969696 → #696969 on 1, first: box 16,16 73.59×18 r3 # edge # 1 inside
-#282828 → #a5a5a5 on 1, first: box 16,16 73.59×18 r3 # edge # 1 inside
 #ffffff → #000000 on 1, first: box 16,16 73.59×18 r3 # edge # 1 inside
 #89b4fa → #1e66f5 on 1, first: box 16,16 73.59×18 r3 edge # 1.5 inside
 #45475a → #bcc0cc on 2, first: box 16,16 60×22 r6 # edge # 1 inside
 #3b3c4f → #c4c8d3 on 2, first: box 16,16 60×22 r6 # edge # 1 inside
+#cdd6f4 → #333546 on 2, first: text 32.13,20.25 27.14×12.66 "125%" #
 only the first has: text 20,16.75 96.51×12.66 "Open \"a workspace " #cdd6f4
 only the first has: text 20,29.75 90.51×12.66 "with a long name\" " #cdd6f4
 only this has: text 20,16.75 96.51×12.66 "Open \"a workspace " #4c4f69
