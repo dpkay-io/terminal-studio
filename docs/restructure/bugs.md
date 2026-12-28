@@ -152,3 +152,4 @@ Each with a test, in the pull request it belongs to:
 - **#112, after a resize:** dialogs beside the middle; stale highlights; the switcher wider than its window; a second window asked for its size of a frame before; the shortcut sheet hopping by a pixel; a find box four points wide.
 
 Left as it is: on Linux a folder watched both by itself and through a link has one watch (`notify` 6 keeps one per folder), so one of its two names hears of changes.
+| The right panel's tabs never brighten under the pointer: the hover fade is asked for twice a frame, first as not hovered, and egui moves it only on the first, so it stays at nothing | `show_tab` in `ui_kit/tab_strip.rs` | 11 | |

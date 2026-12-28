@@ -294,8 +294,7 @@ impl App {
         // Animated hover tint: brighten card background when hovered
         let card_hover_id = egui::Id::unique(("ws_card_hover", data.id));
         let card_hovered = name_resp.hovered() || gear_resp.hovered();
-        let hover_t =
-            crate::app::ui::animation::animated_hover(ui.ctx(), card_hover_id, card_hovered);
+        let hover_t = crate::ui_kit::animated_hover(ui.ctx(), card_hover_id, card_hovered);
         let hover_boost = 0.08_f32;
         let effective_tint = (base_tint_factor + hover_boost * hover_t).min(1.0);
         let card_rgb = theme::tinted(data.color, effective_tint);

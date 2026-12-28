@@ -1,7 +1,7 @@
 # Functions allowed to be longer than 100 lines, with their lines from `fn` to the closing brace, without blank and `//` lines.
 # The list may only shrink: none may grow or join it.
 # Code that moves takes its entry to the new name, while the total does not rise. Only a merge from master may raise it.
-src/app.rs App::render_window_body 1398
+src/app.rs App::render_window_body 1224
 src/app.rs App::ui 391
 src/app/drag.rs resolve_group 177
 src/app/file_browser.rs render_dir_tree 160
@@ -22,7 +22,7 @@ src/app/ui/dialogs.rs App::render_quit_confirm 110
 src/app/ui/info_bar.rs App::render_info_bar 196
 src/app/ui/left_panel/session_list.rs App::render_normal_session_list 110
 src/app/ui/left_panel/session_list.rs App::render_session_row 279
-src/app/ui/left_panel/workspace_section.rs App::render_workspace_card 237
+src/app/ui/left_panel/workspace_section.rs App::render_workspace_card 236
 src/app/ui/pane_renderer.rs render_file_diff_leaf 111
 src/app/ui/pane_renderer.rs render_file_editor_leaf 171
 src/app/ui/pane_renderer.rs render_group_node 333

@@ -1226,7 +1226,7 @@ impl App {
         // Paint background — animated hover transition
         let row_hovered = resp.hovered();
         let hover_id = egui::Id::unique(("sess_row_hover", pane.id, copy));
-        let hover_t = crate::app::ui::animation::animated_hover(ui.ctx(), hover_id, row_hovered);
+        let hover_t = crate::ui_kit::animated_hover(ui.ctx(), hover_id, row_hovered);
         let t = theme::active();
         let bg = match state {
             sections::RowState::Focused => t.bg_row_active,
@@ -1282,7 +1282,7 @@ impl App {
 
         // Close button — hidden when row is idle, fades in on hover/active
         let show_close = is_active || row_hovered;
-        let close_anim_t = crate::app::ui::animation::animated_hover(
+        let close_anim_t = crate::ui_kit::animated_hover(
             ui.ctx(),
             egui::Id::unique(("sess_close_anim", pane.id, copy)),
             show_close,

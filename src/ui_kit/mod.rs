@@ -1,3 +1,4 @@
+mod animation;
 mod badge;
 mod button;
 mod containers;
@@ -11,6 +12,7 @@ mod overlay;
 mod overlay_keys;
 mod pointer;
 mod swatch;
+mod tab_strip;
 #[cfg(test)]
 mod testing;
 mod text;
@@ -18,6 +20,7 @@ mod text_field;
 mod toggle;
 mod tooltip;
 
+pub use animation::*;
 pub use badge::*;
 pub use button::*;
 pub use containers::*;
@@ -30,6 +33,7 @@ pub use lists::*;
 pub use overlay::*;
 pub use overlay_keys::is_top_overlay;
 pub use swatch::*;
+pub use tab_strip::*;
 pub use text::*;
 pub use text_field::*;
 pub use toggle::*;

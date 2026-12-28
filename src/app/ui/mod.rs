@@ -1,4 +1,3 @@
-pub(crate) mod animation;
 pub(in crate::app) mod app_files_notice;
 mod closed_sessions_picker;
 mod color_choice;

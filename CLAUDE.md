@@ -290,6 +290,7 @@ What the check can't see. Layers: a type reached only through a value or method 
 
 | File | Responsibility |
 |------|---------------|
+| `src/ui_kit/animation.rs` | `animated_hover()`: a hover fade kept under an id |
 | `src/ui_kit/badge.rs` | `Badge`: a keyboard shortcut in a small chip |
 | `src/ui_kit/button.rs` | `Button` with words on it: `new()` (a dialog's `Secondary` answer), `primary()`, `danger()`, `ButtonKind`; `ToolbarButton` (`new(label, Tone, zoom)`, `mode(label, in_use)`: the small filled button over a document, with no disabled look of its own); `on_plain_button()` (a colour as text on egui's own button fill), `hovered_tab_text()` |
 | `src/ui_kit/containers.rs` | `dialog()`, `DialogConfig`, `DialogResponse`, `DialogAnchor`, `DialogWidth`; flex-box layouts; `popup_below()` (a popup list under a widget, items filling its width — every dropdown and the terminal menu) |
@@ -302,6 +303,7 @@ What the check can't see. Layers: a type reached only through a value or method 
 | `src/ui_kit/dialog_enter.rs` | `enter_answers(ctx, id)`: Enter as a dialog's answer, never in the frame that opens it (that Enter was typed before the question was there); only the dialog on top is answered, and Enter on a focused button presses that button. Its names are typed into a `TextField` |
 | `src/ui_kit/icon_button.rs` | `IconButton`, only for a rectangle the caller already laid out (`show_at`; an icon button that flows in the layout has no component yet, see `docs/restructure/controls.md`), in an `IconSize` (by where it is) and an `IconButtonStyle` (Default, Danger); `icon_color()`: the caller's colour at rest (readable on what it sits on), the theme's text made AA on `surface1` while hovered (Default) or the error red (Danger); `danger_icon_color()` |
 | `src/ui_kit/swatch.rs` | `Swatch`: a colour to pick; ✓ on the chosen one, in a colour that reads on it, else an optional mark |
+| `src/ui_kit/tab_strip.rs` | `TabStrip::new(id, [Option<Tab>; N]).active(index).show(ui)` → `TabStripResponse` (`selected()`, `closed()`, each tab's response): the right panel's tabs; scrolls sideways with a shade at a cut end; `TabTrailing::Close` / `Menu` (the caller opens the menu on the tab's response). A `None` tab keeps the others' places |
 | `src/ui_kit/text.rs` | The text styles: `heading()`, `label()`, `secondary()`, `muted()`, `code()`; `elided()` (one line ending in …), `one_line_wrap()` |
 | `src/ui_kit/text_field.rs` | `TextField`, only for names in dialogs: the one-line box of a dialog that Enter answers (it leaves Enter to the dialog, so keeps the keyboard when the name can't be taken); `TextEditFontHint::font_with_hint()` (a text box's font and its placeholder in that same font) |
 | `src/ui_kit/toggle.rs` | `Toggle` (egui's checkbox with its words), `Chip` (one of a row of choices) |
@@ -634,6 +636,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/ui_kit/button.rs` | 6 | dialog and toolbar buttons draw as the functions they replaced (enabled and disabled), each tone is its theme colour, the way in use is filled with the accent, clicks with a pointing hand unless disabled, text AA on its fill in every theme |
 | `src/ui_kit/toggle.rs` | 6 | a chip draws as the function it replaced, clicks with a pointing hand unless disabled, text AA in every theme; a toggle draws as egui's checkbox, a click turns it unless disabled (egui's arrow pointer), `changed()` says so |
 | `src/ui_kit/swatch.rs` | 5 | the chosen swatch's ✓ reads (AA) on every swatch colour, draws as the function it replaced (chosen or not, marked with hover text), shows its hover text's words, clicks with a pointing hand unless disabled |
+| `src/ui_kit/tab_strip.rs` | 6 | draws as the pasted tabs did (each tab and the ×, every third tab, active, hovered, disabled, id and sense; the fades at a cut end), which tab or × was clicked, nothing when disabled, the arrow pointer, a hidden tab keeps the places, names AA in every theme |
 | `src/ui_kit/badge.rs` | 2 | draws as the function it replaced, text AA in every theme |
 | `src/ui_kit/text_field.rs` | 4 | a placeholder is drawn in its text box's font (font id and text style), draws as the name box it replaced, takes a click with the text pointer unless disabled |
 | `src/ui_kit/tooltip.rs` | 2 | a long hover text is one line, a tooltip at the pointer shows what it is given |
