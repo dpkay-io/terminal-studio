@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1942 on macOS)
+cargo test               # all unit tests (1943 on macOS)
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
 RUST_LOG=debug cargo run # enable debug logging
 ```
@@ -511,7 +511,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/git_diff.rs` | 4 | change position label, the ↑ ↓ arrows always shown ("No changes" without hunks), ↓ steps and stops at the last, a zoomed diff is taller and as wide as its longest line |
 | `src/app/content_zoom.rs` | 11 | range, shown as 100 % near it while small steps still add up past it, broken factors ignored, percent label, text styles scale, per-pane zoom, closed panes forgotten, saved zoom restored within range, a change saved once it settles |
 | `src/app/ui/conflict_resolver.rs` | 4 | every choice is in view in a narrow pane beside long lines (both views), a file without conflicts says so, a zoomed conflict is bigger (inline and side by side), the whole pane draws zoomed |
-| `src/app/ui/zoom_badge.rs` | 5 | a Ctrl/⌘ wheel notch zooms at 60, 144 and 240 Hz (real egui frames), a pinch over the pane asks for zoom, elsewhere nothing, badge only while zoomed and a click resets, hover text says how |
+| `src/app/ui/zoom_badge.rs` | 6 | the badge's words read (AA) in every theme; a Ctrl/⌘ wheel notch zooms at 60, 144 and 240 Hz (real egui frames), a pinch over the pane asks for zoom, elsewhere nothing, badge only while zoomed and a click resets, hover text says how |
 | `src/app/ui/preview_header.rs` | 3 | title keeps its room before a badge, toggle hover text with the shortcut, a file header's 👁 beside its name (a click on the name does nothing) |
 | `src/git/parser.rs` | 26 | git status --porcelain parsing, C-style unquoting (any octal escape), file status kinds, every unmerged pair, both names of a rename, a type change |
 | `src/app_files.rs` | 10 | a save that works again clears only its own problem, files that cannot be saved named in one order, a lost file named once, a damaged file noted with its copy and a failed save until it works, plain names and reasons, kept where it was last, a loss noted again changes nothing, only what was seen is forgotten, a failed save is read meanwhile and tried again, a file that can't be moved is never written over (Unix), output lost later leaves where the earlier is kept |
@@ -670,7 +670,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/macos_hotkeys.rs` | 5 | macOS's own shortcuts read (⇧⌘3, ⌃⌘Space), unknown key codes skipped, unique key codes, the live system list |
 | `src/macos_key_repeat.rs` | 1 | the accent menu is off once installed |
 | `src/app/macos_quit.rs` | 2 | a macOS quit request is cancelled and reported once, names NUL-terminated |
-| **Total** | **1942 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1943 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 

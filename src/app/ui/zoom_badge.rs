@@ -29,6 +29,11 @@ fn badge_tip(zoom: f32) -> String {
     )
 }
 
+/// The badge's words, readable on its fill.
+fn badge_text(t: &theme::Theme) -> egui::Color32 {
+    theme::readable_on(t.text, t.surface1)
+}
+
 /// The badge in the bottom-right corner of `pane_rect` while `zoom` is not
 /// 100 %. Draw it after the pane's content so it sits on top. Whether it
 /// was clicked (back to 100 %).
@@ -37,15 +42,16 @@ pub(in crate::app) fn zoom_badge(ui: &mut egui::Ui, pane_rect: egui::Rect, zoom:
         return false;
     }
     let t = theme::active();
+    let ink = badge_text(t);
     let text = egui::RichText::new(percent_label(zoom))
         .size(theme::FONT_UI_SM)
-        .color(t.text);
+        .color(ink);
     let label_w = ui
         .fonts_mut(|f| {
             f.layout_no_wrap(
                 percent_label(zoom),
                 egui::FontId::proportional(theme::FONT_UI_SM),
-                t.text,
+                ink,
             )
         })
         .size()
@@ -90,6 +96,15 @@ mod tests {
         let mut out = None;
         let _ = run_ui(ctx, input(events), |ui| out = zoom_input(ui, PANE));
         out
+    }
+
+    /// 4.39:1 in Catppuccin Latte with the theme's text as it is.
+    #[test]
+    fn the_badge_reads_in_every_theme() {
+        for t in theme::all_themes() {
+            let contrast = theme::contrast_between(badge_text(t), theme::rgb(t.surface1));
+            assert!(contrast >= theme::CONTRAST_AA, "{:?} {contrast}", t.id);
+        }
     }
 
     #[test]
