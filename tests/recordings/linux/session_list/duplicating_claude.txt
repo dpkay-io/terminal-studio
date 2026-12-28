@@ -155,7 +155,7 @@ new data/shell-integration/zsh/.zshrc
   }
   precmd_functions+=(_terminal_studio_osc7)
 -- window
-"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 600 ms
+"alpha — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 600 ms
   Title("alpha — alpha")
   SetTheme(Dark)
   Title("claude 600 — alpha")

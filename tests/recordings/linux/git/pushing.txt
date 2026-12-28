@@ -948,7 +948,7 @@ new data/session.json
   }
   (no line break at the end)
 -- window
-"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 488 ms
+"alpha — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 488 ms
 -- state
 focus: pane 0 in split 1
 splits: 1

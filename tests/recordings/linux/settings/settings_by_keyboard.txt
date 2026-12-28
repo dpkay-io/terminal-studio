@@ -270,7 +270,7 @@ new data/shell-integration/zsh/.zshrc
   }
   precmd_functions+=(_terminal_studio_osc7)
 -- window
-"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 584 ms
+"alpha — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 584 ms
   Title("alpha — alpha")
   SetTheme(Dark)
 -- state
@@ -639,7 +639,7 @@ changed data/settings.json
   }
   (no line break at the end)
 -- window
-"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 584 ms
+"alpha — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 584 ms
 -- desktop
 updater: check for updates
 open /tmp/ts-scenarios/settings_by_keyboard/config/terminal-studio/logs
