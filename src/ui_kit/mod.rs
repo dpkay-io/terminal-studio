@@ -1,3 +1,4 @@
+mod badge;
 mod button;
 mod containers;
 mod dialog_enter;
@@ -14,6 +15,7 @@ mod testing;
 mod text;
 mod toggle;
 
+pub use badge::*;
 pub use button::*;
 pub use containers::*;
 pub use dialog_enter::*;

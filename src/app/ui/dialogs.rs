@@ -216,12 +216,12 @@ impl App {
                     ui.horizontal(|ui| {
                         ui.label(ui_kit::heading("Quick Switcher").color(t.text));
                         ui.add_space(theme::SP_6);
-                        ui_kit::shortcut_badge(
-                            ui,
+                        ui_kit::Badge::new(
                             self.shortcut_registry
                                 .label_for(AppAction::OpenQuickSwitcher)
                                 .unwrap_or_default(),
-                        );
+                        )
+                        .show(ui);
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             if ui
                                 .add(

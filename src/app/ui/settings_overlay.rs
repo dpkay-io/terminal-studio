@@ -730,10 +730,11 @@ impl App {
                             ui.add_space(theme::SP_2);
                             ui.horizontal(|ui| {
                                 let t = theme::active();
-                                ui_kit::shortcut_badge(
-                                    ui,
-                                    &format!("{}Arrow", crate::shortcuts::alt_modifier_label()),
-                                );
+                                ui_kit::Badge::new(&format!(
+                                    "{}Arrow",
+                                    crate::shortcuts::alt_modifier_label()
+                                ))
+                                .show(ui);
                                 ui.label(
                                     egui::RichText::new("Move focus between split panes")
                                         .size(theme::FONT_UI_SM)
@@ -762,7 +763,7 @@ fn shortcut_row(ui: &mut egui::Ui, description: &str, keys: &str, os_reserved: b
     let t = theme::active();
     ui.horizontal(|ui| {
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            ui_kit::shortcut_badge(ui, keys);
+            ui_kit::Badge::new(keys).show(ui);
             if os_reserved {
                 let warning_fg = theme::ensure_readable(t.yellow_rgb, t.surface0_rgb);
                 ui.label(

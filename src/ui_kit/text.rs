@@ -82,22 +82,6 @@ pub fn hint(text: impl Into<String>) -> egui::RichText {
         .color(theme::active().overlay0)
 }
 
-/// A keyboard-shortcut chip. A padded frame, rather than an inline text
-/// background, keeps fallback-font symbols such as the Option and Shift glyphs
-/// fully inside the chip.
-pub fn shortcut_badge(ui: &mut egui::Ui, label: &str) -> egui::Response {
-    let t = theme::active();
-    let fg = theme::ensure_readable(t.subtext0_rgb, t.surface1_rgb);
-    egui::Frame::NONE
-        .fill(t.surface1)
-        .corner_radius(egui::CornerRadius::same(theme::R_SM))
-        .inner_margin(theme::margin_xy(theme::SP_2, theme::SP_0))
-        .show(ui, |ui| {
-            ui.label(egui::RichText::new(label).size(theme::FONT_UI_SM).color(fg))
-        })
-        .inner
-}
-
 /// A text box's font together with its placeholder in that same font.
 /// egui 0.32+ draws `hint_text` in the body font whatever `TextEdit::font`
 /// says (0.28 used the box's font), so a box that names a font and shows a

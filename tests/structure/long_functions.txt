@@ -27,7 +27,7 @@ src/app/ui/pane_renderer.rs render_file_diff_leaf 111
 src/app/ui/pane_renderer.rs render_file_editor_leaf 171
 src/app/ui/pane_renderer.rs render_group_node 333
 src/app/ui/pane_renderer/find_tests.rs Pane::draw 105
-src/app/ui/settings_overlay.rs App::render_settings_overlay 642
+src/app/ui/settings_overlay.rs App::render_settings_overlay 643
 src/app/ui/tab_bar.rs App::render_tab 170
 src/app/ui/titlebar.rs App::render_titlebar 154
 src/pty/foreground.rs get_process_cmdline 109
