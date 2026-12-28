@@ -466,6 +466,7 @@ window 1 "alpha — alpha"
 -- window
 "alpha — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 600 ms
   Title("first — alpha")
+  Title("started — alpha")
   Title("alpha — alpha")
 -- state
 focus: pane 2 in split 1
@@ -624,11 +625,11 @@ window 1 "alpha — alpha"
 new data/active_scrollback.bak/
 new data/active_scrollback.bak/4102444807564-2.zst
   ts$ more\r
-new data/active_scrollback/4102444934940-1.zst
+new data/active_scrollback/4102444936140-1.zst
   ts$\r
   \e[0;90m───── restored session ─────\e[0m\r
   ts$\r
-new data/active_scrollback/4102444934940-3.zst
+new data/active_scrollback/4102444936140-3.zst
   ts$\r
 new data/closed_sessions/manifest.json
   {
@@ -637,8 +638,8 @@ new data/closed_sessions/manifest.json
     "records": [
       {
         "id": 2,
-        "closed_at": 4102444811,
-        "title": "first",
+        "closed_at": 4102444812,
+        "title": "started",
         "title_pinned": false,
         "cwd": "/private/tmp/ts-scenarios/closed_output_that_cannot_be_kept/work/alpha",
         "shell": "zsh",
@@ -716,7 +717,7 @@ changed data/session.json
           }
         },
         "labels": [],
-        "last_active_at": 4102444811308,
+        "last_active_at": 4102444812508,
         "manual_width": null,
         "workspace_id": 1
       },
@@ -727,7 +728,7 @@ changed data/session.json
           }
         },
         "labels": [],
-        "last_active_at": 4102444813724,
+        "last_active_at": 4102444814924,
         "manual_width": null,
         "workspace_id": 1
       }
@@ -740,7 +741,7 @@ changed data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "/private/tmp/ts-scenarios/closed_output_that_cannot_be_kept/work/alpha",
-        "scrollback_file": "4102444934940-1.zst",
+        "scrollback_file": "4102444936140-1.zst",
         "title": "alpha",
         "title_pinned": false
       },
@@ -748,7 +749,7 @@ changed data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "/private/tmp/ts-scenarios/closed_output_that_cannot_be_kept/work/alpha",
-        "scrollback_file": "4102444934940-3.zst",
+        "scrollback_file": "4102444936140-3.zst",
         "title": "alpha",
         "title_pinned": false
       }

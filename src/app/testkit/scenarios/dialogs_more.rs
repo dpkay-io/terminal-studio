@@ -96,6 +96,10 @@ fn a_tab_outside_every_workspace(h: &mut Harness) {
     let card = h.in_cards("alpha");
     h.click(card, PointerButton::Primary);
     h.settle("a terminal in alpha", |p| p.sessions.len() == 2);
+    // On Windows a tab is named by its shell's whole path, which holds the
+    // letters searched for below.
+    h.shell_prints(2, b"\x1b]0;plan\x07");
+    h.settle("its name", |p| p.shows("plan"));
 
     // By the workspace's name the other column is gone; by "other" its own is.
     switcher(h);
