@@ -465,6 +465,10 @@ fn themes() -> &'static Vec<Theme> {
 }
 
 pub fn active() -> &'static Theme {
+    #[cfg(test)]
+    if let Some(index) = crate::egui_test_frames::OWN_THEME.get() {
+        return &themes()[index];
+    }
     &themes()[ACTIVE_IDX.load(Ordering::Relaxed)]
 }
 

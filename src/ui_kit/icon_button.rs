@@ -19,7 +19,7 @@ pub enum IconSize {
     Close,
     /// The window's own buttons in the title bar, which the app draws only
     /// off macOS.
-    #[cfg(any(test, not(target_os = "macos")))]
+    #[cfg(any(test, feature = "testkit", not(target_os = "macos")))]
     Window,
     /// The + of a split's header in the session list.
     Add,
@@ -31,7 +31,7 @@ impl IconSize {
             IconSize::Bar => theme::ICON_SM,
             IconSize::Find => theme::FONT_UI_SM,
             IconSize::Close => theme::FONT_TERM,
-            #[cfg(any(test, not(target_os = "macos")))]
+            #[cfg(any(test, feature = "testkit", not(target_os = "macos")))]
             IconSize::Window => theme::FONT_UI_MD,
             IconSize::Add => theme::FONT_UI_LG,
         }

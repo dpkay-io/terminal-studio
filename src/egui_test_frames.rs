@@ -52,3 +52,15 @@ pub(crate) fn click_at(pos: egui::Pos2) -> egui::RawInput {
         ..Default::default()
     }
 }
+
+thread_local!(pub(crate) static OWN_THEME: std::cell::Cell<Option<usize>> =
+    const { std::cell::Cell::new(None) });
+
+/// What `draw` draws is in the theme `id`, on this thread only:
+/// `theme::set_theme` would change it under every test running beside this one.
+pub(crate) fn in_theme<R>(id: crate::theme::ThemeId, draw: impl FnOnce() -> R) -> R {
+    OWN_THEME.set(Some(id.index()));
+    let drawn = draw();
+    OWN_THEME.set(None);
+    drawn
+}

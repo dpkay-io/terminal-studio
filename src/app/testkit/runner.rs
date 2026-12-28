@@ -14,7 +14,7 @@ use parking_lot::Mutex;
 use super::child::{FEATURES, RECORDING_VAR, SCENARIO_VAR, THE_END};
 use super::scenarios::coverage_of_features;
 use super::scratch::Scratch;
-use super::{diff, scenarios, Scenario};
+use super::{diff, scenarios, Play, Scenario};
 
 const EXTENSION: &str = "txt";
 const HOW_TO_RECORD: &str = "cargo test --features testkit --test scenarios -- <name> --record";
@@ -227,6 +227,11 @@ impl Runner<'_> {
     fn play_once(&self, scenario: &Scenario, file: &str) -> Result<String, String> {
         let actual = self.actual.join(file);
         write(&actual, "")?;
+        if let Play::Alone(record) = scenario.run {
+            let recording = play_alone(scenario.name, record)?;
+            write(&actual, &recording)?;
+            return Ok(recording);
+        }
         let said = actual.with_extension("log");
 
         let vars = [
@@ -242,6 +247,14 @@ impl Runner<'_> {
         write(&actual, recording)?;
         Ok(recording.to_owned())
     }
+}
+
+/// What `record` gives, here in the runner: it starts no app. One at a time,
+/// as the theme is one for the whole process.
+fn play_alone(name: &'static str, record: fn(&'static str) -> String) -> Result<String, String> {
+    static ONE: Mutex<()> = Mutex::new(());
+    let _one = ONE.lock();
+    std::panic::catch_unwind(|| record(name)).map_err(|_| "it failed".to_owned())
 }
 
 /// Runs this program again, in an empty scratch folder called `name`, with
@@ -358,7 +371,7 @@ mod tests {
         Scenario {
             name,
             area: Area::Smoke,
-            run: |_| {},
+            run: Play::App(|_| {}),
         }
     }
 

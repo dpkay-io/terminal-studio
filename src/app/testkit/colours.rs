@@ -77,7 +77,7 @@ fn as_refs(lines: &[String]) -> Vec<&str> {
 
 /// The pairs of colours that differ between lines of the same shape, then the
 /// lines only one of the two has.
-fn differences(first: &[String], now: &[String]) -> Vec<String> {
+pub(super) fn differences(first: &[String], now: &[String]) -> Vec<String> {
     let shapes = |lines: &[String]| -> Vec<String> { lines.iter().map(|l| split(l).0).collect() };
     let (old_shapes, new_shapes) = (shapes(first), shapes(now));
     let aligned = diff::compare(&as_refs(&old_shapes), &as_refs(&new_shapes));
@@ -135,6 +135,12 @@ pub struct Readability {
 }
 
 impl Shown {
+    /// What lines of a recording show.
+    #[cfg(test)]
+    pub(super) fn of(lines: Vec<String>) -> Shown {
+        Shown(lines)
+    }
+
     /// Every text, with its contrast against the boxes and fills painted
     /// before it under its characters. Texts on nothing filled are left out.
     pub fn readability(&self) -> Vec<Readability> {
