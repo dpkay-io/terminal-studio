@@ -461,7 +461,7 @@ window 1 "kept name — alpha"
     box 0,28 1280×26 #3e3b41
     text 1261.5,33.38 6.5×14.97 "✕" #cdd6f4
     text 1132.97,33.38 119.86×14.97 "Show in File Explorer" #cdd6f4
-    text 12,31.88 634.2×14.97 "⚠ Can't save your workspaces and settings: permission denied. What changes now is lost when the app closes." #cdd6f4
+    text 12,31.88 634.2×14.97 "⚠ Can't save your settings and workspaces: permission denied. What changes now is lost when the app closes." #cdd6f4
   within 0,0 1280×800
     line 0,54.5 to 1280,54.5 #3c3c3c 1
   within 0,55 180×745
@@ -765,7 +765,7 @@ window 1 "powershell.exe — alpha"
     box 0,28 1280×26 #3e3b41
     text 1261.5,33.38 6.5×14.97 "✕" #cdd6f4
     text 1132.97,33.38 119.86×14.97 "Show in File Explorer" #cdd6f4
-    text 12,31.88 705.2×14.97 "⚠ Can't save your workspaces, settings and recent files: permission denied. What changes now is lost when the app closes." #cdd6f4
+    text 12,31.88 705.2×14.97 "⚠ Can't save your settings, workspaces and recent files: permission denied. What changes now is lost when the app closes." #cdd6f4
   within 0,0 1280×800
     line 0,54.5 to 1280,54.5 #3c3c3c 1
   within 0,55 180×745
