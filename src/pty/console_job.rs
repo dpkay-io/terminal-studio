@@ -161,13 +161,15 @@ mod tests {
     const AN_APP: &str = "pty::console_job::tests::an_app_with_a_program_in_a_terminal";
     const READY: &str = "ready";
 
-    /// `(id, name)` of the processes below `pid`.
+    /// `(id, name)` of the processes below `pid`. Asked of the app's own tree:
+    /// by the parent's id alone, Windows' `winlogon.exe` would be below the
+    /// app that got the id of its long gone parent.
     fn below(pid: u32) -> Vec<(u32, String)> {
-        let all = snapshot_processes();
+        let tree = process_tree();
         let mut found: Vec<(u32, String)> = Vec::new();
         let mut parents = vec![pid];
         while let Some(parent) = parents.pop() {
-            for process in all.iter().filter(|p| p.parent_pid == parent) {
+            for process in tree.children(parent) {
                 if !found.iter().any(|(known, _)| *known == process.pid) {
                     found.push((process.pid, process.name.to_ascii_lowercase()));
                     parents.push(process.pid);
