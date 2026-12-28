@@ -88,15 +88,15 @@ fn closed_output_not_kept(h: &mut Harness) {
     h.record("and one that was running");
 
     // The folder can be written again: the output that was read, and could
-    // not be recorded, is moved aside and reported as not read
-    // (docs/restructure/bugs.md, task 7b).
+    // not be recorded, is moved aside and said to be kept there.
     drop(locked);
     h.open_terminal();
     h.advance(std::time::Duration::from_secs(120));
-    h.settle("said to be unread", |p| {
-        p.shows("Could not read your saved terminal output")
+    h.settle("where it is kept", |p| {
+        p.shows("Output saved earlier is kept in")
     });
-    h.record("reported as not read, though it was");
+    assert!(!h.probe().shows("Could not read your saved terminal output"));
+    h.record("said where the output is kept");
 }
 
 fn order_of_a_gone_window(h: &mut Harness) {

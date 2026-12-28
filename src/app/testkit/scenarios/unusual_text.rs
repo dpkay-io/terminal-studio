@@ -48,6 +48,9 @@ fn finding_in_a_file(h: &mut Harness) {
     h.press_shortcut(AppAction::SearchTerminal);
     h.type_text("\u{e9}");
     assert_eq!(h.texts("1/3").len(), 1);
+    let bar = h.find_text("1/3").bottom();
+    let line = h.find_text("\u{e9}t\u{e9} au caf\u{e9}");
+    assert!(line.top() > bar, "not under the bar");
     h.record("all three found");
 }
 

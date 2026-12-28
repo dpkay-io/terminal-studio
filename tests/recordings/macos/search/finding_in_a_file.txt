@@ -127,20 +127,19 @@ window 1 "stack.txt — alpha"
     text 1063.5,783.19 5×11.47 "▲" #000000
     text 1081.19,783.19 5.64×11.47 "−" #000000
     box 180,28 920×750 #1e1e2e
+  within 206.06,67 124.81×74
+    text 207.06,69.88 57.22×13.97 "a needle" #cdd6f4
+    text 207.06,87.88 21.22×13.97 "hay" #cdd6f4
+    text 207.06,105.88 122.22×13.97 "needle and needle" #cdd6f4
   within 180,28 920×750
-    text 186.84,31.88 7.22×13.97 "1" #969cb6
-    text 186.84,49.88 7.22×13.97 "2" #969cb6
-    text 186.84,67.88 7.22×13.97 "3" #969cb6
-    text 186.84,85.88 7.22×13.97 "4" #969cb6
-    box 198.06,28 1×74 #45475a
-  within 206.06,29 124.81×74
-    text 207.06,31.88 57.22×13.97 "a needle" #cdd6f4
-    text 207.06,49.88 21.22×13.97 "hay" #cdd6f4
-    text 207.06,67.88 122.22×13.97 "needle and needle" #cdd6f4
-  within 180,28 920×750
-    box 217.5,28 43.31×18 #a86b0064
-    box 203.06,64 43.31×18 #7a7a0032
-    box 282.47,64 43.31×18 #7a7a0032
+    text 186.84,69.88 7.22×13.97 "1" #969cb6
+    text 186.84,87.88 7.22×13.97 "2" #969cb6
+    text 186.84,105.88 7.22×13.97 "3" #969cb6
+    text 186.84,123.88 7.22×13.97 "4" #969cb6
+    box 198.06,66 1×76 #45475a
+    box 221.06,68 43.22×18 #a86b0064
+    box 207.06,104 43.22×18 #7a7a0032
+    box 286.06,104 43.22×18 #7a7a0032
   within 180,28 920×772
     box 772,36 320×30 r6 #313244
     box 772,36 320×30 r6 edge #969cb6 1
@@ -180,7 +179,7 @@ new data/shell-integration/zsh/.zshrc
   }
   precmd_functions+=(_terminal_studio_osc7)
 -- window
-"stack.txt — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn without pause
+"stack.txt — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 284 ms
   Title("alpha — alpha")
   SetTheme(Dark)
   Title("stack.txt — alpha")
@@ -324,17 +323,17 @@ window 1 "stack.txt — alpha"
     text 1063.5,783.19 5×11.47 "▲" #000000
     text 1081.19,783.19 5.64×11.47 "−" #000000
     box 180,28 920×750 #1e1e2e
+  within 206.06,29 124.81×74
+    text 207.06,31.88 57.22×13.97 "a needle" #cdd6f4
+    text 207.06,49.88 21.22×13.97 "hay" #cdd6f4
+    text 207.06,67.88 122.22×13.97 "needle and needle" #cdd6f4
+    line 207.06,82.5 to 207.06,103.5 #c0deff 2
   within 180,28 920×750
     text 186.84,31.88 7.22×13.97 "1" #969cb6
     text 186.84,49.88 7.22×13.97 "2" #969cb6
     text 186.84,67.88 7.22×13.97 "3" #969cb6
     text 186.84,85.88 7.22×13.97 "4" #969cb6
-    box 198.06,28 1×74 #45475a
-  within 206.06,29 124.81×74
-    text 207.06,31.88 57.22×13.97 "a needle" #cdd6f4
-    text 207.06,49.88 21.22×13.97 "hay" #cdd6f4
-    text 207.06,67.88 122.22×13.97 "needle and needle" #cdd6f4
-    line 228.75,46.5 to 228.75,67.5 #c0deff 2
+    box 198.06,28 1×76 #45475a
 -- files
 new data/active_scrollback/
 new data/active_scrollback/4102444811732-1.zst
@@ -433,7 +432,7 @@ new data/session.json
   }
   (no line break at the end)
 -- window
-"stack.txt — alpha" 1280×800 at 100,60, focused, pointer Text, drawn again after 320 ms
+"stack.txt — alpha" 1280×800 at 100,60, focused, pointer Text, drawn again after 404 ms
 -- state
 focus: pane 1 in split 1
 splits: 1

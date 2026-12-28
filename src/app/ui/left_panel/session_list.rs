@@ -8,6 +8,7 @@ use super::list_sort::{
 };
 use super::sort_menu;
 use super::{sections, RenameSite, SessionListActions};
+use crate::app::duplicate_tab::DuplicateOf;
 use crate::app::ui::search_bar::search_bar_persistent;
 use crate::editor_group::GroupId;
 use crate::pty::foreground::ForegroundProcess;
@@ -238,7 +239,7 @@ impl App {
     fn run_session_header_extra(&mut self, extra: &HeaderExtra, actions: &mut SessionListActions) {
         match extra {
             HeaderExtra::CloseAll { target, .. } => self.request_close_all(*target),
-            HeaderExtra::Duplicate { .. } => actions.duplicate_session = true,
+            HeaderExtra::Duplicate { .. } => actions.duplicate = Some(DuplicateOf::Front),
         }
     }
 
@@ -1693,10 +1694,7 @@ impl App {
             actions.rename_site = site;
             ui.close();
         }
-        if ui.button("Duplicate").clicked() {
-            actions.duplicate_session = true;
-            ui.close();
-        }
+        duplicate_item(ui, pane_id, actions);
         // Built here rather than hoisted: the menu is open on at most one
         // row, and this takes a session read lock plus a PathBuf clone.
         if self.pane_cwd(pane_idx).is_some() {
@@ -1831,4 +1829,39 @@ fn show_filter_dropdown(
             add_contents(ui);
         },
     );
+}
+
+/// The tab menu's Duplicate: of the tab the menu is of, not the one in front.
+fn duplicate_item(
+    ui: &mut egui::Ui,
+    pane_id: u32,
+    actions: &mut SessionListActions,
+) -> egui::Response {
+    let item = ui.button("Duplicate");
+    if item.clicked() {
+        actions.duplicate = Some(DuplicateOf::Tab(pane_id));
+        ui.close();
+    }
+    item
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::egui_test_frames::{click_at, run_ui};
+
+    #[test]
+    fn a_tab_menus_duplicate_asks_for_that_tab() {
+        let ctx = egui::Context::default();
+        let mut actions = SessionListActions::default();
+        let mut item = egui::Pos2::ZERO;
+        let _ = run_ui(&ctx, Default::default(), |ui| {
+            item = duplicate_item(ui, 7, &mut actions).rect.center();
+        });
+        assert_eq!(actions.duplicate, None);
+        let _ = run_ui(&ctx, click_at(item), |ui| {
+            duplicate_item(ui, 7, &mut actions);
+        });
+        assert_eq!(actions.duplicate, Some(DuplicateOf::Tab(7)));
+    }
 }

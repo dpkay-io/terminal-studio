@@ -273,12 +273,12 @@ window 2 "moved.txt — alpha"
     text 1063.5,783.19 5×11.47 "▲" #000000
     text 1081.19,783.19 5.64×11.47 "−" #000000
     box 180,28 920×750 #1e1e2e
-  within 180,28 920×750
-    text 186.84,30.88 7.22×13.97 "1" #969cb6
-    box 198.06,28 1×18 #45475a
   within 206.06,29 146.5×57.88
     text 207.06,30.88 144.22×13.97 "typed here, and more" #cdd6f4
     line 351.56,28.5 to 351.56,47.5 #c0deff 2
+  within 180,28 920×750
+    text 186.84,30.88 7.22×13.97 "1" #969cb6
+    box 198.06,28 1×59.88 #45475a
 -- files
 new data/active_scrollback/
 new data/active_scrollback/4102444811912-1.zst

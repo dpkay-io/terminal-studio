@@ -28,10 +28,9 @@ impl NewLabelDialog {
         !self.name.trim().is_empty()
     }
 
-    /// Returns the box of the name.
-    fn fields(&mut self, ui: &mut egui::Ui) -> egui::Response {
+    fn fields(&mut self, ui: &mut egui::Ui) {
         ui.label("Name");
-        let name = ui.add(egui::TextEdit::singleline(&mut self.name).desired_width(f32::INFINITY));
+        let name = ui.add(ui_kit::name_box(&mut self.name));
         if ui_kit::just_shown(ui.ctx(), name.id) {
             name.request_focus();
         }
@@ -49,7 +48,6 @@ impl NewLabelDialog {
                 }
             }
         });
-        name
     }
 }
 
@@ -61,7 +59,6 @@ impl App {
         };
         let mut create = false;
         let mut cancel = false;
-        let mut name = None;
         let config = ui_kit::DialogConfig {
             width: ui_kit::DialogWidth::Fixed(DIALOG_W),
             max_height: DIALOG_MAX_H,
@@ -71,7 +68,7 @@ impl App {
             // The name box fills the width there is.
             ui.set_max_width(DIALOG_W);
             ui_kit::dialog_header(ui, "New Label");
-            name = Some(dialog.fields(ui));
+            dialog.fields(ui);
             ui_kit::dialog_footer(ui, |ui| {
                 let style = ui_kit::ActionButtonStyle::Primary;
                 create = ui_kit::action_button(ui, "Create", dialog.can_create(), style).clicked();
@@ -81,10 +78,6 @@ impl App {
         });
         if ui_kit::enter_answers(ctx, id) {
             create |= dialog.can_create();
-            // Without a name yet: Enter took the keyboard from its box.
-            if let Some(name) = name {
-                name.request_focus();
-            }
         }
 
         if create {
@@ -112,5 +105,29 @@ impl App {
             pane.labels.push(label);
         }
         self.save_session();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::egui_test_frames::{key_pressed, run_ui};
+
+    #[test]
+    fn enter_without_a_name_leaves_the_keyboard_in_the_box() {
+        let ctx = egui::Context::default();
+        let mut dialog = NewLabelDialog::for_pane(1);
+        let enter = key_pressed(egui::Key::Enter);
+        let typed = egui::Event::Text("X".into());
+        for events in [vec![], vec![], vec![enter], vec![typed]] {
+            let input = egui::RawInput {
+                events,
+                ..Default::default()
+            };
+            run_ui(&ctx, input, |ui| {
+                dialog.fields(ui);
+            });
+        }
+        assert_eq!(dialog.name, "X");
     }
 }

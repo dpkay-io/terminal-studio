@@ -96,6 +96,13 @@ fn sorting_the_rows(h: &mut Harness) {
     h.restart();
     h.settle("the app again", |p| p.panes.len() == 3);
     assert_eq!(rows(h), by_workspace, "the sort is kept");
+
+    // Names are compared whatever their case.
+    h.rename_tab("cherry", "Cherry");
+    pick_sort(h, "Name");
+    h.move_to(AWAY);
+    let names = ["apple", "banana", "Cherry"];
+    assert_eq!(h.rows_of(&names), names);
 }
 
 fn filtering_by_name(h: &mut Harness) {

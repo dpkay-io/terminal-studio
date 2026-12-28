@@ -20,24 +20,37 @@ pub(super) struct KeptOutput {
     /// To be read by a thread; a file is in it once for each.
     held: Mutex<Vec<String>>,
     /// To be moved out of the folder with the next session write.
-    stuck: Mutex<Vec<String>>,
+    stuck: Mutex<Vec<Stuck>>,
+}
+
+struct Stuck {
+    file: String,
+    /// It could not be read, or nothing tells what it is of: said so once it
+    /// is moved.
+    is_unread: bool,
 }
 
 impl KeptOutput {
     /// Everything that must stay in the folder for now.
     pub(super) fn files(&self) -> Vec<String> {
         let mut files = self.held.lock().clone();
-        files.extend(self.stuck.lock().iter().cloned());
+        files.extend(self.stuck.lock().iter().map(|stuck| stuck.file.clone()));
         files
     }
 
-    /// `files` stay until they can be moved out of the folder.
+    /// `files`, which can't be read, stay until they can be moved out of the
+    /// folder.
     pub(super) fn stick(&self, files: Vec<String>) {
-        let mut stuck = self.stuck.lock();
         for file in files {
-            if !stuck.contains(&file) {
-                stuck.push(file);
-            }
+            self.stick_one(file, true);
+        }
+    }
+
+    fn stick_one(&self, file: String, is_unread: bool) {
+        let mut stuck = self.stuck.lock();
+        match stuck.iter_mut().find(|known| known.file == file) {
+            Some(known) => known.is_unread |= is_unread,
+            None => stuck.push(Stuck { file, is_unread }),
         }
     }
 
@@ -45,35 +58,65 @@ impl KeptOutput {
     /// says so; those that can't be moved now, or are still to be read, stay
     /// in the list.
     pub(super) fn move_out(&self, dir: &Path) {
+        if let Some(moved) = self.move_stuck(dir) {
+            if moved.unread {
+                app_files::note_lost_contents(CONTENTS.to_owned(), Some(&moved.to));
+            }
+            if moved.unrecorded {
+                app_files::note_dropped_output_kept(&moved.to);
+            }
+        }
+    }
+
+    /// What `move_out` did, when anything was moved.
+    fn move_stuck(&self, dir: &Path) -> Option<Moved> {
         let mut files = self.stuck.lock();
-        if files.iter().all(|name| self.is_held(name)) {
-            return;
+        if files.iter().all(|stuck| self.is_held(&stuck.file)) {
+            return None;
         }
         let to = util::free_backup_path(dir);
         if let Err(e) = std::fs::create_dir_all(&to) {
             log::error!("can't make {}: {e}", to.display());
-            return;
+            return None;
         }
-        files.retain(|name| {
-            if self.is_held(name) {
+        let (mut unread, mut unrecorded) = (false, false);
+        files.retain(|stuck| {
+            if self.is_held(&stuck.file) {
                 return true;
             }
-            let from = dir.join(name);
-            let moved = std::fs::rename(&from, to.join(name));
+            let from = dir.join(&stuck.file);
+            let moved = std::fs::rename(&from, to.join(&stuck.file));
+            unread |= moved.is_ok() && stuck.is_unread;
+            unrecorded |= moved.is_ok() && !stuck.is_unread;
             // One that can't be looked at counts as there.
             moved.is_err() && from.try_exists().unwrap_or(true)
         });
         // Works only if nothing could be moved there.
-        if std::fs::remove_dir(&to).is_err() {
-            log::warn!("kept saved output of {} in {}", dir.display(), to.display());
-            app_files::note_lost_contents(CONTENTS.to_owned(), Some(&to));
+        if std::fs::remove_dir(&to).is_ok() {
+            return None;
         }
+        log::warn!("kept saved output of {} in {}", dir.display(), to.display());
+        Some(Moved {
+            to,
+            unread,
+            unrecorded,
+        })
     }
 
     /// Whether a thread is still to read `file`.
     pub(super) fn is_held(&self, file: &str) -> bool {
         self.held.lock().iter().any(|held| held == file)
     }
+}
+
+/// Saved output that was moved out of its folder.
+#[derive(Debug, PartialEq, Eq)]
+struct Moved {
+    to: PathBuf,
+    /// Some of it could not be read.
+    unread: bool,
+    /// Some of it was read and could not be recorded.
+    unrecorded: bool,
 }
 
 /// A file of saved output that stays where it is until this is dropped.
@@ -104,9 +147,10 @@ impl HeldOutput {
         }
     }
 
-    /// It was read, but nothing else holds the output now: the file stays.
+    /// Nothing else holds the output now: the file stays. One that was read
+    /// is not reported as unreadable.
     pub(super) fn keep(self) {
-        self.kept.stick(vec![self.file.clone()]);
+        self.kept.stick_one(self.file.clone(), false);
     }
 }
 
@@ -178,6 +222,32 @@ mod tests {
         kept.move_out(&dir);
         assert!(parent.path().join("output.bak/a.zst").exists());
         assert!(kept.files().is_empty());
+    }
+
+    /// The bug: output that was read, and only could not be recorded, was
+    /// reported as unreadable.
+    #[test]
+    fn output_that_was_read_is_not_said_to_be_unreadable() {
+        let parent = tempfile::tempdir().unwrap();
+        let dir = parent.path().join("output");
+        std::fs::create_dir(&dir).unwrap();
+        let packed = zstd::encode_all(&b"hello"[..], 1).unwrap();
+        std::fs::write(dir.join("a.zst"), packed).unwrap();
+        let kept = Arc::new(KeptOutput::default());
+        let output = held(&dir, &kept, "a.zst");
+        assert!(output.read().is_some());
+        output.keep();
+        let to = parent.path().join("output.bak");
+        let moved = kept.move_stuck(&dir).expect("moved");
+        assert_eq!((moved.unread, moved.unrecorded), (false, true));
+        assert_eq!(moved.to, to);
+        assert!(to.join("a.zst").exists(), "kept");
+
+        std::fs::write(dir.join("odd.zst"), "not packed").unwrap();
+        assert_eq!(held(&dir, &kept, "odd.zst").read(), None);
+        let moved = kept.move_stuck(&dir).expect("moved");
+        assert_eq!((moved.unread, moved.unrecorded), (true, false));
+        assert_eq!(kept.move_stuck(&dir), None, "nothing left to move");
     }
 
     #[test]

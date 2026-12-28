@@ -13,6 +13,12 @@ What a run recorded is in `target/tmp/scenarios/<os>/`, with a `.log` beside it:
 
 CI plays every scenario twice, and those whose recording is new or changed in the pull request up to 20 times (fewer when there are many: play them 20 times on your own computer). It uploads that folder when anything fails (`scenarios-<system>`). Look at every line that changed before you copy one here.
 
+## Changing a recording
+
+The recordings are locked: a pull request into `restructure` may add files here, but not alter or remove one, or turn one into something else, such as a symlink. The CI job `Recordings unchanged` (`.github/workflows/recordings.yml`) fails on that, also for this file.
+
+Where the app is meant to behave differently, the pull request gets the label `recording-change`, which skips the job, and says why each recording changes. Look at every changed line before recording a scenario again: it must follow from that reason. A change that should not change anything never gets the label; if a recording of it differs, the change is what is wrong.
+
 The harness is in `src/app/testkit`, the scenarios in `src/app/testkit/scenarios`.
 
 A run of all scenarios (no filter) also fails unless every action, dialog, kind of pane, drag payload and drop target occurred in one of them (`scenarios/coverage_of_features.rs`, which says what counts; each run's `.features` files are beside what it recorded). An action counts when its keys are pressed or the palette runs it, **whether or not anything came of it**: a chord that did nothing is still counted, and a recording of it shows only that nothing changed. So each action a scenario is there for needs its own check of its effect (an assertion, or a recorded step that would differ without it).

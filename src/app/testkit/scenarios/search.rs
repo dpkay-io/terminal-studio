@@ -128,6 +128,8 @@ fn finding_in_a_file(h: &mut Harness) {
     assert!(h.dialog_open("find in text"));
     h.type_text("needle");
     assert_eq!(says(h, "1/3"), 1);
+    let bar = h.find_text("1/3").bottom();
+    assert!(h.find_text("a needle").top() > bar, "not under the bar");
     h.record("the matches of a file");
     h.enter();
     assert_eq!(says(h, "2/3"), 1);

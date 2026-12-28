@@ -57,8 +57,16 @@ pub struct Unsaved {
 pub struct Problems {
     pub lost: Vec<Lost>,
     pub unsaved: Vec<Unsaved>,
-    /// Why the output of a closed terminal is gone, the latest that is.
-    pub dropped_output: Option<String>,
+    /// The latest closed terminal whose output could not be kept.
+    pub dropped_output: Option<DroppedOutput>,
+}
+
+/// Output of a closed terminal that Recently Closed does not have.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DroppedOutput {
+    pub why: String,
+    /// The folder that has what was saved of it before, when one does.
+    pub kept_in: Option<String>,
 }
 
 impl Problems {
@@ -76,6 +84,20 @@ impl Problems {
             Some(known) if lost.kept_as.is_some() => *known = lost,
             Some(_) => {}
             None => self.lost.push(lost),
+        }
+    }
+
+    /// The output of one more closed terminal could not be kept. What was
+    /// saved before is still where it was put.
+    fn output_dropped(&mut self, why: String) {
+        let kept_in = self.dropped_output.take().and_then(|d| d.kept_in);
+        self.dropped_output = Some(DroppedOutput { why, kept_in });
+    }
+
+    /// Output saved before is in the folder `kept_in`.
+    fn output_kept(&mut self, kept_in: &str) {
+        if let Some(dropped) = &mut self.dropped_output {
+            dropped.kept_in = Some(kept_in.to_owned());
         }
     }
 
@@ -346,8 +368,16 @@ fn reason(e: &std::io::Error) -> String {
 
 /// Notes that the output of a terminal that was closed could not be stored.
 pub fn note_dropped_output(e: &std::io::Error) {
-    log::error!("a closed terminal's output is lost: {e}");
-    change(|problems| problems.dropped_output = Some(reason(e)));
+    log::error!("can't record a closed terminal's output: {e}");
+    let why = reason(e);
+    change(|problems| problems.output_dropped(why));
+}
+
+/// Notes that output saved earlier, which could not be recorded, is in the
+/// folder `dir`.
+pub fn note_dropped_output_kept(dir: &Path) {
+    let kept_in = name_of(dir);
+    change(|problems| problems.output_kept(&kept_in));
 }
 
 /// Notes how the latest save of `what` went.
@@ -377,6 +407,21 @@ mod tests {
         problems.saved("settings", Ok(()));
         assert_eq!(problems.unsaved.len(), 1);
         assert_eq!(problems.unsaved[0].what, "open tabs");
+    }
+
+    /// The bug: once another terminal's output was lost too, nothing told any
+    /// more where the output saved before is.
+    #[test]
+    fn output_lost_later_leaves_where_the_earlier_is_kept() {
+        let mut problems = Problems::none();
+        problems.output_kept("too early: none was dropped");
+        assert_eq!(problems.dropped_output, None);
+        problems.output_dropped("permission denied".to_owned());
+        problems.output_kept("output.bak");
+        problems.output_dropped("no storage space".to_owned());
+        let dropped = problems.dropped_output.expect("noted");
+        assert_eq!(dropped.why, "no storage space", "the latest");
+        assert_eq!(dropped.kept_in.as_deref(), Some("output.bak"));
     }
 
     /// The bug: they were named in the order the saves failed in, which goes

@@ -272,6 +272,12 @@ fn back_forward_and_last(h: &mut Harness) {
     h.key(history, Key::OpenBracket);
     assert_eq!(focused(h), "one");
     assert!(h.typed(1).is_empty() && h.typed(3).is_empty());
+
+    // Going somewhere new after Back drops what was ahead.
+    h.open_terminal();
+    rename(h, "four");
+    h.key(history, Key::OpenBracket);
+    assert_eq!(focused(h), "one");
 }
 
 /// ⌘1–9 and the previous and next tab, and what the terminals hear of it.

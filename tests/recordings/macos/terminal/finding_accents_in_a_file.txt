@@ -127,16 +127,15 @@ window 1 "menu.txt — alpha"
     text 1063.5,783.19 5×11.47 "▲" #000000
     text 1081.19,783.19 5.64×11.47 "−" #000000
     box 180,28 920×750 #1e1e2e
+  within 206.06,67 81.47×57.88
+    text 207.06,69.88 79.22×13.97 "été au café" #cdd6f4
   within 180,28 920×750
-    text 186.84,31.88 7.22×13.97 "1" #969cb6
-    text 186.84,49.88 7.22×13.97 "2" #969cb6
-    box 198.06,28 1×38 #45475a
-  within 206.06,29 81.47×57.88
-    text 207.06,31.88 79.22×13.97 "été au café" #cdd6f4
-  within 180,28 920×750
-    box 203.06,28 7.22×18 #a86b0064
-    box 217.5,28 7.22×18 #7a7a0032
-    box 275.25,28 7.22×18 #7a7a0032
+    text 186.84,69.88 7.22×13.97 "1" #969cb6
+    text 186.84,87.88 7.22×13.97 "2" #969cb6
+    box 198.06,66 1×59.88 #45475a
+    box 207.06,68 7.22×18 #a86b0064
+    box 221.06,68 7.22×18 #7a7a0032
+    box 279.06,68 7.22×18 #7a7a0032
   within 180,28 920×772
     box 772,36 320×30 r6 #313244
     box 772,36 320×30 r6 edge #969cb6 1
@@ -176,7 +175,7 @@ new data/shell-integration/zsh/.zshrc
   }
   precmd_functions+=(_terminal_studio_osc7)
 -- window
-"menu.txt — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn without pause
+"menu.txt — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 300 ms
   Title("alpha — alpha")
   SetTheme(Dark)
   Title("menu.txt — alpha")

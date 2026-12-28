@@ -12,7 +12,8 @@ This file records each step of the restructure as it lands: what was done, in wh
 | 6b. Scenarios: old config folders, failures, window widths, feature coverage | #100 | 16 scenarios recorded on macOS; Linux and Windows recordings come from CI. A full run now fails unless every action, dialog, pane kind, drag and drop target occurs. Restores from folders written by 0.23.2, 0.24.0 and 0.25.0. Bugs found are in bugs.md, none fixed; one loses saved terminal output. |
 | 7a. Scenarios for `app.rs` | #107 | What no scenario reached in `app.rs` got one: 243 in all. Bugs found are in bugs.md. |
 | The bug fixes, brought in | #113 | Everything fixed for `master` so far, as the same commits, and the recordings that change with it: 307 scenarios. |
-| 7b. Scenarios for the large UI files | not opened yet | 48 more scenarios, 354 in all. Lines nothing can reach are named in hand-checks.md; bugs found are in bugs.md. |
+| 7b. Scenarios for the large UI files | #116 | 48 more scenarios, 355 in all. Lines nothing can reach are named in hand-checks.md; bugs found are in bugs.md. |
+| 7c. Recordings proven and locked | #117 | A deliberate bug for each scenario file that had none; one more scenario, 356 in all; a CI job that fails when a recording changes without the label `recording-change`. |
 
 ## Task 7b proof runs
 
@@ -39,3 +40,70 @@ Three more breaks first ran against the wrong scenarios and passed. Run against 
 | the session search's `No matches` | `session_list/searching_every_session` |
 | the Duplicate button's `Duplicate: <program>` hover text | `session_list/duplicating_what_runs` |
 | the `Rename` entry of a row's menu | `tabs/renaming_tabs`, `session_list/a_rows_menu`, `session_list/labelling_tabs`, `menus/menus_left_without_picking` |
+
+## Task 7c proof runs
+
+One deliberate bug for each scenario file without a row above (45), in the production code it covers. In the first runs all bugs were in one build, each behind a test of an environment variable, and one was switched on for a run of its file's scenarios; no recording was made from such a build. All of it was taken out again (`git checkout`). Areas are the folders of the recordings.
+
+| Scenario file | Broken | Failed |
+|---|---|---|
+| `across_windows` | going to a workspace another window shows opens it here | `windows/an_empty_window_gone_to_from_a_folder_in_it` and 2 more |
+| `closing` | quitting with no tab open asks first | `tabs/quitting_with_nothing_open` |
+| `conflicts` | "Both" keeps theirs before ours | `conflicts/taking_both_and_all` |
+| `dialogs` | a click outside closes no dialog | `dialogs/leaving_the_unsaved_changes_dialog` and 8 more |
+| `drag` | a tab held over the left or right edge of a pane splits on the other side | `drag/a_tab_onto_panes` and 3 more |
+| `editor` | a saved file still counts as unsaved | `editor/asked_before_replacing` and 3 more |
+| `failures` | a save that works again leaves its warning up | `failures/a_data_folder_that_cannot_be_written` |
+| `files` | a folder another program changed is not listed again | `files/changes_by_another_program` |
+| `git` | unstaging a rename unstages only the new name | `git/staging_and_unstaging` |
+| `git_history` | the message of a refused commit is not kept | `git/a_commit_a_hook_refuses` |
+| `keyboard` | Escape in another box counts as the find bar's | `tabs/other_boxes_over_the_find_bar` and 1 more |
+| `keys_more` | the workspace chords work in a further window too | `terminal/workspace_chords_in_a_further_window` |
+| `layout` | the title bar's hints and extras never give way | `layout/427_points_wide` |
+| `limits` | one terminal more than allowed may start at once | `failures/terminals_opened_too_fast` |
+| `menus` | closing several saved tabs does not ask | `menus/closing_every_tab_of_a_split` and 1 more |
+| `menus_by_keyboard` | a pick in the workspace filter leaves its list open | `menus/menus_by_keyboard` |
+| `mouse_more` | a terminal the filter hides is drawn all the same | `terminal/a_terminal_the_filter_hides` |
+| `notes` | linking leaves the app's own note file in place | `notes/linking_and_unlinking` and 2 more |
+| `panel_more` | the watcher asks for no frame | `files/a_folder_that_becomes_a_repository` and 5 more, for that reason |
+| `panel_states` | a further window takes the main window's Markdown files | `files/a_markdown_file_named_in_a_further_window` |
+| `rebound` | `keybindings.json` is not used | `settings/actions_on_chords_of_your_own` and 2 more |
+| `restore` | the saved width of the right panel is not restored | `restore/from_0_25` and 2 more |
+| `restore_more` | the focused terminal's conversation is not resumed | `restore/a_conversation_in_the_tab_in_front` |
+| `same_frame` | a tab closes before what was typed in that frame reaches it | `tabs/a_new_file_pasted_into_as_its_tab_closes` and 6 more |
+| `saved_by_hand` | a saved command is not typed again | `restore/commands_and_conversations` and 1 more |
+| `saving_more` | a file that is no longer text reads as empty | `editor/a_file_rewritten_as_something_else_than_text` |
+| `search` | the previous match goes to the next one | `search/finding_in_a_file` |
+| `search_names` | a file is found by the first 12 letters of its name only | `search/names_of_every_kind` |
+| `search_switching` | the closed sessions are not filtered by what is typed | `search/searching_closed_sessions` |
+| `session_list` | sorting by name minds the case | `session_list/sorting_the_rows`, with the check added below |
+| `settings` | fewer closed sessions than the least can be kept | `settings/settings_of_the_session` |
+| `settings_beyond` | asking to restart into an update does nothing | `settings/updating_from_settings` |
+| `smoke` | a restored terminal does not keep the file of its saved output | `smoke/restored_output` |
+| `splits` | a split's menu does not turn it from side by side to top and bottom | `splits/resizing_and_flipping` |
+| `tabs` | going somewhere new after Back keeps what was ahead | `tabs/back_forward_and_last`, with the check added below |
+| `tabs_of_windows` | a tab asked for is left hidden by the filters | `windows/reopening_what_the_filter_hides` and 5 more |
+| `terminal` | a plain paste keeps its line feeds | `terminal/pasting` |
+| `terminal_heavy` | typing does not scroll back to the newest output | `terminal/heavy_output_while_typing_and_splitting` |
+| `terminal_input` | the arrows ignore the application cursor keys | `terminal/keys_in_the_form_asked_for` |
+| `terminal_more` | a bell does not flash its pane | `terminal/what_programs_ask_for` |
+| `themes` | text is not made readable on its background | `themes/a_light_theme_saved` |
+| `unusual_text` | a long folder path is cut one character earlier | `terminal/a_closed_session_far_down` |
+| `window_more` | a window that starts too small stays so | `windows/a_window_that_starts_too_small` |
+| `windows` | a further window comes back smaller | `windows/windows_come_back` |
+| `workspaces` | no workspace card stays in place | `workspaces/sorting_and_filtering_cards` and 3 more |
+
+`coverage_of_features.rs`, `git_steps.rs` and `mod.rs` hold no scenarios.
+
+Bugs that were not noticed at first, and why:
+
+| Broken | Why nothing failed | Now |
+|---|---|---|
+| sorting by name minds the case | every name in `sorting_the_rows` was in lower case | the scenario renames a row with a capital and checks the order |
+| going somewhere new after Back keeps what was ahead | `back_forward_and_last` never went anywhere new after Back | the scenario does, and checks where Back leads |
+| a terminal's drag is reported only inside the terminal | `mouse_more` presses outside a terminal, it never drags out of one | nothing to add: with only this bug in, of all 355 scenarios only `terminal/a_drag_a_program_follows` fails |
+| no chord counts as taken by the system | the settings scenarios give the system no chord | nothing to add: `failures/a_chord_the_system_takes` fails |
+| the workspace filter's list closes only on a click outside | a pick closes the list itself (`ui.close()`) | no effect to see; the row above breaks the close |
+| Unsplit reports the wrong tab to bring to the front | `apply_unsplit` takes the focus from the split's own front tab | no effect to see |
+| output no longer puts a scrolled-back view where it was | no scenario cleared the history while scrolled back: `alacritty_terminal` 0.26 keeps the view through ordinary output (`Grid::scroll_up`), and the app's own restore acts when the output puts the view back to the newest (`ESC[3J`, which `clear` sends, or `ESC c`) | a new scenario: with only this bug in, `terminal/clearing_while_scrolled_back` fails (0 lines up instead of 10) |
+| restored output keeps trailing empty lines | the capture leaves none (`scrollback_capture.rs`); none of the scenarios restores a file that has some | not added: only a file from elsewhere could have them |

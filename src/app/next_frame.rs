@@ -1,6 +1,7 @@
 //! What a shortcut, a menu or the command palette asked for that a window
 //! does in its next frame, where the panels that do it are drawn.
 
+use super::duplicate_tab::DuplicateOf;
 use super::unsplit::Unsplit;
 use crate::pane_tree::SplitDir;
 use crate::pty::ShellKind;
@@ -25,7 +26,7 @@ pub(super) struct NextFrame {
     /// A new terminal.
     pub(super) spawn: Option<ShellKind>,
     pub(super) new_file: bool,
-    pub(super) duplicate: bool,
+    pub(super) duplicate: Option<DuplicateOf>,
     pub(super) split: Option<SplitDir>,
     pub(super) close_pane: bool,
     pub(super) unsplit: Option<Unsplit>,

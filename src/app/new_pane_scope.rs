@@ -5,7 +5,8 @@
 //! not (`App::ensure_active_pane_visible`). A new tab made outside the
 //! filters therefore vanished the frame it was made and an older tab came
 //! to the front: New File… "opened an existing session". Every new tab
-//! (terminal, duplicate, untitled buffer) is made in this scope.
+//! (terminal, untitled buffer) is made in this scope; a Duplicate takes its
+//! tab's workspace and labels (`duplicate_tab`).
 
 use std::path::PathBuf;
 

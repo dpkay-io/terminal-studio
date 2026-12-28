@@ -35,8 +35,10 @@ mod content_zoom;
 mod cursor_blink;
 mod deferred_terminals;
 mod diff_parser;
+mod diff_scroll;
 mod disk_changes;
 mod drag;
+mod duplicate_tab;
 mod editor_texts;
 mod empty_preedits;
 mod feedback;
@@ -671,6 +673,7 @@ impl eframe::App for App {
             if crate::clock::elapsed(self.last_egui_gc) >= EGUI_GC_INTERVAL
                 && !self.any_modal_open()
                 && !self.find_is_open()
+                && !multi_window::any_window_is_busy(&self.extra_windows)
             {
                 self.last_egui_gc = crate::clock::now();
                 ctx.memory_mut(|mem| mem.data.clear());
@@ -1199,9 +1202,7 @@ impl App {
                 max_sessions,
                 claude_session_id,
             );
-            if let closed_sessions::Recorded::WithoutOutput(e) = recorded {
-                crate::app_files::note_dropped_output(&e);
-            }
+            recorded.report();
         });
     }
 
@@ -1266,7 +1267,7 @@ impl App {
                 max_sessions,
                 claude_session_id,
             );
-            let is_whole = matches!(recorded, closed_sessions::Recorded::Whole);
+            let is_whole = recorded.report();
             if let Some(held) = held.filter(|_| !is_whole) {
                 held.keep();
             }
@@ -2086,7 +2087,9 @@ impl App {
                                 .auto_shrink([false; 2])
                                 .show(ui, |ui| {
                                     let id = self.notes_text_id();
-                                    note_text_box(ui, id, note_key, &mut note_text, |b| b).changed()
+                                    let text_box =
+                                        note_text_box(ui, id, note_key, &mut note_text, |b| b);
+                                    text_box.response.response.changed()
                                 })
                                 .inner;
                             if typed {
@@ -2238,6 +2241,10 @@ impl App {
             let active_terminal = self.session_state.active_id;
             if let Some((sid, geo)) = active_terminal.and_then(|sid| Some((sid, self.drawn_terminal(sid)?.clone()))) {
                 if let Some(entry) = self.session_state.find(sid) {
+                    // Before the marks are drawn: they are this terminal's.
+                    if self.term_search.active {
+                        self.term_search.keep_up_with(sid, &entry.session);
+                    }
                     if self.term_search.active && !self.term_search.matches.is_empty() {
                         let session = entry.session.read();
                         let display_offset = session.term.grid().display_offset();
@@ -2686,7 +2693,7 @@ impl App {
         // session-list row, except that closing a tab closes it as its
         // split's ✖ does.
         let mut tab_bar_actions = std::mem::take(&mut self.tab_bar_actions);
-        self.next_frame.duplicate |= tab_bar_actions.duplicate_session;
+        self.next_frame.duplicate = tab_bar_actions.duplicate.or(self.next_frame.duplicate);
         self.process_tab_actions(&mut tab_bar_actions, close_guard::TabClose::Pane);
 
         // Phase D-3: Handle pane context menu actions (3-dot menu on split panes)

@@ -42,6 +42,15 @@ fn in_the_pane(h: &mut Harness, text: &str) -> bool {
         .any(|r| r.min.x > 180.0 && r.max.x < 1100.0)
 }
 
+/// Turns the wheel over the pane, further into its text.
+fn scroll_down(h: &mut Harness) {
+    h.scroll(
+        Pos2::new(600.0, 400.0),
+        vec2(0.0, -600.0),
+        MouseWheelUnit::Point,
+    );
+}
+
 fn finding_in_a_notes_pane(h: &mut Harness) {
     h.data_file("notes/alpha.md", &long_text());
     h.start_in_alpha();
@@ -83,24 +92,28 @@ fn finding_in_a_diff(h: &mut Harness) {
     open_git(h);
     open_diff(h, "long.txt");
     h.settle("the diff", |p| p.panes.len() == 2);
-    h.scroll(
-        Pos2::new(600.0, 400.0),
-        vec2(0.0, -600.0),
-        MouseWheelUnit::Point,
-    );
+    scroll_down(h);
     assert!(!in_the_pane(h, "needle two"), "scrolled away");
     h.press_shortcut(AppAction::SearchTerminal);
     assert!(h.dialog_open("find in text"));
-    h.type_text("needle two");
+    // On that line only, and not the whole of it, which the find box would
+    // then show as well.
+    h.type_text("two");
     assert!(!h.texts("1/1").is_empty());
     assert!(in_the_pane(h, "needle two"), "scrolled back to it");
     h.record("scrolled to what was found");
+    scroll_down(h);
+    assert!(
+        !in_the_pane(h, "needle two"),
+        "the view is free to leave it"
+    );
+    h.record("scrolled away with find open");
     h.escape();
     assert!(!h.dialog_open("find in text"));
 }
 
-/// bugs.md ("Find in a file, a note or a diff"): the view goes to the end of
-/// the text, not to what was found in the middle of it.
+/// The view goes to what was found in the middle of a long text, and can be
+/// scrolled away from it while find is open.
 fn finding_in_the_middle_of_a_file(h: &mut Harness) {
     let text: String = (1..=200)
         .map(|n| match n {
@@ -116,7 +129,11 @@ fn finding_in_the_middle_of_a_file(h: &mut Harness) {
     h.press_shortcut(AppAction::SearchTerminal);
     h.type_text("needle");
     assert_eq!(h.texts("1/1").len(), 1, "found");
-    h.record("found, and not shown");
+    assert!(in_the_pane(h, "a needle"), "scrolled to it");
+    h.record("scrolled to what was found");
+    scroll_down(h);
+    assert!(!in_the_pane(h, "a needle"), "the view is free to leave it");
+    h.record("scrolled away with find open");
 }
 
 /// Picks `entry` in the menu open under the filter: the tabs are named like

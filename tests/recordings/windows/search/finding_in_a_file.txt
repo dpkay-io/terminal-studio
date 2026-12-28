@@ -128,20 +128,19 @@ window 1 "stack.txt — alpha"
     text 1063.5,783.19 5×11.47 "▲" #000000
     text 1081.19,783.19 5.64×11.47 "−" #000000
     box 180,28 920×750 #1e1e2e
+  within 206.06,67 124.81×66
+    text 207.06,68.88 57.22×13.97 "a needle" #cdd6f4
+    text 207.06,84.88 21.22×13.97 "hay" #cdd6f4
+    text 207.06,100.88 122.22×13.97 "needle and needle" #cdd6f4
   within 180,28 920×750
-    text 186.84,30.88 7.22×13.97 "1" #969cb6
-    text 186.84,46.88 7.22×13.97 "2" #969cb6
-    text 186.84,62.88 7.22×13.97 "3" #969cb6
-    text 186.84,78.88 7.22×13.97 "4" #969cb6
-    box 198.06,28 1×66 #45475a
-  within 206.06,29 124.81×66
-    text 207.06,30.88 57.22×13.97 "a needle" #cdd6f4
-    text 207.06,46.88 21.22×13.97 "hay" #cdd6f4
-    text 207.06,62.88 122.22×13.97 "needle and needle" #cdd6f4
-  within 180,28 920×750
-    box 217.5,28 43.31×16 #a86b0064
-    box 203.06,60 43.31×16 #7a7a0032
-    box 282.47,60 43.31×16 #7a7a0032
+    text 186.84,68.88 7.22×13.97 "1" #969cb6
+    text 186.84,84.88 7.22×13.97 "2" #969cb6
+    text 186.84,100.88 7.22×13.97 "3" #969cb6
+    text 186.84,116.88 7.22×13.97 "4" #969cb6
+    box 198.06,66 1×68 #45475a
+    box 221.06,68 43.22×16 #a86b0064
+    box 207.06,100 43.22×16 #7a7a0032
+    box 286.06,100 43.22×16 #7a7a0032
   within 180,28 920×772
     box 772,36 320×30 r6 #313244
     box 772,36 320×30 r6 edge #969cb6 1
@@ -162,7 +161,7 @@ new data/recent_files.json
   ]
   (no line break at the end)
 -- window
-"stack.txt — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn without pause
+"stack.txt — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 284 ms
   Title("alpha — alpha")
   SetTheme(Dark)
   Title("powershell.exe — alpha")
@@ -308,17 +307,17 @@ window 1 "stack.txt — alpha"
     text 1063.5,783.19 5×11.47 "▲" #000000
     text 1081.19,783.19 5.64×11.47 "−" #000000
     box 180,28 920×750 #1e1e2e
+  within 206.06,29 124.81×66
+    text 207.06,30.88 57.22×13.97 "a needle" #cdd6f4
+    text 207.06,46.88 21.22×13.97 "hay" #cdd6f4
+    text 207.06,62.88 122.22×13.97 "needle and needle" #cdd6f4
+    line 207.06,76.5 to 207.06,95.5 #c0deff 2
   within 180,28 920×750
     text 186.84,30.88 7.22×13.97 "1" #969cb6
     text 186.84,46.88 7.22×13.97 "2" #969cb6
     text 186.84,62.88 7.22×13.97 "3" #969cb6
     text 186.84,78.88 7.22×13.97 "4" #969cb6
-    box 198.06,28 1×66 #45475a
-  within 206.06,29 124.81×66
-    text 207.06,30.88 57.22×13.97 "a needle" #cdd6f4
-    text 207.06,46.88 21.22×13.97 "hay" #cdd6f4
-    text 207.06,62.88 122.22×13.97 "needle and needle" #cdd6f4
-    line 228.75,44.5 to 228.75,63.5 #c0deff 2
+    box 198.06,28 1×68 #45475a
 -- files
 new data/active_scrollback/
 new data/active_scrollback/4102444811732-1.zst
@@ -417,7 +416,7 @@ new data/session.json
   }
   (no line break at the end)
 -- window
-"stack.txt — alpha" 1280×800 at 100,60, focused, pointer Text, drawn again after 320 ms
+"stack.txt — alpha" 1280×800 at 100,60, focused, pointer Text, drawn again after 404 ms
 -- state
 focus: pane 1 in split 1
 splits: 1

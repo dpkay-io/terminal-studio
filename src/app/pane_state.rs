@@ -351,6 +351,28 @@ impl PaneState {
         }
     }
 
+    /// Focuses the split that holds `pane_id`; no split holds it, no change.
+    pub(super) fn focus_split_of(&mut self, pane_id: u32) {
+        if let Some(group_id) = self.group_of(pane_id) {
+            self.focused_group_id = group_id;
+        }
+    }
+
+    /// Puts a tab into a split right after `after`, when that is one of its
+    /// tabs, else at the end. A tab the split holds stays where it is.
+    pub(super) fn join_group_after(&mut self, group_id: GroupId, pane_id: u32, after: Option<u32>) {
+        let Some(group) = self.groups.get(&group_id) else {
+            return;
+        };
+        if group.contains(pane_id) {
+            return;
+        }
+        let at = after
+            .and_then(|id| group.pane_ids.iter().position(|&p| p == id))
+            .map(|i| i + 1);
+        self.add_pane_to_group(group_id, pane_id, at);
+    }
+
     /// Split the focused group: create a new group with `new_pane_id`, add it
     /// to the layout tree adjacent to `focused_group_id` in direction `dir`.
     /// When `before` is true the new group is placed before (left/top of) the
@@ -1362,6 +1384,23 @@ mod tests {
         state.focused_group_id = g1;
         state.active_pane_id = Some(1);
         state
+    }
+
+    #[test]
+    fn a_copy_goes_into_its_tabs_split_right_after_it() {
+        let mut state = make_cycle_state();
+        let (front, other) = (state.focused_group_id, state.group_of(8).unwrap());
+        state.focus_split_of(8);
+        assert_eq!(state.focused_group_id, other);
+        state.join_group_after(other, 10, Some(8));
+        assert_eq!(state.groups[&other].pane_ids, [8, 10, 9]);
+        // Held already: not moved. After a tab of another split: at the end.
+        state.join_group_after(other, 10, Some(9));
+        state.join_group_after(front, 11, Some(8));
+        assert_eq!(state.groups[&other].pane_ids, [8, 10, 9]);
+        assert_eq!(state.groups[&front].pane_ids, [1, 2, 3, 11]);
+        state.focus_split_of(99);
+        assert_eq!(state.focused_group_id, other);
     }
 
     #[test]
