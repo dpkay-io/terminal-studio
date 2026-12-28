@@ -61,12 +61,8 @@ impl App {
             egui::vec2(ui.available_width(), theme::HEADER_H),
             egui::Layout::left_to_right(egui::Align::Center),
             |ui| {
-                ui.label(
-                    egui::RichText::new(format!("Workspaces ({})", ws_count))
-                        .strong()
-                        .size(theme::FONT_UI_MD),
-                );
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let title = format!("Workspaces ({ws_count})");
+                ui_kit::title_and_actions(ui, &title, None, |ui| {
                     let arrow = if self.workspace_panel_collapsed {
                         "\u{25b6}"
                     } else {

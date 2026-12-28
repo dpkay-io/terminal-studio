@@ -9,6 +9,7 @@ mod lists;
 mod overlay;
 mod overlay_keys;
 mod panel_tab;
+mod section_title;
 mod text;
 
 pub use animation::*;
@@ -22,4 +23,5 @@ pub use lists::*;
 pub use overlay::*;
 pub use overlay_keys::is_top_overlay;
 pub use panel_tab::*;
+pub use section_title::title_and_actions;
 pub use text::*;

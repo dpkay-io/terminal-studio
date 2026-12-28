@@ -15,12 +15,13 @@ pub fn panel_tab(
     open: bool,
 ) -> egui::Response {
     let t = theme::active();
-    // Known before it is drawn, from where it was in the last frame.
-    let hovered = ui
+    // Known before it is drawn, from where it was in the last frame. With the
+    // keyboard it is filled as under the pointer.
+    let filled = ui
         .ctx()
         .read_response(ui.next_auto_id())
-        .is_some_and(|tab| tab.hovered());
-    let hover_t = super::animated_hover(ui.ctx(), id, hovered);
+        .is_some_and(|tab| tab.hovered() || tab.has_focus());
+    let hover_t = super::animated_hover(ui.ctx(), id, filled);
     let colour = if active || open {
         t.text
     } else {
@@ -94,6 +95,29 @@ mod tests {
             full = Some(super::super::hovered_tab_text(ui, 1.0));
         });
         assert_eq!(Some(hovered), full);
+    }
+
+    /// The bug: with the keyboard it is filled, and its words stayed as quiet
+    /// as without a fill (2.33:1 in Solarized Light).
+    #[test]
+    fn a_tab_brightens_with_the_keyboard() {
+        let ctx = egui::Context::default();
+        let (mut colour, mut full) = (None, None);
+        for frame in 0..10 {
+            let input = egui::RawInput {
+                time: Some(f64::from(frame) * 0.1),
+                ..Default::default()
+            };
+            let output = run_ui(&ctx, input, |ui| {
+                full = Some(super::super::hovered_tab_text(ui, 1.0));
+                panel_tab(ui, egui::Id::unique(1), "Directory", false, false).request_focus();
+            });
+            colour = output.shapes.iter().find_map(|shape| match &shape.shape {
+                egui::Shape::Text(text) => text.galley.job.sections.first().map(|s| s.format.color),
+                _ => None,
+            });
+        }
+        assert_eq!(colour, full);
     }
 
     #[test]

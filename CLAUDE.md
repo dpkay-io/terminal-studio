@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1938 on macOS)
+cargo test               # all unit tests (1942 on macOS)
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
 RUST_LOG=debug cargo run # enable debug logging
 ```
@@ -246,7 +246,8 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 | `src/ui_kit/overlay.rs` | `overlay()`: what every dialog, picker and the palette is drawn on — the window behind dimmed and out of reach (clicks, scrolling, Tab, arrows; a text box behind gives the keyboard up), the one opened last on top. On egui's `Foreground`, so menus and drop-downs opened from a dialog are drawn over it. A click outside closes only where the caller lets it. A centred one goes back to the middle when its size changes by more than a pixel's rounding |
 | `src/ui_kit/keyboard_return.rs` | `give_keyboard_back()`: once the last overlay is closed, the text box it took the keyboard from has it again, unless it led to a tab (`times_tab_asked_for`: also to the active one, as Focus terminal does) or another text box. Last in each window's frame |
 | `src/ui_kit/overlay_keys.rs` | Which open overlay is on top: Escape (`escape_closes()`, asked by `overlay()`) closes the one opened last, `is_top_overlay()` |
-| `src/ui_kit/panel_tab.rs` | `panel_tab()`: a tab of the right panel, with its hover fade and the line under the shown one |
+| `src/ui_kit/panel_tab.rs` | `panel_tab()`: a tab of the right panel, with its fade under the pointer or with the keyboard and the line under the shown one |
+| `src/ui_kit/section_title.rs` | `title_and_actions()`: the title over a list or a part of a side panel (git panel's lists, Workspaces), its buttons at the right edge; a title wider than they leave ends in …, whole on hover |
 | `src/ui_kit/just_shown.rs` | `just_shown(ctx, id)`: the first frame something is open, per window: when a dialog's text box takes the keyboard (never a flag the windows share) |
 | `src/ui_kit/dialog_enter.rs` | `enter_answers(ctx, id)`: Enter as a dialog's answer, never in the frame that opens it (that Enter was typed before the question was there); only the dialog on top is answered, and Enter on a focused button presses that button. `name_box()`: the name box of such a dialog, which leaves Enter to the dialog and so keeps the keyboard when the name can't be taken |
 | `src/ui_kit/text.rs` | Rich text formatting, emphasis, code inline styling; `one_line_elided()` (one line ending in …), `one_line_elided_at_start()` (for a path) and `full_hover_text()` (a tooltip that never wraps, so it grows when its text does); `TextEditFontHint::font_with_hint()` (a text box's font and its placeholder in that same font) |
@@ -622,7 +623,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/fonts.rs` | 12 (2 opt-in off macOS; +4 Linux) | the system UI font first in Proportional only, regular weight (OS/2 400; the bundled one too), small text in the Text optical size (wider than SF's Display default), a file that isn't a font is skipped for the next, the .deb carries the bundled font's licence; Linux: the desktop's font, then sans-serif, then the known fonts (each once), GNOME / KDE font settings parsed; egui fonts keep their order, fallbacks registered once and mapped once, missing/empty files skipped, common symbols + CJK render, every non-ASCII char in source string literals renders, literal scanner; the literal scanner reads `\u{..}` escapes |
 | `src/renderer_choice.rs` | 14 | default/forced renderer order, `--renderer=` parsing, fallback only for renderer failures, a set `WGPU_POWER_PREF` wins, integrated GPU by default on Linux only, the wgpu options carry it; an X server without Present keeps wgpu off Vulkan (GL kept), a set `WGPU_BACKEND` wins, other displays keep every backend, X11 only without Wayland (empty variables unset) |
 | `src/x11_probe.rs` | 0 (+2 Linux) | no server gives no answer (nothing closed), a server lists its extensions and not a made-up one |
-| `src/app/state.rs` | 15 | pane workspace follows the folder, falls back to the opening workspace, none when deleted; a discard request runs the frame's UI once (egui would run it twice); egui's style follows the app theme, not the OS; the style keeps the app's widget metrics and placeholder colour, a pane of a deleted workspace is under Other |
+| `src/app/state.rs` | 16 | the words of what has the keyboard read (AA) in every theme; pane workspace follows the folder, falls back to the opening workspace, none when deleted; a discard request runs the frame's UI once (egui would run it twice); egui's style follows the app theme, not the OS; the style keeps the app's widget metrics and placeholder colour, a pane of a deleted workspace is under Other |
 | `src/ui_kit/containers.rs` | 2 | a dialog of every width kind stays inside a narrow window, its buttons on a second line where they must; popup list items fill a list at least as wide as its anchor |
 | `src/ui_kit/lists.rs` | 2 | the arrow keys stay in the list; only a moving mouse selects, the keys move on under a resting one and scroll |
 | `src/ui_kit/text.rs` | 2 | a placeholder is drawn in its text box's font (font id and text style) |
@@ -657,7 +658,8 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/folder_listings.rs` | 4 | a changed folder is read again at once (also one that changed while it was read), a folder that is gone says so, the one drawn longest ago makes room unless it is on show |
 | `src/app/markdown_texts.rs` | 5 | a tab follows its file, a missing file is reported once, a folder in its place says why, a closed tab's text is forgotten, only so many are kept |
 | `src/ui_kit/overlay_keys.rs` | 2 | Escape closes the overlay opened last, then the one under it; one that closed by itself no longer holds it |
-| `src/ui_kit/panel_tab.rs` | 2 | a tab brightens under the pointer (and only that one), the shown and the open one keep the text colour |
+| `src/ui_kit/panel_tab.rs` | 3 | a tab brightens under the pointer (and only that one) and with the keyboard, the shown and the open one keep the text colour |
+| `src/ui_kit/section_title.rs` | 2 | a title wider than its room is cut before the buttons and whole on hover, one with room is drawn whole |
 | `src/app/ui/not_started_view.rs` | 3 | only a failed one has the Try Again button (clicked in real egui frames), Enter does the same when the tab has the keyboard, nothing of it is outside a tiny split |
 | `src/app/spawn_guard.rs` | 9 | one that waits is told when and costs no strike, nothing starts after the breaker tripped, spawns up to the limit, refused over it once per window, the window slides, bursts never trip, a runaway loop trips for good, clock going back |
 | `src/pty/foreground.rs` | 4 (+2 macOS, +13 Windows) | foreground process with and without a pid, arguments with one left out or not text are not known; Windows: command-line splitting (quotes, escaped and doubled quotes, backslashes, empty ones), a real program started by a real shell is detected, a real Git Bash runs nothing at its prompt; macOS: a real program's arguments are kept apart, the child found in what `ps` prints |
@@ -668,7 +670,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/macos_hotkeys.rs` | 5 | macOS's own shortcuts read (⇧⌘3, ⌃⌘Space), unknown key codes skipped, unique key codes, the live system list |
 | `src/macos_key_repeat.rs` | 1 | the accent menu is off once installed |
 | `src/app/macos_quit.rs` | 2 | a macOS quit request is cancelled and reported once, names NUL-terminated |
-| **Total** | **1938 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1942 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 
@@ -685,6 +687,7 @@ Color32::from_rgb(30, 30, 46)
 - egui's dark/light style choice is pinned to the app theme (`state::apply_theme_visuals` → `ctx.set_theme`), so the OS switching theme can't swap in egui's unstyled default
 - Menus close on any click inside them (egui 0.32+). A menu item that must leave it open (Labels: tick several) uses `egui::menu::SubMenuButton` with `PopupCloseBehavior::CloseOnClickOutside`. Popups go through `egui::Popup` (`Popup::is_id_open/open_id/close_id`); egui's memory popup methods are private
 - Translucent colours: always `theme::rgba_unmultiplied()` / `theme::with_alpha()`, never `Color32::from_rgba_unmultiplied` (clippy.toml disallows it): egui 0.32+ premultiplies in gamma space, which made every low-alpha fill 3–4× fainter than the design
+- egui fills what has the keyboard as if it were held down, too dark for the words on it in the light themes: `state::apply_theme_visuals` gives that fill the colour of the one under the pointer. The outline and the focus ring (`ui/focus_ring.rs`) mark it
 - egui's spacing, default text sizes and animation time are pinned in `theme::apply_widget_metrics()` (egui 0.29+ changed the defaults: wider button padding, 20 px widgets, 13 pt text); a new egui default the UI depends on belongs there
 - A popup list under a widget goes through `ui_kit::popup_below()` (items fill its width, as 0.28's `popup_below_widget` did); a text box with both a font and a placeholder uses `.font_with_hint()` (egui 0.32+ draws `hint_text` in the body font). Placeholders are drawn in the text colour (`weak_text_color` = `override_text_color`, as in 0.28)
 - egui 0.37 caps a checkbox's corner radius (at 30 % of its size), so checkboxes are rounded squares, not the near-circles of 0.28; only egui's experimental theme API could change that

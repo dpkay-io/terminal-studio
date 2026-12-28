@@ -507,12 +507,7 @@ fn section_header(
     buttons: impl FnOnce(&mut egui::Ui),
 ) {
     ui.horizontal(|ui| {
-        let mut title = egui::RichText::new(title).strong().size(theme::FONT_UI_MD);
-        if let Some(colour) = colour {
-            title = title.color(colour);
-        }
-        ui.label(title);
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+        crate::ui_kit::title_and_actions(ui, title, colour, |ui| {
             ui.add_space(theme::SP_4);
             buttons(ui);
         });
