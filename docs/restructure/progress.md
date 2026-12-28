@@ -13,6 +13,7 @@ This file records each step of the restructure as it lands: what was done, in wh
 | 7a. Scenarios for `app.rs` | #107 | What no scenario reached in `app.rs` got one: 243 in all. Bugs found are in bugs.md. |
 | The bug fixes, brought in | #113 | Everything fixed for `master` so far, as the same commits, and the recordings that change with it: 307 scenarios. |
 | 7b. Scenarios for the large UI files | not opened yet | 48 more scenarios, 354 in all. Lines nothing can reach are named in hand-checks.md; bugs found are in bugs.md. |
+| 8. Frame benchmark | not opened yet | `tests/frame_bench.rs` times whole frames in five cases; `scripts/compare-bench.sh <ref>` compares two builds. Baseline against itself three times, all passed; a 1 ms sleep per frame fails it. |
 
 ## Task 7b proof runs
 
@@ -106,3 +107,19 @@ Bugs that were not noticed at first, and why:
 | Unsplit reports the wrong tab to bring to the front | `apply_unsplit` takes the focus from the split's own front tab | no effect to see |
 | output no longer puts a scrolled-back view where it was | `alacritty_terminal` 0.26 keeps the view itself (`Grid::scroll_up`), so the app's own restore changes nothing | no effect to see |
 | restored output keeps trailing empty lines | the capture leaves none (`scrollback_capture.rs`); none of the 355 scenarios restores a file that has some | not added: only a file from elsewhere could have them |
+
+## Task 8: how much the frame benchmark varies
+
+Measured on the Mac (macOS, Apple silicon), other programs quiet (load 2–3), `scripts/compare-bench.sh HEAD` three times; five passes of five runs per build, since two comparisons measured twice. Medians of one build against itself:
+
+| Case | Frame, ms | Largest difference | Recorded |
+|---|---|---|---|
+| `idle` | 0.068 | 8.1 % (0.006 ms) | 9 %, floor 0.01 ms |
+| `typing` | 0.50 | 1.0 % | 1 % |
+| `heavy_output` | 0.49 | 2.2 % | 3 % |
+| `fifty_tabs` | 0.115 | 1.9 % | 2 % |
+| `four_terminals` | 0.51 | 1.7 % | 2 % |
+
+The recorded values are in `scripts/bench-variation.txt`, which the script reads; a change within 5 % passes whatever is recorded. `idle` needs a floor in milliseconds too: its frame is so short that noise alone went past 5 % twice in three comparisons (each cleared by the second measurement). 0.01 ms is about twice the largest difference seen.
+
+Measuring a comparison takes about 80 s after building, twice that when a case is measured again. Medians varied by up to 25 % while each timed frame followed a few milliseconds of waiting, so between frames the benchmark now waits only for the output it printed.
