@@ -404,8 +404,9 @@ fn render_file_editor_leaf(
         });
     } else {
         let is_md = ed.is_markdown();
-        // Find works on the text, so the text shows while it is open.
-        let finding = rctx.focused_pane_id == Some(pane_id) && rctx.text_search.active;
+        // Find works on the text, so the text shows while it is open: in
+        // every split, so that moving the keyboard changes none.
+        let finding = rctx.text_search.active;
         let previewing = is_md && ed.show_preview && !finding;
         if is_md {
             // The same title row as a note's: the name, 👁 beside it.
@@ -462,7 +463,7 @@ fn render_file_editor_leaf(
                 ui,
                 area,
                 view,
-                search_active.then(|| find_bar::covered_to(pane_rect)),
+                finding.then(|| find_bar::covered_to(pane_rect)),
                 |ui| {
                     scale_text_styles(ui.style_mut(), zoom);
                     let line_count = if text.ends_with('\n') {
@@ -590,9 +591,9 @@ fn render_note_editor_leaf(
     let t = theme::active();
     ui.painter().rect_filled(pane_rect, 0.0, t.bg_term);
 
-    // Find works on the text, so the text shows while it is open (the
-    // preview has no search bar or highlights).
-    let finding = rctx.focused_pane_id == Some(pane_id) && rctx.text_search.active;
+    // As in a file editor: the text shows while find is open (the preview
+    // has no search bar or highlights).
+    let finding = rctx.text_search.active;
     let mut previewing = false;
     if let Some(info) = rctx.note_header.as_ref() {
         previewing = show_preview && info.is_markdown() && !finding;
@@ -649,7 +650,7 @@ fn render_note_editor_leaf(
             ui,
             area,
             view,
-            search_active.then(|| find_bar::covered_to(pane_rect)),
+            finding.then(|| find_bar::covered_to(pane_rect)),
             |ui| {
                 scale_text_styles(ui.style_mut(), zoom);
                 let id = ui.make_persistent_id(NOTE_TEXT_ID);
@@ -749,7 +750,7 @@ fn render_file_diff_leaf(
         ui,
         area,
         view,
-        (is_focused && rctx.text_search.active).then_some(covered_to),
+        rctx.text_search.active.then_some(covered_to),
         |ui| {
             scale_text_styles(ui.style_mut(), zoom);
             let content = super::super::git_diff::DiffContent {

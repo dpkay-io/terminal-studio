@@ -54,6 +54,8 @@ struct Pane {
     id: u32,
     revision: u64,
     screen: egui::Vec2,
+    /// Whether the keyboard is in another split.
+    in_other_split: bool,
 }
 
 impl Pane {
@@ -72,6 +74,7 @@ impl Pane {
             id: PANE,
             revision: 0,
             screen: SCREEN,
+            in_other_split: false,
         };
         pane.settle();
         pane
@@ -127,7 +130,11 @@ impl Pane {
             editor_texts: &mut editor_texts,
             notes: &notes,
             cursor_alpha: 1.0,
-            focused_pane_id: Some(self.id),
+            focused_pane_id: Some(if self.in_other_split {
+                self.id + 1
+            } else {
+                self.id
+            }),
             active_term_geo: &mut geo,
             drawn_terminals: &mut drawn,
             active_term_ui_id: &mut term_id,
@@ -470,5 +477,35 @@ fn opening_and_closing_find_leaves_a_scrolled_view_where_it_is() {
         pane.search.active = false;
         pane.settle();
         assert_eq!(pane.seen_at(&marker), before, "{kind:?}: closed");
+    }
+}
+
+/// The bug: only the split with the keyboard made room for the bar, so a
+/// press in another one moved its text between the two presses of a
+/// double-click.
+#[test]
+fn a_press_in_another_split_moves_nothing_while_find_is_open() {
+    for (kind, file_name, preview) in ALL
+        .map(|kind| (kind, "notes.txt", false))
+        .into_iter()
+        .chain([(Kind::File, "notes.md", true)])
+    {
+        let mut pane = Pane::new(kind, format!("{NEAR}\n{}", text("hay")));
+        pane.file_name = file_name;
+        pane.show_preview = preview;
+        pane.in_other_split = true;
+        pane.find();
+        let before = pane.seen(NEAR).expect("on screen");
+        let button = |pressed| egui::Event::PointerButton {
+            pos: before,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        pane.frame(vec![egui::Event::PointerMoved(before), button(true)]);
+        pane.in_other_split = false;
+        pane.frame(vec![button(false)]);
+        pane.settle();
+        assert_eq!(pane.seen(NEAR), Some(before), "{kind:?} {file_name}");
     }
 }
