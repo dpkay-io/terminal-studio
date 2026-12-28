@@ -237,14 +237,14 @@ window 1 "two — alpha"
     text 903.5,86.19 5×11.47 "▼" #000000
     text 921.19,86.19 5.64×11.47 "−" #000000
     box 475,103 465×697 #2e3440
+  within 510.09,104 251.25×85.88
+    text 511.09,106.28 237.84×20.97 "first line of the plan" #d8dee9
+    text 511.09,130.28 248.84×20.97 "second line of the plan" #d8dee9
   within 475,103 465×697
     text 487.25,106.78 10.84×20.97 "1" #acb4c2
     text 487.25,130.78 10.84×20.97 "2" #acb4c2
     text 487.25,154.78 10.84×20.97 "3" #acb4c2
-    box 502.09,103 1×74 #434c5e
-  within 510.09,104 251.25×85.88
-    text 511.09,106.28 237.84×20.97 "first line of the plan" #d8dee9
-    text 511.09,130.28 248.84×20.97 "second line of the plan" #d8dee9
+    box 502.09,103 1×87.88 #434c5e
   within 220,55 720×745
     box 884.25,762 39.75×22 r6 #434c5e edge #3f4758 1 inside
     text 890.25,766.25 27.14×12.66 "150%" #d8dee9

@@ -202,7 +202,7 @@ window 1 "Notes · alpha — alpha"
     text 184,753.88 50.22×13.97 "line 49" #cdd6f4
     text 184,767.88 50.22×13.97 "line 50" #cdd6f4
   within 180,66 912×712
-    box 194.44,66 43.31×13.97 #a86b0064
+    box 198,68 43.22×14 #a86b0064
   within 180,28 920×772
     box 1096,66 4×712 r6 #060606a0
     box 1096,66 4×434.77 r6 #82889dc8
@@ -238,7 +238,7 @@ new data/shell-integration/zsh/.zshrc
   }
   precmd_functions+=(_terminal_studio_osc7)
 -- window
-"Notes · alpha — alpha" 1280×800 at 100,60, focused, pointer Text, drawn without pause
+"Notes · alpha — alpha" 1280×800 at 100,60, focused, pointer Text, drawn again after 284 ms
   Title("alpha — alpha")
   SetTheme(Dark)
   Title("Notes · alpha — alpha")
@@ -456,7 +456,7 @@ window 1 "Notes · alpha — alpha"
     text 184,733.88 50.22×13.97 "line 80" #cdd6f4
     text 184,747.88 108.22×13.97 "the last needle" #cdd6f4
   within 180,66 912×712
-    box 244.97,743.47 43.31×13.97 #a86b0064
+    box 249,748 43.22×14 #a86b0064
   within 180,28 920×772
     box 1096,66 4×712 r6 #060606a0
     box 1096,343.23 4×434.77 r6 #82889dc8
@@ -472,7 +472,7 @@ window 1 "Notes · alpha — alpha"
     text 1012.25,45.25 5.5×12.66 "▼" #a6adc8
     text 1048.06,44.28 19.62×12.81 "2/2" #a6adc8
 -- window
-"Notes · alpha — alpha" 1280×800 at 100,60, focused, pointer Text, drawn without pause
+"Notes · alpha — alpha" 1280×800 at 100,60, focused, pointer Text, drawn again after 52 ms
 -- state
 focus: pane 1 in split 1
 splits: 1
@@ -951,7 +951,7 @@ window 1 "Notes · alpha — alpha"
     text 184,753.88 50.22×13.97 "line 49" #cdd6f4
     text 184,767.88 50.22×13.97 "line 50" #cdd6f4
   within 180,66 912×712
-    box 194.44,66 43.31×13.97 #a86b0064
+    box 198,68 43.22×14 #a86b0064
   within 180,28 920×772
     box 772,36 320×30 r6 #313244
     box 772,36 320×30 r6 edge #969cb6 1
@@ -965,7 +965,7 @@ window 1 "Notes · alpha — alpha"
     text 1012.25,45.25 5.5×12.66 "▼" #a6adc8
     text 1048.06,44.28 19.62×12.81 "1/2" #a6adc8
 -- window
-"Notes · alpha — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn without pause
+"Notes · alpha — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 284 ms
 -- state
 focus: pane 1 in split 1
 splits: 1

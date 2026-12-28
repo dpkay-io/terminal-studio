@@ -111,8 +111,8 @@ fn copy_without_a_folder(h: &mut Harness) {
     h.record("copied from a terminal that names no folder");
 }
 
-/// "Duplicate" in a row's menu copies the tab in front, whichever row the
-/// menu was opened on (docs/restructure/bugs.md, task 7b).
+/// "Duplicate" in a row's menu copies the tab of that row, not the one in
+/// front.
 fn copy_from_another_row(h: &mut Harness) {
     h.start_in_alpha_beside(&["beta"]);
     let card = h.in_cards("beta");
@@ -124,11 +124,11 @@ fn copy_from_another_row(h: &mut Harness) {
     h.settle("another terminal", |p| p.sessions.len() == 3);
     let p = h.probe();
     assert!(
-        p.sessions[2].cwd.ends_with("beta"),
+        p.sessions[2].cwd.ends_with("alpha"),
         "{:?}",
         p.sessions[2].cwd
     );
-    h.record("asked on alpha's row, copied from beta's");
+    h.record("asked on alpha's row, copied from it");
 }
 
 /// A tab picked in the switcher that another window holds.

@@ -167,12 +167,14 @@ fn editing_a_workspace(h: &mut Harness) {
     h.type_text("beta");
     h.record("a name already taken");
     h.click_text("Save");
-    h.key(Modifiers::NONE, Key::Enter);
     assert!(h.probe().dialog("edit workspace"), "it can't be saved");
-
-    // Enter left the name box.
+    // That click took the keyboard from the name box. An Enter in the box
+    // saves nothing either, and leaves the keyboard there.
     let name_box = h.find_text("Name").left_bottom() + egui::vec2(50.0, 20.0);
     h.click(name_box, PointerButton::Primary);
+    h.key(Modifiers::NONE, Key::Enter);
+    assert!(h.probe().dialog("edit workspace"), "nor by Enter");
+
     h.key(Modifiers::COMMAND, Key::A);
     h.type_text(EMOJI_NAME);
     // Alpha's colour is none of the presets, so the custom swatch after

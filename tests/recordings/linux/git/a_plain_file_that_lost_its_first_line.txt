@@ -1252,7 +1252,7 @@ window 1 "diff: x.unheard — alpha"
     box 180,774 912×4 r6 #060606a0
     box 180,774 866.4×4 r6 #82889dc8
     box 1096,88 4×682 r6 #060606a0
-    box 1096,88 4×294.04 r6 #82889dc8
+    box 1096,88 4×268.7 r6 #82889dc8
 -- window
 "diff: x.unheard — alpha" 1280×800 at 100,60, focused, pointer Default, not drawn again by itself
   Title("alpha — alpha")

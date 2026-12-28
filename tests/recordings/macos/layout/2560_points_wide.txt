@@ -145,12 +145,12 @@ window 1 "a terminal with a name far too long for any narrow window — alpha"
     text 2343.5,344.19 5×11.47 "▲" #000000
     text 2361.19,344.19 5.64×11.47 "−" #000000
     box 180,28 2200×311 #1e1e2e
+  within 206.06,29 442.69×57.88
+    text 207.06,31.88 440.22×13.97 "a line that is long enough to meet the edge of a narrow split" #cdd6f4
   within 180,28 2200×311
     text 186.84,31.88 7.22×13.97 "1" #969cb6
     text 186.84,49.88 7.22×13.97 "2" #969cb6
-    box 198.06,28 1×38 #45475a
-  within 206.06,29 442.69×57.88
-    text 207.06,31.88 440.22×13.97 "a line that is long enough to meet the edge of a narrow split" #cdd6f4
+    box 198.06,28 1×59.88 #45475a
   within 180,28 2200×672
     box 180,678 2200×22 #7ea3e2
     box 180,678 2200×2 #455a7d80
@@ -503,12 +503,12 @@ window 1 "a terminal with a name far too long for any narrow window — alpha"
     text 2343.5,344.19 5×11.47 "▲" #000000
     text 2361.19,344.19 5.64×11.47 "−" #000000
     box 180,28 2200×311 #1e1e2e
+  within 206.06,29 442.69×57.88
+    text 207.06,31.88 440.22×13.97 "a line that is long enough to meet the edge of a narrow split" #cdd6f4
   within 180,28 2200×311
     text 186.84,31.88 7.22×13.97 "1" #969cb6
     text 186.84,49.88 7.22×13.97 "2" #969cb6
-    box 198.06,28 1×38 #45475a
-  within 206.06,29 442.69×57.88
-    text 207.06,31.88 440.22×13.97 "a line that is long enough to meet the edge of a narrow split" #cdd6f4
+    box 198.06,28 1×59.88 #45475a
   within 180,28 2200×672
     box 180,678 2200×22 #7ea3e2
     box 180,678 2200×2 #455a7d80
@@ -841,12 +841,12 @@ window 1 "a terminal with a name far too long for any narrow window — alpha"
     text 2343.5,344.19 5×11.47 "▲" #000000
     text 2361.19,344.19 5.64×11.47 "−" #000000
     box 180,28 2200×311 #1e1e2e
+  within 206.06,29 442.69×57.88
+    text 207.06,31.88 440.22×13.97 "a line that is long enough to meet the edge of a narrow split" #cdd6f4
   within 180,28 2200×311
     text 186.84,31.88 7.22×13.97 "1" #969cb6
     text 186.84,49.88 7.22×13.97 "2" #969cb6
-    box 198.06,28 1×38 #45475a
-  within 206.06,29 442.69×57.88
-    text 207.06,31.88 440.22×13.97 "a line that is long enough to meet the edge of a narrow split" #cdd6f4
+    box 198.06,28 1×59.88 #45475a
   within 180,28 2200×672
     box 180,678 2200×22 #7ea3e2
     box 180,678 2200×2 #455a7d80
@@ -1188,12 +1188,12 @@ window 1 "a terminal with a name far too long for any narrow window — alpha"
     text 2343.5,344.19 5×11.47 "▲" #000000
     text 2361.19,344.19 5.64×11.47 "−" #000000
     box 180,28 2200×311 #1e1e2e
+  within 206.06,29 442.69×57.88
+    text 207.06,31.88 440.22×13.97 "a line that is long enough to meet the edge of a narrow split" #cdd6f4
   within 180,28 2200×311
     text 186.84,31.88 7.22×13.97 "1" #969cb6
     text 186.84,49.88 7.22×13.97 "2" #969cb6
-    box 198.06,28 1×38 #45475a
-  within 206.06,29 442.69×57.88
-    text 207.06,31.88 440.22×13.97 "a line that is long enough to meet the edge of a narrow split" #cdd6f4
+    box 198.06,28 1×59.88 #45475a
   within 180,28 2200×672
     box 180,678 2200×22 #7ea3e2
     box 180,678 2200×2 #455a7d80

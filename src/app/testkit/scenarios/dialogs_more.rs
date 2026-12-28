@@ -143,16 +143,11 @@ fn saving_under_a_taken_name(h: &mut Harness) {
     assert!(h.dialog_open("new workspace"), "Enter does not save it");
     assert_eq!(h.probe().workspaces, ["alpha"]);
     h.record("a name that is taken");
-    // bugs.md ("Enter on a name that is taken"): the box lost the keyboard
-    // to that Enter, so what is typed next goes nowhere.
+    // The name box still has the keyboard.
     h.type_text(" two");
-    assert!(!h.probe().shows("alpha two"));
+    assert!(h.probe().shows("alpha two"));
     assert!(h.typed(1).is_empty(), "nor to the terminal behind");
     h.record("typed after the Enter that saved nothing");
-    let box_of_name = h.in_dialog("alpha");
-    h.click(box_of_name, PointerButton::Primary);
-    h.key(Modifiers::COMMAND, Key::A);
-    h.type_text("alpha two");
     h.enter();
     assert!(!h.dialog_open("new workspace"));
     assert_eq!(h.probe().workspaces, ["alpha", "alpha two"]);

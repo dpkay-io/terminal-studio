@@ -127,13 +127,13 @@ window 1 "shared.txt — alpha"
     text 1063.5,783.19 5×11.47 "▲" #000000
     text 1081.19,783.19 5.64×11.47 "−" #000000
     box 180,28 920×750 #1e1e2e
-  within 180,28 920×750
-    text 186.84,31.88 7.22×13.97 "1" #969cb6
-    text 186.84,49.88 7.22×13.97 "2" #969cb6
-    box 198.06,28 1×38 #45475a
   within 206.06,29 189.84×57.88
     text 207.06,31.88 187.22×13.97 "as another program left it" #cdd6f4
     line 279.06,28.5 to 279.06,49.5 #c0deff 2
+  within 180,28 920×750
+    text 186.84,31.88 7.22×13.97 "1" #969cb6
+    text 186.84,49.88 7.22×13.97 "2" #969cb6
+    box 198.06,28 1×59.88 #45475a
 -- files
 new data/notes/
 new data/recent_files.json
@@ -306,13 +306,13 @@ window 1 "shared.txt — alpha"
     text 1063.5,783.19 5×11.47 "▲" #000000
     text 1081.19,783.19 5.64×11.47 "−" #000000
     box 180,28 920×750 #1e1e2e
-  within 180,28 920×750
-    text 186.84,31.88 7.22×13.97 "1" #969cb6
-    text 186.84,49.88 7.22×13.97 "2" #969cb6
-    box 198.06,28 1×38 #45475a
   within 206.06,29 247.63×57.88
     text 207.06,31.88 245.22×13.97 "as another program left it, and me" #cdd6f4
     line 452.69,28.5 to 452.69,49.5 #c0deff 2
+  within 180,28 920×750
+    text 186.84,31.88 7.22×13.97 "1" #969cb6
+    text 186.84,49.88 7.22×13.97 "2" #969cb6
+    box 198.06,28 1×59.88 #45475a
 -- files
 changed work/alpha/shared.txt
   changed once more
