@@ -559,11 +559,10 @@ mod tests {
         }
     }
 
-    /// Tabs keep the arrow pointer, as they did before.
     #[test]
-    fn a_tab_keeps_the_pointer_it_had() {
+    fn a_tab_clicks_with_a_pointing_hand_unless_disabled() {
         let tab = |ui: &mut egui::Ui| component(ui, 0, Third::Close).swap_remove(1);
-        assert_eq!(pressed(true, tab), (true, egui::CursorIcon::Default));
+        assert_eq!(pressed(true, tab), (true, egui::CursorIcon::PointingHand));
         assert_eq!(pressed(false, tab), (false, egui::CursorIcon::Default));
     }
 

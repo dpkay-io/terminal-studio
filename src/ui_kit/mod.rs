@@ -1,6 +1,7 @@
 mod animation;
 mod badge;
 mod button;
+mod choices;
 mod containers;
 mod dialog_enter;
 mod empty_state;
@@ -27,6 +28,7 @@ mod tooltip;
 pub use animation::*;
 pub use badge::*;
 pub use button::*;
+pub use choices::*;
 pub use containers::*;
 pub use dialog_enter::*;
 pub use empty_state::*;

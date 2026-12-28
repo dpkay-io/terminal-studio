@@ -255,6 +255,7 @@ impl App {
                                                     egui::vec2(swatch_outer_w, swatch_outer_h),
                                                     egui::Sense::click(),
                                                 );
+                                                let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
 
                                                 let bg_color = if resp.hovered() {
                                                     t_cur.surface1
@@ -456,29 +457,28 @@ impl App {
                                     .collect();
                                 ui.horizontal(|ui| {
                                     ui.label("Default shell:");
-                                    egui::ComboBox::from_id_salt(self.vp_id("settings_shell"))
-                                        .selected_text(&shell_display)
-                                        .show_ui(ui, |ui| {
-                                            if ui
-                                                .selectable_label(
-                                                    self.settings.default_shell.is_none(),
-                                                    "Auto-detect",
-                                                )
-                                                .clicked()
-                                            {
-                                                self.settings.default_shell = None;
+                                    let id = self.vp_id("settings_shell");
+                                    ui_kit::drop_down(ui, id, &shell_display, |ui| {
+                                        if ui
+                                            .selectable_label(
+                                                self.settings.default_shell.is_none(),
+                                                "Auto-detect",
+                                            )
+                                            .clicked()
+                                        {
+                                            self.settings.default_shell = None;
+                                            settings_changed = true;
+                                        }
+                                        for name in &shells {
+                                            let is_sel = self.settings.default_shell.as_deref()
+                                                == Some(name.as_str());
+                                            if ui.selectable_label(is_sel, name).clicked() {
+                                                self.settings.default_shell =
+                                                    Some(name.clone());
                                                 settings_changed = true;
                                             }
-                                            for name in &shells {
-                                                let is_sel = self.settings.default_shell.as_deref()
-                                                    == Some(name.as_str());
-                                                if ui.selectable_label(is_sel, name).clicked() {
-                                                    self.settings.default_shell =
-                                                        Some(name.clone());
-                                                    settings_changed = true;
-                                                }
-                                            }
-                                        });
+                                        }
+                                    });
                                 });
                             }
 
@@ -494,20 +494,19 @@ impl App {
                             ui.horizontal(|ui| {
                                 ui.label("Log level:");
                                 let current_level = self.settings.log_level;
-                                egui::ComboBox::from_id_salt(self.vp_id("settings_log_level"))
-                                    .selected_text(current_level.name())
-                                    .show_ui(ui, |ui| {
-                                        for &level in crate::logging::LogLevel::ALL {
-                                            let resp = ui.selectable_label(
-                                                current_level == level,
-                                                format!("{} — {}", level.name(), level.description()),
-                                            );
-                                            if resp.clicked() && current_level != level {
-                                                self.settings.log_level = level;
-                                                settings_changed = true;
-                                            }
+                                let id = self.vp_id("settings_log_level");
+                                ui_kit::drop_down(ui, id, current_level.name(), |ui| {
+                                    for &level in crate::logging::LogLevel::ALL {
+                                        let resp = ui.selectable_label(
+                                            current_level == level,
+                                            format!("{} — {}", level.name(), level.description()),
+                                        );
+                                        if resp.clicked() && current_level != level {
+                                            self.settings.log_level = level;
+                                            settings_changed = true;
                                         }
-                                    });
+                                    }
+                                });
                             });
                             ui.add_space(theme::SP_2);
                             ui.label(ui_kit::muted(

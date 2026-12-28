@@ -73,7 +73,9 @@ impl<'a> Toggle<'a> {
     }
 
     pub fn show(self, ui: &mut egui::Ui) -> egui::Response {
-        ui.checkbox(self.on, self.label)
+        let resp = ui.checkbox(self.on, self.label);
+        hand_on_hover(&resp);
+        resp
     }
 }
 
@@ -151,7 +153,10 @@ mod tests {
             let (mut mine, mut theirs) = (on, on);
             assert_draws_like(
                 |ui| Toggle::new(&mut mine, LABEL).show(ui),
-                |ui| ui.checkbox(&mut theirs, LABEL),
+                |ui| {
+                    ui.checkbox(&mut theirs, LABEL)
+                        .on_hover_cursor(egui::CursorIcon::PointingHand)
+                },
             );
         }
     }
@@ -174,14 +179,14 @@ mod tests {
         assert!(on);
     }
 
-    /// egui's checkbox keeps the arrow pointer, as it did before.
     #[test]
-    fn a_click_turns_a_toggle_unless_disabled() {
-        for enabled in [true, false] {
+    fn a_click_turns_a_toggle_with_a_pointing_hand_unless_disabled() {
+        let (hand, arrow) = (egui::CursorIcon::PointingHand, egui::CursorIcon::Default);
+        for (enabled, pointer) in [(true, hand), (false, arrow)] {
             let mut on = false;
             let (clicked, cursor) = pressed(enabled, |ui| Toggle::new(&mut on, LABEL).show(ui));
             assert_eq!((clicked, on), (enabled, enabled));
-            assert_eq!(cursor, egui::CursorIcon::Default);
+            assert_eq!(cursor, pointer);
         }
     }
 }

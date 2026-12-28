@@ -260,7 +260,8 @@ impl App {
                                             row_rect,
                                             egui::Id::unique(("closed_sess_row", record.id)),
                                             egui::Sense::click(),
-                                        );
+                                        )
+                                        .on_hover_cursor(egui::CursorIcon::PointingHand);
 
                                         if row_resp.clicked() {
                                             restore_id = Some(record.id);

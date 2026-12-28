@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (2020 on macOS)
+cargo test               # all unit tests (2023 on macOS)
 cargo test --features testkit --test scenarios   # the whole app in recorded scenarios
 cargo test --features testkit --lib testkit      # the scenario harness's own tests
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
@@ -310,7 +310,8 @@ What the check can't see. Layers: a type reached only through a value or method 
 | `src/ui_kit/tab_strip.rs` | `TabStrip::new(id, [Option<Tab>; N]).active(index).show(ui)` → `TabStripResponse` (`selected()`, `closed()`, each tab's response): the right panel's tabs; scrolls sideways with a shade at a cut end; `TabTrailing::Close` / `Menu` (the caller opens the menu on the tab's response). A `None` tab keeps the others' places |
 | `src/ui_kit/text.rs` | The text styles: `heading()`, `label()`, `secondary()`, `muted()`, `code()`; `elided()` (one line ending in …), `one_line_wrap()` |
 | `src/ui_kit/text_field.rs` | `TextField`, only for names in dialogs: the one-line box of a dialog that Enter answers (it leaves Enter to the dialog, so keeps the keyboard when the name can't be taken); `TextEditFontHint::font_with_hint()` (a text box's font and its placeholder in that same font) |
-| `src/ui_kit/toggle.rs` | `Toggle` (egui's checkbox with its words), `Chip` (one of a row of choices) |
+| `src/ui_kit/choices.rs` | `radio()`, `drop_down()`: egui's, with the pointing hand. egui's own buttons, menus and their entries get it from the style (`interact_cursor`, set in `theme::apply_widget_metrics()`) |
+| `src/ui_kit/toggle.rs` | `Toggle` (egui's checkbox with its words and the pointing hand), `Chip` (one of a row of choices) |
 | `src/ui_kit/pointer.rs` | `hand_on_hover()`: the pointing hand, for every component that shows it |
 | `src/ui_kit/tooltip.rs` | `full_hover_text()` (a tooltip that never wraps, so it grows when its text does), `tooltip_at_pointer()` (for a spot that is no widget of its own) |
 | `src/ui_kit/testing.rs` | Tests only: `assert_draws_like()` (a component and the egui it stands in for draw the same shapes and pointer, at rest, hovered and disabled), `pressed()`, `app_context()` (a context with the app's style) |
@@ -722,6 +723,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/renderer_choice.rs` | 14 | default/forced renderer order, `--renderer=` parsing, fallback only for renderer failures, a set `WGPU_POWER_PREF` wins, integrated GPU by default on Linux only, the wgpu options carry it; an X server without Present keeps wgpu off Vulkan (GL kept), a set `WGPU_BACKEND` wins, other displays keep every backend, X11 only without Wayland (empty variables unset) |
 | `src/x11_probe.rs` | 0 (+2 Linux) | no server gives no answer (nothing closed), a server lists its extensions and not a made-up one |
 | `src/app/state.rs` | 16 | pane workspace follows the folder, falls back to the opening workspace, none when deleted; a discard request runs the frame's UI once (egui would run it twice); egui's style follows the app theme, not the OS; the style keeps the app's widget metrics and placeholder colour, a pane of a deleted workspace is under Other |
+| `src/ui_kit/choices.rs` | 3 | everything to click shows the pointing hand (checkbox, radio choice, drop-down, button, menu entry, list entry, menu, submenu), greyed out it keeps the arrow, plain text never shows it |
 | `src/ui_kit/containers.rs` | 1 | popup list items fill a list at least as wide as its anchor |
 | `src/ui_kit/lists.rs` | 2 | the arrow keys stay in the list; only a moving mouse selects, the keys move on under a resting one and scroll |
 | `src/ui_kit/text.rs` | 3 | each text style as before, text too long ends in an ellipsis and fits, secondary and muted text AA on a dialog in every theme |
@@ -813,7 +815,7 @@ Color32::from_rgb(30, 30, 46)
 | `scenarios/limits.rs` | 8 scenarios | too many terminals at once or in all, a shell that cannot be run, which shell is started |
 | `scenarios/layout.rs` | 4 scenarios | the same work at 427 to 2560 points wide |
 | `tests/structure.rs` | 48 (not in the total) | the rules on the real tree; on made-up input: uses in place, in macros and through re-exports, `egui` in core, test code and undeclared test files, files without a layer, rows without a file, list messages, allowances of unused code and long functions, function lengths, raw controls under other names, plain threads, crate lints |
-| **Total** | **2020 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **2023 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 
