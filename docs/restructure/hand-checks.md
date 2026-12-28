@@ -85,6 +85,11 @@ Found with `scripts/coverage.sh` in the files over 600 lines that are not under 
 | `src/shortcuts.rs` | `alt_modifier_label`, `default_bindings` (the other systems' chords) | compiled branch of Windows and Linux |
 | `src/shortcuts.rs` | `log_os_conflicts` (the message's arguments) | evaluated only with a logger installed |
 | `src/theme.rs` | `ensure_term_contrast_inner`, `adjust_toward`, `ensure_readable` (no colour reaching the contrast) | white or black always reaches it for the ratios asked |
+| `src/app/ui/left_panel/session_list.rs` | `new_tab_menu_items` (no shell besides the configured one) | `available_shells` finds the machine's shells, and every system the scenarios run on has several; by hand, on a machine with one shell, "+ New" shows no second separator |
+| `src/app/ui/left_panel/session_list.rs` | `render_workspace_filter_dropdown` (the filtered workspace is gone) | `forget_deleted_workspaces` clears every window's filter before the list is drawn |
+| `src/app/ui/left_panel/session_list.rs` | `render_label_filter_dropdown` (the filtered label is gone), `render_session_row` (a row's label that the registry lacks) | nothing removes a label while the app runs (`remove_custom` has no caller), and `strip_orphans` drops unknown ones at the start |
+| `src/app/ui/left_panel/session_list.rs` | `render_normal_session_list` (an id of the nav order with no pane) | `refresh_nav_order` rebuilds the order from the panes earlier in the same frame, and nothing closes a tab in between |
+| `src/app/ui/left_panel/session_list.rs` | `hit_test_nav_row_drop` (the pointer is over the row but has no position) | egui's `contains_pointer` needs a position |
 
 ## Dead code found
 

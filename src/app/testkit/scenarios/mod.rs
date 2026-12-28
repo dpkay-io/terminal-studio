@@ -32,6 +32,7 @@ mod search;
 mod search_names;
 mod search_switching;
 mod session_list;
+mod session_list_more;
 mod settings;
 mod settings_beyond;
 mod smoke;
@@ -82,6 +83,7 @@ pub(super) fn all() -> Vec<Scenario> {
         across_windows::all(),
         workspaces::all(),
         session_list::all(),
+        session_list_more::all(),
         files::all(),
         editor::all(),
         notes::all(),
