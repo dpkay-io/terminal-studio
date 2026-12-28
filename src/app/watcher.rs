@@ -985,17 +985,19 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         let ctx = egui::Context::default();
         let mut watch = WatchState::new(ctx.clone()).unwrap();
+        // The system may also tell, late, that the folder was just made.
+        let wait_for = |watch: &WatchState, is: fn(&WatchResult) -> bool| {
+            while !is(&watch.result_rx.recv_timeout(LONG).unwrap()) {}
+        };
 
         rest(&ctx);
         watch.request_sync(vec![folder.path().to_path_buf()]);
-        let added = watch.result_rx.recv_timeout(LONG).unwrap();
-        assert!(matches!(added, WatchResult::DirAdded { .. }));
+        wait_for(&watch, |r| matches!(r, WatchResult::DirAdded { .. }));
         assert!(asks_for_a_frame(&ctx));
 
         rest(&ctx);
         watch.request_sync(Vec::new());
-        let removed = watch.result_rx.recv_timeout(LONG).unwrap();
-        assert!(matches!(removed, WatchResult::DirRemoved(_)));
+        wait_for(&watch, |r| matches!(r, WatchResult::DirRemoved(_)));
         assert!(asks_for_a_frame(&ctx));
     }
 
