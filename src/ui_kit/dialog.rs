@@ -174,7 +174,11 @@ fn header_with_close(ui: &mut egui::Ui, title: &str) -> bool {
 /// no room for one.
 pub fn dialog_footer(ui: &mut egui::Ui, add_buttons: impl FnOnce(&mut egui::Ui)) {
     ui.add_space(theme::SP_4);
-    ui.horizontal_wrapped(add_buttons);
+    ui.horizontal_wrapped(|ui| {
+        // Each goes to the next line whole.
+        ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
+        add_buttons(ui);
+    });
 }
 
 #[cfg(test)]
@@ -203,7 +207,7 @@ mod tests {
     /// The footer as it was, written out, so a change of the component's shows.
     fn old_footer(ui: &mut egui::Ui, add_buttons: impl FnOnce(&mut egui::Ui)) {
         ui.add_space(8.0);
-        ui.horizontal_wrapped(add_buttons);
+        ui.horizontal(add_buttons);
     }
 
     fn body_with<F>(ui: &mut egui::Ui, footer: F) -> egui::Response

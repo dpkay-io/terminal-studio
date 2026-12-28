@@ -236,7 +236,7 @@ mod tests {
                         );
                     }
                     ui.add_space(8.0);
-                    ui.horizontal_wrapped(|ui| {
+                    ui.horizontal(|ui| {
                         let (yes, no) = if for_good {
                             ("Yes", "No")
                         } else {
