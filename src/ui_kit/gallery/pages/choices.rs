@@ -28,6 +28,6 @@ pub(super) const PAGE: Page = Page {
                 MenuItem::new("Time").checked(false).show(ui);
             }
         )),
-        specimen!("CJK and emoji", Rest, |ui| radio(ui, true, "ブロック 🧱")),
+        specimen!("CJK and emoji", Rest, |ui| radio(ui, true, "ブロック 🚀")),
     ],
 };

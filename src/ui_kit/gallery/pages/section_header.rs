@@ -36,7 +36,7 @@ pub(super) const PAGE: Page = Page {
             SectionHeader::new("Changes not yet staged").show(narrow(ui), |_| {})
         }),
         specimen!("CJK and emoji", Rest, |ui| SectionHeader::panel(
-            "作業場所 🗂"
+            "作業場所 📁"
         )
         .show(ui, |_| {})),
     ],
