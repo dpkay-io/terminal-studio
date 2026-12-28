@@ -152,7 +152,11 @@ pub fn dialog_header_with_close(ui: &mut egui::Ui, title: &str) -> bool {
 /// A dialog's buttons, on a second line where the window has no room for one.
 pub fn dialog_footer(ui: &mut egui::Ui, add_buttons: impl FnOnce(&mut egui::Ui)) {
     ui.add_space(theme::SP_4);
-    ui.horizontal_wrapped(add_buttons);
+    ui.horizontal_wrapped(|ui| {
+        // Each goes to the next line whole.
+        ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
+        add_buttons(ui);
+    });
 }
 
 /// A popup list under `anchor`, laid out as egui 0.28's `popup_below_widget`
