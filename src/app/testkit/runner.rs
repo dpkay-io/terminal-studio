@@ -7,6 +7,7 @@ use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::mpsc::{self, RecvTimeoutError};
 use std::time::{Duration, Instant};
 
 use parking_lot::Mutex;
@@ -228,7 +229,7 @@ impl Runner<'_> {
         let actual = self.actual.join(file);
         write(&actual, "")?;
         if let Play::Alone(record) = scenario.run {
-            let recording = play_alone(scenario.name, record)?;
+            let recording = play_alone(scenario.name, record, HANG_LIMIT)?;
             write(&actual, &recording)?;
             return Ok(recording);
         }
@@ -249,12 +250,22 @@ impl Runner<'_> {
     }
 }
 
-/// What `record` gives, here in the runner: it starts no app. One at a time,
-/// as the theme is one for the whole process.
-fn play_alone(name: &'static str, record: fn(&'static str) -> String) -> Result<String, String> {
+/// What `record` gives, made by the runner itself: it starts no app. One at a
+/// time, as the theme is one for the whole process. It is given `limit`, after
+/// which its thread is left behind for the runner's end to take.
+fn play_alone(
+    name: &'static str,
+    record: fn(&'static str) -> String,
+    limit: Duration,
+) -> Result<String, String> {
     static ONE: Mutex<()> = Mutex::new(());
     let _one = ONE.lock();
-    std::panic::catch_unwind(|| record(name)).map_err(|_| "it failed".to_owned())
+    let (done, recording) = mpsc::channel();
+    std::thread::spawn(move || done.send(record(name)));
+    recording.recv_timeout(limit).map_err(|e| match e {
+        RecvTimeoutError::Timeout => "it hung".to_owned(),
+        RecvTimeoutError::Disconnected => "it failed".to_owned(),
+    })
 }
 
 /// Runs this program again, in an empty scratch folder called `name`, with
@@ -411,5 +422,21 @@ mod tests {
         assert_eq!(found.len(), 1);
         assert!(found[0].ends_with("gone.txt"), "{found:?}");
         assert!(orphans(&temp.path().join("none"), &[]).is_empty());
+    }
+
+    #[test]
+    fn a_recording_made_by_the_runner_is_given_a_limit() {
+        let limit = Duration::from_millis(200);
+        let made = play_alone("made", |name| name.to_owned(), HANG_LIMIT);
+        assert_eq!(made, Ok("made".to_owned()));
+        let hung = |_: &'static str| loop {
+            std::thread::park();
+        };
+        assert_eq!(play_alone("hung", hung, limit), Err("it hung".to_owned()));
+        let panics = |_: &'static str| -> String { panic!("as it must") };
+        assert_eq!(
+            play_alone("panics", panics, limit),
+            Err("it failed".to_owned())
+        );
     }
 }
