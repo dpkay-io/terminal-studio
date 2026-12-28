@@ -86,7 +86,8 @@ impl App {
 
                             // Restore last session
                             let mut restore = self.settings.restore_last_session;
-                            if ui_kit::Toggle::new(&mut restore, "Restore last session on launch").show(ui)
+                            if ui_kit::Toggle::new(&mut restore, "Restore last session on launch")
+                                .show(ui)
                                 .changed()
                             {
                                 self.settings.restore_last_session = restore;
@@ -102,8 +103,12 @@ impl App {
                             // Save scrollback on exit
                             {
                                 let mut save_exit = self.settings.save_scrollback_on_exit;
-                                if ui_kit::Toggle::new(&mut save_exit, "Save terminal output on exit").show(ui)
-                                    .changed()
+                                if ui_kit::Toggle::new(
+                                    &mut save_exit,
+                                    "Save terminal output on exit",
+                                )
+                                .show(ui)
+                                .changed()
                                 {
                                     self.settings.save_scrollback_on_exit = save_exit;
                                     self.workers.scrollback_saver.set_enabled(save_exit);
@@ -120,7 +125,8 @@ impl App {
                             // Save scrollback on close
                             {
                                 let mut save_close = self.settings.save_scrollback_on_close;
-                                if ui_kit::Toggle::new(&mut save_close, "Remember closed sessions").show(ui)
+                                if ui_kit::Toggle::new(&mut save_close, "Remember closed sessions")
+                                    .show(ui)
                                     .changed()
                                 {
                                     self.settings.save_scrollback_on_close = save_close;
@@ -157,7 +163,8 @@ impl App {
                             // the setting itself.
                             {
                                 let mut show = self.settings.show_tab_bar;
-                                if ui_kit::Toggle::new(&mut show, "Show tabs above each split").show(ui)
+                                if ui_kit::Toggle::new(&mut show, "Show tabs above each split")
+                                    .show(ui)
                                     .on_hover_text(self.shortcut_tooltip(
                                         "The session list shows every tab either way",
                                         AppAction::ToggleTabBar,
@@ -171,9 +178,13 @@ impl App {
                             ui.add_space(theme::SP_4);
 
                             // The title bar in the active workspace's colour.
-                            if ui_kit::Toggle::new(&mut self.settings.workspace_color_on_titlebar, TITLEBAR_COLOR_LABEL).show(ui)
-                                .on_hover_text(TITLEBAR_COLOR_HINT)
-                                .changed()
+                            if ui_kit::Toggle::new(
+                                &mut self.settings.workspace_color_on_titlebar,
+                                TITLEBAR_COLOR_LABEL,
+                            )
+                            .show(ui)
+                            .on_hover_text(TITLEBAR_COLOR_HINT)
+                            .changed()
                             {
                                 settings_changed = true;
                             }
@@ -198,7 +209,8 @@ impl App {
                             // Show system monitor
                             {
                                 let mut show = self.settings.show_sys_monitor;
-                                if ui_kit::Toggle::new(&mut show, "Show system monitor in titlebar").show(ui)
+                                if ui_kit::Toggle::new(&mut show, "Show system monitor in titlebar")
+                                    .show(ui)
                                     .changed()
                                 {
                                     self.settings.show_sys_monitor = show;
@@ -414,7 +426,9 @@ impl App {
                             // Cursor blink
                             {
                                 let mut blink = self.settings.cursor_blink;
-                                if ui_kit::Toggle::new(&mut blink, "Cursor blink").show(ui).changed() {
+                                if ui_kit::Toggle::new(&mut blink, "Cursor blink")
+                                    .show(ui)
+                                    .changed() {
                                     self.settings.cursor_blink = blink;
                                     settings_changed = true;
                                 }
@@ -424,7 +438,8 @@ impl App {
                             // Scroll on output
                             {
                                 let mut soo = self.settings.scroll_on_output;
-                                if ui_kit::Toggle::new(&mut soo, "Scroll to bottom on new output").show(ui)
+                                if ui_kit::Toggle::new(&mut soo, "Scroll to bottom on new output")
+                                    .show(ui)
                                     .changed()
                                 {
                                     self.settings.scroll_on_output = soo;

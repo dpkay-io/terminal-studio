@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1966 on macOS)
+cargo test               # all unit tests (1989 on macOS)
 cargo test --features testkit --test scenarios   # the whole app in recorded scenarios
 cargo test --features testkit --lib testkit      # the scenario harness's own tests
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
@@ -290,7 +290,8 @@ What the check can't see. Layers: a type reached only through a value or method 
 
 | File | Responsibility |
 |------|---------------|
-| `src/ui_kit/buttons.rs` | `IconButton`, `ActionButton`, `IconButtonStyle` (Default, Danger), `ActionButtonStyle`; themed button wrappers; `icon_color()`: an icon button is drawn in the caller's colour at rest (readable on what it sits on), the theme's text made AA on `surface1` while hovered (Default) or the error red (Danger); `color_swatch()` (✓ on the chosen one, in a colour that reads on it); `on_plain_button()`: a colour as text on egui's own button fill; `choice_button()`: a filled button whose text reads on its fill |
+| `src/ui_kit/badge.rs` | `Badge`: a keyboard shortcut in a small chip |
+| `src/ui_kit/button.rs` | `Button` with words on it: `new()` (a dialog's `Secondary` answer), `primary()`, `danger()`, `toolbar(label, Tone, zoom)` and `mode(label, in_use)` (the small filled buttons over a document); `ButtonKind`, `Tone`; `on_plain_button()` (a colour as text on egui's own button fill), `hovered_tab_text()` |
 | `src/ui_kit/containers.rs` | `dialog()`, `DialogConfig`, `DialogResponse`, `DialogAnchor`, `DialogWidth`; flex-box layouts; `popup_below()` (a popup list under a widget, items filling its width — every dropdown and the terminal menu) |
 | `src/ui_kit/layout.rs` | Grid/flex helpers; responsive layout utilities |
 | `src/ui_kit/lists.rs` | Scrollable list rendering with selection tracking; `step_selection()` (arrow keys) and `select_row()` (the row the mouse is moved to; one that only rests there selects nothing), for the palette's lists |
@@ -298,8 +299,14 @@ What the check can't see. Layers: a type reached only through a value or method 
 | `src/ui_kit/keyboard_return.rs` | `give_keyboard_back()`: once the last overlay is closed, the text box it took the keyboard from has it again, unless it led to a tab (`times_tab_asked_for`: also to the active one, as Focus terminal does) or another text box. Last in each window's frame |
 | `src/ui_kit/overlay_keys.rs` | Which open overlay is on top: Escape (`escape_closes()`, asked by `overlay()`) closes the one opened last, `is_top_overlay()` |
 | `src/ui_kit/just_shown.rs` | `just_shown(ctx, id)`: the first frame something is open, per window: when a dialog's text box takes the keyboard (never a flag the windows share) |
-| `src/ui_kit/dialog_enter.rs` | `enter_answers(ctx, id)`: Enter as a dialog's answer, never in the frame that opens it (that Enter was typed before the question was there); only the dialog on top is answered, and Enter on a focused button presses that button. `name_box()`: the name box of such a dialog, which leaves Enter to the dialog and so keeps the keyboard when the name can't be taken |
-| `src/ui_kit/text.rs` | Rich text formatting, emphasis, code inline styling; `one_line_elided()` (one line ending in …) and `full_hover_text()` (a tooltip that never wraps, so it grows when its text does); `TextEditFontHint::font_with_hint()` (a text box's font and its placeholder in that same font) |
+| `src/ui_kit/dialog_enter.rs` | `enter_answers(ctx, id)`: Enter as a dialog's answer, never in the frame that opens it (that Enter was typed before the question was there); only the dialog on top is answered, and Enter on a focused button presses that button. Its names are typed into a `TextField` |
+| `src/ui_kit/icon_button.rs` | `IconButton`, drawn in a rectangle the caller laid out (`show_at`), in an `IconSize` (by where it is) and an `IconButtonStyle` (Default, Danger); `icon_color()`: the caller's colour at rest (readable on what it sits on), the theme's text made AA on `surface1` while hovered (Default) or the error red (Danger); `danger_icon_color()` |
+| `src/ui_kit/swatch.rs` | `Swatch`: a colour to pick; ✓ on the chosen one, in a colour that reads on it, else an optional mark |
+| `src/ui_kit/text.rs` | The text styles: `heading()`, `label()`, `secondary()`, `muted()`, `code()`; `elided()` (one line ending in …), `one_line_wrap()` |
+| `src/ui_kit/text_field.rs` | `TextField`: the one-line box for a name in a dialog that Enter answers (it leaves Enter to the dialog, so keeps the keyboard when the name can't be taken); `TextEditFontHint::font_with_hint()` (a text box's font and its placeholder in that same font) |
+| `src/ui_kit/toggle.rs` | `Toggle` (egui's checkbox with its words), `Chip` (one of a row of choices) |
+| `src/ui_kit/tooltip.rs` | `full_hover_text()` (a tooltip that never wraps, so it grows when its text does), `tooltip_at_pointer()` (for a spot that is no widget of its own) |
+| `src/ui_kit/testing.rs` | Tests only: `assert_draws_like()` (a component and the egui it stands in for draw the same shapes and pointer, at rest, hovered and disabled), `pressed()` |
 
 ### Utilities & Infrastructure
 
@@ -517,8 +524,14 @@ Color32::from_rgb(30, 30, 46)
 2. Register in `worker_manager.rs` for lifecycle management
 3. Start/stop from `App` init/drop
 
+**Draw a control:**
+- Use the component: a builder ending in `.show(ui)` (`Button` also has `.clicked(ui)`, `IconButton` `.show_at(ui, id, rect)`), such as `Button::danger("Delete").clicked(ui)`, `Toggle::new(&mut on, "Force push").show(ui)`, `TextField::new(&mut name).hint("Name").show(ui)`
+- Text is one of `ui_kit::{heading, label, secondary, muted, code}`; change its colour with `.color()` only where the colour says something
+- A look no component has is a new named variant of one (not a colour or size passed in by the caller, unless that colour is the point), listed in `docs/restructure/ui-differences.md`
+
 **Add a reusable UI component:**
-- Add to `src/ui_kit/` — buttons, containers, lists, layout, text are the existing categories
+- One file in `src/ui_kit/`, for something drawn in two places or a base egui control views would build by hand. It uses only `theme` and `ui_kit`
+- Test it with `ui_kit/testing.rs`: draws like the egui it stands in for, clicks, pointer, disabled, text readable in every theme. A raw control it adds goes into `tests/structure/raw_controls.txt`, and the commit says so
 
 **Add a source file:**
 - Under `src/app/` or `src/` directly it needs a row in `tests/structure/layers.rs`
@@ -616,7 +629,13 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/ui/titlebar_icons.rs` | 6 | a panel icon fills its panel only while open, on its own side, left and right mirror, outline pixel-aligned and icon-sized at every scale, clock hands at 12 and 3 inside the face, every icon paints (panel: outline + divider, + fill when open) |
 | `src/app/focus_history.rs` | 13 | walks back and forward in focus order, going back isn't recorded, a new focus after Back drops forward, skips unusable tabs, nothing to go back to (alone, hidden), no repeats / no focus, bounded, closed tabs forgotten (cursor to the nearest earlier tab), neighbours merge, a failed step changes nothing, the focused tab is never a target, Forward only after going back |
 | `src/app/back_navigation.rs` | 4 | each history action has its step (nothing else does), a closed tab is skipped and forgotten, a hidden tab is skipped but kept, only hidden or closed tabs leave nowhere to go |
-| `src/ui_kit/buttons.rs` | 6 | an idle icon takes its caller's colour (default and danger), a hovered one reads on the hover fill in every theme, the red cross on its red tint too, an icon button clicks with a pointing hand; disabled, it never clicks or points; the chosen swatch's ✓ reads (AA) on every swatch colour |
+| `src/ui_kit/icon_button.rs` | 6 | an idle icon takes its caller's colour (default and danger), a hovered one reads on the hover fill in every theme, the red cross on its red tint too, an icon button clicks with a pointing hand; disabled, it never clicks or points; draws as the function it replaced |
+| `src/ui_kit/button.rs` | 5 | dialog and toolbar buttons draw as the functions they replaced (enabled and disabled), the way in use is filled with the accent, clicks with a pointing hand unless disabled, text AA on its fill in every theme |
+| `src/ui_kit/toggle.rs` | 5 | a chip draws as the function it replaced, clicks with a pointing hand unless disabled, text AA in every theme; a toggle draws as egui's checkbox, a click turns it unless disabled (egui's arrow pointer) |
+| `src/ui_kit/swatch.rs` | 4 | the chosen swatch's ✓ reads (AA) on every swatch colour, draws as the function it replaced (chosen or not, marked with hover text), clicks with a pointing hand unless disabled |
+| `src/ui_kit/badge.rs` | 2 | draws as the function it replaced, text AA in every theme |
+| `src/ui_kit/text_field.rs` | 4 | a placeholder is drawn in its text box's font (font id and text style), draws as the name box it replaced, takes a click with the text pointer unless disabled |
+| `src/ui_kit/tooltip.rs` | 2 | a long hover text is one line, a tooltip at the pointer shows what it is given |
 | `src/lib.rs` | 8 | civil dates for log names, the launcher's StartupWMClass is the window class, the .deb declares every library opened at start-up |
 | `src/app/watcher.rs` | 23 | file system watch, git refresh debounce, directory caching, a state is that of every folder of its repository, a folder watched or let go asks for a frame, a renamed file refreshes its folder; letting go of a folder keeps one below it and the one it is in watched, a folder asked for is known as such; a watched folder that goes is gone from the one it was in, one made again at once is still watched, a folder that is gone says so whenever it is asked for, what git said goes with the repository, one that became a repository among missed changes is one, a deleted folder is gone and read again once back, an open file's changes and removal, changes through a link (Unix), more changes than are kept (read again once a second, none left out) |
 | `src/app/folder_watches.rs` | 3 (+4 Unix) | letting go of one folder keeps those below, above, under another name and behind a link in it watched, a link that leads elsewhere now is followed, a change known under every name, a folder in the place of another is watched |
@@ -692,7 +711,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/state.rs` | 16 | pane workspace follows the folder, falls back to the opening workspace, none when deleted; a discard request runs the frame's UI once (egui would run it twice); egui's style follows the app theme, not the OS; the style keeps the app's widget metrics and placeholder colour, a pane of a deleted workspace is under Other |
 | `src/ui_kit/containers.rs` | 1 | popup list items fill a list at least as wide as its anchor |
 | `src/ui_kit/lists.rs` | 2 | the arrow keys stay in the list; only a moving mouse selects, the keys move on under a resting one and scroll |
-| `src/ui_kit/text.rs` | 2 | a placeholder is drawn in its text box's font (font id and text style) |
+| `src/ui_kit/text.rs` | 3 | each text style as before, text too long ends in an ellipsis and fits, secondary and muted text AA on a dialog in every theme |
 | `src/app/ui/pane_renderer.rs` | 13 | drop-preview geometry: join covers the leaf, each edge covers the matching half; the active text box id is read and written without taking egui's context lock twice (no deadlock, also while another thread asks for repaints); a press in another split's content focuses it, outside it or on a popup over it does not; on its bar or edge grab strip only a click does, a drag from its bar never; a text box that takes the keyboard shows its cursor at once; a terminal with the keyboard keeps it without ending a composition |
 | `src/app/ui/pane_labels.rs` | 32 | per-content-kind display text (a note: "Notes · <workspace>"), tooltips (a note: where it is kept), pane directory, workspace colour, untitled buffer numbering, the workspace rule (subfolder, outside every workspace, no folder yet, folder over opened-in, files, notes, deleted) |
 | `src/app/ui/workspace_dialogs.rs` | 2 | Save Workspace and Workspace Settings keep the keyboard in the name box after Enter on a taken name |
@@ -781,7 +800,7 @@ Color32::from_rgb(30, 30, 46)
 | `scenarios/limits.rs` | 8 scenarios | too many terminals at once or in all, a shell that cannot be run, which shell is started |
 | `scenarios/layout.rs` | 4 scenarios | the same work at 427 to 2560 points wide |
 | `tests/structure.rs` | 48 (not in the total) | the rules on the real tree; on made-up input: uses in place, in macros and through re-exports, `egui` in core, test code and undeclared test files, files without a layer, rows without a file, list messages, allowances of unused code and long functions, function lengths, raw controls under other names, plain threads, crate lints |
-| **Total** | **1966 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1989 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 
