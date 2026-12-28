@@ -368,7 +368,8 @@ fn render_file_row(
         .parent()
         .map(|p| p.to_string_lossy())
         .unwrap_or_default();
-    let id = egui::Id::unique(("file_item", path.to_string_lossy().as_ref()));
+    let whole = path.to_string_lossy();
+    let id = egui::Id::unique(("file_item", whole.as_ref()));
 
     ListRow::new(id)
         .width(width)
@@ -376,6 +377,7 @@ fn render_file_row(
         .kind(if ext.is_empty() { NO_KIND_GLYPH } else { &ext })
         .title(&file_name)
         .subtitle(&parent)
+        .whole(&whole)
         .show(ui)
 }
 

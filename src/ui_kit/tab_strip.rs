@@ -155,8 +155,12 @@ fn show_tab(
 ) -> (egui::Response, Option<egui::Response>) {
     let t = theme::active();
     let open = matches!(tab.trailing, TabTrailing::Menu { open: true });
-    // Asked twice a frame, so the fade never gets on: see bugs.md.
-    let fade = animated_hover(ui.ctx(), tab.id, false);
+    // Known before it is drawn, from where it was in the last frame.
+    let hovered = ui
+        .ctx()
+        .read_response(ui.next_auto_id())
+        .is_some_and(|tab| tab.hovered());
+    let fade = animated_hover(ui.ctx(), tab.id, hovered);
     let rest = if active {
         t.text
     } else {
@@ -166,7 +170,6 @@ fn show_tab(
         .size(theme::FONT_UI_MD)
         .color(if open { t.text } else { rest });
     let resp = ui.selectable_label(active || open, text);
-    animated_hover(ui.ctx(), tab.id, resp.hovered());
     if active {
         underline(ui, resp.rect);
     }
@@ -296,15 +299,18 @@ mod tests {
         strip.tabs.into_iter().flatten().chain(close).collect()
     }
 
-    /// One of the three pasted tabs.
+    /// One of the three pasted tabs, its fade asked for once a frame: asked
+    /// for twice, first as not hovered, it never got on.
     fn tab_by_hand(ui: &mut egui::Ui, index: usize, active: usize, third: Third) -> egui::Response {
         let t = theme::active();
         let is_active = active == index;
         let open = index == 2 && third == Third::Menu { open: true };
         let hover_id = tab_id(index).with("hover_anim");
+        let before = ui.ctx().read_response(ui.next_auto_id());
+        let hovered = before.is_some_and(|tab| tab.hovered());
         let fade = ui
             .ctx()
-            .animate_bool_with_time(hover_id, false, theme::ANIM_FAST);
+            .animate_bool_with_time(hover_id, hovered, theme::ANIM_FAST);
         let fill = ui.visuals().widgets.hovered.weak_bg_fill;
         let rest = if is_active {
             t.text
@@ -318,8 +324,6 @@ mod tests {
                 .size(theme::FONT_UI_MD)
                 .color(if open { t.text } else { rest }),
         );
-        ui.ctx()
-            .animate_bool_with_time(hover_id, resp.hovered(), theme::ANIM_FAST);
         if is_active {
             let line = egui::Rect::from_min_size(
                 egui::pos2(resp.rect.min.x + theme::SP_2, resp.rect.max.y - 2.0),
@@ -439,6 +443,39 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// The bug: the fade was asked for twice in each frame, first as not
+    /// hovered, and never got on.
+    #[test]
+    fn a_tab_brightens_under_the_pointer() {
+        let colours = |active, open| {
+            let menu = Third::Menu { open };
+            let strip = |ui: &mut egui::Ui| component(ui, active, menu);
+            let at = drawn(true, None, |ui| strip(ui).swap_remove(2))
+                .rect
+                .center();
+            let hovered = drawn(true, Some(at), |ui| strip(ui).swap_remove(2));
+            let texts = hovered
+                .shapes
+                .iter()
+                .filter_map(|shape| match &shape.shape {
+                    egui::Shape::Text(text) => Some(text.galley.job.sections[0].format.color),
+                    _ => None,
+                });
+            let texts: Vec<_> = texts.take(NAMES.len()).collect();
+            (texts[1], texts[2])
+        };
+        let t = theme::active();
+        let mut full = None;
+        run_ui(&app_context(), egui::RawInput::default(), |ui| {
+            full = Some(hovered_tab_text(ui, 1.0));
+        });
+        let full = full.expect("a frame ran");
+        assert_ne!(full, t.fg_muted);
+        assert_eq!(colours(0, false), (t.fg_muted, full));
+        assert_eq!(colours(2, false).1, t.text, "the tab shown");
+        assert_eq!(colours(0, true).1, t.text, "one with its menu open");
     }
 
     #[test]

@@ -206,7 +206,7 @@ pub(super) fn render_dir_tree(
             };
 
             let text_color = if is_highlighted {
-                theme::active().accent
+                theme::active().fg_path
             } else {
                 base_color
             };
