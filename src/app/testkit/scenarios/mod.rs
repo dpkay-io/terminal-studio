@@ -21,6 +21,7 @@ mod menus;
 mod menus_by_keyboard;
 mod mouse_more;
 mod notes;
+mod panes_more;
 mod panel_more;
 mod panel_states;
 mod rebound;
@@ -88,6 +89,7 @@ pub(super) fn all() -> Vec<Scenario> {
         files::all(),
         editor::all(),
         notes::all(),
+        panes_more::all(),
         panel_more::all(),
         rebound::all(),
         keyboard::all(),
