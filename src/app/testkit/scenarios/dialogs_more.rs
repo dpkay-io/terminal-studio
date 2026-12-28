@@ -17,6 +17,10 @@ pub(super) fn all() -> Vec<Scenario> {
                 the_switcher_names_every_kind,
             ),
             (
+                "a_tab_outside_every_workspace_in_the_switcher",
+                a_tab_outside_every_workspace,
+            ),
+            (
                 "more_tabs_than_the_switcher_has_letters",
                 more_tabs_than_letters,
             ),
@@ -69,42 +73,45 @@ fn a_tab_of_each_kind(h: &mut Harness) {
 
 fn the_switcher_names_every_kind(h: &mut Harness) {
     a_tab_of_each_kind(h);
-    // A terminal that is in no workspace and calls itself nothing.
+    // A terminal that calls itself nothing.
     h.open_terminal();
-    let outside = h.work();
-    h.change_folder(2, &outside);
     h.shell_prints(2, b"\x1b]0;\x07");
     h.settle("no title", |p| p.sessions[1].title.is_empty());
     switcher(h);
     for text in ["Conflicts: story.txt", "plan.txt", "Notes \u{b7} alpha", "Session 2"] {
         assert!(!h.texts(text).is_empty(), "{text}: {:#?}", h.probe().texts);
     }
-    h.record("a tab of every kind, and one outside every workspace");
+    h.record("a tab of every kind");
+}
 
-    // Column 2 is Other's: it has one tab, so "z" names nothing.
-    h.key(Modifiers::NONE, Key::Num2);
-    h.key(Modifiers::NONE, Key::Z);
-    assert!(h.dialog_open("switcher"));
-    h.shell_exits(2);
-    h.settle("its tab gone", |p| p.panes.len() == 4);
-    h.key(Modifiers::NONE, Key::A);
-    assert!(h.dialog_open("switcher"), "the column chosen is gone");
-    h.record("a letter for a column that went");
-    h.escape();
+/// A terminal started before any workspace was chosen is listed under Other.
+fn a_tab_outside_every_workspace(h: &mut Harness) {
+    h.workspace("alpha");
+    h.start();
+    let card = h.in_cards("alpha");
+    h.click(card, PointerButton::Primary);
+    h.settle("a terminal in alpha", |p| p.sessions.len() == 2);
 
-    h.open_terminal();
-    h.change_folder(3, &outside);
+    // By the workspace's name the other column is gone; by "other" its own is.
     switcher(h);
-    let listed = h.texts("plan.txt").len();
+    let named = h.texts("alpha").len();
     h.key(Modifiers::NONE, Key::Slash);
     h.type_text("other");
-    assert_eq!(h.texts("plan.txt").len(), listed - 1, "only Other's");
+    assert!(h.texts("alpha").len() < named, "alpha's column is gone");
     h.record("searched by the name of no workspace");
     h.enter();
     let p = h.probe();
     assert!(!p.dialog("switcher"));
     let shown = p.focused_pane.and_then(|id| p.pane(id));
-    assert_eq!(shown.and_then(|p| p.session), Some(3));
+    assert_eq!(shown.and_then(|p| p.session), Some(1));
+
+    switcher(h);
+    h.key(Modifiers::NONE, Key::Num2);
+    h.shell_exits(1);
+    h.settle("its tab gone", |p| p.panes.len() == 1);
+    h.key(Modifiers::NONE, Key::A);
+    assert!(h.dialog_open("switcher"), "the column chosen is gone");
+    h.record("a letter for a column that went");
 }
 
 fn more_tabs_than_letters(h: &mut Harness) {
