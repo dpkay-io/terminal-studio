@@ -2,6 +2,7 @@ use crate::shortcuts::{AppAction, ShortcutRegistry};
 use crate::theme;
 use crate::ui_kit;
 use crate::ui_kit::TextEditFontHint as _;
+use crate::ui_kit::{ListRow, NO_KIND_GLYPH};
 
 use super::super::App;
 
@@ -130,21 +131,15 @@ impl App {
                                             let is_selected = idx == self.palette_selected;
                                             let item_w = dialog_w - theme::SP_4 * 2.0;
 
-                                            let resp = ui_kit::list_item(
-                                                ui,
-                                                egui::Id::unique(("cmd_item", entry.action)),
-                                                item_w,
-                                                is_selected,
-                                                |painter, row_rect| {
-                                                    render_command_row(
-                                                        painter,
-                                                        row_rect,
-                                                        entry,
-                                                        is_selected,
-                                                        t,
-                                                    );
-                                                },
-                                            );
+                                            let row = ListRow::new(egui::Id::unique(("cmd_item", entry.action)))
+                                                .width(item_w)
+                                                .selected(is_selected)
+                                                .title(&entry.label);
+                                            let resp = match entry.shortcut_hint.as_deref() {
+                                                Some(keys) => row.trailing(keys),
+                                                None => row,
+                                            }
+                                            .show(ui);
 
                                             ui_kit::select_row(&resp, idx, &mut self.palette_selected, keys_select);
                                             if resp.clicked() {
@@ -196,13 +191,8 @@ impl App {
                                                     idx == self.palette_selected;
                                                 let item_w = dialog_w - theme::SP_4 * 2.0;
 
-                                                let resp = render_file_row(
-                                                    ui,
-                                                    path,
-                                                    is_selected,
-                                                    item_w,
-                                                    t,
-                                                );
+                                                let resp =
+                                                    render_file_row(ui, path, is_selected, item_w);
 
                                                 ui_kit::select_row(&resp, idx, &mut self.palette_selected, keys_select);
                                                 if resp.clicked() || (enter && is_selected) {
@@ -263,13 +253,8 @@ impl App {
                                                     idx == self.palette_selected;
                                                 let item_w = dialog_w - theme::SP_4 * 2.0;
 
-                                                let resp = render_file_row(
-                                                    ui,
-                                                    path,
-                                                    is_selected,
-                                                    item_w,
-                                                    t,
-                                                );
+                                                let resp =
+                                                    render_file_row(ui, path, is_selected, item_w);
 
                                                 ui_kit::select_row(&resp, idx, &mut self.palette_selected, keys_select);
                                                 if resp.clicked() || (enter && is_selected) {
@@ -371,160 +356,33 @@ impl App {
 }
 
 /// Render a single file row in the palette (used for both recent files and search results).
-#[expect(clippy::disallowed_methods, reason = "restructure: Task 25")]
 fn render_file_row(
     ui: &mut egui::Ui,
     path: &std::path::Path,
     is_selected: bool,
     width: f32,
-    t: &crate::theme::Theme,
 ) -> egui::Response {
     let file_name = path
         .file_name()
-        .map(|n| n.to_string_lossy().into_owned())
+        .map(|n| n.to_string_lossy())
         .unwrap_or_default();
     let ext = path
         .extension()
-        .map(|e| e.to_string_lossy().into_owned())
+        .map(|e| e.to_string_lossy())
         .unwrap_or_default();
     let parent = path
         .parent()
-        .map(|p| p.to_string_lossy().into_owned())
+        .map(|p| p.to_string_lossy())
         .unwrap_or_default();
+    let id = egui::Id::unique(("file_item", path.to_string_lossy().as_ref()));
 
-    ui_kit::list_item(
-        ui,
-        egui::Id::unique(("file_item", path.to_string_lossy().as_ref())),
-        width,
-        is_selected,
-        |painter, row_rect| {
-            // Extension badge (left)
-            let badge_text = if ext.is_empty() {
-                "\u{2022}".to_string() // bullet for no extension
-            } else {
-                ext.clone()
-            };
-            let badge_font = egui::FontId::monospace(theme::FONT_UI_SM);
-            let badge_bg = badge_fill(is_selected, t);
-            let badge_text_color = theme::readable_on(t.fg_path, badge_bg);
-            let badge_galley = painter.layout_no_wrap(badge_text, badge_font, badge_text_color);
-            let badge_w = badge_galley.size().x + theme::SP_2 * 2.0;
-            let badge_h = badge_galley.size().y + theme::SP_1;
-            let badge_rect = egui::Rect::from_min_size(
-                egui::pos2(
-                    row_rect.min.x + theme::SP_3,
-                    row_rect.center().y - badge_h / 2.0,
-                ),
-                egui::vec2(badge_w, badge_h),
-            );
-            painter.rect_filled(badge_rect, theme::R_SM, badge_bg);
-            painter.galley(
-                egui::pos2(
-                    badge_rect.min.x + theme::SP_2,
-                    badge_rect.center().y - badge_galley.size().y / 2.0,
-                ),
-                badge_galley,
-                badge_text_color,
-            );
-
-            // File name (center)
-            let name_x = badge_rect.max.x + theme::SP_3;
-            let name_color = row_text(is_selected, t);
-            painter.text(
-                egui::pos2(name_x, row_rect.center().y - theme::FONT_UI_SM * 0.55),
-                egui::Align2::LEFT_TOP,
-                &file_name,
-                egui::FontId::proportional(theme::FONT_UI_SM),
-                name_color,
-            );
-
-            // Parent path (right-aligned)
-            if !parent.is_empty() {
-                let parent_color = if is_selected { name_color } else { t.fg_muted };
-                let parent_font = egui::FontId::proportional(theme::FONT_UI_SM);
-                let parent_galley =
-                    painter.layout_no_wrap(parent.clone(), parent_font, parent_color);
-                // Truncate if it would overlap the file name
-                let max_parent_w = (row_rect.max.x - name_x - theme::SP_6)
-                    .max(0.0)
-                    .min(parent_galley.size().x);
-                if max_parent_w > 40.0 {
-                    painter.galley(
-                        egui::pos2(
-                            row_rect.max.x - theme::SP_3 - max_parent_w,
-                            row_rect.center().y - parent_galley.size().y / 2.0,
-                        ),
-                        parent_galley,
-                        parent_color,
-                    );
-                }
-            }
-        },
-    )
-}
-
-/// A row's text: on the selected one it is on the list's selection fill.
-fn row_text(selected: bool, t: &theme::Theme) -> egui::Color32 {
-    if selected {
-        theme::text_on(t.surface1_rgb)
-    } else {
-        t.subtext0
-    }
-}
-
-fn badge_fill(selected: bool, t: &theme::Theme) -> egui::Color32 {
-    if selected {
-        t.surface2
-    } else {
-        t.surface0
-    }
-}
-
-/// Render label + shortcut badge for a command row.
-#[expect(clippy::disallowed_methods, reason = "restructure: Task 25")]
-fn render_command_row(
-    painter: &egui::Painter,
-    row_rect: egui::Rect,
-    entry: &PaletteEntry,
-    is_selected: bool,
-    t: &crate::theme::Theme,
-) {
-    let label_pos = egui::pos2(
-        row_rect.min.x + theme::SP_3,
-        row_rect.center().y - theme::FONT_UI_SM * 0.55,
-    );
-    painter.text(
-        label_pos,
-        egui::Align2::LEFT_TOP,
-        &entry.label,
-        egui::FontId::proportional(theme::FONT_UI_SM),
-        row_text(is_selected, t),
-    );
-
-    if let Some(ref hint) = entry.shortcut_hint {
-        let badge_font = egui::FontId::monospace(theme::FONT_UI_SM);
-        let badge_bg = badge_fill(is_selected, t);
-        let badge_text_color = theme::readable_on(t.fg_muted, badge_bg);
-        let badge_galley = painter.layout_no_wrap(hint.clone(), badge_font, badge_text_color);
-        let badge_w = badge_galley.size().x + theme::SP_3 * 2.0;
-        let badge_h = badge_galley.size().y + theme::SP_1 * 2.0;
-        let badge_rect = egui::Rect::from_min_size(
-            egui::pos2(
-                row_rect.max.x - theme::SP_3 - badge_w,
-                row_rect.center().y - badge_h / 2.0,
-            ),
-            egui::vec2(badge_w, badge_h),
-        );
-        painter.rect_filled(badge_rect, theme::R_SM, badge_bg);
-        painter.galley(
-            egui::pos2(
-                badge_rect.min.x + theme::SP_3,
-                badge_rect.center().y - badge_galley.size().y / 2.0,
-            ),
-            badge_galley,
-            badge_text_color,
-        );
-    }
+    ListRow::new(id)
+        .width(width)
+        .selected(is_selected)
+        .leading(if ext.is_empty() { NO_KIND_GLYPH } else { &ext })
+        .title(&file_name)
+        .subtitle(&parent)
+        .show(ui)
 }
 
 struct PaletteEntry {
