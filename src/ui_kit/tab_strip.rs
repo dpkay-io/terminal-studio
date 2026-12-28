@@ -108,6 +108,8 @@ impl<'a, const N: usize> TabStrip<'a, N> {
             tabs: std::array::from_fn(|_| None),
             close: None,
         };
+        // Lent, not moved: egui boxes the closures, in every frame.
+        let mut tabs = self.tabs;
         egui::Frame::NONE
             .fill(theme::active().surface0)
             .inner_margin(egui::Margin::ZERO)
@@ -125,8 +127,8 @@ impl<'a, const N: usize> TabStrip<'a, N> {
                         ui.horizontal(|ui| {
                             ui.set_min_height(theme::HEADER_H);
                             ui.spacing_mut().item_spacing.x = 0.0;
-                            for (index, tab) in self.tabs.into_iter().enumerate() {
-                                let Some(tab) = tab else { continue };
+                            for (index, tab) in tabs.iter_mut().enumerate() {
+                                let Some(tab) = tab.take() else { continue };
                                 let active = self.active == Some(index);
                                 let (resp, close) = show_tab(ui, tab, active);
                                 response.tabs[index] = Some(resp);
