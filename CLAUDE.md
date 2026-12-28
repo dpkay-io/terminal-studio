@@ -645,7 +645,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/ui_kit/list_row.rs` | 5 | takes the room there is without a width, rows draw as the palette's did (file with and without folder and room, command with and without keys, selected, hovered, disabled, id and sense), fades frame by frame, hand unless disabled, texts and chips AA in every theme |
 | `src/ui_kit/section_header.rs` | 6 | each look draws as the code it replaced (title, arrow, actions; hovered, disabled, id and sense), the arrow toggles with a hand unless disabled, none without one, coloured titles AA in every theme but the known "Committed" one |
 | `src/ui_kit/empty_state.rs` | 3 | each look draws as the code it replaced (id and sense too), several lines all shown, words AA in every theme |
-| `src/ui_kit/scroll.rs` | 1 | each kind scrolls, takes room and draws as the area it replaced, with little and with more than fits |
+| `src/ui_kit/scroll.rs` | 2 | each kind scrolls, takes room and draws as the area it replaced, with little and with more than fits, in the app's scroll style; an area told not to animate does not |
 | `src/ui_kit/badge.rs` | 2 | draws as the function it replaced, text AA in every theme |
 | `src/ui_kit/text_field.rs` | 4 | a placeholder is drawn in its text box's font (font id and text style), draws as the name box it replaced, takes a click with the text pointer unless disabled |
 | `src/ui_kit/tooltip.rs` | 2 | a long hover text is one line, a tooltip at the pointer shows what it is given |

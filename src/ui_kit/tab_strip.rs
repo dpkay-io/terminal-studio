@@ -255,7 +255,7 @@ fn shade(ui: &egui::Ui, rect: egui::Rect, glyph: &str) {
 mod tests {
     use super::*;
     use crate::egui_test_frames::run_ui;
-    use crate::ui_kit::testing::{assert_draws_like, drawn, pressed};
+    use crate::ui_kit::testing::{app_context, assert_draws_like, drawn, pressed};
 
     const NAMES: [&str; 3] = ["Directory", "Git Diff (2)", "notes.md"];
     const TIP: &str = "Directory (\u{2318}1)";
@@ -497,7 +497,7 @@ mod tests {
             .rect
             .center();
             for enabled in [true, false] {
-                let ctx = egui::Context::default();
+                let ctx = app_context();
                 let mut got = (None, None);
                 let mut frame = |input| {
                     run_ui(&ctx, input, |ui| {
@@ -544,7 +544,7 @@ mod tests {
         };
         for clicked in CLOSABLE {
             // The × starts where its tab ends, a gap on.
-            let ctx = egui::Context::default();
+            let ctx = app_context();
             let mut at = egui::Pos2::ZERO;
             run_ui(&ctx, egui::RawInput::default(), |ui| {
                 let tab = strip(ui).tabs[clicked].as_ref().expect("shown").rect;

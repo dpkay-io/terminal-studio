@@ -2,6 +2,7 @@
 //! drawn the same way and compared.
 
 use crate::egui_test_frames::{click_at, run_ui};
+use crate::theme;
 
 /// Frames after which hover fades are over and a tooltip is up with its words.
 const SETTLE_FRAMES: usize = 60;
@@ -34,6 +35,14 @@ impl Drawn {
     }
 }
 
+/// A context that spaces and scrolls as the app's does: egui's own style
+/// hides differences that the app's would show.
+pub(super) fn app_context() -> egui::Context {
+    let ctx = egui::Context::default();
+    ctx.all_styles_mut(theme::apply_widget_metrics);
+    ctx
+}
+
 fn input(events: Vec<egui::Event>) -> egui::RawInput {
     egui::RawInput {
         events,
@@ -52,7 +61,7 @@ pub(super) fn drawn(
     pointer: Option<egui::Pos2>,
     mut draw: impl FnMut(&mut egui::Ui) -> egui::Response,
 ) -> Drawn {
-    let ctx = egui::Context::default();
+    let ctx = app_context();
     let mut widget = None;
     let mut frame = |events| {
         run_ui(&ctx, input(events), |ui| {
@@ -83,7 +92,7 @@ pub(super) fn pressed(
     mut draw: impl FnMut(&mut egui::Ui) -> egui::Response,
 ) -> (bool, egui::CursorIcon) {
     let at = drawn(enabled, None, &mut draw).rect.center();
-    let ctx = egui::Context::default();
+    let ctx = app_context();
     let mut clicked = false;
     let mut frame = |input| {
         run_ui(&ctx, input, |ui| {

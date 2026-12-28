@@ -33,9 +33,11 @@ pub fn scroll_area(ui: &mut egui::Ui, id: impl AsIdSalt, kind: ScrollKind) -> eg
 mod tests {
     use super::*;
     use crate::egui_test_frames::run_ui;
+    use crate::ui_kit::testing::app_context;
 
     const ID: (&str, u32) = ("scroll", 7);
     const ROWS: usize = 60;
+    const JUMP_AT: usize = 15;
     const LONG: &str = "a line much wider than the area it is scrolled in, so that it goes across";
 
     fn by_hand(ui: &mut egui::Ui, kind: ScrollKind) -> egui::ScrollArea {
@@ -58,7 +60,7 @@ mod tests {
     /// Each frame's drawing and the area's place, id and offset, while the
     /// wheel goes over it: few rows, then more than fit.
     fn frames(make: Make, kind: ScrollKind, rows: usize) -> Vec<String> {
-        let ctx = egui::Context::default();
+        let ctx = app_context();
         (0..30)
             .map(|frame| {
                 let mut events = vec![egui::Event::PointerMoved(egui::pos2(20.0, 20.0))];
@@ -84,7 +86,11 @@ mod tests {
                     let out = make(ui, kind).show(ui, |ui| {
                         for row in 0..rows {
                             let line = egui::Label::new(format!("{row} {LONG}")).extend();
-                            ui.add(line);
+                            let line = ui.add(line);
+                            // Asked for from inside: what animating changes.
+                            if frame == JUMP_AT && row + 1 == rows {
+                                line.scroll_to_me(Some(egui::Align::BOTTOM));
+                            }
                         }
                     });
                     let after = ui.available_rect_before_wrap();
@@ -112,6 +118,18 @@ mod tests {
                     "{kind:?} with {rows} rows"
                 );
             }
+        }
+    }
+
+    /// Editors and diffs turn the animation off on what they are given.
+    #[test]
+    fn an_area_told_not_to_animate_does_not() {
+        for kind in [ScrollKind::Page, ScrollKind::Document] {
+            let still: Make = |ui, kind| scroll_area(ui, ID, kind).animated(false);
+            let still_by_hand: Make = |ui, kind| by_hand(ui, kind).animated(false);
+            let got = frames(still, kind, ROWS);
+            assert_eq!(got, frames(still_by_hand, kind, ROWS), "{kind:?}");
+            assert_ne!(got, frames(by_hand, kind, ROWS), "{kind:?} animated");
         }
     }
 }
