@@ -25,8 +25,9 @@ pub(super) fn row_height(ui: &egui::Ui, line_h: f32) -> f32 {
     line_h.max(spacing.interact_size.y) + spacing.item_spacing.y
 }
 
-/// Scrolls to `row` of rows `row_h` high from `top`, to a match's columns of
-/// its `text` too where they are drawn from `text_left`.
+/// Scrolls to the match `found` on the row at `row_y`, and sideways to its
+/// columns where `text` is given: where the line is drawn from, the line and
+/// its font.
 pub(super) fn scroll_to_match(
     ui: &egui::Ui,
     found: TextSearchMatch,

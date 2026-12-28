@@ -57,42 +57,66 @@ impl KeptOutput {
     /// Moves the files that are stuck from `dir` to a folder beside it, and
     /// says so; those that can't be moved now, or are still to be read, stay
     /// in the list.
-    /// True when the notice says output could not be read.
-    pub(super) fn move_out(&self, dir: &Path) -> bool {
+    pub(super) fn move_out(&self, dir: &Path) {
+        if let Some(moved) = self.move_stuck(dir) {
+            if moved.unread {
+                app_files::note_lost_contents(CONTENTS.to_owned(), Some(&moved.to));
+            }
+            if moved.unrecorded {
+                app_files::note_dropped_output_kept(&moved.to);
+            }
+        }
+    }
+
+    /// What `move_out` did, when anything was moved.
+    fn move_stuck(&self, dir: &Path) -> Option<Moved> {
         let mut files = self.stuck.lock();
         if files.iter().all(|stuck| self.is_held(&stuck.file)) {
-            return false;
+            return None;
         }
         let to = util::free_backup_path(dir);
         if let Err(e) = std::fs::create_dir_all(&to) {
             log::error!("can't make {}: {e}", to.display());
-            return false;
+            return None;
         }
-        let mut moved_unread = false;
+        let (mut unread, mut unrecorded) = (false, false);
         files.retain(|stuck| {
             if self.is_held(&stuck.file) {
                 return true;
             }
             let from = dir.join(&stuck.file);
             let moved = std::fs::rename(&from, to.join(&stuck.file));
-            moved_unread |= moved.is_ok() && stuck.is_unread;
+            unread |= moved.is_ok() && stuck.is_unread;
+            unrecorded |= moved.is_ok() && !stuck.is_unread;
             // One that can't be looked at counts as there.
             moved.is_err() && from.try_exists().unwrap_or(true)
         });
         // Works only if nothing could be moved there.
-        if std::fs::remove_dir(&to).is_err() {
-            log::warn!("kept saved output of {} in {}", dir.display(), to.display());
-            if moved_unread {
-                app_files::note_lost_contents(CONTENTS.to_owned(), Some(&to));
-            }
+        if std::fs::remove_dir(&to).is_ok() {
+            return None;
         }
-        moved_unread
+        log::warn!("kept saved output of {} in {}", dir.display(), to.display());
+        Some(Moved {
+            to,
+            unread,
+            unrecorded,
+        })
     }
 
     /// Whether a thread is still to read `file`.
     pub(super) fn is_held(&self, file: &str) -> bool {
         self.held.lock().iter().any(|held| held == file)
     }
+}
+
+/// Saved output that was moved out of its folder.
+#[derive(Debug, PartialEq, Eq)]
+struct Moved {
+    to: PathBuf,
+    /// Some of it could not be read.
+    unread: bool,
+    /// Some of it was read and could not be recorded.
+    unrecorded: bool,
 }
 
 /// A file of saved output that stays where it is until this is dropped.
@@ -213,12 +237,17 @@ mod tests {
         let output = held(&dir, &kept, "a.zst");
         assert!(output.read().is_some());
         output.keep();
-        assert!(!kept.move_out(&dir), "nothing was unreadable");
-        assert!(parent.path().join("output.bak/a.zst").exists(), "kept");
+        let to = parent.path().join("output.bak");
+        let moved = kept.move_stuck(&dir).expect("moved");
+        assert_eq!((moved.unread, moved.unrecorded), (false, true));
+        assert_eq!(moved.to, to);
+        assert!(to.join("a.zst").exists(), "kept");
 
         std::fs::write(dir.join("odd.zst"), "not packed").unwrap();
         assert_eq!(held(&dir, &kept, "odd.zst").read(), None);
-        assert!(kept.move_out(&dir), "this one was");
+        let moved = kept.move_stuck(&dir).expect("moved");
+        assert_eq!((moved.unread, moved.unrecorded), (true, false));
+        assert_eq!(kept.move_stuck(&dir), None, "nothing left to move");
     }
 
     #[test]

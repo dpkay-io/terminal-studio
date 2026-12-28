@@ -481,8 +481,7 @@ fn render_file_editor_leaf(
                     // Measured, so the gutter grows with the zoom.
                     let char_w = ui.fonts_mut(|f| f.glyph_width(&mono_font, GUTTER_DIGIT));
                     let gutter_w = (digits as f32 + GUTTER_PAD_CHARS) * char_w;
-                    // The editor's rows: the gutter, search highlights and
-                    // scroll target follow the text's own line spacing.
+                    // The gutter's rows follow the text's own line spacing.
                     let line_h = theme::code_line_height(
                         ui.style().text_styles[&egui::TextStyle::Monospace].size,
                     );
