@@ -5,11 +5,13 @@ use crate::theme;
 
 const BTN_SIZE: f32 = 16.0;
 const TOGGLE_ICON_SIZE: f32 = 14.0;
+
 /// Hot zone, in reveal-button widths and heights, at the top-right of a pane
 /// whose info bar is hidden. The reveal button only appears while the pointer
 /// is inside it, so the button never sits on top of terminal text otherwise.
 const REVEAL_ZONE_W_BUTTONS: f32 = 3.0;
 const REVEAL_ZONE_H_BUTTONS: f32 = 2.0;
+
 /// A button of the info bar.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum BarButton {

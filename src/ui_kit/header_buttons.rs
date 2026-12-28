@@ -51,6 +51,7 @@ impl<'a> IconToggle<'a> {
     /// Exactly this wide, so that a header can leave room for it.
     pub const WIDTH: f32 = theme::ICON_LG + 2.0 * theme::ICON_PAD;
     const HEIGHT: f32 = theme::HEADER_H - 2.0 * theme::SP_1;
+
     /// Emoji are drawn smaller than symbols, so a larger size matches them.
     const ICON_SIZE: f32 = theme::FONT_STATUS;
 

@@ -22,6 +22,7 @@ use crate::ui_kit;
 
 /// Width of the marker drawn in the gap a dragged tab would drop into.
 const DROP_MARKER_W: f32 = 3.0;
+
 /// Accent line under the focused split's tab bar, when there are splits.
 const FOCUS_LINE_H: f32 = 2.0;
 const CLOSE_ICON: &str = "\u{00d7}";

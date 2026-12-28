@@ -20,6 +20,7 @@ const PICK_EXISTING_TIP: &str = "Keep these notes in a Markdown or text file of 
 const PICK_NEW_LABEL: &str = "Create a New File\u{2026}";
 const PICK_NEW_TIP: &str = "Create a file for these notes wherever you like.";
 const COPY_PATH_LABEL: &str = "Copy Path";
+
 /// How wide the notes file menu is; a long file name is ellipsised to it.
 const FILE_MENU_W: f32 = 240.0;
 

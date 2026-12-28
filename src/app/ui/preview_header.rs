@@ -16,11 +16,14 @@ const EDIT_TIP: &str = "Back to editing";
 /// Gap between a header's icons: they are framed squares, so a wide gap
 /// would only take the title's room.
 pub(in crate::app) const ICON_GAP: f32 = theme::SP_1;
+
 /// Space before the title, so it lines up with the pane's info bar text.
 const TITLE_INSET: f32 = theme::SP_2;
+
 /// Space between the title and the preview toggle, so the toggle's frame
 /// never touches the text.
 const TITLE_GAP: f32 = theme::SP_2;
+
 /// What hovering a preview toggle says, with its shortcut: one for each
 /// state, so a toggle can say what clicking it does.
 pub(in crate::app) struct PreviewTips {
