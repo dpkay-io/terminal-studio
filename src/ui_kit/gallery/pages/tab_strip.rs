@@ -72,3 +72,42 @@ pub(super) const PAGE: Page = Page {
         }),
     ],
 };
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ui_kit::testing::{assert_draws_like, drawn};
+
+    /// The first specimen writes the tabs out for whoever copies them; the
+    /// others take them from `tabs()`.
+    #[test]
+    fn the_tabs_written_out_are_those_of_the_other_specimens() {
+        let written = PAGE.specimens[0].draw;
+        let shared = |ui: &mut egui::Ui| {
+            TabStrip::new(ui.scope_id().with("strip"), tabs(ui, close()))
+                .active(Some(0))
+                .show(ui)
+                .shown(ui)
+        };
+        assert_draws_like(written, shared);
+        // The last tab's ×, which has words of its own.
+        let at_rest = drawn(true, None, shared);
+        let cross = at_rest
+            .shapes
+            .iter()
+            .find_map(|clipped| match &clipped.shape {
+                egui::Shape::Text(t) if t.galley.text() == "\u{d7}" => {
+                    Some(t.visual_bounding_rect().center())
+                }
+                _ => None,
+            })
+            .expect("the last tab can be closed");
+        let hovered = drawn(true, Some(cross), shared);
+        assert!(
+            hovered.texts().contains(&"Close tab"),
+            "{:?}",
+            hovered.texts()
+        );
+        assert_eq!(drawn(true, Some(cross), written).shapes, hovered.shapes);
+    }
+}
