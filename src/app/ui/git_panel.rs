@@ -284,7 +284,7 @@ impl GitPanel<'_> {
             0 => "Committed".to_string(),
             commits => format!("Committed ({commits})"),
         };
-        section_header(ui, &title, Some(t.blue), |ui| {
+        section_header(ui, &title, Some(t.fg_path), |ui| {
             if pushing {
                 busy(ui, "Pushing\u{2026}");
             } else if text_button(ui, "Push", "Push to remote") {

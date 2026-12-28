@@ -23,6 +23,7 @@ pub(super) use new_label_dialog::NewLabelDialog;
 pub(in crate::app) mod note_text_box;
 pub(in crate::app) mod notes_header;
 mod open_folders_dialog;
+mod palette_row;
 mod pane_labels;
 pub(super) use pane_labels::{file_name, OTHER_GROUP_NAME};
 mod pane_renderer;

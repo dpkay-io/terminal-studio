@@ -1317,7 +1317,7 @@ impl App {
                 egui::Align2::CENTER_CENTER,
                 "\u{2197}",
                 egui::FontId::proportional(theme::FONT_UI_SM),
-                theme::active().blue,
+                theme::active().fg_path,
             );
         }
 

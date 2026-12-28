@@ -1475,114 +1475,36 @@ impl App {
                                             ui.set_min_height(theme::HEADER_H);
                                             ui.spacing_mut().item_spacing.x = 0.0;
 
-                                            {
-                                                let t = theme::active();
-                                                let is_active_tab =
-                                                    active_tab == RightTab::Directory;
-                                                let tab_hover_t =
-                                                    crate::app::ui::animation::animated_hover(
-                                                        ui.ctx(),
-                                                        self.vp_id("right_tab_hover").with(0usize),
-                                                        false,
-                                                    );
-                                                let tab_color = if is_active_tab {
-                                                    t.text
-                                                } else {
-                                                    crate::ui_kit::hovered_tab_text(ui, tab_hover_t)
-                                                };
-                                                let resp = ui.selectable_label(
-                                                    is_active_tab,
-                                                    egui::RichText::new("Directory")
-                                                        .size(theme::FONT_UI_MD)
-                                                        .color(tab_color),
-                                                );
-                                                // Update hover animation with actual hovered state
-                                                let _ =
-                                                    crate::app::ui::animation::animated_hover(
-                                                        ui.ctx(),
-                                                        self.vp_id("right_tab_hover").with(0usize),
-                                                        resp.hovered(),
-                                                    );
-                                                if resp.clicked() {
-                                                    new_tab = Some(RightTab::Directory);
-                                                }
-                                                if is_active_tab {
-                                                    let underline_rect =
-                                                        egui::Rect::from_min_size(
-                                                            egui::pos2(
-                                                                resp.rect.min.x + theme::SP_2,
-                                                                resp.rect.max.y - 2.0,
-                                                            ),
-                                                            egui::vec2(
-                                                                resp.rect.width()
-                                                                    - theme::SP_2 * 2.0,
-                                                                2.0,
-                                                            ),
-                                                        );
-                                                    ui.painter().rect_filled(
-                                                        underline_rect,
-                                                        egui::CornerRadius::same(1),
-                                                        t.accent,
-                                                    );
-                                                }
-                                                resp.on_hover_text(self.shortcut_tooltip("Directory", AppAction::RightTabDirectory));
+                                            let hover_id = self.vp_id("right_tab_hover");
+                                            let directory = crate::ui_kit::panel_tab(
+                                                ui,
+                                                hover_id.with(0usize),
+                                                "Directory",
+                                                active_tab == RightTab::Directory,
+                                                false,
+                                            );
+                                            if directory.clicked() {
+                                                new_tab = Some(RightTab::Directory);
                                             }
+                                            directory.on_hover_text(self.shortcut_tooltip("Directory", AppAction::RightTabDirectory));
 
                                             if is_git {
-                                                let t = theme::active();
-                                                let is_active_tab =
-                                                    active_tab == RightTab::GitDiff;
-                                                let tab_hover_t =
-                                                    crate::app::ui::animation::animated_hover(
-                                                        ui.ctx(),
-                                                        self.vp_id("right_tab_hover").with(1usize),
-                                                        false,
-                                                    );
-                                                let tab_color = if is_active_tab {
-                                                    t.text
-                                                } else {
-                                                    crate::ui_kit::hovered_tab_text(ui, tab_hover_t)
-                                                };
                                                 let tab_label = if git_changes > 0 {
                                                     format!("Git Diff ({})", git_changes)
                                                 } else {
                                                     "Git Diff".to_string()
                                                 };
-                                                let resp = ui.selectable_label(
-                                                    is_active_tab,
-                                                    egui::RichText::new(&tab_label)
-                                                        .size(theme::FONT_UI_MD)
-                                                        .color(tab_color),
+                                                let git_diff = crate::ui_kit::panel_tab(
+                                                    ui,
+                                                    hover_id.with(1usize),
+                                                    &tab_label,
+                                                    active_tab == RightTab::GitDiff,
+                                                    false,
                                                 );
-                                                let _ =
-                                                    crate::app::ui::animation::animated_hover(
-                                                        ui.ctx(),
-                                                        self.vp_id("right_tab_hover").with(1usize),
-                                                        resp.hovered(),
-                                                    );
-                                                if resp.clicked() {
+                                                if git_diff.clicked() {
                                                     new_tab = Some(RightTab::GitDiff);
                                                 }
-                                                if is_active_tab {
-                                                    let underline_rect =
-                                                        egui::Rect::from_min_size(
-                                                            egui::pos2(
-                                                                resp.rect.min.x + theme::SP_2,
-                                                                resp.rect.max.y - 2.0,
-                                                            ),
-                                                            egui::vec2(
-                                                                resp.rect.width()
-                                                                    - theme::SP_2 * 2.0,
-                                                                2.0,
-                                                            ),
-                                                        );
-                                                    ui.painter().rect_filled(
-                                                        underline_rect,
-                                                        egui::CornerRadius::same(1),
-                                                        t.accent,
-                                                    );
-                                                }
-                                                resp.on_hover_text(self.shortcut_tooltip("Git changes", AppAction::RightTabGitDiff));
+                                                git_diff.on_hover_text(self.shortcut_tooltip("Git changes", AppAction::RightTabGitDiff));
                                             }
 
                                             if !md_tabs.is_empty() {
@@ -1594,37 +1516,16 @@ impl App {
                                                     md_tabs[0].file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
                                                 };
                                                 let md_count = md_tabs.len();
-                                                let md_tab_id = self.vp_id("right_tab_hover").with(2usize);
-                                                let tab_hover_t = crate::app::ui::animation::animated_hover(
-                                                    ui.ctx(), md_tab_id, false,
-                                                );
-                                                let tab_color = if is_any_md_active {
-                                                    t.text
-                                                } else {
-                                                    crate::ui_kit::hovered_tab_text(ui, tab_hover_t)
-                                                };
+                                                let md_tab_id = hover_id.with(2usize);
 
                                                 if md_count == 1 {
                                                     // Single MD file: simple tab with ×
                                                     let path = &md_tabs[0];
-                                                    let resp = ui.selectable_label(
-                                                        is_any_md_active,
-                                                        egui::RichText::new(&active_md_name)
-                                                            .size(theme::FONT_UI_MD)
-                                                            .color(tab_color),
-                                                    );
-                                                    let _ = crate::app::ui::animation::animated_hover(
-                                                        ui.ctx(), md_tab_id, resp.hovered(),
+                                                    let resp = crate::ui_kit::panel_tab(
+                                                        ui, md_tab_id, &active_md_name, is_any_md_active, false,
                                                     );
                                                     if resp.clicked() {
                                                         new_tab = Some(RightTab::Markdown(path.clone()));
-                                                    }
-                                                    if is_any_md_active {
-                                                        let underline_rect = egui::Rect::from_min_size(
-                                                            egui::pos2(resp.rect.min.x + theme::SP_2, resp.rect.max.y - 2.0),
-                                                            egui::vec2(resp.rect.width() - theme::SP_2 * 2.0, 2.0),
-                                                        );
-                                                        ui.painter().rect_filled(underline_rect, egui::CornerRadius::same(1), t.accent);
                                                     }
                                                     ui.add_space(theme::SP_1);
                                                     if ui.add(
@@ -1639,22 +1540,9 @@ impl App {
                                                     let popup_id = self.vp_id("md_tabs_popup");
                                                     let is_popup_open = egui::Popup::is_id_open(ui.ctx(), popup_id);
                                                     let label = format!("{} ({})", active_md_name, md_count);
-                                                    let resp = ui.selectable_label(
-                                                        is_any_md_active || is_popup_open,
-                                                        egui::RichText::new(&label)
-                                                            .size(theme::FONT_UI_MD)
-                                                            .color(if is_popup_open { t.text } else { tab_color }),
+                                                    let resp = crate::ui_kit::panel_tab(
+                                                        ui, md_tab_id, &label, is_any_md_active, is_popup_open,
                                                     );
-                                                    let _ = crate::app::ui::animation::animated_hover(
-                                                        ui.ctx(), md_tab_id, resp.hovered(),
-                                                    );
-                                                    if is_any_md_active {
-                                                        let underline_rect = egui::Rect::from_min_size(
-                                                            egui::pos2(resp.rect.min.x + theme::SP_2, resp.rect.max.y - 2.0),
-                                                            egui::vec2(resp.rect.width() - theme::SP_2 * 2.0, 2.0),
-                                                        );
-                                                        ui.painter().rect_filled(underline_rect, egui::CornerRadius::same(1), t.accent);
-                                                    }
                                                     // Chevron
                                                     ui.label(
                                                         egui::RichText::new(if is_popup_open { "▴" } else { "▾" })
