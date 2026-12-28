@@ -85,11 +85,7 @@ impl KeptOutput {
                 return true;
             }
             let from = dir.join(&stuck.file);
-            let kept_as = to.join(&stuck.file);
-            let moved = util::persistently(|| std::fs::rename(&from, &kept_as));
-            if let Err(e) = &moved {
-                log::warn!("can't move {} yet: {e}", from.display());
-            }
+            let moved = std::fs::rename(&from, to.join(&stuck.file));
             unread |= moved.is_ok() && stuck.is_unread;
             unrecorded |= moved.is_ok() && !stuck.is_unread;
             // One that can't be looked at counts as there.
