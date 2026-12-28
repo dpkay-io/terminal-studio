@@ -23,7 +23,6 @@ src/app/ui/md_files_tab.rs 1
 src/app/ui/note_text_box.rs 1
 src/app/ui/pane_renderer.rs 2
 src/app/ui/settings_overlay.rs 7
-src/app/ui/tab_bar.rs 1
 src/app/ui/titlebar.rs 8
 src/app/ui/titlebar_icons.rs 1
 src/app/ui/workspace_dialogs.rs 1

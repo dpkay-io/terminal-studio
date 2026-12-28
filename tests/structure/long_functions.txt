@@ -24,7 +24,6 @@ src/app/ui/pane_renderer.rs render_file_editor_leaf 162
 src/app/ui/pane_renderer.rs render_group_node 323
 src/app/ui/pane_renderer/find_tests.rs Pane::draw 105
 src/app/ui/settings_overlay.rs App::render_settings_overlay 598
-src/app/ui/tab_bar.rs App::render_tab 170
 src/app/ui/titlebar.rs App::render_titlebar 154
 src/pty/foreground.rs get_process_cmdline 109
 src/pty/mod.rs SessionManager::spawn 141
