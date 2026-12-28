@@ -293,7 +293,7 @@ Every one drew: `overlay()` centred, a click outside and Escape close it; frame 
 | `open_folders_dialog.rs:252` | 45 %, 360–560 × 560 | the first name | opens, if it can | Open, Cancel | moved: `Dialog` |
 | `settings_overlay.rs:48` | 38 %, 320–520 × 85 % of the window (300–520) | none | nothing | × | moved: `Dialog::closable` |
 | `settings_overlay.rs:643` shortcuts | 55 %, 400–680 × 72 % (300–560) | none | nothing | × | moved: `Dialog::closable` |
-| `dialogs.rs:112` switcher, `command_palette.rs:44`, `closed_sessions_picker.rs:51` | their own frames on `overlay()`, centred or from the top | their search box, kept while on top | picks the row | | stay on `overlay()`: Task 25 |
+| `dialogs.rs:112` switcher, `command_palette.rs:44`, `closed_sessions_picker.rs:51` | their own frames on `overlay()`, centred or from the top | the palette and the closed sessions their search box, kept while on top; the switcher none until `/` | picks the row (the switcher also by number and letter) | | stay on `overlay()`: Task 25 |
 
 ### Search boxes
 
