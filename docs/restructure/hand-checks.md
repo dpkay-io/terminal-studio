@@ -50,7 +50,7 @@ Found with `scripts/coverage.sh` in the files over 600 lines. Named by function;
 | `src/app.rs` | `render_window_body` (a terminal's lock is busy while its Markdown paths are looked for) | only while the reader thread holds it that instant; nothing is shown for it |
 | `src/app.rs` | `render_window_body` (a session not found for the wheel; no cell under the pointer there) | the wheel counts only with the pointer over the terminal just drawn. Only the ✖ of a split's bar and the Close All of its menu close a tab between the drawing and the wheel, and that takes the pointer on them, outside the terminal or on the menu over it, or the keyboard, and then the terminal handles no input |
 | `src/app.rs` | `render_window_body` (a focused split with no tab, or whose tab is not found, after a split chord) | a split with no tab is removed, and its tab is one of the panes |
-| `src/app.rs` | `render_window_body` (no cell under a point inside the terminal, for mouse reports and selection) | the point was just found inside the area drawn, and `to_cell` finds a cell for every such point |
+| `src/app.rs` | `render_window_body` (no cell under a point inside the terminal, or no session for it, for mouse reports and selection) | the point was just found inside the area drawn, and `to_cell` finds a cell for every such point |
 | `src/app.rs` | `render_window_body` (a choice for a pane that is not a conflict resolver) | the choice comes from that resolver, and a pane's content never changes its kind (a resolver closed in the same frame is played: `tabs/a_conflict_settled_as_its_tab_closes`) |
 | `src/app.rs` | `render_window_body` (a clicked split with no tab) | a split with no tab is removed |
 | `src/app.rs` | `render_window_body` (text edited for a pane that takes none; an untitled buffer that is not an editor; a Save As for a pane that is not an editor) | only a note or an editor reports text or a save, and a pane's content never changes its kind (one closed in the same frame is played: the `tabs/*_as_its_tab_closes` scenarios) |
@@ -134,5 +134,5 @@ Nothing in the app reaches these. Left as they are; removing them is a change of
 | `src/app.rs` | `PaneContextAction::Close`, `MoveToTab`, `SplitHorizontal`, `SplitVertical` in `render_window_body` (never made); the loop over the always empty `divider_drags`; the `MergeOperation::None` arms |
 | `src/app/pane_state.rs` | `focused_group_mut` (no caller) |
 | `src/app/markdown.rs` | the definition list arms of `start` and `end`: the parser is not asked for definition lists |
-| `src/app/ui/dialogs.rs` | `CloseAllTarget::ActiveGroup` (only the default value; nothing asks for it), and the pruning of a partly closed pane tree in `close_panes` |
+| `src/app/ui/dialogs.rs` | `CloseAllTarget::ActiveGroup` (only the default value; nothing asks for it), so its arms in `close_all_pane_ids` and `render_close_all_confirm`, and the pruning of a partly closed pane tree in `close_panes` |
 | `src/app/ui/left_panel/context_menu.rs` | the pruning of a pane tree of more than one tab in `process_quit_pane` (`PaneNode::split_pane` has no caller outside tests) |
