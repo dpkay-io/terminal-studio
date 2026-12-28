@@ -2,6 +2,7 @@
 //! that part.
 
 use super::pointer::hand_on_hover;
+use super::{elided, full_hover_text};
 use crate::theme;
 
 const COLLAPSED_GLYPH: &str = "\u{25b6}";
@@ -19,8 +20,8 @@ pub struct SectionHeader {
 }
 
 pub struct SectionHeaderResponse {
-    #[cfg(test)]
-    title: egui::Response,
+    #[cfg(any(test, feature = "testkit"))]
+    pub(super) title: egui::Response,
     /// The collapse arrow of a panel that has one.
     pub collapse: Option<egui::Response>,
 }
@@ -96,14 +97,51 @@ fn caption(ui: &mut egui::Ui, title: String) -> SectionHeaderResponse {
     let _title = ui.label(title);
     ui.add_space(theme::SP_2);
     SectionHeaderResponse {
-        #[cfg(test)]
+        #[cfg(any(test, feature = "testkit"))]
         title: _title,
         collapse: None,
     }
 }
 
-fn strong(title: String) -> egui::RichText {
-    egui::RichText::new(title).strong().size(theme::FONT_UI_MD)
+/// The title of a list or a panel, then its actions from the right edge. A
+/// title wider than what they leave ends in …, the whole of it on hover.
+fn title_and_actions<R>(
+    ui: &mut egui::Ui,
+    title: String,
+    colour: Option<egui::Color32>,
+    actions: impl FnOnce(&mut egui::Ui) -> R,
+) -> (egui::Response, R) {
+    // The actions are drawn after the title: the width they took last frame.
+    let cache = ui.next_auto_id().with("section_header_actions");
+    let taken: f32 = ui.data(|data| data.get_temp(cache)).unwrap_or(0.0);
+    let ink = colour.unwrap_or_else(|| ui.visuals().strong_text_color());
+    let font = egui::FontId::proportional(theme::FONT_UI_MD);
+    let width = ui.fonts_mut(|f| f.layout_no_wrap(title.clone(), font.clone(), ink).size().x);
+    let room = ui.available_width() - ui.spacing().item_spacing.x;
+    let shown = if width <= room - taken {
+        let mut text = egui::RichText::new(title).strong().size(theme::FONT_UI_MD);
+        if let Some(colour) = colour {
+            text = text.color(colour);
+        }
+        ui.label(text)
+    } else {
+        let cut = elided(ui, &title, font, ink, room - taken);
+        let cut = egui::Label::new(cut).show_tooltip_when_elided(false);
+        full_hover_text(ui.add(cut), &title)
+    };
+    let (done, now) = ui
+        .with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            let done = actions(ui);
+            (done, ui.min_rect().width())
+        })
+        .inner;
+    if now != taken {
+        ui.data_mut(|data| data.insert_temp(cache, now));
+        if width > room - now {
+            ui.ctx().request_repaint();
+        }
+    }
+    (shown, done)
 }
 
 fn list(
@@ -113,12 +151,7 @@ fn list(
     actions: impl FnOnce(&mut egui::Ui),
 ) -> SectionHeaderResponse {
     let _row = ui.horizontal(|ui| {
-        let mut title = strong(title);
-        if let Some(colour) = colour {
-            title = title.color(colour);
-        }
-        let title = ui.label(title);
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+        let (title, ()) = title_and_actions(ui, title, colour, |ui| {
             ui.add_space(theme::SP_4);
             actions(ui);
         });
@@ -126,7 +159,7 @@ fn list(
     });
     ui.add_space(theme::SP_2);
     SectionHeaderResponse {
-        #[cfg(test)]
+        #[cfg(any(test, feature = "testkit"))]
         title: _row.inner,
         collapse: None,
     }
@@ -142,16 +175,13 @@ fn panel(
         egui::vec2(ui.available_width(), theme::HEADER_H),
         egui::Layout::left_to_right(egui::Align::Center),
         |ui| {
-            let _title = ui.label(strong(title));
-            let collapse = ui
-                .with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let arrow = collapse.map(|(collapsed, tip)| collapse_arrow(ui, collapsed, tip));
-                    actions(ui);
-                    arrow
-                })
-                .inner;
+            let (_title, collapse) = title_and_actions(ui, title, None, |ui| {
+                let arrow = collapse.map(|(collapsed, tip)| collapse_arrow(ui, collapsed, tip));
+                actions(ui);
+                arrow
+            });
             SectionHeaderResponse {
-                #[cfg(test)]
+                #[cfg(any(test, feature = "testkit"))]
                 title: _title,
                 collapse,
             }
@@ -375,6 +405,47 @@ mod tests {
             let shown = SectionHeader::panel(TITLE).show(ui, |_| {});
             assert!(shown.collapse.is_none() && !shown.toggled());
         });
+    }
+
+    #[test]
+    fn a_title_wider_than_its_room_is_cut_before_the_actions() {
+        const NARROW: f32 = 140.0;
+        const LONG: &str = "Changes not yet staged for this commit";
+        for header in [SectionHeader::new, SectionHeader::panel] {
+            let ctx = app_context();
+            let mut ends = (0.0, 0.0);
+            let mut hovered = Vec::new();
+            for frame in 0..30 {
+                let input = egui::RawInput {
+                    events: match frame {
+                        0..=1 => vec![egui::Event::PointerMoved(egui::pos2(30.0, 12.0))],
+                        _ => Vec::new(),
+                    },
+                    time: Some(f64::from(frame) * 0.1),
+                    ..Default::default()
+                };
+                let output = run_ui(&ctx, input, |ui| {
+                    ui.set_max_width(NARROW);
+                    let mut button = 0.0;
+                    let shown = header(LONG).show(ui, |ui| button = action(ui).rect.left());
+                    ends = (shown.title.rect.right(), button);
+                });
+                hovered = format!("{:?}", output.shapes)
+                    .match_indices(LONG)
+                    .collect::<Vec<_>>()
+                    .iter()
+                    .map(|m| m.0)
+                    .collect();
+            }
+            assert!(
+                ends.0 <= ends.1,
+                "title to {} over the button at {}",
+                ends.0,
+                ends.1
+            );
+            // The galley cut short keeps the whole text; the tooltip is a second.
+            assert!(hovered.len() >= 2, "no hover text with the whole title");
+        }
     }
 
     /// "Committed" is too faint in four themes, as before (bugs.md).
