@@ -37,6 +37,8 @@ struct SyntaxGalleyCache {
     theme_id: crate::theme::ThemeId,
     /// The text's size when laid out: a zoom lays it out again.
     font_size: f32,
+    /// The width it was wrapped to: a resize lays it out again.
+    wrap_width: f32,
     galley: std::sync::Arc<egui::Galley>,
 }
 
@@ -511,6 +513,7 @@ fn render_file_editor_leaf(
                                         if c.text_hash == hash
                                             && c.theme_id == current_theme
                                             && c.font_size == font_size
+                                            && c.wrap_width == wrap_width
                                         {
                                             return c.galley;
                                         }
@@ -524,6 +527,7 @@ fn render_file_editor_leaf(
                                                 text_hash: hash,
                                                 theme_id: current_theme,
                                                 font_size,
+                                                wrap_width,
                                                 galley: galley.clone(),
                                             },
                                         )

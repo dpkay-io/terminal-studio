@@ -411,3 +411,29 @@ fn a_line_number_is_beside_its_line_below_a_wrapped_one() {
         "number at {number}, line at {line}"
     );
 }
+
+/// The bug: highlighted text kept the wrapping it had before the pane was
+/// resized.
+#[test]
+fn highlighted_text_wraps_anew_when_the_pane_is_resized() {
+    let mut pane = Pane::new(Kind::File, String::new());
+    pane.file_name = "notes.rs";
+    pane.text = format!("// {}", long_line());
+    let rows = |pane: &mut Pane| {
+        let output = pane.settle();
+        output
+            .shapes
+            .iter()
+            .find_map(|clipped| match &clipped.shape {
+                egui::Shape::Text(shape) if shape.galley.text() == pane.text => {
+                    Some(shape.galley.rows.len())
+                }
+                _ => None,
+            })
+            .expect("the text")
+    };
+    let wide = rows(&mut pane);
+    assert!(wide > 1, "wraps");
+    pane.screen.x /= 2.0;
+    assert!(rows(&mut pane) > wide);
+}
