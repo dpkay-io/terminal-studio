@@ -17,6 +17,8 @@ This file records each step of the restructure as it lands: what was done, in wh
 | 8. Frame benchmark | not opened yet | `tests/frame_bench.rs` times whole frames in five cases; `scripts/compare-bench.sh <ref>` compares two builds. Baseline against itself three times, all passed; a 1 ms sleep per frame fails it, and so do a few clones per list row (by the allocation count). |
 | 9. Structure limits | not opened yet | `tests/structure.rs` with lists that only shrink (19 long files, 41 layer crossings, 35 long functions, and the raw controls of each file), plain threads named file by file, Clippy limits on long functions and raw controls with today's violations marked, unused code removed. |
 | 10. Base controls | not opened yet | `ui_kit` has `IconButton`, `Button`, `TextField`, `Toggle`, `Chip`, `Badge`, `Swatch`, tooltips and text styles, one file each, in place of `buttons.rs` and `text.rs`; each is tested against the egui it replaced. What has no component yet is listed, site by site, in `controls.md`. No recording changes. |
+| 11. Structure components | not opened yet | `TabStrip`, `ListRow`, `SectionHeader`, `EmptyState` and `scroll_area` in `ui_kit`, used by the right panel's tabs, the palette, the git and side panels and the empty panes. Each draws as the code it replaced; no recording changes. |
+| Two bug fixes, brought in | not opened yet | #118 (the pointing hand on everything to click) and #119 (long names cut in the palette, tabs that brighten, readable titles), both for `master`. `Toggle`, `ListRow` and `TabStrip` do what the files they brought did. One more scenario (a theme pointed at), 357 in all; 26 recordings follow. |
 
 ## Task 7b proof runs
 
