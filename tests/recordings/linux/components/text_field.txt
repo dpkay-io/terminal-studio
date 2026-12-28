@@ -1,0 +1,35 @@
+== 1. empty, with a hint
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 436×34 #1e1e2e
+  box 16,16 420×18 r6 #0a0a0a
+  text 20,16.88 98.12×14.97 "Workspace name" #cdd6f4
+== 2. hovered
+pointer Text
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 436×34 #1e1e2e
+  box 16,16 420×18 r6 #0a0a0a edge #969696 1 inside
+within 19,16 34.69×17
+  text 20,16.88 32.56×14.97 "notes" #cdd6f4
+== 3. focused
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 436×34 #1e1e2e
+  box 16,16 420×18 r6 #0a0a0a edge #c0deff 1 inside
+within 19,16 34.69×17
+  text 20,16.88 32.56×14.97 "notes" #cdd6f4
+== 4. narrow, long text
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 136×34 #1e1e2e
+  box 16,16 120×18 r6 #0a0a0a
+within 19,16 114×17
+  text 20,16.88 193.49×14.97 "a name much longer than the box" #cdd6f4
+== 5. CJK and emoji
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 436×34 #1e1e2e
+  box 16,16 420×18 r6 #0a0a0a
+within 19,16 31.34×17
+  text 20,16.88 29.37×14.97 "仕事 💼" #cdd6f4

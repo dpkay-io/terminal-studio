@@ -1,0 +1,41 @@
+== 1. panel
+pointer Text
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 373.75×86 #181825
+within 0,16 480×70
+  text 16,15.88 350.12×14.97 "1: a line that is wider than the area it is scrolled in, to the side" #cdd6f4
+  text 16,33.88 350.12×14.97 "2: a line that is wider than the area it is scrolled in, to the side" #cdd6f4
+  text 16,51.88 350.12×14.97 "3: a line that is wider than the area it is scrolled in, to the side" #cdd6f4
+  text 16,69.88 350.12×14.97 "4: a line that is wider than the area it is scrolled in, to the side" #cdd6f4
+within 0,0 480×320
+  box 373.75,16 0×70 r6 #060606a0
+  box 373.75,16 0×32 r6 #82889dc8
+== 2. page
+pointer Text
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 381.75×86 #181825
+within 0,16 472×70
+  text 16,15.88 350.12×14.97 "1: a line that is wider than the area it is scrolled in, to the side" #cdd6f4
+  text 16,33.88 350.12×14.97 "2: a line that is wider than the area it is scrolled in, to the side" #cdd6f4
+  text 16,51.88 350.12×14.97 "3: a line that is wider than the area it is scrolled in, to the side" #cdd6f4
+  text 16,69.88 350.12×14.97 "4: a line that is wider than the area it is scrolled in, to the side" #cdd6f4
+within 0,0 480×320
+  box 377.75,16 4×70 r6 #060606a0
+  box 377.75,16 4×32 r6 #82889dc8
+== 3. document
+pointer Text
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 216×88 #181825
+within 16,16 192×64
+  text 16,15.88 350.12×14.97 "1: a line that is wider than the area it is scrolled in, to the side" #cdd6f4
+  text 16,33.88 350.12×14.97 "2: a line that is wider than the area it is scrolled in, to the side" #cdd6f4
+  text 16,51.88 350.12×14.97 "3: a line that is wider than the area it is scrolled in, to the side" #cdd6f4
+  text 16,69.88 350.12×14.97 "4: a line that is wider than the area it is scrolled in, to the side" #cdd6f4
+within 0,0 480×320
+  box 16,84 192×4 r6 #060606a0
+  box 16,84 103.04×4 r6 #82889dc8
+  box 212,16 4×64 r6 #060606a0
+  box 212,16 4×32 r6 #82889dc8

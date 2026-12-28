@@ -1,0 +1,45 @@
+== 1. splits
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 22×96 #181825
+  line 19,16 to 19,96 #3b3c4f 1
+== 2. splits hovered
+pointer ResizeHorizontal
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 22×96 #181825
+  line 19,16 to 19,96 #374b6b64 1
+  circle 19,51.5 r1.5 #a6adc8
+  circle 19,56 r1.5 #a6adc8
+  circle 19,60.5 r1.5 #a6adc8
+== 3. splits dragged
+pointer ResizeHorizontal
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 22×96 #181825
+  line 19,16 to 19,96 #374b6b64 1.5
+  circle 19,51.5 r1.5 #a6adc8
+  circle 19,56 r1.5 #a6adc8
+  circle 19,60.5 r1.5 #a6adc8
+== 4. splits, menu open
+pointer ResizeHorizontal
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 22×96 #181825
+  line 19,16 to 19,96 #374b6b64 1
+  circle 19,51.5 r1.5 #a6adc8
+  circle 19,56 r1.5 #a6adc8
+  circle 19,60.5 r1.5 #a6adc8
+  box 19,56 168.63×32 r6 #1e1e2e edge #3c3c3c 1 inside
+  text 28,64.38 150.22×14.97 "Switch to Top and Bottom" #cdd6f4
+== 5. panel
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 176×22 #181825
+  line 48,19 to 144,19 #3b3c4f 1
+== 6. panel hovered
+pointer ResizeVertical
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 176×22 #181825
+  line 48,19 to 144,19 #374b6b64 1

@@ -1,0 +1,53 @@
+== 1. radio
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 65.5×34 #1e1e2e
+  text 34,17.38 31.43×14.97 "Block" #cdd6f4
+  circle 23,25 r7 #313244
+== 2. radio chosen
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 65.5×34 #1e1e2e
+  text 34,17.38 31.43×14.97 "Block" #cdd6f4
+  circle 23,25 r7 #313244
+  circle 23,25 r2.67 #a6adc8
+== 3. radio hovered
+pointer PointingHand
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 65.5×34 #1e1e2e
+  text 34,17.38 31.43×14.97 "Block" #cdd6f4
+  circle 23,25 r7 #45475a edge #969696 1
+== 4. radio focused
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 65.5×34 #1e1e2e
+  text 34,17.38 31.43×14.97 "Block" #cdd6f4
+  circle 23,25 r7 #585b70 edge #ffffff 1
+== 5. drop-down
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 116×34 #1e1e2e
+  box 16,16 100×18 r6 #323232
+  text 20,17.38 34.12×14.97 "Name" #cdd6f4
+  outline 100.1,21.85 109.9,21.85 105,28.15 #a6adc8
+== 6. drop-down open
+pointer PointingHand
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 116×34 #1e1e2e
+  box 16,16 100×18 r6 #2d2d2d edge #3c3c3c 1 inside
+  text 20,17.38 34.12×14.97 "Name" #cdd6f4
+  outline 100.1,21.85 109.9,21.85 105,28.15 #d2d2d2
+  box 16,34 100×53 r6 #1e1e2e edge #3c3c3c 1 inside
+within 0,41 480×64
+  box 23,41 86×18 r6 #29364f3b
+  text 27,42.38 34.12×14.97 "Name" #cdd6f4
+  text 27,63.38 28.12×14.97 "Time" #cdd6f4
+== 7. CJK and emoji
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 76.34×34 #1e1e2e
+  text 34,17.38 42.37×14.97 "ブロック 🚀" #cdd6f4
+  circle 23,25 r7 #313244
+  circle 23,25 r2.67 #a6adc8

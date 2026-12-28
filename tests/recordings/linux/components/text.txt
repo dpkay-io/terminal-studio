@@ -1,0 +1,40 @@
+== 1. heading
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 68.31×32 #181825
+  text 16,15.94 51.99×16.13 "Sessions" #ffffff
+== 2. label
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 43.88×31 #181825
+  text 16,15.88 27.31×14.97 "Shell" #cdd6f4
+== 3. secondary
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 102.91×31 #181825
+  text 16,15.88 86.86×14.97 "Working folder" #a6adc8
+== 4. muted
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 112.13×29 #181825
+  text 16,15.75 95.26×12.66 "Press Enter to open" #969cb6
+== 5. code
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 155.06×29 #181825
+  text 16,15.78 138.62×12.81 "cargo build --release" #cdd6f4
+== 6. CJK and emoji
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 83.75×31 #181825
+  text 16,15.88 67.5×14.97 "漢字かな 한글 🚀 ✓" #cdd6f4
+== 7. cut at the end
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 173.94×31 #181825
+  text 16,15.88 157.95×14.97 "/Users/someone/work/te…" #cdd6f4
+== 8. cut at the start
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 172.91×31 #181825
+  text 16,15.88 156.16×14.97 "…l-studio/src/ui_kit/gallery" #cdd6f4

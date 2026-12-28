@@ -1,0 +1,18 @@
+== 1. in the middle
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 58.16×35 #1e1e2e
+  box 16,16 42.16×19 r6 edge #3b3c4f 1 inside
+  text 21,17.88 31.4×14.97 "Open" #969cb6
+  box 0,0 480×320 #0000008c
+  box 163,146 154×29 r6 #1e1e2e edge #3c3c3c 1 inside
+  text 170,152.88 140.2×14.97 "Over a dimmed window." #cdd6f4
+== 2. below the title bar
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 58.16×35 #1e1e2e
+  box 16,16 42.16×19 r6 edge #3b3c4f 1 inside
+  text 21,17.88 31.4×14.97 "Open" #969cb6
+  box 0,0 480×320 #0000008c
+  box 120,80 184.63×29 r6 #1e1e2e edge #3c3c3c 1 inside
+  text 127,86.88 170.2×14.97 "A list that grows while typing." #cdd6f4

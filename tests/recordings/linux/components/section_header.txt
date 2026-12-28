@@ -1,0 +1,46 @@
+== 1. caption
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 74.56×36 #181825
+  text 16,15.75 58.03×12.66 "Appearance" #a6adc8
+== 2. list, with an action
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 436×47 #181825
+  text 16,17.38 49.56×14.97 "Changes" #ffffff
+  text 413.19,22.19 5.64×11.47 "+" #cdd6f4
+== 3. list, coloured
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 436×41 #181825
+  text 16,17.38 40.58×14.97 "Staged" #a6e3a1
+== 4. panel
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 436×42 #181825
+  text 16,21.38 68.56×14.97 "Workspaces" #ffffff
+  text 419.75,21.38 6.5×14.97 "▼" #cdd6f4
+== 5. panel collapsed, arrow hovered
+pointer PointingHand
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 436×42 #181825
+  text 16,21.38 68.56×14.97 "Workspaces" #ffffff
+  text 416.31,21.38 13.37×14.97 "▶" #cdd6f4
+  box 410,46 57×29 r6 #1e1e2e edge #3c3c3c 1 inside
+  text 417,52.88 42.58×14.97 "Expand" #cdd6f4
+== 6. the arrow alone
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 42×42 #181825
+  text 16,21.38 6.5×14.97 "▼" #cdd6f4
+== 7. narrow
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 160.03×41 #181825
+  text 16,17.38 135.58×14.97 "Changes not yet staged" #ffffff
+== 8. CJK and emoji
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 436×42 #181825
+  text 16,21.38 42.37×14.97 "作業場所 📁" #ffffff

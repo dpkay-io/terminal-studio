@@ -1,0 +1,30 @@
+== 1. shut
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 66.88×35 #1e1e2e
+  box 16,16 50.88×19 r6 edge #3b3c4f 1 inside
+  text 21,17.88 40.16×14.97 "Sort by" #969cb6
+== 2. open
+pointer PointingHand
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 64.88×34 #1e1e2e
+  box 16,16 48.88×18 r6 edge #3b3c4f 1 inside
+  text 20,17.38 40.16×14.97 "Sort by" #969cb6
+  box 16,34 134×53 r6 #1e1e2e edge #3c3c3c 1 inside
+  box 23,41 120×18 r6 #323232
+  text 27,42.38 34.12×14.97 "Name" #cdd6f4
+  box 23,62 120×18 r6 #323232
+  text 27,63.38 28.12×14.97 "Time" #cdd6f4
+== 3. open, wide anchor
+pointer PointingHand
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 225.97×34 #1e1e2e
+  box 16,16 209.97×18 r6 edge #3b3c4f 1 inside
+  text 20,17.38 201.16×14.97 "Sort the sessions of this window by" #969cb6
+  box 16,34 209.97×53 r6 #1e1e2e edge #3c3c3c 1 inside
+  box 23,41 195.97×18 r6 #323232
+  text 27,42.38 34.12×14.97 "Name" #cdd6f4
+  box 23,62 195.97×18 r6 #323232
+  text 27,63.38 28.12×14.97 "Time" #cdd6f4
