@@ -18,7 +18,6 @@ src/app/ui/command_palette.rs App::render_palette 256
 src/app/ui/conflict_resolver.rs render_conflict_resolver 122
 src/app/ui/dialogs.rs App::close_panes 115
 src/app/ui/dialogs.rs App::render_quick_switcher 481
-src/app/ui/dialogs.rs App::render_quit_confirm 106
 src/app/ui/info_bar.rs App::render_info_bar 196
 src/app/ui/left_panel/session_list.rs App::render_session_row 279
 src/app/ui/left_panel/workspace_section.rs App::render_workspace_card 236

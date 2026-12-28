@@ -8,7 +8,7 @@ use crate::shortcuts::{AppAction, Shortcut};
 use crate::theme;
 use crate::ui_kit;
 use crate::ui_kit::TextEditFontHint as _;
-use crate::ui_kit::{EmptyState, FillSize};
+use crate::ui_kit::{Choice, ConfirmDialog, Consequence, EmptyState, FillSize};
 use fuzzy_matcher::skim::SkimMatcherV2;
 use fuzzy_matcher::FuzzyMatcher;
 
@@ -812,7 +812,6 @@ impl App {
             return;
         }
 
-        let mut do_close = false;
         let closing = self.close_all_pane_ids(self.close_all_target);
         let count = closing.len();
         let unsaved = self.unsaved_count(&closing);
@@ -829,40 +828,32 @@ impl App {
             CloseAllTarget::ActiveGroup => self.close_all_group_title(self.active_group),
         };
 
-        let mut cancel_clicked = false;
-        let dialog = ui_kit::Dialog::new(self.vp_id("close_all"), &title).max_height(120.0);
-        let resp = dialog.show(ctx, |ui| {
-            ui.label(format!(
-                "This will close {count} {noun}{plural}. Are you sure?"
-            ));
-            if let Some(note) = unsaved_note(unsaved, UNSAVED_LOST) {
-                ui.label(egui::RichText::new(note).color(theme::active().warning));
+        let message = format!("This will close {count} {noun}{plural}. Are you sure?");
+        let lost = Consequence::Loses {
+            note: unsaved_note(unsaved, UNSAVED_LOST),
+        };
+        let question = ConfirmDialog::new(
+            self.vp_id("close_all"),
+            &title,
+            message,
+            "Close All",
+            lost,
+            120.0,
+        );
+        match question.show(ctx) {
+            Some(Choice::Confirm) => {
+                self.show_close_all_confirm = false;
+
+                let target = std::mem::take(&mut self.close_all_target);
+
+                let pane_ids = self.close_all_pane_ids(target);
+                self.close_panes(&pane_ids);
             }
-
-            ui_kit::dialog_footer(ui, |ui| {
-                if ui_kit::Button::danger("Close All").clicked(ui) {
-                    do_close = true;
-                }
-                if ui_kit::Button::new("Cancel").clicked(ui) {
-                    cancel_clicked = true;
-                }
-            });
-        });
-
-        if ui_kit::enter_answers(ctx, self.vp_id("close_all")) {
-            do_close = true;
-        }
-
-        if do_close {
-            self.show_close_all_confirm = false;
-
-            let target = std::mem::take(&mut self.close_all_target);
-
-            let pane_ids = self.close_all_pane_ids(target);
-            self.close_panes(&pane_ids);
-        } else if resp.dismissed || cancel_clicked {
-            self.show_close_all_confirm = false;
-            self.close_all_target = CloseAllTarget::default();
+            Some(Choice::Cancel) => {
+                self.show_close_all_confirm = false;
+                self.close_all_target = CloseAllTarget::default();
+            }
+            None => {}
         }
     }
 
@@ -933,13 +924,11 @@ impl App {
         }
     }
 
-    #[expect(clippy::too_many_lines, reason = "restructure: Task 25")]
     pub(in crate::app) fn render_quit_confirm(&mut self, ctx: &egui::Context) {
         if !self.show_quit_confirm {
             return;
         }
 
-        let mut do_quit = false;
         let mut terminal_count = 0usize;
         let mut file_count = 0usize;
         let mut diff_count = 0usize;
@@ -959,93 +948,77 @@ impl App {
         let total_count = self.pane_state.panes.len();
         let all_panes: Vec<u32> = self.pane_state.panes.iter().map(|p| p.id).collect();
         let quit_unsaved = self.unsaved_count(&all_panes);
-        let dialog = ui_kit::Dialog::new(self.vp_id("quit"), "Quit Terminal Studio?")
-            .width(ui_kit::DialogWidth::AtLeast(380.0));
-
-        let mut cancel_clicked = false;
-        let resp = dialog.show(ctx, |ui| {
-            let mut parts = Vec::new();
-            if terminal_count > 0 {
-                parts.push(format!(
-                    "{} terminal{}",
-                    terminal_count,
-                    if terminal_count == 1 { "" } else { "s" }
-                ));
-            }
-            if file_count > 0 {
-                parts.push(format!(
-                    "{} file{}",
-                    file_count,
-                    if file_count == 1 { "" } else { "s" }
-                ));
-            }
-            if diff_count > 0 {
-                parts.push(format!(
-                    "{} diff{}",
-                    diff_count,
-                    if diff_count == 1 { "" } else { "s" }
-                ));
-            }
-            if note_count > 0 {
-                parts.push(format!(
-                    "{} note{}",
-                    note_count,
-                    if note_count == 1 { "" } else { "s" }
-                ));
-            }
-            if conflict_count > 0 {
-                parts.push(format!(
-                    "{} conflict{}",
-                    conflict_count,
-                    if conflict_count == 1 { "" } else { "s" }
-                ));
-            }
-            let detail = if parts.len() > 1 {
-                format!("{} open tabs ({}).", total_count, parts.join(", "))
-            } else if let Some(desc) = parts.first() {
-                format!("{desc} open.")
-            } else {
-                String::new()
-            };
-            if !detail.is_empty() {
-                ui.label(format!(
-                    "You have {} Are you sure you want to quit?",
-                    detail
-                ));
-            } else {
-                ui.label("Are you sure you want to quit?");
-            }
-            // Edits are kept with the session, so they come back next time
-            // unless the app is set not to reopen the last session.
-            let fate = if self.settings.restore_last_session {
-                UNSAVED_KEPT
-            } else {
-                UNSAVED_LOST
-            };
-            if let Some(note) = unsaved_note(quit_unsaved, fate) {
-                ui.label(egui::RichText::new(note).color(theme::active().warning));
-            }
-
-            ui_kit::dialog_footer(ui, |ui| {
-                if ui_kit::Button::danger("Quit").clicked(ui) {
-                    do_quit = true;
-                }
-                if ui_kit::Button::new("Cancel").clicked(ui) {
-                    cancel_clicked = true;
-                }
-            });
-        });
-
-        // Enter shortcut
-        let enter = ui_kit::enter_answers(ctx, self.vp_id("quit"));
-        if enter {
-            do_quit = true;
+        let mut parts = Vec::new();
+        if terminal_count > 0 {
+            parts.push(format!(
+                "{} terminal{}",
+                terminal_count,
+                if terminal_count == 1 { "" } else { "s" }
+            ));
         }
-
-        if do_quit {
-            self.quit_app(ctx);
-        } else if resp.dismissed || cancel_clicked {
-            self.show_quit_confirm = false;
+        if file_count > 0 {
+            parts.push(format!(
+                "{} file{}",
+                file_count,
+                if file_count == 1 { "" } else { "s" }
+            ));
+        }
+        if diff_count > 0 {
+            parts.push(format!(
+                "{} diff{}",
+                diff_count,
+                if diff_count == 1 { "" } else { "s" }
+            ));
+        }
+        if note_count > 0 {
+            parts.push(format!(
+                "{} note{}",
+                note_count,
+                if note_count == 1 { "" } else { "s" }
+            ));
+        }
+        if conflict_count > 0 {
+            parts.push(format!(
+                "{} conflict{}",
+                conflict_count,
+                if conflict_count == 1 { "" } else { "s" }
+            ));
+        }
+        let detail = if parts.len() > 1 {
+            format!("{} open tabs ({}).", total_count, parts.join(", "))
+        } else if let Some(desc) = parts.first() {
+            format!("{desc} open.")
+        } else {
+            String::new()
+        };
+        let message = if detail.is_empty() {
+            "Are you sure you want to quit?".to_owned()
+        } else {
+            format!("You have {detail} Are you sure you want to quit?")
+        };
+        // Edits are kept with the session, so they come back next time
+        // unless the app is set not to reopen the last session.
+        let fate = if self.settings.restore_last_session {
+            UNSAVED_KEPT
+        } else {
+            UNSAVED_LOST
+        };
+        let lost = Consequence::Loses {
+            note: unsaved_note(quit_unsaved, fate),
+        };
+        let question = ConfirmDialog::new(
+            self.vp_id("quit"),
+            "Quit Terminal Studio?",
+            message,
+            "Quit",
+            lost,
+            200.0,
+        )
+        .width(ui_kit::DialogWidth::AtLeast(380.0));
+        match question.show(ctx) {
+            Some(Choice::Confirm) => self.quit_app(ctx),
+            Some(Choice::Cancel) => self.show_quit_confirm = false,
+            None => {}
         }
     }
 
@@ -1183,46 +1156,31 @@ impl App {
             return;
         };
 
-        let mut do_revert = false;
-        let frame = ui_kit::Dialog::new(self.vp_id("revert_confirm"), "Revert Changes")
-            .width(ui_kit::DialogWidth::AtLeast(380.0))
-            .max_height(140.0);
-
-        let mut cancel_clicked = false;
-        let resp = frame.show(ctx, |ui| {
-            let path = &question.file.path;
-            let staged = if question.staged {
-                ", the staged ones too"
-            } else {
-                ""
-            };
-            ui.label(
-                egui::RichText::new(format!("Discard all changes to \"{path}\"{staged}?"))
-                    .size(crate::theme::FONT_UI_MD),
-            );
-            ui.add_space(crate::theme::SP_1);
-            ui.label(
-                egui::RichText::new("This cannot be undone.")
-                    .size(crate::theme::FONT_UI_SM)
-                    .color(crate::theme::active().error),
-            );
-
-            ui_kit::dialog_footer(ui, |ui| {
-                if ui_kit::Button::danger("Yes").clicked(ui) {
-                    do_revert = true;
-                }
-                if ui_kit::Button::new("No").clicked(ui) {
-                    cancel_clicked = true;
-                }
-            });
-        });
-
-        if do_revert {
-            let RevertQuestion { file, staged } = question;
-            let path = file.path;
-            self.change_repository(file.place, Change::Revert { path, staged });
-        } else if !resp.dismissed && !cancel_clicked {
-            self.git_dialogs.revert = Some(question);
+        let path = &question.file.path;
+        let staged = if question.staged {
+            ", the staged ones too"
+        } else {
+            ""
+        };
+        let message = format!("Discard all changes to \"{path}\"{staged}?");
+        let ask = ConfirmDialog::new(
+            self.vp_id("revert_confirm"),
+            "Revert Changes",
+            message,
+            "Yes",
+            Consequence::ForGood,
+            140.0,
+        )
+        .cancel("No")
+        .width(ui_kit::DialogWidth::AtLeast(380.0));
+        match ask.show(ctx) {
+            Some(Choice::Confirm) => {
+                let RevertQuestion { file, staged } = question;
+                let path = file.path;
+                self.change_repository(file.place, Change::Revert { path, staged });
+            }
+            Some(Choice::Cancel) => {}
+            None => self.git_dialogs.revert = Some(question),
         }
     }
 
@@ -1231,38 +1189,22 @@ impl App {
             return;
         };
 
-        let mut do_delete = false;
-        let frame = ui_kit::Dialog::new(self.vp_id("delete_confirm"), "Delete File")
-            .width(ui_kit::DialogWidth::AtLeast(380.0))
-            .max_height(140.0);
-
-        let mut cancel_clicked = false;
-        let resp = frame.show(ctx, |ui| {
-            ui.label(
-                egui::RichText::new(format!("Delete \"{}\"?", question.path))
-                    .size(crate::theme::FONT_UI_MD),
-            );
-            ui.add_space(crate::theme::SP_1);
-            ui.label(
-                egui::RichText::new("This cannot be undone.")
-                    .size(crate::theme::FONT_UI_SM)
-                    .color(crate::theme::active().error),
-            );
-
-            ui_kit::dialog_footer(ui, |ui| {
-                if ui_kit::Button::danger("Delete").clicked(ui) {
-                    do_delete = true;
-                }
-                if ui_kit::Button::new("Cancel").clicked(ui) {
-                    cancel_clicked = true;
-                }
-            });
-        });
-
-        if do_delete {
-            self.change_repository(question.place, Change::Delete(question.path));
-        } else if !resp.dismissed && !cancel_clicked {
-            self.git_dialogs.delete = Some(question);
+        let message = format!("Delete \"{}\"?", question.path);
+        let ask = ConfirmDialog::new(
+            self.vp_id("delete_confirm"),
+            "Delete File",
+            message,
+            "Delete",
+            Consequence::ForGood,
+            140.0,
+        )
+        .width(ui_kit::DialogWidth::AtLeast(380.0));
+        match ask.show(ctx) {
+            Some(Choice::Confirm) => {
+                self.change_repository(question.place, Change::Delete(question.path));
+            }
+            Some(Choice::Cancel) => {}
+            None => self.git_dialogs.delete = Some(question),
         }
     }
 }
