@@ -81,6 +81,20 @@ impl Problems {
         }
     }
 
+    /// The output of one more closed terminal could not be kept. What was
+    /// saved before is still where it was put.
+    fn output_dropped(&mut self, why: String) {
+        let kept_in = self.dropped_output.take().and_then(|d| d.kept_in);
+        self.dropped_output = Some(DroppedOutput { why, kept_in });
+    }
+
+    /// Output saved before is in the folder `kept_in`.
+    fn output_kept(&mut self, kept_in: &str) {
+        if let Some(dropped) = &mut self.dropped_output {
+            dropped.kept_in = Some(kept_in.to_owned());
+        }
+    }
+
     /// How the latest save of `what` went: `Err` says why it failed.
     fn saved(&mut self, what: &str, result: Result<(), String>) {
         let known = self.unsaved.iter().position(|u| u.what == what);
@@ -347,22 +361,15 @@ fn reason(e: &std::io::Error) -> String {
 /// Notes that the output of a terminal that was closed could not be stored.
 pub fn note_dropped_output(e: &std::io::Error) {
     log::error!("can't record a closed terminal's output: {e}");
-    let dropped = DroppedOutput {
-        why: reason(e),
-        kept_in: None,
-    };
-    change(|problems| problems.dropped_output = Some(dropped));
+    let why = reason(e);
+    change(|problems| problems.output_dropped(why));
 }
 
 /// Notes that output saved earlier, which could not be recorded, is in the
 /// folder `dir`.
 pub fn note_dropped_output_kept(dir: &Path) {
     let kept_in = name_of(dir);
-    change(|problems| {
-        if let Some(dropped) = &mut problems.dropped_output {
-            dropped.kept_in = Some(kept_in);
-        }
-    });
+    change(|problems| problems.output_kept(&kept_in));
 }
 
 /// Notes how the latest save of `what` went.
@@ -392,6 +399,21 @@ mod tests {
         problems.saved("settings", Ok(()));
         assert_eq!(problems.unsaved.len(), 1);
         assert_eq!(problems.unsaved[0].what, "open tabs");
+    }
+
+    /// The bug: once another terminal's output was lost too, nothing told any
+    /// more where the output saved before is.
+    #[test]
+    fn output_lost_later_leaves_where_the_earlier_is_kept() {
+        let mut problems = Problems::none();
+        problems.output_kept("too early: none was dropped");
+        assert_eq!(problems.dropped_output, None);
+        problems.output_dropped("permission denied".to_owned());
+        problems.output_kept("output.bak");
+        problems.output_dropped("no storage space".to_owned());
+        let dropped = problems.dropped_output.expect("noted");
+        assert_eq!(dropped.why, "no storage space", "the latest");
+        assert_eq!(dropped.kept_in.as_deref(), Some("output.bak"));
     }
 
     #[test]
