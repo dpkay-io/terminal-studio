@@ -15,7 +15,7 @@ CI plays every scenario twice, and those whose recording is new or changed in th
 
 ## Changing a recording
 
-The recordings are locked: a pull request into `restructure` may add files here, but not alter or remove one. The CI job `Recordings unchanged` (`.github/workflows/recordings.yml`) fails on that, also for this file.
+The recordings are locked: a pull request into `restructure` may add files here, but not alter or remove one, or turn one into something else, such as a symlink. The CI job `Recordings unchanged` (`.github/workflows/recordings.yml`) fails on that, also for this file.
 
 Where the app is meant to behave differently, the pull request gets the label `recording-change`, which skips the job, and says why each recording changes. Look at every changed line before recording a scenario again: it must follow from that reason. A change that should not change anything never gets the label; if a recording of it differs, the change is what is wrong.
 

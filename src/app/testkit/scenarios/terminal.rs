@@ -23,6 +23,7 @@ pub(super) fn all() -> Vec<Scenario> {
             ("lines_that_wrap", lines_that_wrap),
             ("shells_that_exit", shells_that_exit),
             ("composed_and_wide_text", composed_and_wide_text),
+            ("clearing_while_scrolled_back", clearing_while_scrolled_back),
         ],
     )
 }
@@ -389,6 +390,25 @@ fn wheel_trackpad_and_scrollbar(h: &mut Harness) {
     );
     let session = &h.probe().sessions[0];
     assert!(session.scrolled_back.abs_diff(session.history / 2) < rows);
+}
+
+/// Output that clears the history, as `clear` does, while the view is
+/// scrolled up: the view stays as many lines up as it was, in what was
+/// printed after the clear.
+fn clearing_while_scrolled_back(h: &mut Harness) {
+    h.setting("scroll_lines", 5);
+    h.start_showing(&numbered(200));
+    let at = h.at_char("old 190", 3);
+    h.scroll(at, vec2(0.0, 2.0), MouseWheelUnit::Line);
+    assert_eq!(scrolled(h), 10);
+    h.record("scrolled up ten lines");
+
+    // More than a screen, and short enough for the app to read it at once.
+    let lines = h.probe().sessions[0].size.1 + 30;
+    let printed: String = (1..=lines).map(|n| format!("new {n}\r\n")).collect();
+    h.show(1, &printed);
+    assert_eq!(scrolled(h), 10, "the view is not thrown to the newest");
+    h.record("a clear and more than a screen in one write");
 }
 
 const LINK: &str = "see https://example.com/a?b=1 now";

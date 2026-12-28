@@ -12,7 +12,8 @@ This file records each step of the restructure as it lands: what was done, in wh
 | 6b. Scenarios: old config folders, failures, window widths, feature coverage | #100 | 16 scenarios recorded on macOS; Linux and Windows recordings come from CI. A full run now fails unless every action, dialog, pane kind, drag and drop target occurs. Restores from folders written by 0.23.2, 0.24.0 and 0.25.0. Bugs found are in bugs.md, none fixed; one loses saved terminal output. |
 | 7a. Scenarios for `app.rs` | #107 | What no scenario reached in `app.rs` got one: 243 in all. Bugs found are in bugs.md. |
 | The bug fixes, brought in | #113 | Everything fixed for `master` so far, as the same commits, and the recordings that change with it: 307 scenarios. |
-| 7b. Scenarios for the large UI files | not opened yet | 48 more scenarios, 354 in all. Lines nothing can reach are named in hand-checks.md; bugs found are in bugs.md. |
+| 7b. Scenarios for the large UI files | #116 | 48 more scenarios, 355 in all. Lines nothing can reach are named in hand-checks.md; bugs found are in bugs.md. |
+| 7c. Recordings proven and locked | #117 | A deliberate bug for each scenario file that had none; one more scenario, 356 in all; a CI job that fails when a recording changes without the label `recording-change`. |
 | 8. Frame benchmark | not opened yet | `tests/frame_bench.rs` times whole frames in five cases; `scripts/compare-bench.sh <ref>` compares two builds. Baseline against itself three times, all passed; a 1 ms sleep per frame fails it. |
 
 ## Task 7b proof runs
@@ -101,12 +102,12 @@ Bugs that were not noticed at first, and why:
 |---|---|---|
 | sorting by name minds the case | every name in `sorting_the_rows` was in lower case | the scenario renames a row with a capital and checks the order |
 | going somewhere new after Back keeps what was ahead | `back_forward_and_last` never went anywhere new after Back | the scenario does, and checks where Back leads |
-| a terminal's drag is reported only inside the terminal | `mouse_more` presses outside a terminal, it never drags out of one | nothing to add: on a clean tree, all 355 scenarios fail only `terminal/a_drag_a_program_follows` |
+| a terminal's drag is reported only inside the terminal | `mouse_more` presses outside a terminal, it never drags out of one | nothing to add: with only this bug in, of all 355 scenarios only `terminal/a_drag_a_program_follows` fails |
 | no chord counts as taken by the system | the settings scenarios give the system no chord | nothing to add: `failures/a_chord_the_system_takes` fails |
 | the workspace filter's list closes only on a click outside | a pick closes the list itself (`ui.close()`) | no effect to see; the row above breaks the close |
 | Unsplit reports the wrong tab to bring to the front | `apply_unsplit` takes the focus from the split's own front tab | no effect to see |
-| output no longer puts a scrolled-back view where it was | `alacritty_terminal` 0.26 keeps the view itself (`Grid::scroll_up`), so the app's own restore changes nothing | no effect to see |
-| restored output keeps trailing empty lines | the capture leaves none (`scrollback_capture.rs`); none of the 355 scenarios restores a file that has some | not added: only a file from elsewhere could have them |
+| output no longer puts a scrolled-back view where it was | no scenario cleared the history while scrolled back: `alacritty_terminal` 0.26 keeps the view through ordinary output (`Grid::scroll_up`), and the app's own restore acts when the output puts the view back to the newest (`ESC[3J`, which `clear` sends, or `ESC c`) | a new scenario: with only this bug in, `terminal/clearing_while_scrolled_back` fails (0 lines up instead of 10) |
+| restored output keeps trailing empty lines | the capture leaves none (`scrollback_capture.rs`); none of the scenarios restores a file that has some | not added: only a file from elsewhere could have them |
 
 ## Task 8: how much the frame benchmark varies
 
