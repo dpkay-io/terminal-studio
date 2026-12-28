@@ -215,8 +215,9 @@ fn folder_row(ui: &mut egui::Ui, entry: &mut FolderEntry, check: &EntryCheck, fo
 /// A swatch in the folder's colour; clicking it shows the colour choices
 /// under the row (see `color_choices` for why not a popup).
 fn color_button(ui: &mut egui::Ui, entry: &FolderEntry, open_id: egui::Id) {
-    let resp =
-        ui_kit::color_swatch(ui, entry.color.color(), false).on_hover_text(COLOR_BUTTON_TOOLTIP);
+    let resp = ui_kit::Swatch::new(entry.color.color())
+        .tooltip(COLOR_BUTTON_TOOLTIP)
+        .show(ui);
     if resp.clicked() {
         ui.data_mut(|d| {
             let open = d.get_temp_mut_or_default::<bool>(open_id);

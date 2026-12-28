@@ -34,7 +34,12 @@ pub(in crate::app) fn color_choices(
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = egui::vec2(theme::SP_4, theme::SP_4);
         for &preset in PRESET_COLORS {
-            if ui_kit::color_swatch(ui, preset, choice.is_preset_selected(preset)).clicked() {
+            let chosen = choice.is_preset_selected(preset);
+            if ui_kit::Swatch::new(preset)
+                .chosen(chosen)
+                .show(ui)
+                .clicked()
+            {
                 choice.select_preset(preset);
                 picker_open = false;
                 edit = Some(ColorEdit::Preset);
@@ -61,20 +66,12 @@ pub(in crate::app) fn color_choices(
 
 /// A swatch in the custom colour, selected (✓) when the chosen colour is
 /// not a preset, also one picked automatically; marked "+" otherwise.
-#[expect(clippy::disallowed_methods, reason = "restructure: Task 14")]
 fn custom_swatch(ui: &mut egui::Ui, choice: &ColorChoice) -> egui::Response {
-    let resp = ui_kit::color_swatch(ui, choice.custom(), choice.is_custom())
-        .on_hover_text(CUSTOM_COLOR_TOOLTIP);
-    if !choice.is_custom() {
-        ui.painter().text(
-            resp.rect.center(),
-            egui::Align2::CENTER_CENTER,
-            CUSTOM_COLOR_GLYPH,
-            egui::FontId::proportional(theme::FONT_UI_LG),
-            theme::text_on(choice.custom()),
-        );
-    }
-    resp
+    ui_kit::Swatch::new(choice.custom())
+        .chosen(choice.is_custom())
+        .mark(CUSTOM_COLOR_GLYPH)
+        .tooltip(CUSTOM_COLOR_TOOLTIP)
+        .show(ui)
 }
 
 #[cfg(test)]
