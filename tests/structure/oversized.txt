@@ -6,7 +6,7 @@ src/app/drag.rs 740
 src/app/git_diff.rs 640
 src/app/macos_menu.rs 703
 src/app/markdown.rs 1342
-src/app/scrollback_saver.rs 666
+src/app/scrollback_saver.rs 669
 src/app/state.rs 2587
 src/app/ui/command_palette.rs 615
 src/app/ui/conflict_resolver.rs 656
