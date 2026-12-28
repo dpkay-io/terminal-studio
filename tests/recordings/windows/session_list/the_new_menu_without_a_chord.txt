@@ -287,11 +287,11 @@ window 1 "Untitled-1 — alpha"
     text 1063.5,783.19 5×11.47 "▲" #000000
     text 1081.19,783.19 5.64×11.47 "−" #000000
     box 180,28 920×750 #1e1e2e
-  within 180,28 920×750
-    text 186.84,30.88 7.22×13.97 "1" #969cb6
-    box 198.06,28 1×18 #45475a
   within 206.06,29 2×57.88
     line 207.06,28.5 to 207.06,47.5 #c0deff 2
+  within 180,28 920×750
+    text 186.84,30.88 7.22×13.97 "1" #969cb6
+    box 198.06,28 1×59.88 #45475a
 -- window
 "Untitled-1 — alpha" 1280×800 at 100,60, focused, pointer ResizeHorizontal, drawn again after 308 ms
   Title("alpha — alpha")
