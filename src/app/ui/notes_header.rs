@@ -372,7 +372,7 @@ fn file_menu(ui: &mut egui::Ui, entries: &[MenuEntry], actions: &mut Vec<NoteLin
                     Choice::Linked(path) => {
                         let room =
                             FILE_MENU_W - ui.spacing().icon_width - ui.spacing().icon_spacing;
-                        let name = crate::ui_kit::one_line_elided(
+                        let name = crate::ui_kit::elided(
                             ui,
                             &file_label(path),
                             egui::FontId::proportional(theme::FONT_UI_MD),

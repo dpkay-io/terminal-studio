@@ -93,7 +93,7 @@ impl App {
                                 settings_changed = true;
                             }
                             ui.add_space(theme::SP_2);
-                            ui.label(ui_kit::label_muted(
+                            ui.label(ui_kit::muted(
                                 "When disabled, always opens a fresh session on launch.",
                             ));
 
@@ -110,7 +110,7 @@ impl App {
                                     settings_changed = true;
                                 }
                                 ui.add_space(theme::SP_2);
-                                ui.label(ui_kit::label_muted(
+                                ui.label(ui_kit::muted(
                                     "Preserves terminal scrollback so it is visible when the app restarts.",
                                 ));
                             }
@@ -127,7 +127,7 @@ impl App {
                                     settings_changed = true;
                                 }
                                 ui.add_space(theme::SP_2);
-                                ui.label(ui_kit::label_muted(
+                                ui.label(ui_kit::muted(
                                     self.shortcut_tooltip(
                                         "Saves closed terminal sessions so they can be restored later",
                                         AppAction::ReopenClosedSession,
@@ -523,7 +523,7 @@ impl App {
                                     });
                             });
                             ui.add_space(theme::SP_2);
-                            ui.label(ui_kit::label_muted(
+                            ui.label(ui_kit::muted(
                                 "Changes take effect on restart. Override with RUST_LOG env var.",
                             ));
                             ui.add_space(theme::SP_2);

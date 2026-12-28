@@ -268,7 +268,7 @@ impl App {
             );
             self.render_rename_field(ui, edit_rect, text_color, pane_id, actions);
         } else {
-            let galley = ui_kit::one_line_elided(
+            let galley = ui_kit::elided(
                 ui,
                 &tab.label,
                 egui::FontId::proportional(theme::FONT_UI_MD),

@@ -1041,7 +1041,7 @@ impl App {
         let text_x = rect.min.x + theme::SP_3;
         let text_end = new_button.map_or(rect.max.x, |b| b.min.x);
         let color = if is_focused { t.text } else { t.subtext0 };
-        let galley = ui_kit::one_line_elided(
+        let galley = ui_kit::elided(
             ui,
             label,
             egui::FontId::proportional(theme::FONT_UI_SM),
@@ -1469,7 +1469,7 @@ impl App {
             );
             self.render_rename_field(ui, edit_rect, text_color, pane_id, actions);
         } else {
-            let galley = ui_kit::one_line_elided(
+            let galley = ui_kit::elided(
                 ui,
                 label,
                 egui::FontId::proportional(theme::FONT_UI_MD),
@@ -1809,7 +1809,7 @@ fn show_chosen_filter(
         egui::FontId::proportional(theme::FONT_UI_MD),
         theme::active().text,
     );
-    let galley = ui_kit::one_line_elided(ui, name, font, color, rect.width());
+    let galley = ui_kit::elided(ui, name, font, color, rect.width());
     let top = rect.center().y - galley.size().y / 2.0;
     let is_cut = galley.elided;
     ui.painter()

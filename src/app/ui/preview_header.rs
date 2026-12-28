@@ -132,7 +132,7 @@ impl TitleRow<'_> {
     /// The title laid out on one line no wider than `max_width`.
     #[expect(clippy::disallowed_methods, reason = "restructure: Task 14")]
     fn galley(&self, ui: &egui::Ui, max_width: f32) -> std::sync::Arc<egui::Galley> {
-        crate::ui_kit::one_line_elided(
+        crate::ui_kit::elided(
             ui,
             self.title,
             egui::FontId::proportional(self.title_size),

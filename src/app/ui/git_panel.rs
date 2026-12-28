@@ -296,7 +296,7 @@ impl GitPanel<'_> {
             ui.horizontal(|ui| {
                 ui.set_max_width(width);
                 let small = |text: &str| egui::RichText::new(text).size(theme::FONT_UI_SM);
-                ui.label(small(id).monospace().color(t.warning));
+                ui.label(crate::ui_kit::code(id).color(t.warning));
                 ui.add(egui::Label::new(small(message).color(t.text)).truncate());
             });
         }

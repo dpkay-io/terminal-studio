@@ -330,7 +330,7 @@ impl App {
                 gear_rect.left() - theme::SP_2 - note.size().x
             });
             let name_x = full_rect.left() + theme::SP_4 + theme::CARD_BAR_W;
-            let name_galley = ui_kit::one_line_elided(
+            let name_galley = ui_kit::elided(
                 ui,
                 &data.name,
                 egui::FontId::proportional(theme::FONT_UI_MD),

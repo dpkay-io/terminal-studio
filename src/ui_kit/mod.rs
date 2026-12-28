@@ -13,7 +13,9 @@ mod swatch;
 #[cfg(test)]
 mod testing;
 mod text;
+mod text_field;
 mod toggle;
+mod tooltip;
 
 pub use badge::*;
 pub use button::*;
@@ -28,4 +30,6 @@ pub use overlay::*;
 pub use overlay_keys::is_top_overlay;
 pub use swatch::*;
 pub use text::*;
+pub use text_field::*;
 pub use toggle::*;
+pub use tooltip::*;

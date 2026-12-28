@@ -60,7 +60,7 @@ fn problem_label(ui: &mut egui::Ui, text: &str) {
 #[expect(clippy::disallowed_methods, reason = "restructure: Task 14")]
 fn path_label(ui: &mut egui::Ui, entry: &FolderEntry, max_width: f32) {
     let t = theme::active();
-    let galley = ui_kit::one_line_elided(
+    let galley = ui_kit::elided(
         ui,
         &theme::short_path(&entry.path),
         egui::FontId::monospace(theme::FONT_UI_SM),
@@ -72,7 +72,7 @@ fn path_label(ui: &mut egui::Ui, entry: &FolderEntry, max_width: f32) {
 }
 
 fn shell_chips(ui: &mut egui::Ui, dialog: &mut OpenFolderDialog) {
-    ui.label(ui_kit::label_secondary("Terminal"));
+    ui.label(ui_kit::secondary("Terminal"));
     ui.add_space(theme::SP_1);
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = egui::vec2(theme::SP_3, theme::SP_3);
@@ -94,7 +94,8 @@ fn opens(ui: &egui::Ui) -> bool {
 }
 
 fn name_field(ui: &mut egui::Ui, entry: &mut FolderEntry, focus: bool) {
-    let resp = ui.add(ui_kit::name_box(&mut entry.name).hint_text(NAME_HINT));
+    let field = ui_kit::TextField::new(&mut entry.name).hint(NAME_HINT);
+    let resp = field.show(ui);
     if focus {
         resp.request_focus();
     }
@@ -137,7 +138,7 @@ fn single_folder_form(
     ui_kit::Toggle::new(&mut entry.save_as_workspace, ui_kit::label(SAVE_LABEL)).show(ui);
     ui.add_space(theme::SP_3);
     if entry.save_as_workspace {
-        ui.label(ui_kit::label_secondary("Name"));
+        ui.label(ui_kit::secondary("Name"));
         name_field(ui, entry, focus);
         if check.name_missing {
             problem_label(ui, NAME_MISSING);
@@ -145,7 +146,7 @@ fn single_folder_form(
             problem_label(ui, NAME_TAKEN);
         }
         ui.add_space(theme::SP_3);
-        ui.label(ui_kit::label_secondary("Color"));
+        ui.label(ui_kit::secondary("Color"));
         color_choices(ui, &mut entry.color);
         if check.color_taken {
             problem_label(ui, COLOR_TAKEN);

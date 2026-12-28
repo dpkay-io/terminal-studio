@@ -578,11 +578,10 @@ impl App {
                                                             );
                                                             if !entry.cwd.is_empty() {
                                                                 ui.label(
-                                                                    ui_kit::hint(&entry.cwd).color(
-                                                                        theme::readable_on(
+                                                                    ui_kit::muted(&entry.cwd)
+                                                                        .color(theme::readable_on(
                                                                             t.overlay0, fill,
-                                                                        ),
-                                                                    ),
+                                                                        )),
                                                                 );
                                                             }
                                                         });
@@ -1089,7 +1088,7 @@ impl App {
         let resp = ui_kit::dialog(ctx, self.vp_id("commit"), config, |ui| {
             ui_kit::dialog_header(ui, "Commit");
 
-            ui.label(ui_kit::label_secondary("Message"));
+            ui.label(ui_kit::secondary("Message"));
             let msg_resp = ui.add(
                 egui::TextEdit::multiline(&mut dialog.message)
                     .id(msg_id)
@@ -1122,7 +1121,7 @@ impl App {
                 if ui_kit::Button::new("Cancel").clicked(ui) {
                     cancel_clicked = true;
                 }
-                ui.label(ui_kit::hint(format!(
+                ui.label(ui_kit::muted(format!(
                     "{} to commit",
                     Shortcut::primary(egui::Key::Enter).label()
                 )));

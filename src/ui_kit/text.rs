@@ -2,32 +2,10 @@ use std::sync::Arc;
 
 use crate::theme;
 
-/// Hover text shown whole, each of its lines on one line. egui keeps a
-/// tooltip at the size it first had and wrapping text never widens it, so a
-/// text that grows (a renamed tab) would otherwise break between its words.
-pub fn full_hover_text(resp: egui::Response, text: &str) -> egui::Response {
-    resp.on_hover_ui(|ui| {
-        ui.add(egui::Label::new(text).extend());
-    })
-}
-
-/// A tooltip next to the pointer for a spot that is not a widget of its own
-/// (an icon painted inside a row), shown for as long as this is called.
-/// `id` names the spot; it must be unique in the window.
-pub fn tooltip_at_pointer(ui: &egui::Ui, id: egui::Id, add_contents: impl FnOnce(&mut egui::Ui)) {
-    egui::Tooltip::always_open(
-        ui.ctx().clone(),
-        ui.layer_id(),
-        id,
-        egui::PopupAnchor::Pointer,
-    )
-    .show(add_contents);
-}
-
 /// Lay `text` out on one line no wider than `max_width`, ending in "…" when
 /// it does not fit (`Galley::elided` then says so, for a hover with the
 /// whole text).
-pub fn one_line_elided(
+pub fn elided(
     ui: &egui::Ui,
     text: &str,
     font_id: egui::FontId,
@@ -56,104 +34,82 @@ pub fn one_line_wrap(max_width: f32) -> egui::text::TextWrapping {
     }
 }
 
+/// A title above a list or a group.
 pub fn heading(text: impl Into<String>) -> egui::RichText {
     egui::RichText::new(text).strong().size(theme::FONT_UI_LG)
 }
 
+/// Body text.
 pub fn label(text: impl Into<String>) -> egui::RichText {
     egui::RichText::new(text).size(theme::FONT_UI_MD)
 }
 
-pub fn label_secondary(text: impl Into<String>) -> egui::RichText {
-    egui::RichText::new(text)
-        .size(theme::FONT_UI_MD)
-        .color(theme::active().subtext0)
+/// Body text that names a field or goes with something more important.
+pub fn secondary(text: impl Into<String>) -> egui::RichText {
+    label(text).color(theme::active().subtext0)
 }
 
-pub fn label_muted(text: impl Into<String>) -> egui::RichText {
-    egui::RichText::new(text)
-        .size(theme::FONT_UI_SM)
-        .color(theme::active().overlay0)
-}
-
-pub fn hint(text: impl Into<String>) -> egui::RichText {
+/// Small text that explains, or says what can be done.
+pub fn muted(text: impl Into<String>) -> egui::RichText {
     egui::RichText::new(text)
         .size(theme::FONT_UI_SM)
         .color(theme::active().overlay0)
 }
 
-/// A text box's font together with its placeholder in that same font.
-/// egui 0.32+ draws `hint_text` in the body font whatever `TextEdit::font`
-/// says (0.28 used the box's font), so a box that names a font and shows a
-/// placeholder sets both here.
-pub trait TextEditFontHint {
-    fn font_with_hint(self, font: impl Into<egui::FontSelection>, hint: impl Into<String>) -> Self;
-}
-
-impl TextEditFontHint for egui::TextEdit<'_> {
-    fn font_with_hint(self, font: impl Into<egui::FontSelection>, hint: impl Into<String>) -> Self {
-        let font = font.into();
-        let hint = egui::RichText::new(hint);
-        let hint = match &font {
-            egui::FontSelection::FontId(id) => hint.font(id.clone()),
-            egui::FontSelection::Style(style) => hint.text_style(style.clone()),
-            egui::FontSelection::Default => hint,
-        };
-        self.font(font).hint_text(hint)
-    }
+/// A path, an id or other text read character by character.
+pub fn code(text: impl Into<String>) -> egui::RichText {
+    egui::RichText::new(text)
+        .monospace()
+        .size(theme::FONT_UI_SM)
 }
 
 #[cfg(test)]
-#[expect(
-    clippy::disallowed_methods,
-    reason = "tests build what they draw with egui directly"
-)]
 mod tests {
-    use super::TextEditFontHint as _;
+    use super::*;
     use crate::egui_test_frames::run_ui;
 
-    /// Font sizes of every text shape a frame painted.
-    fn painted_font_sizes(output: &egui::FullOutput) -> Vec<f32> {
-        output
-            .shapes
-            .iter()
-            .filter_map(|clipped| match &clipped.shape {
-                egui::Shape::Text(text) => text.galley.job.sections.first(),
-                _ => None,
-            })
-            .map(|section| section.format.font_id.size)
-            .collect()
+    const TEXT: &str = "terminal-studio";
+
+    #[test]
+    fn each_text_looks_as_it_did() {
+        let t = theme::active();
+        let new = || egui::RichText::new(TEXT);
+        assert_eq!(heading(TEXT), new().strong().size(theme::FONT_UI_LG));
+        assert_eq!(label(TEXT), new().size(theme::FONT_UI_MD));
+        assert_eq!(
+            secondary(TEXT),
+            new().size(theme::FONT_UI_MD).color(t.subtext0)
+        );
+        assert_eq!(muted(TEXT), new().size(theme::FONT_UI_SM).color(t.overlay0));
+        assert_eq!(code(TEXT), new().monospace().size(theme::FONT_UI_SM));
     }
 
     #[test]
-    fn a_placeholder_is_drawn_in_its_text_box_font() {
-        const BOX_FONT: f32 = 21.0;
+    fn text_too_long_for_its_room_ends_in_an_ellipsis() {
+        const ROOM: f32 = 60.0;
         let ctx = egui::Context::default();
-        let mut text = String::new();
-        let output = run_ui(&ctx, egui::RawInput::default(), |ui| {
-            ui.add(
-                egui::TextEdit::singleline(&mut text)
-                    .font_with_hint(egui::FontId::monospace(BOX_FONT), "Search"),
-            );
+        let font = egui::FontId::default();
+        run_ui(&ctx, egui::RawInput::default(), |ui| {
+            let cut = elided(ui, TEXT, font.clone(), egui::Color32::WHITE, ROOM);
+            assert!(cut.elided);
+            assert!(cut.size().x <= ROOM, "{}", cut.size().x);
+            let whole = elided(ui, TEXT, font.clone(), egui::Color32::WHITE, 1000.0);
+            assert!(!whole.elided);
         });
-        let sizes = painted_font_sizes(&output);
-        assert!(!sizes.is_empty(), "the placeholder was painted");
-        assert!(sizes.iter().all(|s| *s == BOX_FONT), "{sizes:?}");
     }
 
+    /// Its colour reads (AA) on a dialog in every theme.
     #[test]
-    fn a_placeholder_follows_a_text_style_font() {
-        let ctx = egui::Context::default();
-        let mono = egui::TextStyle::Monospace.resolve(&ctx.global_style()).size;
-        let mut text = String::new();
-        let output = run_ui(&ctx, egui::RawInput::default(), |ui| {
-            ui.add(
-                egui::TextEdit::multiline(&mut text)
-                    .font_with_hint(egui::TextStyle::Monospace, "Notes"),
-            );
-        });
-        let sizes = painted_font_sizes(&output);
-        assert!(!sizes.is_empty(), "the placeholder was painted");
-        assert!(sizes.iter().all(|s| *s == mono), "{sizes:?}");
+    fn secondary_and_muted_text_read_in_every_theme() {
+        let mut unreadable = Vec::new();
+        for t in theme::all_themes() {
+            for (name, colour) in [("secondary", t.subtext0), ("muted", t.overlay0)] {
+                let ratio = theme::contrast_between(colour, theme::rgb(t.bg_term));
+                if ratio < theme::CONTRAST_AA {
+                    unreadable.push(format!("{:?} {name} {ratio:.2}:1", t.id));
+                }
+            }
+        }
+        assert_eq!(unreadable, Vec::<String>::new());
     }
 }

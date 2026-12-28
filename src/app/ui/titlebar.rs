@@ -840,7 +840,7 @@ impl App {
         painter.rect_filled(rect, theme::R_MD, bg);
 
         // Long labels (brew's step) end in an ellipsis; hover shows them whole.
-        let galley = crate::ui_kit::one_line_elided(
+        let galley = crate::ui_kit::elided(
             ui,
             &pill.label,
             egui::FontId::proportional(theme::FONT_UI_SM),

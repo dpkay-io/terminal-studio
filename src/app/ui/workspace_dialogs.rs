@@ -30,7 +30,7 @@ fn name_field(
     own: Option<u64>,
 ) {
     ui.label("Name");
-    let field = ui.add(ui_kit::name_box(name).hint_text(hint));
+    let field = ui_kit::TextField::new(name).hint(hint).show(ui);
     if ui_kit::just_shown(ui.ctx(), field.id) {
         field.request_focus();
     }
@@ -54,13 +54,8 @@ fn save_fields(
     name_field(ui, &mut dlg.name, "e.g. My Project", store, None);
     ui.add_space(theme::SP_4);
 
-    ui.label(
-        egui::RichText::new(theme::short_path(&dlg.path))
-            .monospace()
-            .size(theme::FONT_UI_SM)
-            .color(theme::active().fg_path),
-    )
-    .on_hover_text(dlg.path.display().to_string());
+    ui.label(ui_kit::code(theme::short_path(&dlg.path)).color(theme::active().fg_path))
+        .on_hover_text(dlg.path.display().to_string());
     ui.add_space(theme::SP_4);
 
     ui.label("Color");

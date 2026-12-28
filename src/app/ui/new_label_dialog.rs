@@ -30,7 +30,7 @@ impl NewLabelDialog {
 
     fn fields(&mut self, ui: &mut egui::Ui) {
         ui.label("Name");
-        let name = ui.add(ui_kit::name_box(&mut self.name));
+        let name = ui_kit::TextField::new(&mut self.name).show(ui);
         if ui_kit::just_shown(ui.ctx(), name.id) {
             name.request_focus();
         }

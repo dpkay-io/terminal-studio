@@ -17,7 +17,7 @@ src/app/ui/closed_sessions_picker.rs App::render_closed_sessions_picker 242
 src/app/ui/command_palette.rs App::render_palette 278
 src/app/ui/conflict_resolver.rs render_conflict_resolver 124
 src/app/ui/dialogs.rs App::close_panes 115
-src/app/ui/dialogs.rs App::render_quick_switcher 486
+src/app/ui/dialogs.rs App::render_quick_switcher 485
 src/app/ui/dialogs.rs App::render_quit_confirm 110
 src/app/ui/info_bar.rs App::render_info_bar 196
 src/app/ui/left_panel/session_list.rs App::render_normal_session_list 110
