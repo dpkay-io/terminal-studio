@@ -21,27 +21,6 @@ pub(super) fn display_title(title: &str) -> String {
     }
 }
 
-pub(super) fn shell_escape_arg(s: &str) -> String {
-    let safe = !s.is_empty()
-        && s.chars().all(|c| {
-            c.is_alphanumeric()
-                || matches!(c, '-' | '_' | '.' | '/' | ':' | '@' | '=')
-                || (cfg!(target_os = "windows") && c == '\\')
-        });
-    if safe {
-        return s.to_string();
-    }
-    #[cfg(target_os = "windows")]
-    {
-        // Single quotes avoid PowerShell variable expansion
-        format!("'{}'", s.replace('\'', "''"))
-    }
-    #[cfg(not(target_os = "windows"))]
-    {
-        format!("'{}'", s.replace('\'', "'\\''"))
-    }
-}
-
 /// A terminal's name in every label: the name the user gave it, word for
 /// word (even one that looks like a shell default, such as "zsh"), or else
 /// what [`effective_title`] makes of the shell's own title.
@@ -212,6 +191,7 @@ mod tests {
         let fg = ForegroundProcess {
             name: "vim".to_string(),
             cmdline: vec!["vim".to_string(), "README.md".to_string()],
+            args_known: true,
             pid: None,
         };
         assert_eq!(
@@ -226,6 +206,7 @@ mod tests {
         let fg = ForegroundProcess {
             name: "htop".to_string(),
             cmdline: vec!["htop".to_string()],
+            args_known: true,
             pid: None,
         };
         assert_eq!(effective_title("bash", cwd, Some(&fg), None, None), "htop");
@@ -237,6 +218,7 @@ mod tests {
         let fg = ForegroundProcess {
             name: "node.exe".to_string(),
             cmdline: vec!["node.exe".to_string(), "server.js".to_string()],
+            args_known: true,
             pid: None,
         };
         assert_eq!(
@@ -254,6 +236,7 @@ mod tests {
                 "vim".to_string(),
                 "/home/user/projects/README.md".to_string(),
             ],
+            args_known: true,
             pid: None,
         };
         assert_eq!(
@@ -286,6 +269,7 @@ mod tests {
         let fg = ForegroundProcess {
             name: "cargo".to_string(),
             cmdline: vec!["cargo".to_string(), "build".to_string()],
+            args_known: true,
             pid: None,
         };
         assert_eq!(
@@ -309,6 +293,7 @@ mod tests {
         let fg = ForegroundProcess {
             name: "claude".to_string(),
             cmdline: vec!["claude".to_string()],
+            args_known: true,
             pid: None,
         };
         assert_eq!(
@@ -323,6 +308,7 @@ mod tests {
         let fg = ForegroundProcess {
             name: "node.exe".to_string(),
             cmdline: vec!["node.exe".to_string(), "server.js".to_string()],
+            args_known: true,
             pid: None,
         };
         assert_eq!(
@@ -343,6 +329,7 @@ mod tests {
         let fg = ForegroundProcess {
             name: "ssh".to_string(),
             cmdline: vec!["ssh".to_string(), "user@host".to_string()],
+            args_known: true,
             pid: None,
         };
         assert_eq!(
