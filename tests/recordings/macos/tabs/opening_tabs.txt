@@ -1,4 +1,4 @@
-== 1. a new terminal by key
+== 1. a new terminal by key altered
 -- drawn
 window 1 "alpha — alpha"
   within 0,0 1280×800
