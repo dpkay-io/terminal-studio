@@ -14,17 +14,14 @@ A component must draw a site as it is drawn now. Where two sites differ, that is
 
 ## Icon buttons
 
-None of the ten raw icon buttons fits `IconButton::show_at`: all flow in the layout. It needs, with its first such user: `show(ui)`, a frameless style, a header square (`HEADER_H`), `enabled`, and a hover text shown also while disabled (`git_diff.rs:30`).
+None of the raw icon buttons fits `IconButton::show_at`: all flow in the layout. It needs, with its first such user: `show(ui)`, a frameless style, a header square (`HEADER_H`), `enabled`, and a hover text shown also while disabled (`git_diff.rs:30`).
 
 | Site | What | Size of the button | Font | Colour | Cursor | Disabled |
 |---|---|---|---|---|---|---|
-| `app.rs:1636` | close the one Markdown tab, hover text | `HEADER_H` square, frameless | 13 | `overlay1` | arrow | |
 | `app.rs:1696` | close in the Markdown tabs' menu, hover text | none, frameless | 11 | `overlay1` | arrow | |
-| `app.rs:2056` | collapse the notes, hover text | `HEADER_H` square, frameless | 13 | default | hand | |
 | `git_diff.rs:30` | previous / next change | none, frameless | 13 | `text` | hand | `overlay0`, arrow, hover text still shown |
 | `git_panel.rs:223` | refresh, hover text | none, frameless | 13 proportional | `text` | arrow | |
 | `git_panel.rs:538` | a row's button, hover text | none, frameless | 14 monospace | by caller | hand | |
-| `workspace_section.rs:77` | collapse the workspaces, hover text | `HEADER_H` square, frameless | 13 | default | hand | |
 | `notes_header.rs:255` | notes file menu, whole hover text | `HEADER_H` square, frameless | 13 | by state: warning or error, `accent`, `fg_muted` | hand | |
 | `preview_header.rs:223` | `header_icon_button` (used by other headers too) | `HEADER_H` square, frameless | 13 | default | hand | |
 | `failure_box.rs:51` | dismiss, hover text | none, frameless | 11 | `text` | hand | |
@@ -93,7 +90,6 @@ These do not show in `raw_controls.txt`.
 | `session_list.rs:1730` | "Labels" (`SubMenuButton`), stays open on a tick | egui's | arrow | `MenuItem` submenu |
 | `notes_header.rs:371, 382` | file choices (`radio`) | egui's | hand while it would change something | `MenuItem` checked |
 | `new_label_dialog.rs:43` | icon grid (`selectable_label`) | 18 pt, the chosen one filled | hand | an icon choice grid, or `Chip` with an icon |
-| `app.rs:1498, 1556, 1615, 1647` | the right panel's tabs (`selectable_label`) | 13 pt, own colour and underline | arrow | `TabStrip` (Task 11) |
 | `app.rs:1687` | Markdown tabs' menu entries (`selectable_label`) | 11 pt | arrow | `MenuItem` checked |
 | `app.rs:1707` | "Close All (n)" in the same menu (`selectable_label`, never selected) | 11 pt, `error` | arrow | `MenuItem`, danger |
 | `session_list.rs:596, 677, 693` | filter drop-down entries (`selectable_label`), labels in their colour | 13 pt | arrow | `MenuItem` checked |
@@ -119,9 +115,68 @@ Painted by hand on `ui.interact` or `allocate_exact_size` (no egui widget draws 
 | `split_divider.rs:71`, `app.rs:1958` | dividers | resize |
 | `renderer/terminal_pass.rs:532` | the terminal's scrollbar, dragged; wider while the pointer is near | arrow |
 
+## Structure components (Task 11)
+
+What was drawn by hand when the task began. "Moved" rows are built by the component named; the rest name the component and what it still lacks. Line numbers are as of 056bf23.
+
+### Tab strips
+
+| Site | Size, spacing, font, colours | Hover, selected, cut-off | Input | Component |
+|---|---|---|---|---|
+| `app.rs:1478-1600` right panel: Directory, Git Diff, one Markdown file | 26 high (`HEADER_H`), no space between tabs, egui's `selectable_label`, 13 pt; `surface0` strip; `text` when active, else `fg_muted`; 2 px `accent` underline, `SP_2` in from each side, corner 1 | egui's fill while hovered or active; a fade of the text colour that never gets past `fg_muted` (bugs.md); no focus ring beyond egui's; names never cut: the strip scrolls sideways, a 14 px dark fade with ‹ › at a cut end | click; hover text on Directory and Git Diff (made every frame); one Markdown file has a × (`SP_1` after it, 26 square, frameless, 13 pt `overlay1`, arrow, hover text) | moved: `TabStrip`, `TabTrailing::Close` |
+| `app.rs:1650-1745` several Markdown files as one tab | the same tab, then ▴ / ▾ (11 pt `overlay1`); filled also while its menu is open, its text then `text`; underline only when a file is shown | as above | click opens the menu (`popup_below`), which shows nothing by itself | moved: `TabStrip`, `TabTrailing::Menu`; the menu stays in `app.rs` (`MenuItem`, Task 12) |
+| `tab_bar.rs:49-275` pane tabs | painted, `TAB_W` / `TAB_W_ACTIVE`, the split's bar high, colour strip, top corners `R_MD` | hover fill fades in; ✕ on hover or active; name ends in …, whole name, folder and workspace on hover | click, double click renames, middle click closes, right click menu, drag | another look altogether: its own task (14), not `TabStrip` |
+| `git_diff.rs:71` Inline / Side by Side; `settings_overlay.rs:396` cursor style | rows of choices | | click | a segmented choice (`Chip` / `ToolbarButton`), not a tab strip |
+
+### List rows
+
+| Site | Size, spacing, font, colours | Hover, selected, cut-off | Input | How it fits `ListRow` |
+|---|---|---|---|---|
+| `command_palette.rs:133, 395, 485` commands and files | `DIALOG_ITEM_H`, `R_MD`; title 11 pt at `SP_3` (commands) or after the extension badge (files); path at the right edge; shortcut in a badge | `surface1` when selected, `surface0` hovered, both fading; hand. No cut-off: a long name runs under the badge or path (bugs.md) | click; the moving mouse selects | moved: `ListRow` with `leading`, `subtitle`, `trailing` |
+| `session_list.rs:779` search results | 20 high, `R_SM`, 11 pt monospace, `bg_row_active` / `bg_row_hover`, no fade | cut by characters, ending in …, no hover text | click | needs a compact, unfaded variant (Task 24) |
+| `session_list.rs:1204` session rows | `SESSION_ROW_H`, `R_MD`; workspace bar, split marker, finished dot, name 13 pt, label icons, ↗, ✕ | three states (focused, on screen, neither), fade only for the last; ✕ fades in; name ends in …, whole name on hover | click and drag, middle click, right click, drop line, scrolled to | Task 24: a state type in place of `selected` (`sections::RowState` moves here if the looks stay), leading = bar, marker and dot, trailing = a closure that draws icons and ✕ and returns how much room it took, a rename field in the title's place, `Sense::click_and_drag` |
+| `session_list.rs:552, 634, 781, 990` filter boxes, their entries, split headers | painted, 22 high / `HEADER_H` | | click, right click on split headers | the filter boxes are a drop-down (none yet); split headers are a `SectionHeader` variant: painted, a focus bar, +, a drop target and a menu (Task 24) |
+| `workspace_section.rs:240, 496` workspace cards and "Other" | two lines, tinted by the workspace, git branch and count, ⚙, note mark, active bar | hover tint fades; name cut without … (bugs.md) | click and drag on the name only, right click | Task 24: a card form (two title lines, tint for a fill, trailing ⚙ with a response of its own) |
+| `git_panel.rs:366-407` changed files | a flowing row: status badge, name label (13 pt monospace), buttons at the right | name ends in … (egui shows it whole on hover) | click, double click, drag, right click, on the name only | Task 28: not one clickable rectangle, so it needs a flowing form, or stays labels and buttons |
+| `file_browser.rs:100-320` folders and files | labels, 13 pt, truncated; chevron or icon before | hand; found file filled and fading | click, double click, drag, right click | Task 15: the same flowing form, with an indent |
+| `closed_sessions_picker.rs:146-280`, `dialogs.rs:500-600` closed sessions, switcher entries | a `Frame` as tall as its two lines, `R_MD` | selected / active fill, no hover fill | click, right click on closed sessions | Task 25: a two-line row sized by its contents |
+
+### Section headers
+
+| Site | Look | Input | Component |
+|---|---|---|---|
+| `settings_overlay.rs:234, 356, 505, 550` | capitals, 11 pt strong `fg_secondary`, `SP_2` under | | moved: `SectionHeader::caption` |
+| `git_panel.rs:506` (Conflicts, Committed, Staged, Changes) | 13 pt strong, the list's colour; buttons at the right, `SP_4` in; `SP_2` under | the buttons | moved: `SectionHeader::new` |
+| `workspace_section.rs:60` | `HEADER_H`, 13 pt strong, never cut; ▶ / ▼ (26 square, frameless, hand, hover text), then ⇅ | collapse, sort | moved: `SectionHeader::panel` |
+| `session_list.rs:360` | `HEADER_H`, the title cut to the room the buttons leave | "+ New", "more", ⇅, ✕ | Task 24: `panel` with the actions laid out first and the title cut |
+| `notes_header.rs:190` | its own title row and icons | ⚙, 👁, ▼, pane | stays `NotesHeader`; its ▼ is the panel header's `collapse_arrow` |
+| `settings_overlay.rs:709` shortcut groups; `command_palette.rs:173` "RECENT FILES" | 13 pt strong `fg_path`, `SP_1` under; 11 pt `fg_muted` | | two more captions, one user each: not made variants |
+
+### Empty states
+
+| Site | Look | Component |
+|---|---|---|
+| `pane_renderer.rs:394` binary file | centred in the pane, 16 pt `overlay0` | moved: `EmptyState::fill`, `FillSize::Notice` |
+| `pane_renderer.rs:1119`, `app.rs:2219`, `dialogs.rs:455` no tabs in a split, no sessions, none to switch to | centred, 14 pt `overlay0` | moved: `FillSize::Term` |
+| `pane_renderer.rs:1225` filtered out | centred, 13 pt `overlay0` | moved: `FillSize::Body` |
+| `file_browser.rs:272` empty or unreadable folder, no matching files; `app.rs:1874, 1899` searching, no folder | 13 pt italic `overlay0`, where the content would start | moved: `EmptyState::new` |
+| `git_panel.rs:589` clean tree | `SP_4` down, centred across: 14 pt italic, 11 pt under it, `overlay0` | moved: `EmptyState::new(..).hint(..)` |
+| `command_palette.rs:113, 165, 242`, `closed_sessions_picker.rs:141`, `note_preview.rs:15` | `SP_4` down, 11 or 13 pt, `overlay0`, `subtext0` or `fg_muted`; the preview's zooms | three more looks: for Task 25 to merge or name |
+
+### Scroll areas
+
+| Site | Kind | Component |
+|---|---|---|
+| `session_list.rs:752, 845` (the list), `workspace_section.rs:215` | down; the bar takes no room and is not seen (set on the `Ui` around it) | moved: `ScrollKind::Panel` for the two lists; the search results (752) keep egui's bar and stay |
+| `app.rs:2079`, `pane_renderer.rs:437, 616`, `command_palette.rs:124, 187, 254` | down, keeps its room (`auto_shrink` off) | moved: `ScrollKind::Page` |
+| `app.rs:2091`, `pane_renderer.rs:454, 642, 743`, `conflict_resolver.rs:113` | both ways, keeps its room; editors and diffs do not animate | moved: `ScrollKind::Document` |
+| `app.rs:1474` | across, thin bar, fades at the ends | moved: inside `TabStrip` |
+| `tab_bar.rs:108` | across, bar always hidden | Task 14 |
+| `app.rs:1758`, `settings_overlay.rs`, `closed_sessions_picker.rs:146`, `dialogs.rs:448`, `failure_box.rs:105`, `not_started_view.rs:33`, `open_folders_dialog.rs:162`, `markdown.rs` | each its own options (max height, stick to bottom, no minimum height), one user each | plain `egui::ScrollArea` |
+
 ## Painted badges
 
-`git_panel.rs:500` (status letter, monospace), `command_palette.rs:407, 505` (extension and shortcut hint). They are painted inside rows: they need a painting form of `Badge`, with `ListRow` (Task 11).
+`git_panel.rs:500` (status letter, monospace), `command_palette.rs:407, 505` (extension and shortcut hint). The palette's two are now painted by `ListRow`; the status letter moves with the git panel's rows (Task 28).
 
 ## Every entry of the base list
 
