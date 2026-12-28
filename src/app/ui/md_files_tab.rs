@@ -127,3 +127,85 @@ pub(in crate::app) fn md_file_view(
     });
     open
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::egui_test_frames::{click_at, run_ui};
+
+    fn files() -> Vec<PathBuf> {
+        ["/w/a.md", "/w/b.md"].map(PathBuf::from).to_vec()
+    }
+
+    #[test]
+    fn the_tab_names_the_shown_file_and_counts_them() {
+        let files = files();
+        assert_eq!(md_tab_label(None, &[]), None);
+        assert_eq!(md_tab_label(Some(&files[1]), &[]), None);
+        assert_eq!(md_tab_label(None, &files[..1]).as_deref(), Some("a.md"));
+        assert_eq!(md_tab_label(None, &files).as_deref(), Some("a.md (2)"));
+        let shown = md_tab_label(Some(&files[1]), &files);
+        assert_eq!(shown.as_deref(), Some("b.md (2)"));
+    }
+
+    /// Opens the menu by its tab and presses the `nth` text that reads
+    /// `text`: what it answered.
+    fn pick(text: &str, nth: usize) -> MdFilesChoice {
+        let ctx = egui::Context::default();
+        let popup = egui::Id::unique("md_files_under_test");
+        let files = files();
+        let mut choice = MdFilesChoice::default();
+        let mut tab = egui::Rect::NOTHING;
+        let mut frame = |events: Vec<egui::Event>| {
+            let input = egui::RawInput {
+                events,
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(600.0, 500.0),
+                )),
+                ..Default::default()
+            };
+            let output = run_ui(&ctx, input, |ui| {
+                let response = MenuItem::new("tab").show(ui);
+                tab = response.rect;
+                let got = md_files_menu(&response, popup, &files, Some(&files[1]));
+                choice.show = got.show.or(choice.show.take());
+                choice.close = got.close.or(choice.close.take());
+                choice.close_all |= got.close_all;
+            });
+            (output, tab)
+        };
+        let (_, tab) = frame(Vec::new());
+        frame(vec![egui::Event::PointerMoved(tab.center())]);
+        frame(click_at(tab.center()).events);
+        frame(Vec::new());
+        let (output, _) = frame(Vec::new());
+        let at = output
+            .shapes
+            .iter()
+            .filter_map(|clipped| match &clipped.shape {
+                egui::Shape::Text(t) if t.galley.text() == text => {
+                    Some(t.visual_bounding_rect().center())
+                }
+                _ => None,
+            })
+            .nth(nth)
+            .unwrap_or_else(|| panic!("{text} is in the menu"));
+        frame(vec![egui::Event::PointerMoved(at)]);
+        frame(click_at(at).events);
+        choice
+    }
+
+    #[test]
+    fn each_thing_in_the_menu_answers_for_itself() {
+        let files = files();
+        let shown = pick("a.md", 0);
+        assert_eq!(shown.show.as_ref(), Some(&files[0]));
+        assert!(shown.close.is_none() && !shown.close_all);
+        let closed = pick("\u{d7}", 1);
+        assert_eq!(closed.close.as_ref(), Some(&files[1]));
+        assert!(closed.show.is_none() && !closed.close_all);
+        let all = pick("Close All (2)", 0);
+        assert!(all.close_all && all.show.is_none() && all.close.is_none());
+    }
+}
