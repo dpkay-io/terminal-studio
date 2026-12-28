@@ -9,14 +9,12 @@ pub fn drag_divider(
     idle_color: egui::Color32,
     active_color: egui::Color32,
 ) -> f32 {
-    let resp = ui.interact(rect, id, egui::Sense::drag());
+    let resp = ui.interact(rect, id, egui::Sense::DRAG);
     if resp.hovered() || resp.dragged() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeVertical);
     }
     let is_active = resp.hovered() || resp.dragged();
-    let anim_t = ui
-        .ctx()
-        .animate_bool_with_time(id.with("div_anim"), is_active, theme::ANIM_FAST);
+    let anim_t = super::fade(ui.ctx(), id, is_active);
     let color = theme::lerp_color(idle_color, active_color, anim_t);
 
     let line_w = rect.width() * 0.6;

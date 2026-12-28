@@ -168,7 +168,7 @@ impl App {
         if resp.hovered() && !renaming {
             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
         }
-        let hover_t = super::animation::animated_hover(
+        let hover_t = ui_kit::animated_hover(
             ui.ctx(),
             self.vp_id("tab_bar_hover").with(pane_id),
             resp.hovered(),
@@ -228,7 +228,7 @@ impl App {
             egui::pos2(tab_rect.max.x - theme::BTN_W, tab_rect.min.y),
             egui::vec2(theme::BTN_W, tab_h),
         );
-        let close_t = super::animation::animated_hover(
+        let close_t = ui_kit::animated_hover(
             ui.ctx(),
             self.vp_id("tab_bar_close_anim").with(pane_id),
             is_active || resp.hovered(),
@@ -240,7 +240,7 @@ impl App {
                 close_rect,
                 CLOSE_ICON,
                 theme::FONT_TERM,
-                t.danger_fg.gamma_multiply(close_t),
+                ui_kit::danger_icon_color().gamma_multiply(close_t),
                 ui_kit::IconButtonStyle::Danger,
             )
             .on_hover_text(

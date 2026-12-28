@@ -9,10 +9,16 @@
 
 use std::cmp::Ordering;
 
-use alacritty_terminal::grid::Dimensions;
+use alacritty_terminal::grid::{Dimensions, Row};
 use alacritty_terminal::index::{Column, Line};
-use alacritty_terminal::term::cell::Flags;
+use alacritty_terminal::term::cell::Cell;
 use alacritty_terminal::term::Term;
+
+use super::cell_text::{holds_no_text, is_second_half, push_cell_text};
+use super::written_lines::{first_row, goes_on, visit_line, CellRun, MAX_ROWS};
+
+/// Columns between tab stops.
+const TAB_STOP: usize = 8;
 
 /// One cell of the grid, wherever the view is scrolled.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -148,28 +154,133 @@ pub fn selected_text<T>(term: &Term<T>, sel: &TermSelection) -> String {
     let last_line = (term.screen_lines() as i32 - 1).min(end.line);
     let mut text = String::new();
     for line in start.line.max(first_line)..=last_line {
-        let from = if line == start.line {
-            usize::from(start.col)
-        } else {
-            0
-        };
         let to = if line == end.line {
             (usize::from(end.col) + 1).min(cols)
         } else {
             cols
         };
         let row = &grid[Line(line)];
-        let line_text: String = (from..to)
-            .map(|col| &row[Column(col)])
-            .filter(|cell| !cell.flags.contains(Flags::WIDE_CHAR_SPACER))
-            .map(|cell| cell.c)
-            .collect();
-        text.push_str(line_text.trim_end());
-        if line < last_line {
-            text.push('\n');
+        let from = if line == start.line {
+            first_half(row, usize::from(start.col), cols)
+        } else {
+            0
+        };
+        let mut line_text = String::with_capacity(to.saturating_sub(from));
+        let mut after_tab = false;
+        for col in from..to {
+            let cell = &row[Column(col)];
+            // A tab is a cell of its own and blanks up to the next stop.
+            if after_tab && cell.c == ' ' && col % TAB_STOP != 0 {
+                continue;
+            }
+            after_tab = cell.c == '\t';
+            if !holds_no_text(cell) {
+                push_cell_text(&mut line_text, cell);
+            }
+        }
+        if line < last_line && goes_on(row) {
+            text.push_str(&line_text);
+        } else {
+            text.push_str(line_text.trim_end());
+            if line < last_line {
+                text.push('\n');
+            }
         }
     }
     text
+}
+
+/// `col`, or the column before it when `col` is the second half of a wide
+/// character.
+fn first_half(row: &Row<Cell>, col: usize, cols: usize) -> usize {
+    if col > 0 && col < cols && is_second_half(&row[Column(col)]) {
+        col - 1
+    } else {
+        col
+    }
+}
+
+/// Part of a word, for a double-click.
+fn is_word_char(c: char) -> bool {
+    c.is_alphanumeric() || matches!(c, '_' | '-' | '.')
+}
+
+/// The word at `at` (a double-click), or just that character when it is
+/// none; wide characters whole. `None` outside the lines the grid holds.
+pub fn word_at<T>(term: &Term<T>, at: GridPoint) -> Option<TermSelection> {
+    let grid = term.grid();
+    let cols = term.columns();
+    let lines = -(grid.history_size() as i32)..term.screen_lines() as i32;
+    let col = usize::from(at.col);
+    if !lines.contains(&at.line) || col >= cols {
+        return None;
+    }
+    let first = first_row(term, at.line);
+    // The cells of the written line, counted on from its first row's.
+    let row_of = |number: usize| &grid[Line(first + (number / cols) as i32)];
+    let mut end_of_line = cols;
+    while end_of_line < MAX_ROWS * cols
+        && goes_on(row_of(end_of_line - 1))
+        && lines.contains(&(first + (end_of_line / cols) as i32))
+    {
+        end_of_line += cols;
+    }
+    let in_word = |number: usize| {
+        let row = row_of(number);
+        let cell = &row[Column(first_half(row, number % cols, cols))];
+        // The column a wide character did not fit in goes with it.
+        if holds_no_text(cell) && number + 1 < end_of_line {
+            is_word_char(row_of(number + 1)[Column(0)].c)
+        } else {
+            is_word_char(cell.c)
+        }
+    };
+    let at_number = (at.line - first) as usize * cols + col;
+    let (mut start, mut end) = (at_number, at_number);
+    if in_word(at_number) {
+        while start > 0 && in_word(start - 1) {
+            start -= 1;
+        }
+        while end + 1 < end_of_line && in_word(end + 1) {
+            end += 1;
+        }
+    } else {
+        let row = row_of(at_number);
+        start -= col - first_half(row, col, cols);
+        if col + 1 < cols && is_second_half(&row[Column(col + 1)]) {
+            end += 1;
+        }
+    }
+    let point = |number: usize| {
+        let cell = CellRun::new(first, number..number + 1, cols);
+        GridPoint {
+            line: cell.line,
+            col: cell.start_col as u16,
+        }
+    };
+    Some(TermSelection::new(point(start), point(end)))
+}
+
+/// The whole line at `at` (a triple click), every row it wraps over.
+pub fn line_at<T>(term: &Term<T>, at: GridPoint) -> TermSelection {
+    let lines = -(term.grid().history_size() as i32)..term.screen_lines() as i32;
+    let (first, after) = if lines.contains(&at.line) {
+        let first = first_row(term, at.line);
+        (first, visit_line(term, first, |_, _| {}))
+    } else {
+        (at.line, at.line + 1)
+    };
+    let last_col = term.columns().saturating_sub(1) as u16;
+    TermSelection::new(
+        GridPoint {
+            line: first,
+            col: 0,
+        },
+        GridPoint {
+            line: after - 1,
+            col: last_col,
+        },
+    )
 }
 
 /// How fast a dragged selection scrolls the view per row of distance
@@ -350,6 +461,92 @@ mod tests {
         let text = selected_text(&session.term, &TermSelection::new(head, anchor));
         let expected: Vec<String> = (2..=38).map(|i| format!("line {i}")).collect();
         assert_eq!(text, expected.join("\n"));
+    }
+
+    fn terminal_showing(text: &str) -> Session {
+        let mut session = Session::new_for_test(1, 40, 3);
+        let mut processor: Processor<StdSyncHandler> = Processor::new();
+        processor.advance(&mut session.term, text.as_bytes());
+        session
+    }
+
+    #[test]
+    fn a_click_deep_in_an_endless_line_selects_what_was_clicked() {
+        let session = terminal_showing(&"x".repeat(40 * (MAX_ROWS + 20)));
+        for line in [0, 2] {
+            let at = point(line, 3);
+            let holds_it = |sel: TermSelection| {
+                let (start, end) = sel.ordered();
+                start.line < line && end >= point(line, 39)
+            };
+            assert!(holds_it(line_at(&session.term, at)), "line {line}");
+            assert!(word_at(&session.term, at).is_some_and(holds_it));
+        }
+    }
+
+    /// The bug: a tab was copied with the blanks it was drawn as.
+    #[test]
+    fn a_tab_is_copied_as_a_tab() {
+        let session = terminal_showing("a\tb\t\tc  d");
+        let all = TermSelection::new(point(0, 0), point(0, 39));
+        assert_eq!(selected_text(&session.term, &all), "a\tb\t\tc  d");
+    }
+
+    #[test]
+    fn copies_accents_with_their_letters() {
+        let session = terminal_showing("cafe\u{301} noir");
+        let sel = TermSelection::new(point(0, 0), point(0, 8));
+        assert_eq!(selected_text(&session.term, &sel), "cafe\u{301} noir");
+    }
+
+    #[test]
+    fn a_wide_character_is_copied_from_either_half() {
+        let session = terminal_showing("日本語");
+        let sel = TermSelection::new(point(0, 1), point(0, 2));
+        assert_eq!(selected_text(&session.term, &sel), "日本");
+    }
+
+    #[test]
+    fn a_double_click_selects_the_whole_word() {
+        let session = terminal_showing("ls 日本語x-1 / 日");
+        let word = |col| {
+            let sel = word_at(&session.term, point(0, col)).expect("on the grid");
+            (sel.anchor.col, sel.head.col)
+        };
+        for col in 3..12 {
+            assert_eq!(word(col), (3, 11), "column {col}");
+        }
+        assert_eq!(word(0), (0, 1));
+        assert_eq!(word(2), (2, 2), "a blank is no word");
+        assert_eq!(word(13), (13, 13), "nor is a slash");
+        assert_eq!(word(15), (15, 16), "both halves");
+        assert_eq!(word(16), (15, 16));
+        assert_eq!(word_at(&session.term, point(5, 0)), None);
+        assert_eq!(word_at(&session.term, point(0, 40)), None);
+    }
+
+    /// The bug: a command too long for one row was copied with line breaks in
+    /// it, and ran in pieces when pasted.
+    #[test]
+    fn a_line_that_wraps_is_copied_and_selected_as_one() {
+        // Broken after the blank that follows "and".
+        let mut session = Session::new_for_test(1, 20, 5);
+        let mut processor: Processor<StdSyncHandler> = Processor::new();
+        let text = "ls a-long-name  and wraps-abcdefghijk日本\r\nend";
+        processor.advance(&mut session.term, text.as_bytes());
+        let all = TermSelection::new(point(0, 0), point(3, 19));
+        assert_eq!(
+            selected_text(&session.term, &all),
+            "ls a-long-name  and wraps-abcdefghijk日本\nend"
+        );
+        // "本" had one column left in its row and went to the next.
+        let word = TermSelection::new(point(1, 0), point(2, 1));
+        for at in [point(1, 0), point(1, 18), point(1, 19), point(2, 0)] {
+            let found = word_at(&session.term, at);
+            assert_eq!(found.map(|s| s.ordered()), Some(word.ordered()), "{at:?}");
+            let line = line_at(&session.term, at);
+            assert_eq!(line, TermSelection::new(point(0, 0), point(2, 19)));
+        }
     }
 
     #[test]

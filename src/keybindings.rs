@@ -1,10 +1,11 @@
 #![allow(dead_code)]
-use std::path::PathBuf;
-
 use serde::{Deserialize, Serialize};
 
+use crate::app_files;
 use crate::shortcuts::{default_bindings, key_from_name, key_name, AppAction, Shortcut};
-use crate::util;
+use crate::util::JsonFile;
+
+const FILE: &str = "keybindings.json";
 
 #[derive(Serialize, Deserialize, Clone)]
 pub struct KeyBinding {
@@ -26,13 +27,8 @@ pub struct KeybindingsConfig {
 
 impl KeybindingsConfig {
     pub fn load() -> Self {
-        let Some(path) = keybindings_data_path() else {
-            return Self {
-                bindings: Self::default_bindings(),
-            };
-        };
-        match crate::util::safe_json_load::<Vec<KeyBinding>>(&path) {
-            Some(bindings) if !bindings.is_empty() => Self { bindings },
+        match app_files::load::<Vec<KeyBinding>>(FILE) {
+            JsonFile::Read(bindings) if !bindings.is_empty() => Self { bindings },
             _ => Self {
                 bindings: Self::default_bindings(),
             },
@@ -40,14 +36,7 @@ impl KeybindingsConfig {
     }
 
     pub fn save(&self) {
-        let Some(path) = keybindings_data_path() else {
-            return;
-        };
-        if let Ok(text) = serde_json::to_string_pretty(&self.bindings) {
-            if let Err(e) = util::atomic_write(&path, &text) {
-                log::error!("failed to save keybindings: {e}");
-            }
-        }
+        app_files::save(FILE, &self.bindings);
     }
 
     /// The platform defaults from `shortcuts::default_bindings`, in file form.
@@ -86,10 +75,6 @@ impl KeybindingsConfig {
             })
             .collect()
     }
-}
-
-fn keybindings_data_path() -> Option<PathBuf> {
-    util::data_file("keybindings.json")
 }
 
 #[cfg(test)]
