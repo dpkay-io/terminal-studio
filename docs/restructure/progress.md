@@ -15,7 +15,7 @@ This file records each step of the restructure as it lands: what was done, in wh
 | 7b. Scenarios for the large UI files | #116 | 48 more scenarios, 355 in all. Lines nothing can reach are named in hand-checks.md; bugs found are in bugs.md. |
 | 7c. Recordings proven and locked | #117 | A deliberate bug for each scenario file that had none; one more scenario, 356 in all; a CI job that fails when a recording changes without the label `recording-change`. |
 | 8. Frame benchmark | not opened yet | `tests/frame_bench.rs` times whole frames in five cases; `scripts/compare-bench.sh <ref>` compares two builds. Baseline against itself three times, all passed; a 1 ms sleep per frame fails it, and so do a few clones per list row (by the allocation count). |
-| 9. Structure limits | not opened yet | `tests/structure.rs` with lists that only shrink (19 long files, 41 layer crossings, 35 long functions, 176 raw controls in 43 files), plain threads named file by file, Clippy limits on long functions and raw controls with today's violations marked, unused code removed. |
+| 9. Structure limits | not opened yet | `tests/structure.rs` with lists that only shrink (19 long files, 41 layer crossings, 35 long functions, and the raw controls of each file), plain threads named file by file, Clippy limits on long functions and raw controls with today's violations marked, unused code removed. |
 
 ## Task 7b proof runs
 

@@ -83,6 +83,7 @@ fn folders_only_use_allowed_layers() {
 #[test]
 fn views_build_no_more_controls_by_hand() {
     let banned = Banned::read(include_str!("../clippy.toml")).unwrap_or_else(|why| panic!("{why}"));
+    pass_or_say(controls::unfollowed(tree(), &banned));
     pass_or_say(lists::check(
         &lists::RAW_CONTROLS,
         include_str!("structure/raw_controls.txt"),
@@ -92,7 +93,7 @@ fn views_build_no_more_controls_by_hand() {
 
 #[test]
 fn threads_and_translucent_colours_go_one_way() {
-    pass_or_say(controls::outright(tree(), allowed::PLAIN_THREADS));
+    pass_or_say(controls::outright(tree(), &allowed::ALLOWED));
 }
 
 #[test]

@@ -1,11 +1,24 @@
-//! The files that may start a thread the plain way, each with why. Everyone
-//! else uses `util::StartThread`, so the scenario tests notice the work.
+//! The files that may do what is otherwise forbidden outright, a list for
+//! each ban, each file with why. Everyone else starts threads with
+//! `util::StartThread`, so the scenario tests notice the work, and makes
+//! translucent colours with `theme::rgba_unmultiplied`.
+
+/// Each ban's files.
+pub struct Allowed<'a> {
+    pub threads: &'a [(&'a str, &'a str)],
+    pub premultiplied: &'a [(&'a str, &'a str)],
+}
+
+pub const ALLOWED: Allowed = Allowed {
+    threads: PLAIN_THREADS,
+    premultiplied: &[],
+};
 
 const WAITED_FOR: &str = "the caller waits for it";
 const HANDS_NOTHING: &str = "it hands nothing to the app";
 const HARNESS: &str = "the scenario tests' own threads";
 
-pub const PLAIN_THREADS: &[(&str, &str)] = &[
+const PLAIN_THREADS: &[(&str, &str)] = &[
     ("src/util.rs", "StartThread itself, which the others use"),
     ("src/app/git_cmd.rs", WAITED_FOR),
     ("src/app/scrollback_saver.rs", WAITED_FOR),
