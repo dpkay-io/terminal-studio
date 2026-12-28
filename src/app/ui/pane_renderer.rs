@@ -381,6 +381,11 @@ fn render_text_find_bar(
     }
 }
 
+#[expect(
+    clippy::too_many_lines,
+    clippy::disallowed_methods,
+    reason = "restructure: Task 26"
+)]
 fn render_file_editor_leaf(
     ui: &mut egui::Ui,
     ed: &super::super::pane::FileEditorState,
@@ -683,6 +688,7 @@ struct DiffLeafResult {
     clear_scroll_to_first: bool,
 }
 
+#[expect(clippy::too_many_lines, reason = "restructure: Task 26")]
 fn render_file_diff_leaf(
     ui: &mut egui::Ui,
     d: &super::super::pane::FileDiffState,
@@ -1082,6 +1088,7 @@ fn apply_info_bar_action(app: &mut App, action: InfoBarAction, ctx: &egui::Conte
 
 /// Recursively render the group layout tree.
 #[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_lines, reason = "restructure: Task 26")]
 fn render_group_node(
     app: &mut App,
     ui: &mut egui::Ui,
@@ -1523,6 +1530,10 @@ impl App {
 mod find_tests;
 
 #[cfg(test)]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "tests build what they draw with egui directly"
+)]
 mod tests {
     use super::*;
     use std::sync::atomic::{AtomicBool, Ordering};

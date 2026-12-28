@@ -15,6 +15,10 @@ pub fn enter_answers(ctx: &egui::Context, id: egui::Id) -> bool {
 
 /// The box for a name in a dialog that Enter answers. Enter is left to the
 /// dialog: the box keeps the keyboard when the name can't be taken.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "ui_kit is where the controls are built from egui"
+)]
 pub fn name_box(text: &mut String) -> egui::TextEdit<'_> {
     egui::TextEdit::singleline(text)
         .desired_width(f32::INFINITY)
@@ -29,6 +33,10 @@ fn button_has_keyboard(ctx: &egui::Context) -> bool {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "tests build what they draw with egui directly"
+)]
 mod tests {
     use super::*;
     use crate::egui_test_frames::{key_pressed, run_pass};

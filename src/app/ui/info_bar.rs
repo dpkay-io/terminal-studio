@@ -184,6 +184,11 @@ impl App {
         }
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        clippy::disallowed_methods,
+        reason = "restructure: Task 14"
+    )]
     pub(in crate::app) fn render_info_bar(
         &self,
         ui: &mut egui::Ui,

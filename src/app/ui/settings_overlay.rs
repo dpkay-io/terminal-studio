@@ -34,6 +34,11 @@ fn stable_rows_setting(ui: &mut egui::Ui, label: &str, hint: &str, rows: &mut us
 }
 
 impl App {
+    #[expect(
+        clippy::too_many_lines,
+        clippy::disallowed_methods,
+        reason = "restructure: Task 25"
+    )]
     pub(in crate::app) fn render_settings_overlay(&mut self, ctx: &egui::Context) {
         if self.show_settings {
             let mut settings_changed = false;

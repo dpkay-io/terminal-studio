@@ -56,6 +56,7 @@ impl App {
     }
 
     /// Render the workspace header row with collapse/expand toggle.
+    #[expect(clippy::disallowed_methods, reason = "restructure: Task 24")]
     fn render_workspace_header(&mut self, ui: &mut egui::Ui, ws_count: usize) {
         ui.allocate_ui_with_layout(
             egui::vec2(ui.available_width(), theme::HEADER_H),
@@ -231,6 +232,11 @@ impl App {
     }
 
     /// Render a single workspace card with name, git info row, and indicators.
+    #[expect(
+        clippy::too_many_lines,
+        clippy::disallowed_methods,
+        reason = "restructure: Task 24"
+    )]
     fn render_workspace_card(
         &mut self,
         ui: &mut egui::Ui,
@@ -486,6 +492,7 @@ impl App {
     }
 
     /// Render the "Other" (unaffiliated) workspace group at the top of the list.
+    #[expect(clippy::disallowed_methods, reason = "restructure: Task 24")]
     fn render_other_group(
         &self,
         ui: &mut egui::Ui,

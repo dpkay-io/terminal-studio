@@ -151,6 +151,7 @@ fn session_header_title(count: usize) -> String {
 }
 
 /// Width of a header text at the header's font, plus the gap after it.
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 24")]
 fn header_text_width(ui: &egui::Ui, text: &str) -> f32 {
     let font = egui::FontId::proportional(theme::FONT_UI_MD);
     let w = ui.fonts_mut(|f| {
@@ -355,6 +356,7 @@ impl App {
     }
 
     /// Render the session header row with "+ New", "Close All", and "Duplicate" buttons.
+    #[expect(clippy::disallowed_methods, reason = "restructure: Task 24")]
     fn render_session_header(
         &mut self,
         ui: &mut egui::Ui,
@@ -464,6 +466,7 @@ impl App {
     /// one first, with its shortcut), then New File. Shared by the "+ New"
     /// menu and each split header's menu, which also sets the split they
     /// open in. Closes the menu and returns true once one is picked.
+    #[expect(clippy::disallowed_methods, reason = "restructure: Task 24")]
     fn new_tab_menu_items(&self, ui: &mut egui::Ui, actions: &mut SessionListActions) -> bool {
         let default_shell = self.configured_shell();
         // The registry is the single source of a chord; an unbound action
@@ -515,6 +518,7 @@ impl App {
     }
 
     /// Render the workspace filter dropdown at the top of the session list.
+    #[expect(clippy::disallowed_methods, reason = "restructure: Task 24")]
     fn render_workspace_filter_dropdown(&mut self, ui: &mut egui::Ui, width: f32) {
         let ws_names: Vec<(Option<Option<u64>>, String)> = {
             let mut items: Vec<(Option<Option<u64>>, String)> =
@@ -601,6 +605,7 @@ impl App {
         }
     }
 
+    #[expect(clippy::disallowed_methods, reason = "restructure: Task 24")]
     fn render_label_filter_dropdown(&mut self, ui: &mut egui::Ui, width: f32) {
         let assigned: std::collections::HashSet<u32> = self
             .pane_state
@@ -701,6 +706,7 @@ impl App {
 
     /// Render the global search results list, with keyboard navigation while
     /// the search's box has the keyboard (`box_has_keys`).
+    #[expect(clippy::disallowed_methods, reason = "restructure: Task 24")]
     fn render_global_search_results(
         &mut self,
         ctx: &egui::Context,
@@ -818,6 +824,7 @@ impl App {
     }
 
     /// Render the normal (non-search) session list.
+    #[expect(clippy::too_many_lines, reason = "restructure: Task 24")]
     fn render_normal_session_list(
         &mut self,
         ui: &mut egui::Ui,
@@ -967,6 +974,7 @@ impl App {
 
     /// Section header naming one split. `group_id` is `None` for the trailing
     /// "Other" section, which has no group to compare against the focus.
+    #[expect(clippy::disallowed_methods, reason = "restructure: Task 24")]
     fn render_section_header(
         &mut self,
         ui: &mut egui::Ui,
@@ -1074,6 +1082,7 @@ impl App {
     /// A split section header's right-click menu: a new terminal (any
     /// shell) or file in that split, then leave split mode for that split
     /// or for all of them, keeping every tab open.
+    #[expect(clippy::disallowed_methods, reason = "restructure: Task 24")]
     fn section_header_menu(
         &mut self,
         resp: &egui::Response,
@@ -1165,6 +1174,11 @@ impl App {
     }
 
     /// Render one row of the session list.
+    #[expect(
+        clippy::too_many_lines,
+        clippy::disallowed_methods,
+        reason = "restructure: Task 24"
+    )]
     fn render_session_row(
         &mut self,
         ui: &mut egui::Ui,
@@ -1603,6 +1617,7 @@ impl App {
     /// session list or the tab bar (whichever the rename started from). It
     /// takes the keyboard at once; Enter or clicking away commits, Escape
     /// cancels.
+    #[expect(clippy::disallowed_methods, reason = "restructure: Task 24")]
     pub(in crate::app) fn render_rename_field(
         &mut self,
         ui: &mut egui::Ui,
@@ -1680,6 +1695,7 @@ impl App {
 
     /// A tab's right-click menu, the same in the session list and the tab
     /// bar. `site` says where a Rename opens its box.
+    #[expect(clippy::disallowed_methods, reason = "restructure: Task 24")]
     pub(in crate::app) fn pane_menu(
         &self,
         ui: &mut egui::Ui,
@@ -1786,6 +1802,7 @@ impl App {
 
 /// The name of what a filter button filters by, whole on hover when it does
 /// not fit.
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 24")]
 fn show_chosen_filter(
     ui: &egui::Ui,
     rect: egui::Rect,
@@ -1832,6 +1849,7 @@ fn show_filter_dropdown(
 }
 
 /// The tab menu's Duplicate: of the tab the menu is of, not the one in front.
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 24")]
 fn duplicate_item(
     ui: &mut egui::Ui,
     pane_id: u32,

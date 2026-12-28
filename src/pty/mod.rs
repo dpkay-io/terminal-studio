@@ -265,6 +265,7 @@ impl SessionManager {
     /// If `pre_inject` is Some, the ANSI bytes are fed into the terminal's VTE
     /// processor BEFORE the PTY reader thread starts. This allows restoring
     /// scrollback history without racing against incoming shell output.
+    #[expect(clippy::too_many_lines, reason = "restructure: Task 29")]
     pub fn spawn(
         &mut self,
         cols: u16,

@@ -137,6 +137,7 @@ impl ClockIcon {
 impl ButtonIcon {
     /// Draw the icon `size` wide, centred on `center`; `open` = its view is
     /// showing (a panel icon fills its panel part).
+    #[expect(clippy::disallowed_methods, reason = "restructure: Task 25")]
     pub(super) fn paint(
         self,
         painter: &Painter,

@@ -10,6 +10,7 @@ pub(crate) struct SearchBarResponse {
 }
 
 /// A search box; `request_focus` gives it the keyboard.
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 12")]
 pub(crate) fn search_bar_persistent(
     ui: &mut egui::Ui,
     query: &mut String,

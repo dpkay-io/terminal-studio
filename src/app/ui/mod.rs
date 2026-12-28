@@ -12,6 +12,7 @@ pub(in crate::app) mod find_bar;
 pub(in crate::app) mod find_reveal;
 mod find_room;
 pub(in crate::app) mod focus_ring;
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 28")]
 pub(in crate::app) mod git_panel;
 mod highlight_cache;
 pub(super) mod info_bar;

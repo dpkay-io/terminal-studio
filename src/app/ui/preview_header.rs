@@ -130,6 +130,7 @@ impl TitleRow<'_> {
     }
 
     /// The title laid out on one line no wider than `max_width`.
+    #[expect(clippy::disallowed_methods, reason = "restructure: Task 14")]
     fn galley(&self, ui: &egui::Ui, max_width: f32) -> std::sync::Arc<egui::Galley> {
         crate::ui_kit::one_line_elided(
             ui,
@@ -216,6 +217,7 @@ pub(in crate::app) fn open_in_pane_button(ui: &mut egui::Ui) -> egui::Response {
 }
 
 /// A frameless square icon button one header row high.
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 14")]
 pub(in crate::app) fn header_icon_button(ui: &mut egui::Ui, icon: &str) -> egui::Response {
     ui.add(
         egui::Button::new(egui::RichText::new(icon).size(theme::FONT_UI_MD))

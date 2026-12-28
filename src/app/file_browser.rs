@@ -95,6 +95,7 @@ pub(super) struct RevealState {
 }
 
 /// The tree of a folder; nothing while it is read for the first time.
+#[expect(clippy::too_many_lines, reason = "restructure: Task 15")]
 pub(super) fn render_dir_tree(
     ui: &mut egui::Ui,
     listing: Option<&Listing>,
@@ -362,6 +363,7 @@ pub(super) fn is_supported_text_file(_path: &Path, content: &str) -> bool {
     control_count <= threshold
 }
 
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 15")]
 fn dir_entry_context_menu(ui: &mut egui::Ui, path: &Path) {
     if ui.button("Copy path").clicked() {
         let text = path.display().to_string();

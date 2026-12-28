@@ -15,6 +15,11 @@ fn command_query(text: &str) -> Option<String> {
 }
 
 impl App {
+    #[expect(
+        clippy::too_many_lines,
+        clippy::disallowed_methods,
+        reason = "restructure: Task 25"
+    )]
     pub(in crate::app) fn render_palette(&mut self, ctx: &egui::Context) {
         if !self.palette_open {
             return;
@@ -366,6 +371,7 @@ impl App {
 }
 
 /// Render a single file row in the palette (used for both recent files and search results).
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 25")]
 fn render_file_row(
     ui: &mut egui::Ui,
     path: &std::path::Path,
@@ -475,6 +481,7 @@ fn badge_fill(selected: bool, t: &theme::Theme) -> egui::Color32 {
 }
 
 /// Render label + shortcut badge for a command row.
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 25")]
 fn render_command_row(
     painter: &egui::Painter,
     row_rect: egui::Rect,

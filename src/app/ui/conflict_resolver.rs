@@ -61,6 +61,7 @@ fn progress_text(resolved: usize, total: usize) -> String {
 
 /// The conflict resolver pane: its toolbar, then the file's lines at `zoom`
 /// (1.0: as designed).
+#[expect(clippy::too_many_lines, reason = "restructure: Task 26")]
 pub(in crate::app) fn render_conflict_resolver(
     ui: &mut egui::Ui,
     state: &ConflictResolverState,

@@ -112,6 +112,10 @@ impl Pane {
         run_ui(&ctx, input, |ui| self.draw(ui))
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "a test tells one story from start to end"
+    )]
     fn draw(&mut self, ui: &mut egui::Ui) {
         let mut editor_texts = EditorTexts::default();
         if self.kind == Kind::Note {

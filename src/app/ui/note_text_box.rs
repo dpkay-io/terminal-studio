@@ -57,6 +57,7 @@ struct History {
 
 /// Draws the box `id` with `note`'s `text`; `finish` sets what only one of
 /// the boxes wants.
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 14")]
 pub(in crate::app) fn note_text_box(
     ui: &mut egui::Ui,
     id: egui::Id,

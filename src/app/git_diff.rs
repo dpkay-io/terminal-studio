@@ -22,6 +22,7 @@ fn hunk_position_label(hunk_count: usize, current_hunk: usize) -> String {
 
 /// One of the change arrows; greyed out while there is nowhere to go.
 /// Whether it was clicked.
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 28")]
 fn hunk_nav_button(ui: &mut egui::Ui, icon: &str, enabled: bool, tip: &str) -> bool {
     let t = theme::active();
     let resp = ui.add_enabled(
@@ -233,6 +234,11 @@ fn compute_hunk_start_indices(
 
 /// Lines are sized by `ui`'s monospace text style; `zoom` scales the
 /// rest (gutters, fonts set here) to match it.
+#[expect(
+    clippy::too_many_lines,
+    clippy::disallowed_methods,
+    reason = "restructure: Task 28"
+)]
 pub(super) fn render_inline_diff_full(
     ui: &mut egui::Ui,
     content: &DiffContent<'_>,
@@ -422,6 +428,11 @@ fn compute_sbs_hunk_start_indices(
 
 /// Lines are sized by `ui`'s monospace text style; `zoom` scales the
 /// rest (gutters, fonts set here) to match it.
+#[expect(
+    clippy::too_many_lines,
+    clippy::disallowed_methods,
+    reason = "restructure: Task 28"
+)]
 pub(super) fn render_side_by_side_diff(
     ui: &mut egui::Ui,
     content: &DiffContent<'_>,

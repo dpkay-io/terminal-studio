@@ -61,6 +61,7 @@ pub(in crate::app) fn color_choices(
 
 /// A swatch in the custom colour, selected (✓) when the chosen colour is
 /// not a preset, also one picked automatically; marked "+" otherwise.
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 14")]
 fn custom_swatch(ui: &mut egui::Ui, choice: &ColorChoice) -> egui::Response {
     let resp = ui_kit::color_swatch(ui, choice.custom(), choice.is_custom())
         .on_hover_text(CUSTOM_COLOR_TOOLTIP);

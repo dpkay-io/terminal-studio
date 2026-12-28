@@ -40,6 +40,7 @@ pub(super) enum TermMenuAction {
 
 /// Draws the menu's items and returns the one clicked. Copy is disabled
 /// when nothing is selected.
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 14")]
 pub(super) fn menu_items(
     ui: &mut egui::Ui,
     has_selection: bool,

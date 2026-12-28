@@ -247,6 +247,7 @@ impl DragState {
         self.label.clear();
     }
 
+    #[expect(clippy::disallowed_methods, reason = "restructure: Task 26")]
     pub(super) fn paint_overlay(&self, ctx: &egui::Context) {
         if !self.is_active() || self.label.is_empty() {
             return;
@@ -412,6 +413,7 @@ pub(super) fn reorder_index(from: usize, position: usize) -> usize {
     }
 }
 
+#[expect(clippy::too_many_lines, reason = "restructure: Task 26")]
 pub(super) fn resolve_group(
     payload: DragPayload,
     target: DropTarget,

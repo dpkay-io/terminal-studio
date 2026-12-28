@@ -1100,6 +1100,7 @@ impl ShortcutRegistry {
         self.labels.get(&action).map(|s| s.as_str())
     }
 
+    #[expect(clippy::too_many_lines, reason = "restructure: Task 27")]
     pub fn groups(&self) -> Vec<ShortcutGroup> {
         let lookup = |action: AppAction| -> Option<Shortcut> {
             self.bindings

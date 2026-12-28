@@ -102,6 +102,7 @@ enum Answer {
     Dismiss,
 }
 
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 14")]
 fn draw(ui: &mut egui::Ui, id: egui::Id, lines: &[String]) -> Option<Answer> {
     let t = theme::active();
     let bg = theme::tinted(

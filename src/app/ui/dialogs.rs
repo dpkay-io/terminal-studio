@@ -85,6 +85,11 @@ impl App {
         }
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        clippy::disallowed_methods,
+        reason = "restructure: Task 25"
+    )]
     pub(in crate::app) fn render_quick_switcher(&mut self, ctx: &egui::Context) {
         if !self.show_quick_switcher {
             return;
@@ -684,6 +689,7 @@ impl App {
 
     /// Closes these panes, their sessions once no pane shows them, and
     /// empty splits; keeps one terminal open when nothing is left.
+    #[expect(clippy::too_many_lines, reason = "restructure: Task 25")]
     fn close_panes(&mut self, pane_ids: &[u32]) {
         log::debug!("close: {} tabs together {pane_ids:?}", pane_ids.len());
         for &pid in pane_ids {
@@ -951,6 +957,7 @@ impl App {
         }
     }
 
+    #[expect(clippy::too_many_lines, reason = "restructure: Task 25")]
     pub(in crate::app) fn render_quit_confirm(&mut self, ctx: &egui::Context) {
         if !self.show_quit_confirm {
             return;
@@ -1075,6 +1082,7 @@ impl App {
         }
     }
 
+    #[expect(clippy::disallowed_methods, reason = "restructure: Task 25")]
     pub(in crate::app) fn render_commit_dialog(&mut self, ctx: &egui::Context) {
         let Some(mut dialog) = self.git_dialogs.commit.take() else {
             return;

@@ -767,6 +767,7 @@ impl InlineStyle {
     }
 }
 
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 28")]
 fn span_format(span: &SpanStyle, style: &InlineStyle) -> TextFormat {
     let th = theme::active();
     let bold = span.bold || style.tone.bold;
@@ -850,6 +851,7 @@ fn is_external_url(url: &str) -> bool {
 
 // ── Code blocks ──────────────────────────────────────────────────────────────
 
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 28")]
 fn render_code(ui: &mut egui::Ui, lang: &str, code: &str, rc: &mut RenderCtx) {
     let th = theme::active();
     let id = rc.next_id();
@@ -916,6 +918,7 @@ fn render_code(ui: &mut egui::Ui, lang: &str, code: &str, rc: &mut RenderCtx) {
 
 // ── Lists ────────────────────────────────────────────────────────────────────
 
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 28")]
 fn render_list(
     ui: &mut egui::Ui,
     start: Option<u64>,
@@ -1172,6 +1175,7 @@ fn measure_cell(
     )
 }
 
+#[expect(clippy::too_many_lines, reason = "restructure: Task 28")]
 fn render_table(
     ui: &mut egui::Ui,
     aligns: &[ColAlign],

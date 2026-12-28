@@ -63,6 +63,10 @@ pub fn hovered_tab_text(ui: &egui::Ui, hover_t: f32) -> egui::Color32 {
 }
 
 /// A clickable icon in `rect`, drawn in `fg` at rest (see [`icon_color`]).
+#[expect(
+    clippy::disallowed_methods,
+    reason = "ui_kit is where the controls are built from egui"
+)]
 pub fn icon_button(
     ui: &mut egui::Ui,
     id: egui::Id,
@@ -110,6 +114,10 @@ pub enum ActionButtonStyle {
     Cancel,
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "ui_kit is where the controls are built from egui"
+)]
 pub fn action_button(
     ui: &mut egui::Ui,
     label: &str,
@@ -147,6 +155,10 @@ pub fn action_button(
 }
 
 /// A filled button whose text reads on `fill`.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "ui_kit is where the controls are built from egui"
+)]
 pub fn choice_button(ui: &mut egui::Ui, label: &str, fill: egui::Color32, size: f32) -> bool {
     let text = theme::text_on(theme::rgb(fill));
     let label = egui::RichText::new(label).size(size).color(text);
@@ -160,6 +172,10 @@ pub fn choice_button(ui: &mut egui::Ui, label: &str, fill: egui::Color32, size: 
 
 // ── Toggle chip ────────────────────────────────────────────────────────────
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "ui_kit is where the controls are built from egui"
+)]
 pub fn toggle_chip(ui: &mut egui::Ui, label: &str, selected: bool) -> egui::Response {
     let t = theme::active();
     let fill = if selected { t.accent } else { t.surface1 };
@@ -186,6 +202,10 @@ pub fn toggle_chip(ui: &mut egui::Ui, label: &str, selected: bool) -> egui::Resp
 // ── Pill button ────────────────────────────────────────────────────────────
 
 #[allow(dead_code)]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "ui_kit is where the controls are built from egui"
+)]
 pub fn pill_button(ui: &mut egui::Ui, label: &str, rect: egui::Rect) -> egui::Response {
     let t = theme::active();
     let resp = ui.allocate_rect(rect, egui::Sense::click());
@@ -224,6 +244,10 @@ pub const SWATCH_CHOSEN_GLYPH: &str = "\u{2713}";
 
 /// A colour swatch; the `selected` one has a bold ring and a ✓ in a colour
 /// readable on it, so the chosen colour shows whichever swatch it is.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "ui_kit is where the controls are built from egui"
+)]
 pub fn color_swatch(ui: &mut egui::Ui, color: [u8; 3], selected: bool) -> egui::Response {
     let t = theme::active();
     let swatch = egui::Button::new("")
@@ -252,6 +276,10 @@ pub fn color_swatch(ui: &mut egui::Ui, color: [u8; 3], selected: bool) -> egui::
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "tests build what they draw with egui directly"
+)]
 mod tests {
 
     /// An icon at rest is drawn in the colour its caller picked for the

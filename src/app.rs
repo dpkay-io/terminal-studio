@@ -588,6 +588,7 @@ impl eframe::App for App {
         }
     }
 
+    #[expect(clippy::too_many_lines, reason = "restructure: Task 20")]
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         // A handle of its own, so `ui` stays free for the panels below.
         let ctx = &ui.ctx().clone();
@@ -1340,6 +1341,11 @@ impl App {
 
     /// One window's contents, drawn into its root `ui` (the main window's or
     /// an extra window's viewport).
+    #[expect(
+        clippy::too_many_lines,
+        clippy::disallowed_methods,
+        reason = "restructure: Task 20"
+    )]
     fn render_window_body(&mut self, ui: &mut egui::Ui) {
         let ctx = &ui.ctx().clone();
         // Also while it is minimized: the text is to be on disk.

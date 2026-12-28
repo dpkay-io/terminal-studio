@@ -108,6 +108,10 @@ pub fn dialog_header(ui: &mut egui::Ui, title: &str) {
     ui.add_space(theme::SP_4);
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "ui_kit is where the controls are built from egui"
+)]
 pub fn dialog_header_with_close(ui: &mut egui::Ui, title: &str) -> bool {
     let mut close = false;
     ui.horizontal(|ui| {
@@ -172,6 +176,10 @@ pub fn popup_below<R>(
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "tests build what they draw with egui directly"
+)]
 mod tests {
     use crate::egui_test_frames::run_ui;
 

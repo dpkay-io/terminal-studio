@@ -187,6 +187,7 @@ fn problem_line(link: Option<&Path>, status: &NoteStatus) -> Option<ProblemLine>
 }
 
 /// The ⚠, coloured by how bad it is; the tooltip says what happened.
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 14")]
 fn problem_badge(ui: &mut egui::Ui, problem: &ProblemLine) {
     let (rect, resp) =
         ui.allocate_exact_size(egui::vec2(BADGE_W, theme::HEADER_H), egui::Sense::hover());
@@ -236,6 +237,7 @@ fn file_tip(info: &NotesHeaderInfo) -> String {
 
 /// The ⚙ button and its menu. It takes the problem's colour while there
 /// is one, else the accent while a file of the user's is linked.
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 14")]
 fn file_button(
     ui: &mut egui::Ui,
     info: &NotesHeaderInfo,
@@ -342,6 +344,7 @@ fn menu_entries(info: &NotesHeaderInfo) -> Vec<MenuEntry> {
 }
 
 /// Draws `entries`; what was picked goes to `actions` and closes the menu.
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 14")]
 fn file_menu(ui: &mut egui::Ui, entries: &[MenuEntry], actions: &mut Vec<NoteLinkAction>) {
     ui.set_width(FILE_MENU_W);
     let t = theme::active();

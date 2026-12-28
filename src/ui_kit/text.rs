@@ -120,6 +120,10 @@ impl TextEditFontHint for egui::TextEdit<'_> {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "tests build what they draw with egui directly"
+)]
 mod tests {
     use super::TextEditFontHint as _;
     use crate::egui_test_frames::run_ui;

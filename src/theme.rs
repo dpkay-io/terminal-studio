@@ -241,6 +241,11 @@ impl Theme {
 }
 
 impl ThemeDef {
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the theme is where colours and fonts are made"
+    )]
+    #[expect(clippy::too_many_lines, reason = "restructure: Task 27")]
     fn build(&self) -> Theme {
         let c = |rgb: [u8; 3]| Color32::from_rgb(rgb[0], rgb[1], rgb[2]);
 
@@ -647,6 +652,10 @@ pub const EGUI_ANIMATION_S: f32 = 1.0 / 12.0;
 pub const PANEL_RESIZE_GRAB: f32 = 5.0;
 
 /// Pins egui's spacing, default text sizes and timing to the app's design.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the theme is where colours and fonts are made"
+)]
 pub fn apply_widget_metrics(style: &mut egui::Style) {
     use egui::{FontFamily, FontId, TextStyle};
     style.spacing.button_padding = BUTTON_PAD;
@@ -816,6 +825,10 @@ pub fn rgb(c: Color32) -> [u8; 3] {
     [c.r(), c.g(), c.b()]
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the theme is where colours and fonts are made"
+)]
 pub fn from_rgb(c: [u8; 3]) -> Color32 {
     Color32::from_rgb(c[0], c[1], c[2])
 }
@@ -825,6 +838,10 @@ pub fn from_rgb(c: [u8; 3]) -> Color32 {
 /// multiplies the gamma bytes instead, which makes a low alpha far fainter
 /// (red 243 at alpha 20 gives 75 here, 19 there), so every translucent
 /// colour in the app is made here (clippy.toml disallows egui's).
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the theme is where colours and fonts are made"
+)]
 pub fn rgba_unmultiplied(r: u8, g: u8, b: u8, a: u8) -> Color32 {
     match a {
         0 => Color32::TRANSPARENT,
@@ -928,6 +945,10 @@ fn ensure_term_contrast_inner(fg: Color32, bg: Color32) -> Color32 {
     }
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the theme is where colours and fonts are made"
+)]
 fn adjust_toward(fg_rgb: [u8; 3], bg_rgb: [u8; 3], lighten: bool) -> Option<Color32> {
     let mut cur = fg_rgb;
     for _ in 0..30 {
@@ -1142,6 +1163,7 @@ pub fn short_path(p: &std::path::Path) -> String {
 
 // ── Theme definitions ────────────────────────────────────────────────────────
 
+#[expect(clippy::too_many_lines, reason = "restructure: Task 27")]
 fn all_defs() -> Vec<ThemeDef> {
     vec![
         // 0: Catppuccin Mocha (default)
@@ -1759,6 +1781,10 @@ pub fn lerp_color(a: Color32, b: Color32, t: f32) -> Color32 {
 
 /// Blend `overlay` over `base` by `factor` (0.0 = all base, 1.0 = all overlay).
 /// Alpha channel is preserved from `base`.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the theme is where colours and fonts are made"
+)]
 pub fn blend_colors(base: Color32, overlay: Color32, factor: f32) -> Color32 {
     let factor = factor.clamp(0.0, 1.0);
     let r = (base.r() as f32 * (1.0 - factor) + overlay.r() as f32 * factor) as u8;
@@ -1770,6 +1796,10 @@ pub fn blend_colors(base: Color32, overlay: Color32, factor: f32) -> Color32 {
 // ── Tests ────────────────────────────────────────────────────────────────────
 
 #[cfg(test)]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "tests build what they draw with egui directly"
+)]
 mod tests {
 
     /// The bug: faint text at 2:1 in some themes.

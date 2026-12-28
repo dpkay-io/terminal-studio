@@ -57,6 +57,7 @@ fn problem_label(ui: &mut egui::Ui, text: &str) {
     );
 }
 
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 14")]
 fn path_label(ui: &mut egui::Ui, entry: &FolderEntry, max_width: f32) {
     let t = theme::active();
     let galley = ui_kit::one_line_elided(
@@ -98,6 +99,7 @@ fn name_field(ui: &mut egui::Ui, entry: &mut FolderEntry, focus: bool) {
 
 /// The full form for one folder. Returns the parent workspace to open
 /// instead, when the user asks for it.
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 14")]
 fn single_folder_form(
     ui: &mut egui::Ui,
     dialog: &mut OpenFolderDialog,

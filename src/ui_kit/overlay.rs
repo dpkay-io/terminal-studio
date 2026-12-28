@@ -171,6 +171,10 @@ fn keep_keyboard_inside(ctx: &egui::Context, id: egui::Id, dim_layer: egui::Laye
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "tests build what they draw with egui directly"
+)]
 mod tests {
     use super::*;
     use crate::egui_test_frames::{click_at, key_pressed, run_ui};

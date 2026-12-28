@@ -78,6 +78,7 @@ fn save_fields(
     });
 }
 
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 14")]
 fn edit_fields(
     ui: &mut egui::Ui,
     dlg: &mut WorkspaceEditDialog,

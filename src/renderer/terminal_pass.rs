@@ -171,6 +171,11 @@ impl<'a> TerminalView<'a> {
 
     /// Render the terminal. `cursor_alpha` controls blink fade (0.0–1.0).
     /// Scroll position is read from the term's internal `display_offset`.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the terminal draws the program's own colours, in the font from the settings"
+    )]
+    #[expect(clippy::too_many_lines, reason = "restructure: Task 29")]
     pub fn show(
         &self,
         ui: &mut egui::Ui,
@@ -613,6 +618,10 @@ impl<'a> TerminalView<'a> {
     }
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the terminal draws the program's own colours, in the font from the settings"
+)]
 fn resolve_color(color: Color, is_fg: bool, t: &Theme) -> egui::Color32 {
     match color {
         Color::Named(named) => resolve_named(named, is_fg, t),
@@ -686,6 +695,10 @@ fn ansi_indexed(index: u8, t: &Theme) -> (u8, u8, u8) {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "tests build what they draw with egui directly"
+)]
 mod tests {
     use super::*;
     use egui::{pos2, vec2, Rect};
