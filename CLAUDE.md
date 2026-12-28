@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1918 on macOS)
+cargo test               # all unit tests (1919 on macOS)
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
 RUST_LOG=debug cargo run # enable debug logging
 ```
@@ -210,6 +210,7 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 | `src/app/ui/command_palette.rs` | Command palette: action search/filter/dispatch; keyboard-driven execution |
 | `src/app/ui/find_bar.rs` | `FindBar`: the find bar over a terminal, file, note or diff (box, ▲ ▼, "3/12"; Enter / F3 only while the box has the keyboard). It takes the keyboard as it opens and from its own tab, never from a dialog or another text box the user went to. What it finds in is the caller's |
 | `src/app/ui/find_reveal.rs` | Find in a file, note or diff: `for_each_match_rect()` (where matches are in a text box's laid-out text, wrapped rows included; only the matches of the rows in view, and of the one gone to, are looked at; pure), `scroll_into_view()` — the one rule: a match in view stays where it is, else it goes to the middle. Asked for once per match gone to (`TextSearchState::take_reveal()`), so the view is free to scroll afterwards. A tab switched to or a changed text is searched again without scrolling (`keep_up_with()`: the tab and its text's revision). The scroll areas of these views are not animated, so where it goes is where the next frame draws |
+| `src/app/ui/highlight_cache.rs` | `highlighted_galley()`: the file editor's highlighted text, kept by text, theme and size; a new width only wraps the coloured job again |
 | `src/app/ui/find_room.rs` | `show_with_room()`: while find is open, a file's, note's or diff's scroll area has empty room above its content for what the find bar hides; a view scrolled down moves with it, so nothing jumps |
 | `src/app/ui/open_folders_dialog.rs` | The Open Folder dialog: one folder gets the full form (path, "inside workspace" note with Open-instead, shell, Save as Workspace, name, colour); several get a compact row each (tick, colour swatch that expands the colour choices inline, name, path) |
 | `src/app/ui/new_label_dialog.rs` | `NewLabelDialog`: the New Label dialog (name and icon; Enter creates, the name box takes the keyboard) |
@@ -623,6 +624,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/ui/pane_renderer.rs` | 13 | drop-preview geometry: join covers the leaf, each edge covers the matching half; the active text box id is read and written without taking egui's context lock twice (no deadlock, also while another thread asks for repaints); a press in another split's content focuses it, outside it or on a popup over it does not; on its bar or edge grab strip only a click does, a drag from its bar never; a text box that takes the keyboard shows its cursor at once; a terminal with the keyboard keeps it without ending a composition |
 | `src/app/ui/pane_labels.rs` | 32 | per-content-kind display text (a note: "Notes · <workspace>"), tooltips (a note: where it is kept), pane directory, workspace colour, untitled buffer numbering, the workspace rule (subfolder, outside every workspace, no folder yet, folder over opened-in, files, notes, deleted) |
 | `src/app/ui/workspace_dialogs.rs` | 2 | Save Workspace and Workspace Settings keep the keyboard in the name box after Enter on a taken name |
+| `src/app/ui/highlight_cache.rs` | 1 | a new width wraps again without colouring again |
 | `src/app/ui/dialogs.rs` | 1 | unsaved-changes note wording |
 | `src/app/macos_menu.rs` | 10 | every titlebar toggle in the menu once, Mac placement and wording (Show/Hide titles, checkmarks, Settings… stays open), shortcut → key equivalent, exact-chord match (Shift not applied), menu state |
 | `src/app/view_toggles.rs` | 1 | toggle list has no duplicates |
@@ -660,7 +662,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/macos_hotkeys.rs` | 5 | macOS's own shortcuts read (⇧⌘3, ⌃⌘Space), unknown key codes skipped, unique key codes, the live system list |
 | `src/macos_key_repeat.rs` | 1 | the accent menu is off once installed |
 | `src/app/macos_quit.rs` | 2 | a macOS quit request is cancelled and reported once, names NUL-terminated |
-| **Total** | **1918 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1919 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 

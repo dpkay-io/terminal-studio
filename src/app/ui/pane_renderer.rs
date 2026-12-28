@@ -15,6 +15,7 @@ use super::editor_gutter::paint_line_numbers;
 use super::find_bar::{self, FindBar, FindStep};
 use super::find_reveal::{for_each_match_rect, scroll_into_view};
 use super::find_room::show_with_room;
+use super::highlight_cache::highlighted_galley;
 use super::info_bar::InfoBarAction;
 use super::note_text_box::note_text_box;
 use super::split_divider::SplitEdit;
@@ -24,24 +25,6 @@ use crate::pane_tree::{split_rect, SplitDir};
 use crate::renderer::terminal_pass::TerminalGeometry;
 use crate::syntax;
 use crate::theme;
-
-fn text_fingerprint(s: &str) -> u64 {
-    use std::hash::{Hash, Hasher};
-    let mut h = std::collections::hash_map::DefaultHasher::new();
-    s.hash(&mut h);
-    h.finish()
-}
-
-#[derive(Clone)]
-struct SyntaxGalleyCache {
-    text_hash: u64,
-    theme_id: crate::theme::ThemeId,
-    /// The text's size when laid out: a zoom lays it out again.
-    font_size: f32,
-    /// The width it was wrapped to: a resize lays it out again.
-    wrap_width: f32,
-    galley: std::sync::Arc<egui::Galley>,
-}
 
 /// The digit the editor's line-number gutter is measured by.
 const GUTTER_DIGIT: char = '0';
@@ -510,36 +493,9 @@ fn render_file_editor_leaf(
                             let mut layouter =
                                 |ui: &egui::Ui, buf: &dyn egui::TextBuffer, wrap_width: f32| {
                                     let s = buf.as_str();
-                                    let hash = text_fingerprint(s);
-                                    let current_theme = theme::active().id;
-                                    let font_size =
-                                        ui.style().text_styles[&egui::TextStyle::Monospace].size;
-                                    let cached: Option<SyntaxGalleyCache> =
-                                        ui.ctx().data(|d| d.get_temp(cache_id));
-                                    if let Some(c) = cached {
-                                        if c.text_hash == hash
-                                            && c.theme_id == current_theme
-                                            && c.font_size == font_size
-                                            && c.wrap_width == wrap_width
-                                        {
-                                            return c.galley;
-                                        }
-                                    }
-                                    let job = syntax::highlight_layout_job(ui, s, syn, wrap_width);
-                                    let galley = ui.fonts_mut(|f| f.layout_job(job));
-                                    ui.ctx().data_mut(|d| {
-                                        d.insert_temp(
-                                            cache_id,
-                                            SyntaxGalleyCache {
-                                                text_hash: hash,
-                                                theme_id: current_theme,
-                                                font_size,
-                                                wrap_width,
-                                                galley: galley.clone(),
-                                            },
-                                        )
-                                    });
-                                    galley
+                                    highlighted_galley(ui, cache_id, s, wrap_width, || {
+                                        syntax::highlight_layout_job(ui, s, syn, wrap_width)
+                                    })
                                 };
                             egui::TextEdit::multiline(text)
                                 .id_salt((FILE_EDITOR_TEXT_ID, pane_id))

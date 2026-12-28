@@ -13,6 +13,7 @@ pub(in crate::app) mod find_reveal;
 mod find_room;
 pub(in crate::app) mod focus_ring;
 pub(in crate::app) mod git_panel;
+mod highlight_cache;
 pub(super) mod info_bar;
 pub(in crate::app) mod left_panel;
 mod new_label_dialog;
