@@ -5,7 +5,6 @@ src/app.rs 2
 src/app/drag.rs 1
 src/app/git_diff.rs 7
 src/app/markdown.rs 4
-src/app/os_drop.rs 2
 src/app/state.rs 1
 src/app/term_ime.rs 1
 src/app/testkit/gestures.rs 2
