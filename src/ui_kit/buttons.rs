@@ -77,9 +77,7 @@ pub fn icon_button(
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
     }
     let t = theme::active();
-    let hover_t =
-        ui.ctx()
-            .animate_bool_with_time(id.with("hover_anim"), resp.hovered(), theme::ANIM_FAST);
+    let hover_t = super::animated_hover(ui.ctx(), id, resp.hovered());
 
     let bg = match style {
         IconButtonStyle::Default => {

@@ -916,7 +916,7 @@ fn button_face(
     if hovered {
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
     }
-    let hover_t = crate::app::ui::animation::animated_hover(ui.ctx(), id, hovered);
+    let hover_t = crate::ui_kit::animated_hover(ui.ctx(), id, hovered);
     let bg = theme::lerp_color(
         egui::Color32::TRANSPARENT,
         theme::active().surface1,

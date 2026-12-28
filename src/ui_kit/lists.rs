@@ -18,12 +18,8 @@ pub fn list_item(
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
     }
 
-    let sel_t = ui
-        .ctx()
-        .animate_bool_with_time(id.with("sel"), selected, theme::ANIM_FAST);
-    let hover_t =
-        ui.ctx()
-            .animate_bool_with_time(id.with("hover"), resp.hovered(), theme::ANIM_FAST);
+    let sel_t = super::fade(ui.ctx(), id.with("sel"), selected);
+    let hover_t = super::animated_hover(ui.ctx(), id, resp.hovered());
 
     let bg = if sel_t > 0.01 {
         theme::lerp_color(egui::Color32::TRANSPARENT, t.surface1, sel_t)

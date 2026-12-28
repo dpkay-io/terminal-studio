@@ -8,6 +8,7 @@
 use crate::editor_group::GroupNode;
 use crate::pane_tree::SplitDir;
 use crate::theme;
+use crate::ui_kit;
 
 /// A change asked for on a divider this frame.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -70,13 +71,9 @@ pub(in crate::app) fn split_divider(
     let div_resp = ui.interact(div_rect, div_id, egui::Sense::CLICK | egui::Sense::DRAG);
     let menu_open = egui::Popup::is_id_open(ui.ctx(), egui::Popup::default_response_id(&div_resp));
     let is_active = div_resp.dragged() || div_resp.hovered() || menu_open;
-    let anim_t = ui
-        .ctx()
-        .animate_bool_with_time(div_id.with("anim"), is_active, theme::ANIM_FAST);
+    let anim_t = ui_kit::fade(ui.ctx(), div_id, is_active);
     let t = theme::active();
-    let drag_t =
-        ui.ctx()
-            .animate_bool_with_time(div_id.with("drag"), div_resp.dragged(), theme::ANIM_FAST);
+    let drag_t = ui_kit::fade(ui.ctx(), div_id.with("drag"), div_resp.dragged());
     let line_width = theme::STROKE_THIN + (theme::STROKE_MEDIUM - theme::STROKE_THIN) * drag_t;
     let line_color = theme::lerp_color(t.border_subtle, t.border_focus, anim_t);
     let stroke = egui::Stroke::new(line_width, line_color);

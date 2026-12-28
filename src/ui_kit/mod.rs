@@ -1,3 +1,4 @@
+mod animation;
 mod buttons;
 mod containers;
 mod dialog_enter;
@@ -10,6 +11,7 @@ mod overlay_keys;
 mod panel_tab;
 mod text;
 
+pub use animation::*;
 pub use buttons::*;
 pub use containers::*;
 pub use dialog_enter::*;

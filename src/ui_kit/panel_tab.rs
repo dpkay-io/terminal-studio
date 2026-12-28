@@ -20,9 +20,7 @@ pub fn panel_tab(
         .ctx()
         .read_response(ui.next_auto_id())
         .is_some_and(|tab| tab.hovered());
-    let hover_t = ui
-        .ctx()
-        .animate_bool_with_time(id, hovered, theme::ANIM_FAST);
+    let hover_t = super::animated_hover(ui.ctx(), id, hovered);
     let colour = if active || open {
         t.text
     } else {
