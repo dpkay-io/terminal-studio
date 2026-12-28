@@ -14,7 +14,7 @@ src/app/git_worker.rs -> src/app/commit_dialog.rs 3
 src/app/git_worker.rs -> src/app/testkit/mod.rs 1
 src/app/scrollback_saver.rs -> egui 3
 src/app/scrollback_saver.rs -> src/app/state.rs 1
-src/app/scrollback_saver.rs -> src/app/testkit/mod.rs 4
+src/app/scrollback_saver.rs -> src/app/testkit/mod.rs 5
 src/app/watcher.rs -> egui 2
 src/app/watcher.rs -> src/app/file_browser.rs 1
 src/app/watcher.rs -> src/app/testkit/mod.rs 6
