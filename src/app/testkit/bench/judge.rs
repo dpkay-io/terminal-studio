@@ -207,6 +207,10 @@ fn judge(
         if let Some(gone) = base.keys().find(|case| !new.contains_key(*case)) {
             return Err(format!("the new build has no result for {gone}"));
         }
+        let mut before = slower.iter().flatten();
+        if let Some((gone, _)) = before.find(|(case, _)| !base.contains_key(case)) {
+            return Err(format!("{gone} was slower and was not measured again"));
+        }
         table = format!(
             "{:<16} {:<6} {:>10} {:>10} {:>10} {:>12} {:>10}\n",
             "case", "build", "median ms", "mean ms", "p95 ms", "allocations", "bytes"
@@ -441,6 +445,10 @@ mod tests {
             slower.is_empty() && table.contains("not in the base"),
             "{table}"
         );
+        // Slower once, and not measured again.
+        let slow = one.clone() + &printed("typing", &[flat(2.0)]);
+        let refused = judge(&none, 1, &[(both, slow), (one.clone(), one)]);
+        assert!(refused.unwrap_err().contains("typing"));
     }
 
     #[test]

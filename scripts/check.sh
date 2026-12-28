@@ -79,24 +79,27 @@ step() {
 has_scenarios() { grep -q '^testkit = ' Cargo.toml; }
 has_frame_bench() { [ -f tests/frame_bench.rs ]; }
 
-# The dependencies, before any step needs them: a network failure in the
-# middle of one would read as that step failing.
-fetch() {
-  local try log="$LOGS/$here-fetch.log"
-  for try in $(seq "$FETCH_TRIES"); do
-    cargo fetch --locked >"$log" 2>&1 && return 0
-    [ "$try" = "$FETCH_TRIES" ] || sleep "$FETCH_PAUSE_SECONDS"
-  done
-  echo "– $here: could not run: the dependencies could not be fetched, see $log"
-  tail -n "$SHOWN_LINES" "$log" | sed 's/^/    /'
-  return 1
-}
-
 has_windows_target() {
   local installed
   # Not a pipe into grep -q: under pipefail that can fail although it matched.
   installed=$(rustup target list --installed 2>/dev/null) || return 1
   grep -qx "$WINDOWS_TARGET" <<<"$installed"
+}
+
+# The dependencies, before any step needs them: a network failure in the
+# middle of one would read as that step failing. Only those of the systems it
+# builds for: offline, there may be no others.
+fetch() {
+  local try log="$LOGS/$here-fetch.log" targets
+  targets=(--target "$(rustc -vV | sed -n 's/^host: //p')")
+  if [ "$here" = Linux ] && has_windows_target; then targets+=(--target "$WINDOWS_TARGET"); fi
+  for try in $(seq "$FETCH_TRIES"); do
+    cargo fetch "${targets[@]}" >"$log" 2>&1 && return 0
+    [ "$try" = "$FETCH_TRIES" ] || sleep "$FETCH_PAUSE_SECONDS"
+  done
+  echo "– $here: could not run: the dependencies could not be fetched, see $log"
+  tail -n "$SHOWN_LINES" "$log" | sed 's/^/    /'
+  return 1
 }
 
 check_here() {
