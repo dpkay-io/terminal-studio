@@ -6,11 +6,12 @@ use super::preview_header;
 use crate::app::markdown::render_markdown;
 use crate::app::markdown_texts::MarkdownText;
 use crate::theme;
-use crate::ui_kit::{self, Danger, MenuItem};
+use crate::ui_kit::{self, BareButton, Danger, MenuItem};
 use std::path::{Path, PathBuf};
 
 /// The narrowest the list is.
 const LIST_MIN_W: f32 = 200.0;
+
 /// How much of the window's height the files may take before they scroll,
 /// and the least they are given.
 const LIST_HEIGHT_SHARE: f32 = 0.5;
@@ -36,7 +37,6 @@ pub(in crate::app) struct MdFilesChoice {
 
 /// The menu of `files` under `tab`, which a click on it opens and shuts.
 /// `shown` is the file the panel shows.
-#[expect(clippy::disallowed_methods, reason = "restructure: Task 14")]
 pub(in crate::app) fn md_files_menu(
     tab: &egui::Response,
     popup_id: egui::Id,
@@ -66,11 +66,8 @@ pub(in crate::app) fn md_files_menu(
                             }
                             let right = egui::Layout::right_to_left(egui::Align::Center);
                             ui.with_layout(right, |ui| {
-                                let cross = egui::RichText::new("×")
-                                    .size(theme::FONT_UI_SM)
-                                    .color(t.overlay1);
-                                let close = ui.add(egui::Button::new(cross).frame(false));
-                                if close.on_hover_text("Close").clicked() {
+                                let close = BareButton::new("×").colour(t.overlay1).small();
+                                if close.show(ui).on_hover_text("Close").clicked() {
                                     choice.close = Some(path.clone());
                                 }
                             });
