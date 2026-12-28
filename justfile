@@ -24,8 +24,9 @@ fmt-fix:
 build-release:
     cargo build --release
 
-# Run all checks (format, lint, test)
-check-all: fmt lint test
+# Run what GitHub checks: here, and on Linux in a container
+check-all:
+    bash scripts/check.sh
 
 # Audit dependencies for security advisories and license issues
 audit:

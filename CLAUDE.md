@@ -11,7 +11,10 @@ cargo build --release    # opt-level 3, LTO=true, codegen-units=1
 cargo test               # all unit tests (1551 on macOS)
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
 RUST_LOG=debug cargo run # enable debug logging
+scripts/check.sh         # what GitHub checks, here and on Linux (Docker): before every push
 ```
+
+`scripts/check.sh` runs the steps of `.github/workflows/ci.yml` (change both together) and names what it could not check. Its Linux part (`scripts/check/linux.sh`, `linux.Dockerfile`: GitHub's Ubuntu version) copies the checkout into a container, also runs Clippy for Windows, and puts recordings that differ in `target/check/recorded/linux`. `devcycle.yaml` + `scripts/check/devcycle.sh`: the same as a gate before a merge or release. `.github/workflows/rerun-lost-jobs.yml` runs jobs again that GitHub found no machine for.
 
 The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and release builds all use it. Rust 1.100.0 couldn't compile `objc2 0.4.1`, which eframe 0.28 pulled in on macOS; eframe 0.37 no longer does. Move the pin in its own PR once build + clippy pass on the new version.
 
