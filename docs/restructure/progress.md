@@ -10,3 +10,23 @@ This file records each step of the restructure as it lands: what was done, in wh
 | 5b. Scenarios: notes, git, conflicts | not opened yet | 27 scenarios recorded on macOS; Linux and Windows recordings come from CI. Six missing repaint requests were each removed to see scenarios fail. Bugs found are in bugs.md, none fixed; several lose work. |
 | 6a. Scenarios: search, dialogs, menus, settings, themes | #97 | 37 scenarios recorded on macOS; Linux and Windows recordings come from CI. Four missing repaint requests (search across sessions, file search, update state, system monitor), a changed theme colour, a lowered terminal contrast floor and an Escape that no longer closes dialogs were each made to see scenarios fail. Bugs found are in bugs.md, none fixed. |
 | 6b. Scenarios: old config folders, failures, window widths, feature coverage | not opened yet | 16 scenarios recorded on macOS; Linux and Windows recordings come from CI. A full run now fails unless every action, dialog, pane kind, drag and drop target occurs. Restores from folders written by 0.23.2, 0.24.0 and 0.25.0. Bugs found are in bugs.md, none fixed; one loses saved terminal output. |
+
+## Task 7b proof runs
+
+One deliberate bug per new scenario file, then `git checkout` of the file.
+
+| Scenario file | Broken | Failed |
+|---|---|---|
+| `session_list_more` | a split heading's `Unsplit All` wording | `session_list/unsplitting_all_from_a_heading` |
+| `dialogs_more` | the switcher's `Conflicts: ` label | `dialogs/the_switcher_names_every_kind` |
+| `panes_more` | the arrow in a diff pane's header | `splits/finding_in_a_diff` |
+| `markdown_preview` | strikethrough dropped | `editor/markdown_text_of_every_kind` |
+| `titlebar_more` | the green traffic light's colour | `windows/the_circles_of_the_title_bar` |
+| `conflicts_more` | the `All Ours` wording | `conflicts/sides_of_unequal_length` |
+| `settings_more` | the `Lines per scroll tick:` wording | `settings/leaving_the_shell_to_the_app` |
+| `rows_more` | a row menu's `Duplicate` wording | `session_list/duplicating_from_another_rows_menu`, `session_list/a_copy_of_a_tab_without_a_folder` |
+| `git_menus` | the menu's `View diff` wording | `git/a_plain_file_that_lost_its_first_line` |
+| `finder_more` | `No matching files` | `search/finding_files_outside_every_workspace`, `search/finding_files_of_a_folder_that_went` |
+| `leftovers` | the unreadable Markdown tab's wording | `failures/a_markdown_tab_of_a_file_that_cannot_be_read` |
+
+Three other breaks went unnoticed, so no new scenario shows them: the session filter's `No matches`, the Duplicate button's `Duplicate: <program>` hover text and the `Rename` entry of a row's menu (tried against the scenarios likeliest to open them, not the whole suite).
