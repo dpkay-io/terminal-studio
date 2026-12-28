@@ -137,6 +137,10 @@ libc = { version = "0.2", optional = true }
 
 [dev-dependencies]
 tempfile = "3"
+# `tests/structure.rs` reads the source as the compiler does, with line
+# numbers. Both are already in the tree via the derive macros.
+syn = { version = "2", features = ["full", "visit"] }
+proc-macro2 = { version = "1", features = ["span-locations"] }
 # Builds the event-loop errors eframe reports, for the renderer-fallback
 # tests. Same version eframe uses; no features, so test builds enable none
 # eframe does not already.
