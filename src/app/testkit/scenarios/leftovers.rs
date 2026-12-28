@@ -15,7 +15,7 @@ pub(super) fn all() -> Vec<Scenario> {
         &[("closed_output_that_cannot_be_kept", closed_output_not_kept)],
     );
     #[cfg(not(unix))]
-    let unix_only = Vec::new();
+    let unix_only: Vec<Scenario> = Vec::new();
     let mut all = Scenario::list(
         Area::Failures,
         &[
