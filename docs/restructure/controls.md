@@ -18,9 +18,9 @@ None of the raw icon buttons fits `IconButton::show_at`: all flow in the layout.
 
 | Site | What | Size of the button | Font | Colour | Cursor | Disabled |
 |---|---|---|---|---|---|---|
-| `app.rs:1696` | close in the Markdown tabs' menu, hover text | none, frameless | 11 | `overlay1` | arrow | |
+| `app.rs:1696` | close in the Markdown tabs' menu, hover text | none, frameless | 11 | `overlay1` | hand | |
 | `git_diff.rs:30` | previous / next change | none, frameless | 13 | `text` | hand | `overlay0`, arrow, hover text still shown |
-| `git_panel.rs:223` | refresh, hover text | none, frameless | 13 proportional | `text` | arrow | |
+| `git_panel.rs:223` | refresh, hover text | none, frameless | 13 proportional | `text` | hand | |
 | `git_panel.rs:538` | a row's button, hover text | none, frameless | 14 monospace | by caller | hand | |
 | `notes_header.rs:255` | notes file menu, whole hover text | `HEADER_H` square, frameless | 13 | by state: warning or error, `accent`, `fg_muted` | hand | |
 | `preview_header.rs:223` | `header_icon_button` (used by other headers too) | `HEADER_H` square, frameless | 13 | default | hand | |
@@ -30,22 +30,22 @@ None of the raw icon buttons fits `IconButton::show_at`: all flow in the layout.
 
 | Site | What | Frame and size | Font | Colour | Cursor | Disabled | Component / variant to add |
 |---|---|---|---|---|---|---|---|
-| `app.rs:1814` | "+" save as workspace | egui's, `R_MD` | 11 | `accent_strong` on a plain button | arrow | | `Button` plain, small text |
-| `dialogs.rs:228` | close the switcher "×" | egui's, `R_MD`, `BTN_W` square | 14 | default | arrow | | `Button` plain, square |
+| `app.rs:1814` | "+" save as workspace | egui's, `R_MD` | 11 | `accent_strong` on a plain button | hand | | `Button` plain, small text |
+| `dialogs.rs:228` | close the switcher "×" | egui's, `R_MD`, `BTN_W` square | 14 | default | hand | | `Button` plain, square |
 | `git_panel.rs:554` | text button, hover text | egui's, `R_SM` | 11 | `accent_strong` on a plain button | hand | | `Button` plain, tight corners |
 | `git_panel.rs:572` | `filled_button` | filled by caller, `R_SM` | 11 | `text_on` the fill | hand | filled `surface1`, text `text_on` it, then egui's fade | `ToolbarButton` with a disabled look (this one) |
 | `failure_box.rs:62` | "anyway" | egui's, `R_SM` | 11 | `text` | hand | | `Button` plain, tight corners |
-| `open_folders_dialog.rs:124` | "Open … instead" | egui's, `R_SM` | 11 | default | arrow | | `Button` plain, tight corners |
-| `workspace_dialogs.rs:133` | "Delete" | egui's, `R_MD`, 1 px `error` outline | 13 | `error` on a plain button | arrow | | `Button` plain, danger outline |
-| `settings_overlay.rs:535, 574, 613` | open log folder, check again, retry | `small_button` | 13 | default | arrow | | `Button` plain, small |
-| `settings_overlay.rs:582, 603, 626` | update, restart, check for updates | egui's | 13 | default | arrow | | `Button` plain |
+| `open_folders_dialog.rs:124` | "Open … instead" | egui's, `R_SM` | 11 | default | hand | | `Button` plain, tight corners |
+| `workspace_dialogs.rs:133` | "Delete" | egui's, `R_MD`, 1 px `error` outline | 13 | `error` on a plain button | hand | | `Button` plain, danger outline |
+| `settings_overlay.rs:535, 574, 613` | open log folder, check again, retry | `small_button` | 13 | default | hand | | `Button` plain, small |
+| `settings_overlay.rs:582, 603, 626` | update, restart, check for updates | egui's | 13 | default | hand | | `Button` plain |
 | `zoom_badge.rs:61` | "125%" pill, hover text | `surface1`, `border_subtle` outline, `R_MD`, width by label | 11 | `text` | hand | | `Button` pill |
 | `app_files_notice.rs:121` | dismiss and show folder | frameless | 13 | the notice's own | hand | | `Button` frameless |
-| `session_list.rs:416` | header extras, hover text | egui's | 13 | default | arrow | | `Button` plain |
+| `session_list.rs:416` | header extras, hover text | egui's | 13 | default | hand | | `Button` plain |
 
 ## Menu and drop-down entries
 
-All are egui's default button or selectable row with the default look, 13 pt, arrow, unless said.
+All are egui's default button or selectable row with the default look, 13 pt, hand, unless said.
 
 | Site | What differs | Component / variant |
 |---|---|---|
@@ -84,17 +84,17 @@ These do not show in `raw_controls.txt`.
 | Site | What | Look | Cursor | Component |
 |---|---|---|---|---|
 | `preview_header.rs:196` | 👁 preview toggle (`Button::selectable`) | frame only while on or hovered, 16 pt, `text` on / `fg_muted` off, fixed size, hover text | hand | `IconButton` toggle |
-| `session_list.rs:374` | "+ New" (`menu_button`) | egui's, 13 pt, hover text | arrow | menu button (12) |
-| `session_list.rs:423` | "more" (`menu_button`) | egui's, 13 pt, hover text | arrow | menu button |
-| `left_panel/sort_menu.rs:23` | ⇅ (`menu_button`) with radio entries at `:27` | egui's, 13 pt, hover text | hand on the button, arrow in the menu | menu button, `MenuItem` checked |
-| `session_list.rs:1730` | "Labels" (`SubMenuButton`), stays open on a tick | egui's | arrow | `MenuItem` submenu |
+| `session_list.rs:374` | "+ New" (`menu_button`) | egui's, 13 pt, hover text | hand | menu button (12) |
+| `session_list.rs:423` | "more" (`menu_button`) | egui's, 13 pt, hover text | hand | menu button |
+| `left_panel/sort_menu.rs:23` | ⇅ (`menu_button`) with radio entries at `:27` | egui's, 13 pt, hover text | hand | menu button, `MenuItem` checked |
+| `session_list.rs:1730` | "Labels" (`SubMenuButton`), stays open on a tick | egui's | hand | `MenuItem` submenu |
 | `notes_header.rs:371, 382` | file choices (`radio`) | egui's | hand while it would change something | `MenuItem` checked |
 | `new_label_dialog.rs:43` | icon grid (`selectable_label`) | 18 pt, the chosen one filled | hand | an icon choice grid, or `Chip` with an icon |
-| `app.rs:1687` | Markdown tabs' menu entries (`selectable_label`) | 11 pt | arrow | `MenuItem` checked |
-| `app.rs:1707` | "Close All (n)" in the same menu (`selectable_label`, never selected) | 11 pt, `error` | arrow | `MenuItem`, danger |
-| `session_list.rs:596, 677, 693` | filter drop-down entries (`selectable_label`), labels in their colour | 13 pt | arrow | `MenuItem` checked |
-| `settings_overlay.rs:406` | cursor style (`selectable_label` row) | egui's | arrow | `Chip` differs in look: a segmented choice |
-| `settings_overlay.rs:471, 515` | shell and log level (`ComboBox`), entries `:475, 487, 519` | egui's | arrow | drop-down (none planned yet) |
+| `app.rs:1687` | Markdown tabs' menu entries (`selectable_label`) | 11 pt | hand | `MenuItem` checked |
+| `app.rs:1707` | "Close All (n)" in the same menu (`selectable_label`, never selected) | 11 pt, `error` | hand | `MenuItem`, danger |
+| `session_list.rs:596, 677, 693` | filter drop-down entries (`selectable_label`), labels in their colour | 13 pt | hand | `MenuItem` checked |
+| `settings_overlay.rs:406` | cursor style (`selectable_label` row) | egui's | hand | `Chip` differs in look: a segmented choice |
+| `settings_overlay.rs:471, 515` | shell and log level (`ComboBox`), entries `:475, 487, 519` | egui's | hand | `drop_down()` in `ui_kit/choices.rs` |
 | `settings_overlay.rs:26, 145, 368, 383, 448` | numbers (`DragValue`) | egui's | egui's resize arrows | number field (none planned yet) |
 | `color_choice.rs:54` | egui's colour picker | egui's | egui's | stays egui's |
 
@@ -109,9 +109,9 @@ Painted by hand on `ui.interact` or `allocate_exact_size` (no egui widget draws 
 | `session_list.rs:781, 990, 1206` | filter rows, split headers, session rows | hand; split headers arrow |
 | `workspace_section.rs:277-360, 522` | workspace cards, ⚙, note icon, "Other" | hand on card, ⚙ and "Other"; nothing of its own on the note icon |
 | `tab_bar.rs:164` | pane tabs | hand |
-| `settings_overlay.rs:260` | theme swatches | arrow |
+| `settings_overlay.rs:260` | theme swatches | hand |
 | `dialogs.rs:517, 592` | switcher rows | hand |
-| `closed_sessions_picker.rs:259`, `git_panel.rs:353`, `file_browser.rs:168-320` | list rows | hand in the git panel and file browser; arrow on closed sessions |
+| `closed_sessions_picker.rs:259`, `git_panel.rs:353`, `file_browser.rs:168-320` | list rows | hand |
 | `split_divider.rs:71`, `app.rs:1958` | dividers | resize |
 | `renderer/terminal_pass.rs:532` | the terminal's scrollbar, dragged; wider while the pointer is near | arrow |
 
