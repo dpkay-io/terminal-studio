@@ -142,6 +142,7 @@ The restructure must not change how the app behaves. Bugs found along the way ar
 | The right panel's tabs never brighten under the pointer: the hover fade is asked for twice a frame, first as not hovered, and egui moves it only on the first, so it stays at nothing. So a tab under the pointer keeps the quiet `fg_muted` on egui's hover fill: 3.0 to 4.3 : 1, under AA, in 12 of the 15 themes | `show_tab` in `ui_kit/tab_strip.rs` | 11 | Fixed in PR #119 |
 | In the command palette a long command or file name runs under its shortcut or its folder, and a folder wider than the row is drawn past the row's edge: nothing is cut with … or shown on hover | `ui_kit/list_row.rs` (before: `render_file_row`) | 11 | Fixed in PR #119 |
 | The git panel's "Committed" title is too faint to read well on four themes (Solarized dark and light, Gruvbox dark, Catppuccin Latte: 3.0 to 4.3 : 1, under AA's 4.5) | `GitPanel::unpushed_section` (the theme's blue on the panel) | 11 | Fixed in PR #119 |
+| The Replace File and New Label dialogs keep their width (420, 340 points) in a window narrower than that plus their margins, so their sides and part of their text are outside it (420 in a 400 point window: its contents run from -10 to 410). The window is at least 640 wide, so it takes a zoomed window (⌘+) | `replace_file_dialog.rs`, `new_label_dialog.rs` (now `DialogWidth::Exactly`) | 12 | Open |
 
 
 ## Found while fixing those

@@ -49,26 +49,26 @@ All are egui's default button or selectable row with the default look, 13 pt, ha
 
 | Site | What differs | Component / variant |
 |---|---|---|
-| `git_panel.rs:413-455` | "Delete file", "Revert changes" in `error` | `MenuItem`, danger (Task 12) |
-| `workspace_section.rs:458-477` | | `MenuItem` |
-| `workspace_section.rs:483, 580` | "Close all sessions" in `danger_fg` | `MenuItem`, danger |
+| `git_panel.rs:413-455` | "Delete file", "Revert changes" in `error` | moved: `MenuItem`, `Danger::Strong` |
+| `workspace_section.rs:458-477` (Open in New Window and the rest) | | `MenuItem`; only "Close all sessions" has moved |
+| `workspace_section.rs:483, 580` | "Close all sessions" in `danger_fg` | moved: `MenuItem`, `Danger::Soft` |
 | `session_list.rs:380, 389, 428, 486, 498, 507, 1094, 1098, 1704, 1714, 1719, 1854` | hover text on some | `MenuItem` |
 | `session_list.rs:1765` | a label: ✓ or room for it, icon and name, in the label's colour made readable on `base_rgb`; the menu stays open | `MenuItem`, in the label's colour |
 | `session_list.rs:1776` | "+ New label…" in `fg_path` | `MenuItem`, accented |
 | `session_list.rs:1790` | "Close" in `danger_fg` | `MenuItem`, danger |
-| `info_bar.rs:370, 374, 393` | | `MenuItem` |
-| `closed_sessions_picker.rs:270, 274` | | `MenuItem` |
+| `info_bar.rs:370, 374, 393` | | moved: `MenuItem` |
+| `closed_sessions_picker.rs:270, 274` | | moved: `MenuItem` |
 | `notes_header.rs:397` | hand, hover text | `MenuItem` |
-| `split_divider.rs:146` | hover text | `MenuItem` |
-| `file_browser.rs:368, 376` | | `MenuItem` |
-| `term_context_menu.rs:49` | at least 22 high, menu 140 wide; disabled without a selection | `MenuItem`, tall, `enabled` |
-| `containers.rs:121` | the dialog's own "×" | `Dialog` (Task 12) |
+| `split_divider.rs:146` | hover text | moved: `MenuItem` |
+| `file_browser.rs:368, 376` | | moved: `MenuItem` |
+| `term_context_menu.rs:49` | at least 22 high, menu 140 wide; disabled without a selection | moved: `MenuItem`, `tall`, `enabled` |
+| `containers.rs:121` | the dialog's own "×" | moved: `Dialog::closable` |
 
 ## Text boxes
 
 | Site | Look | Component / variant |
 |---|---|---|
-| `search_bar.rs:56` | frameless, 11 pt, hint in the same font, icon before it; around both a painted box `SEARCH_BAR_H` (22) high: `bg_input`, `R_SM`, 1 px `border_focus` while focused, else `border_subtle` | `SearchField` (Task 12) |
+| `search_bar.rs:56` | frameless, 11 pt, hint in the same font, icon before it; around both a painted box `SEARCH_BAR_H` (22) high: `bg_input`, `R_SM`, 1 px `border_focus` while focused, else `border_subtle` | moved: `SearchField` |
 | `find_bar.rs:116` | framed, 13 pt monospace, fixed rect | `SearchField` / `TextField` monospace |
 | `command_palette.rs:75` | framed, 13 pt monospace, dialog width | `SearchField` |
 | `closed_sessions_picker.rs:71` | framed, 13 pt, `text`, full width | `SearchField` |
@@ -90,11 +90,11 @@ These do not show in `raw_controls.txt`.
 | `session_list.rs:1730` | "Labels" (`SubMenuButton`), stays open on a tick | egui's | hand | `MenuItem` submenu |
 | `notes_header.rs:371, 382` | file choices (`radio`) | egui's | hand while it would change something | `MenuItem` checked |
 | `new_label_dialog.rs:43` | icon grid (`selectable_label`) | 18 pt, the chosen one filled | hand | an icon choice grid, or `Chip` with an icon |
-| `app.rs:1687` | Markdown tabs' menu entries (`selectable_label`) | 11 pt | hand | `MenuItem` checked |
-| `app.rs:1707` | "Close All (n)" in the same menu (`selectable_label`, never selected) | 11 pt, `error` | hand | `MenuItem`, danger |
+| `app.rs:1687` | Markdown tabs' menu entries (`selectable_label`) | 11 pt | hand | moved: `MenuItem`, `small`, `checked` (`md_files_tab.rs`) |
+| `app.rs:1707` | "Close All (n)" in the same menu (`selectable_label`, never selected) | 11 pt, `error` | hand | moved: `MenuItem`, `small`, `checked(false)`, `Danger::Strong` |
 | `session_list.rs:596, 677, 693` | filter drop-down entries (`selectable_label`), labels in their colour | 13 pt | hand | `MenuItem` checked |
 | `settings_overlay.rs:406` | cursor style (`selectable_label` row) | egui's | hand | `Chip` differs in look: a segmented choice |
-| `settings_overlay.rs:471, 515` | shell and log level (`ComboBox`), entries `:475, 487, 519` | egui's | hand | `drop_down()` in `ui_kit/choices.rs` |
+| `settings_overlay.rs:471, 515` | shell and log level (`ComboBox`), entries `:475, 487, 519` | egui's | hand | `drop_down()` in `ui_kit/choices.rs`; entries moved: `MenuItem::checked` |
 | `settings_overlay.rs:26, 145, 368, 383, 448` | numbers (`DragValue`) | egui's | egui's resize arrows | number field (none planned yet) |
 | `color_choice.rs:54` | egui's colour picker | egui's | egui's | stays egui's |
 
@@ -233,3 +233,86 @@ What was drawn by hand when the task began. "Moved" rows are built by the compon
 | **Total** | **183** | **9** | **78** | **96** |
 
 Task 10 added six entries in `ui_kit` itself, the egui behind the components: `button.rs` 1, `icon_button.rs` 1, `swatch.rs` 2, `text_field.rs` 1, `toggle.rs` 1.
+
+## Floating components (Task 12)
+
+What floats over the window or parts it, as at ef0dcce (line numbers of that commit). "Moved" rows are built by the component named.
+
+What all of them share:
+
+- **Layers.** Menus, submenus, popups and drop-downs are egui popups on `Order::Foreground`. `overlay()` puts the dimmed window and its dialog on `Foreground` too, the dialog a sublayer above the dimming, so a menu opened from a dialog is drawn over it. Tooltips are on `Tooltip`. The dividers are part of the panel they sit in.
+- **A menu** is egui's: `window_fill` (`bg_term`), egui's popup frame, corners and margins of the app's style, entries 13 pt, hover and pressed fills of the theme's widgets, the pointing hand (`interact_cursor`). Any click inside closes it (egui 0.32+); Escape and a click outside close it. It takes no keyboard focus of its own: what had it keeps it, unless the click moved it.
+- **Escape** goes to an open popup first: `overlay()` asks `Popup::is_any_open`, so a menu in a dialog closes before the dialog does.
+
+### Context menus
+
+| Site | Opened by | Entries | Closes, besides the above | Component |
+|---|---|---|---|---|
+| `split_divider.rs:144` a split's divider | right click | one, with hover text | picking it (`ui.close`) | entry moved; the divider lights while it is open and shows no hover text of its own |
+| `info_bar.rs:369` unsplit ⊡ | right click | Unsplit, Unsplit All | a pick | entries moved |
+| `info_bar.rs:392` close ✖ | right click | Close All | a pick | entry moved |
+| `file_browser.rs:180, 265, 327` folders, files, found files | right click | Copy path, Show in Finder | a pick | entries moved |
+| `closed_sessions_picker.rs:270` a closed session | right click, over the picker's overlay | Restore, Delete from history | a pick | entries moved |
+| `git_panel.rs:385` a changed file | right click | up to seven, separators, one red (Delete or Revert) | a click inside | entries moved |
+| `workspace_section.rs:425` a workspace card's name | right click | Focus window or Open here, Open workspace, Open in new window, Edit workspace…, Close all sessions (red) | a pick | "Close all sessions" moved; the rest Task 24 |
+| `workspace_section.rs:547` "Other", while it has sessions | right click | Close all sessions | a pick | moved |
+| `session_list.rs:1084` a split's header | right click | the new-tab entries, Unsplit, Unsplit All | a pick | Task 24: `MenuItem` |
+| `session_list.rs:1501`, `tab_bar.rs:322` a tab (`pane_menu`) | right click | Rename, Duplicate, Copy path, Show in Finder, Labels ▸, Close | a pick; the Labels submenu stays open on a tick | Task 24: `MenuItem`, plus a label's colour |
+
+egui's `Response::context_menu` is already one call and nothing is added to it, so there is no `context_menu()` of ours.
+
+### Button menus and popups
+
+| Site | Look | Opened and closed by | Focus, keys | Component |
+|---|---|---|---|---|
+| `session_list.rs:375` "+ New", `:424` "more" | `menu_button`, 13 pt, hover text | a click on the button toggles; a pick, a click outside, Escape close | egui's | Task 24: entries `MenuItem` |
+| `sort_menu.rs:23` ⇅ (both lists) | `menu_button`, radio entries | as above | egui's | entries stay `ui_kit::radio` |
+| `session_list.rs:1725` Labels ▸ | `SubMenuButton`, at least 160 wide | hover or click opens beside; stays open on a tick (`CloseOnClickOutside`); "+ New label…" closes all | egui's | Task 24 |
+| `notes_header.rs:265` notes file ⚙ | `Popup::menu` under the button: radios, items with hover text | click toggles; a pick, outside, Escape close | egui's | entries: `MenuItem` when the header's task comes |
+| `session_list.rs:594, 676` filter drop-downs | `popup_below` under a painted 22-high box, `selectable_label`s | a click on the box toggles; any click inside or outside closes | egui's | `popup_below` moved to `popup.rs`; entries Task 24 |
+| `app.rs:1537` Markdown files | `popup_below` under the tab, 200 wide at least, scrolls past half the window (120 at least) | a click on the tab toggles; `CloseOnClickOutside`, so it stays open on a pick and on a × | egui's | `popup_below`, entries `MenuItem` (`md_files_tab.rs`) |
+| `term_context_menu.rs:84` terminal menu | `popup_below` under a 1 × 1 point at the pointer, 140 wide, entries 22 high | right click on a terminal opens (`Popup::open_id`); a pick, outside, Escape close | the terminal's key loop stands down while any popup is open | entries moved |
+| `settings_overlay.rs:461, 498` | `ComboBox` (`drop_down()`), inside the Settings dialog | a click toggles; a pick or outside closes | egui's | entries moved: `MenuItem::checked` |
+
+### Dialogs
+
+Every one drew: `overlay()` centred, a click outside and Escape close it; frame `bg_term`, `R_LG` (8), 1 px `surface2`, shadow (0, 2) blur 12 spread 4 `shadow_md`, margin 16; no wider or higher than the window leaves; the title 14 pt strong `text` with 8 under it; the footer 8 under the body, buttons in a row. Settings and the shortcut sheet have instead a title row with a × (24 square, `R_MD`, 14 pt, `fg_muted`, hand) and a 1 px `border_subtle` line. All are built by `Dialog` now; the buttons are Task 10's. Each takes the keyboard when it opens (`overlay()`), and gives it back to a text box it took it from (`keyboard_return`).
+
+| Site | Width × max height | Keyboard on opening | Enter | Buttons | Component |
+|---|---|---|---|---|---|
+| `dialogs.rs:839` close all | at least 340 × 120 | none | confirms | Close All (red), Cancel | moved: `ConfirmDialog`, `Loses` |
+| `dialogs.rs:978` quit | at least 380 × 200 | none | confirms | Quit (red), Cancel | moved: `ConfirmDialog`, `Loses` |
+| `dialogs.rs:1218` revert | at least 380 × 140 | none | nothing | Yes (red), No; "This cannot be undone." 11 pt `error` | moved: `ConfirmDialog`, `ForGood` |
+| `dialogs.rs:1270` delete file | at least 380 × 140 | none | nothing | Delete (red), Cancel; the same line | moved: `ConfirmDialog`, `ForGood` |
+| `dialogs.rs:904` unsaved tab | at least 380 × 160 | none | saves a file, nothing for an untitled one | Save, Don't Save, Cancel | moved: `Dialog` (three answers) |
+| `dialogs.rs:1085` commit | 40 %, 340–480 × 200 | the message box | a new line in the box; ⌘Enter commits | Commit, Cancel | moved: `Dialog` |
+| `dialogs.rs:1161` push | at least 340 × 180 | none | pushes | Push or Force Push, Cancel | moved: `Dialog` (a checkbox) |
+| `replace_file_dialog.rs:84` | exactly 420 × 200 | none | nothing | Replace File, Use File's Version, Cancel | moved: `Dialog`, `Exactly` |
+| `new_label_dialog.rs:67` | exactly 340 × 240 | the name | creates, if named | Create, Cancel | moved: `Dialog`, `Exactly` |
+| `workspace_dialogs.rs:165, 217` | 40 %, 300–480 × 280 | the name | saves, if it can | Save, Cancel (and Delete) | moved: `Dialog` |
+| `open_folders_dialog.rs:252` | 45 %, 360–560 × 560 | the first name | opens, if it can | Open, Cancel | moved: `Dialog` |
+| `settings_overlay.rs:48` | 38 %, 320–520 × 85 % of the window (300–520) | none | nothing | × | moved: `Dialog::closable` |
+| `settings_overlay.rs:643` shortcuts | 55 %, 400–680 × 72 % (300–560) | none | nothing | × | moved: `Dialog::closable` |
+| `dialogs.rs:112` switcher, `command_palette.rs:44`, `closed_sessions_picker.rs:51` | their own frames on `overlay()`, centred or from the top | their search box, kept while on top | picks the row | | stay on `overlay()`: Task 25 |
+
+### Search boxes
+
+| Site | Look | Keys | Component |
+|---|---|---|---|
+| `workspace_section.rs:94`, `session_list.rs:268` (filters) | the painted 22-high box of the table above; magnifier 11 pt `fg_muted` | Escape empties it and gives the keyboard up; typing filters at once | moved: `SearchField` |
+| `session_list.rs:286` search in all sessions | the same | Escape ends the search; Enter opens the picked result | moved: `SearchField` |
+| `app.rs:1658` search files | the same | Escape empties it and cancels the search | moved: `SearchField` |
+| `command_palette.rs:76`, `closed_sessions_picker.rs:71`, `dialogs.rs:246` | egui's framed box; 13 pt monospace, 13 pt `text`, body | keeps the keyboard while its overlay is on top | Task 25: a framed constructor of `SearchField` |
+| `find_bar.rs:116` | egui's frame, 13 pt monospace, a fixed rectangle | its own | Task 25 |
+
+None is ever disabled; all show the text cursor.
+
+### Dividers
+
+| Site | Look | Input | Component |
+|---|---|---|---|
+| `split_divider.rs:61` between two splits | a line the whole way, 1 px `border_subtle`, fading to `border_focus` while hovered, dragged or its menu open; 1.5 px while dragged; three dots 4.5 apart, radius 1.5, `overlay0` to `fg_secondary` | click and drag; resize cursor; right-click menu; hover text at the pointer | moved: `Divider`, which says where the line is to go |
+| `left_panel/mod.rs:183` sessions / workspaces | 8 high, a level line over 60 % of the width, the same colours | drag; `ResizeVertical` | moved: `PanelDivider` |
+| `app.rs:1775` right panel / notes | the same | drag, past the bottom collapses the notes | moved: `PanelDivider` |
+| `side_panel.rs:26` the side panels' edges | egui's panel resize | drag | stays egui's |
+| `titlebar.rs:519`, `terminal_pass.rs:532` | not dividers: the title bar's drag area and the scrollbar | | |

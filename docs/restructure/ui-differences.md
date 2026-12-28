@@ -19,4 +19,11 @@ Nothing here changed with the restructure. Each is a choice the app made in more
 | Titles over a part come in three looks: a dialog's small caption, a list's title in its kind's colour, a side panel's header row | `SectionHeader::{caption, new, panel}` | 11 |
 | Empty notices: italic where the content starts, centred in the area in one of three sizes (16, 14, 13 points), or near the top with a hint. The palette, recently closed and note preview write theirs otherwise still (controls.md) | `EmptyState`, `FillSize::{Notice, Term, Body}` | 11 |
 | A side panel's lists scroll with an unseen bar; other areas keep egui's | `ScrollKind::{Panel, Page, Document}` | 11 |
+| A menu entry that loses or removes something is in the theme's error red (git panel, Close All of the Markdown files) or in the softer `danger_fg` (Close all sessions, a tab's Close) | `Danger::{Strong, Soft}` | 12 |
+| The terminal menu's entries are taller (22) than other menus' | `MenuItem::tall` | 12 |
+| The Markdown files' menu writes in the small text (11 pt) | `MenuItem::small` | 12 |
+| Two dialogs have a × and a rule under their title (Settings, Keyboard Shortcuts); the others have neither | `Dialog::closable` | 12 |
+| Two dialogs keep their width also in a narrower window (New Label, Replace) | `DialogWidth::Exactly`, `AtLeast`, `Responsive` | 12 |
+| Enter goes ahead with Close All and Quit, never with Revert and Delete File, which say "This cannot be undone." | `Consequence::{Loses, ForGood}` | 12 |
+| The line between two splits is full length with grab dots and a menu; a side panel's is short and plain | `Divider`, `PanelDivider` | 12 |
 
