@@ -288,7 +288,7 @@ window 1 "powershell.exe — alpha"
     line 1020,123 to 1220,123 #3c3c3c 1
     text 1024,131.25 57.41×12.66 "Close All (3)" #f38ba8
 -- window
-"powershell.exe — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 552 ms
+"powershell.exe — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 552 ms
 -- state
 focus: pane 0 in split 1
 splits: 1
