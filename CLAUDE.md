@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1921 on macOS)
+cargo test               # all unit tests (1923 on macOS)
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
 RUST_LOG=debug cargo run # enable debug logging
 ```
@@ -113,7 +113,7 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 | `src/app/workspace_colors.rs` | `PRESET_COLORS`, `pick_distinct_colors()`: each new workspace's colour is the candidate (presets first, then 24 hues × 3 tones) farthest in OKLab from every colour in use and every one picked before it; presets win close calls. Pure |
 | `src/app/open_paths.rs` | Opening what was picked or dropped: `pick_paths_async()` (`PathPick`: folders or files, multi-select system picker on its own thread; the choice is sorted like a drop), `process_open_requests()`, `show_open_folders()`, `open_folders()` (saves/updates each workspace, one terminal per folder via `spawn_terminal_pane`, first folder focused), `open_file_in_editor()` — the one path that opens a file in an editor (file browser, Markdown, palette, git, drops) |
 | `src/app/notes_link.rs` | `run_note_link_actions()`, the note file pickers (Markdown or text files; on a `note-file-picker` thread; the path is canonicalised there so a symlink stays a link), `NoteFilePicks`, `link_picked_note_files()`, `notes_header_info()` |
-| `src/app/preview_shortcut.rs` | Toggle Markdown preview (⇧⌘M / Ctrl+Shift+M, command palette): the right panel's notes while the keyboard is in them (text box or preview, which takes the keyboard when clicked), else the active Markdown file editor or notes pane, else the shown notes (`preview_target()`, pure); works while typing; `toggle_pane_preview()` (shared with the panes' buttons), `preview_tips()` (the toggles' hover text with the chord) |
+| `src/app/preview_shortcut.rs` | Toggle Markdown preview (⇧⌘M / Ctrl+Shift+M, command palette): the right panel's notes while the keyboard is in them (text box or preview, which takes the keyboard when clicked), else the active Markdown file editor or notes pane, else the shown notes (`preview_target()`, pure); works while typing, also in a text's find box; under find a pane's toggle turns its preview on and closes find; `toggle_pane_preview()` (shared with the panes' buttons), `preview_tips()` (the toggles' hover text with the chord) |
 | `src/app/pending_open.rs` | `OpenQueue` / `OpenRequest`: folders and files to open from a background thread (picker, sorted drops), tagged with the window they were asked in; each window's frame takes only its own |
 | `src/app/os_drop.rs` | Files and folders dragged in from the OS. `zone_at()`: over a terminal = paste its shell-quoted paths there, anywhere else = open (files in the split dropped on); pointer unknown = paste into the focused terminal or open. `sort_dropped()` (folders / text files ≤ 16 MB / skipped) runs on a thread; the hovered zone is lit up and labelled |
 | `src/app/worker_manager.rs` | Thread lifecycle management; cleanup helpers |
@@ -529,7 +529,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/ui/note_preview.rs` | 2 | Markdown and empty notes both render, a zoomed preview is bigger |
 | `src/app/ui/note_text_box.rs` | 7 | undo and redo step through what was typed, also after another note was shown (not when it changed meanwhile or is over 100 KB), never bring another workspace's note back (also when both read the same), keep what came from the linked file or another program |
 | `src/app/notes_link.rs` | 1 | picked files are taken once, in order |
-| `src/app/preview_shortcut.rs` | 3 | the notes being typed in come first, notes that can't preview never toggle a pane elsewhere, then the active pane, then the shown notes |
+| `src/app/preview_shortcut.rs` | 5 | the notes being typed in come first, notes that can't preview never toggle a pane elsewhere, then the active pane, then the shown notes, under find the toggle shows the preview and closes find, the shortcut works from the find box of a text |
 | `src/app/workspace_ui.rs` | 13 | open-folder dialog: Save as Workspace on outside workspaces / off inside one / existing kept, default names and colours free, several folders distinct from each other, duplicates listed once, saved-by-default folders get the first picks, clashes inside the dialog, blank name, adding folders keeps edits; save dialog defaults; colour choice swatch/picker |
 | `src/app/workspace_colors.rs` | 10 | first preset when empty, a batch of 8 clearly different, never a used colour or a repeat, avoids a custom colour near a preset, farthest free candidate, prefers presets, deterministic, past every candidate, OKLab reference values |
 | `src/app/pending_open.rs` | 3 | each window takes its own requests in order, closed windows dropped, shared across threads |
@@ -662,7 +662,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/macos_hotkeys.rs` | 5 | macOS's own shortcuts read (⇧⌘3, ⌃⌘Space), unknown key codes skipped, unique key codes, the live system list |
 | `src/macos_key_repeat.rs` | 1 | the accent menu is off once installed |
 | `src/app/macos_quit.rs` | 2 | a macOS quit request is cancelled and reported once, names NUL-terminated |
-| **Total** | **1921 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1923 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 
