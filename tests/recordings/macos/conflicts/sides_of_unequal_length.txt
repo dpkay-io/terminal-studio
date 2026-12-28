@@ -1,0 +1,708 @@
+== 1. each side longer in one of the two
+-- drawn
+window 1 "conflict: story.txt — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
+  within 0,0 1280×28
+    box 0,0 1280×27 #89b4fa
+    line 0,27 to 1280,27 #3b3c4f 1
+    circle 18,13.5 r6 #969cb6
+    circle 38,13.5 r6 #969cb6
+    circle 58,13.5 r6 #969cb6
+    text 532.34,5.44 7×16.13 "←" #000000
+    text 560.34,5.44 7×16.13 "→" #475e83
+    box 72,0 28×27 r6 #364a6926
+    box 79,8 5×11 r3,0,0,3 #2a364b
+    box 79,8 14×11 r3 edge #2a364b 1.5 inside
+    line 84,8 to 84,19 #2a364b 1.5
+    text 110.5,5.44 7×16.13 "⇆" #000000
+    text 130,7.75 39.03×12.66 "⌃⇧Space" #354662
+    circle 187.78,13.5 r5.69 edge #000000 1.5
+    line 187.78,13.5 to 187.78,9.51 #000000 1.5
+    line 187.78,13.5 to 190.74,13.5 #000000 1.5
+    text 1203.7,5.44 12.6×16.13 "⌨" #000000
+    text 1180.16,7.75 13.95×12.66 "⌘/" #354662
+    text 1231.7,5.44 12.6×16.13 "⚙" #000000
+    box 1252,0 28×27 r6 #364a6926
+    box 1268,8 5×11 r0,3,3,0 #2a364b
+    box 1259,8 14×11 r3 edge #2a364b 1.5 inside
+    line 1268,8 to 1268,19 #2a364b 1.5
+  within 581.84,0 176.31×27
+    text 581.84,5.88 98.03×14.97 "conflict: story.txt" #000000
+    text 683.53,5.88 5.96×14.97 "· " #354662
+    text 689.66,5.88 31.62×14.97 "alpha" #354662
+    text 726.19,7.75 31.26×12.66 "⎇ main" #32415b
+  within 0,0 1280×800
+    line 0,27.5 to 1280,27.5 #3c3c3c 1
+  within 0,28 180×772
+    box 118.81,32 54.19×18 r6 #323232
+    text 122.81,33.38 45.5×14.97 "+ New ▾" #cdd6f4
+    box 96.31,32 14.5×18 r6 #323232
+    text 100.31,33.38 6.5×14.97 "⋯" #cdd6f4
+    box 73.81,32 14.5×18 r6 #323232
+    text 77.81,33.38 6.5×14.97 "⇅" #cdd6f4
+    text 6,33.38 54.95×14.97 "Session…" #ffffff
+    line 6,60 to 173,60 #3c3c3c 1
+    box 6,66 167×22 r3 #292a3b
+    box 6,66 167×22 r3 edge #3b3c4f 1
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
+    text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
+    box 6,93 167×22 r3 #292a3b
+    box 6,93 167×22 r3 edge #3b3c4f 1
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
+  within 12,93 145.5×22
+    text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
+  within 6,120 167×26
+    box 6,120 3×26 r6,0,0,6 #89b4fa
+    text 18,125.38 31.62×14.97 "alpha" #a6adc8
+  within 6,149 167×26
+    box 6,149 167×26 r6 #313244
+    box 6,149 3×26 r6,0,0,6 #89b4fa
+  within 0,120 180×401.81
+    box 149,149 24×26 r6 #11050814
+    text 157.05,153.94 7.9×16.13 "×" #e7a1be
+  within 6,149 167×26
+    text 18,154.38 65.03×14.97 "⚠ story.txt" #cdd6f4
+  within 0,28 180×772
+    line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
+    box 6,529.8 167×270.2 #191927
+    text 6,535.19 87.03×14.97 "Workspaces (1)" #ffffff
+    text 156.75,535.19 6.5×14.97 "▼" #cdd6f4
+    box 124.5,533.81 14.5×18 r6 #323232
+    text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
+    box 6,558.81 167×22 r3 #292a3b
+    box 6,558.81 167×22 r3 edge #3b3c4f 1
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
+    text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
+  within 0,585.81 180×214.19
+    box 6,586 167×40 r6 #637fb2
+    box 6,586 167×40 r6 edge #3b3c4f 1
+    box 6,586 3×40 r6,0,0,6 #a6e3a1
+    text 17,590.38 31.62×14.97 "alpha" #000000
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
+  within 6,586 167×40
+    text 17,610.75 31.51×12.66 "main · " #10151e
+    text 48,610.75 51.41×12.66 "1 changed" #171510
+  within 0,0 1280×800
+    line 179.5,28 to 179.5,800 #3c3c3c 1
+  within 1100,28 180×772
+    box 1101,28 130.03×26 #313244
+  within 1101,28 179×772
+    text 1105,33.38 54.16×14.97 "Directory" #969cb6
+    box 1163.06,32 67.97×18 r6 #29364f3b
+    text 1167.06,33.38 60.03×14.97 "Git Diff (1)" #cdd6f4
+    box 1167.06,48 59.97×2 r1 #89b4fa
+  within 1100,28 180×772
+    line 1101,60 to 1280,60 #3c3c3c 1
+  within 1101,66 179×455.81
+    text 1258.31,68.38 11.7×14.97 "↻" #cdd6f4
+    box 1107,87 167×59 r6 #4f4c54
+    text 1113,90.88 109.96×14.97 "🔀 Merging branch " #f9e2af
+    text 1113,105.88 49.12×14.97 "'feature'" #f9e2af
+    box 1113,124 52.78×18 r3 #23242d80
+    text 1117,126.25 44.03×12.66 "Continue" #676b7a80
+    box 1173.78,124 36.25×18 r3 #f38ba8
+    text 1177.78,126.25 28.26×12.66 "Abort" #000000
+    text 1107,154.38 69.03×14.97 "Conflicts (1)" #f9e2af
+    box 1107,180 16×14 r6 #3e392c40
+    text 1111.69,180.28 6.62×12.81 "!" #f9e2af
+    text 1131,179.94 69.83×15.13 "story.txt" #cdd6f4
+    text 1257.56,179 8.43×16.31 "+" #a6e3a1
+    line 1107,208 to 1274,208 #3c3c3c 1
+  within 1100,28 180×772
+    line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
+    box 1101,529.8 179×26 #191927
+    box 1101,554.8 179×1 #3b3c4f
+    box 1101,555.8 179×244.2 #1e1e2e
+    text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
+    text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
+    text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
+  within 1101,558.81 179×241.19
+    text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
+    text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
+  within 0,0 1280×800
+    line 1100.5,28 to 1100.5,800 #3c3c3c 1
+  within 180,28 920×772
+    box 180,778 920×22 #89b4fa
+  within 188,778 812×22
+    text 188,782.25 13.51×12.66 "⚠ " #000000
+    text 201,783.25 42.26×12.66 "story.txt" #000000
+    text 245.53,783.25 5.51×12.66 "· " #354662
+    text 251.25,783.25 26.6×12.66 "alpha" #354662
+    text 282.94,783.25 31.26×12.66 "⎇ main" #32415b
+  within 180,28 920×772
+    text 1007.5,783.19 9×11.47 "⊞" #000000
+    text 1025.5,783.19 9×11.47 "⊟" #000000
+    box 1040,781 16×16 r6 #11050814
+    text 1042.86,782.19 10.28×11.47 "✖" #000000
+    text 1063.5,783.19 5×11.47 "▲" #000000
+    text 1081.19,783.19 5.64×11.47 "−" #000000
+    box 180,28 920×750 #1e1e2e
+    text 1032,30.25 60.41×12.66 "0/2 resolved" #a6adc8
+    text 180,27.94 17.19×16.13 "⚠ " #f9e2af
+    text 197,28.94 452.42×16.13 "/private/tmp/ts-scenarios/sides_of_unequal_length/work/alpha/story.txt" #f9e2af
+    box 180,49 34.69×18 r3 #45475a
+    text 184,51.25 26.03×12.66 "Inline" #cdd6f4
+    box 222.69,49 66.13×18 r3 #89b4fa edge #969696 1 inside
+    text 226.69,51.25 58.03×12.66 "Side by Side" #000000
+    box 304.81,49 46.75×18 r3 #a6e3a1
+    text 308.81,51.25 38.71×12.66 "All Ours" #000000
+    box 359.56,49 52.91×18 r3 #f38ba8
+    text 363.56,51.25 44.71×12.66 "All Theirs" #000000
+    line 180,73 to 1100,73 #3c3c3c 1
+  within 180,79 920×691
+    text 205,80 16.43×16.31 "1 " #969cb6
+    text 230.16,80 41.43×16.31 "title" #cdd6f4
+    text 205,101 16.43×16.31 "2 " #969cb6
+    box 180,121 209.84×22 r3,3,0,0 #45475a
+    text 186,125.25 68.2×12.66 "CONFLICT 1/2" #cdd6f4
+    box 266.66,123 31.59×18 r3 #a6e3a1
+    text 270.66,125.25 23.71×12.66 "Ours" #000000
+    box 306.25,123 37.75×18 r3 #f38ba8
+    text 310.25,125.25 29.71×12.66 "Theirs" #000000
+    box 352,123 31.84×18 r3 #89b4fa
+    text 356,125.25 23.26×12.66 "Both" #000000
+    box 180,146 459×22 #424c51
+    box 180,148 3×18 #a6e3a1
+    text 193,150.25 79.41×12.66 "◀ OURS (HEAD)" #a6e3a1
+    box 281.06,148 3×18 #a6e3a1
+    text 294.06,149 100.43×16.31 "our one line" #a6e3a1
+    box 403.22,148 3×18 #a6e3a1
+    box 432.66,148 3×18 #a6e3a1
+    box 647,146 2×22 #969cb6
+    box 657,146 532.78×22 #4e3f53
+    box 657,148 3×18 #f38ba8
+    text 670,150.25 94.41×12.66 "▶ THEIRS (feature)" #f7b1c5
+    box 772.34,148 3×18 #f38ba8
+    text 785.34,149 117.43×16.31 "first of three" #f7b1c5
+    box 911.34,148 3×18 #f38ba8
+    text 924.34,149 126.43×16.31 "second of three" #f7b1c5
+    box 1058.78,148 3×18 #f38ba8
+    text 1071.78,149 117.43×16.31 "third of three" #f7b1c5
+    text 205,172 16.43×16.31 "3 " #969cb6
+    text 205,193 16.43×16.31 "4 " #969cb6
+    text 230.16,193 8.43×16.31 "a" #cdd6f4
+    text 205,214 16.43×16.31 "5 " #969cb6
+    text 230.16,214 8.43×16.31 "b" #cdd6f4
+    text 205,235 16.43×16.31 "6 " #969cb6
+    text 230.16,235 8.43×16.31 "c" #cdd6f4
+    text 205,256 16.43×16.31 "7 " #969cb6
+    text 230.16,256 8.43×16.31 "d" #cdd6f4
+    text 205,277 16.43×16.31 "8 " #969cb6
+    text 230.16,277 8.43×16.31 "e" #cdd6f4
+    text 205,298 16.43×16.31 "9 " #969cb6
+    box 180,318 209.84×22 r3,3,0,0 #45475a
+    text 186,322.25 68.2×12.66 "CONFLICT 2/2" #cdd6f4
+    box 266.66,320 31.59×18 r3 #a6e3a1
+    text 270.66,322.25 23.71×12.66 "Ours" #000000
+    box 306.25,320 37.75×18 r3 #f38ba8
+    text 310.25,322.25 29.71×12.66 "Theirs" #000000
+    box 352,320 31.84×18 r3 #89b4fa
+    text 356,322.25 23.26×12.66 "Both" #000000
+    box 180,343 518.5×22 #424c51
+    box 180,345 3×18 #a6e3a1
+    text 193,347.25 79.41×12.66 "◀ OURS (HEAD)" #a6e3a1
+    box 281.06,345 3×18 #a6e3a1
+    text 294.06,346 117.43×16.31 "first of three" #a6e3a1
+    box 420.06,345 3×18 #a6e3a1
+    text 433.06,346 126.43×16.31 "second of three" #a6e3a1
+    box 567.5,345 3×18 #a6e3a1
+    text 580.5,346 117.43×16.31 "third of three" #a6e3a1
+    box 706.5,343 2×22 #969cb6
+    box 716.5,343 503.91×22 #4e3f53
+    box 716.5,345 3×18 #f38ba8
+    text 729.5,347.25 94.41×12.66 "▶ THEIRS (feature)" #f7b1c5
+    box 831.84,345 3×18 #f38ba8
+    text 844.84,346 117.43×16.31 "their one line" #f7b1c5
+    box 970.84,345 3×18 #f38ba8
+    box 1000.28,345 3×18 #f38ba8
+-- files
+new data/notes/
+new data/shell-integration/
+new data/shell-integration/zsh/
+new data/shell-integration/zsh/.zlogin
+  [[ -f "${_ts_orig_zdotdir:-$HOME}/.zlogin" ]] && builtin source "${_ts_orig_zdotdir:-$HOME}/.zlogin"
+new data/shell-integration/zsh/.zprofile
+  [[ -f "${_ts_orig_zdotdir:-$HOME}/.zprofile" ]] && builtin source "${_ts_orig_zdotdir:-$HOME}/.zprofile"
+new data/shell-integration/zsh/.zshenv
+  # Terminal Studio — zsh shell integration
+  _ts_orig_zdotdir="${_TS_ORIG_ZDOTDIR:-$HOME}"
+  [[ -f "$_ts_orig_zdotdir/.zshenv" ]] && builtin source "$_ts_orig_zdotdir/.zshenv"
+new data/shell-integration/zsh/.zshrc
+  builtin export ZDOTDIR="${_ts_orig_zdotdir:-$HOME}"
+  [[ -f "$ZDOTDIR/.zshrc" ]] && builtin source "$ZDOTDIR/.zshrc"
+  unset _ts_orig_zdotdir
+  
+  _terminal_studio_osc7() {
+    builtin printf '\\e]7;file://%s%s\\a' "$HOST" "$PWD"
+  }
+  precmd_functions+=(_terminal_studio_osc7)
+-- window
+"conflict: story.txt — alpha" 1280×800 at 100,60, focused, pointer PointingHand, not drawn again by itself
+  Title("alpha — alpha")
+  SetTheme(Dark)
+  Title("conflict: story.txt — alpha")
+-- state
+focus: pane 1 in split 1
+splits: 1
+split 1: panes [0, 1], shows 1
+pane 0: terminal "alpha", session 1, in alpha
+pane 1: conflicts "⚠ story.txt", in alpha
+session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/sides_of_unequal_length/work/alpha
+panels: left shown, right shown with GitDiff
+workspaces: alpha; active: alpha
+
+== 2. the first taken from both, still side by side
+-- drawn
+window 1 "conflict: story.txt — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
+  within 0,0 1280×28
+    box 0,0 1280×27 #89b4fa
+    line 0,27 to 1280,27 #3b3c4f 1
+    circle 18,13.5 r6 #969cb6
+    circle 38,13.5 r6 #969cb6
+    circle 58,13.5 r6 #969cb6
+    text 532.34,5.44 7×16.13 "←" #000000
+    text 560.34,5.44 7×16.13 "→" #475e83
+    box 72,0 28×27 r6 #364a6926
+    box 79,8 5×11 r3,0,0,3 #2a364b
+    box 79,8 14×11 r3 edge #2a364b 1.5 inside
+    line 84,8 to 84,19 #2a364b 1.5
+    text 110.5,5.44 7×16.13 "⇆" #000000
+    text 130,7.75 39.03×12.66 "⌃⇧Space" #354662
+    circle 187.78,13.5 r5.69 edge #000000 1.5
+    line 187.78,13.5 to 187.78,9.51 #000000 1.5
+    line 187.78,13.5 to 190.74,13.5 #000000 1.5
+    text 1203.7,5.44 12.6×16.13 "⌨" #000000
+    text 1180.16,7.75 13.95×12.66 "⌘/" #354662
+    text 1231.7,5.44 12.6×16.13 "⚙" #000000
+    box 1252,0 28×27 r6 #364a6926
+    box 1268,8 5×11 r0,3,3,0 #2a364b
+    box 1259,8 14×11 r3 edge #2a364b 1.5 inside
+    line 1268,8 to 1268,19 #2a364b 1.5
+  within 581.84,0 176.31×27
+    text 581.84,5.88 98.03×14.97 "conflict: story.txt" #000000
+    text 683.53,5.88 5.96×14.97 "· " #354662
+    text 689.66,5.88 31.62×14.97 "alpha" #354662
+    text 726.19,7.75 31.26×12.66 "⎇ main" #32415b
+  within 0,0 1280×800
+    line 0,27.5 to 1280,27.5 #3c3c3c 1
+  within 0,28 180×772
+    box 118.81,32 54.19×18 r6 #323232
+    text 122.81,33.38 45.5×14.97 "+ New ▾" #cdd6f4
+    box 96.31,32 14.5×18 r6 #323232
+    text 100.31,33.38 6.5×14.97 "⋯" #cdd6f4
+    box 73.81,32 14.5×18 r6 #323232
+    text 77.81,33.38 6.5×14.97 "⇅" #cdd6f4
+    text 6,33.38 54.95×14.97 "Session…" #ffffff
+    line 6,60 to 173,60 #3c3c3c 1
+    box 6,66 167×22 r3 #292a3b
+    box 6,66 167×22 r3 edge #3b3c4f 1
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
+    text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
+    box 6,93 167×22 r3 #292a3b
+    box 6,93 167×22 r3 edge #3b3c4f 1
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
+  within 12,93 145.5×22
+    text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
+  within 6,120 167×26
+    box 6,120 3×26 r6,0,0,6 #89b4fa
+    text 18,125.38 31.62×14.97 "alpha" #a6adc8
+  within 6,149 167×26
+    box 6,149 167×26 r6 #313244
+    box 6,149 3×26 r6,0,0,6 #89b4fa
+  within 0,120 180×401.81
+    box 149,149 24×26 r6 #11050814
+    text 157.05,153.94 7.9×16.13 "×" #e7a1be
+  within 6,149 167×26
+    text 18,154.38 65.03×14.97 "⚠ story.txt" #cdd6f4
+  within 0,28 180×772
+    line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
+    box 6,529.8 167×270.2 #191927
+    text 6,535.19 87.03×14.97 "Workspaces (1)" #ffffff
+    text 156.75,535.19 6.5×14.97 "▼" #cdd6f4
+    box 124.5,533.81 14.5×18 r6 #323232
+    text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
+    box 6,558.81 167×22 r3 #292a3b
+    box 6,558.81 167×22 r3 edge #3b3c4f 1
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
+    text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
+  within 0,585.81 180×214.19
+    box 6,586 167×40 r6 #637fb2
+    box 6,586 167×40 r6 edge #3b3c4f 1
+    box 6,586 3×40 r6,0,0,6 #a6e3a1
+    text 17,590.38 31.62×14.97 "alpha" #000000
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
+  within 6,586 167×40
+    text 17,610.75 31.51×12.66 "main · " #10151e
+    text 48,610.75 51.41×12.66 "1 changed" #171510
+  within 0,0 1280×800
+    line 179.5,28 to 179.5,800 #3c3c3c 1
+  within 1100,28 180×772
+    box 1101,28 130.03×26 #313244
+  within 1101,28 179×772
+    text 1105,33.38 54.16×14.97 "Directory" #969cb6
+    box 1163.06,32 67.97×18 r6 #29364f3b
+    text 1167.06,33.38 60.03×14.97 "Git Diff (1)" #cdd6f4
+    box 1167.06,48 59.97×2 r1 #89b4fa
+  within 1100,28 180×772
+    line 1101,60 to 1280,60 #3c3c3c 1
+  within 1101,66 179×455.81
+    text 1258.31,68.38 11.7×14.97 "↻" #cdd6f4
+    box 1107,87 167×59 r6 #4f4c54
+    text 1113,90.88 109.96×14.97 "🔀 Merging branch " #f9e2af
+    text 1113,105.88 49.12×14.97 "'feature'" #f9e2af
+    box 1113,124 52.78×18 r3 #23242d80
+    text 1117,126.25 44.03×12.66 "Continue" #676b7a80
+    box 1173.78,124 36.25×18 r3 #f38ba8
+    text 1177.78,126.25 28.26×12.66 "Abort" #000000
+    text 1107,154.38 69.03×14.97 "Conflicts (1)" #f9e2af
+    box 1107,180 16×14 r6 #3e392c40
+    text 1111.69,180.28 6.62×12.81 "!" #f9e2af
+    text 1131,179.94 69.83×15.13 "story.txt" #cdd6f4
+    text 1257.56,179 8.43×16.31 "+" #a6e3a1
+    line 1107,208 to 1274,208 #3c3c3c 1
+  within 1100,28 180×772
+    line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
+    box 1101,529.8 179×26 #191927
+    box 1101,554.8 179×1 #3b3c4f
+    box 1101,555.8 179×244.2 #1e1e2e
+    text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
+    text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
+    text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
+  within 1101,558.81 179×241.19
+    text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
+    text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
+  within 0,0 1280×800
+    line 1100.5,28 to 1100.5,800 #3c3c3c 1
+  within 180,28 920×772
+    box 180,778 920×22 #89b4fa
+  within 188,778 812×22
+    text 188,782.25 13.51×12.66 "⚠ " #000000
+    text 201,783.25 42.26×12.66 "story.txt" #000000
+    text 245.53,783.25 5.51×12.66 "· " #354662
+    text 251.25,783.25 26.6×12.66 "alpha" #354662
+    text 282.94,783.25 31.26×12.66 "⎇ main" #32415b
+  within 180,28 920×772
+    text 1007.5,783.19 9×11.47 "⊞" #000000
+    text 1025.5,783.19 9×11.47 "⊟" #000000
+    box 1040,781 16×16 r6 #11050814
+    text 1042.86,782.19 10.28×11.47 "✖" #000000
+    text 1063.5,783.19 5×11.47 "▲" #000000
+    text 1081.19,783.19 5.64×11.47 "−" #000000
+    box 180,28 920×750 #1e1e2e
+    text 1032,30.25 60.41×12.66 "1/2 resolved" #a6adc8
+    text 180,27.94 17.19×16.13 "⚠ " #f9e2af
+    text 197,28.94 452.42×16.13 "/private/tmp/ts-scenarios/sides_of_unequal_length/work/alpha/story.txt" #f9e2af
+    box 180,49 34.69×18 r3 #45475a
+    text 184,51.25 26.03×12.66 "Inline" #cdd6f4
+    box 222.69,49 66.13×18 r3 #89b4fa
+    text 226.69,51.25 58.03×12.66 "Side by Side" #000000
+    box 304.81,49 46.75×18 r3 #a6e3a1
+    text 308.81,51.25 38.71×12.66 "All Ours" #000000
+    box 359.56,49 52.91×18 r3 #f38ba8
+    text 363.56,51.25 44.71×12.66 "All Theirs" #000000
+    line 180,73 to 1100,73 #3c3c3c 1
+  within 180,79 920×691
+    text 205,80 16.43×16.31 "1 " #969cb6
+    text 230.16,80 41.43×16.31 "title" #cdd6f4
+    text 205,101 16.43×16.31 "2 " #969cb6
+    box 180,121 936×79 #313244
+    text 184,125.25 73.26×12.66 "Resolved: Both" #969cb6 italic
+    text 180,144 100.43×16.31 "our one line" #a6e3a1
+    box 647,144 2×54 #969cb6
+    text 657,144 117.43×16.31 "first of three" #f38ba8
+    text 657,163 126.43×16.31 "second of three" #f38ba8
+    text 657,182 117.43×16.31 "third of three" #f38ba8
+    text 205,204 16.43×16.31 "7 " #969cb6
+    text 205,225 16.43×16.31 "8 " #969cb6
+    text 230.16,225 8.43×16.31 "a" #cdd6f4
+    text 205,246 16.43×16.31 "9 " #969cb6
+    text 230.16,246 8.43×16.31 "b" #cdd6f4
+    text 196,267 25.43×16.31 "10 " #969cb6
+    text 230.16,267 8.43×16.31 "c" #cdd6f4
+    text 196,288 25.43×16.31 "11 " #969cb6
+    text 230.16,288 8.43×16.31 "d" #cdd6f4
+    text 196,309 25.43×16.31 "12 " #969cb6
+    text 230.16,309 8.43×16.31 "e" #cdd6f4
+    text 196,330 25.43×16.31 "13 " #969cb6
+    box 180,350 209.84×22 r3,3,0,0 #45475a
+    text 186,354.25 68.2×12.66 "CONFLICT 2/2" #cdd6f4
+    box 266.66,352 31.59×18 r3 #a6e3a1
+    text 270.66,354.25 23.71×12.66 "Ours" #000000
+    box 306.25,352 37.75×18 r3 #f38ba8
+    text 310.25,354.25 29.71×12.66 "Theirs" #000000
+    box 352,352 31.84×18 r3 #89b4fa
+    text 356,354.25 23.26×12.66 "Both" #000000
+    box 180,375 518.5×22 #424c51
+    box 180,377 3×18 #a6e3a1
+    text 193,379.25 79.41×12.66 "◀ OURS (HEAD)" #a6e3a1
+    box 281.06,377 3×18 #a6e3a1
+    text 294.06,378 117.43×16.31 "first of three" #a6e3a1
+    box 420.06,377 3×18 #a6e3a1
+    text 433.06,378 126.43×16.31 "second of three" #a6e3a1
+    box 567.5,377 3×18 #a6e3a1
+    text 580.5,378 117.43×16.31 "third of three" #a6e3a1
+    box 706.5,375 2×22 #969cb6
+    box 716.5,375 467×22 #4e3f53
+    box 716.5,377 3×18 #f38ba8
+    text 729.5,379.25 94.41×12.66 "▶ THEIRS (feature)" #f7b1c5
+    box 831.84,377 3×18 #f38ba8
+    text 844.84,378 117.43×16.31 "their one line" #f7b1c5
+    box 970.84,377 3×18 #f38ba8
+    box 1000.28,377 3×18 #f38ba8
+  within 180,28 920×772
+    box 180,774 920×4 r6 #060606a0
+    box 180,774 843.45×4 r6 #82889dc8
+-- files
+changed work/alpha/story.txt
+  title
+  
+  our one line
+  first of three
+  second of three
+  third of three
+  
+  a
+  b
+  c
+  d
+  e
+  
+  <<<<<<< HEAD
+  first of three
+  second of three
+  third of three
+  =======
+  their one line
+  >>>>>>> feature
+-- window
+"conflict: story.txt — alpha" 1280×800 at 100,60, focused, pointer Default, not drawn again by itself
+-- state
+focus: pane 1 in split 1
+splits: 1
+split 1: panes [0, 1], shows 1
+pane 0: terminal "alpha", session 1, in alpha
+pane 1: conflicts "⚠ story.txt", in alpha
+session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/sides_of_unequal_length/work/alpha
+panels: left shown, right shown with GitDiff
+workspaces: alpha; active: alpha
+
+== 3. the second too
+-- drawn
+window 1 "conflict: story.txt — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
+  within 0,0 1280×28
+    box 0,0 1280×27 #89b4fa
+    line 0,27 to 1280,27 #3b3c4f 1
+    circle 18,13.5 r6 #969cb6
+    circle 38,13.5 r6 #969cb6
+    circle 58,13.5 r6 #969cb6
+    text 532.34,5.44 7×16.13 "←" #000000
+    text 560.34,5.44 7×16.13 "→" #475e83
+    box 72,0 28×27 r6 #364a6926
+    box 79,8 5×11 r3,0,0,3 #2a364b
+    box 79,8 14×11 r3 edge #2a364b 1.5 inside
+    line 84,8 to 84,19 #2a364b 1.5
+    text 110.5,5.44 7×16.13 "⇆" #000000
+    text 130,7.75 39.03×12.66 "⌃⇧Space" #354662
+    circle 187.78,13.5 r5.69 edge #000000 1.5
+    line 187.78,13.5 to 187.78,9.51 #000000 1.5
+    line 187.78,13.5 to 190.74,13.5 #000000 1.5
+    text 1203.7,5.44 12.6×16.13 "⌨" #000000
+    text 1180.16,7.75 13.95×12.66 "⌘/" #354662
+    text 1231.7,5.44 12.6×16.13 "⚙" #000000
+    box 1252,0 28×27 r6 #364a6926
+    box 1268,8 5×11 r0,3,3,0 #2a364b
+    box 1259,8 14×11 r3 edge #2a364b 1.5 inside
+    line 1268,8 to 1268,19 #2a364b 1.5
+  within 581.84,0 176.31×27
+    text 581.84,5.88 98.03×14.97 "conflict: story.txt" #000000
+    text 683.53,5.88 5.96×14.97 "· " #354662
+    text 689.66,5.88 31.62×14.97 "alpha" #354662
+    text 726.19,7.75 31.26×12.66 "⎇ main" #32415b
+  within 0,0 1280×800
+    line 0,27.5 to 1280,27.5 #3c3c3c 1
+  within 0,28 180×772
+    box 118.81,32 54.19×18 r6 #323232
+    text 122.81,33.38 45.5×14.97 "+ New ▾" #cdd6f4
+    box 96.31,32 14.5×18 r6 #323232
+    text 100.31,33.38 6.5×14.97 "⋯" #cdd6f4
+    box 73.81,32 14.5×18 r6 #323232
+    text 77.81,33.38 6.5×14.97 "⇅" #cdd6f4
+    text 6,33.38 54.95×14.97 "Session…" #ffffff
+    line 6,60 to 173,60 #3c3c3c 1
+    box 6,66 167×22 r3 #292a3b
+    box 6,66 167×22 r3 edge #3b3c4f 1
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
+    text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
+    box 6,93 167×22 r3 #292a3b
+    box 6,93 167×22 r3 edge #3b3c4f 1
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
+  within 12,93 145.5×22
+    text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
+  within 6,120 167×26
+    box 6,120 3×26 r6,0,0,6 #89b4fa
+    text 18,125.38 31.62×14.97 "alpha" #a6adc8
+  within 6,149 167×26
+    box 6,149 167×26 r6 #313244
+    box 6,149 3×26 r6,0,0,6 #89b4fa
+  within 0,120 180×401.81
+    box 149,149 24×26 r6 #11050814
+    text 157.05,153.94 7.9×16.13 "×" #e7a1be
+  within 6,149 167×26
+    text 18,154.38 65.03×14.97 "⚠ story.txt" #cdd6f4
+  within 0,28 180×772
+    line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
+    box 6,529.8 167×270.2 #191927
+    text 6,535.19 87.03×14.97 "Workspaces (1)" #ffffff
+    text 156.75,535.19 6.5×14.97 "▼" #cdd6f4
+    box 124.5,533.81 14.5×18 r6 #323232
+    text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
+    box 6,558.81 167×22 r3 #292a3b
+    box 6,558.81 167×22 r3 edge #3b3c4f 1
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
+    text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
+  within 0,585.81 180×214.19
+    box 6,586 167×40 r6 #637fb2
+    box 6,586 167×40 r6 edge #3b3c4f 1
+    box 6,586 3×40 r6,0,0,6 #a6e3a1
+    text 17,590.38 31.62×14.97 "alpha" #000000
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
+  within 6,586 167×40
+    text 17,610.75 31.51×12.66 "main · " #10151e
+    text 48,610.75 51.41×12.66 "1 changed" #171510
+  within 0,0 1280×800
+    line 179.5,28 to 179.5,800 #3c3c3c 1
+  within 1100,28 180×772
+    box 1101,28 130.03×26 #313244
+  within 1101,28 179×772
+    text 1105,33.38 54.16×14.97 "Directory" #969cb6
+    box 1163.06,32 67.97×18 r6 #29364f3b
+    text 1167.06,33.38 60.03×14.97 "Git Diff (1)" #cdd6f4
+    box 1167.06,48 59.97×2 r1 #89b4fa
+  within 1100,28 180×772
+    line 1101,60 to 1280,60 #3c3c3c 1
+  within 1101,66 179×455.81
+    text 1258.31,68.38 11.7×14.97 "↻" #cdd6f4
+    box 1107,87 167×59 r6 #4f4c54
+    text 1113,90.88 109.96×14.97 "🔀 Merging branch " #f9e2af
+    text 1113,105.88 49.12×14.97 "'feature'" #f9e2af
+    box 1113,124 52.78×18 r3 #23242d80
+    text 1117,126.25 44.03×12.66 "Continue" #676b7a80
+    box 1173.78,124 36.25×18 r3 #f38ba8
+    text 1177.78,126.25 28.26×12.66 "Abort" #000000
+    text 1107,154.38 69.03×14.97 "Conflicts (1)" #f9e2af
+    box 1107,180 16×14 r6 #3e392c40
+    text 1111.69,180.28 6.62×12.81 "!" #f9e2af
+    text 1131,179.94 69.83×15.13 "story.txt" #cdd6f4
+    text 1257.56,179 8.43×16.31 "+" #a6e3a1
+    line 1107,208 to 1274,208 #3c3c3c 1
+  within 1100,28 180×772
+    line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
+    box 1101,529.8 179×26 #191927
+    box 1101,554.8 179×1 #3b3c4f
+    box 1101,555.8 179×244.2 #1e1e2e
+    text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
+    text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
+    text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
+  within 1101,558.81 179×241.19
+    text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
+    text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
+  within 0,0 1280×800
+    line 1100.5,28 to 1100.5,800 #3c3c3c 1
+  within 180,28 920×772
+    box 180,778 920×22 #89b4fa
+  within 188,778 812×22
+    text 188,782.25 13.51×12.66 "⚠ " #000000
+    text 201,783.25 42.26×12.66 "story.txt" #000000
+    text 245.53,783.25 5.51×12.66 "· " #354662
+    text 251.25,783.25 26.6×12.66 "alpha" #354662
+    text 282.94,783.25 31.26×12.66 "⎇ main" #32415b
+  within 180,28 920×772
+    text 1007.5,783.19 9×11.47 "⊞" #000000
+    text 1025.5,783.19 9×11.47 "⊟" #000000
+    box 1040,781 16×16 r6 #11050814
+    text 1042.86,782.19 10.28×11.47 "✖" #000000
+    text 1063.5,783.19 5×11.47 "▲" #000000
+    text 1081.19,783.19 5.64×11.47 "−" #000000
+    box 180,28 920×750 #1e1e2e
+    text 1032,30.25 60.41×12.66 "2/2 resolved" #a6e3a1
+    text 180,27.94 17.19×16.13 "⚠ " #f9e2af
+    text 197,28.94 452.42×16.13 "/private/tmp/ts-scenarios/sides_of_unequal_length/work/alpha/story.txt" #f9e2af
+    box 180,49 34.69×18 r3 #45475a
+    text 184,51.25 26.03×12.66 "Inline" #cdd6f4
+    box 222.69,49 66.13×18 r3 #89b4fa
+    text 226.69,51.25 58.03×12.66 "Side by Side" #000000
+    line 180,73 to 1100,73 #3c3c3c 1
+  within 180,79 920×691
+    text 205,80 16.43×16.31 "1 " #969cb6
+    text 230.16,80 41.43×16.31 "title" #cdd6f4
+    text 205,101 16.43×16.31 "2 " #969cb6
+    box 180,121 936×79 #313244
+    text 184,125.25 73.26×12.66 "Resolved: Both" #969cb6 italic
+    text 180,144 100.43×16.31 "our one line" #a6e3a1
+    box 647,144 2×54 #969cb6
+    text 657,144 117.43×16.31 "first of three" #f38ba8
+    text 657,163 126.43×16.31 "second of three" #f38ba8
+    text 657,182 117.43×16.31 "third of three" #f38ba8
+    text 205,204 16.43×16.31 "7 " #969cb6
+    text 205,225 16.43×16.31 "8 " #969cb6
+    text 230.16,225 8.43×16.31 "a" #cdd6f4
+    text 205,246 16.43×16.31 "9 " #969cb6
+    text 230.16,246 8.43×16.31 "b" #cdd6f4
+    text 196,267 25.43×16.31 "10 " #969cb6
+    text 230.16,267 8.43×16.31 "c" #cdd6f4
+    text 196,288 25.43×16.31 "11 " #969cb6
+    text 230.16,288 8.43×16.31 "d" #cdd6f4
+    text 196,309 25.43×16.31 "12 " #969cb6
+    text 230.16,309 8.43×16.31 "e" #cdd6f4
+    text 196,330 25.43×16.31 "13 " #969cb6
+    box 180,350 952×79 #313244
+    text 184,354.25 73.26×12.66 "Resolved: Both" #969cb6 italic
+    text 180,373 117.43×16.31 "first of three" #a6e3a1
+    text 180,392 126.43×16.31 "second of three" #a6e3a1
+    text 180,411 117.43×16.31 "third of three" #a6e3a1
+    box 655,373 2×54 #969cb6
+    text 665,373 117.43×16.31 "their one line" #f38ba8
+  within 180,28 920×772
+    box 180,774 920×4 r6 #060606a0
+    box 180,774 889.08×4 r6 #82889dc8
+-- files
+changed work/alpha/story.txt
+  title
+  
+  our one line
+  first of three
+  second of three
+  third of three
+  
+  a
+  b
+  c
+  d
+  e
+  
+  first of three
+  second of three
+  third of three
+  their one line
+-- window
+"conflict: story.txt — alpha" 1280×800 at 100,60, focused, pointer Default, not drawn again by itself
+-- state
+focus: pane 1 in split 1
+splits: 1
+split 1: panes [0, 1], shows 1
+pane 0: terminal "alpha", session 1, in alpha
+pane 1: conflicts "⚠ story.txt", in alpha
+session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/sides_of_unequal_length/work/alpha
+panels: left shown, right shown with GitDiff
+workspaces: alpha; active: alpha
