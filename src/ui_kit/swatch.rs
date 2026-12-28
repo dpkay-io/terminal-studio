@@ -1,3 +1,5 @@
+use super::pointer::hand_on_hover;
+use super::tooltip::with_hover_text;
 use crate::theme;
 
 /// Drawn on the chosen swatch of a colour row.
@@ -70,13 +72,8 @@ impl<'a> Swatch<'a> {
                 theme::text_on(self.colour),
             );
         }
-        if resp.hovered() {
-            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-        }
-        match self.tooltip {
-            Some(tooltip) => resp.on_hover_text(tooltip),
-            None => resp,
-        }
+        hand_on_hover(&resp);
+        with_hover_text(resp, self.tooltip)
     }
 }
 
@@ -87,7 +84,7 @@ impl<'a> Swatch<'a> {
 )]
 mod tests {
     use super::*;
-    use crate::ui_kit::testing::{assert_draws_like, pressed};
+    use crate::ui_kit::testing::{assert_draws_like, drawn, pressed};
 
     const COLOUR: [u8; 3] = [200, 80, 40];
     const HOVER: &str = "Pick any color";
@@ -116,7 +113,7 @@ mod tests {
             .corner_radius(theme::R_MD);
         let resp = ui.add(swatch);
         if chosen {
-            mark(ui, resp.rect.center(), SWATCH_CHOSEN_GLYPH);
+            mark(ui, resp.rect.center(), "\u{2713}");
         }
         if resp.hovered() {
             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
@@ -155,6 +152,14 @@ mod tests {
                 },
             );
         }
+    }
+
+    #[test]
+    fn hovering_shows_the_tooltips_words() {
+        let mut swatch = |ui: &mut egui::Ui| Swatch::new(COLOUR).tooltip(HOVER).show(ui);
+        let centre = drawn(true, None, &mut swatch).rect.center();
+        let hovered = drawn(true, Some(centre), &mut swatch);
+        assert!(hovered.texts().contains(&HOVER), "{:?}", hovered.texts());
     }
 
     #[test]

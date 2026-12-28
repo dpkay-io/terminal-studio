@@ -74,7 +74,7 @@ pub(super) fn render_diff_toolbar(
 
         for (mode, label) in &modes {
             let is_active = current_mode == *mode;
-            if ui_kit::Button::mode(label, is_active).clicked(ui) && !is_active {
+            if ui_kit::ToolbarButton::mode(label, is_active).clicked(ui) && !is_active {
                 mode_change = Some(*mode);
             }
         }

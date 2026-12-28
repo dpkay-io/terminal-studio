@@ -7,6 +7,14 @@ pub fn full_hover_text(resp: egui::Response, text: &str) -> egui::Response {
     })
 }
 
+/// `resp` with `text` as its hover text, when there is one.
+pub(super) fn with_hover_text(resp: egui::Response, text: Option<&str>) -> egui::Response {
+    match text {
+        Some(text) => resp.on_hover_text(text),
+        None => resp,
+    }
+}
+
 /// A tooltip next to the pointer for a spot that is not a widget of its own
 /// (an icon painted inside a row), shown for as long as this is called.
 /// `id` names the spot; it must be unique in the window.

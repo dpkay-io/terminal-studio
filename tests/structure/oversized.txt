@@ -9,7 +9,7 @@ src/app/markdown.rs 1342
 src/app/scrollback_saver.rs 666
 src/app/state.rs 2587
 src/app/ui/command_palette.rs 615
-src/app/ui/conflict_resolver.rs 654
+src/app/ui/conflict_resolver.rs 656
 src/app/ui/dialogs.rs 1304
 src/app/ui/git_panel.rs 606
 src/app/ui/left_panel/session_list.rs 1861

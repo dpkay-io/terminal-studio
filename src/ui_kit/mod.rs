@@ -9,6 +9,7 @@ mod layout;
 mod lists;
 mod overlay;
 mod overlay_keys;
+mod pointer;
 mod swatch;
 #[cfg(test)]
 mod testing;

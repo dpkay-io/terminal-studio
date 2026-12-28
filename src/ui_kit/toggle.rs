@@ -1,3 +1,4 @@
+use super::pointer::hand_on_hover;
 use crate::theme;
 
 /// How a chip is drawn: the chosen one filled with the accent, the others
@@ -47,9 +48,7 @@ impl<'a> Chip<'a> {
             .corner_radius(theme::R_MD)
             .min_size(egui::vec2(0.0, theme::BTN_H_ACTION));
         let resp = ui.add(chip);
-        if resp.hovered() {
-            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-        }
+        hand_on_hover(&resp);
         resp
     }
 }

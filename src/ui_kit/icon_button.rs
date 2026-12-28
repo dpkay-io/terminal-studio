@@ -1,3 +1,5 @@
+use super::pointer::hand_on_hover;
+use super::tooltip::with_hover_text;
 use crate::theme;
 
 #[derive(Clone, Copy)]
@@ -74,7 +76,11 @@ pub fn danger_icon_color() -> egui::Color32 {
     theme::readable_on(t.danger_fg, t.surface0.blend(danger_fill(t, 0.0)))
 }
 
-/// A clickable icon drawn in a rectangle the caller laid out.
+/// A clickable icon drawn in a rectangle the caller laid out, which is all
+/// `show_at` and the two styles are for. One that flows in the layout
+/// (frameless, a header's square, disabled with a tooltip) has no way to be
+/// drawn here yet: it comes with the first such button to move here
+/// (`docs/restructure/controls.md`).
 pub struct IconButton<'a> {
     icon: &'a str,
     size: IconSize,
@@ -123,9 +129,7 @@ impl<'a> IconButton<'a> {
     )]
     pub fn show_at(self, ui: &mut egui::Ui, id: egui::Id, rect: egui::Rect) -> egui::Response {
         let resp = ui.interact(rect, id, egui::Sense::click());
-        if resp.hovered() {
-            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-        }
+        hand_on_hover(&resp);
         let t = theme::active();
         let hover_t = ui.ctx().animate_bool_with_time(
             id.with("hover_anim"),
@@ -150,10 +154,7 @@ impl<'a> IconButton<'a> {
             icon_color(t, self.style, fg, hover_t),
         );
 
-        match self.tooltip {
-            Some(tooltip) => resp.on_hover_text(tooltip),
-            None => resp,
-        }
+        with_hover_text(resp, self.tooltip)
     }
 }
 
@@ -164,7 +165,7 @@ impl<'a> IconButton<'a> {
 )]
 mod tests {
     use super::*;
-    use crate::ui_kit::testing::{assert_draws_like, pressed};
+    use crate::ui_kit::testing::{assert_draws_like, drawn, pressed};
 
     /// An icon at rest is drawn in the colour its caller picked for the
     /// surface under it: the default style used the theme's muted grey
@@ -229,8 +230,15 @@ mod tests {
         assert_eq!(pressed(false, button), (false, egui::CursorIcon::Default));
     }
 
-    /// What `icon_button` drew: the hover fill and the icon over it.
-    fn by_hand(ui: &mut egui::Ui, style: IconButtonStyle) -> egui::Response {
+    const TOOLTIP: &str = "Close tab";
+
+    /// What `icon_button` drew, its colours worked out here as it did.
+    fn by_hand(
+        ui: &mut egui::Ui,
+        style: IconButtonStyle,
+        fg: egui::Color32,
+        points: f32,
+    ) -> egui::Response {
         let t = theme::active();
         let resp = ui.interact(BUTTON, id(), egui::Sense::click());
         if resp.hovered() {
@@ -241,21 +249,30 @@ mod tests {
             resp.hovered(),
             theme::ANIM_FAST,
         );
-        let bg = match style {
+        let tint = |hover_t| {
+            let idle = theme::with_alpha(t.error, theme::ALPHA_BTN_IDLE);
+            let red = theme::with_alpha(t.error, theme::ALPHA_BTN_HOVER);
+            theme::lerp_color(idle, t.surface0.blend(red), hover_t)
+        };
+        let (bg, hovered) = match style {
             IconButtonStyle::Default => {
-                theme::lerp_color(egui::Color32::TRANSPARENT, t.surface1, hover_t)
+                let on = [t.surface1.r(), t.surface1.g(), t.surface1.b()];
+                (
+                    theme::lerp_color(egui::Color32::TRANSPARENT, t.surface1, hover_t),
+                    theme::faded_text_on(t.fg_secondary, on, 0.0),
+                )
             }
-            IconButtonStyle::Danger => danger_fill(t, hover_t),
+            IconButtonStyle::Danger => (tint(hover_t), theme::readable_on(t.error, tint(1.0))),
         };
         ui.painter().rect_filled(BUTTON, theme::R_MD, bg);
         ui.painter().text(
             BUTTON.center(),
             egui::Align2::CENTER_CENTER,
             "x",
-            egui::FontId::proportional(theme::FONT_TERM),
-            icon_color(t, style, t.subtext0, hover_t),
+            egui::FontId::proportional(points),
+            theme::lerp_color(fg, hovered, hover_t),
         );
-        resp.on_hover_text("Close tab")
+        resp.on_hover_text(TOOLTIP)
     }
 
     #[test]
@@ -267,11 +284,51 @@ mod tests {
                         .size(IconSize::Close)
                         .colour(theme::active().subtext0)
                         .style(style)
-                        .tooltip("Close tab")
+                        .tooltip(TOOLTIP)
                         .show_at(ui, id(), BUTTON)
                 },
-                |ui| by_hand(ui, style),
+                |ui| by_hand(ui, style, theme::active().subtext0, theme::FONT_TERM),
             );
+        }
+    }
+
+    /// With no size or colour asked for: an info bar's size, the theme's text.
+    #[test]
+    fn a_plain_icon_button_is_the_bar_size_in_the_text_colour() {
+        for style in [IconButtonStyle::Default, IconButtonStyle::Danger] {
+            assert_draws_like(
+                |ui| {
+                    IconButton::new("x")
+                        .style(style)
+                        .tooltip(TOOLTIP)
+                        .show_at(ui, id(), BUTTON)
+                },
+                |ui| by_hand(ui, style, theme::active().text, theme::ICON_SM),
+            );
+        }
+    }
+
+    #[test]
+    fn hovering_shows_the_tooltips_words() {
+        let drawn = drawn(true, Some(BUTTON.center()), |ui| {
+            IconButton::new("x")
+                .tooltip(TOOLTIP)
+                .show_at(ui, id(), BUTTON)
+        });
+        assert!(drawn.texts().contains(&TOOLTIP), "{:?}", drawn.texts());
+    }
+
+    #[test]
+    fn each_size_is_its_points() {
+        let sizes = [
+            (IconSize::Bar, 10.0),
+            (IconSize::Find, 11.0),
+            (IconSize::Close, 14.0),
+            (IconSize::Window, 13.0),
+            (IconSize::Add, 14.0),
+        ];
+        for (at, (size, points)) in sizes.into_iter().enumerate() {
+            assert_eq!(size.points(), points, "size {at}");
         }
     }
 }

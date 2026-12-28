@@ -19,9 +19,10 @@ impl TextEditFontHint for egui::TextEdit<'_> {
     }
 }
 
-/// A one-line box for a name in a dialog that Enter answers. It takes the
-/// width there is. Enter is left to the dialog: the box keeps the keyboard
-/// when the name can't be taken.
+/// The name box of a dialog that Enter answers, and only that so far: one
+/// line, as wide as there is, with `return_key(None)`, which leaves Enter to
+/// the dialog, so the box keeps the keyboard when the name can't be taken. A
+/// box of several lines added here has to give Enter back its new line.
 pub struct TextField<'a> {
     text: &'a mut String,
     hint: Option<&'a str>,

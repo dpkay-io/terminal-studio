@@ -1,3 +1,4 @@
+use super::pointer::hand_on_hover;
 use crate::theme;
 
 /// A theme colour a button is filled with.
@@ -29,9 +30,6 @@ pub enum ButtonKind {
     Secondary,
     /// A dialog's answer that loses or removes something.
     Danger,
-    /// The small filled button in the toolbar over a document, whose text is
-    /// zoomed with the document (1.0 for none).
-    Toolbar { tone: Tone, zoom: f32 },
 }
 
 /// How a kind of button is drawn.
@@ -67,17 +65,38 @@ fn look(t: &theme::Theme, kind: ButtonKind) -> Look {
             radius: theme::R_MD,
             size: None,
         },
-        ButtonKind::Toolbar { tone, zoom } => {
-            let fill = tone.fill(t);
-            Look {
-                text: theme::text_on(theme::rgb(fill)),
-                fill,
-                stroke: None,
-                radius: theme::R_SM,
-                size: Some(theme::FONT_UI_SM * zoom),
-            }
-        }
     }
+}
+
+fn toolbar_look(t: &theme::Theme, tone: Tone, zoom: f32) -> Look {
+    let fill = tone.fill(t);
+    Look {
+        text: theme::text_on(theme::rgb(fill)),
+        fill,
+        stroke: None,
+        radius: theme::R_SM,
+        size: Some(theme::FONT_UI_SM * zoom),
+    }
+}
+
+#[expect(
+    clippy::disallowed_methods,
+    reason = "ui_kit is where the controls are built from egui"
+)]
+fn draw(ui: &mut egui::Ui, label: &str, look: Look, enabled: bool) -> egui::Response {
+    let mut text = egui::RichText::new(label).color(look.text);
+    if let Some(size) = look.size {
+        text = text.size(size);
+    }
+    let mut button = egui::Button::new(text)
+        .fill(look.fill)
+        .corner_radius(look.radius);
+    if let Some(stroke) = look.stroke {
+        button = button.stroke(egui::Stroke::new(theme::STROKE_THIN, stroke));
+    }
+    let resp = ui.add_enabled(enabled, button);
+    hand_on_hover(&resp);
+    resp
 }
 
 /// `colour` as the text of a plain button, which egui fills itself.
@@ -121,17 +140,6 @@ impl<'a> Button<'a> {
         Self::new(label).kind(ButtonKind::Danger)
     }
 
-    pub fn toolbar(label: &'a str, tone: Tone, zoom: f32) -> Self {
-        Self::new(label).kind(ButtonKind::Toolbar { tone, zoom })
-    }
-
-    /// One of a toolbar's ways to show the document, the one in use filled
-    /// with the accent.
-    pub fn mode(label: &'a str, in_use: bool) -> Self {
-        let tone = if in_use { Tone::Accent } else { Tone::Neutral };
-        Self::toolbar(label, tone, 1.0)
-    }
-
     pub fn kind(mut self, kind: ButtonKind) -> Self {
         self.kind = kind;
         self
@@ -147,27 +155,42 @@ impl<'a> Button<'a> {
         self.show(ui).clicked()
     }
 
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "ui_kit is where the controls are built from egui"
-    )]
     pub fn show(self, ui: &mut egui::Ui) -> egui::Response {
         let look = look(theme::active(), self.kind);
-        let mut text = egui::RichText::new(self.label).color(look.text);
-        if let Some(size) = look.size {
-            text = text.size(size);
-        }
-        let mut button = egui::Button::new(text)
-            .fill(look.fill)
-            .corner_radius(look.radius);
-        if let Some(stroke) = look.stroke {
-            button = button.stroke(egui::Stroke::new(theme::STROKE_THIN, stroke));
-        }
-        let resp = ui.add_enabled(self.enabled, button);
-        if resp.hovered() && self.enabled {
-            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-        }
-        resp
+        draw(ui, self.label, look, self.enabled)
+    }
+}
+
+/// The small filled button in the toolbar over a document. It can't be
+/// disabled by itself: the one site that needs that (git's panel) fills it
+/// differently, which comes with its move here.
+pub struct ToolbarButton<'a> {
+    label: &'a str,
+    tone: Tone,
+    zoom: f32,
+}
+
+impl<'a> ToolbarButton<'a> {
+    /// `zoom` is the document's, which its text follows (1.0 for none).
+    pub fn new(label: &'a str, tone: Tone, zoom: f32) -> Self {
+        Self { label, tone, zoom }
+    }
+
+    /// One of the ways to show the document, the one in use filled with the
+    /// accent.
+    pub fn mode(label: &'a str, in_use: bool) -> Self {
+        let tone = if in_use { Tone::Accent } else { Tone::Neutral };
+        Self::new(label, tone, 1.0)
+    }
+
+    /// Draws it; whether it was clicked.
+    pub fn clicked(self, ui: &mut egui::Ui) -> bool {
+        self.show(ui).clicked()
+    }
+
+    pub fn show(self, ui: &mut egui::Ui) -> egui::Response {
+        let look = toolbar_look(theme::active(), self.tone, self.zoom);
+        draw(ui, self.label, look, true)
     }
 }
 
@@ -245,55 +268,69 @@ mod tests {
         let zoom = 1.5;
         for tone in TONES {
             assert_draws_like(
+                |ui| ToolbarButton::new(LABEL, tone, zoom).show(ui),
                 |ui| {
-                    let kind = ButtonKind::Toolbar { tone, zoom };
-                    Button::new(LABEL).kind(kind).show(ui)
+                    let t = theme::active();
+                    let fill = match tone {
+                        Tone::Accent => t.accent,
+                        Tone::Neutral => t.surface1,
+                        Tone::Success => t.success,
+                        Tone::Error => t.error,
+                    };
+                    toolbar_by_hand(ui, fill, theme::FONT_UI_SM * zoom)
                 },
-                |ui| toolbar_by_hand(ui, tone.fill(theme::active()), theme::FONT_UI_SM * zoom),
+            );
+        }
+    }
+
+    #[test]
+    fn each_tone_is_its_theme_colour() {
+        for t in theme::all_themes() {
+            assert_eq!(
+                TONES.map(|tone| tone.fill(t)),
+                [t.accent, t.surface1, t.success, t.error],
+                "{:?}",
+                t.id
             );
         }
     }
 
     #[test]
     fn the_mode_in_use_is_filled_with_the_accent() {
-        let tone = |in_use| match Button::mode(LABEL, in_use).kind {
-            ButtonKind::Toolbar { tone, .. } => Some(tone),
-            _ => None,
-        };
-        assert!(matches!(tone(true), Some(Tone::Accent)));
-        assert!(matches!(tone(false), Some(Tone::Neutral)));
+        let tone = |in_use| ToolbarButton::mode(LABEL, in_use).tone;
+        assert!(matches!(tone(true), Tone::Accent));
+        assert!(matches!(tone(false), Tone::Neutral));
     }
 
     #[test]
     fn it_clicks_with_a_pointing_hand_unless_disabled() {
-        let toolbar = ButtonKind::Toolbar {
-            tone: Tone::Neutral,
-            zoom: 1.0,
-        };
-        for kind in ACTIONS.into_iter().chain([toolbar]) {
+        let hand = (true, egui::CursorIcon::PointingHand);
+        let none = (false, egui::CursorIcon::Default);
+        for kind in ACTIONS {
             let button = |enabled| {
                 move |ui: &mut egui::Ui| Button::new(LABEL).kind(kind).enabled(enabled).show(ui)
             };
-            let hand = egui::CursorIcon::PointingHand;
-            let none = (false, egui::CursorIcon::Default);
-            assert_eq!(pressed(true, button(true)), (true, hand), "{kind:?}");
+            assert_eq!(pressed(true, button(true)), hand, "{kind:?}");
             assert_eq!(pressed(true, button(false)), none, "{kind:?}");
             assert_eq!(pressed(false, button(true)), none, "{kind:?}");
         }
+        let toolbar = |ui: &mut egui::Ui| ToolbarButton::new(LABEL, Tone::Neutral, 1.0).show(ui);
+        assert_eq!(pressed(true, toolbar), hand);
+        assert_eq!(pressed(false, toolbar), none);
     }
 
     /// Its text reads (AA) on what it is drawn on: its fill over a dialog.
     #[test]
     fn the_text_reads_in_every_theme() {
-        let toolbar = TONES.map(|tone| ButtonKind::Toolbar { tone, zoom: 1.0 });
         let mut unreadable = Vec::new();
         for t in theme::all_themes() {
-            for kind in ACTIONS.into_iter().chain(toolbar) {
-                let look = look(t, kind);
+            let dialog = ACTIONS.map(|kind| look(t, kind));
+            let toolbar = TONES.map(|tone| toolbar_look(t, tone, 1.0));
+            for (at, look) in dialog.into_iter().chain(toolbar).enumerate() {
                 let on = theme::rgb(t.bg_term.blend(look.fill));
                 let ratio = theme::contrast_between(look.text, on);
                 if ratio < theme::CONTRAST_AA {
-                    unreadable.push(format!("{:?} {kind:?} {ratio:.2}:1", t.id));
+                    unreadable.push(format!("{:?} look {at} {ratio:.2}:1", t.id));
                 }
             }
         }

@@ -1,7 +1,7 @@
 use crate::app::conflict_pane::ConflictResolverState;
 use crate::app::conflict_parser::{ConflictBlock, Line, Resolution};
 use crate::theme;
-use crate::ui_kit::{Button, Tone};
+use crate::ui_kit::{Tone, ToolbarButton};
 
 /// Said when a choice was not written because the file is another by now.
 pub(in crate::app) const CHANGED_OUTSIDE: &str =
@@ -79,16 +79,16 @@ pub(in crate::app) fn render_conflict_resolver(
         let modes = [(false, "Inline"), (true, "Side by Side")];
         for (side_by_side, label) in modes {
             let active = state.side_by_side == side_by_side;
-            if Button::mode(label, active).clicked(ui) && !active {
+            if ToolbarButton::mode(label, active).clicked(ui) && !active {
                 view_toggle = Some(side_by_side);
             }
         }
         if state.resolved_count < state.content.total_conflicts {
             ui.add_space(theme::SP_4);
-            if Button::toolbar("All Ours", Tone::Success, 1.0).clicked(ui) {
+            if ToolbarButton::new("All Ours", Tone::Success, 1.0).clicked(ui) {
                 action = Some(ConflictAction::AllOurs);
             }
-            if Button::toolbar("All Theirs", Tone::Error, 1.0).clicked(ui) {
+            if ToolbarButton::new("All Theirs", Tone::Error, 1.0).clicked(ui) {
                 action = Some(ConflictAction::AllTheirs);
             }
         }
@@ -193,6 +193,8 @@ pub(in crate::app) fn render_conflict_resolver(
     }
 }
 
+/// The file, cut at the pane's edge (whole on hover), and how far it is
+/// resolved.
 fn title_row(ui: &mut egui::Ui, state: &ConflictResolverState, t: &theme::Theme) {
     ui.horizontal(|ui| {
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -252,7 +254,7 @@ fn choices_bar(
                     ("Theirs", Tone::Error, Resolution::Theirs),
                     ("Both", Tone::Accent, Resolution::Both),
                 ] {
-                    if Button::toolbar(label, tone, t.zoom).clicked(ui) {
+                    if ToolbarButton::new(label, tone, t.zoom).clicked(ui) {
                         action = Some(ConflictAction::Single {
                             conflict_index,
                             resolution,

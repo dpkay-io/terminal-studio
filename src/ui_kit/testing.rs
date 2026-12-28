@@ -3,15 +3,35 @@
 
 use crate::egui_test_frames::{click_at, run_ui};
 
-/// Frames after which hover fades are over.
-const SETTLE_FRAMES: usize = 30;
+/// Frames after which hover fades are over and a tooltip is up with its words.
+const SETTLE_FRAMES: usize = 60;
 
-/// What the last of a few frames drew, the pointer it asked for, and where the
-/// widget was.
+/// What the last of a few frames drew, the pointer it asked for, and the
+/// widget's place, id and sense.
 pub(super) struct Drawn {
     pub shapes: Vec<egui::epaint::ClippedShape>,
     pub cursor: egui::CursorIcon,
     pub rect: egui::Rect,
+    pub id: egui::Id,
+    pub sense: egui::Sense,
+}
+
+impl Drawn {
+    /// The words painted.
+    pub fn texts(&self) -> Vec<&str> {
+        fn add<'a>(shape: &'a egui::Shape, texts: &mut Vec<&'a str>) {
+            match shape {
+                egui::Shape::Text(text) => texts.push(text.galley.text()),
+                egui::Shape::Vec(shapes) => shapes.iter().for_each(|s| add(s, texts)),
+                _ => {}
+            }
+        }
+        let mut texts = Vec::new();
+        for clipped in &self.shapes {
+            add(&clipped.shape, &mut texts);
+        }
+        texts
+    }
 }
 
 fn input(events: Vec<egui::Event>) -> egui::RawInput {
@@ -33,12 +53,12 @@ pub(super) fn drawn(
     mut draw: impl FnMut(&mut egui::Ui) -> egui::Response,
 ) -> Drawn {
     let ctx = egui::Context::default();
-    let mut rect = egui::Rect::NOTHING;
+    let mut widget = None;
     let mut frame = |events| {
         run_ui(&ctx, input(events), |ui| {
             ui.add_enabled_ui(enabled, |ui| {
                 let response = draw(ui);
-                rect = response.rect;
+                widget = Some((response.rect, response.id, response.sense));
             });
         })
     };
@@ -47,10 +67,13 @@ pub(super) fn drawn(
     for _ in 0..SETTLE_FRAMES {
         output = frame(Vec::new());
     }
+    let (rect, id, sense) = widget.expect("a frame drew the widget");
     Drawn {
         shapes: output.shapes,
         cursor: output.platform_output.cursor_icon,
         rect,
+        id,
+        sense,
     }
 }
 
@@ -74,7 +97,7 @@ pub(super) fn pressed(
 }
 
 /// The component draws what the egui it stands in for does: at rest and
-/// hovered, enabled and disabled, with the same pointer.
+/// hovered, enabled and disabled, with the same pointer, id and sense.
 pub(super) fn assert_draws_like(
     mut component: impl FnMut(&mut egui::Ui) -> egui::Response,
     mut reference: impl FnMut(&mut egui::Ui) -> egui::Response,
@@ -87,6 +110,8 @@ pub(super) fn assert_draws_like(
             let got = drawn(enabled, pointer, &mut component);
             let when = format!("enabled: {enabled}, hovered: {}", pointer.is_some());
             assert_eq!(got.rect, expected.rect, "{when}");
+            assert_eq!(got.id, expected.id, "{when}");
+            assert_eq!(got.sense, expected.sense, "{when}");
             assert_eq!(got.shapes, expected.shapes, "{when}");
             assert_eq!(got.cursor, expected.cursor, "{when}");
         }

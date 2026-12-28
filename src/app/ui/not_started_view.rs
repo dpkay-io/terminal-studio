@@ -40,8 +40,7 @@ pub(super) fn show(ui: &mut egui::Ui, why: NotStarted, keeps_output: bool, has_k
                 ui.add(egui::Label::new(message).wrap());
                 if offers_retry {
                     ui.add_space(theme::SP_5);
-                    let style = ui_kit::ButtonKind::Primary;
-                    again = ui_kit::Button::new(TRY_AGAIN).kind(style).clicked(ui);
+                    again = ui_kit::Button::primary(TRY_AGAIN).clicked(ui);
                     if has_keys {
                         ui.add_space(theme::SP_2);
                         ui.label(ui_kit::secondary(TRY_AGAIN_KEY_HINT));
