@@ -134,7 +134,7 @@ impl App {
                                                 .selected(is_selected)
                                                 .title(&entry.label);
                                             let resp = match entry.shortcut_hint.as_deref() {
-                                                Some(keys) => row.trailing(keys),
+                                                Some(keys) => row.keys(keys),
                                                 None => row,
                                             }
                                             .show(ui);
@@ -373,7 +373,7 @@ fn render_file_row(
     ListRow::new(id)
         .width(width)
         .selected(is_selected)
-        .leading(if ext.is_empty() { NO_KIND_GLYPH } else { &ext })
+        .kind(if ext.is_empty() { NO_KIND_GLYPH } else { &ext })
         .title(&file_name)
         .subtitle(&parent)
         .show(ui)

@@ -64,7 +64,8 @@ impl SectionHeader {
         self
     }
 
-    /// Gives a panel a collapse arrow, with its hover text.
+    /// Gives a panel a collapse arrow, with its hover text. Only a panel
+    /// takes one.
     pub fn collapsed(mut self, collapsed: bool, tip: String) -> Self {
         if let Look::Panel { collapse } = &mut self.look {
             *collapse = Some((collapsed, tip));
@@ -72,7 +73,8 @@ impl SectionHeader {
         self
     }
 
-    /// `actions` are laid out from the right edge, after a panel's arrow.
+    /// `actions` are laid out from the right edge, after a panel's arrow. A
+    /// caption has none: they are not drawn.
     pub fn show(
         self,
         ui: &mut egui::Ui,

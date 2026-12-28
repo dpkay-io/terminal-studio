@@ -15,12 +15,12 @@ const SELECTION_SEEN: f32 = 0.01;
 
 pub struct ListRow<'a> {
     id: egui::Id,
-    width: f32,
+    width: Option<f32>,
     selected: bool,
     title: &'a str,
-    leading: Option<&'a str>,
+    kind: Option<&'a str>,
     subtitle: Option<&'a str>,
-    trailing: Option<&'a str>,
+    keys: Option<&'a str>,
 }
 
 impl<'a> ListRow<'a> {
@@ -28,17 +28,18 @@ impl<'a> ListRow<'a> {
     pub fn new(id: egui::Id) -> Self {
         Self {
             id,
-            width: 0.0,
+            width: None,
             selected: false,
             title: "",
-            leading: None,
+            kind: None,
             subtitle: None,
-            trailing: None,
+            keys: None,
         }
     }
 
+    /// Without one the row takes the room there is.
     pub fn width(mut self, width: f32) -> Self {
-        self.width = width;
+        self.width = Some(width);
         self
     }
 
@@ -53,8 +54,8 @@ impl<'a> ListRow<'a> {
     }
 
     /// A short word in a chip before the title: a kind, such as an extension.
-    pub fn leading(mut self, kind: &'a str) -> Self {
-        self.leading = Some(kind);
+    pub fn kind(mut self, kind: &'a str) -> Self {
+        self.kind = Some(kind);
         self
     }
 
@@ -65,14 +66,15 @@ impl<'a> ListRow<'a> {
     }
 
     /// A keyboard shortcut in a chip at the row's right edge.
-    pub fn trailing(mut self, keys: &'a str) -> Self {
-        self.trailing = Some(keys);
+    pub fn keys(mut self, keys: &'a str) -> Self {
+        self.keys = Some(keys);
         self
     }
 
     pub fn show(self, ui: &mut egui::Ui) -> egui::Response {
+        let width = self.width.unwrap_or_else(|| ui.available_width());
         let (rect, resp) = ui.allocate_exact_size(
-            egui::vec2(self.width, theme::DIALOG_ITEM_H),
+            egui::vec2(width, theme::DIALOG_ITEM_H),
             egui::Sense::click(),
         );
         hand_on_hover(&resp);
@@ -105,7 +107,7 @@ impl<'a> ListRow<'a> {
         let t = theme::active();
         let title_colour = title_colour(t, self.selected);
         let font = egui::FontId::proportional(theme::FONT_UI_SM);
-        let title_x = match self.leading {
+        let title_x = match self.kind {
             Some(kind) => {
                 let chip = Chip::new(painter, kind, &KIND_CHIP, self.selected);
                 let left = rect.min.x + theme::SP_3;
@@ -134,7 +136,7 @@ impl<'a> ListRow<'a> {
                 painter.galley(at, galley, colour);
             }
         }
-        if let Some(keys) = self.trailing {
+        if let Some(keys) = self.keys {
             let chip = Chip::new(painter, keys, &KEYS_CHIP, self.selected);
             let left = rect.max.x - theme::SP_3 - chip.size.x;
             chip.paint(painter, left, rect.center().y);
@@ -269,15 +271,11 @@ mod tests {
     fn component(ui: &mut egui::Ui, row: Row, selected: bool) -> egui::Response {
         let list_row = ListRow::new(row_id()).selected(selected).title(TITLE);
         match row {
-            Row::File(width, folder) => list_row
-                .width(width)
-                .leading(KIND)
-                .subtitle(folder)
-                .show(ui),
+            Row::File(width, folder) => list_row.width(width).kind(KIND).subtitle(folder).show(ui),
             Row::Command(keys) => {
                 let list_row = list_row.width(ROW_W);
                 match keys {
-                    Some(keys) => list_row.trailing(keys).show(ui),
+                    Some(keys) => list_row.keys(keys).show(ui),
                     None => list_row.show(ui),
                 }
             }
@@ -438,6 +436,16 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn a_row_takes_the_room_there_is_unless_given_a_width() {
+        run_ui(&egui::Context::default(), egui::RawInput::default(), |ui| {
+            let room = ui.available_width();
+            let row = ListRow::new(row_id()).title(TITLE).show(ui);
+            assert!(room > 0.0);
+            assert_eq!(row.rect.width(), room);
+        });
     }
 
     /// Frame by frame, while the selection and the hover come and go.
