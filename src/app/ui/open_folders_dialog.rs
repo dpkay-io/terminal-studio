@@ -57,20 +57,6 @@ fn problem_label(ui: &mut egui::Ui, text: &str) {
     );
 }
 
-#[expect(clippy::disallowed_methods, reason = "restructure: Task 14")]
-fn path_label(ui: &mut egui::Ui, entry: &FolderEntry, max_width: f32) {
-    let t = theme::active();
-    let galley = ui_kit::elided(
-        ui,
-        &theme::short_path(&entry.path),
-        egui::FontId::monospace(theme::FONT_UI_SM),
-        t.fg_path,
-        max_width,
-    );
-    let resp = ui.add(egui::Label::new(galley).selectable(false));
-    ui_kit::full_hover_text(resp, &entry.path.display().to_string());
-}
-
 fn shell_chips(ui: &mut egui::Ui, dialog: &mut OpenFolderDialog) {
     ui.label(ui_kit::secondary("Terminal"));
     ui.add_space(theme::SP_1);
@@ -103,7 +89,6 @@ fn name_field(ui: &mut egui::Ui, entry: &mut FolderEntry, focus: bool) {
 
 /// The full form for one folder. Returns the parent workspace to open
 /// instead, when the user asks for it.
-#[expect(clippy::disallowed_methods, reason = "restructure: Task 14")]
 fn single_folder_form(
     ui: &mut egui::Ui,
     dialog: &mut OpenFolderDialog,
@@ -112,7 +97,7 @@ fn single_folder_form(
     let mut open_parent = None;
     let focus = opens(ui);
     let width = ui.available_width();
-    path_label(ui, &dialog.entries[0], width);
+    ui_kit::path_line(ui, &dialog.entries[0].path, width);
     ui.add_space(theme::SP_4);
 
     if let Some((parent_id, parent_name)) = dialog.entries[0].parent_workspace.clone() {
@@ -121,11 +106,8 @@ fn single_folder_form(
                 .size(theme::FONT_UI_SM)
                 .color(theme::active().warning),
         );
-        let open_instead = egui::Button::new(
-            egui::RichText::new(format!("Open \"{parent_name}\" instead")).size(theme::FONT_UI_SM),
-        )
-        .corner_radius(theme::R_SM);
-        if ui.add(open_instead).clicked() {
+        let open_instead = format!("Open \"{parent_name}\" instead");
+        if ui_kit::TightButton::new(&open_instead).clicked(ui) {
             open_parent = Some(parent_id);
         }
         ui.add_space(theme::SP_4);
@@ -194,7 +176,7 @@ fn folder_row(ui: &mut egui::Ui, entry: &mut FolderEntry, check: &EntryCheck, fo
     });
     ui.indent("path", |ui| {
         let width = ui.available_width();
-        path_label(ui, entry, width);
+        ui_kit::path_line(ui, &entry.path, width);
         if let Some((_, parent_name)) = &entry.parent_workspace {
             ui.label(
                 egui::RichText::new(inside_note(parent_name))
