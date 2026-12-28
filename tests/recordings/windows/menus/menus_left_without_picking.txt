@@ -144,7 +144,7 @@ window 1 "powershell.exe — alpha"
 -- files
 new data/notes/
 -- window
-"powershell.exe — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 552 ms
+"powershell.exe — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 552 ms
   Title("alpha — alpha")
   SetTheme(Dark)
   Title("powershell.exe — alpha")
