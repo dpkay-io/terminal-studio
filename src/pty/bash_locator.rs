@@ -11,7 +11,11 @@
 //! so they are tested on every platform; `windows_sys` below feeds them.
 
 // Used on Windows only; the rules are tested everywhere.
-#![cfg_attr(not(target_os = "windows"), allow(dead_code))]
+
+#![cfg_attr(
+    not(target_os = "windows"),
+    allow(dead_code, reason = "Windows' bash; its rules are tested everywhere")
+)]
 
 use std::path::{Path, PathBuf};
 

@@ -1,4 +1,3 @@
-#![allow(dead_code)]
 use crate::app::settings::InfoBarPosition;
 use crate::pane_tree::SplitDir;
 use serde::{Deserialize, Serialize};
@@ -357,6 +356,7 @@ impl GroupNode {
 
     /// Linear neighbor navigation (depth-first order). Kept for backward
     /// compatibility; prefer `spatial_neighbor` for directional navigation.
+    #[cfg(test)]
     pub fn neighbor(&self, from_group_id: GroupId, dir: SplitDir) -> Option<GroupId> {
         let ids = self.group_ids();
         let idx = ids.iter().position(|&id| id == from_group_id)?;

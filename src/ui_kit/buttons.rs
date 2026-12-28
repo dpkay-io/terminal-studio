@@ -199,44 +199,6 @@ pub fn toggle_chip(ui: &mut egui::Ui, label: &str, selected: bool) -> egui::Resp
     resp
 }
 
-// ── Pill button ────────────────────────────────────────────────────────────
-
-#[allow(dead_code)]
-#[expect(
-    clippy::disallowed_methods,
-    reason = "ui_kit is where the controls are built from egui"
-)]
-pub fn pill_button(ui: &mut egui::Ui, label: &str, rect: egui::Rect) -> egui::Response {
-    let t = theme::active();
-    let resp = ui.allocate_rect(rect, egui::Sense::click());
-    let hovered = resp.hovered();
-
-    let tint = if hovered {
-        theme::tinted(t.blue_rgb, theme::BLEND_LIGHT)
-    } else {
-        theme::tinted(t.blue_rgb, theme::BLEND_SUBTLE)
-    };
-    let bg = egui::Color32::from_rgb(tint[0], tint[1], tint[2]);
-    let p = ui.painter();
-    p.rect_filled(rect, theme::R_SM, bg);
-
-    let pill_font = egui::FontId::monospace(theme::FONT_UI_SM);
-    let text_galley = p.layout_no_wrap(label.to_string(), pill_font, t.accent);
-    p.galley(
-        egui::pos2(
-            rect.min.x + theme::SP_4,
-            rect.center().y - text_galley.size().y * 0.5,
-        ),
-        text_galley,
-        t.accent,
-    );
-
-    if hovered {
-        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-    }
-    resp
-}
-
 // ── Color swatch ───────────────────────────────────────────────────────────
 
 /// Drawn on the chosen swatch of a colour row.

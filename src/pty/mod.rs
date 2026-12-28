@@ -39,21 +39,14 @@ fn home_dir() -> Option<PathBuf> {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum ShellKind {
-    #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
     PowerShell, // powershell.exe — Windows
-    #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
-    Pwsh, // pwsh.exe — Windows (PowerShell Core)
-    #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
-    Cmd, // cmd.exe — Windows
-    Bash, // bash (Windows: Git Bash first, see `bash_locator`)
-    #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
-    Wsl, // wsl.exe — Windows Subsystem for Linux
-    #[cfg_attr(target_os = "windows", allow(dead_code))]
-    Zsh, // zsh — Unix
-    #[cfg_attr(target_os = "windows", allow(dead_code))]
-    Fish, // fish — Unix
-    #[cfg_attr(target_os = "windows", allow(dead_code))]
-    Sh, // sh — Unix
+    Pwsh,       // pwsh.exe — Windows (PowerShell Core)
+    Cmd,        // cmd.exe — Windows
+    Bash,       // bash (Windows: Git Bash first, see `bash_locator`)
+    Wsl,        // wsl.exe — Windows Subsystem for Linux
+    Zsh,        // zsh — Unix
+    Fish,       // fish — Unix
+    Sh,         // sh — Unix
 }
 
 impl ShellKind {
@@ -224,7 +217,10 @@ fn posix_shell_command(exe: &str) -> CommandBuilder {
 
 /// A Windows bash (Git Bash, MSYS2, Cygwin) at `exe`: a login shell kept in
 /// its start folder, reporting Windows paths (`bash_locator`).
-#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+#[cfg_attr(
+    not(target_os = "windows"),
+    allow(dead_code, reason = "how Windows starts Git Bash")
+)]
 fn msys_bash_command(exe: &std::path::Path) -> CommandBuilder {
     let mut cmd = CommandBuilder::new(exe);
     cmd.args(bash_locator::MSYS_ARGS);

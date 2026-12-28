@@ -1,4 +1,3 @@
-#![allow(dead_code)]
 use serde::{Deserialize, Serialize};
 
 use crate::app_files;
@@ -33,10 +32,6 @@ impl KeybindingsConfig {
                 bindings: Self::default_bindings(),
             },
         }
-    }
-
-    pub fn save(&self) {
-        app_files::save(FILE, &self.bindings);
     }
 
     /// The platform defaults from `shortcuts::default_bindings`, in file form.

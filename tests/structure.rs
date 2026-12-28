@@ -1,5 +1,6 @@
 //! Limits on how the source is put together, so it can only get better while
-//! it is taken apart: how long a file may be, and which folders may use which.
+//! it is taken apart: how long a file may be, which folders may use which, and
+//! that unused code is allowed one item at a time.
 //!
 //! The two lists in `tests/structure/` hold what broke a rule when the rule
 //! came in. They may only shrink, and nothing rewrites them: a failure prints
@@ -85,4 +86,9 @@ fn folders_only_use_allowed_layers() {
         include_str!("structure/layers.txt"),
         &found.violations,
     ));
+}
+
+#[test]
+fn dead_code_is_allowed_one_item_at_a_time() {
+    pass_or_say(rules::blanket_dead_code(tree()));
 }

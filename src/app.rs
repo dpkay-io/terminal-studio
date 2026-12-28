@@ -2230,7 +2230,6 @@ impl App {
                     ui,
                     panel_rect,
                     &mut editor_texts,
-                    &mut clicked_pane_id,
                     &mut clicked_group_id,
                     &mut editor_saves,
                     &mut editor_preview_toggles,
@@ -2706,20 +2705,8 @@ impl App {
         for action in pane_context_actions {
             use ui::PaneContextAction;
             match action {
-                PaneContextAction::MoveToTab(_pid) => {}
                 PaneContextAction::StartAgain(pid) => {
                     self.not_started.forget(pid);
-                }
-                PaneContextAction::Close(pid) => {
-                    self.request_close_tab(pid, close_guard::TabClose::Pane);
-                }
-                PaneContextAction::SplitHorizontal(pid) | PaneContextAction::SplitVertical(pid) => {
-                    let dir = if matches!(action, PaneContextAction::SplitHorizontal(_)) {
-                        SplitDir::Horizontal
-                    } else {
-                        SplitDir::Vertical
-                    };
-                    self.split_beside(pid, dir, ctx);
                 }
                 PaneContextAction::ConflictResolve { pane_id, action } => {
                     self.resolve_conflict(pane_id, action);

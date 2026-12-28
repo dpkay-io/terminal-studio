@@ -150,8 +150,8 @@ impl Pane {
         let flash = FlashManager::new();
         let not_started = NotStartedTabs::default();
         let preview_tips = super::super::preview_header::PreviewTips::new(str::to_owned);
-        let (mut geo, mut drawn, mut term_id, mut clicked) = (None, vec![], None, None);
-        let (mut saves, mut toggles, mut rects, mut splits) = (vec![], vec![], vec![], vec![]);
+        let (mut geo, mut drawn, mut term_id) = (None, vec![], None);
+        let (mut saves, mut toggles, mut rects) = (vec![], vec![], vec![]);
         let (mut actions, mut modes, mut hunks, mut firsts) = (vec![], vec![], vec![], vec![]);
         let (mut restores, mut dragging, mut conflicts) = (vec![], false, vec![]);
         let (mut links, mut zooms) = (vec![], vec![]);
@@ -169,18 +169,15 @@ impl Pane {
             active_term_geo: &mut geo,
             drawn_terminals: &mut drawn,
             active_term_ui_id: &mut term_id,
-            clicked_pane_id: &mut clicked,
             editor_saves: &mut saves,
             editor_preview_toggles: &mut toggles,
             pane_rects_snap: &mut rects,
-            split_edits: &mut splits,
             pane_context_actions: &mut actions,
             term_selection: &None,
             term_selection_sid: None,
             modal_open: false,
             font_size: 14.0,
             cursor_style: CursorStyle::Block,
-            has_splits: false,
             flash: &flash,
             text_search: &mut self.search,
             diff_mode_changes: &mut modes,

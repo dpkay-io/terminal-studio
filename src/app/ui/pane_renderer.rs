@@ -34,14 +34,9 @@ const GUTTER_PAD_CHARS: f32 = 1.5;
 const SEPARATOR_W: f32 = 1.0;
 
 /// Actions emitted by the 3-dot context menu on split panes.
-#[allow(dead_code)]
 pub(in crate::app) enum PaneContextAction {
-    MoveToTab(u32),
-    Close(u32),
     /// Try a restored terminal again whose shell could not be started.
     StartAgain(u32),
-    SplitHorizontal(u32),
-    SplitVertical(u32),
     ConflictResolve {
         pane_id: u32,
         action: super::conflict_resolver::ConflictAction,
@@ -52,7 +47,6 @@ pub(in crate::app) enum PaneContextAction {
 ///
 /// This struct exists so we can pass references to output accumulators and
 /// read-only state without capturing `&mut self`.
-#[allow(dead_code)]
 pub(in crate::app) struct RenderCtx<'a> {
     pub sessions: &'a [SessionEntry],
     pub panes: &'a [PaneEntry],
@@ -66,11 +60,9 @@ pub(in crate::app) struct RenderCtx<'a> {
     /// Where each terminal of this window is drawn in this frame.
     pub drawn_terminals: &'a mut Vec<TerminalGeometry>,
     pub active_term_ui_id: &'a mut Option<egui::Id>,
-    pub clicked_pane_id: &'a mut Option<u32>,
     pub editor_saves: &'a mut Vec<u32>,
     pub editor_preview_toggles: &'a mut Vec<u32>,
     pub pane_rects_snap: &'a mut Vec<(u32, egui::Rect)>,
-    pub split_edits: &'a mut Vec<SplitEdit>,
     pub pane_context_actions: &'a mut Vec<PaneContextAction>,
     pub term_selection: &'a Option<TermSelection>,
     pub term_selection_sid: Option<u32>,
@@ -79,7 +71,6 @@ pub(in crate::app) struct RenderCtx<'a> {
     pub modal_open: bool,
     pub font_size: f32,
     pub cursor_style: CursorStyle,
-    pub has_splits: bool,
     pub flash: &'a crate::app::feedback::FlashManager,
     pub text_search: &'a mut crate::search::TextSearchState,
     pub diff_mode_changes: &'a mut Vec<(u32, super::super::diff_parser::DiffViewMode)>,
@@ -1095,7 +1086,6 @@ fn render_group_node(
     node: &GroupNode,
     rect: egui::Rect,
     editor_texts: &mut EditorTexts,
-    clicked_pane_id: &mut Option<u32>,
     clicked_group_id: &mut Option<GroupId>,
     editor_saves: &mut Vec<u32>,
     editor_preview_toggles: &mut Vec<u32>,
@@ -1247,7 +1237,6 @@ fn render_group_node(
             // Render the active pane's content
             let active_pid = group.active_pane_id;
             if let Some(pid) = active_pid {
-                let has_splits = app.pane_state.groups.len() > 1;
                 let mut diff_mode_changes = Vec::new();
                 let mut diff_hunk_navigations: Vec<(u32, usize)> = Vec::new();
                 let mut diff_clear_scroll_to_first: Vec<u32> = Vec::new();
@@ -1275,18 +1264,15 @@ fn render_group_node(
                         active_term_geo: &mut app.active_term_geo,
                         drawn_terminals: &mut app.drawn_terminals,
                         active_term_ui_id: &mut app.active_term_ui_id,
-                        clicked_pane_id,
                         editor_saves,
                         editor_preview_toggles,
                         pane_rects_snap,
-                        split_edits,
                         pane_context_actions,
                         term_selection: &app.term_selection,
                         term_selection_sid: app.term_selection_sid,
                         modal_open,
                         font_size: app.settings.font_size,
                         cursor_style: app.settings.cursor_style,
-                        has_splits,
                         flash: &app.flash,
                         text_search: &mut app.text_search,
                         diff_mode_changes: &mut diff_mode_changes,
@@ -1402,7 +1388,6 @@ fn render_group_node(
                     b,
                     rect,
                     editor_texts,
-                    clicked_pane_id,
                     clicked_group_id,
                     editor_saves,
                     editor_preview_toggles,
@@ -1420,7 +1405,6 @@ fn render_group_node(
                     a,
                     rect,
                     editor_texts,
-                    clicked_pane_id,
                     clicked_group_id,
                     editor_saves,
                     editor_preview_toggles,
@@ -1439,7 +1423,6 @@ fn render_group_node(
                 a,
                 rect_a,
                 editor_texts,
-                clicked_pane_id,
                 clicked_group_id,
                 editor_saves,
                 editor_preview_toggles,
@@ -1453,7 +1436,6 @@ fn render_group_node(
                 b,
                 rect_b,
                 editor_texts,
-                clicked_pane_id,
                 clicked_group_id,
                 editor_saves,
                 editor_preview_toggles,
@@ -1485,7 +1467,6 @@ impl App {
         ui: &mut egui::Ui,
         content_rect: egui::Rect,
         editor_texts: &mut EditorTexts,
-        clicked_pane_id: &mut Option<u32>,
         clicked_group_id: &mut Option<GroupId>,
         editor_saves: &mut Vec<u32>,
         editor_preview_toggles: &mut Vec<u32>,
@@ -1511,7 +1492,6 @@ impl App {
             &layout,
             content_rect,
             editor_texts,
-            clicked_pane_id,
             clicked_group_id,
             editor_saves,
             editor_preview_toggles,

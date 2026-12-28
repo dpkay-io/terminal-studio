@@ -1,4 +1,3 @@
-#![allow(dead_code)]
 use egui::Color32;
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -100,6 +99,7 @@ struct ThemeDef {
 
 // ── Expanded theme (ready for UI consumption) ────────────────────────────────
 
+#[expect(dead_code, reason = "a theme offers its whole palette, drawn or not")]
 pub struct Theme {
     pub id: ThemeId,
     pub is_light: bool,
@@ -472,10 +472,6 @@ pub fn set_theme(id: ThemeId) {
     ACTIVE_IDX.store(id.index(), Ordering::Relaxed);
 }
 
-pub fn current_id() -> ThemeId {
-    themes()[ACTIVE_IDX.load(Ordering::Relaxed)].id
-}
-
 pub fn all_themes() -> &'static [Theme] {
     themes().as_slice()
 }
@@ -540,14 +536,26 @@ pub const R_LG: u8 = 8;
 // ── Layout dimensions ──────────────────────────────────────────────────────
 
 pub const TITLEBAR_H: f32 = 28.0;
+#[cfg_attr(
+    target_os = "macos",
+    allow(dead_code, reason = "the Windows and Linux title bar")
+)]
 pub const TITLEBAR_BTN_W: f32 = 44.0;
 pub const TITLEBAR_ICON_GAP: f32 = 4.0;
 pub const SYSMON_W: f32 = 100.0;
 pub const UPDATE_BTN_W: f32 = 110.0;
 /// Title bar buttons on macOS, narrower than the Windows/Linux ones (which
 /// match the window controls beside them).
+#[cfg_attr(
+    not(target_os = "macos"),
+    allow(dead_code, reason = "the macOS title bar")
+)]
 pub const MAC_TITLEBAR_BTN_W: f32 = 28.0;
 /// The macOS traffic lights' share of the title bar's left end.
+#[cfg_attr(
+    not(target_os = "macos"),
+    allow(dead_code, reason = "the macOS title bar")
+)]
 pub const MAC_TRAFFIC_LIGHTS_W: f32 = 72.0;
 /// Room the window title keeps before the hints, the system monitor and the
 /// update pill give way to it.
@@ -560,25 +568,19 @@ pub const MIN_PANE_H: f32 = 80.0;
 pub const BTN_W: f32 = 24.0;
 pub const SESSION_ROW_H: f32 = 26.0;
 pub const SEARCH_BAR_H: f32 = 22.0;
-pub const FILE_ROW_H: f32 = 22.0;
 pub const WS_BORDER_W: f32 = 4.0;
 pub const RESIZE_BORDER: f32 = 5.0;
 pub const MIN_WINDOW_W: f32 = 640.0;
 pub const MIN_WINDOW_H: f32 = 400.0;
 pub const LEFT_SIDEBAR_W: f32 = 180.0;
 pub const RIGHT_SIDEBAR_W: f32 = 180.0;
-pub const CONTEXT_BTN_SZ: f32 = 20.0;
 
 // ── Tab bar constants ───────────────────────────────────────────────────────
 
-pub const TAB_H: f32 = 26.0;
 pub const TAB_W: f32 = 150.0;
 pub const TAB_W_ACTIVE: f32 = 200.0;
 pub const TAB_COLOR_STRIP_W: f32 = 3.0;
-pub const TAB_ACTIVE_HIGHLIGHT_H: f32 = 2.0;
 pub const TAB_PAD_X: f32 = 8.0;
-pub const TAB_ACTIONS_W: f32 = 82.0;
-pub const TAB_ACTION_GAP: f32 = 2.0;
 
 // ── Terminal inner padding ──────────────────────────────────────────────────
 
@@ -696,7 +698,6 @@ pub const FONT_HEADING_1: f32 = 22.0;
 pub const FONT_HEADING_2: f32 = 18.0;
 pub const FONT_STATUS: f32 = 16.0;
 pub const FONT_TERM: f32 = 14.0;
-pub const FONT_TERM_BOLD: f32 = 14.0;
 /// Code lines' spacing as a multiple of the font size (the file editor):
 /// VS Code's, 1.5 on a Mac and 1.35 elsewhere. The terminal keeps its own.
 #[cfg(target_os = "macos")]
@@ -757,8 +758,6 @@ pub const ALPHA_BORDER_FOCUS: u8 = 100;
 
 // ── Animation durations (seconds) ─────────────────────────────────────────
 pub const ANIM_FAST: f32 = 0.12;
-pub const ANIM_NORMAL: f32 = 0.20;
-pub const ANIM_SMOOTH: f32 = 0.30;
 
 // ── Button alpha tokens ──────────────────────────────────────────────────
 pub const ALPHA_BTN_IDLE: u8 = 20;
@@ -772,6 +771,7 @@ pub const ALPHA_SURFACE_OVERLAY: u8 = 200;
 pub const BLEND_SUBTLE: f32 = 0.15;
 pub const BLEND_LIGHT: f32 = 0.30;
 pub const BLEND_MEDIUM: f32 = 0.50;
+#[cfg(test)]
 pub const BLEND_STRONG: f32 = 0.75;
 
 // ── Flash timing ────────────────────────────────────────────────────────────
@@ -780,7 +780,6 @@ pub const FLASH_DURATION_MS: u64 = 350;
 
 // ── Button sizing ──────────────────────────────────────────────────────────
 
-pub const BTN_SQ: f32 = 22.0;
 pub const BTN_H_ACTION: f32 = 28.0;
 
 // ── Dialog layout ──────────────────────────────────────────────────────────
@@ -810,13 +809,10 @@ pub const DOT_GAP: f32 = 4.5;
 
 // ── Icon button inset ──────────────────────────────────────────────────────
 
-pub const ICON_INSET: f32 = 6.0;
-
 // ── Tint factors ───────────────────────────────────────────────────────────
 
 pub const TINT_ACTIVE: f32 = 0.65;
 pub const TINT_INACTIVE: f32 = 0.45;
-pub const TINT_BORDER: f32 = 0.30;
 
 // ── Helper functions ─────────────────────────────────────────────────────────
 
@@ -1126,6 +1122,7 @@ pub fn ensure_readable(fg: [u8; 3], bg: [u8; 3]) -> Color32 {
     }
 }
 
+#[cfg(test)]
 pub fn header_bg(ws_color: Option<[u8; 3]>, is_active: bool) -> Color32 {
     match (ws_color, is_active) {
         (Some(c), true) => from_rgb(tinted(c, BLEND_STRONG)),

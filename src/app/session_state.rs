@@ -39,25 +39,4 @@ impl SessionState {
             .store(false, std::sync::atomic::Ordering::Release);
         Some(entry)
     }
-
-    #[allow(dead_code)]
-    pub(super) fn set_active(&mut self, id: Option<u32>) {
-        self.active_id = id;
-    }
-
-    #[allow(dead_code)]
-    pub(super) fn active(&self) -> Option<&SessionEntry> {
-        self.active_id.and_then(|id| self.find(id))
-    }
-
-    #[allow(dead_code)]
-    pub(super) fn active_mut(&mut self) -> Option<&mut SessionEntry> {
-        let id = self.active_id?;
-        self.find_mut(id)
-    }
-
-    #[allow(dead_code)]
-    pub(super) fn mark_initialized(&mut self, id: u32) {
-        self.uninit_sessions.remove(&id);
-    }
 }

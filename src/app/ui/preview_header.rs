@@ -58,7 +58,7 @@ impl PreviewTips {
 pub(in crate::app) struct HeaderResponse {
     /// The title does nothing when clicked (it used to collapse the side
     /// panel's notes); the layout tests read where it went.
-    #[cfg_attr(not(test), allow(dead_code))]
+    #[cfg_attr(not(test), expect(dead_code, reason = "the layout tests read it"))]
     pub(in crate::app) title: egui::Response,
     /// The preview toggle, when shown.
     pub(in crate::app) preview: Option<egui::Response>,

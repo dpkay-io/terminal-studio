@@ -114,7 +114,6 @@ impl WorkspaceStore {
             .unwrap_or_else(|| format!("{base} {}", self.workspaces.len() + 2))
     }
 
-    #[allow(dead_code)]
     pub fn is_color_taken(&self, color: [u8; 3], exclude_id: Option<u64>) -> bool {
         self.workspaces
             .iter()
