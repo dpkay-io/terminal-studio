@@ -14,11 +14,15 @@ A component must draw a site as it is drawn now. Where two sites differ, that is
 
 ## Icon buttons
 
-None of the raw icon buttons fits `IconButton::show_at`: all flow in the layout. It needs, with its first such user: `show(ui)`, a frameless style, a header square (`HEADER_H`), `enabled`, and a hover text shown also while disabled (`git_diff.rs:30`).
+None of the raw icon buttons fits `IconButton::show_at`: all flow in the layout. A header square (`HEADER_H`) is `HeaderButton`; what the others still need comes with their first user: `enabled` and a hover text shown also while disabled (`git_diff.rs:30`).
+
+The dropped-files zone (`os_drop.rs`) and the find bar's own frame and lines are painted by their views; their texts are laid out by `ui_kit` (`wrapped_sized`, `unwrapped_code`).
+
+`FramedSearch`, `HeaderButton`, `IconToggle` and `TightButton` are types of their own, not forms of `SearchField`, `IconButton` or `Button`: as forms they would carry options only they use, and the drawing is shared through `button::draw`. For Task 25, `FramedSearch` fixes a 13 pt proportional font and takes the whole width: the palette types in monospace, the switcher in the body font and narrower.
 
 | Site | What | Size of the button | Font | Colour | Cursor | Disabled |
 |---|---|---|---|---|---|---|
-| `app.rs:1696` | close in the Markdown tabs' menu, hover text | none, frameless | 11 | `overlay1` | hand | |
+| `app.rs:1696` | close in the Markdown tabs' menu, hover text | none, frameless | 11 | `overlay1` | hand | moved: `BareButton`, small (`md_files_tab.rs`) |
 | `git_diff.rs:30` | previous / next change | none, frameless | 13 | `text` | hand | `overlay0`, arrow, hover text still shown |
 | `git_panel.rs:223` | refresh, hover text | none, frameless | 13 proportional | `text` | hand | |
 | `git_panel.rs:538` | a row's button, hover text | none, frameless | 14 monospace | by caller | hand | |
@@ -36,11 +40,11 @@ None of the raw icon buttons fits `IconButton::show_at`: all flow in the layout.
 | `git_panel.rs:572` | `filled_button` | filled by caller, `R_SM` | 11 | `text_on` the fill | hand | filled `surface1`, text `text_on` it, then egui's fade | `ToolbarButton` with a disabled look (this one) |
 | `failure_box.rs:62` | "anyway" | egui's, `R_SM` | 11 | `text` | hand | | `Button` plain, tight corners |
 | `open_folders_dialog.rs:124` | "Open … instead" | egui's, `R_SM` | 11 | default | hand | | moved: `TightButton` |
-| `workspace_dialogs.rs:133` | "Delete" | egui's, `R_MD`, 1 px `error` outline | 13 | `error` on a plain button | hand | | `Button` plain, danger outline |
+| `workspace_dialogs.rs:133` | "Delete" | egui's, `R_MD`, 1 px `error` outline | 13 | `error` on a plain button | hand | | moved: `DangerOutlineButton` |
 | `settings_overlay.rs:535, 574, 613` | open log folder, check again, retry | `small_button` | 13 | default | hand | | `Button` plain, small |
 | `settings_overlay.rs:582, 603, 626` | update, restart, check for updates | egui's | 13 | default | hand | | `Button` plain |
 | `zoom_badge.rs:61` | "125%" pill, hover text | `surface1`, `border_subtle` outline, `R_MD`, width by label | 11 | `text` | hand | | moved: `PillButton` |
-| `app_files_notice.rs:121` | dismiss and show folder | frameless | 13 | the notice's own | hand | | `Button` frameless |
+| `app_files_notice.rs:121` | dismiss and show folder | frameless | 13 | the notice's own | hand | | moved: `BareButton` |
 | `session_list.rs:416` | header extras, hover text | egui's | 13 | default | hand | | `Button` plain |
 
 ## Menu and drop-down entries
@@ -69,13 +73,13 @@ All are egui's default button or selectable row with the default look, 13 pt, ha
 | Site | Look | Component / variant |
 |---|---|---|
 | `search_bar.rs:56` | frameless, 11 pt, hint in the same font, icon before it; around both a painted box `SEARCH_BAR_H` (22) high: `bg_input`, `R_SM`, 1 px `border_focus` while focused, else `border_subtle` | moved: `SearchField` |
-| `find_bar.rs:116` | framed, 13 pt monospace, fixed rect | `SearchField` / `TextField` monospace |
+| `find_bar.rs:116` | framed, 13 pt monospace, fixed rect | its box: Task 25, which brings `FramedSearch` a monospace font, and a rectangle of its own for this one. ▲ ▼ are `IconButton`, the count `unwrapped_code` |
 | `command_palette.rs:75` | framed, 13 pt monospace, dialog width | `SearchField` |
 | `closed_sessions_picker.rs:71` | framed, 13 pt, `text`, full width | moved: `FramedSearch` |
 | `dialogs.rs:245` | framed, body font, dialog width less 40 | `SearchField` |
 | `dialogs.rs:1093` | commit message: 2 rows, monospace, full width | `TextField` multiline, which must give Enter back its new line |
 | `session_list.rs:1640` | rename: own id, 13 pt, the row's text colour, the row's width | `TextField` with id, font, colour, width |
-| `note_text_box.rs:75`, `pane_renderer.rs:499, 515` | the notes and code editors | none: they need `TextEdit`'s own output |
+| `note_text_box.rs:75`, `pane_renderer.rs:499, 515` | the notes and code editors | stays egui's: the notes need `TextEdit`'s own output (cursor and undo history) |
 
 ## Controls the lint does not name
 

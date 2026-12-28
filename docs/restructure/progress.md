@@ -145,7 +145,7 @@ Task 31 (the move to `crates/`): the structure test reads `crates/*/src` as soon
 
 Left for later tasks:
 
-- Marked `restructure: Task N`, but not named in that task's files in the plan: `os_drop.rs`, `app/ui/{app_files_notice,find_bar,workspace_dialogs,note_text_box}.rs` (Task 14), `app/ui/failure_box.rs` and `git_panel.rs` (Task 28), `app/term_ime.rs` (Task 17), `pty/mod.rs`, `pty/foreground.rs` and `terminal_pass.rs::show` (Task 29).
+- Marked `restructure: Task N`, but not named in that task's files in the plan: `app/ui/failure_box.rs` and `git_panel.rs` (Task 28), `app/term_ime.rs` (Task 17), `pty/mod.rs`, `pty/foreground.rs` and `terminal_pass.rs::show` (Task 29).
 - Only tests make `DropTarget::TabBar`, `DropTarget::PaneArea` and `DragPayload::Session`: the old flat-list drop resolver in `drag.rs` and its `DragAction` arms in `state.rs` run in tests only. Task 26 decides; removing them takes their tests with them.
 
 ## Task 11: structure components
