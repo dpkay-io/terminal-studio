@@ -1,0 +1,41 @@
+# Runs a CI run's jobs again that GitHub never found a machine for ("The job
+# was not acquired by Runner of type hosted"), which happens to macOS ones.
+# Such a job ends as cancelled, was given no runner, and leaves its run a
+# failure. A run that failed for any other reason too is left alone, as is one
+# somebody cancelled.
+name: Rerun lost jobs
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  actions: write
+
+env:
+  MAX_ATTEMPTS: 4
+
+jobs:
+  rerun:
+    name: Rerun lost jobs
+    if: github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run them again if nothing else failed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          if [ "$ATTEMPT" -ge "$MAX_ATTEMPTS" ]; then
+            echo "Tried $ATTEMPT times already."
+            exit 0
+          fi
+          jobs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs" \
+            --jq '.jobs[] | select(.conclusion | IN("success", "skipped") | not)
+                  | [if .conclusion == "cancelled" and .runner_id == 0 then "lost" else "failed" end, .name] | @tsv')
+          echo "$jobs"
+          if [ -n "$jobs" ] && ! grep -q '^failed' <<< "$jobs"; then
+            gh run rerun "$RUN" --repo "$GITHUB_REPOSITORY" --failed
+          fi

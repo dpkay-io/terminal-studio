@@ -30,7 +30,7 @@ Open an issue using the [feature request template](https://github.com/dpkay-io/t
 
 1. Fork the repository and create a branch from `master`.
 2. Keep the change focused — one fix or feature per PR.
-3. Run `cargo test` and `cargo clippy` before submitting; the PR should not introduce new warnings.
+3. Run `scripts/check.sh` before submitting: it runs what GitHub will check (formatting, Clippy, tests), on your system and, with Docker, on Linux too. `scripts/check.sh --help` says how; on Windows use Git Bash.
 4. Write a clear PR description explaining what changed and why.
 
 For anything beyond a small bug fix, open an issue first so we can agree on the approach before you invest time in the implementation.
@@ -44,6 +44,7 @@ cargo build          # dev build (opt-level 1)
 cargo build --release
 cargo test           # all unit tests
 cargo clippy         # lints
+scripts/check.sh     # everything GitHub checks, before a push
 RUST_LOG=debug cargo run   # with debug logging (Linux/macOS)
 $env:RUST_LOG="debug"; cargo run   # Windows PowerShell
 ```
