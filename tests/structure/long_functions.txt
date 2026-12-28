@@ -1,7 +1,7 @@
 # Functions allowed to be longer than 100 lines, with their lines from `fn` to the closing brace, without blank and `//` lines.
 # The list may only shrink: none may grow or join it.
 # Code that moves takes its entry to the new name, while the total does not rise. Only a merge from master may raise it.
-src/app.rs App::render_window_body 1197
+src/app.rs App::render_window_body 1194
 src/app.rs App::ui 391
 src/app/drag.rs resolve_group 177
 src/app/file_browser.rs render_dir_tree 160
@@ -14,17 +14,16 @@ src/app/state.rs App::restore_session 297
 src/app/state.rs App::save_session 189
 src/app/state.rs App::spawn_session_inner 141
 src/app/ui/closed_sessions_picker.rs App::render_closed_sessions_picker 242
-src/app/ui/command_palette.rs App::render_palette 262
-src/app/ui/conflict_resolver.rs render_conflict_resolver 124
+src/app/ui/command_palette.rs App::render_palette 256
+src/app/ui/conflict_resolver.rs render_conflict_resolver 122
 src/app/ui/dialogs.rs App::close_panes 115
 src/app/ui/dialogs.rs App::render_quick_switcher 481
 src/app/ui/dialogs.rs App::render_quit_confirm 110
 src/app/ui/info_bar.rs App::render_info_bar 196
-src/app/ui/left_panel/session_list.rs App::render_normal_session_list 110
 src/app/ui/left_panel/session_list.rs App::render_session_row 279
 src/app/ui/left_panel/workspace_section.rs App::render_workspace_card 236
-src/app/ui/pane_renderer.rs render_file_diff_leaf 111
-src/app/ui/pane_renderer.rs render_file_editor_leaf 167
+src/app/ui/pane_renderer.rs render_file_diff_leaf 109
+src/app/ui/pane_renderer.rs render_file_editor_leaf 162
 src/app/ui/pane_renderer.rs render_group_node 323
 src/app/ui/pane_renderer/find_tests.rs Pane::draw 105
 src/app/ui/settings_overlay.rs App::render_settings_overlay 621

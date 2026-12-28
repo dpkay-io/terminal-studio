@@ -1,7 +1,7 @@
 use crate::app::conflict_pane::ConflictResolverState;
 use crate::app::conflict_parser::{ConflictBlock, Line, Resolution};
 use crate::theme;
-use crate::ui_kit::{Tone, ToolbarButton};
+use crate::ui_kit::{scroll_area, ScrollKind, Tone, ToolbarButton};
 
 /// Said when a choice was not written because the file is another by now.
 pub(in crate::app) const CHANGED_OUTSIDE: &str =
@@ -110,82 +110,80 @@ pub(in crate::app) fn render_conflict_resolver(
     let total_conflicts = state.content.total_conflicts;
 
     // ── Scrollable content ──
-    egui::ScrollArea::both()
-        .id_salt(("conflict_scroll", state.path.display().to_string()))
-        .auto_shrink([false; 2])
-        .show(ui, |ui| {
-            let t = &Zoomed { theme: t, zoom };
-            let mut line_number: usize = 1;
-            for block in &state.content.blocks {
-                match block {
-                    ConflictBlock::Context { lines } => {
-                        for line in lines {
-                            render_context_line(ui, line_number, line.text(), t);
-                            line_number += 1;
-                        }
+    let salt = ("conflict_scroll", state.path.display().to_string());
+    scroll_area(ui, salt, ScrollKind::Document).show(ui, |ui| {
+        let t = &Zoomed { theme: t, zoom };
+        let mut line_number: usize = 1;
+        for block in &state.content.blocks {
+            match block {
+                ConflictBlock::Context { lines } => {
+                    for line in lines {
+                        render_context_line(ui, line_number, line.text(), t);
+                        line_number += 1;
                     }
-                    ConflictBlock::Conflict {
-                        index,
-                        ours_lines,
-                        theirs_lines,
-                        ours_label,
-                        theirs_label,
-                        resolved,
-                        ..
-                    } => {
-                        if let Some(resolution) = resolved {
-                            if side_by_side {
-                                render_resolved_block_sbs(
-                                    ui,
-                                    &mut line_number,
-                                    ours_lines,
-                                    theirs_lines,
-                                    resolution,
-                                    t,
-                                );
-                            } else {
-                                render_resolved_block(
-                                    ui,
-                                    &mut line_number,
-                                    ours_lines,
-                                    theirs_lines,
-                                    resolution,
-                                    t,
-                                );
-                            }
-                        } else if side_by_side {
-                            let block_action = render_conflict_block_sbs(
+                }
+                ConflictBlock::Conflict {
+                    index,
+                    ours_lines,
+                    theirs_lines,
+                    ours_label,
+                    theirs_label,
+                    resolved,
+                    ..
+                } => {
+                    if let Some(resolution) = resolved {
+                        if side_by_side {
+                            render_resolved_block_sbs(
                                 ui,
-                                *index,
+                                &mut line_number,
                                 ours_lines,
                                 theirs_lines,
-                                ours_label,
-                                theirs_label,
-                                total_conflicts,
+                                resolution,
                                 t,
                             );
-                            if action.is_none() {
-                                action = block_action;
-                            }
                         } else {
-                            let block_action = render_conflict_block(
+                            render_resolved_block(
                                 ui,
-                                *index,
+                                &mut line_number,
                                 ours_lines,
                                 theirs_lines,
-                                ours_label,
-                                theirs_label,
-                                total_conflicts,
+                                resolution,
                                 t,
                             );
-                            if action.is_none() {
-                                action = block_action;
-                            }
+                        }
+                    } else if side_by_side {
+                        let block_action = render_conflict_block_sbs(
+                            ui,
+                            *index,
+                            ours_lines,
+                            theirs_lines,
+                            ours_label,
+                            theirs_label,
+                            total_conflicts,
+                            t,
+                        );
+                        if action.is_none() {
+                            action = block_action;
+                        }
+                    } else {
+                        let block_action = render_conflict_block(
+                            ui,
+                            *index,
+                            ours_lines,
+                            theirs_lines,
+                            ours_label,
+                            theirs_label,
+                            total_conflicts,
+                            t,
+                        );
+                        if action.is_none() {
+                            action = block_action;
                         }
                     }
                 }
             }
-        });
+        }
+    });
 
     ConflictResolverResult {
         action,

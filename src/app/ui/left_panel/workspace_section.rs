@@ -3,7 +3,7 @@ use super::{list_sort, sort_menu, WorkspaceSectionActions};
 use crate::app::ui::search_bar::search_bar_persistent;
 use crate::shortcuts::AppAction;
 use crate::theme;
-use crate::ui_kit::{self, SectionHeader};
+use crate::ui_kit::{self, scroll_area, ScrollKind, SectionHeader};
 
 /// How far a card's gear steps back while the pointer is elsewhere.
 const IDLE_GEAR_FADE: f32 = 0.6;
@@ -184,25 +184,20 @@ impl App {
             // The order was held last frame: one more frame applies what waited.
             ui.ctx().request_repaint();
         }
-        ui.spacing_mut().scroll.bar_width = 0.0;
-        ui.spacing_mut().scroll.floating_allocated_width = 0.0;
-        ui.spacing_mut().scroll.floating_width = 0.0;
-        egui::ScrollArea::vertical()
-            .id_salt(self.vp_id("ws_panel_scroll"))
-            .show(ui, |ui| {
-                let outer_w = outer_w.max(0.0);
-                ui.set_min_width(outer_w);
-                ui.set_max_width(outer_w);
-                ui.spacing_mut().item_spacing.y = theme::SP_2;
+        scroll_area(ui, self.vp_id("ws_panel_scroll"), ScrollKind::Panel).show(ui, |ui| {
+            let outer_w = outer_w.max(0.0);
+            ui.set_min_width(outer_w);
+            ui.set_max_width(outer_w);
+            ui.spacing_mut().item_spacing.y = theme::SP_2;
 
-                if has_active_other && !filtering {
-                    self.render_other_group(ui, actions, active_group_snap, has_active_other);
-                }
+            if has_active_other && !filtering {
+                self.render_other_group(ui, actions, active_group_snap, has_active_other);
+            }
 
-                for card in &bufs.cards {
-                    self.render_workspace_card(ui, actions, card, active_group_snap);
-                }
-            });
+            for card in &bufs.cards {
+                self.render_workspace_card(ui, actions, card, active_group_snap);
+            }
+        });
         self.workspace_list_bufs = bufs;
     }
 

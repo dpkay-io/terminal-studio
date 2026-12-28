@@ -2,7 +2,7 @@ use crate::shortcuts::{AppAction, ShortcutRegistry};
 use crate::theme;
 use crate::ui_kit;
 use crate::ui_kit::TextEditFontHint as _;
-use crate::ui_kit::{ListRow, NO_KIND_GLYPH};
+use crate::ui_kit::{scroll_area, ListRow, ScrollKind, NO_KIND_GLYPH};
 
 use super::super::App;
 
@@ -122,9 +122,7 @@ impl App {
                                         Some(filtered[self.palette_selected].action);
                                 }
 
-                                egui::ScrollArea::vertical()
-                                    .id_salt(self.vp_id("cmd_palette_scroll"))
-                                    .auto_shrink([false; 2])
+                                scroll_area(ui, self.vp_id("cmd_palette_scroll"), ScrollKind::Page)
                                     .max_height(dialog_h - theme::DIALOG_TOP_OFFSET)
                                     .show(ui, |ui| {
                                         for (idx, entry) in filtered.iter().enumerate() {
@@ -179,9 +177,7 @@ impl App {
                                     let recent_snapshot: Vec<std::path::PathBuf> =
                                         self.recent_files.clone();
 
-                                    egui::ScrollArea::vertical()
-                                        .id_salt(self.vp_id("cmd_palette_scroll"))
-                                        .auto_shrink([false; 2])
+                                    scroll_area(ui, self.vp_id("cmd_palette_scroll"), ScrollKind::Page)
                                         .max_height(dialog_h - theme::DIALOG_TOP_OFFSET)
                                         .show(ui, |ui| {
                                             for (idx, path) in
@@ -241,9 +237,7 @@ impl App {
                                 } else {
                                     ui_kit::step_selection(&mut self.palette_selected, count, up, down);
 
-                                    egui::ScrollArea::vertical()
-                                        .id_salt(self.vp_id("cmd_palette_scroll"))
-                                        .auto_shrink([false; 2])
+                                    scroll_area(ui, self.vp_id("cmd_palette_scroll"), ScrollKind::Page)
                                         .max_height(dialog_h - theme::DIALOG_TOP_OFFSET)
                                         .show(ui, |ui| {
                                             for (idx, path) in

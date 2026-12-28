@@ -25,7 +25,7 @@ use crate::pane_tree::{split_rect, SplitDir};
 use crate::renderer::terminal_pass::TerminalGeometry;
 use crate::syntax;
 use crate::theme;
-use crate::ui_kit::{EmptyState, FillSize};
+use crate::ui_kit::{scroll_area, EmptyState, FillSize, ScrollKind};
 
 /// The digit the editor's line-number gutter is measured by.
 const GUTTER_DIGIT: char = '0';
@@ -431,12 +431,9 @@ fn render_file_editor_leaf(
         let search_active = is_focused && rctx.text_search.active;
 
         if previewing {
-            egui::ScrollArea::vertical()
-                .id_salt(("editor_preview_scroll", pane_id))
-                .auto_shrink([false; 2])
-                .show(ui, |ui| {
-                    render_markdown_zoomed(ui, &ed.content, zoom);
-                });
+            scroll_area(ui, ("editor_preview_scroll", pane_id), ScrollKind::Page).show(ui, |ui| {
+                render_markdown_zoomed(ui, &ed.content, zoom);
+            });
         } else if let Some(et) = rctx
             .editor_texts
             .get_or_load(pane_id, || Some(ed.content.as_str()))
@@ -448,11 +445,9 @@ fn render_file_editor_leaf(
             }
             let maybe_syntax = syntax::find_syntax_for_file(&ed.path);
 
-            let area = egui::ScrollArea::both()
-                .id_salt(("editor_scroll", pane_id))
+            let area = scroll_area(ui, ("editor_scroll", pane_id), ScrollKind::Document)
                 // Where find scrolls to is where the next frame draws.
-                .animated(false)
-                .auto_shrink([false; 2]);
+                .animated(false);
             let view = ("editor_scroll", pane_id);
             show_with_room(
                 ui,
@@ -610,12 +605,9 @@ fn render_note_editor_leaf(
 
     if previewing {
         if let Some(text) = pane_text(rctx.panes, rctx.notes, pane_id) {
-            egui::ScrollArea::vertical()
-                .id_salt(("note_preview_scroll", pane_id))
-                .auto_shrink([false; 2])
-                .show(ui, |ui| {
-                    super::note_preview::render_note_preview(ui, text, zoom)
-                });
+            scroll_area(ui, ("note_preview_scroll", pane_id), ScrollKind::Page).show(ui, |ui| {
+                super::note_preview::render_note_preview(ui, text, zoom)
+            });
         }
         document_zoom_badge(ui, pane_id, pane_rect, zoom, rctx);
         return;
@@ -636,11 +628,9 @@ fn render_note_editor_leaf(
             text.clone()
         });
 
-        let area = egui::ScrollArea::both()
-            .id_salt(("note_editor_scroll", pane_id))
+        let area = scroll_area(ui, ("note_editor_scroll", pane_id), ScrollKind::Document)
             // Where find scrolls to is where the next frame draws.
-            .animated(false)
-            .auto_shrink([false; 2]);
+            .animated(false);
         let view = ("note_editor_scroll", pane_id);
         show_with_room(
             ui,
@@ -737,11 +727,9 @@ fn render_file_diff_leaf(
         .map(|found| DiffScroll::Match { found, covered_to })
         .or(hunk.map(DiffScroll::Hunk));
 
-    let area = egui::ScrollArea::both()
-        .id_salt(("diff_scroll", pane_id))
+    let area = scroll_area(ui, ("diff_scroll", pane_id), ScrollKind::Document)
         // Where find scrolls to is where the next frame draws.
-        .animated(false)
-        .auto_shrink([false; 2]);
+        .animated(false);
     let view = ("diff_scroll", pane_id);
     show_with_room(
         ui,

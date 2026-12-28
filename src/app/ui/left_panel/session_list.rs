@@ -16,6 +16,7 @@ use crate::shortcuts::AppAction;
 use crate::theme;
 use crate::ui_kit;
 use crate::ui_kit::TextEditFontHint as _;
+use crate::ui_kit::{scroll_area, ScrollKind};
 use fuzzy_matcher::FuzzyMatcher;
 use std::collections::HashMap;
 
@@ -824,7 +825,6 @@ impl App {
     }
 
     /// Render the normal (non-search) session list.
-    #[expect(clippy::too_many_lines, reason = "restructure: Task 24")]
     fn render_normal_session_list(
         &mut self,
         ui: &mut egui::Ui,
@@ -832,9 +832,6 @@ impl App {
         actions: &mut SessionListActions,
     ) {
         let outer_w = ui.available_width();
-        ui.spacing_mut().scroll.bar_width = 0.0;
-        ui.spacing_mut().scroll.floating_allocated_width = 0.0;
-        ui.spacing_mut().scroll.floating_width = 0.0;
         // Visible viewport of the list, measured on the OUTER ui: the scroll
         // area fills the remaining panel space, whereas the inner ui's
         // `max_rect` is the virtual content area and can extend far past what
@@ -842,121 +839,119 @@ impl App {
         // any layer painted on top, so an open menu does not count as "inside".
         let list_rect = ui.available_rect_before_wrap();
         let pointer_inside = ui.rect_contains_pointer(list_rect);
-        egui::ScrollArea::vertical()
-            .id_salt(self.vp_id("sessions_scroll"))
-            .show(ui, |ui| {
-                let outer_w = outer_w.max(0.0);
-                ui.set_min_width(outer_w);
-                ui.set_max_width(outer_w);
-                // Refreshed at the start of the frame; held on the next one
-                // while the pointer is over the list.
-                self.nav_list_hovered = pointer_inside;
-                if !pointer_inside && self.nav_order.held() {
-                    ui.ctx().request_repaint();
-                }
-                // Panes currently on screen — one per split. Computed once per
-                // frame, not once per row: this list redraws every frame.
-                let mut bufs = std::mem::take(&mut self.session_list_bufs);
-                self.pane_state.shown_pane_ids_into(&mut bufs.shown);
+        scroll_area(ui, self.vp_id("sessions_scroll"), ScrollKind::Panel).show(ui, |ui| {
+            let outer_w = outer_w.max(0.0);
+            ui.set_min_width(outer_w);
+            ui.set_max_width(outer_w);
+            // Refreshed at the start of the frame; held on the next one
+            // while the pointer is over the list.
+            self.nav_list_hovered = pointer_inside;
+            if !pointer_inside && self.nav_order.held() {
+                ui.ctx().request_repaint();
+            }
+            // Panes currently on screen — one per split. Computed once per
+            // frame, not once per row: this list redraws every frame.
+            let mut bufs = std::mem::take(&mut self.session_list_bufs);
+            self.pane_state.shown_pane_ids_into(&mut bufs.shown);
 
-                // Pass 1: compute each row's label and apply the filters, in
-                // the list's own order, so a section with no surviving rows
-                // never draws its header.
-                bufs.pane_index.clear();
-                bufs.pane_index.extend(
-                    self.pane_state
-                        .panes
-                        .iter()
-                        .enumerate()
-                        .map(|(i, p)| (p.id, i)),
-                );
-                bufs.visible.clear();
-                for id in self.nav_order.order() {
-                    let Some(&i) = bufs.pane_index.get(id) else {
-                        continue;
-                    };
-                    if let Some(row) = self.row_label(i, session_filter) {
-                        bufs.visible.push((i, row));
-                    }
-                }
-
-                // Pass 2: group and order the visible rows by the window's
-                // sort (`list_sort`; Auto is the nav order in split
-                // sections). A pane in no on-screen split (see
-                // `PaneState::pane_sections_into`) would be unreachable —
-                // the left nav is the only navigator — so it lands in "Other".
-                let sort = self.session_sort;
-                if sort.shows_splits() {
-                    sections::section_labels_into(
-                        &self.pane_state.group_layout,
-                        &mut bufs.section_names,
-                    );
-                } else {
-                    bufs.section_names.clear();
-                }
+            // Pass 1: compute each row's label and apply the filters, in
+            // the list's own order, so a section with no surviving rows
+            // never draws its header.
+            bufs.pane_index.clear();
+            bufs.pane_index.extend(
                 self.pane_state
-                    .pane_sections_into(&mut self.nav_sections_buf);
-                let rows = self.list_rows(&bufs.visible);
-                bufs.sorted.sort(
-                    sort,
-                    &SortInput {
-                        rows: &rows,
-                        auto_order: self.nav_order.order(),
-                        time_order: self.session_time_order.order(),
-                        split_names: &bufs.section_names,
-                    },
-                );
-
-                // Pass 3: draw. A row listed again (under a second label)
-                // gets its own widget ids (`copy`); its rename box opens in
-                // the copy whose menu asked for it.
-                let rename_copy = match self.rename_site {
-                    RenameSite::List { copy } => copy,
-                    RenameSite::TabBar => 0,
+                    .panes
+                    .iter()
+                    .enumerate()
+                    .map(|(i, p)| (p.id, i)),
+            );
+            bufs.visible.clear();
+            for id in self.nav_order.order() {
+                let Some(&i) = bufs.pane_index.get(id) else {
+                    continue;
                 };
-                let renaming_in_list = !self.renaming_in_tab_bar();
-                for (header, listed) in bufs.sorted.groups() {
-                    if let Some(header) = header {
-                        bufs.heading.clear();
-                        bufs.heading.push_str(
-                            SortInput {
-                                rows: &self.list_rows(&bufs.visible),
-                                auto_order: &[],
-                                time_order: &[],
-                                split_names: &bufs.section_names,
-                            }
-                            .header_name(header),
-                        );
-                        let split = match header {
-                            GroupHeader::Split(gid) => Some(gid),
-                            _ => None,
-                        };
-                        self.render_section_header(ui, split, &bufs.heading, actions);
-                    }
-                    for entry in listed {
-                        let (pane_idx, ref row) = bufs.visible[entry.row];
-                        let renaming = renaming_in_list
-                            && self.rename_pane_id == Some(self.pane_state.panes[pane_idx].id)
-                            && entry.copy
-                                == list_sort::rename_copy(
-                                    rename_copy,
-                                    bufs.sorted.copies_of(entry.row),
-                                );
-                        self.render_session_row(
-                            ui,
-                            pane_idx,
-                            row,
-                            &bufs.shown,
-                            RowCopy {
-                                copy: entry.copy,
-                                renaming,
-                            },
-                            actions,
-                        );
-                    }
+                if let Some(row) = self.row_label(i, session_filter) {
+                    bufs.visible.push((i, row));
                 }
-                self.session_list_bufs = bufs;
-            });
+            }
+
+            // Pass 2: group and order the visible rows by the window's
+            // sort (`list_sort`; Auto is the nav order in split
+            // sections). A pane in no on-screen split (see
+            // `PaneState::pane_sections_into`) would be unreachable —
+            // the left nav is the only navigator — so it lands in "Other".
+            let sort = self.session_sort;
+            if sort.shows_splits() {
+                sections::section_labels_into(
+                    &self.pane_state.group_layout,
+                    &mut bufs.section_names,
+                );
+            } else {
+                bufs.section_names.clear();
+            }
+            self.pane_state
+                .pane_sections_into(&mut self.nav_sections_buf);
+            let rows = self.list_rows(&bufs.visible);
+            bufs.sorted.sort(
+                sort,
+                &SortInput {
+                    rows: &rows,
+                    auto_order: self.nav_order.order(),
+                    time_order: self.session_time_order.order(),
+                    split_names: &bufs.section_names,
+                },
+            );
+
+            // Pass 3: draw. A row listed again (under a second label)
+            // gets its own widget ids (`copy`); its rename box opens in
+            // the copy whose menu asked for it.
+            let rename_copy = match self.rename_site {
+                RenameSite::List { copy } => copy,
+                RenameSite::TabBar => 0,
+            };
+            let renaming_in_list = !self.renaming_in_tab_bar();
+            for (header, listed) in bufs.sorted.groups() {
+                if let Some(header) = header {
+                    bufs.heading.clear();
+                    bufs.heading.push_str(
+                        SortInput {
+                            rows: &self.list_rows(&bufs.visible),
+                            auto_order: &[],
+                            time_order: &[],
+                            split_names: &bufs.section_names,
+                        }
+                        .header_name(header),
+                    );
+                    let split = match header {
+                        GroupHeader::Split(gid) => Some(gid),
+                        _ => None,
+                    };
+                    self.render_section_header(ui, split, &bufs.heading, actions);
+                }
+                for entry in listed {
+                    let (pane_idx, ref row) = bufs.visible[entry.row];
+                    let renaming = renaming_in_list
+                        && self.rename_pane_id == Some(self.pane_state.panes[pane_idx].id)
+                        && entry.copy
+                            == list_sort::rename_copy(
+                                rename_copy,
+                                bufs.sorted.copies_of(entry.row),
+                            );
+                    self.render_session_row(
+                        ui,
+                        pane_idx,
+                        row,
+                        &bufs.shown,
+                        RowCopy {
+                            copy: entry.copy,
+                            renaming,
+                        },
+                        actions,
+                    );
+                }
+            }
+            self.session_list_bufs = bufs;
+        });
     }
 
     /// The rows `visible` names, as the sorts read them.

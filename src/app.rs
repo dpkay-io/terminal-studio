@@ -145,7 +145,9 @@ mod zoomed_split;
 // ── Re-imports from submodules ───────────────────────────────────────────────
 
 use crate::terminal::selection::{self, GridPoint};
-use crate::ui_kit::{collapse_arrow, EmptyState, FillSize, Tab, TabStrip, TabTrailing};
+use crate::ui_kit::{
+    collapse_arrow, scroll_area, EmptyState, FillSize, ScrollKind, Tab, TabStrip, TabTrailing,
+};
 use file_browser::{render_dir_tree, render_flat_file_list, RevealState};
 use labels::LabelRegistry;
 use markdown::render_markdown;
@@ -1880,9 +1882,7 @@ impl App {
                     if !self.notes_panel_collapsed {
                         if previewing {
                             self.notes_preview_takes_keyboard(ui);
-                            egui::ScrollArea::vertical()
-                                .id_salt(self.vp_id("notes_preview_scroll"))
-                                .auto_shrink([false; 2])
+                            scroll_area(ui, self.vp_id("notes_preview_scroll"), ScrollKind::Page)
                                 .show(ui, |ui| {
                                     render_note_preview(
                                         ui,
@@ -1892,16 +1892,15 @@ impl App {
                                 });
                         } else {
                             let mut note_text = self.note_store.get(note_key).to_string();
-                            let typed = egui::ScrollArea::both()
-                                .id_salt(self.vp_id("notes_scroll"))
-                                .auto_shrink([false; 2])
-                                .show(ui, |ui| {
-                                    let id = self.notes_text_id();
-                                    let text_box =
-                                        note_text_box(ui, id, note_key, &mut note_text, |b| b);
-                                    text_box.response.response.changed()
-                                })
-                                .inner;
+                            let typed =
+                                scroll_area(ui, self.vp_id("notes_scroll"), ScrollKind::Document)
+                                    .show(ui, |ui| {
+                                        let id = self.notes_text_id();
+                                        let text_box =
+                                            note_text_box(ui, id, note_key, &mut note_text, |b| b);
+                                        text_box.response.response.changed()
+                                    })
+                                    .inner;
                             if typed {
                                 edited_panel_note = Some((note_key, note_text));
                             }
