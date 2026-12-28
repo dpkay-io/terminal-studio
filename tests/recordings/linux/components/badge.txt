@@ -16,3 +16,73 @@ within 0,0 480×320
   box 0,0 480×320 #181825
   box 8,8 24×29 #1e1e2e
   box 16,16 8×13 r3 #45475a
+== colours in Dracula
+#181825 → #252632 on 3, first: box 0,0 480×320 #
+#1e1e2e → #282a36 on 3, first: box 8,8 45.91×29 #
+#45475a → #44475a on 3, first: box 16,16 29.91×13 r3 #
+#c3c8da → #c9cbd6 on 3, first: text 20,16.75 9.9×12.66 "⌘" #
+== colours in Nord
+#181825 → #282c37 on 3, first: box 0,0 480×320 #
+#1e1e2e → #2e3440 on 3, first: box 8,8 45.91×29 #
+#45475a → #434c5e on 3, first: box 16,16 29.91×13 r3 #
+#c3c8da → #c4cad4 on 3, first: text 20,16.75 9.9×12.66 "⌘" #
+== colours in Solarized Dark
+#181825 → #002630 on 3, first: box 0,0 480×320 #
+#1e1e2e → #002b36 on 3, first: box 8,8 45.91×29 #
+#45475a → #18444e on 3, first: box 16,16 29.91×13 r3 #
+#c3c8da → #b5bebd on 3, first: text 20,16.75 9.9×12.66 "⌘" #
+== colours in Gruvbox Dark
+#181825 → #1d2021 on 3, first: box 0,0 480×320 #
+#1e1e2e → #282828 on 3, first: box 8,8 45.91×29 #
+#45475a → #504945 on 3, first: box 16,16 29.91×13 r3 #
+#c3c8da → #cac0b0 on 3, first: text 20,16.75 9.9×12.66 "⌘" #
+== colours in Tokyo Night
+#181825 → #1a1b26 on 3, first: box 0,0 480×320 #
+#1e1e2e → #24283b on 3, first: box 8,8 45.91×29 #
+#45475a → #414868 on 3, first: box 16,16 29.91×13 r3 #
+#c3c8da → #bfc6d7 on 3, first: text 20,16.75 9.9×12.66 "⌘" #
+== colours in Rosé Pine
+#181825 → #191724 on 3, first: box 0,0 480×320 #
+#1e1e2e → #232136 on 3, first: box 8,8 45.91×29 #
+#45475a → #393552 on 3, first: box 16,16 29.91×13 r3 #
+#c3c8da → #a5a0be on 3, first: text 20,16.75 9.9×12.66 "⌘" #
+== colours in One Dark
+#181825 → #21252b on 3, first: box 0,0 480×320 #
+#1e1e2e → #282c34 on 3, first: box 8,8 45.91×29 #
+#45475a → #3e4451 on 3, first: box 16,16 29.91×13 r3 #
+#c3c8da → #bdc1ca on 3, first: text 20,16.75 9.9×12.66 "⌘" #
+== colours in Everforest Dark
+#181825 → #2a302b on 3, first: box 0,0 480×320 #
+#1e1e2e → #2f352f on 3, first: box 8,8 45.91×29 #
+#45475a → #4e544e on 3, first: box 16,16 29.91×13 r3 #
+#c3c8da → #cbcac0 on 3, first: text 20,16.75 9.9×12.66 "⌘" #
+== colours in Monokai
+#181825 → #20201c on 3, first: box 0,0 480×320 #
+#1e1e2e → #272822 on 3, first: box 8,8 45.91×29 #
+#45475a → #494a42 on 3, first: box 16,16 29.91×13 r3 #
+#c3c8da → #c5c2b5 on 3, first: text 20,16.75 9.9×12.66 "⌘" #
+== colours in GitHub Dark
+#181825 → #161b22 on 3, first: box 0,0 480×320 #
+#1e1e2e → #24292f on 3, first: box 8,8 45.91×29 #
+#45475a → #383e47 on 3, first: box 16,16 29.91×13 r3 #
+#c3c8da → #a3acb6 on 3, first: text 20,16.75 9.9×12.66 "⌘" #
+== colours in Ayu Dark
+#181825 → #0d121a on 3, first: box 0,0 480×320 #
+#1e1e2e → #0f141e on 3, first: box 8,8 45.91×29 #
+#45475a → #283040 on 3, first: box 16,16 29.91×13 r3 #
+#c3c8da → #b2b9c3 on 3, first: text 20,16.75 9.9×12.66 "⌘" #
+== colours in Material Darker
+#181825 → #1e1e1e on 3, first: box 0,0 480×320 #
+#1e1e2e → #212121 on 3, first: box 8,8 45.91×29 #
+#45475a → #3c3c3c on 3, first: box 16,16 29.91×13 r3 #
+#c3c8da → #bebebe on 3, first: text 20,16.75 9.9×12.66 "⌘" #
+== colours in Solarized Light
+#181825 → #f3edda on 3, first: box 0,0 480×320 #
+#1e1e2e → #fdf6e3 on 3, first: box 8,8 45.91×29 #
+#45475a → #dcd7c8 on 3, first: box 16,16 29.91×13 r3 #
+#c3c8da → #34464c on 3, first: text 20,16.75 9.9×12.66 "⌘" #
+== colours in Catppuccin Latte
+#181825 → #e6e9ef on 3, first: box 0,0 480×320 #
+#1e1e2e → #eff1f5 on 3, first: box 8,8 45.91×29 #
+#45475a → #bcc0cc on 3, first: box 16,16 29.91×13 r3 #
+#c3c8da → #383a4b on 3, first: text 20,16.75 9.9×12.66 "⌘" #

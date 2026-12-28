@@ -24,6 +24,8 @@ within 0,0 480×320
   box 8,8 65.5×34 #1e1e2e
   text 34,17.38 31.43×14.97 "Block" #cdd6f4
   circle 23,25 r7 #585b70 edge #ffffff 1
+within 14.5,14.5 52.5×21
+  box 16,16 49.5×18 r3 edge #89b4fa 1.5 inside
 == 5. drop-down
 within 0,0 480×320
   box 0,0 480×320 #181825
@@ -31,7 +33,16 @@ within 0,0 480×320
   box 16,16 100×18 r6 #323232
   text 20,17.38 34.12×14.97 "Name" #cdd6f4
   outline 100.1,21.85 109.9,21.85 105,28.15 #a6adc8
-== 6. drop-down open
+== 6. drop-down focused
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 116×34 #1e1e2e
+  box 16,16 100×18 r6 #282828 edge #ffffff 1 inside
+  text 20,17.38 34.12×14.97 "Name" #cdd6f4
+  outline 100.1,21.85 109.9,21.85 105,28.15 #ffffff
+within 14.5,14.5 103×21
+  box 16,16 100×18 r3 edge #89b4fa 1.5 inside
+== 7. drop-down open
 pointer PointingHand
 within 0,0 480×320
   box 0,0 480×320 #181825
@@ -44,10 +55,166 @@ within 0,41 480×64
   box 23,41 86×18 r6 #29364f3b
   text 27,42.38 34.12×14.97 "Name" #cdd6f4
   text 27,63.38 28.12×14.97 "Time" #cdd6f4
-== 7. CJK and emoji
+== 8. CJK and emoji
 within 0,0 480×320
   box 0,0 480×320 #181825
   box 8,8 76.34×34 #1e1e2e
   text 34,17.38 42.37×14.97 "ブロック 🚀" #cdd6f4
   circle 23,25 r7 #313244
   circle 23,25 r2.67 #a6adc8
+== colours in Dracula
+#181825 → #252632 on 8, first: box 0,0 480×320 #
+#1e1e2e → #282a36 on 9, first: box 8,8 65.5×34 #
+#cdd6f4 → #f8f8f2 on 10, first: text 34,17.38 31.43×14.97 "Block" #
+#313244 → #373948 on 3, first: circle 23,25 r7 #
+#a6adc8 → #aeb2c2 on 3, first: circle 23,25 r2.67 #
+#45475a → #44475a on 1, first: circle 23,25 r7 # edge # 1
+#585b70 → #53556c on 1, first: circle 23,25 r7 # edge # 1
+#89b4fa → #8be9fd on 2, first: box 16,16 49.5×18 r3 edge # 1.5 inside
+#29364f3b → #2e4b543e on 1, first: box 23,41 86×18 r6 #
+== colours in Nord
+#181825 → #282c37 on 8, first: box 0,0 480×320 #
+#1e1e2e → #2e3440 on 9, first: box 8,8 65.5×34 #
+#cdd6f4 → #d8dee9 on 10, first: text 34,17.38 31.43×14.97 "Block" #
+#313244 → #3b4252 on 3, first: circle 23,25 r7 #
+#a6adc8 → #a7b0bf on 3, first: circle 23,25 r2.67 #
+#45475a → #434c5e on 1, first: circle 23,25 r7 # edge # 1
+#585b70 → #4c566a on 1, first: circle 23,25 r7 # edge # 1
+#89b4fa → #88c0d0 on 2, first: box 16,16 49.5×18 r3 edge # 1.5 inside
+#29364f3b → #1c292f1a on 1, first: box 23,41 86×18 r6 #
+== colours in Solarized Dark
+#181825 → #002630 on 8, first: box 0,0 480×320 #
+#1e1e2e → #002b36 on 9, first: box 8,8 65.5×34 #
+#cdd6f4 → #eee8d5 on 10, first: text 34,17.38 31.43×14.97 "Block" #
+#313244 → #073642 on 3, first: circle 23,25 r7 #
+#a6adc8 → #909e9d on 3, first: circle 23,25 r2.67 #
+#45475a → #18444e on 1, first: circle 23,25 r7 # edge # 1
+#585b70 → #2a545e on 1, first: circle 23,25 r7 # edge # 1
+#89b4fa → #268bd2 on 2, first: box 16,16 49.5×18 r3 edge # 1.5 inside
+#29364f3b → #0c47698c on 1, first: box 23,41 86×18 r6 #
+== colours in Gruvbox Dark
+#181825 → #1d2021 on 8, first: box 0,0 480×320 #
+#1e1e2e → #282828 on 9, first: box 8,8 65.5×34 #
+#cdd6f4 → #ebdbb2 on 10, first: text 34,17.38 31.43×14.97 "Block" #
+#313244 → #3c3836 on 3, first: circle 23,25 r7 #
+#a6adc8 → #b0a189 on 3, first: circle 23,25 r2.67 #
+#45475a → #504945 on 1, first: circle 23,25 r7 # edge # 1
+#585b70 → #665c54 on 1, first: circle 23,25 r7 # edge # 1
+#89b4fa → #83a598 on 2, first: box 16,16 49.5×18 r3 edge # 1.5 inside
+#29364f3b → #323d3950 on 1, first: box 23,41 86×18 r6 #
+== colours in Tokyo Night
+#181825 → #1a1b26 on 8, first: box 0,0 480×320 #
+#1e1e2e → #24283b on 9, first: box 8,8 65.5×34 #
+#cdd6f4 → #c0caf5 on 10, first: text 34,17.38 31.43×14.97 "Block" #
+#313244 → #34384e on 3, first: circle 23,25 r7 #
+#a6adc8 → #a0aac3 on 3, first: circle 23,25 r2.67 #
+#45475a → #414868 on 1, first: circle 23,25 r7 # edge # 1
+#585b70 → #565f89 on 1, first: circle 23,25 r7 # edge # 1
+#89b4fa → #7aa2f7 on 2, first: box 16,16 49.5×18 r3 edge # 1.5 inside
+#29364f3b → #1a243b1f on 1, first: box 23,41 86×18 r6 #
+== colours in Rosé Pine
+#181825 → #191724 on 8, first: box 0,0 480×320 #
+#1e1e2e → #232136 on 9, first: box 8,8 65.5×34 #
+#cdd6f4 → #e0def4 on 10, first: text 34,17.38 31.43×14.97 "Block" #
+#313244 → #2a273f on 3, first: circle 23,25 r7 #
+#a6adc8 → #a5a0be on 3, first: circle 23,25 r2.67 #
+#45475a → #393552 on 1, first: circle 23,25 r7 # edge # 1
+#585b70 → #484464 on 1, first: circle 23,25 r7 # edge # 1
+#89b4fa → #9ccfd8 on 2, first: box 16,16 49.5×18 r3 edge # 1.5 inside
+#29364f3b → #3a4a5452 on 1, first: box 23,41 86×18 r6 #
+== colours in One Dark
+#181825 → #21252b on 8, first: box 0,0 480×320 #
+#1e1e2e → #282c34 on 9, first: box 8,8 65.5×34 #
+#cdd6f4 → #abb2bf on 10, first: text 34,17.38 31.43×14.97 "Block" #
+#313244 → #353941 on 3, first: circle 23,25 r7 #
+#a6adc8 → #9da3b0 on 3, first: circle 23,25 r2.67 #
+#45475a → #3e4451 on 1, first: circle 23,25 r7 # edge # 1
+#585b70 → #4e5462 on 1, first: circle 23,25 r7 # edge # 1
+#89b4fa → #61afef on 2, first: box 16,16 49.5×18 r3 edge # 1.5 inside
+#29364f3b → #050d1506 on 1, first: box 23,41 86×18 r6 #
+== colours in Everforest Dark
+#181825 → #2a302b on 8, first: box 0,0 480×320 #
+#1e1e2e → #2f352f on 9, first: box 8,8 65.5×34 #
+#cdd6f4 → #d3c6aa on 10, first: text 34,17.38 31.43×14.97 "Block" #
+#313244 → #3e443e on 3, first: circle 23,25 r7 #
+#a6adc8 → #b1b0a1 on 3, first: circle 23,25 r2.67 #
+#45475a → #4e544e on 1, first: circle 23,25 r7 # edge # 1
+#585b70 → #5d645d on 1, first: circle 23,25 r7 # edge # 1
+#89b4fa → #7fbbb3 on 2, first: box 16,16 49.5×18 r3 edge # 1.5 inside
+#29364f3b → #0c151309 on 1, first: box 23,41 86×18 r6 #
+== colours in Monokai
+#181825 → #20201c on 8, first: box 0,0 480×320 #
+#1e1e2e → #272822 on 9, first: box 8,8 65.5×34 #
+#cdd6f4 → #f8f8f2 on 10, first: text 34,17.38 31.43×14.97 "Block" #
+#313244 → #383932 on 3, first: circle 23,25 r7 #
+#a6adc8 → #a8a490 on 3, first: circle 23,25 r2.67 #
+#45475a → #494a42 on 1, first: circle 23,25 r7 # edge # 1
+#585b70 → #5a5b52 on 1, first: circle 23,25 r7 # edge # 1
+#89b4fa → #66d9ef on 2, first: box 16,16 49.5×18 r3 edge # 1.5 inside
+#29364f3b → #2b555b5d on 1, first: box 23,41 86×18 r6 #
+== colours in GitHub Dark
+#181825 → #161b22 on 8, first: box 0,0 480×320 #
+#1e1e2e → #24292f on 9, first: box 8,8 65.5×34 #
+#cdd6f4 → #e6edf3 on 10, first: text 34,17.38 31.43×14.97 "Block" #
+#313244 → #30363d on 3, first: circle 23,25 r7 #
+#a6adc8 → #a3acb6 on 3, first: circle 23,25 r2.67 #
+#45475a → #383e47 on 1, first: circle 23,25 r7 # edge # 1
+#585b70 → #484f58 on 1, first: circle 23,25 r7 # edge # 1
+#89b4fa → #58a6ff on 2, first: box 16,16 49.5×18 r3 edge # 1.5 inside
+#29364f3b → #2f527a8c on 1, first: box 23,41 86×18 r6 #
+== colours in Ayu Dark
+#181825 → #0d121a on 8, first: box 0,0 480×320 #
+#1e1e2e → #0f141e on 9, first: box 8,8 65.5×34 #
+#cdd6f4 → #cbccc6 on 10, first: text 34,17.38 31.43×14.97 "Block" #
+#313244 → #1c222e on 3, first: circle 23,25 r7 #
+#a6adc8 → #8c96a5 on 3, first: circle 23,25 r2.67 #
+#45475a → #283040 on 1, first: circle 23,25 r7 # edge # 1
+#585b70 → #374152 on 1, first: circle 23,25 r7 # edge # 1
+#89b4fa → #39bae6 on 2, first: box 16,16 49.5×18 r3 edge # 1.5 inside
+#29364f3b → #16485c69 on 1, first: box 23,41 86×18 r6 #
+== colours in Material Darker
+#181825 → #1e1e1e on 8, first: box 0,0 480×320 #
+#1e1e2e → #212121 on 9, first: box 8,8 65.5×34 #
+#cdd6f4 → #eeffff on 10, first: text 34,17.38 31.43×14.97 "Block" #
+#313244 → #303030 on 3, first: circle 23,25 r7 #
+#a6adc8 → #9e9e9e on 3, first: circle 23,25 r2.67 #
+#45475a → #3c3c3c on 1, first: circle 23,25 r7 # edge # 1
+#585b70 → #4a4a4a on 1, first: circle 23,25 r7 # edge # 1
+#89b4fa → #82aaff on 2, first: box 16,16 49.5×18 r3 edge # 1.5 inside
+#29364f3b → #4051768c on 1, first: box 23,41 86×18 r6 #
+== colours in Solarized Light
+#181825 → #f3edda on 8, first: box 0,0 480×320 #
+#1e1e2e → #fdf6e3 on 9, first: box 8,8 65.5×34 #
+#cdd6f4 → #073642 on 10, first: text 34,17.38 31.43×14.97 "Block" #
+#313244 → #eee8d5 on 3, first: circle 23,25 r7 #
+#a6adc8 → #4d6972 on 3, first: circle 23,25 r2.67 #
+#45475a → #dcd7c8 on 1, first: circle 23,25 r7 # edge # 1
+#969696 → #696969 on 1, first: circle 23,25 r7 # edge # 1
+#585b70 → #c8c3b4 on 1, first: circle 23,25 r7 # edge # 1
+#ffffff → #000000 on 3, first: circle 23,25 r7 # edge # 1
+#89b4fa → #268bd2 on 2, first: box 16,16 49.5×18 r3 edge # 1.5 inside
+#323232 → #e6e6e6 on 1, first: box 16,16 100×18 r6 #
+#282828 → #a5a5a5 on 1, first: box 16,16 100×18 r6 # edge # 1 inside
+#2d2d2d → #dcdcdc on 1, first: box 16,16 100×18 r6 # edge # 1 inside
+#3c3c3c → #a0a0a0 on 1, first: box 16,16 100×18 r6 # edge # 1 inside
+#d2d2d2 → #000000 on 1, first: outline 100.1,21.85 109.9,21.85 105,28.15 #
+#3c3c3c → #bebebe on 1, first: box 16,34 100×53 r6 # edge # 1 inside
+#29364f3b → #658fa68c on 1, first: box 23,41 86×18 r6 #
+== colours in Catppuccin Latte
+#181825 → #e6e9ef on 8, first: box 0,0 480×320 #
+#1e1e2e → #eff1f5 on 9, first: box 8,8 65.5×34 #
+#cdd6f4 → #4c4f69 on 10, first: text 34,17.38 31.43×14.97 "Block" #
+#313244 → #ccd0da on 3, first: circle 23,25 r7 #
+#a6adc8 → #545770 on 3, first: circle 23,25 r2.67 #
+#45475a → #bcc0cc on 1, first: circle 23,25 r7 # edge # 1
+#969696 → #696969 on 1, first: circle 23,25 r7 # edge # 1
+#585b70 → #acb0be on 1, first: circle 23,25 r7 # edge # 1
+#ffffff → #000000 on 3, first: circle 23,25 r7 # edge # 1
+#89b4fa → #1e66f5 on 2, first: box 16,16 49.5×18 r3 edge # 1.5 inside
+#323232 → #e6e6e6 on 1, first: box 16,16 100×18 r6 #
+#282828 → #a5a5a5 on 1, first: box 16,16 100×18 r6 # edge # 1 inside
+#2d2d2d → #dcdcdc on 1, first: box 16,16 100×18 r6 # edge # 1 inside
+#3c3c3c → #a0a0a0 on 1, first: box 16,16 100×18 r6 # edge # 1 inside
+#d2d2d2 → #000000 on 1, first: outline 100.1,21.85 109.9,21.85 105,28.15 #
+#3c3c3c → #bebebe on 1, first: box 16,34 100×53 r6 # edge # 1 inside
+#29364f3b → #5d7dbc8c on 1, first: box 23,41 86×18 r6 #

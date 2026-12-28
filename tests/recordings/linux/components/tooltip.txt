@@ -23,3 +23,61 @@ within 0,0 480×320
   text 16,16.88 11.7×14.97 "★" #cdd6f4
   box 22,28 89.59×29 r6 #1e1e2e edge #3c3c3c 1 inside
   text 29,34.88 75.12×14.97 "Pinned name" #cdd6f4
+== colours in Dracula
+#181825 → #252632 on 6, first: box 0,0 480×320 #
+#cdd6f4 → #f8f8f2 on 7, first: text 16,15.88 56.12×14.97 "Hover me" #
+#1e1e2e → #282a36 on 3, first: box 16,35 345.06×29 r6 # edge # 1 inside
+== colours in Nord
+#181825 → #282c37 on 6, first: box 0,0 480×320 #
+#cdd6f4 → #d8dee9 on 7, first: text 16,15.88 56.12×14.97 "Hover me" #
+#1e1e2e → #2e3440 on 3, first: box 16,35 345.06×29 r6 # edge # 1 inside
+== colours in Solarized Dark
+#181825 → #002630 on 6, first: box 0,0 480×320 #
+#cdd6f4 → #eee8d5 on 7, first: text 16,15.88 56.12×14.97 "Hover me" #
+#1e1e2e → #002b36 on 3, first: box 16,35 345.06×29 r6 # edge # 1 inside
+== colours in Gruvbox Dark
+#181825 → #1d2021 on 6, first: box 0,0 480×320 #
+#cdd6f4 → #ebdbb2 on 7, first: text 16,15.88 56.12×14.97 "Hover me" #
+#1e1e2e → #282828 on 3, first: box 16,35 345.06×29 r6 # edge # 1 inside
+== colours in Tokyo Night
+#181825 → #1a1b26 on 6, first: box 0,0 480×320 #
+#cdd6f4 → #c0caf5 on 7, first: text 16,15.88 56.12×14.97 "Hover me" #
+#1e1e2e → #24283b on 3, first: box 16,35 345.06×29 r6 # edge # 1 inside
+== colours in Rosé Pine
+#181825 → #191724 on 6, first: box 0,0 480×320 #
+#cdd6f4 → #e0def4 on 7, first: text 16,15.88 56.12×14.97 "Hover me" #
+#1e1e2e → #232136 on 3, first: box 16,35 345.06×29 r6 # edge # 1 inside
+== colours in One Dark
+#181825 → #21252b on 6, first: box 0,0 480×320 #
+#cdd6f4 → #abb2bf on 7, first: text 16,15.88 56.12×14.97 "Hover me" #
+#1e1e2e → #282c34 on 3, first: box 16,35 345.06×29 r6 # edge # 1 inside
+== colours in Everforest Dark
+#181825 → #2a302b on 6, first: box 0,0 480×320 #
+#cdd6f4 → #d3c6aa on 7, first: text 16,15.88 56.12×14.97 "Hover me" #
+#1e1e2e → #2f352f on 3, first: box 16,35 345.06×29 r6 # edge # 1 inside
+== colours in Monokai
+#181825 → #20201c on 6, first: box 0,0 480×320 #
+#cdd6f4 → #f8f8f2 on 7, first: text 16,15.88 56.12×14.97 "Hover me" #
+#1e1e2e → #272822 on 3, first: box 16,35 345.06×29 r6 # edge # 1 inside
+== colours in GitHub Dark
+#181825 → #161b22 on 6, first: box 0,0 480×320 #
+#cdd6f4 → #e6edf3 on 7, first: text 16,15.88 56.12×14.97 "Hover me" #
+#1e1e2e → #24292f on 3, first: box 16,35 345.06×29 r6 # edge # 1 inside
+== colours in Ayu Dark
+#181825 → #0d121a on 6, first: box 0,0 480×320 #
+#cdd6f4 → #cbccc6 on 7, first: text 16,15.88 56.12×14.97 "Hover me" #
+#1e1e2e → #0f141e on 3, first: box 16,35 345.06×29 r6 # edge # 1 inside
+== colours in Material Darker
+#181825 → #1e1e1e on 6, first: box 0,0 480×320 #
+#cdd6f4 → #eeffff on 7, first: text 16,15.88 56.12×14.97 "Hover me" #
+#1e1e2e → #212121 on 3, first: box 16,35 345.06×29 r6 # edge # 1 inside
+== colours in Solarized Light
+#181825 → #f3edda on 6, first: box 0,0 480×320 #
+#cdd6f4 → #073642 on 7, first: text 16,15.88 56.12×14.97 "Hover me" #
+#1e1e2e → #fdf6e3 on 3, first: box 16,35 345.06×29 r6 # edge # 1 inside
+#3c3c3c → #bebebe on 3, first: box 16,35 345.06×29 r6 # edge # 1 inside
+== colours in Catppuccin Latte
+#181825 → #e6e9ef on 6, first: box 0,0 480×320 #
+#cdd6f4 → #4c4f69 on 7, first: text 16,15.88 56.12×14.97 "Hover me" #
+#1e1e2e → #eff1f5 on 3, first: box 16,35 345.06×29 r6 # edge # 1 inside
+#3c3c3c → #bebebe on 3, first: box 16,35 345.06×29 r6 # edge # 1 inside
