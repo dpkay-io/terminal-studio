@@ -29,7 +29,7 @@ Things that tests and CI cannot check, to be tried by hand in the running app be
 
 ## Lines no test can reach
 
-Found with `scripts/coverage.sh` in the files over 600 lines that are not under `src/app/ui/` (nor `git_diff.rs`, `markdown.rs`). Named by function; `render_window_body`, `logic` and `ui` are in `src/app.rs`.
+Found with `scripts/coverage.sh` in the files over 600 lines. Named by function; `render_window_body`, `logic` and `ui` are in `src/app.rs`.
 
 | File | Function | Reason |
 |------|----------|--------|
@@ -72,7 +72,7 @@ Found with `scripts/coverage.sh` in the files over 600 lines that are not under 
 | `src/app/git_worker.rs` | `GitWorker::spawn` (the scenarios' answering arm) | exists only for the harness |
 | `src/app/watcher.rs` | `watcher_thread` (the watcher or its channel failing) | needs the OS to refuse a watcher |
 | `src/app/watcher.rs` | `watcher_thread` (a `.git` folder found later is not inside a repository; the command channel closed without a shutdown) | the folder was just found to be one; dropping `WatchState` sends the shutdown first |
-| `src/app/watcher.rs` | `watcher_thread` (more than 500 events held between two looks) | a burst of file changes does it, and which are dropped depends on the file system's timing: no test makes it happen reliably |
+| `src/app/watcher.rs` | `watcher_thread` (more than 500 events held between two looks), `drain_results` (being told of it) | a scenario can't time more than 500 events between two looks; the parts are unit-tested (`more_changes_than_are_kept_are_known_to_be_missed`, `missed_changes_are_read_once_a_second_and_none_is_left_out`, `reading_all_again_tells_of_open_files_and_of_a_folder_that_became_a_repository`) |
 | `src/app/watcher.rs` | `sync_cwds` (a watch the system refuses) | needs the OS to refuse a folder that is there |
 | `src/renderer/terminal_pass.rs` | `TerminalView::show` (a selection ending below the last row) | `TermSelection::on_screen` clips it to the view first |
 | `src/app/pane_state.rs` | `close_leaf` (a tree that does not hold the pane it was picked for) | the tree is picked by looking for that pane |
@@ -90,6 +90,36 @@ Found with `scripts/coverage.sh` in the files over 600 lines that are not under 
 | `src/app/ui/left_panel/session_list.rs` | `render_label_filter_dropdown` (the filtered label is gone), `render_session_row` (a row's label that the registry lacks) | nothing removes a label while the app runs (`remove_custom` has no caller), and `strip_orphans` drops unknown ones at the start |
 | `src/app/ui/left_panel/session_list.rs` | `render_normal_session_list` (an id of the nav order with no pane) | `refresh_nav_order` rebuilds the order from the panes earlier in the same frame, and nothing closes a tab in between |
 | `src/app/ui/left_panel/session_list.rs` | `hit_test_nav_row_drop` (the pointer is over the row but has no position) | egui's `contains_pointer` needs a position |
+| `src/app/ui/titlebar.rs` | `shortcut_tooltip` (a chord the system has taken) | which chords macOS takes is this Mac's own setting, which scenarios leave empty; by hand, give an action a chord that System Settings uses and hover its button |
+| `src/app/ui/titlebar.rs` | `render_titlebar` (a double click on the bar), `paint_window_controls` (the yellow circle; Option and the green one) | zoom and minimize are asked of AppKit's key window, which the headless app has none of; by hand: double-click the empty bar, click the yellow circle, Option-click the green one |
+| `src/app/ui/titlebar.rs` | `paint_update_pill` (no update checker; no pill) | it is called only while `has_update_pill` says there is one |
+| `src/app/ui/settings_overlay.rs` | `render_settings_overlay` (no update checker) | only when its thread fails to start |
+| `src/app/ui/settings_overlay.rs` | `render_settings_overlay` (the time of the last check saved) | only the updater's own thread changes it, after asking the network; by hand, "Check for updates", then look at `last_update_check` in `settings.json` |
+| `src/app/ui/settings_overlay.rs` | `render_settings_overlay` (a group of shortcuts with no entry), `shown_version` (the real version) | every group the registry makes has entries; scenarios are given a fixed version on purpose |
+| `src/app/ui/settings_overlay.rs` | `shortcut_row` (a chord the system has taken) | as `shortcut_tooltip` above; by hand, the sheet shows the warning beside it |
+| `src/app/ui/left_panel/context_menu.rs` | `aim_new_tab_at` (a split that shows no tab, or is gone) | a split with no tab is removed, and the "+" is that of a header drawn this frame |
+| `src/app/ui/left_panel/context_menu.rs` | `process_row_path_actions` (a row without a folder), `process_row_rename` (the pane or session of the committed row is gone; a row that is no terminal) | the menu offers these only for a row that has them, and the row acted on was drawn this frame |
+| `src/app/ui/left_panel/context_menu.rs` | `process_quit_pane` (the pane is gone; a tree of more than one tab; no pane left but a session) | the id is a drawn row's; every tree is one leaf (dead code below); every path that removes a terminal's pane removes its session |
+| `src/app/ui/left_panel/context_menu.rs` | `process_sidebar_click` (the pane picked is gone), `process_label_toggle` (the pane is gone) | both ids are of something drawn this frame |
+| `src/app/ui/left_panel/context_menu.rs` | `process_duplicate_session` (no focused pane while there are panes; the new session already has a pane) | a window with panes has a focused one, and a session just made has none |
+| `src/app/ui/left_panel/context_menu.rs` | `process_duplicate_session` (Claude running under another program's name) | the stand-in program has no arguments; by hand, with Claude installed through npm (`node …/claude`), "Duplicate" starts `claude` |
+| `src/app/ui/command_palette.rs` | `render_file_row` (a file with no folder) | every path the finder lists is under the folder it looked through |
+| `src/app/git_diff.rs` | `compute_hunk_start_indices`, `compute_sbs_hunk_start_indices` (a hunk without lines) | git writes no such hunk |
+| `src/app/ui/dialogs.rs` | `render_quick_switcher` (a letter with no column chosen), `render_workspace_save_dialog`, `render_workspace_edit_dialog` (the dialog is gone as its buttons are read) | the letter is read only once a column is chosen; the dialog's function returns at once when there is none |
+| `src/app/ui/dialogs.rs` | `render_unsaved_close_confirm` (the pane asked about is gone, or is no editor) | the dialog holds the keyboard and covers the window, nothing closes an unsaved editor without asking, and a pane's content never changes its kind |
+| `src/app/ui/dialogs.rs` | `close_panes` (no pane left but a session) | every path that removes a terminal's pane removes its session |
+| `src/app/ui/pane_renderer.rs` | `render_terminal_leaf` (the lock is busy while the scrollbar is dragged; the session is gone) | only while the reader thread holds it that instant; a pane's session is removed with the pane |
+| `src/app/ui/pane_renderer.rs` | `render_file_editor_leaf`, `render_note_editor_leaf` (no text or no header for the pane) | both are made for every pane drawn, earlier in the same frame |
+| `src/app/ui/pane_renderer.rs` | `node_has_visible_panes`, `render_group_node` (a split of the layout that is not there, or has no live tab; no tab shown) | `sync_groups_with_panes`, earlier in the frame, leaves none |
+| `src/app/ui/pane_renderer.rs` | `hit_test_drop` (nothing is being dragged) | it is called only during a drag |
+| `src/app/ui/pane_renderer.rs` | `render_group_node` (a pane that is not of the kind it was drawn as) | a pane's content never changes its kind |
+| `src/app/markdown.rs` | `push_text` (empty text), `push_block` (a block straight in a list), `pop_container` (nothing to close; an item outside a list), `event` (another event inside a code or HTML block; HTML outside a block), `finish` (a container left open) | guards against events `pulldown-cmark` does not hand out: its blocks are balanced, and it gives block HTML only inside an HTML block |
+| `src/app/markdown.rs` | `fit_columns` (nothing to share out), `render_table` (a table with no columns) | a table wider than the room has a column wider than its longest word; a table has at least one column |
+| `src/app.rs` | `capture_closed_session` (the session is gone), `capture_closed_unstarted_session` (the pane is gone) | both ids come from the tab being closed, read just before |
+| `src/app.rs` | `render_window_body` (the focused terminal's session is not found, during a search or a focus report) | the id is the focused tab's, and removing a session removes its tab |
+| `src/app.rs` | `render_window_body` (a Cut) | off macOS only (`input::cut_key` gives nothing on macOS) |
+| `src/app.rs` | `render_window_body` (a right click with no terminal drawn) | the terminal's input is read only while the focused tab is a terminal, which is drawn then; a tab that did not start (`failures/a_right_click_on_a_terminal_not_started`) does not get here |
+| `src/app/state.rs` | `navigate_to_pane` (the pane is gone) | the id is of a row, card or result drawn this frame |
 
 ## Dead code found
 
@@ -103,4 +133,6 @@ Nothing in the app reaches these. Left as they are; removing them is a change of
 | `src/app/state.rs` | the arms of `execute_drag_action` for those (`ReorderTab`, `ExtractFromSplitAndInsert`, the `Insert…Pane` ones outside a split), `insert_pane_entry`, the `InsertTerminalInGroup` arm, `create_terminal_pane_for_session`, the session and workspace arms of `create_pane_for_payload` |
 | `src/app.rs` | `PaneContextAction::Close`, `MoveToTab`, `SplitHorizontal`, `SplitVertical` in `render_window_body` (never made); the loop over the always empty `divider_drags`; the `MergeOperation::None` arms |
 | `src/app/pane_state.rs` | `focused_group_mut` (no caller) |
-| `src/app/git_diff.rs`, `src/app.rs`, `src/app/ui/dialogs.rs` | `show_stage_all_confirm` is never set to true, so the "Stage all" question never shows |
+| `src/app/markdown.rs` | the definition list arms of `start` and `end`: the parser is not asked for definition lists |
+| `src/app/ui/dialogs.rs` | `CloseAllTarget::ActiveGroup` (only the default value; nothing asks for it), and the pruning of a partly closed pane tree in `close_panes` |
+| `src/app/ui/left_panel/context_menu.rs` | the pruning of a pane tree of more than one tab in `process_quit_pane` (`PaneNode::split_pane` has no caller outside tests) |

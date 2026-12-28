@@ -963,6 +963,17 @@ mod tests {
         assert_eq!(folders.iter().collect::<Vec<_>>(), [root]);
     }
 
+    /// Such as a system's note that says nothing was written or moved.
+    #[test]
+    fn an_event_that_changes_nothing_is_passed_over() {
+        let folder = tempfile::tempdir().unwrap();
+        let (mut state, sent) = worker(&egui::Context::default(), &[folder.path()]);
+        let event = Event::new(EventKind::Other).add_path(folder.path().join("a.txt"));
+        process_fs_events(&mut state, vec![event]);
+        assert_eq!(sent.try_iter().count(), 0);
+        assert!(state.git_refresh_pending.is_empty());
+    }
+
     #[test]
     fn a_folder_that_becomes_a_repository_is_one() {
         let folder = tempfile::tempdir().unwrap();
