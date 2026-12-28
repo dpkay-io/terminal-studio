@@ -76,7 +76,10 @@ fn closed_output_not_kept(h: &mut Harness) {
     let first = h.in_list("first");
     h.click(first, PointerButton::Primary);
     h.settle("its shell", |p| p.sessions.len() == 2);
-    let first = h.in_list("first");
+    // On Windows a new shell brings a name of its own.
+    h.shell_prints(2, b"\x1b]0;started\x07");
+    h.settle("its name", |p| p.shows("started"));
+    let first = h.in_list("started");
     h.click(first, PointerButton::Middle);
     h.settle("it is closed", |p| p.panes.len() == 1);
     h.settle("it is said", |p| {
