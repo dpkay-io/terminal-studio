@@ -159,4 +159,14 @@ fn filters_that_leave_splits_empty(h: &mut Harness) {
     pick(h, other);
     assert_eq!(h.probe().zoomed, None, "the zoom is off");
     h.record("the zoomed split was filtered away");
+
+    // And one that leaves no split anything to show.
+    open_filter(h, other);
+    pick(h, "All Workspaces");
+    h.press_shortcut(AppAction::ZoomPane);
+    assert!(h.probe().zoomed.is_some());
+    open_filter(h, "All Workspaces");
+    pick(h, "gamma");
+    assert_eq!(h.probe().zoomed, None, "the zoom is off");
+    h.record("a workspace with no tab at all");
 }

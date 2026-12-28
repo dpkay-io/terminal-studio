@@ -30,6 +30,8 @@ pub(super) fn all() -> Vec<Scenario> {
             ("a_heading_cut_off", a_heading_cut_off),
             #[cfg(unix)]
             ("duplicating_what_runs", duplicating_what_runs),
+            #[cfg(unix)]
+            ("duplicating_claude", duplicating_claude),
         ],
     )
 }
@@ -275,4 +277,18 @@ fn duplicating_what_runs(h: &mut Harness) {
     h.settle("a second terminal", |p| p.sessions.len() == 2);
     assert!(h.typed(2).starts_with(b"vim"), "it is started there");
     h.record("started again in a new terminal");
+}
+
+/// Claude is started again by its own name, not with the arguments it has.
+#[cfg(unix)]
+fn duplicating_claude(h: &mut Harness) {
+    h.start_in_alpha();
+    h.drag(PANEL_EDGE, WIDE_EDGE);
+    h.program_runs(1, "claude");
+    h.settle("the program seen", |p| p.shows("Duplicate"));
+    let button = h.find_text("Duplicate").center();
+    h.click(button, PointerButton::Primary);
+    h.settle("a second terminal", |p| p.sessions.len() == 2);
+    assert!(h.typed(2).starts_with(b"claude"), "it is started there");
+    h.record("claude started again in a new terminal");
 }

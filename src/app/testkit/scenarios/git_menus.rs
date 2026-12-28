@@ -45,4 +45,9 @@ fn plain_diff(h: &mut Harness) {
     h.record("the removed line, without colouring");
     h.click_text("Side by Side");
     h.record("side by side");
+    let listed = h.in_panel("x.unheard");
+    h.click(listed, PointerButton::Secondary);
+    h.click_text("View diff");
+    assert_eq!(h.probe().panes.len(), 2, "the diff already open");
+    h.record("the diff asked for from the menu");
 }

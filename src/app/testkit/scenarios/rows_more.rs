@@ -17,6 +17,8 @@ pub(super) fn all() -> Vec<Scenario> {
             ("a_tab_gone_while_renamed", gone_while_renamed),
             ("naming_a_terminal_not_started_yet", naming_an_unstarted_one),
             ("a_copy_of_a_tab_without_a_folder", copy_without_a_folder),
+            ("a_tab_of_another_window", gone_to_in_another_window),
+            ("a_copy_with_no_shell_to_start", copy_with_no_shell_to_start),
         ],
     )
 }
@@ -68,8 +70,9 @@ fn naming_an_unstarted_one(h: &mut Harness) {
         "sessions": [
             { "cwd": alpha, "title": "one", "title_pinned": true },
             { "cwd": alpha, "title": "two", "title_pinned": true },
+            { "cwd": alpha, "title": "three", "title_pinned": true },
         ],
-        "panes": [terminal(0), terminal(1)],
+        "panes": [terminal(0), terminal(1), terminal(2)],
         "active_pane_index": 0,
         "active_group": 1,
     });
@@ -79,6 +82,12 @@ fn naming_an_unstarted_one(h: &mut Harness) {
     h.rename_tab("two", "later");
     assert_eq!(h.probe().sessions.len(), 1, "naming starts nothing");
     h.record("named before it has a shell");
+    row_menu(h, "three", "Rename");
+    h.key(egui::Modifiers::NONE, egui::Key::Backspace);
+    h.enter();
+    assert!(!h.probe().shows("three"));
+    assert_eq!(h.probe().sessions.len(), 1);
+    h.record("and one whose name was taken away");
     let row = h.in_list("later");
     h.click(row, PointerButton::Primary);
     h.settle("it started", |p| p.sessions.len() == 2);
@@ -87,10 +96,47 @@ fn naming_an_unstarted_one(h: &mut Harness) {
 }
 
 fn copy_without_a_folder(h: &mut Harness) {
-    h.start_in_alpha();
-    h.click_text("\u{2b1c}");
+    h.workspace("alpha");
+    h.start();
+    // The notes of no workspace have no folder of their own.
+    let notes = h.in_panel("\u{2b1c}");
+    h.click(notes, PointerButton::Primary);
     h.settle("a notes pane", |p| p.panes.len() == 2);
-    row_menu(h, "Notes \u{b7} alpha", "Duplicate");
-    h.settle("another terminal", |p| p.sessions.len() == 2);
-    h.record("the copy is a terminal in the workspace's folder");
+    let card = h.in_cards("alpha");
+    h.click(card, PointerButton::Primary);
+    h.settle("a terminal in alpha", |p| p.sessions.len() == 2);
+    let row = h.in_list("Notes \u{b7} Other");
+    h.click(row, PointerButton::Primary);
+    row_menu(h, "Notes \u{b7} Other", "Duplicate");
+    h.settle("another terminal", |p| p.sessions.len() == 3);
+    h.record("a copy made from a tab without a folder");
+}
+
+/// A tab picked in the switcher that another window holds.
+fn gone_to_in_another_window(h: &mut Harness) {
+    h.start_in_alpha_beside(&["beta"]);
+    h.card_menu("beta", "Open in new window");
+    h.settle("a window for beta", |p| p.extra_windows.len() == 1);
+    h.focus_window(2);
+    h.key(egui::Modifiers::COMMAND.plus(egui::Modifiers::SHIFT), egui::Key::N);
+    h.settle("its terminal", |p| p.sessions.len() == 2);
+    h.shell_prints(2, b"\x1b]0;bee\x07");
+    h.settle("its name", |p| p.shows("bee"));
+    h.focus_window(1);
+    h.press_shortcut(AppAction::OpenQuickSwitcher);
+    h.key(egui::Modifiers::NONE, egui::Key::Slash);
+    h.type_text("bee");
+    h.enter();
+    assert!(!h.dialog_open("switcher"));
+    h.record("the other window comes forward");
+}
+
+fn copy_with_no_shell_to_start(h: &mut Harness) {
+    h.start_in_alpha();
+    h.break_shells();
+    let terminal = h.name_of(1);
+    row_menu(h, &terminal, "Duplicate");
+    assert_eq!(h.probe().sessions.len(), 1);
+    h.record("nothing is added when no shell starts");
+    h.bring_back_shells();
 }

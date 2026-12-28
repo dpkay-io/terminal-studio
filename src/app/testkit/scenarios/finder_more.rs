@@ -9,7 +9,13 @@ use crate::shortcuts::AppAction;
 pub(super) fn all() -> Vec<Scenario> {
     Scenario::list(
         Area::Search,
-        &[("finding_files_outside_every_workspace", outside_workspaces)],
+        &[
+            ("finding_files_outside_every_workspace", outside_workspaces),
+            (
+                "finding_files_of_a_folder_that_went",
+                a_folder_that_went,
+            ),
+        ],
     )
 }
 
@@ -60,4 +66,14 @@ fn outside_workspaces(h: &mut Harness) {
     finder(h, "zzz");
     h.settle("nothing", |p| p.shows("No matching files"));
     h.record("from a tab with no folder, the app's own is looked through");
+}
+
+fn a_folder_that_went(h: &mut Harness) {
+    h.write_file("alpha/notes.txt", "x\n");
+    h.start_in_alpha();
+    let alpha = h.work().join("alpha");
+    std::fs::remove_dir_all(alpha).expect("removed");
+    finder(h, "notes");
+    h.settle("nothing", |p| p.shows("No matching files"));
+    h.record("the workspace's folder is gone");
 }
