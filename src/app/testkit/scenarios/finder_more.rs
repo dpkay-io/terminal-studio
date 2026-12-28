@@ -71,6 +71,8 @@ fn a_folder_that_went(h: &mut Harness) {
     h.write_file("alpha/notes.txt", "x\n");
     h.workspace("alpha");
     h.workspace("beta");
+    // What looking through the wrong folder would find.
+    h.write_file("beta/notes_of_beta.txt", "y\n");
     h.setting("default_workspace_id", 2);
     h.start();
     // The shell stands in beta and says it is in alpha: Windows removes no

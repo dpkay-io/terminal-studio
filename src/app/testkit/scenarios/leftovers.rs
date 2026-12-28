@@ -139,6 +139,8 @@ fn chord_taken_by_the_system(h: &mut Harness) {
         h.probe().texts
     );
     h.record("its button says so");
+    h.move_to(Pos2::new(600.0, 400.0));
+    h.settle("the hover text gone", |p| !p.shows("used by the system"));
     h.press_shortcut(AppAction::ToggleShortcutHelp);
     h.settle("the sheet", |p| p.shows("used by the system"));
     h.record("and so does the list of shortcuts");

@@ -462,10 +462,8 @@ window 1 "alpha — alpha"
     text 961,526.25 6.51×12.66 "P" #c3c8da
     text 640,525.38 104.12×14.97 "Command palette" #cdd6f4
   within 0,0 1280×800
-    box 72,31 240.06×29 r6 #1e1e2e edge #3c3c3c 1 inside
-    text 79,37.88 85.5×14.97 "Hide sidebar (⇧" #cdd6f4
-    text 164,38.88 11.7×14.97 "⌘" #cdd6f4
-    text 176,37.88 129.03×14.97 "B, used by the system)" #cdd6f4
+    box 976,168 4×500 r6 #060606a0
+    box 976,168 4×278.09 r6 #82889dc8
 -- window
 "alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 584 ms
 -- state
