@@ -1,7 +1,7 @@
 use crate::app::conflict_pane::ConflictResolverState;
 use crate::app::conflict_parser::{ConflictBlock, Line, Resolution};
 use crate::theme;
-use crate::ui_kit;
+use crate::ui_kit::{Button, Tone};
 
 /// Said when a choice was not written because the file is another by now.
 pub(in crate::app) const CHANGED_OUTSIDE: &str =
@@ -79,17 +79,16 @@ pub(in crate::app) fn render_conflict_resolver(
         let modes = [(false, "Inline"), (true, "Side by Side")];
         for (side_by_side, label) in modes {
             let active = state.side_by_side == side_by_side;
-            let fill = if active { t.accent } else { t.surface1 };
-            if ui_kit::choice_button(ui, label, fill, theme::FONT_UI_SM) && !active {
+            if Button::mode(label, active).clicked(ui) && !active {
                 view_toggle = Some(side_by_side);
             }
         }
         if state.resolved_count < state.content.total_conflicts {
             ui.add_space(theme::SP_4);
-            if ui_kit::choice_button(ui, "All Ours", t.success, theme::FONT_UI_SM) {
+            if Button::toolbar("All Ours", Tone::Success, 1.0).clicked(ui) {
                 action = Some(ConflictAction::AllOurs);
             }
-            if ui_kit::choice_button(ui, "All Theirs", t.error, theme::FONT_UI_SM) {
+            if Button::toolbar("All Theirs", Tone::Error, 1.0).clicked(ui) {
                 action = Some(ConflictAction::AllTheirs);
             }
         }
@@ -194,8 +193,6 @@ pub(in crate::app) fn render_conflict_resolver(
     }
 }
 
-/// The file, cut at the pane's edge (whole on hover), and how far it is
-/// resolved.
 fn title_row(ui: &mut egui::Ui, state: &ConflictResolverState, t: &theme::Theme) {
     ui.horizontal(|ui| {
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -250,12 +247,12 @@ fn choices_bar(
                         .color(t.text),
                 );
                 ui.add_space(t.px(theme::SP_2));
-                for (label, fill, resolution) in [
-                    ("Ours", t.success, Resolution::Ours),
-                    ("Theirs", t.error, Resolution::Theirs),
-                    ("Both", t.accent, Resolution::Both),
+                for (label, tone, resolution) in [
+                    ("Ours", Tone::Success, Resolution::Ours),
+                    ("Theirs", Tone::Error, Resolution::Theirs),
+                    ("Both", Tone::Accent, Resolution::Both),
                 ] {
-                    if ui_kit::choice_button(ui, label, fill, t.px(theme::FONT_UI_SM)) {
+                    if Button::toolbar(label, tone, t.zoom).clicked(ui) {
                         action = Some(ConflictAction::Single {
                             conflict_index,
                             resolution,

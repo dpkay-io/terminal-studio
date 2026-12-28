@@ -851,14 +851,10 @@ impl App {
             }
 
             ui_kit::dialog_footer(ui, |ui| {
-                if ui_kit::action_button(ui, "Close All", true, ui_kit::ActionButtonStyle::Danger)
-                    .clicked()
-                {
+                if ui_kit::Button::danger("Close All").clicked(ui) {
                     do_close = true;
                 }
-                if ui_kit::action_button(ui, "Cancel", true, ui_kit::ActionButtonStyle::Cancel)
-                    .clicked()
-                {
+                if ui_kit::Button::new("Cancel").clicked(ui) {
                     cancel_clicked = true;
                 }
             });
@@ -921,20 +917,13 @@ impl App {
                 ui.label(UNSAVED_FILE_BODY);
             }
             ui_kit::dialog_footer(ui, |ui| {
-                if !untitled
-                    && ui_kit::action_button(ui, "Save", true, ui_kit::ActionButtonStyle::Primary)
-                        .clicked()
-                {
+                if !untitled && ui_kit::Button::primary("Save").clicked(ui) {
                     save = true;
                 }
-                if ui_kit::action_button(ui, "Don't Save", true, ui_kit::ActionButtonStyle::Danger)
-                    .clicked()
-                {
+                if ui_kit::Button::danger("Don't Save").clicked(ui) {
                     discard = true;
                 }
-                if ui_kit::action_button(ui, "Cancel", true, ui_kit::ActionButtonStyle::Cancel)
-                    .clicked()
-                {
+                if ui_kit::Button::new("Cancel").clicked(ui) {
                     cancel = true;
                 }
             });
@@ -1056,14 +1045,10 @@ impl App {
             }
 
             ui_kit::dialog_footer(ui, |ui| {
-                if ui_kit::action_button(ui, "Quit", true, ui_kit::ActionButtonStyle::Danger)
-                    .clicked()
-                {
+                if ui_kit::Button::danger("Quit").clicked(ui) {
                     do_quit = true;
                 }
-                if ui_kit::action_button(ui, "Cancel", true, ui_kit::ActionButtonStyle::Cancel)
-                    .clicked()
-                {
+                if ui_kit::Button::new("Cancel").clicked(ui) {
                     cancel_clicked = true;
                 }
             });
@@ -1128,19 +1113,13 @@ impl App {
 
             let can_commit = dialog.can_commit();
             ui_kit::dialog_footer(ui, |ui| {
-                if ui_kit::action_button(
-                    ui,
-                    "Commit",
-                    can_commit,
-                    ui_kit::ActionButtonStyle::Primary,
-                )
-                .clicked()
+                if ui_kit::Button::primary("Commit")
+                    .enabled(can_commit)
+                    .clicked(ui)
                 {
                     do_commit = true;
                 }
-                if ui_kit::action_button(ui, "Cancel", true, ui_kit::ActionButtonStyle::Cancel)
-                    .clicked()
-                {
+                if ui_kit::Button::new("Cancel").clicked(ui) {
                     cancel_clicked = true;
                 }
                 ui.label(ui_kit::hint(format!(
@@ -1201,29 +1180,13 @@ impl App {
 
             ui_kit::dialog_footer(ui, |ui| {
                 if dialog.force {
-                    if ui_kit::action_button(
-                        ui,
-                        "Force Push",
-                        true,
-                        ui_kit::ActionButtonStyle::Danger,
-                    )
-                    .clicked()
-                    {
+                    if ui_kit::Button::danger("Force Push").clicked(ui) {
                         do_push = true;
                     }
-                } else if ui_kit::action_button(
-                    ui,
-                    "Push",
-                    true,
-                    ui_kit::ActionButtonStyle::Primary,
-                )
-                .clicked()
-                {
+                } else if ui_kit::Button::primary("Push").clicked(ui) {
                     do_push = true;
                 }
-                if ui_kit::action_button(ui, "Cancel", true, ui_kit::ActionButtonStyle::Cancel)
-                    .clicked()
-                {
+                if ui_kit::Button::new("Cancel").clicked(ui) {
                     cancel_clicked = true;
                 }
             });
@@ -1277,14 +1240,10 @@ impl App {
             );
 
             ui_kit::dialog_footer(ui, |ui| {
-                if ui_kit::action_button(ui, "Yes", true, ui_kit::ActionButtonStyle::Danger)
-                    .clicked()
-                {
+                if ui_kit::Button::danger("Yes").clicked(ui) {
                     do_revert = true;
                 }
-                if ui_kit::action_button(ui, "No", true, ui_kit::ActionButtonStyle::Cancel)
-                    .clicked()
-                {
+                if ui_kit::Button::new("No").clicked(ui) {
                     cancel_clicked = true;
                 }
             });
@@ -1327,14 +1286,10 @@ impl App {
             );
 
             ui_kit::dialog_footer(ui, |ui| {
-                if ui_kit::action_button(ui, "Delete", true, ui_kit::ActionButtonStyle::Danger)
-                    .clicked()
-                {
+                if ui_kit::Button::danger("Delete").clicked(ui) {
                     do_delete = true;
                 }
-                if ui_kit::action_button(ui, "Cancel", true, ui_kit::ActionButtonStyle::Cancel)
-                    .clicked()
-                {
+                if ui_kit::Button::new("Cancel").clicked(ui) {
                     cancel_clicked = true;
                 }
             });

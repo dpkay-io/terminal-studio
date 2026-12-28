@@ -1,86 +1,5 @@
 use crate::theme;
 
-/// `colour` as the text of a plain button, which egui fills itself.
-pub fn on_plain_button(ui: &egui::Ui, colour: egui::Color32) -> egui::Color32 {
-    theme::readable_on(colour, ui.visuals().widgets.inactive.weak_bg_fill)
-}
-
-/// The text of a tab or toggle egui fills while hovered, `hover_t` of the
-/// way there: quiet at rest.
-pub fn hovered_tab_text(ui: &egui::Ui, hover_t: f32) -> egui::Color32 {
-    let t = theme::active();
-    let fill = ui.visuals().widgets.hovered.weak_bg_fill;
-    theme::lerp_color(
-        t.fg_muted,
-        theme::readable_on(t.fg_secondary, fill),
-        hover_t,
-    )
-}
-
-// ── Action button styles ───────────────────────────────────────────────────
-
-pub enum ActionButtonStyle {
-    Primary,
-    Danger,
-    Cancel,
-}
-
-#[expect(
-    clippy::disallowed_methods,
-    reason = "ui_kit is where the controls are built from egui"
-)]
-pub fn action_button(
-    ui: &mut egui::Ui,
-    label: &str,
-    enabled: bool,
-    style: ActionButtonStyle,
-) -> egui::Response {
-    let t = theme::active();
-    // Its colour on a light tint of it, on a dialog.
-    let tinted = |text: egui::Color32, tint: egui::Color32| {
-        let fill = theme::with_alpha(tint, theme::ALPHA_BTN_FILL);
-        let text = theme::readable_on(text, t.bg_term.blend(fill));
-        egui::Button::new(egui::RichText::new(label).color(text))
-            .fill(fill)
-            .stroke(egui::Stroke::new(
-                theme::STROKE_THIN,
-                theme::with_alpha(tint, theme::ALPHA_BTN_STROKE),
-            ))
-            .corner_radius(theme::R_MD)
-    };
-    let btn = match style {
-        ActionButtonStyle::Primary => tinted(t.accent_strong, t.accent),
-        ActionButtonStyle::Danger => tinted(t.error, t.error),
-        ActionButtonStyle::Cancel => {
-            egui::Button::new(egui::RichText::new(label).color(t.fg_muted))
-                .fill(egui::Color32::TRANSPARENT)
-                .stroke(egui::Stroke::new(theme::STROKE_THIN, t.border_subtle))
-                .corner_radius(theme::R_MD)
-        }
-    };
-    let resp = ui.add_enabled(enabled, btn);
-    if resp.hovered() && enabled {
-        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-    }
-    resp
-}
-
-/// A filled button whose text reads on `fill`.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "ui_kit is where the controls are built from egui"
-)]
-pub fn choice_button(ui: &mut egui::Ui, label: &str, fill: egui::Color32, size: f32) -> bool {
-    let text = theme::text_on(theme::rgb(fill));
-    let label = egui::RichText::new(label).size(size).color(text);
-    let button = egui::Button::new(label)
-        .fill(fill)
-        .corner_radius(theme::R_SM);
-    ui.add(button)
-        .on_hover_cursor(egui::CursorIcon::PointingHand)
-        .clicked()
-}
-
 // ── Toggle chip ────────────────────────────────────────────────────────────
 
 #[expect(
@@ -149,10 +68,6 @@ pub fn color_swatch(ui: &mut egui::Ui, color: [u8; 3], selected: bool) -> egui::
 }
 
 #[cfg(test)]
-#[expect(
-    clippy::disallowed_methods,
-    reason = "tests build what they draw with egui directly"
-)]
 mod tests {
     use super::*;
 

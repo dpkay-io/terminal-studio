@@ -1,6 +1,6 @@
 use super::diff_parser::{DiffLineKind, DiffViewMode};
 use super::diff_scroll::{row_height, scroll_to_match, DiffScroll};
-use crate::theme;
+use crate::{theme, ui_kit};
 
 const HUNK_PREV_ICON: &str = "\u{2191}";
 const HUNK_NEXT_ICON: &str = "\u{2193}";
@@ -74,8 +74,7 @@ pub(super) fn render_diff_toolbar(
 
         for (mode, label) in &modes {
             let is_active = current_mode == *mode;
-            let fill = if is_active { t.accent } else { t.surface1 };
-            if crate::ui_kit::choice_button(ui, label, fill, theme::FONT_UI_SM) && !is_active {
+            if ui_kit::Button::mode(label, is_active).clicked(ui) && !is_active {
                 mode_change = Some(*mode);
             }
         }

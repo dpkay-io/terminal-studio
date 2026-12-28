@@ -70,10 +70,13 @@ impl App {
             ui_kit::dialog_header(ui, "New Label");
             dialog.fields(ui);
             ui_kit::dialog_footer(ui, |ui| {
-                let style = ui_kit::ActionButtonStyle::Primary;
-                create = ui_kit::action_button(ui, "Create", dialog.can_create(), style).clicked();
-                let style = ui_kit::ActionButtonStyle::Cancel;
-                cancel = ui_kit::action_button(ui, "Cancel", true, style).clicked();
+                let style = ui_kit::ButtonKind::Primary;
+                create = ui_kit::Button::new("Create")
+                    .kind(style)
+                    .enabled(dialog.can_create())
+                    .clicked(ui);
+                let style = ui_kit::ButtonKind::Secondary;
+                cancel = ui_kit::Button::new("Cancel").kind(style).clicked(ui);
             });
         });
         if ui_kit::enter_answers(ctx, id) {

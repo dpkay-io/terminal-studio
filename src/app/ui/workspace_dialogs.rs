@@ -68,11 +68,13 @@ fn save_fields(
 
     let can_save = can_be_named(store, &dlg.name, None);
     ui_kit::dialog_footer(ui, |ui| {
-        if ui_kit::action_button(ui, "Save", can_save, ui_kit::ActionButtonStyle::Primary).clicked()
+        if ui_kit::Button::primary("Save")
+            .enabled(can_save)
+            .clicked(ui)
         {
             answer.save = true;
         }
-        if ui_kit::action_button(ui, "Cancel", true, ui_kit::ActionButtonStyle::Cancel).clicked() {
+        if ui_kit::Button::new("Cancel").clicked(ui) {
             answer.cancel = true;
         }
     });
@@ -110,33 +112,23 @@ fn edit_fields(
         );
         ui.add_space(theme::SP_4);
         ui.horizontal(|ui| {
-            if ui_kit::action_button(
-                ui,
-                "Delete Workspace",
-                true,
-                ui_kit::ActionButtonStyle::Danger,
-            )
-            .clicked()
-            {
+            if ui_kit::Button::danger("Delete Workspace").clicked(ui) {
                 answer.delete = true;
             }
-            if ui_kit::action_button(ui, "Cancel", true, ui_kit::ActionButtonStyle::Cancel)
-                .clicked()
-            {
+            if ui_kit::Button::new("Cancel").clicked(ui) {
                 dlg.confirm_delete = false;
             }
         });
     } else {
         let can_save = can_be_named(store, &dlg.name, Some(dlg.workspace_id));
         ui_kit::dialog_footer(ui, |ui| {
-            if ui_kit::action_button(ui, "Save", can_save, ui_kit::ActionButtonStyle::Primary)
-                .clicked()
+            if ui_kit::Button::primary("Save")
+                .enabled(can_save)
+                .clicked(ui)
             {
                 answer.save = true;
             }
-            if ui_kit::action_button(ui, "Cancel", true, ui_kit::ActionButtonStyle::Cancel)
-                .clicked()
-            {
+            if ui_kit::Button::new("Cancel").clicked(ui) {
                 answer.cancel = true;
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {

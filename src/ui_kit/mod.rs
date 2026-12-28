@@ -1,3 +1,4 @@
+mod button;
 mod buttons;
 mod containers;
 mod dialog_enter;
@@ -12,6 +13,7 @@ mod overlay_keys;
 mod testing;
 mod text;
 
+pub use button::*;
 pub use buttons::*;
 pub use containers::*;
 pub use dialog_enter::*;

@@ -259,14 +259,13 @@ impl App {
                 open_parent = single_folder_form(ui, &mut dialog, &checks[0]);
             }
             ui_kit::dialog_footer(ui, |ui| {
-                if ui_kit::action_button(ui, "Open", can_open, ui_kit::ActionButtonStyle::Primary)
-                    .clicked()
+                if ui_kit::Button::primary("Open")
+                    .enabled(can_open)
+                    .clicked(ui)
                 {
                     open_it = true;
                 }
-                if ui_kit::action_button(ui, "Cancel", true, ui_kit::ActionButtonStyle::Cancel)
-                    .clicked()
-                {
+                if ui_kit::Button::new("Cancel").clicked(ui) {
                     cancel_clicked = true;
                 }
             });
