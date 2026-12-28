@@ -155,12 +155,13 @@ fn show_tab(
 ) -> (egui::Response, Option<egui::Response>) {
     let t = theme::active();
     let open = matches!(tab.trailing, TabTrailing::Menu { open: true });
-    // Known before it is drawn, from where it was in the last frame.
-    let hovered = ui
+    // Known before it is drawn, from where it was in the last frame. With the
+    // keyboard it is filled as under the pointer.
+    let filled = ui
         .ctx()
         .read_response(ui.next_auto_id())
-        .is_some_and(|tab| tab.hovered());
-    let fade = animated_hover(ui.ctx(), tab.id, hovered);
+        .is_some_and(|tab| tab.hovered() || tab.has_focus());
+    let fade = animated_hover(ui.ctx(), tab.id, filled);
     let rest = if active {
         t.text
     } else {

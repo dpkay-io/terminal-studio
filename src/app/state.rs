@@ -115,6 +115,10 @@ pub(super) fn apply_theme_visuals(ctx: &egui::Context) {
     ] {
         state.corner_radius = CornerRadius::same(theme::R_MD);
     }
+    // egui fills what has the keyboard as if held down, in the light themes
+    // too dark for the words on it. The fill under the pointer reads, and the
+    // outline and the focus ring still tell the two apart.
+    vis.widgets.active.weak_bg_fill = vis.widgets.hovered.weak_bg_fill;
     vis.override_text_color = Some(t.text);
     // A text box's placeholder is drawn in egui's weak text colour, and
     // egui 0.28 drew placeholders in the text colour (`override_text_color`
@@ -2636,6 +2640,27 @@ mod tests {
             ctx.global_style().visuals.panel_fill,
             crate::theme::active().bg_panel_fill
         );
+    }
+
+    /// The bug: egui's fill for what has the keyboard left a menu entry's
+    /// words at 3.24:1 in Catppuccin Latte.
+    #[test]
+    fn the_words_of_what_has_the_keyboard_read_in_every_theme() {
+        use crate::theme;
+        let ctx = egui::Context::default();
+        super::apply_theme_visuals(&ctx);
+        let widgets = &ctx.global_style().visuals.widgets;
+        assert_eq!(widgets.active.weak_bg_fill, widgets.hovered.weak_bg_fill);
+        for t in theme::all_themes() {
+            let egui_s = if t.is_light {
+                egui::Visuals::light()
+            } else {
+                egui::Visuals::dark()
+            };
+            let fill = theme::rgb(egui_s.widgets.hovered.weak_bg_fill);
+            let contrast = theme::contrast_between(t.text, fill);
+            assert!(contrast >= theme::CONTRAST_AA, "{:?} {contrast}", t.id);
+        }
     }
 
     #[test]

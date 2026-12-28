@@ -229,7 +229,8 @@ impl Runner<'_> {
         let actual = self.actual.join(file);
         write(&actual, "")?;
         if let Play::Alone(record) = scenario.run {
-            let recording = play_alone(scenario.name, record, HANG_LIMIT)?;
+            static LEFT_BEHIND: Mutex<bool> = Mutex::new(false);
+            let recording = play_alone(scenario.name, record, HANG_LIMIT, &LEFT_BEHIND)?;
             write(&actual, &recording)?;
             return Ok(recording);
         }
@@ -252,18 +253,25 @@ impl Runner<'_> {
 
 /// What `record` gives, made by the runner itself: it starts no app. One at a
 /// time, as the theme is one for the whole process. It is given `limit`, after
-/// which its thread is left behind for the runner's end to take.
+/// which its thread is `left_behind` for the runner's end to take: it may go on
+/// changing the theme, so nothing is played after it.
 fn play_alone(
     name: &'static str,
     record: fn(&'static str) -> String,
     limit: Duration,
+    left_behind: &Mutex<bool>,
 ) -> Result<String, String> {
-    static ONE: Mutex<()> = Mutex::new(());
-    let _one = ONE.lock();
+    let mut left_behind = left_behind.lock();
+    if *left_behind {
+        return Err("not played, as one before it hung".to_owned());
+    }
     let (done, recording) = mpsc::channel();
     std::thread::spawn(move || done.send(record(name)));
     recording.recv_timeout(limit).map_err(|e| match e {
-        RecvTimeoutError::Timeout => "it hung".to_owned(),
+        RecvTimeoutError::Timeout => {
+            *left_behind = true;
+            "it hung".to_owned()
+        }
         RecvTimeoutError::Disconnected => "it failed".to_owned(),
     })
 }
@@ -426,17 +434,19 @@ mod tests {
 
     #[test]
     fn a_recording_made_by_the_runner_is_given_a_limit() {
-        let limit = Duration::from_millis(200);
-        let made = play_alone("made", |name| name.to_owned(), HANG_LIMIT);
-        assert_eq!(made, Ok("made".to_owned()));
+        let left = Mutex::new(false);
+        let play = |record, limit| play_alone("a", record, limit, &left);
+        let made = |name: &'static str| name.to_owned();
+        assert_eq!(play(made, HANG_LIMIT), Ok("a".to_owned()));
+        let panics = |_: &'static str| -> String { panic!("as it must") };
+        assert_eq!(play(panics, HANG_LIMIT), Err("it failed".to_owned()));
+        assert_eq!(play(made, HANG_LIMIT), Ok("a".to_owned()));
         let hung = |_: &'static str| loop {
             std::thread::park();
         };
-        assert_eq!(play_alone("hung", hung, limit), Err("it hung".to_owned()));
-        let panics = |_: &'static str| -> String { panic!("as it must") };
-        assert_eq!(
-            play_alone("panics", panics, limit),
-            Err("it failed".to_owned())
-        );
+        let soon = Duration::from_millis(200);
+        assert_eq!(play(hung, soon), Err("it hung".to_owned()));
+        // The one left behind may still change the theme.
+        assert!(play(made, HANG_LIMIT).unwrap_err().contains("not played"));
     }
 }

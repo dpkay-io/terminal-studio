@@ -17,7 +17,7 @@ within 0,0 480×320
   box 0,0 480×320 #181825
   box 8,8 81.5×48 #1e1e2e
   box 16,16 65.5×32 r6 #1e1e2e edge #3c3c3c 1 inside
-  box 23,23 51.5×18 r6 #282828
+  box 23,23 51.5×18 r6 #404040
   text 25,24.38 47.12×14.97 "Rename" #cdd6f4
 within 21.5,21.5 54.5×21
   box 23,23 51.5×18 r3 edge #89b4fa 1.5 inside
@@ -192,8 +192,7 @@ within 0,0 480×320
 #1e1e2e → #fdf6e3 on 24, first: box 8,8 81.5×48 #
 #3c3c3c → #bebebe on 12, first: box 16,16 65.5×32 r6 # edge # 1 inside
 #cdd6f4 → #073642 on 10, first: text 25,24.38 47.12×14.97 "Rename" #
-#404040 → #dcdcdc on 1, first: box 23,23 51.5×18 r6 #
-#282828 → #a5a5a5 on 1, first: box 23,23 51.5×18 r6 #
+#404040 → #dcdcdc on 2, first: box 23,23 51.5×18 r6 #
 #89b4fa → #268bd2 on 1, first: box 23,23 51.5×18 r3 edge # 1.5 inside
 #29364f3b → #658fa68c on 1, first: box 23,23 38.19×18 r6 #
 #f38ba8 → #c13231 on 1, first: text 25,24.38 88.56×14.97 "Revert changes" #
@@ -204,8 +203,7 @@ within 0,0 480×320
 #1e1e2e → #eff1f5 on 24, first: box 8,8 81.5×48 #
 #3c3c3c → #bebebe on 12, first: box 16,16 65.5×32 r6 # edge # 1 inside
 #cdd6f4 → #4c4f69 on 10, first: text 25,24.38 47.12×14.97 "Rename" #
-#404040 → #dcdcdc on 1, first: box 23,23 51.5×18 r6 #
-#282828 → #a5a5a5 on 1, first: box 23,23 51.5×18 r6 #
+#404040 → #dcdcdc on 2, first: box 23,23 51.5×18 r6 #
 #89b4fa → #1e66f5 on 1, first: box 23,23 51.5×18 r3 edge # 1.5 inside
 #29364f3b → #5d7dbc8c on 1, first: box 23,23 38.19×18 r6 #
 #f38ba8 → #a82348 on 1, first: text 25,24.38 88.56×14.97 "Revert changes" #
