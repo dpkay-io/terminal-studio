@@ -5,6 +5,7 @@
 use std::path::PathBuf;
 
 use super::claude_session::is_claude_process;
+use super::labels::LabelId;
 use super::new_pane_scope::NewPaneScope;
 use super::pane::{PaneContent, PaneEntry};
 use super::run_again::command_to_run_again;
@@ -32,6 +33,8 @@ pub(super) trait TabSource {
     fn folder(&self, tab: &PaneEntry) -> Option<PathBuf>;
     /// The workspace the tab is listed under.
     fn workspace(&self, tab: &PaneEntry) -> Option<u64>;
+    /// The label the session list is filtered to.
+    fn label_filter(&self) -> Option<LabelId>;
 }
 
 /// What the copy of a tab starts with.
@@ -61,9 +64,16 @@ pub(super) fn copy_of(tabs: &impl TabSource, pane_id: u32) -> Option<TabCopy> {
         shell,
         scope: NewPaneScope {
             workspace_id: tabs.workspace(tab),
-            labels: tab.labels.clone(),
+            labels: with_label(tab.labels.clone(), tabs.label_filter()),
         },
     })
+}
+
+/// `labels` with that of the list's filter: a tab the filter hides (the one
+/// in front) has a copy it shows, and the filter stays.
+fn with_label(mut labels: Vec<LabelId>, filter: Option<LabelId>) -> Vec<LabelId> {
+    labels.extend(filter.filter(|label| !labels.contains(label)));
+    labels
 }
 
 impl TabSource for App {
@@ -86,6 +96,10 @@ impl TabSource for App {
 
     fn workspace(&self, tab: &PaneEntry) -> Option<u64> {
         Self::pane_group(&self.session_state.sessions, &self.workspace_store, tab)
+    }
+
+    fn label_filter(&self) -> Option<LabelId> {
+        self.session_label_filter
     }
 }
 
@@ -139,7 +153,6 @@ fn command_for_copy(program: &ForegroundProcess, shell: &ShellKind) -> Option<St
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::app::labels::LabelId;
     use std::collections::HashMap;
 
     const FRONT: u32 = 1;
@@ -150,6 +163,7 @@ mod tests {
     struct Tabs {
         panes: Vec<PaneEntry>,
         programs: HashMap<u32, &'static str>,
+        filter: Option<LabelId>,
     }
 
     impl TabSource for Tabs {
@@ -182,6 +196,10 @@ mod tests {
         fn workspace(&self, tab: &PaneEntry) -> Option<u64> {
             Some(u64::from(tab.id))
         }
+
+        fn label_filter(&self) -> Option<LabelId> {
+            self.filter
+        }
     }
 
     fn pane(id: u32, content: PaneContent, labels: Vec<LabelId>) -> PaneEntry {
@@ -211,6 +229,7 @@ mod tests {
                 pane(FILE, note, vec![]),
             ],
             programs,
+            filter: None,
         }
     }
 
@@ -233,6 +252,18 @@ mod tests {
         for of in [OTHER_ROW, FILE] {
             let copy = copy_of(&tabs(None), of).expect("the tab is there");
             assert_eq!(copy.command, None, "tab {of}");
+        }
+    }
+
+    /// The bug: the copy of a tab the label filter hid was hidden too, and
+    /// showing it took the filter off.
+    #[test]
+    fn the_copy_has_the_filtered_label_once() {
+        for (of, expected) in [(FRONT, vec![LABEL]), (OTHER_ROW, vec![LABEL])] {
+            let mut source = tabs(None);
+            source.filter = Some(LABEL);
+            let copy = copy_of(&source, of).expect("the tab is there");
+            assert_eq!(copy.scope.labels, expected, "tab {of}");
         }
     }
 
