@@ -9,14 +9,13 @@ use super::list_sort::{
 use super::sort_menu;
 use super::{sections, RenameSite, SessionListActions};
 use crate::app::duplicate_tab::DuplicateOf;
-use crate::app::ui::search_bar::search_bar_persistent;
 use crate::editor_group::GroupId;
 use crate::pty::foreground::ForegroundProcess;
 use crate::shortcuts::AppAction;
 use crate::theme;
 use crate::ui_kit;
 use crate::ui_kit::TextEditFontHint as _;
-use crate::ui_kit::{scroll_area, ScrollKind};
+use crate::ui_kit::{scroll_area, ScrollKind, SearchField};
 use fuzzy_matcher::FuzzyMatcher;
 use std::collections::HashMap;
 
@@ -265,14 +264,10 @@ impl App {
                 .next_frame
                 .search_box_takes_keyboard(SearchBox::Sessions);
             let search_id = self.vp_id("session_search_input");
-            let sb = search_bar_persistent(
-                ui,
-                &mut self.session_search_query,
-                "\u{1f50d}",
-                "Filter sessions\u{2026}",
-                search_id,
-                focus,
-            );
+            let sb = SearchField::new(search_id, &mut self.session_search_query)
+                .hint("Filter sessions\u{2026}")
+                .take_keyboard(focus)
+                .show(ui);
             if sb.escaped {
                 self.session_search_query.clear();
             }
@@ -283,15 +278,13 @@ impl App {
         let mut box_has_keys = false;
         if self.show_global_search {
             let search_id = self.vp_id(GLOBAL_SEARCH_BOX);
-            let sb = search_bar_persistent(
-                ui,
-                &mut self.global_search_query,
-                "\u{1f50d}",
-                "Search in all sessions\u{2026}",
-                search_id,
-                self.next_frame
-                    .search_box_takes_keyboard(SearchBox::AllSessions),
-            );
+            let focus = self
+                .next_frame
+                .search_box_takes_keyboard(SearchBox::AllSessions);
+            let sb = SearchField::new(search_id, &mut self.global_search_query)
+                .hint("Search in all sessions\u{2026}")
+                .take_keyboard(focus)
+                .show(ui);
             // Enter also takes the keyboard from its box.
             box_has_keys = sb.response.has_focus() || sb.response.lost_focus();
             if sb.response.changed() {

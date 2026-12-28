@@ -107,6 +107,7 @@ pub(super) fn take_navigation_keys(
 mod tests {
     use super::*;
     use crate::egui_test_frames::run_ui;
+    use crate::ui_kit::SearchField;
 
     fn key(key: egui::Key) -> egui::Event {
         egui::Event::Key {
@@ -125,14 +126,9 @@ mod tests {
         let mut query = String::new();
         for request_focus in [true, false] {
             run_ui(ctx, egui::RawInput::default(), |ui| {
-                crate::app::ui::search_bar::search_bar_persistent(
-                    ui,
-                    &mut query,
-                    "\u{1f50d}",
-                    "Search files\u{2026}",
-                    id,
-                    request_focus,
-                );
+                SearchField::new(id, &mut query)
+                    .take_keyboard(request_focus)
+                    .show(ui);
             });
         }
     }
@@ -174,14 +170,9 @@ mod tests {
     ) {
         let mut query = String::new();
         run_ui(ctx, input, |ui| {
-            crate::app::ui::search_bar::search_bar_persistent(
-                ui,
-                &mut query,
-                "\u{1f50d}",
-                "Search files\u{2026}",
-                id,
-                focus,
-            );
+            SearchField::new(id, &mut query)
+                .take_keyboard(focus)
+                .show(ui);
             let _ = ui.button("\u{2715}");
         });
     }

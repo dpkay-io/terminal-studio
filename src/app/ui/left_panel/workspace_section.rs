@@ -1,11 +1,10 @@
 use super::super::super::App;
 use super::{list_sort, sort_menu, WorkspaceSectionActions};
-use crate::app::ui::search_bar::search_bar_persistent;
 use crate::shortcuts::AppAction;
 use crate::theme;
 
 const CLOSE_ALL_SESSIONS: &str = "Close all sessions";
-use crate::ui_kit::{self, scroll_area, Danger, MenuItem, ScrollKind, SectionHeader};
+use crate::ui_kit::{self, scroll_area, Danger, MenuItem, ScrollKind, SearchField, SectionHeader};
 
 /// How far a card's gear steps back while the pointer is elsewhere.
 const IDLE_GEAR_FADE: f32 = 0.6;
@@ -93,14 +92,9 @@ impl App {
 
         // Search bar
         let search_id = self.vp_id("workspace_search_input");
-        let sb = search_bar_persistent(
-            ui,
-            &mut self.workspace_search_query,
-            "\u{1f50d}",
-            "Filter workspaces\u{2026}",
-            search_id,
-            false,
-        );
+        let sb = SearchField::new(search_id, &mut self.workspace_search_query)
+            .hint("Filter workspaces\u{2026}")
+            .show(ui);
         if sb.escaped {
             self.workspace_search_query.clear();
         }
