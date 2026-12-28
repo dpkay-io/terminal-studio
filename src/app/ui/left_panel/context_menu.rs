@@ -449,13 +449,7 @@ impl App {
             self.pane_state.focused_group_id = new_gid;
             new_gid
         };
-        let group = self.pane_state.groups.get(&gid);
-        if group.is_some_and(|g| !g.contains(pane_id)) {
-            let at = after
-                .and_then(|id| group?.pane_ids.iter().position(|&p| p == id))
-                .map(|i| i + 1);
-            self.pane_state.add_pane_to_group(gid, pane_id, at);
-        }
+        self.pane_state.join_group_after(gid, pane_id, after);
         if let Some(g) = self.pane_state.groups.get_mut(&gid) {
             g.activate(pane_id);
         }

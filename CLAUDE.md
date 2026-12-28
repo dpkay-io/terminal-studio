@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1910 on macOS)
+cargo test               # all unit tests (1912 on macOS)
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
 RUST_LOG=debug cargo run # enable debug logging
 ```
@@ -478,7 +478,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/ui_kit/just_shown.rs` | 2 | the first frame of each opening, per window |
 | `src/ui_kit/dialog_enter.rs` | 4 | an Enter from before the dialog is no answer, the next one is; only the dialog on top is answered; Enter on a button presses that one, Enter leaves the keyboard in the name box |
 | `src/app/text_box_chords.rs` | 3 | real egui frames: the close shortcut deletes a word unless it is held (the bug), held it deletes nothing and still closes, Ctrl+W without a shortcut still deletes a word |
-| `src/app/pane_state.rs` | 87 | an open file is found whichever workspace it was opened in, a new buffer is no file; a new tab aimed at the split asked for (through the tab it shows, the split itself when it shows none or a stale one, nowhere when gone); each split's shown tab (into a reused buffer) (a tab dragged out or gone leaves the split showing its tab used last), previous active pane (last session), pane CRUD, tree operations (split/nested-split), remove, ratio mutation, size updates, group detach/erase/collapse, orphaned-layout pruning, Ctrl+Tab cycling within a group, per-split info bar position, moving one sets the default for new splits (others keep theirs), each pane's left nav section (a split missing from the layout gives none; one split holds every pane); split changes: a split made, a tab opened in or moved into a split while there are splits (not with one split, not a reorder), taken once; a terminal's pane is the focused one when it shows it; a click focuses its split, but not one the click closed (✖ on its only tab) |
+| `src/app/pane_state.rs` | 88 | an open file is found whichever workspace it was opened in, a new buffer is no file; a new tab aimed at the split asked for (through the tab it shows, the split itself when it shows none or a stale one, nowhere when gone); each split's shown tab (into a reused buffer) (a tab dragged out or gone leaves the split showing its tab used last), previous active pane (last session), pane CRUD, tree operations (split/nested-split), remove, ratio mutation, size updates, group detach/erase/collapse, orphaned-layout pruning, Ctrl+Tab cycling within a group, per-split info bar position, moving one sets the default for new splits (others keep theirs), each pane's left nav section (a split missing from the layout gives none; one split holds every pane); split changes: a split made, a tab opened in or moved into a split while there are splits (not with one split, not a reorder), taken once; a terminal's pane is the focused one when it shows it; a click focuses its split, but not one the click closed (✖ on its only tab), a copy goes into its tab's split right after it |
 | `src/app/drag.rs` | 78 | drag payload/target resolution, left nav row placement (tabs only), edge-zone geometry, split-edge drops, tab-bar drops (reorder, move to a gap in another split, open new things there), one-pane-per-session and per-file delegation, per-frame cross-window drop harvesting |
 | `src/editor_group.rs` | 57 | group layout tree: split (either side), flip one split's direction (nested ones alone, ratio kept), remove, collapse, group id ordering, visiting group ids in layout order |
 | `src/app/ui/left_panel/mod.rs` | 2 | the left panel keeps its outer width, so clearing egui's memory (every 30 minutes, and on a version change) never narrows it by its margins |
@@ -635,6 +635,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/labels.rs` | 12 | built-in labels, custom ids, add / remove (built-ins stay), orphaned ids stripped, round trip, icon palette |
 | `src/app/scrollback_inject.rs` | 10 | restored scrollback goes in before the shell's output (plain, coloured, large, chunked, separator, empty); the app's own notice in one line, a line that wrapped fits the new width, restoring again and again changes nothing (tabs, coloured backgrounds) |
 | `src/app/not_started.rs` | 4 | only a limit keeps a session from starting, a failed one is tried again only when asked or shown again, one held back goes on by itself, the message names the limit and only output there is |
+| `src/app/ui/left_panel/session_list.rs` | 1 | a tab menu's Duplicate asks for that tab |
 | `src/app/duplicate_tab.rs` | 4 | a row's Duplicate copies that row's tab (shell, folder, program, workspace, labels), never the program in front, Claude Code starts anew, a gone tab has no copy, the copy has the filtered label once |
 | `src/app/find_in_tab.rs` | 1 | each kind of tab has its find bar, a waiting terminal and a window with no tab none |
 | `src/app/actions.rs` | 2 | workspaces step around the ends of the list; every split action has its direction |
@@ -655,7 +656,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/macos_hotkeys.rs` | 5 | macOS's own shortcuts read (⇧⌘3, ⌃⌘Space), unknown key codes skipped, unique key codes, the live system list |
 | `src/macos_key_repeat.rs` | 1 | the accent menu is off once installed |
 | `src/app/macos_quit.rs` | 2 | a macOS quit request is cancelled and reported once, names NUL-terminated |
-| **Total** | **1910 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1912 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 

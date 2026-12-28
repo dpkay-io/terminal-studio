@@ -128,9 +128,7 @@ impl App {
             entry.pending_command = copy.command;
         }
         let pane_id = self.add_terminal_pane(sid, (cols, rows), copy.scope, Some(copy.of));
-        if let Some(group_id) = self.pane_state.group_of(copy.of) {
-            self.pane_state.focused_group_id = group_id;
-        }
+        self.pane_state.focus_split_of(copy.of);
         self.add_to_focused_split(pane_id, Some(copy.of));
     }
 }
