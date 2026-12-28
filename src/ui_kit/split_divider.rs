@@ -193,7 +193,7 @@ mod tests {
         }
     }
 
-    /// The panel divider as `drag_divider` and the notes' one drew it.
+    /// The panel divider as the two places that drew their own did it.
     fn panel_reference(ui: &mut egui::Ui) -> egui::Response {
         let t = theme::active();
         let response = ui.interact(area(), id(), egui::Sense::DRAG);
