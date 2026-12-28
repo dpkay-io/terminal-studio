@@ -11,12 +11,25 @@ use super::harness::Harness;
 use super::probe;
 use super::rest::{PATIENCE, POLL};
 use super::shell_link::{self, HAS_CONSOLE};
+use super::turns;
 
 impl Harness {
     /// Prints `bytes` in the terminal of `session`, as a program would.
     pub fn shell_prints(&mut self, session: u32, bytes: &[u8]) {
         let pid = self.shell_of(session);
         self.shells.print(pid, bytes);
+        self.look_again();
+    }
+
+    /// Lets output in until all that the shells were told to print has
+    /// reached their terminals, without drawing. Far quicker than coming to
+    /// rest, for a scenario that only waits for that (the frame benchmark).
+    pub(super) fn let_output_arrive(&mut self) {
+        let deadline = Instant::now() + PATIENCE;
+        while !self.shells.all_arrived() {
+            turns::let_one_work(POLL, deadline).expect("the output is stuck");
+            assert!(Instant::now() < deadline, "the output does not arrive");
+        }
         self.look_again();
     }
 

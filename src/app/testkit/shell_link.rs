@@ -133,9 +133,7 @@ impl ShellLink {
                 return Some(format!("its shell takes no prompt: {e}"));
             }
         }
-        let fed = FED.lock();
-        shell.unfed.retain(|id| !fed.contains(id));
-        if !shell.unfed.is_empty() {
+        if !shell.has_arrived() {
             return Some("what its shell printed has not arrived".into());
         }
         if !HAS_CONSOLE && shell.screen.is_none() {
@@ -159,6 +157,13 @@ impl ShellLink {
         (!console_screen::agree(session, shown, console)).then(|| {
             format!("it does not show what its console does yet:\n{console:#?}\nbut\n{shown:#?}")
         })
+    }
+
+    /// Whether everything every shell was told to print has reached its
+    /// terminal.
+    pub(super) fn all_arrived(&self) -> bool {
+        let mut shells = self.shells.lock();
+        shells.values_mut().all(Shell::has_arrived)
     }
 
     /// Whether the shell with process id `pid` runs and reads its keys
@@ -230,6 +235,13 @@ impl Shell {
             last_print: 0,
             screen: None,
         }
+    }
+
+    /// Forgets the prints that have reached the terminal; whether all have.
+    fn has_arrived(&mut self) -> bool {
+        let fed = FED.lock();
+        self.unfed.retain(|id| !fed.contains(id));
+        self.unfed.is_empty()
     }
 
     fn print(&mut self, bytes: Vec<u8>) -> std::io::Result<()> {
