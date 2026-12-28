@@ -146,6 +146,8 @@ The restructure must not change how the app behaves. Bugs found along the way ar
 | The Replace File and New Label dialogs keep their width (420, 340 points) in a window narrower than that plus their margins, so their sides and part of their text are outside it (420 in a 400 point window: its contents run from -10 to 410). The window is at least 640 wide, so it takes a zoomed window (⌘+) | `replace_file_dialog.rs`, `new_label_dialog.rs` (now `DialogWidth::Exactly`) | 12 | Fixed in PR #119 |
 | Pointing at a workspace card, or at the line between two splits, also lights up the same one in another window, and the selected session of a second window has no ×: egui keeps one set of fades for the whole app, and both windows draw it with the same id | every `animate_bool_with_time` (now `ui_kit::fade`) | 12 | Fixed in PR #119 |
 
+| A button or chip reached with Tab has no mark of it: it is drawn as under the pointer, a point smaller than at rest, with no ring, so who uses the keyboard cannot see which answer Enter or Space will press (`components/toggle`, "chip focused" reads as "chip hovered"; `components/button`, "focused") | `Button` and `Chip` set their own fill and outline, which egui's focus look does not change (`ui_kit/button.rs`, `ui_kit/toggle.rs`) | 13 | Open |
+| A list's title wider than its room is drawn past it, over what is beside it, not cut with … (`components/section_header`, "narrow"). Seen in the gallery only: the app's titles are short | `ui_kit/section_header.rs` | 13 | Open |
 
 ## Found while fixing those
 
