@@ -159,13 +159,6 @@ impl ShellLink {
         })
     }
 
-    /// Whether everything every shell was told to print has reached its
-    /// terminal.
-    pub(super) fn all_arrived(&self) -> bool {
-        let mut shells = self.shells.lock();
-        shells.values_mut().all(Shell::has_arrived)
-    }
-
     /// Whether the shell with process id `pid` runs and reads its keys
     /// itself: its terminal echoes none any more.
     pub(super) fn has_started(&self, pid: u32) -> bool {

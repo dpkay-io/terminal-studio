@@ -21,14 +21,17 @@ impl Harness {
         self.look_again();
     }
 
-    /// Lets output in until all that the shells were told to print has
-    /// reached their terminals, without drawing. Far quicker than coming to
-    /// rest, for a scenario that only waits for that (the frame benchmark).
+    /// Lets output in until the terminals show all that their shells were
+    /// told to print, without drawing. Far quicker than coming to rest, for a
+    /// scenario that only waits for that (the frame benchmark).
     pub(super) fn let_output_arrive(&mut self) {
         let deadline = Instant::now() + PATIENCE;
-        while !self.shells.all_arrived() {
+        while let Some(why) = self.app.as_ref().and_then(|app| {
+            let sessions = &app.session_state.sessions;
+            sessions.iter().find_map(|s| probe::busy(s, &self.shells))
+        }) {
+            assert!(Instant::now() < deadline, "the output is stuck: {why}");
             turns::let_one_work(POLL, deadline).expect("the output is stuck");
-            assert!(Instant::now() < deadline, "the output does not arrive");
         }
         self.look_again();
     }

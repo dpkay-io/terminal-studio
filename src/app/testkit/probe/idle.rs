@@ -11,6 +11,15 @@ use crate::app::testkit::terminal_screen::TerminalScreen;
 use crate::app::testkit::under_way;
 use crate::app::App;
 
+/// Why the terminal of `entry` does not show all its shell printed yet.
+/// Behind a Windows console, that its last print was let in is not enough:
+/// the console passes the mark on at once and draws the text in its own time.
+pub(in crate::app::testkit) fn busy(entry: &SessionEntry, shells: &ShellLink) -> Option<String> {
+    let shown = TerminalScreen::of(&entry.session.read());
+    let why = shells.busy(entry.shell_pid, entry.id, &shown)?;
+    Some(format!("session {}: {why}", entry.id))
+}
+
 /// What the app is still waiting for, one line each.
 pub(in crate::app::testkit) fn pending(app: &App, shells: &ShellLink) -> Vec<String> {
     let mut waiting = Vec::new();
@@ -20,9 +29,8 @@ pub(in crate::app::testkit) fn pending(app: &App, shells: &ShellLink) -> Vec<Str
     }
     for entry in &app.session_state.sessions {
         let id = entry.id;
-        let shown = TerminalScreen::of(&entry.session.read());
-        if let Some(why) = shells.busy(entry.shell_pid, id, &shown) {
-            waiting.push(format!("session {id}: {why}"));
+        if let Some(why) = busy(entry, shells) {
+            waiting.push(why);
             continue;
         }
         if HAS_CONSOLE {
