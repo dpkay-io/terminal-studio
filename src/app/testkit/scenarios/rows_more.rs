@@ -18,6 +18,7 @@ pub(super) fn all() -> Vec<Scenario> {
             ("naming_a_terminal_not_started_yet", naming_an_unstarted_one),
             ("a_copy_of_a_tab_without_a_folder", copy_without_a_folder),
             ("a_tab_of_another_window", gone_to_in_another_window),
+            ("duplicating_from_another_rows_menu", copy_from_another_row),
             ("a_copy_with_no_shell_to_start", copy_with_no_shell_to_start),
         ],
     )
@@ -83,6 +84,7 @@ fn naming_an_unstarted_one(h: &mut Harness) {
     assert_eq!(h.probe().sessions.len(), 1, "naming starts nothing");
     h.record("named before it has a shell");
     row_menu(h, "three", "Rename");
+    h.key(egui::Modifiers::COMMAND, egui::Key::A);
     h.key(egui::Modifiers::NONE, egui::Key::Backspace);
     h.enter();
     assert!(!h.probe().shows("three"));
@@ -110,6 +112,31 @@ fn copy_without_a_folder(h: &mut Harness) {
     row_menu(h, "Notes \u{b7} Other", "Duplicate");
     h.settle("another terminal", |p| p.sessions.len() == 3);
     h.record("a copy made from a tab without a folder");
+
+    // A shell that says it is in no folder at all leaves the workspace's.
+    h.shell_prints(2, b"\x1b]7;file://\x07");
+    let terminal = h.name_of(2);
+    let row = h.in_list(&terminal);
+    h.click(row, PointerButton::Primary);
+    row_menu(h, &terminal, "Duplicate");
+    h.settle("one more", |p| p.sessions.len() == 4);
+    h.record("copied from a terminal that names no folder");
+}
+
+/// "Duplicate" in a row's menu copies the tab in front, whichever row the
+/// menu was opened on (docs/restructure/bugs.md, task 7b).
+fn copy_from_another_row(h: &mut Harness) {
+    h.start_in_alpha_beside(&["beta"]);
+    let card = h.in_cards("beta");
+    h.click(card, PointerButton::Primary);
+    h.settle("a terminal in beta", |p| p.sessions.len() == 2);
+    h.shell_prints(1, b"\x1b]0;first\x07");
+    h.settle("its name", |p| p.shows("first"));
+    row_menu(h, "first", "Duplicate");
+    h.settle("another terminal", |p| p.sessions.len() == 3);
+    let p = h.probe();
+    assert!(p.sessions[2].cwd.ends_with("beta"), "{:?}", p.sessions[2].cwd);
+    h.record("asked on alpha's row, copied from beta's");
 }
 
 /// A tab picked in the switcher that another window holds.
@@ -120,6 +147,7 @@ fn gone_to_in_another_window(h: &mut Harness) {
     h.focus_window(2);
     h.key(egui::Modifiers::COMMAND.plus(egui::Modifiers::SHIFT), egui::Key::N);
     h.settle("its terminal", |p| p.sessions.len() == 2);
+    h.shell_prints(2, b"needle\r\n");
     h.shell_prints(2, b"\x1b]0;bee\x07");
     h.settle("its name", |p| p.shows("bee"));
     h.focus_window(1);
@@ -129,6 +157,17 @@ fn gone_to_in_another_window(h: &mut Harness) {
     h.enter();
     assert!(!h.dialog_open("switcher"));
     h.record("the other window comes forward");
+
+    // What the search through every terminal finds there leads there too.
+    h.focus_window(1);
+    h.key(
+        egui::Modifiers::COMMAND.plus(egui::Modifiers::SHIFT),
+        egui::Key::T,
+    );
+    h.type_text("needle");
+    h.settle("the line found", |p| p.shows("1 match"));
+    h.enter();
+    h.record("and so does a line found there");
 }
 
 fn copy_with_no_shell_to_start(h: &mut Harness) {

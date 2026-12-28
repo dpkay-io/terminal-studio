@@ -245,7 +245,7 @@ window 1 "one — alpha"
     box 149,178 24×26 r6 #11050814
     text 157.05,182.94 7.9×16.13 "×" #e7a1be
   within 6,178 167×26
-    text 18,183.38 24.12×14.97 "thre" #969cb6
+    text 18,183.38 31.62×14.97 "alpha" #969cb6
   within 0,28 180×772
     line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
     box 6,529.8 167×270.2 #191927
@@ -434,7 +434,7 @@ splits: 1
 split 1: panes [0, 1, 2], shows 0
 pane 0: terminal "one", session 1, in alpha
 pane 1: waiting terminal "later", in alpha
-pane 2: waiting terminal "thre", in alpha
+pane 2: waiting terminal "alpha", in alpha
 session 1: zsh "one" 107×45 in /private/tmp/ts-scenarios/naming_a_terminal_not_started_yet/work/alpha
 panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha
@@ -505,7 +505,7 @@ window 1 "later — alpha"
     text 18,154.38 26.86×14.97 "later" #cdd6f4
   within 6,178 167×26
     box 6,178 3×26 r6,0,0,6 #89b4fa
-    text 18,183.38 24.12×14.97 "thre" #969cb6
+    text 18,183.38 31.62×14.97 "alpha" #969cb6
   within 0,28 180×772
     line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
     box 6,529.8 167×270.2 #191927
@@ -583,7 +583,7 @@ splits: 1
 split 1: panes [0, 1, 2], shows 1
 pane 0: terminal "one", session 1, in alpha
 pane 1: terminal "later", session 2, in alpha
-pane 2: waiting terminal "thre", in alpha
+pane 2: waiting terminal "alpha", in alpha
 session 1: zsh "one" 107×45 in /private/tmp/ts-scenarios/naming_a_terminal_not_started_yet/work/alpha
 session 2: zsh "later" 107×45 in /private/tmp/ts-scenarios/naming_a_terminal_not_started_yet/work/alpha
 panels: left shown, right shown with Directory
