@@ -55,7 +55,10 @@ All are egui's default button or selectable row with the default look, 13 pt, ar
 | `git_panel.rs:413-455` | "Delete file", "Revert changes" in `error` | `MenuItem`, danger (Task 12) |
 | `workspace_section.rs:458-477` | | `MenuItem` |
 | `workspace_section.rs:483, 580` | "Close all sessions" in `danger_fg` | `MenuItem`, danger |
-| `session_list.rs:380, 389, 428, 486, 498, 507, 1094, 1098, 1704, 1714, 1719, 1765, 1776, 1790, 1854` | hover text on some; `1776` and on include labels | `MenuItem` |
+| `session_list.rs:380, 389, 428, 486, 498, 507, 1094, 1098, 1704, 1714, 1719, 1854` | hover text on some | `MenuItem` |
+| `session_list.rs:1765` | a label: ✓ or room for it, icon and name, in the label's colour made readable on `base_rgb`; the menu stays open | `MenuItem`, in the label's colour |
+| `session_list.rs:1776` | "+ New label…" in `fg_path` | `MenuItem`, accented |
+| `session_list.rs:1790` | "Close" in `danger_fg` | `MenuItem`, danger |
 | `info_bar.rs:370, 374, 393` | | `MenuItem` |
 | `closed_sessions_picker.rs:270, 274` | | `MenuItem` |
 | `notes_header.rs:397` | hand, hover text | `MenuItem` |
@@ -68,7 +71,7 @@ All are egui's default button or selectable row with the default look, 13 pt, ar
 
 | Site | Look | Component / variant |
 |---|---|---|
-| `search_bar.rs:56` | frameless, 11 pt, hint in the same font, icon before it | `SearchField` (Task 12) |
+| `search_bar.rs:56` | frameless, 11 pt, hint in the same font, icon before it; around both a painted box `SEARCH_BAR_H` (22) high: `bg_input`, `R_SM`, 1 px `border_focus` while focused, else `border_subtle` | `SearchField` (Task 12) |
 | `find_bar.rs:116` | framed, 13 pt monospace, fixed rect | `SearchField` / `TextField` monospace |
 | `command_palette.rs:75` | framed, 13 pt monospace, dialog width | `SearchField` |
 | `closed_sessions_picker.rs:71` | framed, 13 pt, `text`, full width | `SearchField` |
@@ -91,7 +94,8 @@ These do not show in `raw_controls.txt`.
 | `notes_header.rs:371, 382` | file choices (`radio`) | egui's | hand while it would change something | `MenuItem` checked |
 | `new_label_dialog.rs:43` | icon grid (`selectable_label`) | 18 pt, the chosen one filled | hand | an icon choice grid, or `Chip` with an icon |
 | `app.rs:1498, 1556, 1615, 1647` | the right panel's tabs (`selectable_label`) | 13 pt, own colour and underline | arrow | `TabStrip` (Task 11) |
-| `app.rs:1687, 1707` | Markdown tabs' menu entries (`selectable_label`) | 11 pt | arrow | `MenuItem` checked |
+| `app.rs:1687` | Markdown tabs' menu entries (`selectable_label`) | 11 pt | arrow | `MenuItem` checked |
+| `app.rs:1707` | "Close All (n)" in the same menu (`selectable_label`, never selected) | 11 pt, `error` | arrow | `MenuItem`, danger |
 | `session_list.rs:596, 677, 693` | filter drop-down entries (`selectable_label`), labels in their colour | 13 pt | arrow | `MenuItem` checked |
 | `settings_overlay.rs:406` | cursor style (`selectable_label` row) | egui's | arrow | `Chip` differs in look: a segmented choice |
 | `settings_overlay.rs:471, 515` | shell and log level (`ComboBox`), entries `:475, 487, 519` | egui's | arrow | drop-down (none planned yet) |
@@ -113,6 +117,7 @@ Painted by hand on `ui.interact` or `allocate_exact_size` (no egui widget draws 
 | `dialogs.rs:517, 592` | switcher rows | hand |
 | `closed_sessions_picker.rs:259`, `git_panel.rs:353`, `file_browser.rs:168-320` | list rows | hand in the git panel and file browser; arrow on closed sessions |
 | `split_divider.rs:71`, `app.rs:1958` | dividers | resize |
+| `renderer/terminal_pass.rs:532` | the terminal's scrollbar, dragged; wider while the pointer is near | arrow |
 
 ## Painted badges
 
