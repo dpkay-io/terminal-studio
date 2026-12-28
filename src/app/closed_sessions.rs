@@ -155,6 +155,21 @@ pub enum Recorded {
     WithoutOutput(std::io::Error),
 }
 
+impl Recorded {
+    /// Says so when the output of the closed terminal could not be stored.
+    /// True when all of it is recorded.
+    pub fn report(self) -> bool {
+        match self {
+            Self::Whole => true,
+            Self::NotListed => false,
+            Self::WithoutOutput(e) => {
+                app_files::note_dropped_output(&e);
+                false
+            }
+        }
+    }
+}
+
 /// Saves a closed session's scrollback to disk and updates the manifest.
 #[allow(clippy::too_many_arguments)]
 pub fn save_closed_session(

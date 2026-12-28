@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1899 on macOS)
+cargo test               # all unit tests (1900 on macOS)
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
 RUST_LOG=debug cargo run # enable debug logging
 ```
@@ -80,7 +80,7 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 | `src/app/tab_focus.rs` | What is shown after a tab leaves a split, one rule for every close (split ✖, ⇧⌘W, tab bar, session list, close all, an exited shell) and for a tab dragged out: a split that loses the tab it showed shows its tab used last (`last_active_at`); the focus moves only when the focused tab closed — to its split's new tab, or, when that split is gone, the tab used last anywhere. Ties: a tab already shown, then the newer one; tabs the list's filters show first. `PaneState::most_recent_of()` / `leave_group()` / `remove_tabs()` (pure), `App::remove_closing_tabs()` / `focus_after_tabs_closed()` |
 | `src/app/close_guard.rs` | `request_close_tab()` / `TabClose`: every single-tab close (header ✖, ⇧⌘W, pane menu, session list ✕/middle click/menu) asks "Save changes?" first when the tab has unsaved edits; a close only asks (`AskedClose`): `run_asked_closes()` does it at the end of the window's frame, once what was typed in that frame is in the tabs; `has_unsaved_changes()` / `unsaved_count()` |
 | `src/app/save_as.rs` | `save_files()`: saves the tabs asked for in this frame, a new file through the system's Save As picker (`ask_for_file()`, on its own thread), `finish_save_as()`: what was picked, in the frame of the window it was asked in (`SaveAsAnswers`) |
-| `src/app/saved_output.rs` | `HeldOutput`: a file of saved terminal output that the saver doesn't delete until it is read (a closed tab's, read on a thread); one that can't be read, or that nothing else could store, is moved out of the folder instead of deleted (`KeptOutput::move_out()`, which the saver tries every 5 s and with each session write) |
+| `src/app/saved_output.rs` | `HeldOutput`: a file of saved terminal output that the saver doesn't delete until it is read (a closed tab's, read on a thread); one that can't be read, or that nothing else could store, is moved out of the folder instead of deleted (`KeptOutput::move_out()`, which the saver tries every 5 s and with each session write). Only output that could not be read is reported as unreadable; one that was read and could not be recorded is reported by `closed_sessions::Recorded::report()` as not kept |
 | `src/app/closed_session_saves.rs` | `ClosedSessionSaves`: the threads that record closed terminals for Recently Closed; the app's end waits for them. Each reads its terminal at once, but records it only on its `Turn`, so they are listed in the order they were closed (one that hangs holds up the others for 3 s at most) |
 | `src/app/zoomed_split.rs` | Zoom pane (⇧⌘Z / Ctrl+Shift+Z, the palette): the focused split fills the window for now (`PaneState.zoomed_group_id`, per window, not saved); `drawn_layout()` is what is drawn. It ends when the focus goes to another split, the split is gone or only one is left (`settle_zoomed_split()`). Its bar shows ❐ (show all splits) in place of ⊡ |
 | `src/app/split_terminal.rs` | `split_beside()`: the terminal in a new split beside a tab, for every way to split: that tab's folder (a tab without one: where any new tab starts), and the shell of its terminal, else the configured one; made in the new tab's scope. `add_terminal_pane()`: the tab every new terminal gets; `start_size()` |
@@ -507,7 +507,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/ui/preview_header.rs` | 3 | title keeps its room before a badge, toggle hover text with the shortcut, a file header's 👁 beside its name (a click on the name does nothing) |
 | `src/git/parser.rs` | 26 | git status --porcelain parsing, C-style unquoting (any octal escape), file status kinds, every unmerged pair, both names of a rename, a type change |
 | `src/app_files.rs` | 8 | a save that works again clears only its own problem, a lost file named once, a damaged file noted with its copy and a failed save until it works, plain names and reasons, kept where it was last, a loss noted again changes nothing, only what was seen is forgotten, a failed save is read meanwhile and tried again, a file that can't be moved is never written over (Unix) |
-| `src/app/saved_output.rs` | 4 | read back and held until then (by several), kept when it can't be read, nothing to keep when it isn't there, output nothing else holds is moved out once nobody reads it |
+| `src/app/saved_output.rs` | 5 | read back and held until then (by several), kept when it can't be read, nothing to keep when it isn't there, output nothing else holds is moved out once nobody reads it, output that was read is not said to be unreadable |
 | `src/app/closed_session_saves.rs` | 5 | the end waits for every save, but not for ever; recorded in the order they were closed, however long each takes to read; one that fails holds up no other, one that never waited passes its place on, one that hangs holds up the others only so long |
 | `src/app/save_as.rs` | 1 | each window takes its own answers, the main one also those of closed windows |
 | `src/app/zoomed_split.rs` | 4 | the focused split fills the window until asked again, it ends when another split gets the focus, a split made from it is seen, a split alone or gone is not zoomed |
@@ -655,7 +655,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/macos_hotkeys.rs` | 5 | macOS's own shortcuts read (⇧⌘3, ⌃⌘Space), unknown key codes skipped, unique key codes, the live system list |
 | `src/macos_key_repeat.rs` | 1 | the accent menu is off once installed |
 | `src/app/macos_quit.rs` | 2 | a macOS quit request is cancelled and reported once, names NUL-terminated |
-| **Total** | **1899 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1900 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 

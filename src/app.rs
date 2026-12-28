@@ -1202,9 +1202,7 @@ impl App {
                 max_sessions,
                 claude_session_id,
             );
-            if let closed_sessions::Recorded::WithoutOutput(e) = recorded {
-                crate::app_files::note_dropped_output(&e);
-            }
+            recorded.report();
         });
     }
 
@@ -1269,7 +1267,7 @@ impl App {
                 max_sessions,
                 claude_session_id,
             );
-            let is_whole = matches!(recorded, closed_sessions::Recorded::Whole);
+            let is_whole = recorded.report();
             if let Some(held) = held.filter(|_| !is_whole) {
                 held.keep();
             }
