@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (2054 on macOS)
+cargo test               # all unit tests (2055 on macOS)
 cargo test --features testkit --test scenarios   # the whole app in recorded scenarios
 cargo test --features testkit --lib testkit      # the scenario harness's own tests
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
@@ -219,7 +219,6 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 | `src/app/content_zoom.rs` | `PaneZoom` (each pane's zoom, kept in `PaneState.zoom`, closed panes forgotten each frame; saved with the pane as `SavedPane.zoom` once it has settled for `SAVE_SETTLE` (1 s), `restored_zoom()` clamps a saved value), `zoomed()` (0.5–3×; the exact value is kept, so small wheel steps at any frame rate add up), `shown_zoom()` (within `SNAP_TO_DEFAULT` of 100 % shows and draws as 100 %), `scale_text_styles()`, `ZoomRequest`, `percent_label()`. Terminals never zoom; the conflict resolver's lines do (its toolbar doesn't). ⌘= / ⌘+ / ⌘- / ⌘0 zoom the whole window (`window_zoom`), separately. Pure |
 | `src/app/window_zoom.rs` | Whole-window zoom (egui's `zoom_factor`): ⌘= / ⌘+ in, ⌘- out, ⌘0 back to 100 % (Ctrl off macOS), as the app's own exact-match shortcuts (`AppAction::ZoomWindow*`). `disable_builtin_shortcuts()`: egui's built-in zoom keys ignore Shift/Alt and fire after the frame (⇧⌘- split *and* zoomed out), so they are off; egui's quit key is off where it is Ctrl+Q (the terminal's) |
 | `src/app/ui/command_palette.rs` | Command palette: action search/filter/dispatch; keyboard-driven execution |
-| `src/app/ui/palette_row.rs` | `command_row()`, `file_row()`: the palette's rows. A name ends before its shortcut or folder; what is cut ends in … (a folder starts with it) and is shown whole on hover |
 | `src/app/ui/find_bar.rs` | `FindBar`: the find bar over a terminal, file, note or diff (box, ▲ ▼, "3/12"; Enter / F3 only while the box has the keyboard). It takes the keyboard as it opens and from its own tab, never from a dialog or another text box the user went to. What it finds in is the caller's |
 | `src/app/ui/find_reveal.rs` | Find in a file, note or diff: `for_each_match_rect()` (where matches are in a text box's laid-out text, wrapped rows included; only the matches of the rows in view, and of the one gone to, are looked at; pure), `scroll_into_view()` — the one rule: a match in view stays where it is, else it goes to the middle. Asked for once per match gone to (`TextSearchState::take_reveal()`), so the view is free to scroll afterwards. A tab switched to or a changed text is searched again without scrolling (`keep_up_with()`: the tab and its text's revision). The scroll areas of these views are not animated, so where it goes is where the next frame draws |
 | `src/app/ui/highlight_cache.rs` | `highlighted_galley()`: the file editor's highlighted text, kept by text, theme and size; a new width only wraps the coloured job again |
@@ -306,7 +305,6 @@ What the check can't see. Layers: a type reached only through a value or method 
 | `src/ui_kit/overlay.rs` | `overlay()`: what every dialog, picker and the palette is drawn on — the window behind dimmed and out of reach (clicks, scrolling, Tab, arrows; a text box behind gives the keyboard up), the one opened last on top. On egui's `Foreground`, so menus and drop-downs opened from a dialog are drawn over it. A click outside closes only where the caller lets it. A centred one goes back to the middle when its size changes by more than a pixel's rounding |
 | `src/ui_kit/keyboard_return.rs` | `give_keyboard_back()`: once the last overlay is closed, the text box it took the keyboard from has it again, unless it led to a tab (`times_tab_asked_for`: also to the active one, as Focus terminal does) or another text box. Last in each window's frame |
 | `src/ui_kit/overlay_keys.rs` | Which open overlay is on top: Escape (`escape_closes()`, asked by `overlay()`) closes the one opened last, `is_top_overlay()` |
-| `src/ui_kit/panel_tab.rs` | `panel_tab()`: a tab of the right panel, with its hover fade and the line under the shown one |
 | `src/ui_kit/just_shown.rs` | `just_shown(ctx, id)`: the first frame something is open, per window: when a dialog's text box takes the keyboard (never a flag the windows share) |
 | `src/ui_kit/dialog_enter.rs` | `enter_answers(ctx, id)`: Enter as a dialog's answer, never in the frame that opens it (that Enter was typed before the question was there); only the dialog on top is answered, and Enter on a focused button presses that button. Its names are typed into a `TextField` |
 | `src/ui_kit/empty_state.rs` | `EmptyState::new(title)` (an italic line where the content would start), `.fill(FillSize)` (in the middle of an empty area), `.hint()` (near the top, a smaller line under it) |
@@ -712,7 +710,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/search_worker.rs` | 9 | cross-session fuzzy search, a cancelled search asked for again, a word that wraps, a result shows its match |
 | `src/pty/shell_integration.rs` | 5 | shell prompt integration helpers |
 | `src/app/window_zoom.rs` | 5 | egui left alone zooms on ⇧⌘- (the bug), once off egui answers no default chord (no zoom, no close), Ctrl+Q reaches the terminal off macOS, the zoom actions zoom, the zoom keys match exactly (⌘+ by Shift+= or a keypad +; ⇧⌘- only splits) |
-| `src/app/ui/command_palette.rs` | 8 | command filtering, action dispatch, unique labels, file finder and New file listed |
+| `src/app/ui/command_palette.rs` | 9 | a cut file's whole path on hover, command filtering, action dispatch, unique labels, file finder and New file listed |
 | `src/single_instance.rs` | 3 | singleton guard (Windows/Unix) |
 | `src/logging.rs` | 10 | log level enum, serde roundtrip, cleanup edge cases, configured level loading |
 | `src/updater/mod.rs` | 5 | cask version = Cargo.toml version guard, release parsing per install kind |
@@ -772,7 +770,6 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/folder_listings.rs` | 4 | a changed folder is read again at once (also one that changed while it was read), a folder that is gone says so, the one drawn longest ago makes room unless it is on show |
 | `src/app/markdown_texts.rs` | 5 | a tab follows its file, a missing file is reported once, a folder in its place says why, a closed tab's text is forgotten, only so many are kept |
 | `src/ui_kit/overlay_keys.rs` | 2 | Escape closes the overlay opened last, then the one under it; one that closed by itself no longer holds it |
-| `src/ui_kit/panel_tab.rs` | 2 | a tab brightens under the pointer (and only that one), the shown and the open one keep the text colour |
 | `src/app/ui/not_started_view.rs` | 3 | only a failed one has the Try Again button (clicked in real egui frames), Enter does the same when the tab has the keyboard, nothing of it is outside a tiny split |
 | `src/app/spawn_guard.rs` | 9 | one that waits is told when and costs no strike, nothing starts after the breaker tripped, spawns up to the limit, refused over it once per window, the window slides, bursts never trip, a runaway loop trips for good, clock going back |
 | `src/pty/foreground.rs` | 4 (+2 macOS, +13 Windows) | foreground process with and without a pid, arguments with one left out or not text are not known; Windows: command-line splitting (quotes, escaped and doubled quotes, backslashes, empty ones), a real program started by a real shell is detected, a real Git Bash runs nothing at its prompt; macOS: a real program's arguments are kept apart, the child found in what `ps` prints |
@@ -829,7 +826,7 @@ Color32::from_rgb(30, 30, 46)
 | `scenarios/limits.rs` | 8 scenarios | too many terminals at once or in all, a shell that cannot be run, which shell is started |
 | `scenarios/layout.rs` | 4 scenarios | the same work at 427 to 2560 points wide |
 | `tests/structure.rs` | 48 (not in the total) | the rules on the real tree; on made-up input: uses in place, in macros and through re-exports, `egui` in core, test code and undeclared test files, files without a layer, rows without a file, list messages, allowances of unused code and long functions, function lengths, raw controls under other names, plain threads, crate lints |
-| **Total** | **2054 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **2055 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 

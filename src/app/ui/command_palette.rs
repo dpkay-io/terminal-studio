@@ -470,6 +470,33 @@ fn fuzzy_match(haystack: &str, query: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::egui_test_frames::run_ui;
+
+    #[test]
+    fn hovering_a_cut_file_shows_its_whole_path() {
+        let path = std::path::Path::new("/home/me/a/folder/that/goes/on/and/on/main.rs");
+        let ctx = egui::Context::default();
+        let mut row = egui::Rect::NOTHING;
+        let mut texts = Vec::new();
+        // The tooltip comes once the pointer has rested on the row.
+        for second in 0..5_u8 {
+            let over = egui::Event::PointerMoved(row.center());
+            let input = egui::RawInput {
+                time: Some(second.into()),
+                events: (second == 1).then_some(over).into_iter().collect(),
+                ..Default::default()
+            };
+            let output = run_ui(&ctx, input, |ui| {
+                row = render_file_row(ui, path, false, 200.0).rect;
+            });
+            texts = output.shapes;
+        }
+        let whole = path.to_string_lossy();
+        assert!(texts.iter().any(|shape| match &shape.shape {
+            egui::Shape::Text(text) => text.galley.text() == whole,
+            _ => false,
+        }));
+    }
 
     #[test]
     fn fuzzy_match_basic() {
