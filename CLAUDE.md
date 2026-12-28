@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1963 on macOS)
+cargo test               # all unit tests (1965 on macOS)
 cargo test --features testkit --test scenarios   # the whole app in recorded scenarios
 cargo test --features testkit --lib testkit      # the scenario harness's own tests
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
@@ -582,6 +582,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/os_cursor.rs` | 4 (+1 Linux) | pixels and points to window points (zoom), no scale no position, OS pointer finite; Linux: no X display makes no connection, so nothing calls `XCloseDisplay(NULL)` (headless SIGSEGV) |
 | `src/desktop.rs` | 6 | the real desktop is the default, an installed one is used, installing after the first use is refused, every picker's options (title, filter, folder, file name); dialogs are built, never shown |
 | `src/clock.rs` | 4 | follows the real clock until held, a held clock stands still and moves only when advanced, advancing the real one is refused, a time still to come has no elapsed time |
+| `src/bench_support.rs` | 2 | median and 95th percentile, a screen line's width and variety |
 | `src/app/ui/open_folders_dialog.rs` | 5 | the first name field takes the keyboard (one and several folders) and keeps it after Enter, rows draw for saved/unsaved/nested, title, problem wording |
 | `src/app/ui/new_label_dialog.rs` | 1 | Enter without a name leaves the keyboard in the box |
 | `src/app/ui/color_choice.rs` | 4 | a swatch click inside a dialog-layer area picks it, the custom picker opens inline (no popup); an automatic colour outside the presets and a preset both show as chosen |
@@ -711,6 +712,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/macos_key_repeat.rs` | 1 | the accent menu is off once installed |
 | `src/app/macos_quit.rs` | 2 | a macOS quit request is cancelled and reported once, names NUL-terminated |
 | `src/app/testkit/` | 79 (feature `testkit`) | refuses to start outside its scratch folder (also through a link), deletes only its own; the same shapes give the same text, one point / colour / letter / slant / vertical place more gives another; what has no words is refused (images, callbacks); a terminal's mesh reads back as text, any other point by point; a rest ends with the cursor shown, a text box's caret found; unasked changes on screen, whatever else asks; threads take turns, one at a time; what a window is opened with, only the main one refuses to close; restored text the Windows console doesn't have, also more than fits, wrapped, cleared or drawn anew, and a screen from before the last print or resize never counts; input and output marks wherever the bytes are cut; printing never waits for the shell to read; file and folder changes per step, only unordered lists sorted; differences explained; the command line, nothing chosen / recorded / finished fails; recordings without a scenario; fixtures name no place of their own, their `@WORK@` mark; a feature no scenario has is named, an unreachable one that occurs too |
+| `src/app/testkit/bench/` | 9 (feature `testkit`) | frame benchmark: only `--bench` measures, a case chosen by part of its name, the number of frames crosses to its process; the judge: median of the runs, the larger of 5 % and the variation, the floor, slower twice, missing and new cases, the variation file |
 | `tests/scenarios.rs` | 307 scenarios (feature `testkit`): the areas below and | `smoke/start_type_split_save` (start, type, split, second window, quit), `smoke/mouse_files_and_restart` (scroll, select, copy, paste, dropped files, edit and save, divider, restart, a shell that ends), `smoke/restored_output` (more output than fits, restored, pushed out by new; a split whose shell prints at once) |
 | `scenarios/terminal.rs`, `terminal_heavy.rs` | 11 scenarios | keys and modifiers as bytes, mouse reporting, word / line / drag selection and autoscroll, copy, paste and bracketed paste, wheel, trackpad and scrollbar, links, exited shells, 10,000 lines while typing and splitting, composed and wide characters |
 | `scenarios/terminal_input.rs` | 10 scenarios | what a program is sent beyond plain keys and clicks: drags it asked for, keys in the form it asked for, control characters, composed text; following its output |
@@ -753,7 +755,7 @@ Color32::from_rgb(30, 30, 46)
 | `scenarios/failures.rs` | 8 scenarios | damaged files, a data folder that cannot be written, a folder that is gone, no `git` |
 | `scenarios/limits.rs` | 8 scenarios | too many terminals at once or in all, a shell that cannot be run, which shell is started |
 | `scenarios/layout.rs` | 4 scenarios | the same work at 427 to 2560 points wide |
-| **Total** | **1963 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1965 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 

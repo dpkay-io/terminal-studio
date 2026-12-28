@@ -70,15 +70,14 @@ const SPLITS: u32 = 4;
 const SPLIT_CHORD: Modifiers = Modifiers::COMMAND.plus(Modifiers::SHIFT);
 const FOCUS_CHORD: Modifiers = Modifiers::COMMAND.plus(Modifiers::ALT);
 
-/// Columns and rows of the grid of `session`.
 /// The app on a workspace with one terminal, at rest.
 fn start(h: &mut Harness) {
     h.start_in_alpha();
     h.rest();
 }
 
-/// As it is now: coming to rest takes long, and set-up and checks have
-/// waited for what they need.
+/// Columns and rows of the grid of `session`, as it is now: coming to rest
+/// takes long, and set-up and checks have waited for what they need.
 fn size_of(h: &mut Harness, session: u32) -> (usize, usize) {
     let sessions = h.now().sessions;
     let session = sessions.iter().find(|s| s.id == session);
@@ -118,16 +117,21 @@ fn check_line(h: &mut Harness, row: usize, cols: u16) {
     );
 }
 
+/// [`start`] with a screenful in its terminal; its width.
+fn screenful(h: &mut Harness) -> u16 {
+    start(h);
+    fill(h, 1)
+}
+
 /// A terminal with a screenful; nothing happens.
 fn idle(h: &mut Harness) -> Between {
-    start(h);
-    fill(h, 1);
+    screenful(h);
     Box::new(|_, _| {})
 }
 
 /// A key each frame, and the shell's echo of the one before coming back.
 fn typing(h: &mut Harness) -> Between {
-    let _nothing_between = idle(h);
+    screenful(h);
     let mut held = None;
     Box::new(move |h, frame| {
         if let Some((key, char)) = held.take() {
@@ -149,8 +153,7 @@ fn check_typing(h: &mut Harness, frames: usize) {
 
 /// A terminal that prints all the time.
 fn heavy_output(h: &mut Harness) -> Between {
-    start(h);
-    let cols = fill(h, 1);
+    let cols = screenful(h);
     Box::new(move |h, frame| {
         let row = FIRST_LATER_ROW + frame * LINES_PER_FRAME;
         print_lines(h, 1, cols, row, LINES_PER_FRAME);
