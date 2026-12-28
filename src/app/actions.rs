@@ -2,6 +2,7 @@
 //! editor, the notes or with no tab open, or the command palette. One place,
 //! so an action does the same from everywhere.
 
+use super::duplicate_tab::DuplicateOf;
 use super::layout_shortcuts::LayoutRequests;
 use super::next_frame::SearchBox;
 use super::pane::{PaneContent, RightTab};
@@ -96,7 +97,7 @@ impl App {
             AppAction::SearchTerminal => self.toggle_find(),
             AppAction::SearchAllSessions => self.toggle_global_search(),
             AppAction::ToggleFullscreen => window_state::toggle_fullscreen(ctx),
-            AppAction::DuplicateSession => self.next_frame.duplicate = true,
+            AppAction::DuplicateSession => self.next_frame.duplicate = Some(DuplicateOf::Front),
             AppAction::NextWorkspace => self.step_workspace(Step::Next),
             AppAction::PrevWorkspace => self.step_workspace(Step::Previous),
             AppAction::FocusNextGroup

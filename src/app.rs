@@ -37,6 +37,7 @@ mod deferred_terminals;
 mod diff_parser;
 mod disk_changes;
 mod drag;
+mod duplicate_tab;
 mod editor_texts;
 mod empty_preedits;
 mod feedback;
@@ -2687,7 +2688,7 @@ impl App {
         // session-list row, except that closing a tab closes it as its
         // split's ✖ does.
         let mut tab_bar_actions = std::mem::take(&mut self.tab_bar_actions);
-        self.next_frame.duplicate |= tab_bar_actions.duplicate_session;
+        self.next_frame.duplicate = tab_bar_actions.duplicate.or(self.next_frame.duplicate);
         self.process_tab_actions(&mut tab_bar_actions, close_guard::TabClose::Pane);
 
         // Phase D-3: Handle pane context menu actions (3-dot menu on split panes)

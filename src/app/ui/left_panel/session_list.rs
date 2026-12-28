@@ -8,6 +8,7 @@ use super::list_sort::{
 };
 use super::sort_menu;
 use super::{sections, RenameSite, SessionListActions};
+use crate::app::duplicate_tab::DuplicateOf;
 use crate::app::ui::search_bar::search_bar_persistent;
 use crate::editor_group::GroupId;
 use crate::pty::foreground::ForegroundProcess;
@@ -238,7 +239,7 @@ impl App {
     fn run_session_header_extra(&mut self, extra: &HeaderExtra, actions: &mut SessionListActions) {
         match extra {
             HeaderExtra::CloseAll { target, .. } => self.request_close_all(*target),
-            HeaderExtra::Duplicate { .. } => actions.duplicate_session = true,
+            HeaderExtra::Duplicate { .. } => actions.duplicate = Some(DuplicateOf::Front),
         }
     }
 
@@ -1694,7 +1695,7 @@ impl App {
             ui.close();
         }
         if ui.button("Duplicate").clicked() {
-            actions.duplicate_session = true;
+            actions.duplicate = Some(DuplicateOf::Tab(pane_id));
             ui.close();
         }
         // Built here rather than hoisted: the menu is open on at most one

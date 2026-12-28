@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1888 on macOS)
+cargo test               # all unit tests (1891 on macOS)
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
 RUST_LOG=debug cargo run # enable debug logging
 ```
@@ -83,7 +83,8 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 | `src/app/saved_output.rs` | `HeldOutput`: a file of saved terminal output that the saver doesn't delete until it is read (a closed tab's, read on a thread); one that can't be read, or that nothing else could store, is moved out of the folder instead of deleted (`KeptOutput::move_out()`, which the saver tries every 5 s and with each session write) |
 | `src/app/closed_session_saves.rs` | `ClosedSessionSaves`: the threads that record closed terminals for Recently Closed; the app's end waits for them. Each reads its terminal at once, but records it only on its `Turn`, so they are listed in the order they were closed (one that hangs holds up the others for 3 s at most) |
 | `src/app/zoomed_split.rs` | Zoom pane (⇧⌘Z / Ctrl+Shift+Z, the palette): the focused split fills the window for now (`PaneState.zoomed_group_id`, per window, not saved); `drawn_layout()` is what is drawn. It ends when the focus goes to another split, the split is gone or only one is left (`settle_zoomed_split()`). Its bar shows ❐ (show all splits) in place of ⊡ |
-| `src/app/split_terminal.rs` | `split_beside()`: the terminal in a new split beside a tab, for every way to split: that tab's folder (a tab without one: where any new tab starts), and the shell of its terminal, else the configured one; made in the new tab's scope |
+| `src/app/split_terminal.rs` | `split_beside()`: the terminal in a new split beside a tab, for every way to split: that tab's folder (a tab without one: where any new tab starts), and the shell of its terminal, else the configured one; made in the new tab's scope. `add_terminal_pane()`: the tab every new terminal gets; `start_size()` |
+| `src/app/duplicate_tab.rs` | Duplicate: `DuplicateOf` (the tab whose menu asked, or the one in front for the button and shortcut), `copy_of()` (pure, over `TabSource`: that tab's folder, shell, running program, workspace and labels), `App::duplicate()` (next to it, in its split). A tab that runs no program copies none |
 | `src/app/markdown_loads.rs` | `MarkdownLoads`: the Markdown files programs name, read on a thread for the right panel of the window whose terminal named them |
 | `src/app/folders_on_show.rs` | `folders_on_show()`: the folder of each window's focused tab, watched beside the terminals' folders, and asked for as soon as it is on show (a file's tab may be alone in its folder) |
 | `src/app/save_guard.rs` | `save_file_pane()`: the one way a tab is saved to its own file (⌘S, "Save" when closing). It reads the file first and asks (`PendingReplace`) before a save that would destroy something: another version than the edits began from (`FileEditorState::saved_text_hash`, `unseen_file_text`; both kept over a restart), text that isn't UTF-8, or a file that can't be read. Without unsaved edits a changed file is loaded instead of written |
@@ -630,6 +631,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/labels.rs` | 12 | built-in labels, custom ids, add / remove (built-ins stay), orphaned ids stripped, round trip, icon palette |
 | `src/app/scrollback_inject.rs` | 10 | restored scrollback goes in before the shell's output (plain, coloured, large, chunked, separator, empty); the app's own notice in one line, a line that wrapped fits the new width, restoring again and again changes nothing (tabs, coloured backgrounds) |
 | `src/app/not_started.rs` | 4 | only a limit keeps a session from starting, a failed one is tried again only when asked or shown again, one held back goes on by itself, the message names the limit and only output there is |
+| `src/app/duplicate_tab.rs` | 3 | a row's Duplicate copies that row's tab (shell, folder, program, workspace, labels), never the program in front, Claude Code starts anew, a gone tab has no copy |
 | `src/app/find_in_tab.rs` | 1 | each kind of tab has its find bar, a waiting terminal and a window with no tab none |
 | `src/app/actions.rs` | 2 | workspaces step around the ends of the list; every split action has its direction |
 | `src/ui_kit/overlay.rs` | 5 | a dialog with another size goes back to the middle at once, one whose size depends on its place comes to rest, a text box behind gives the keyboard up, Tab and the arrows stay inside, a click outside closes only where it may |
@@ -649,7 +651,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/macos_hotkeys.rs` | 5 | macOS's own shortcuts read (⇧⌘3, ⌃⌘Space), unknown key codes skipped, unique key codes, the live system list |
 | `src/macos_key_repeat.rs` | 1 | the accent menu is off once installed |
 | `src/app/macos_quit.rs` | 2 | a macOS quit request is cancelled and reported once, names NUL-terminated |
-| **Total** | **1888 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1891 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 
