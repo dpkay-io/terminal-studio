@@ -212,6 +212,32 @@ mod tests {
         assert_eq!(pressed(false, draw), (false, egui::CursorIcon::Default));
     }
 
+    /// The painted box around the text box is no stop of its own: Tab goes
+    /// from what is before it straight into the text box.
+    #[test]
+    fn it_is_one_stop_of_the_tab_key() {
+        let ctx = app_context();
+        let mut query = String::new();
+        let before = egui::Id::unique("before");
+        let mut frame = |events: Vec<egui::Event>| {
+            let input = egui::RawInput {
+                events,
+                ..Default::default()
+            };
+            run_ui(&ctx, input, |ui| {
+                let spot = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(10.0, 10.0));
+                ui.interact(spot, before, egui::Sense::CLICK);
+                SearchField::new(id(), &mut query).show(ui);
+            });
+        };
+        frame(Vec::new());
+        ctx.memory_mut(|m| m.request_focus(before));
+        frame(Vec::new());
+        frame(vec![key_pressed(egui::Key::Tab)]);
+        frame(Vec::new());
+        assert_eq!(ctx.memory(|m| m.focused()), Some(id()));
+    }
+
     #[test]
     fn its_words_read_in_every_theme() {
         let mut unreadable = Vec::new();
