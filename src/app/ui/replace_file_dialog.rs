@@ -43,8 +43,6 @@ fn body(replaces: Replaces) -> &'static str {
 
 /// The dialog's text and buttons; the button clicked this frame.
 fn contents(ui: &mut egui::Ui, name: &str, replaces: Replaces) -> Option<Answer> {
-    // `DialogWidth` is only the least a dialog takes.
-    ui.set_max_width(DIALOG_W);
     ui_kit::dialog_header(ui, &title(name));
     ui.label(body(replaces));
     let mut answer = None;
@@ -76,7 +74,7 @@ impl App {
         };
         let name = file_name(&editor.path);
         let config = ui_kit::DialogConfig {
-            width: ui_kit::DialogWidth::Fixed(DIALOG_W),
+            width: ui_kit::DialogWidth::Exactly(DIALOG_W),
             max_height: DIALOG_MAX_H,
             ..Default::default()
         };

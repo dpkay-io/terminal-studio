@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1936 on macOS)
+cargo test               # all unit tests (1937 on macOS)
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
 RUST_LOG=debug cargo run # enable debug logging
 ```
@@ -239,7 +239,7 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 | File | Responsibility |
 |------|---------------|
 | `src/ui_kit/buttons.rs` | `IconButton`, `ActionButton`, `IconButtonStyle` (Default, Danger), `ActionButtonStyle`; themed button wrappers; `icon_color()`: an icon button is drawn in the caller's colour at rest (readable on what it sits on), the theme's text made AA on `surface1` while hovered (Default) or the error red (Danger); `color_swatch()` (✓ on the chosen one, in a colour that reads on it); `on_plain_button()`: a colour as text on egui's own button fill; `choice_button()`: a filled button whose text reads on its fill |
-| `src/ui_kit/containers.rs` | `dialog()`, `DialogConfig`, `DialogResponse`, `DialogAnchor`, `DialogWidth`; flex-box layouts; `popup_below()` (a popup list under a widget, items filling its width — every dropdown and the terminal menu) |
+| `src/ui_kit/containers.rs` | `dialog()`, `DialogConfig`, `DialogResponse`, `DialogAnchor`, `DialogWidth` (`Fixed`: at least; `Exactly`; `Responsive`; never past the window), `dialog_footer()` (the buttons, wrapped where the window is narrow); flex-box layouts; `popup_below()` (a popup list under a widget, items filling its width — every dropdown and the terminal menu) |
 | `src/ui_kit/layout.rs` | Grid/flex helpers; responsive layout utilities |
 | `src/ui_kit/lists.rs` | Scrollable list rendering with selection tracking; `step_selection()` (arrow keys) and `select_row()` (the row the mouse is moved to; one that only rests there selects nothing), for the palette's lists |
 | `src/ui_kit/overlay.rs` | `overlay()`: what every dialog, picker and the palette is drawn on — the window behind dimmed and out of reach (clicks, scrolling, Tab, arrows; a text box behind gives the keyboard up), the one opened last on top. On egui's `Foreground`, so menus and drop-downs opened from a dialog are drawn over it. A click outside closes only where the caller lets it. A centred one goes back to the middle when its size changes by more than a pixel's rounding |
@@ -621,7 +621,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/renderer_choice.rs` | 14 | default/forced renderer order, `--renderer=` parsing, fallback only for renderer failures, a set `WGPU_POWER_PREF` wins, integrated GPU by default on Linux only, the wgpu options carry it; an X server without Present keeps wgpu off Vulkan (GL kept), a set `WGPU_BACKEND` wins, other displays keep every backend, X11 only without Wayland (empty variables unset) |
 | `src/x11_probe.rs` | 0 (+2 Linux) | no server gives no answer (nothing closed), a server lists its extensions and not a made-up one |
 | `src/app/state.rs` | 15 | pane workspace follows the folder, falls back to the opening workspace, none when deleted; a discard request runs the frame's UI once (egui would run it twice); egui's style follows the app theme, not the OS; the style keeps the app's widget metrics and placeholder colour, a pane of a deleted workspace is under Other |
-| `src/ui_kit/containers.rs` | 1 | popup list items fill a list at least as wide as its anchor |
+| `src/ui_kit/containers.rs` | 2 | a dialog of every width kind stays inside a narrow window, its buttons on a second line where they must; popup list items fill a list at least as wide as its anchor |
 | `src/ui_kit/lists.rs` | 2 | the arrow keys stay in the list; only a moving mouse selects, the keys move on under a resting one and scroll |
 | `src/ui_kit/text.rs` | 2 | a placeholder is drawn in its text box's font (font id and text style) |
 | `src/app/ui/pane_renderer.rs` | 13 | drop-preview geometry: join covers the leaf, each edge covers the matching half; the active text box id is read and written without taking egui's context lock twice (no deadlock, also while another thread asks for repaints); a press in another split's content focuses it, outside it or on a popup over it does not; on its bar or edge grab strip only a click does, a drag from its bar never; a text box that takes the keyboard shows its cursor at once; a terminal with the keyboard keeps it without ending a composition |
@@ -666,7 +666,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/macos_hotkeys.rs` | 5 | macOS's own shortcuts read (⇧⌘3, ⌃⌘Space), unknown key codes skipped, unique key codes, the live system list |
 | `src/macos_key_repeat.rs` | 1 | the accent menu is off once installed |
 | `src/app/macos_quit.rs` | 2 | a macOS quit request is cancelled and reported once, names NUL-terminated |
-| **Total** | **1936 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1937 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 

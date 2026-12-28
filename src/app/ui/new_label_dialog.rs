@@ -60,13 +60,11 @@ impl App {
         let mut create = false;
         let mut cancel = false;
         let config = ui_kit::DialogConfig {
-            width: ui_kit::DialogWidth::Fixed(DIALOG_W),
+            width: ui_kit::DialogWidth::Exactly(DIALOG_W),
             max_height: DIALOG_MAX_H,
             ..Default::default()
         };
         let response = ui_kit::dialog(ctx, id, config, |ui| {
-            // The name box fills the width there is.
-            ui.set_max_width(DIALOG_W);
             ui_kit::dialog_header(ui, "New Label");
             dialog.fields(ui);
             ui_kit::dialog_footer(ui, |ui| {

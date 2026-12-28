@@ -6,16 +6,24 @@ pub enum DialogAnchor {
     Center,
 }
 
+#[derive(Clone, Copy)]
 pub enum DialogWidth {
+    /// At least this; wider contents make it wider.
     Fixed(f32),
-    Responsive { pct: f32, min: f32, max: f32 },
+    /// This, and what is in it wraps or fills it.
+    Exactly(f32),
+    Responsive {
+        pct: f32,
+        min: f32,
+        max: f32,
+    },
 }
 
 impl DialogWidth {
     /// The width in a window that wide, which it never exceeds.
     pub fn in_window(&self, window_w: f32) -> f32 {
         match *self {
-            Self::Fixed(w) => w,
+            Self::Fixed(w) | Self::Exactly(w) => w,
             Self::Responsive { pct, min, max } => (window_w * pct).clamp(min, max),
         }
         .min(window_w)
@@ -84,7 +92,9 @@ pub fn dialog(
                             ui.set_max_width(room.x);
                             ui.set_min_width(width.min(room.x));
                         }
-                        DialogWidth::Responsive { .. } => ui.set_width(width.min(room.x)),
+                        DialogWidth::Exactly(_) | DialogWidth::Responsive { .. } => {
+                            ui.set_width(width.min(room.x));
+                        }
                     }
                     ui.set_max_height(config.max_height.min(room.y));
                     add_contents(ui);
@@ -139,9 +149,10 @@ pub fn dialog_header_with_close(ui: &mut egui::Ui, title: &str) -> bool {
 
 // ── Dialog footer ──────────────────────────────────────────────────────────
 
+/// A dialog's buttons, on a second line where the window has no room for one.
 pub fn dialog_footer(ui: &mut egui::Ui, add_buttons: impl FnOnce(&mut egui::Ui)) {
     ui.add_space(theme::SP_4);
-    ui.horizontal(add_buttons);
+    ui.horizontal_wrapped(add_buttons);
 }
 
 /// A popup list under `anchor`, laid out as egui 0.28's `popup_below_widget`
@@ -173,7 +184,61 @@ pub fn popup_below<R>(
 
 #[cfg(test)]
 mod tests {
+    use super::*;
     use crate::egui_test_frames::run_ui;
+
+    /// What a dialog of that width draws past the edges of a window this wide.
+    fn drawn_outside(window_w: f32, width: DialogWidth) -> Vec<String> {
+        let ctx = egui::Context::default();
+        let window = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(window_w, 600.0));
+        let frame = || {
+            let input = egui::RawInput {
+                screen_rect: Some(window),
+                ..Default::default()
+            };
+            run_ui(&ctx, input, |ui| {
+                let config = DialogConfig {
+                    width,
+                    ..Default::default()
+                };
+                dialog(ui.ctx(), egui::Id::unique("narrow"), config, |ui| {
+                    ui.label("Another program may have changed the file, so saving loses that.");
+                    dialog_footer(ui, |ui| {
+                        for label in ["Replace File", "Use File's Version", "Cancel"] {
+                            let _ = ui.button(label);
+                        }
+                    });
+                });
+            })
+        };
+        // The first frame only measures the dialog.
+        frame();
+        let texts = frame().shapes.into_iter().filter_map(|s| match s.shape {
+            egui::Shape::Text(text) => Some(text),
+            _ => None,
+        });
+        texts
+            .filter(|text| !window.contains_rect(text.visual_bounding_rect()))
+            .map(|text| text.galley.text().to_owned())
+            .collect()
+    }
+
+    #[test]
+    fn a_dialog_stays_inside_a_narrow_window() {
+        for window_w in [240.0, 320.0, 400.0, 1280.0] {
+            for width in [
+                DialogWidth::Fixed(420.0),
+                DialogWidth::Exactly(420.0),
+                DialogWidth::Responsive {
+                    pct: 0.5,
+                    min: 420.0,
+                    max: 600.0,
+                },
+            ] {
+                assert_eq!(drawn_outside(window_w, width), [""; 0], "{window_w} wide");
+            }
+        }
+    }
 
     #[test]
     fn popup_items_fill_the_list_at_least_as_wide_as_its_anchor() {
