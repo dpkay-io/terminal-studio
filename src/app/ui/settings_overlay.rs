@@ -249,6 +249,7 @@ impl App {
                                                     egui::vec2(swatch_outer_w, swatch_outer_h),
                                                     egui::Sense::click(),
                                                 );
+                                                let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
 
                                                 let bg_color = if resp.hovered() {
                                                     t_cur.surface1
