@@ -1,50 +1,5 @@
 use crate::theme;
 
-// ── Icon button styles ─────────────────────────────────────────────────────
-
-pub enum IconButtonStyle {
-    Default,
-    Danger,
-}
-
-/// The icon's colour `hover_t` of the way (0–1) to hovered. Default: the
-/// caller's `fg` (readable on what the button sits on, e.g. a workspace's
-/// colour) at rest, the theme's text made readable on the hover fill
-/// (`surface1`) while hovered. Danger: `fg` turning to the theme's error red.
-pub(crate) fn icon_color(
-    t: &theme::Theme,
-    style: &IconButtonStyle,
-    fg: egui::Color32,
-    hover_t: f32,
-) -> egui::Color32 {
-    match style {
-        IconButtonStyle::Default => {
-            let on = [t.surface1.r(), t.surface1.g(), t.surface1.b()];
-            theme::lerp_color(fg, theme::faded_text_on(t.fg_secondary, on, 0.0), hover_t)
-        }
-        IconButtonStyle::Danger => {
-            let hovered = theme::readable_on(t.error, danger_fill(t, 1.0));
-            theme::lerp_color(fg, hovered, hover_t)
-        }
-    }
-}
-
-/// Behind a Danger icon: a tint of what it is on, and opaque once hovered,
-/// so the icon reads on any workspace colour.
-fn danger_fill(t: &theme::Theme, hover_t: f32) -> egui::Color32 {
-    let idle = theme::with_alpha(t.error, theme::ALPHA_BTN_IDLE);
-    let hovered = t
-        .surface0
-        .blend(theme::with_alpha(t.error, theme::ALPHA_BTN_HOVER));
-    theme::lerp_color(idle, hovered, hover_t)
-}
-
-/// A Danger icon at rest.
-pub fn danger_icon_color() -> egui::Color32 {
-    let t = theme::active();
-    theme::readable_on(t.danger_fg, t.surface0.blend(danger_fill(t, 0.0)))
-}
-
 /// `colour` as the text of a plain button, which egui fills itself.
 pub fn on_plain_button(ui: &egui::Ui, colour: egui::Color32) -> egui::Color32 {
     theme::readable_on(colour, ui.visuals().widgets.inactive.weak_bg_fill)
@@ -60,50 +15,6 @@ pub fn hovered_tab_text(ui: &egui::Ui, hover_t: f32) -> egui::Color32 {
         theme::readable_on(t.fg_secondary, fill),
         hover_t,
     )
-}
-
-/// A clickable icon in `rect`, drawn in `fg` at rest (see [`icon_color`]).
-#[expect(
-    clippy::disallowed_methods,
-    reason = "ui_kit is where the controls are built from egui"
-)]
-pub fn icon_button(
-    ui: &mut egui::Ui,
-    id: egui::Id,
-    rect: egui::Rect,
-    icon: &str,
-    font_size: f32,
-    fg: egui::Color32,
-    style: IconButtonStyle,
-) -> egui::Response {
-    let resp = ui.interact(rect, id, egui::Sense::click());
-    if resp.hovered() {
-        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-    }
-    let t = theme::active();
-    let hover_t =
-        ui.ctx()
-            .animate_bool_with_time(id.with("hover_anim"), resp.hovered(), theme::ANIM_FAST);
-
-    let bg = match style {
-        IconButtonStyle::Default => {
-            theme::lerp_color(egui::Color32::TRANSPARENT, t.surface1, hover_t)
-        }
-        IconButtonStyle::Danger => danger_fill(t, hover_t),
-    };
-
-    let text_color = icon_color(t, &style, fg, hover_t);
-
-    ui.painter().rect_filled(rect, theme::R_MD, bg);
-    ui.painter().text(
-        rect.center(),
-        egui::Align2::CENTER_CENTER,
-        icon,
-        egui::FontId::proportional(font_size),
-        text_color,
-    );
-
-    resp
 }
 
 // ── Action button styles ───────────────────────────────────────────────────
@@ -243,44 +154,6 @@ pub fn color_swatch(ui: &mut egui::Ui, color: [u8; 3], selected: bool) -> egui::
     reason = "tests build what they draw with egui directly"
 )]
 mod tests {
-
-    /// An icon at rest is drawn in the colour its caller picked for the
-    /// surface under it: the default style used the theme's muted grey
-    /// whatever it was given, which vanished on workspace colours.
-    #[test]
-    fn an_idle_icon_takes_the_callers_colour() {
-        let t = &theme::all_themes()[0];
-        let fg = egui::Color32::from_rgb(250, 250, 250);
-        for style in [IconButtonStyle::Default, IconButtonStyle::Danger] {
-            assert_eq!(icon_color(t, &style, fg, 0.0), fg);
-        }
-    }
-
-    /// The bug: the red cross at under 4:1 on its own red tint.
-    #[test]
-    fn a_danger_icon_reads_on_its_tint() {
-        for t in theme::all_themes() {
-            let c = icon_color(t, &IconButtonStyle::Danger, egui::Color32::BLACK, 1.0);
-            let on = danger_fill(t, 1.0);
-            let contrast = theme::contrast_between(c, theme::rgb(on));
-            assert!(contrast >= theme::CONTRAST_AA, "{:?}: {contrast}", t.id);
-        }
-    }
-
-    /// Hovered, a default icon reads (AA) on the hover fill in every theme.
-    #[test]
-    fn a_hovered_icon_reads_on_the_hover_fill() {
-        for t in theme::all_themes() {
-            let c = icon_color(t, &IconButtonStyle::Default, egui::Color32::BLACK, 1.0);
-            let fill = [t.surface1.r(), t.surface1.g(), t.surface1.b()];
-            assert!(
-                theme::contrast_between(c, fill) >= theme::CONTRAST_AA,
-                "{:?}",
-                t.id
-            );
-        }
-    }
-
     use super::*;
 
     /// The ✓ on a chosen swatch reads on any colour a workspace may have: a
@@ -294,66 +167,5 @@ mod tests {
             let ratio = theme::contrast_between(mark, colour);
             assert!(ratio >= theme::CONTRAST_AA, "{colour:?}: {ratio:.2}:1");
         }
-    }
-
-    const BUTTON: egui::Rect =
-        egui::Rect::from_min_max(egui::pos2(10.0, 10.0), egui::pos2(40.0, 40.0));
-
-    /// Hovers, presses and releases on an `icon_button`, enabled or not:
-    /// whether it was clicked, and the pointer shown while hovering.
-    fn press(enabled: bool) -> (bool, egui::CursorIcon) {
-        let ctx = egui::Context::default();
-        let at = BUTTON.center();
-        let mut clicked = false;
-        let mut cursor = egui::CursorIcon::Default;
-        let events = [
-            vec![egui::Event::PointerMoved(at)],
-            vec![egui::Event::PointerButton {
-                pos: at,
-                button: egui::PointerButton::Primary,
-                pressed: true,
-                modifiers: egui::Modifiers::NONE,
-            }],
-            vec![egui::Event::PointerButton {
-                pos: at,
-                button: egui::PointerButton::Primary,
-                pressed: false,
-                modifiers: egui::Modifiers::NONE,
-            }],
-        ];
-        for frame_events in events {
-            let input = egui::RawInput {
-                events: frame_events,
-                ..Default::default()
-            };
-            let output = crate::egui_test_frames::run_ui(&ctx, input, |ui| {
-                ui.add_enabled_ui(enabled, |ui| {
-                    let resp = icon_button(
-                        ui,
-                        egui::Id::unique("button"),
-                        BUTTON,
-                        "x",
-                        theme::ICON_MD,
-                        theme::active().text,
-                        IconButtonStyle::Default,
-                    );
-                    clicked |= resp.clicked();
-                });
-            });
-            if cursor == egui::CursorIcon::Default {
-                cursor = output.platform_output.cursor_icon;
-            }
-        }
-        (clicked, cursor)
-    }
-
-    #[test]
-    fn enabled_icon_button_clicks_with_a_pointing_hand() {
-        assert_eq!(press(true), (true, egui::CursorIcon::PointingHand));
-    }
-
-    #[test]
-    fn disabled_icon_button_never_clicks_or_points() {
-        assert_eq!(press(false), (false, egui::CursorIcon::Default));
     }
 }

@@ -1061,16 +1061,12 @@ impl App {
         };
 
         if let (Some(gid), Some(button)) = (group_id, new_button) {
-            let new_resp = ui_kit::icon_button(
-                ui,
-                ui.scope_id().with(("split_header_new", gid)),
-                button,
-                NEW_IN_SPLIT_ICON,
-                theme::FONT_UI_LG,
-                color,
-                ui_kit::IconButtonStyle::Default,
-            )
-            .on_hover_text(new_in_split_tooltip(label));
+            let id = ui.scope_id().with(("split_header_new", gid));
+            let new_resp = ui_kit::IconButton::new(NEW_IN_SPLIT_ICON)
+                .size(ui_kit::IconSize::Add)
+                .colour(color)
+                .show_at(ui, id, button)
+                .on_hover_text(new_in_split_tooltip(label));
             if new_resp.clicked() {
                 actions.spawn_new_session = Some(self.configured_shell());
                 actions.new_in_split = Some(gid);
@@ -1297,15 +1293,15 @@ impl App {
                 egui::vec2(theme::BTN_W, row_rect.height()),
             );
             let close_color = ui_kit::danger_icon_color().gamma_multiply(close_anim_t);
-            let result = ui_kit::icon_button(
-                ui,
-                egui::Id::unique(("pane_quit", pane.id, copy)),
-                quit_rect,
-                "\u{00d7}",
-                theme::FONT_TERM,
-                close_color,
-                ui_kit::IconButtonStyle::Danger,
-            );
+            let result = ui_kit::IconButton::new("\u{00d7}")
+                .size(ui_kit::IconSize::Close)
+                .colour(close_color)
+                .style(ui_kit::IconButtonStyle::Danger)
+                .show_at(
+                    ui,
+                    egui::Id::unique(("pane_quit", pane.id, copy)),
+                    quit_rect,
+                );
             Some((result, quit_rect))
         } else {
             None

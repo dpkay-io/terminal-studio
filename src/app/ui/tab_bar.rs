@@ -238,20 +238,18 @@ impl App {
             self.vp_id("tab_bar_close_anim").with(pane_id),
             is_active || resp.hovered(),
         );
-        let close_resp = (close_t > 0.0).then(|| {
-            ui_kit::icon_button(
-                ui,
-                self.vp_id("tab_bar_close").with(pane_id),
-                close_rect,
-                CLOSE_ICON,
-                theme::FONT_TERM,
-                ui_kit::danger_icon_color().gamma_multiply(close_t),
-                ui_kit::IconButtonStyle::Danger,
-            )
-            .on_hover_text(
-                self.shortcut_tooltip("Close tab", crate::shortcuts::AppAction::CloseCurrentPane),
-            )
-        });
+        let close_resp =
+            (close_t > 0.0).then(|| {
+                ui_kit::IconButton::new(CLOSE_ICON)
+                    .size(ui_kit::IconSize::Close)
+                    .colour(ui_kit::danger_icon_color().gamma_multiply(close_t))
+                    .style(ui_kit::IconButtonStyle::Danger)
+                    .show_at(ui, self.vp_id("tab_bar_close").with(pane_id), close_rect)
+                    .on_hover_text(self.shortcut_tooltip(
+                        "Close tab",
+                        crate::shortcuts::AppAction::CloseCurrentPane,
+                    ))
+            });
         let close_hovered = close_resp.as_ref().is_some_and(|r| r.hovered());
         let close_clicked = close_resp.as_ref().is_some_and(|r| r.clicked());
 

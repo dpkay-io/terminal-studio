@@ -785,15 +785,11 @@ impl App {
                 egui::Rect::from_min_size(egui::pos2(x, r.min.y), egui::vec2(btn_w, r.height()));
             let id = self.vp_id("tb_btn").with(idx);
             let resp = if idx == 0 {
-                crate::ui_kit::icon_button(
-                    ui,
-                    id,
-                    br,
-                    symbol,
-                    theme::FONT_UI_MD,
-                    text.primary,
-                    crate::ui_kit::IconButtonStyle::Danger,
-                )
+                crate::ui_kit::IconButton::new(symbol)
+                    .size(crate::ui_kit::IconSize::Window)
+                    .colour(text.primary)
+                    .style(crate::ui_kit::IconButtonStyle::Danger)
+                    .show_at(ui, id, br)
             } else {
                 let face = IconFace {
                     icon: ButtonIcon::Glyph(symbol),

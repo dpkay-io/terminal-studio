@@ -19,7 +19,7 @@ src/app/ui/conflict_resolver.rs render_conflict_resolver 125
 src/app/ui/dialogs.rs App::close_panes 115
 src/app/ui/dialogs.rs App::render_quick_switcher 486
 src/app/ui/dialogs.rs App::render_quit_confirm 114
-src/app/ui/info_bar.rs App::render_info_bar 198
+src/app/ui/info_bar.rs App::render_info_bar 196
 src/app/ui/left_panel/session_list.rs App::render_normal_session_list 110
 src/app/ui/left_panel/session_list.rs App::render_session_row 279
 src/app/ui/left_panel/workspace_section.rs App::render_workspace_card 237
@@ -28,7 +28,7 @@ src/app/ui/pane_renderer.rs render_file_editor_leaf 171
 src/app/ui/pane_renderer.rs render_group_node 333
 src/app/ui/pane_renderer/find_tests.rs Pane::draw 105
 src/app/ui/settings_overlay.rs App::render_settings_overlay 652
-src/app/ui/tab_bar.rs App::render_tab 172
+src/app/ui/tab_bar.rs App::render_tab 170
 src/app/ui/titlebar.rs App::render_titlebar 154
 src/pty/foreground.rs get_process_cmdline 109
 src/pty/mod.rs SessionManager::spawn 141

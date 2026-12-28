@@ -12,10 +12,10 @@ src/app/ui/command_palette.rs 615
 src/app/ui/conflict_resolver.rs 657
 src/app/ui/dialogs.rs 1350
 src/app/ui/git_panel.rs 606
-src/app/ui/left_panel/session_list.rs 1865
+src/app/ui/left_panel/session_list.rs 1861
 src/app/ui/pane_renderer.rs 1509
 src/app/ui/settings_overlay.rs 803
-src/app/ui/titlebar.rs 934
+src/app/ui/titlebar.rs 930
 src/app/watcher.rs 695
 src/renderer/terminal_pass.rs 697
 src/shortcuts.rs 1212

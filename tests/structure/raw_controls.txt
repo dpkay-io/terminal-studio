@@ -41,6 +41,7 @@ src/renderer/term_mesh.rs 1
 src/renderer/terminal_pass.rs 4
 src/syntax.rs 1
 src/theme.rs 8
-src/ui_kit/buttons.rs 7
+src/ui_kit/buttons.rs 6
 src/ui_kit/containers.rs 1
 src/ui_kit/dialog_enter.rs 1
+src/ui_kit/icon_button.rs 1

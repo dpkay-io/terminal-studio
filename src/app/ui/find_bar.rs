@@ -2,7 +2,7 @@
 //! note or diff: the box, ▲ ▼ and "3/12". What it finds in is the caller's.
 
 use crate::theme;
-use crate::ui_kit::{self, IconButtonStyle, TextEditFontHint as _};
+use crate::ui_kit::{self, IconButton, IconSize, TextEditFontHint as _};
 
 const BAR_W: f32 = 320.0;
 const BAR_H: f32 = 30.0;
@@ -142,8 +142,10 @@ impl FindBar {
             let next = previous.translate(egui::vec2(BUTTON_SIZE + BUTTON_GAP, 0.0));
             let mut button = |name: &str, rect: egui::Rect, icon: &str, step: FindStep| {
                 let id = find_box_id(ui.ctx()).with(name);
-                let (size, style) = (theme::FONT_UI_SM, IconButtonStyle::Default);
-                if ui_kit::icon_button(ui, id, rect, icon, size, t.subtext0, style).clicked() {
+                let button = IconButton::new(icon)
+                    .size(IconSize::Find)
+                    .colour(t.subtext0);
+                if button.show_at(ui, id, rect).clicked() {
                     clicked = Some(step);
                 }
             };
