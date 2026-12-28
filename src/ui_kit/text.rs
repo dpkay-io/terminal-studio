@@ -95,6 +95,32 @@ pub fn unwrapped_sized(
     ui.fonts_mut(|f| f.layout_no_wrap(text, font, colour))
 }
 
+/// [`unwrapped_sized`] in the small monospace of [`code`], to be painted.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "ui_kit is where the controls are built from egui"
+)]
+pub fn unwrapped_code(ui: &egui::Ui, text: String, colour: egui::Color32) -> Arc<egui::Galley> {
+    let font = egui::FontId::monospace(theme::FONT_UI_SM);
+    ui.fonts_mut(|f| f.layout_no_wrap(text, font, colour))
+}
+
+/// `text` in the UI's own font at `size`, broken into lines no wider than
+/// `max_width`, for what is painted over a part of the window.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "ui_kit is where the controls are built from egui"
+)]
+pub fn wrapped_sized(
+    painter: &egui::Painter,
+    text: String,
+    size: f32,
+    colour: egui::Color32,
+    max_width: f32,
+) -> Arc<egui::Galley> {
+    painter.layout(text, egui::FontId::proportional(size), colour, max_width)
+}
+
 /// A title above a list or a group.
 pub fn heading(text: impl Into<String>) -> egui::RichText {
     egui::RichText::new(text).strong().size(theme::FONT_UI_LG)
@@ -157,6 +183,76 @@ mod tests {
             let whole = elided(ui, TEXT, font.clone(), egui::Color32::WHITE, 1000.0);
             assert!(!whole.elided);
         });
+    }
+
+    const INK: egui::Color32 = egui::Color32::RED;
+    const SIZE: f32 = 17.0;
+    const LONG: &str = "a title much longer than the room there is for it";
+
+    fn laid_out(
+        width: f32,
+        lay: impl Fn(&egui::Ui, f32) -> Arc<egui::Galley>,
+    ) -> Arc<egui::Galley> {
+        let ctx = egui::Context::default();
+        let mut galley = None;
+        run_ui(&ctx, egui::RawInput::default(), |ui| {
+            galley = Some(lay(ui, width));
+        });
+        galley.expect("a frame laid it out")
+    }
+
+    fn font(size: f32, family: egui::FontFamily) -> egui::FontId {
+        egui::FontId { size, family }
+    }
+
+    fn format_of(galley: &egui::Galley) -> (egui::FontId, egui::Color32) {
+        let format = &galley.job.sections[0].format;
+        (format.font_id.clone(), format.color)
+    }
+
+    #[test]
+    fn a_sized_text_is_cut_to_one_line_at_its_width() {
+        let cut = |width| laid_out(width, |ui, w| elided_sized(ui, LONG, SIZE, INK, w));
+        for width in [100.0, 20.0, 0.0] {
+            let galley = cut(width);
+            assert!(galley.elided, "{width}");
+            assert_eq!(galley.rows.len(), 1, "{width}");
+        }
+        let galley = cut(100.0);
+        assert!(galley.size().x <= 100.0, "{}", galley.size().x);
+        assert!(galley.rows[0].glyphs.iter().any(|g| g.chr == '\u{2026}'));
+        let whole = cut(1000.0);
+        assert!(!whole.elided);
+        assert_eq!(whole.text(), LONG);
+        let ui_font = font(SIZE, egui::FontFamily::Proportional);
+        assert_eq!(format_of(&whole), (ui_font, INK));
+    }
+
+    #[test]
+    fn an_unwrapped_text_stays_on_one_line_however_long() {
+        let long = LONG.repeat(20);
+        let ui_font = font(SIZE, egui::FontFamily::Proportional);
+        let galley = laid_out(0.0, |ui, _| unwrapped_sized(ui, long.clone(), SIZE, INK));
+        assert_eq!((galley.rows.len(), galley.elided), (1, false));
+        assert_eq!(format_of(&galley), (ui_font, INK));
+        let code = laid_out(0.0, |ui, _| unwrapped_code(ui, long.clone(), INK));
+        let mono = font(theme::FONT_UI_SM, egui::FontFamily::Monospace);
+        assert_eq!((code.rows.len(), format_of(&code)), (1, (mono, INK)));
+    }
+
+    #[test]
+    fn a_wrapped_text_breaks_at_its_width_and_keeps_every_word() {
+        let wrapped = |width| {
+            laid_out(width, |ui, w| {
+                wrapped_sized(ui.painter(), LONG.to_owned(), SIZE, INK, w)
+            })
+        };
+        let galley = wrapped(100.0);
+        assert!(galley.rows.len() > 1 && !galley.elided);
+        assert!(galley.size().x <= 100.0, "{}", galley.size().x);
+        assert_eq!(wrapped(1000.0).rows.len(), 1);
+        let ui_font = font(SIZE, egui::FontFamily::Proportional);
+        assert_eq!(format_of(&galley), (ui_font, INK));
     }
 
     /// Its colour reads (AA) on a dialog in every theme.
