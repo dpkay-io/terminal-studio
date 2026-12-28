@@ -16,6 +16,7 @@ mod git_steps;
 mod keyboard;
 mod keys_more;
 mod layout;
+mod leftovers;
 mod limits;
 mod finder_more;
 mod git_menus;
@@ -74,6 +75,7 @@ pub(super) fn all() -> Vec<Scenario> {
         saving_more::all(),
         failures::all(),
         layout::all(),
+        leftovers::all(),
         limits::all(),
         finder_more::all(),
         git_menus::all(),

@@ -35,6 +35,11 @@ impl Harness {
         self.places.work()
     }
 
+    /// The app's data folder.
+    pub fn data_folder(&self) -> PathBuf {
+        self.places.data()
+    }
+
     /// Writes a file under [`Harness::work`], with the folders it needs.
     ///
     /// A folder the app has only begun to watch reports nothing, so while it

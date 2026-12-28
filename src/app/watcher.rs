@@ -1023,6 +1023,62 @@ mod tests {
         assert_eq!(read, [0, 1000, 2000, 3000]);
     }
 
+    #[test]
+    fn reading_all_again_tells_of_open_files_and_of_a_folder_that_became_a_repository() {
+        let folder = tempfile::tempdir().unwrap();
+        let folder = folder.path();
+        let (kept, gone) = (folder.join("kept.txt"), folder.join("gone.txt"));
+        std::fs::write(&kept, "").unwrap();
+        let (mut state, sent) = worker(&egui::Context::default(), &[folder]);
+        state.open_files = HashSet::from([kept.clone(), gone.clone()]);
+        std::fs::create_dir(folder.join(".git")).unwrap();
+
+        state.read_all_again();
+
+        let sent: Vec<WatchResult> = sent.try_iter().collect();
+        let told = |is: &dyn Fn(&WatchResult) -> bool| sent.iter().any(is);
+        assert!(told(
+            &|r| matches!(r, WatchResult::FileModified(file) if *file == kept)
+        ));
+        assert!(told(
+            &|r| matches!(r, WatchResult::FileRemoved(file) if *file == gone)
+        ));
+        assert!(told(&|r| matches!(r, WatchResult::ChangesMissed)));
+        assert_eq!(state.is_git.get(folder), Some(&true));
+        assert!(state.git_refresh_pending.contains_key(folder));
+    }
+
+    /// A folder and a `.git` that are not the ones watched any more: git is
+    /// asked again, and the files open in the new folder are read again.
+    #[test]
+    fn what_was_put_in_the_place_of_a_watched_folder_is_read_again() {
+        let parent = tempfile::tempdir().unwrap();
+        let folder = parent.path().join("project");
+        let git = folder.join(".git");
+        let open = folder.join("open.txt");
+        std::fs::create_dir_all(&git).unwrap();
+        let (mut state, sent) = worker(&egui::Context::default(), &[]);
+        for dir in [&folder, &git] {
+            assert!(state.folders.watch(dir, RecursiveMode::NonRecursive));
+        }
+        state.folders.watched.insert(folder.clone());
+        state.folders.git_dirs.insert(git.clone(), folder.clone());
+        state.open_files = HashSet::from([open.clone()]);
+
+        std::fs::rename(&folder, parent.path().join("moved")).unwrap();
+        std::fs::create_dir_all(&git).unwrap();
+        std::fs::write(&open, "new").unwrap();
+        state.renew_replaced();
+
+        let sent: Vec<WatchResult> = sent.try_iter().collect();
+        assert!(sent
+            .iter()
+            .any(|r| matches!(r, WatchResult::GitRefreshNeeded(cwd) if *cwd == folder)));
+        assert!(sent
+            .iter()
+            .any(|r| matches!(r, WatchResult::FileModified(file) if *file == open)));
+    }
+
     /// Draws until nothing asks for a frame any more.
     fn rest(ctx: &egui::Context) {
         for _ in 0..10 {
