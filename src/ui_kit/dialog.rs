@@ -197,11 +197,24 @@ mod tests {
 
     /// What the tests put in a dialog; its response stands for the dialog's.
     fn body(ui: &mut egui::Ui) -> egui::Response {
+        body_with(ui, dialog_footer)
+    }
+
+    /// The footer as it was, written out, so a change of the component's shows.
+    fn old_footer(ui: &mut egui::Ui, add_buttons: impl FnOnce(&mut egui::Ui)) {
+        ui.add_space(8.0);
+        ui.horizontal_wrapped(add_buttons);
+    }
+
+    fn body_with<F>(ui: &mut egui::Ui, footer: F) -> egui::Response
+    where
+        F: FnOnce(&mut egui::Ui, fn(&mut egui::Ui)),
+    {
         ui.label(LONG);
         // What scrolls or fills a dialog goes by this.
         ui.label(format!("{} high", ui.available_height()));
         let probe = ui.allocate_response(egui::vec2(40.0, 10.0), egui::Sense::CLICK);
-        dialog_footer(ui, |ui| {
+        footer(ui, |ui| {
             ui.label("Answer");
         });
         ui.label("after");
@@ -274,7 +287,7 @@ mod tests {
                         );
                         ui.add_space(8.0);
                     }
-                    probe = Some(body(ui));
+                    probe = Some(body_with(ui, old_footer));
                 });
         });
         probe.expect("the reference drew its body")
