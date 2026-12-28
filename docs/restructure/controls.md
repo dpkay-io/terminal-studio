@@ -167,7 +167,7 @@ What was drawn by hand when the task began. "Moved" rows are built by the compon
 
 | Site | Kind | Component |
 |---|---|---|
-| `session_list.rs:752, 845` (the list), `workspace_section.rs:215` | down; the bar takes no room and is not seen (set on the `Ui` around it) | moved: `ScrollKind::Panel` for the two lists; the search results (752) keep egui's bar and stay |
+| `session_list.rs:845` (sessions), `workspace_section.rs:215` (workspaces) | down; the bar takes no room and is not seen (set on the `Ui` around it) | moved: `ScrollKind::Panel` for the two lists; the session search results (`session_list.rs:752`) keep egui's bar and stay plain |
 | `app.rs:2079`, `pane_renderer.rs:437, 616`, `command_palette.rs:124, 187, 254` | down, keeps its room (`auto_shrink` off) | moved: `ScrollKind::Page` |
 | `app.rs:2091`, `pane_renderer.rs:454, 642, 743`, `conflict_resolver.rs:113` | both ways, keeps its room; editors and diffs do not animate | moved: `ScrollKind::Document` |
 | `app.rs:1474` | across, thin bar, fades at the ends | moved: inside `TabStrip` |
