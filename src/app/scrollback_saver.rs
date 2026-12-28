@@ -497,6 +497,9 @@ impl Worker {
     /// reference and that isn't a session's latest (written after the JSON
     /// was built).
     fn write_session(&self, path: &Path, text: &str, referenced: &HashSet<String>) {
+        // A save that fails shows on screen.
+        #[cfg(feature = "testkit")]
+        let _turn = super::testkit::turn("the scrollback saver");
         // First: once the new file is there, nothing tells the next start of
         // the output only the old one named.
         if let Some(dir) = self.dir.as_deref() {
