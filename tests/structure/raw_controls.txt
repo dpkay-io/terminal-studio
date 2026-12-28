@@ -39,9 +39,8 @@ src/ui_kit/list_row.rs 2
 src/ui_kit/menu.rs 1
 src/ui_kit/path_line.rs 1
 src/ui_kit/search_field.rs 2
-src/ui_kit/section_header.rs 1
 src/ui_kit/swatch.rs 2
-src/ui_kit/tab_strip.rs 2
+src/ui_kit/tab_strip.rs 1
 src/ui_kit/text.rs 2
 src/ui_kit/text_field.rs 1
 src/ui_kit/toggle.rs 1
