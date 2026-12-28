@@ -59,6 +59,17 @@ fn contents(ui: &mut egui::Ui, replaces: Replaces) -> Option<Answer> {
     answer
 }
 
+/// The dialog about the file `name`; what the user answered this frame.
+/// Escape and a click outside it cancel.
+fn ask(ctx: &egui::Context, id: egui::Id, name: &str, replaces: Replaces) -> Option<Answer> {
+    let title = title(name);
+    let shown = ui_kit::Dialog::new(id, &title)
+        .width(ui_kit::DialogWidth::Exactly(DIALOG_W))
+        .show(ctx, |ui| contents(ui, replaces));
+    let dismissed = shown.dismissed.then_some(Answer::Cancel);
+    shown.inner.flatten().or(dismissed)
+}
+
 impl App {
     /// Every answer but Cancel loses something, so Enter picks none.
     pub(in crate::app) fn render_replace_file_dialog(&mut self, ctx: &egui::Context) {
@@ -71,12 +82,8 @@ impl App {
             return;
         };
         let name = file_name(&editor.path);
-        let title = title(&name);
-        let shown = ui_kit::Dialog::new(self.vp_id("replace_file"), &title)
-            .width(ui_kit::DialogWidth::Exactly(DIALOG_W))
-            .show(ctx, |ui| contents(ui, pending.replaces));
-        let dismissed = shown.dismissed.then_some(Answer::Cancel);
-        let Some(answer) = shown.inner.flatten().or(dismissed) else {
+        let id = self.vp_id("replace_file");
+        let Some(answer) = ask(ctx, id, &name, pending.replaces) else {
             return;
         };
         self.pending_replace = None;
@@ -96,7 +103,7 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::egui_test_frames::run_ui;
+    use crate::egui_test_frames::{click_at, key_pressed, run_ui};
 
     /// Draws the dialog's contents and clicks `label`, when it is there.
     fn click(label: &str, replaces: Replaces) -> Option<Answer> {
@@ -143,6 +150,41 @@ mod tests {
             assert_eq!(click(USE_FILE, replaces), None);
             assert_eq!(click(REPLACE, replaces), Some(Answer::Replace));
         }
+    }
+
+    /// What the whole dialog answers once it rests and `events` reach it.
+    fn way_out(events: Vec<egui::Event>) -> Option<Answer> {
+        let ctx = egui::Context::default();
+        let mut answer = None;
+        let mut frame = |events: Vec<egui::Event>| {
+            let input = egui::RawInput {
+                events,
+                ..Default::default()
+            };
+            run_ui(&ctx, input, |ui| {
+                let id = egui::Id::unique("replace_under_test");
+                answer = answer.or(ask(ui.ctx(), id, "a.txt", Replaces::AnotherVersion));
+            });
+        };
+        for _ in 0..4 {
+            frame(Vec::new());
+        }
+        frame(events);
+        frame(Vec::new());
+        answer
+    }
+
+    #[test]
+    fn escape_and_a_click_outside_cancel() {
+        assert_eq!(way_out(Vec::new()), None);
+        assert_eq!(
+            way_out(vec![key_pressed(egui::Key::Escape)]),
+            Some(Answer::Cancel)
+        );
+        let corner = egui::pos2(2.0, 2.0);
+        let mut press = vec![egui::Event::PointerMoved(corner)];
+        press.extend(click_at(corner).events);
+        assert_eq!(way_out(press), Some(Answer::Cancel));
     }
 
     #[test]
