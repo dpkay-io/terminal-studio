@@ -1,0 +1,21 @@
+# A pull request into `restructure` may add recordings, not alter or remove
+# them (tests/recordings/README.md). In a file of its own, so that adding or
+# removing the label runs this and nothing else again.
+name: Recordings
+
+on:
+  pull_request:
+    branches: [restructure]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+jobs:
+  unchanged:
+    name: Recordings unchanged
+    if: ${{ !contains(github.event.pull_request.labels.*.name, 'recording-change') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # the diff needs where the branches parted
+      - name: No recording altered or removed
+        run: git diff --exit-code --no-renames --diff-filter=MD origin/restructure...HEAD -- tests/recordings
