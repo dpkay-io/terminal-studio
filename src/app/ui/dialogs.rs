@@ -654,11 +654,8 @@ impl App {
 
             if let Some(dlg) = &mut self.workspace_dialog {
                 ui.label("Name");
-                let name_resp = ui.add(
-                    egui::TextEdit::singleline(&mut dlg.name)
-                        .hint_text("e.g. My Project")
-                        .desired_width(f32::INFINITY),
-                );
+                let name_resp =
+                    ui.add(ui_kit::name_box(&mut dlg.name).hint_text("e.g. My Project"));
                 if ui_kit::just_shown(ui.ctx(), name_resp.id) {
                     name_resp.request_focus();
                 }
@@ -764,11 +761,7 @@ impl App {
 
             if let Some(dlg) = &mut self.workspace_edit_dialog {
                 ui.label("Name");
-                let name_resp = ui.add(
-                    egui::TextEdit::singleline(&mut dlg.name)
-                        .hint_text("Workspace name")
-                        .desired_width(f32::INFINITY),
-                );
+                let name_resp = ui.add(ui_kit::name_box(&mut dlg.name).hint_text("Workspace name"));
                 if ui_kit::just_shown(ui.ctx(), name_resp.id) {
                     name_resp.request_focus();
                 }

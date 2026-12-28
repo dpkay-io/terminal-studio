@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1885 on macOS)
+cargo test               # all unit tests (1888 on macOS)
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
 RUST_LOG=debug cargo run # enable debug logging
 ```
@@ -238,7 +238,7 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 | `src/ui_kit/keyboard_return.rs` | `give_keyboard_back()`: once the last overlay is closed, the text box it took the keyboard from has it again, unless it led to a tab (`times_tab_asked_for`: also to the active one, as Focus terminal does) or another text box. Last in each window's frame |
 | `src/ui_kit/overlay_keys.rs` | Which open overlay is on top: Escape (`escape_closes()`, asked by `overlay()`) closes the one opened last, `is_top_overlay()` |
 | `src/ui_kit/just_shown.rs` | `just_shown(ctx, id)`: the first frame something is open, per window: when a dialog's text box takes the keyboard (never a flag the windows share) |
-| `src/ui_kit/dialog_enter.rs` | `enter_answers(ctx, id)`: Enter as a dialog's answer, never in the frame that opens it (that Enter was typed before the question was there); only the dialog on top is answered, and Enter on a focused button presses that button |
+| `src/ui_kit/dialog_enter.rs` | `enter_answers(ctx, id)`: Enter as a dialog's answer, never in the frame that opens it (that Enter was typed before the question was there); only the dialog on top is answered, and Enter on a focused button presses that button. `name_box()`: the name box of such a dialog, which leaves Enter to the dialog and so keeps the keyboard when the name can't be taken |
 | `src/ui_kit/text.rs` | Rich text formatting, emphasis, code inline styling; `one_line_elided()` (one line ending in …) and `full_hover_text()` (a tooltip that never wraps, so it grows when its text does); `TextEditFontHint::font_with_hint()` (a text box's font and its placeholder in that same font) |
 
 ### Utilities & Infrastructure
@@ -471,7 +471,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/next_frame.rs` | 1 | only the search box asked for takes the keyboard, once |
 | `src/app/ui/find_bar.rs` | 4 | (real egui frames) takes the keyboard from its tab as it opens, leaves it to another box the user went to, never takes it from a dialog and has it once that is gone; counts from one, fits a narrow tab |
 | `src/ui_kit/just_shown.rs` | 2 | the first frame of each opening, per window |
-| `src/ui_kit/dialog_enter.rs` | 3 | an Enter from before the dialog is no answer, the next one is; only the dialog on top is answered; Enter on a button presses that one |
+| `src/ui_kit/dialog_enter.rs` | 4 | an Enter from before the dialog is no answer, the next one is; only the dialog on top is answered; Enter on a button presses that one, Enter leaves the keyboard in the name box |
 | `src/app/text_box_chords.rs` | 3 | real egui frames: the close shortcut deletes a word unless it is held (the bug), held it deletes nothing and still closes, Ctrl+W without a shortcut still deletes a word |
 | `src/app/pane_state.rs` | 87 | an open file is found whichever workspace it was opened in, a new buffer is no file; a new tab aimed at the split asked for (through the tab it shows, the split itself when it shows none or a stale one, nowhere when gone); each split's shown tab (into a reused buffer) (a tab dragged out or gone leaves the split showing its tab used last), previous active pane (last session), pane CRUD, tree operations (split/nested-split), remove, ratio mutation, size updates, group detach/erase/collapse, orphaned-layout pruning, Ctrl+Tab cycling within a group, per-split info bar position, moving one sets the default for new splits (others keep theirs), each pane's left nav section (a split missing from the layout gives none; one split holds every pane); split changes: a split made, a tab opened in or moved into a split while there are splits (not with one split, not a reorder), taken once; a terminal's pane is the focused one when it shows it; a click focuses its split, but not one the click closed (✖ on its only tab) |
 | `src/app/drag.rs` | 78 | drag payload/target resolution, left nav row placement (tabs only), edge-zone geometry, split-edge drops, tab-bar drops (reorder, move to a gap in another split, open new things there), one-pane-per-session and per-file delegation, per-frame cross-window drop harvesting |
@@ -526,7 +526,8 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/pending_open.rs` | 3 | each window takes its own requests in order, closed windows dropped, shared across threads |
 | `src/app/os_drop.rs` | 8 | zones (terminal pastes, other pane opens in its split, outside panes, unknown pointer), sorting folders/text/binary/missing/empty, size limit without reading, every zone paints, wording |
 | `src/os_cursor.rs` | 4 (+1 Linux) | pixels and points to window points (zoom), no scale no position, OS pointer finite; Linux: no X display makes no connection, so nothing calls `XCloseDisplay(NULL)` (headless SIGSEGV) |
-| `src/app/ui/open_folders_dialog.rs` | 4 | the first name field takes the keyboard (one and several folders), rows draw for saved/unsaved/nested, title, problem wording |
+| `src/app/ui/open_folders_dialog.rs` | 5 | the first name field takes the keyboard (one and several folders) and keeps it after Enter, rows draw for saved/unsaved/nested, title, problem wording |
+| `src/app/ui/new_label_dialog.rs` | 1 | Enter without a name leaves the keyboard in the box |
 | `src/app/ui/color_choice.rs` | 4 | a swatch click inside a dialog-layer area picks it, the custom picker opens inline (no popup); an automatic colour outside the presets and a preset both show as chosen |
 | `src/app/ui/titlebar.rs` | 9 | workspace tint only when enabled, the plain buttons (panel toggles, clock, ⚙, – □) at AA on every workspace colour and theme, idle, hovered and open, title text keeps AA on every workspace colour in every theme and on every untinted theme, every button is a view toggle in layout order (hover text in both states), ← at AA on every workspace colour and theme (greyed out: 3:1, and dimmer than enabled without a tint), a click on a greyed-out ← never reaches the drag area; Back and Forward are their own buttons |
 | `src/app/ui/titlebar_layout.rs` | 15 | no overlaps at every width 427–2560 on both platforms with every hint/monitor/pill combination and title length, narrower than the buttons, closed sessions beside the switcher and never under ⌨ (the macOS bug), everything shown when there is room, extras give way in order (never a button), long hints give way, hidden extras take no room, panel toggles in the corners (explorer at the window controls, settings before it), buttons left to right, ← → just before the title, centred together on the bar, a long title slides left to the left buttons and is cut at the right ones, one that almost fits shifts only as needed, Forward → right after Back |
@@ -648,7 +649,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/macos_hotkeys.rs` | 5 | macOS's own shortcuts read (⇧⌘3, ⌃⌘Space), unknown key codes skipped, unique key codes, the live system list |
 | `src/macos_key_repeat.rs` | 1 | the accent menu is off once installed |
 | `src/app/macos_quit.rs` | 2 | a macOS quit request is cancelled and reported once, names NUL-terminated |
-| **Total** | **1885 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1888 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 
