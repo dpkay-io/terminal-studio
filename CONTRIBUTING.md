@@ -45,11 +45,14 @@ cargo build --release
 cargo test           # all unit tests
 cargo clippy         # lints
 scripts/check.sh     # everything GitHub checks, before a push
+scripts/compare-bench.sh master   # is a frame slower? before each pull request
 RUST_LOG=debug cargo run   # with debug logging (Linux/macOS)
 $env:RUST_LOG="debug"; cargo run   # Windows PowerShell
 ```
 
 See [README.md](README.md) for platform-specific prerequisites.
+
+`scripts/compare-bench.sh <ref>` times whole frames of this checkout and of `<ref>` and fails when a case got slower. Run it on a quiet machine; CI does not, as shared runners are too noisy. `<ref>` must have the benchmark (`tests/frame_bench.rs`).
 
 ---
 

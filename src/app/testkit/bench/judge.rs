@@ -124,12 +124,13 @@ pub(super) fn main(args: impl Iterator<Item = String>) -> ExitCode {
         let [allowed, results @ ..] = paths.as_slice() else {
             return Err("no files".to_owned());
         };
-        if results.len() % 2 != 0 {
+        let (pairs, rest) = results.as_chunks::<2>();
+        if !rest.is_empty() {
             return Err("results come in pairs: base and new".to_owned());
         }
-        let pairs = results
-            .chunks_exact(2)
-            .map(|pair| Ok((read(&pair[0])?, read(&pair[1])?)))
+        let pairs = pairs
+            .iter()
+            .map(|[base, new]| Ok((read(base)?, read(new)?)))
             .collect::<Result<Vec<_>, String>>()?;
         judge(&variation(&read(allowed)?)?, &pairs)
     };

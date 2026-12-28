@@ -1324,6 +1324,7 @@ mod tests {
 #[cfg(test)]
 mod frame_cost {
     use super::*;
+    use crate::bench_support::{median_p95, screen_line};
     use alacritty_terminal::vte::ansi::{Processor, StdSyncHandler};
     use egui::{pos2, vec2};
     use std::time::Instant;
@@ -1333,12 +1334,6 @@ mod frame_cost {
     /// (columns, rows, panes side by side, pixels per point)
     const LAYOUTS: [(u16, u16, usize, f32); 3] =
         [(200, 50, 1, 2.0), (240, 65, 2, 2.0), (120, 65, 4, 1.0)];
-    /// Printable ASCII starts here; this many characters follow.
-    const FIRST_PRINTABLE: u8 = 33;
-    const PRINTABLE: u32 = 94;
-    /// Every this many characters is a space.
-    const SPACE_EVERY: u32 = 6;
-
     fn feed(session: &Arc<RwLock<Session>>, text: &str) {
         let mut s = session.write();
         let mut processor: Processor<StdSyncHandler> = Processor::new();
