@@ -21,7 +21,7 @@ Where the app is meant to behave differently, the pull request gets the label `r
 
 The harness is in `src/app/testkit`, the scenarios in `src/app/testkit/scenarios`.
 
-`components/` records no app: each specimen of the component gallery (`src/ui_kit/gallery`) alone, brought to its state by a test pointer, one file per component, and in `colours.txt` what differs in each theme from the first. Only what is drawn and the pointer are written.
+`components/` records no app: each specimen of the component gallery (`src/ui_kit/gallery`) alone, brought to its state by a test pointer, one file per component: its states in the first theme, then what differs in colour in each other one. Only what is drawn and the pointer are written, so a new component adds a file and changes none.
 
 A run of all scenarios (no filter) also fails unless every action, dialog, kind of pane, drag payload and drop target occurred in one of them (`scenarios/coverage_of_features.rs`, which says what counts; each run's `.features` files are beside what it recorded). An action counts when its keys are pressed or the palette runs it, **whether or not anything came of it**: a chord that did nothing is still counted, and a recording of it shows only that nothing changed. So each action a scenario is there for needs its own check of its effect (an assertion, or a recorded step that would differ without it).
 
