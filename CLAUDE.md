@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1923 on macOS)
+cargo test               # all unit tests (1924 on macOS)
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
 RUST_LOG=debug cargo run # enable debug logging
 ```
@@ -178,7 +178,7 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 
 | File | Responsibility |
 |------|---------------|
-| `src/search.rs` | `SearchState`, `TextSearchState`; in-session terminal text search with match navigation (matches are `CellRun`s, also over the rows a line wraps in). `FoldedLine`: a line folded for comparing that remembers each column, so highlights stay right past wide characters and letters whose lower case is longer (İ) |
+| `src/search.rs` | `SearchState`, `TextSearchState`; in-session terminal text search with match navigation (matches are `CellRun`s, also over the rows a line wraps in). `FoldedLine`: a line folded for comparing that remembers each column, so highlights stay right past wide characters and letters whose lower case is longer (İ); `keep_up_with()`: another terminal in front, or another or changed text, is searched again at the same place in the matches, without scrolling |
 | `src/search_worker.rs` | `SearchWorker`, `GlobalSearchResults`; background thread for cross-session fuzzy search, a line that wraps as one; `excerpt()` shows a result from near its match |
 | `src/file_search_worker.rs` | `FileSearchWorker`, `Found`: fuzzy search for files by name on one thread, ignoring case, best match first and equal ones by path. `search(words, root)` / `found(root)`: several folders at once, so each window's search is its own |
 
@@ -550,7 +550,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/folder_watches.rs` | 3 (+4 Unix) | letting go of one folder keeps those below, above, under another name and behind a link in it watched, a link that leads elsewhere now is followed, a change known under every name, a folder in the place of another is watched |
 | `src/app/folder_identity.rs` | 1 | a folder stays itself while its contents change or it moves; another in its place is not it |
 | `src/terminal/tests.rs` | 16 | session dims, resize (bumps the content generation only when the size changes), content preservation, OSC title, a user-given (pinned) title outlasting the shell's, cursor, bracketed paste, mouse SGR, narrowing keeps the first lines in view while there is room, and a cleared screen cleared (off Windows) |
-| `src/search.rs` | 18 | text search, match finding, index navigation, columns past wide characters and letters that fold to several, a match that wraps |
+| `src/search.rs` | 19 | text search, match finding, index navigation, columns past wide characters and letters that fold to several, a match that wraps, another terminal in front is searched again |
 | `src/renderer/terminal_pass.rs` | 27 (+1 ignored benchmark) | terminal geometry, where the drawn cursor is, nearest cell inside and outside the grid, cell rendering, scrollbar hit-testing, reverse-video text on default colours stays visible; kept mesh: reused while nothing changed (cells not copied again), rebuilt on new output, on scrolling (no generation bump), when moved, on a scale change and when egui's font atlas fills up and clears, and keeps its glyphs right when the atlas grows later in the same frame; a theme is part of the content key; a busy lock paints the kept mesh (background only before the first draw); every glyph shaped (bold twice, one background run). `frame_cost` (`--ignored`): frame times unchanged vs one new line per frame, combining marks are drawn with their character, and those no font has are left out |
 | `src/app/wheel_scroll.rs` | 4 | trackpad 1:1 whatever lines per tick, wheel notches × lines per tick (0 counts as 1), a page per page, no division by zero |
 | `src/app/claude_session.rs` | 54 | Claude process detection, session id by pid / scan / folder (ids held elsewhere skipped), project folder names (`_` `.` spaces, non-ASCII per UTF-16 unit, Mac folders Claude wrote, too long), unsafe ids, resume found in its folder / any folder / for a long path, resumes in the folder the conversation began in, `--continue` only when allowed, resume command round trip |
@@ -662,7 +662,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/macos_hotkeys.rs` | 5 | macOS's own shortcuts read (⇧⌘3, ⌃⌘Space), unknown key codes skipped, unique key codes, the live system list |
 | `src/macos_key_repeat.rs` | 1 | the accent menu is off once installed |
 | `src/app/macos_quit.rs` | 2 | a macOS quit request is cancelled and reported once, names NUL-terminated |
-| **Total** | **1923 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1924 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 

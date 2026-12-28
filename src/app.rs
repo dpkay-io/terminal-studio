@@ -2242,6 +2242,10 @@ impl App {
             let active_terminal = self.session_state.active_id;
             if let Some((sid, geo)) = active_terminal.and_then(|sid| Some((sid, self.drawn_terminal(sid)?.clone()))) {
                 if let Some(entry) = self.session_state.find(sid) {
+                    // Before the marks are drawn: they are this terminal's.
+                    if self.term_search.active {
+                        self.term_search.keep_up_with(sid, &entry.session);
+                    }
                     if self.term_search.active && !self.term_search.matches.is_empty() {
                         let session = entry.session.read();
                         let display_offset = session.term.grid().display_offset();

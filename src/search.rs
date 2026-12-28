@@ -58,6 +58,16 @@ pub struct SearchState {
     pub matches: Vec<CellRun>,
     pub current_index: Option<usize>,
     pub active: bool,
+    /// The terminal `matches` were found in (`keep_up_with`).
+    searched: Option<u32>,
+}
+
+/// The match gone to among `count` found anew: the place `index` had, kept
+/// inside them.
+fn place_again(index: Option<usize>, count: usize) -> Option<usize> {
+    count
+        .checked_sub(1)
+        .map(|last| index.unwrap_or(0).min(last))
 }
 
 impl SearchState {
@@ -67,7 +77,20 @@ impl SearchState {
             matches: Vec::new(),
             current_index: None,
             active: false,
+            searched: None,
         }
+    }
+
+    /// Searches again when the terminal in front is another one than last
+    /// time: the same place in the matches. The view is the caller's to move,
+    /// so it stays where it is.
+    pub fn keep_up_with(&mut self, terminal: u32, session: &Arc<RwLock<Session>>) {
+        if self.searched.replace(terminal) == Some(terminal) {
+            return;
+        }
+        let index = self.current_index;
+        self.search(session);
+        self.current_index = place_again(index, self.matches.len());
     }
 
     pub fn search(&mut self, session: &Arc<RwLock<Session>>) {
@@ -178,9 +201,7 @@ impl TextSearchState {
         }
         let (index, to_reveal) = (self.current_index, self.to_reveal);
         self.search(content);
-        if let Some(last) = self.matches.len().checked_sub(1) {
-            self.current_index = Some(index.unwrap_or(0).min(last));
-        }
+        self.current_index = place_again(index, self.matches.len());
         self.to_reveal = to_reveal && !self.matches.is_empty();
     }
 
@@ -433,6 +454,35 @@ mod text_search_tests {
             let found = &s.matches[0];
             assert_eq!((found.start_col, found.end_col), covered, "{query}");
         }
+    }
+
+    /// The bug: after a tab switch the marks were still where the other
+    /// terminal's matches are.
+    #[test]
+    fn another_terminal_in_front_is_searched_again() {
+        use alacritty_terminal::vte::ansi::{Processor, StdSyncHandler};
+        let terminal = |id: u32, text: &str| {
+            let mut session = Session::new_for_test(id, 20, 4);
+            let mut parser: Processor<StdSyncHandler> = Processor::new();
+            parser.advance(&mut session.term, text.as_bytes());
+            Arc::new(RwLock::new(session))
+        };
+        let (first, second) = (terminal(1, "xx xx xx"), terminal(2, "a xx xx"));
+        let third = terminal(3, "nothing");
+        let mut search = SearchState::new();
+        search.query = "xx".to_string();
+        search.keep_up_with(1, &first);
+        search.next_match();
+        search.next_match();
+        search.keep_up_with(1, &first);
+        assert_eq!((search.matches.len(), search.current_index), (3, Some(2)));
+
+        search.keep_up_with(2, &second);
+        let starts: Vec<usize> = search.matches.iter().map(|m| m.start_col).collect();
+        assert_eq!((starts, search.current_index), (vec![2, 5], Some(1)));
+
+        search.keep_up_with(3, &third);
+        assert_eq!((search.matches.len(), search.current_index), (0, None));
     }
 
     /// The bug: a word that the terminal's edge breaks was not found.
