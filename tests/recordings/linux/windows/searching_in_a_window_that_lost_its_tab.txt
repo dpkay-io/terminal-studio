@@ -180,6 +180,7 @@ window 2 "Terminal Studio — beta"
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
+    box 6,120 167×26 r6 #272839
     box 6,120 3×26 r6,0,0,6 #89b4fa
   within 0,120 180×401.81
     box 149,120 24×26 r6 #11050814
