@@ -1,5 +1,0 @@
-action:NewTerminalTab
-dialog:new label
-dialog:rename
-pane:DeferredTerminal
-pane:Terminal

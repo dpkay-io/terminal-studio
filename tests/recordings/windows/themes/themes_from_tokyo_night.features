@@ -1,7 +1,0 @@
-action:OpenSettings
-action:RightTabGitDiff
-action:SplitVertical
-dialog:quit
-dialog:settings
-pane:FileDiff
-pane:Terminal

@@ -6,7 +6,7 @@ use egui::{Key, PointerButton, Pos2};
 
 use super::across_windows::{delete_workspace, keys_reach, windows_for, windows_left, CHORD};
 use super::session_list::{open_filter, pick_under};
-use crate::app::testkit::{Area, Harness, Scenario};
+use crate::app::testkit::{Area, Harness, Probe, Scenario};
 use crate::shortcuts::AppAction;
 
 pub(super) fn all() -> Vec<Scenario> {
@@ -153,7 +153,8 @@ fn file_elsewhere(h: &mut Harness) {
     assert!(h.texts("All Workspaces").is_empty(), "only alpha listed");
     keys_reach(h, "before", 1);
     pick(h, "Open File\u{2026}", "beta/first.txt");
-    h.settle("all is quiet", |_| true);
+    let named = |p: &Probe, name: &str| p.panes.iter().filter(|t| t.label == name).count();
+    h.settle("no second tab of it", |p| named(p, "first.txt") == 1);
     h.focus_window(1);
     keys_reach(h, "after", 1);
     h.record("alpha's terminal still shown, only alpha listed");
@@ -190,7 +191,8 @@ fn card_to_the_tabs(h: &mut Harness) {
     let row = h.in_list("in beta");
     h.drag(row, Pos2::new(600.0, 400.0));
     assert_eq!(in_main(h), [0, 1], "dropped here");
-    let row = h.in_list("alpha");
+    let name = h.name_of(1);
+    let row = h.in_list(&name);
     h.click(row, PointerButton::Primary);
     keys_reach(h, "alpha's", 1);
     click_card(h, "beta");
@@ -256,6 +258,7 @@ fn filter_hides_the_focus(h: &mut Harness) {
     pick_under(h, field, "beta");
     h.settle("no longer", |p| p.zoomed.is_none());
     keys_reach(h, "again", 3);
+    assert!(h.probe().panes[0].rect.is_none(), "alpha's split is hidden");
     assert_eq!(h.probe().active_workspace.as_deref(), Some("beta"));
     h.record("beta's terminal shown, with the keyboard");
 }
@@ -278,8 +281,7 @@ fn saved_into_another_workspace(h: &mut Harness) {
     let tabs = h.probe().panes.len();
     h.settle("in the tree", |p| p.shows("\u{2261} moved.txt"));
     h.click_text("\u{2261} moved.txt");
-    h.settle("all is quiet", |_| true);
-    assert_eq!(h.probe().panes.len(), tabs, "the same tab");
+    h.settle("no second tab of it", |p| p.panes.len() == tabs);
     assert!(h.probe().shows("typed here, and more"));
 }
 

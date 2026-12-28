@@ -156,9 +156,8 @@ fn entries_of_their_own(h: &mut Harness) {
     h.click_text("Close all sessions");
     assert!(h.dialog_open("close all"), "asked first, as for two tabs");
     h.click_text("Close All");
-    // Not recorded: the order the closed sessions are kept in differs from
-    // run to run, see docs/restructure/bugs.md.
     h.settle("all closed", |p| p.panes.is_empty());
+    h.record("all closed");
 }
 
 /// Clicks the tab of Markdown files in the right panel that reads `label`.
@@ -286,9 +285,8 @@ fn closing_every_tab_of_a_split(h: &mut Harness) {
     assert!(h.dialog_open("close all"), "asked first, for two tabs");
     assert_eq!(h.probe().panes.len(), 3);
     h.click_text("Close All");
-    // Not recorded: see docs/restructure/bugs.md, the order of closed
-    // sessions.
     h.settle("the split closed", |p| p.panes.len() == 1);
+    h.record("the split closed");
     let left = h.probe();
     assert_eq!(left.splits.len(), 1);
     assert_eq!(left.splits[0].panes, other, "the other split's tab stays");

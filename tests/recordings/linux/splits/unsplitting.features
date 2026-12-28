@@ -1,6 +1,0 @@
-action:CommandPalette
-action:SplitHorizontal
-action:Unsplit
-action:UnsplitAll
-dialog:palette
-pane:Terminal

@@ -1,5 +1,0 @@
-action:NewTerminalTab
-action:SearchAllSessions
-dialog:rename
-dialog:search everywhere
-pane:Terminal

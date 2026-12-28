@@ -153,8 +153,7 @@ fn actions(h: &mut Harness) {
     h.escape();
 }
 
-/// The file of the tab in front, shown in the tree. From a diff only: while a
-/// file is being edited the chord does nothing (docs/restructure/bugs.md).
+/// The file of the tab in front, shown in the tree: here that of a diff.
 fn reveal(h: &mut Harness) {
     bind(h);
     h.repository("alpha", &[("plan.txt", "a plan\n")]);
@@ -202,8 +201,7 @@ fn workspaces(h: &mut Harness) {
     press(h, "next_workspace");
     assert_eq!(shown(h), "alpha", "gamma has its own window");
 
-    // "Focus terminal" does nothing (docs/restructure/bugs.md): the terminal
-    // has the keyboard anyway, and keeps it.
+    // The terminal has the keyboard already, and keeps it.
     press(h, "focus_terminal");
     h.type_text("still here");
     assert_eq!(h.typed(1), b"still here");

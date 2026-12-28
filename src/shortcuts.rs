@@ -1972,6 +1972,7 @@ mod tests {
         assert_eq!(unnamed, expected, "keys that can't be bound");
     }
 
+    #[test]
     fn an_action_works_while_writing_under_one_rule_only() {
         for action in ALL_ACTIONS {
             let rules = [

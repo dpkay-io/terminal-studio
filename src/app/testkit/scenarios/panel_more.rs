@@ -9,8 +9,7 @@ use egui::{vec2, Modifiers, MouseWheelUnit, PointerButton, Pos2};
 use crate::app::testkit::{Area, Harness, Probe, Scenario};
 
 pub(super) fn all() -> Vec<Scenario> {
-    #[allow(unused_mut)]
-    let mut all = Scenario::list(
+    Scenario::list(
         Area::Files,
         &[
             ("markdown_named_in_a_terminal", markdown_named),
@@ -18,20 +17,12 @@ pub(super) fn all() -> Vec<Scenario> {
             ("links_held_with_the_command_key", links),
             ("tabs_of_the_right_panel", panel_tabs),
             ("the_line_over_the_notes", notes_line),
+            (
+                "two_terminals_in_one_repository",
+                one_repository_two_folders,
+            ),
         ],
-    );
-    // Letting go of a folder lets go of all that is in it on Linux: nothing
-    // done in the second terminal's folder is heard of again there, so this
-    // can't be played. See docs/restructure/bugs.md.
-    #[cfg(not(target_os = "linux"))]
-    all.extend(Scenario::list(
-        Area::Files,
-        &[(
-            "two_terminals_in_one_repository",
-            one_repository_two_folders,
-        )],
-    ));
-    all
+    )
 }
 
 /// Longer ago than a file a program has just written.
@@ -115,7 +106,6 @@ fn becomes_a_repository(h: &mut Harness) {
 }
 
 /// The repository is watched for the second folder once the first is left.
-#[cfg(not(target_os = "linux"))]
 fn one_repository_two_folders(h: &mut Harness) {
     use crate::shortcuts::AppAction;
 

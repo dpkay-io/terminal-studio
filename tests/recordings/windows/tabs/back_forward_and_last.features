@@ -1,6 +1,0 @@
-action:GoBack
-action:GoForward
-action:NewTerminalTab
-action:SwitchToLastSession
-dialog:rename
-pane:Terminal

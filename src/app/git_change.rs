@@ -611,6 +611,18 @@ mod tests {
         assert!(staged.iter().all(|f| f.staged));
     }
 
+    /// A repository made inside this one is listed as its folder.
+    #[test]
+    fn a_folder_is_deleted_with_all_in_it() {
+        let repo = TestRepo::with(&[("kept.txt", "")]);
+        repo.write("inner/deep/a.txt", "");
+        repo.git(&["init", "-q", "inner"]);
+        assert_eq!(repo.status(), "?? inner/\n");
+        made(&repo, Change::Delete("inner/".into()));
+        assert!(!repo.root().join("inner").exists());
+        assert!(repo.root().join("kept.txt").exists());
+    }
+
     #[test]
     fn an_ignored_name_is_no_pattern() {
         let repo = TestRepo::empty();

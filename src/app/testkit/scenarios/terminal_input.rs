@@ -206,7 +206,8 @@ fn with_a_second_window_open(h: &mut Harness) {
 /// that tab's terminal.
 fn an_arrow_right_before_a_click(h: &mut Harness) {
     h.start_in_alpha();
-    h.rename_tab("alpha", "first");
+    let name = h.name_of(1);
+    h.rename_tab(&name, "first");
     h.open_terminal();
     let first = h.in_list("first");
     h.move_to(first);

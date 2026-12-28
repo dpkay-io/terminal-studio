@@ -1,5 +1,0 @@
-action:NewTerminalTab
-action:SplitHorizontal
-action:SplitVertical
-action:ToggleTabBar
-pane:Terminal

@@ -2,10 +2,15 @@
 //! through its files, opening them, showing an open one in the tree and the
 //! Markdown a terminal speaks of.
 
+use std::time::Duration;
+
 use egui::{Key, Modifiers, PointerButton};
 
 use crate::app::testkit::{Area, Harness, Scenario};
 use crate::shortcuts::AppAction;
+
+/// The app looks for folders that are gone or back this often.
+const LOOKS_AGAIN: Duration = Duration::from_secs(3);
 
 pub(super) fn all() -> Vec<Scenario> {
     Scenario::list(
@@ -112,16 +117,20 @@ fn changes_by_another_program(h: &mut Harness) {
 fn the_folder_deleted_and_back(h: &mut Harness) {
     a_project(h);
     h.start_in_alpha();
-    assert!(shown(h, &file("readme.txt")));
-    let alpha = h.work().join("alpha");
-    std::fs::remove_dir_all(&alpha).expect("removed");
-    h.settle("nothing in the tree", |p| !p.shows(&file("readme.txt")));
+    // The shell itself stays in alpha: Windows keeps a program's folder.
+    let src = h.work().join("alpha").join("src");
+    h.shell_goes_to(1, &src);
+    assert!(shown(h, &file("main.txt")));
+    std::fs::remove_dir_all(&src).expect("removed");
+    h.settle("nothing in the tree", |p| !p.shows(&file("main.txt")));
+    h.advance(LOOKS_AGAIN);
     h.record("the folder is gone");
 
-    h.write_file("alpha/back.txt", "back\n");
+    h.write_file("alpha/src/back.txt", "back\n");
+    h.advance(LOOKS_AGAIN);
     h.settle("what is in it now", |p| p.shows(&file("back.txt")));
     h.record("the folder is back");
-    h.write_file("alpha/later.txt", "later\n");
+    h.write_file("alpha/src/later.txt", "later\n");
     h.settle("and is watched", |p| p.shows(&file("later.txt")));
 }
 

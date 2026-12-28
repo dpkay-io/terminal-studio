@@ -164,9 +164,8 @@ fn closing_tabs(h: &mut Harness) {
     assert_eq!(h.probe().panes.len(), 2);
     close_all(h);
     h.click_text("Close All");
-    // Checked and not recorded: the two go into Recently Closed in either
-    // order (docs/restructure/bugs.md).
     h.settle("none left", |p| p.panes.is_empty());
+    h.record("none left");
 }
 
 /// A tab with edits that are not saved asks first.

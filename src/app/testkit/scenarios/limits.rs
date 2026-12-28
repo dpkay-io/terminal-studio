@@ -219,7 +219,9 @@ fn restored_beside_thirty(h: &mut Harness) {
     }
     h.record("the restored one waits for a place");
 
-    let other = h.last_in_list("alpha");
+    let newest = h.probe().sessions.iter().map(|s| s.id).max();
+    let name = h.name_of(newest.expect("thirty of them"));
+    let other = h.last_in_list(&name);
     h.click(other, PointerButton::Middle);
     h.settle("it took the place", |p| p.shows("printed in waits"));
     assert_eq!(terminals(h), 30);

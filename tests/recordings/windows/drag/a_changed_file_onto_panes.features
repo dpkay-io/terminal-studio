@@ -1,7 +1,0 @@
-action:RightTabGitDiff
-drag:Diff
-drop:GroupArea
-drop:GroupTabBar
-drop:SplitEdge
-pane:FileDiff
-pane:Terminal

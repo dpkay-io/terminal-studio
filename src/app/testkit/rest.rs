@@ -70,24 +70,6 @@ impl Harness {
         self.until_still(what, deadline, &done);
     }
 
-    /// Draws until `done`, for what a thread does that asks for no frame: the
-    /// detector of the programs in the terminals (docs/restructure/bugs.md).
-    pub fn draw_until(&mut self, what: &str, done: impl Fn(&Probe) -> bool) {
-        let deadline = Instant::now() + PATIENCE;
-        self.at_rest = None;
-        loop {
-            self.next_work(deadline)
-                .unwrap_or_else(|why| self.give_up(what, &why));
-            self.last_frame.excuse();
-            self.draw();
-            if done(&self.look().probe) {
-                return;
-            }
-            assert!(Instant::now() < deadline, "waited for {what}");
-            std::thread::sleep(POLL);
-        }
-    }
-
     /// Comes to rest, unless nothing has happened since it last did.
     pub(super) fn rest(&mut self) -> &Seen {
         // Also what a scenario does to files on its own, without a word here.

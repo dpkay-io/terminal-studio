@@ -1,5 +1,0 @@
-action:CloseCurrentPane
-action:NewFile
-dialog:save changes
-pane:FileEditor
-pane:Terminal

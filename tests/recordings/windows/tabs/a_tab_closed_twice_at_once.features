@@ -1,6 +1,0 @@
-action:CloseCurrentPane
-action:NewTerminalTab
-action:ReopenClosedSession
-dialog:closed sessions
-dialog:rename
-pane:Terminal

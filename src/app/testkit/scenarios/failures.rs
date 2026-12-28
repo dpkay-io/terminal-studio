@@ -97,9 +97,8 @@ fn assert_backed_up(h: &Harness) {
 }
 
 /// With every JSON file damaged the app starts as new and says so, and each
-/// file it replaces is kept beside it. No output of earlier terminals is
-/// saved here: the app deletes it when session.json is damaged, which is a
-/// loss and not to be recorded as behaviour (docs/restructure/bugs.md).
+/// file it replaces is kept beside it. What becomes of the output of earlier
+/// terminals then: `saved_output_outlives_its_list`.
 fn damaged_files(h: &mut Harness) {
     for name in JSON_FILES {
         h.data_file(name, &damaged(name));
@@ -342,9 +341,7 @@ fn deleted_folder(h: &mut Harness) {
     let alpha = h.work().join("alpha");
     let report = folder_report(&alpha.to_string_lossy());
     h.shell_prints(2, report.as_bytes());
-    // Another tab and back, or a file opened now is filed under beta and the
-    // tree jumps there: the row "A file opened from the tree of a terminal that
-    // has `cd`'d into another workspace" of docs/restructure/bugs.md.
+    // Another tab and back: the tree is the folder of the tab in front.
     let first = h.name_of(1);
     let row = h.in_list(&first);
     h.click(row, PointerButton::Primary);

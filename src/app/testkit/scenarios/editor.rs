@@ -106,8 +106,7 @@ fn changed_by_another_program(h: &mut Harness) {
 
     end_of(h, "as another program left it");
     h.type_text(", and me");
-    // The other program's text is not read, and saving writes over it without
-    // a word: see docs/restructure/bugs.md.
+    // What saving does then: `asked_before_replacing`.
     h.write_file("alpha/shared.txt", "changed once more\n");
     h.settle("the edit kept", |p| !p.shows("changed once more"));
     assert!(h.probe().shows("as another program left it, and me"));
@@ -251,7 +250,8 @@ fn changed_behind_an_edit(h: &mut Harness) {
     end_of(h, "as it was");
     h.type_text(", mine");
     h.write_file("alpha/shared.txt", "theirs\n");
-    h.settle("the edit kept", |p| !p.shows("theirs"));
+    // At rest the app has read what the other program wrote.
+    h.settle("the edit kept", |p| p.shows("as it was, mine"));
 }
 
 fn asked_before_replacing(h: &mut Harness) {
