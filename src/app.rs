@@ -146,8 +146,8 @@ mod zoomed_split;
 
 use crate::terminal::selection::{self, GridPoint};
 use crate::ui_kit::{
-    collapse_arrow, scroll_area, EmptyState, FillSize, ScrollKind, SearchField, Tab, TabStrip,
-    TabTrailing,
+    collapse_arrow, scroll_area, EmptyState, FillSize, PanelDivider, ScrollKind, SearchField, Tab,
+    TabStrip, TabTrailing,
 };
 use file_browser::{render_dir_tree, render_flat_file_list, RevealState};
 use labels::LabelRegistry;
@@ -1739,35 +1739,8 @@ impl App {
                     egui::pos2(panel_rect.left(), div_top),
                     egui::vec2(panel_w, DIV_H),
                 );
-                let div_resp = ui.interact(
-                    div_rect,
-                    self.vp_id("notes_panel_divider"),
-                    egui::Sense::DRAG,
-                );
-                if div_resp.hovered() || div_resp.dragged() {
-                    ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeVertical);
-                }
-                {
-                    let t = theme::active();
-                    let div_hovered = div_resp.hovered();
-                    let div_dragged = div_resp.dragged();
-                    let line_w = div_rect.width() * 0.6;
-                    let line_x = div_rect.center().x - line_w * 0.5;
-                    let line_y = div_rect.center().y;
-                    let anim_t = ui.ctx().animate_bool_with_time(
-                        self.vp_id("right_div_anim"),
-                        div_hovered || div_dragged,
-                        theme::ANIM_FAST,
-                    );
-                    let color = theme::lerp_color(t.border_subtle, t.border_focus, anim_t);
-                    ui.painter().line_segment(
-                        [
-                            egui::pos2(line_x, line_y),
-                            egui::pos2(line_x + line_w, line_y),
-                        ],
-                        egui::Stroke::new(theme::STROKE_THIN, color),
-                    );
-                }
+                let div_resp =
+                    PanelDivider::new(self.vp_id("notes_panel_divider")).show(ui, div_rect);
                 if !self.notes_panel_collapsed && div_resp.dragged() {
                     let delta = div_resp.drag_delta().y;
                     // drag down → notes shrinks; drag up → notes grows

@@ -8,6 +8,7 @@
 use crate::editor_group::GroupNode;
 use crate::pane_tree::SplitDir;
 use crate::theme;
+use crate::ui_kit::{Axis, Divider, MenuItem};
 
 /// A change asked for on a divider this frame.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -32,11 +33,11 @@ const FLIP_TOOLTIP: &str = "Keeps both tabs and their sizes";
 /// The divider's hover text: what a drag and a right-click do.
 const DIVIDER_TOOLTIP: &str = "Drag to resize \u{00b7} right-click to switch the layout";
 
-/// A point's coordinate along the axis a divider of `dir` moves on.
-fn along(dir: SplitDir, p: egui::Pos2) -> f32 {
+/// The axis the divider of a split of `dir` moves on.
+fn axis(dir: SplitDir) -> Axis {
     match dir {
-        SplitDir::Horizontal => p.x,
-        SplitDir::Vertical => p.y,
+        SplitDir::Horizontal => Axis::X,
+        SplitDir::Vertical => Axis::Y,
     }
 }
 
@@ -57,7 +58,6 @@ pub(in crate::app) fn ratio_at(dir: SplitDir, rect: egui::Rect, at: f32, ratio: 
 
 /// Draw the divider of split `split_id` (`dir`, at `ratio`) in `div_rect`,
 /// the split covering `rect`, and record a drag or a menu pick in `edits`.
-#[expect(clippy::disallowed_methods, reason = "restructure: Task 12")]
 pub(in crate::app) fn split_divider(
     ui: &mut egui::Ui,
     split_id: u32,
@@ -68,92 +68,23 @@ pub(in crate::app) fn split_divider(
     edits: &mut Vec<SplitEdit>,
 ) {
     let div_id = egui::Id::unique(("group_split_div", split_id));
-    let div_resp = ui.interact(div_rect, div_id, egui::Sense::CLICK | egui::Sense::DRAG);
-    let menu_open = egui::Popup::is_id_open(ui.ctx(), egui::Popup::default_response_id(&div_resp));
-    let is_active = div_resp.dragged() || div_resp.hovered() || menu_open;
-    let anim_t = ui
-        .ctx()
-        .animate_bool_with_time(div_id.with("anim"), is_active, theme::ANIM_FAST);
-    let t = theme::active();
-    let drag_t =
-        ui.ctx()
-            .animate_bool_with_time(div_id.with("drag"), div_resp.dragged(), theme::ANIM_FAST);
-    let line_width = theme::STROKE_THIN + (theme::STROKE_MEDIUM - theme::STROKE_THIN) * drag_t;
-    let line_color = theme::lerp_color(t.border_subtle, t.border_focus, anim_t);
-    let stroke = egui::Stroke::new(line_width, line_color);
-    let center = div_rect.center();
-    match dir {
-        SplitDir::Horizontal => ui.painter().line_segment(
-            [
-                egui::pos2(center.x, div_rect.min.y),
-                egui::pos2(center.x, div_rect.max.y),
-            ],
-            stroke,
-        ),
-        SplitDir::Vertical => ui.painter().line_segment(
-            [
-                egui::pos2(div_rect.min.x, center.y),
-                egui::pos2(div_rect.max.x, center.y),
-            ],
-            stroke,
-        ),
-    };
-    // Grab handle dots, along the line.
-    if anim_t > 0.01 {
-        let dot_color = theme::lerp_color(
-            egui::Color32::TRANSPARENT,
-            theme::lerp_color(t.overlay0, t.fg_secondary, anim_t),
-            anim_t,
-        );
-        for i in [-1.0_f32, 0.0, 1.0] {
-            let offset = i * theme::DOT_GAP;
-            let dot = match dir {
-                SplitDir::Horizontal => egui::pos2(center.x, center.y + offset),
-                SplitDir::Vertical => egui::pos2(center.x + offset, center.y),
-            };
-            ui.painter().circle_filled(dot, theme::DOT_R, dot_color);
-        }
-    }
-
-    // The divider follows the pointer, held where it was pressed: a drag
-    // is only reported past egui's threshold (the divider also takes
-    // clicks, for its menu), so adding up deltas would leave it behind.
-    let grab_id = div_id.with("grab");
-    if div_resp.drag_started() {
-        let pressed_at = ui.input(|i| i.pointer.press_origin());
-        let offset = pressed_at.map_or(0.0, |p| along(dir, p) - along(dir, center));
-        ui.data_mut(|d| d.insert_temp(grab_id, offset));
-    }
-    if div_resp.dragged() {
-        if let Some(pointer) = div_resp.interact_pointer_pos() {
-            let offset = ui.data(|d| d.get_temp::<f32>(grab_id)).unwrap_or(0.0);
-            let new_ratio = ratio_at(dir, rect, along(dir, pointer) - offset, ratio);
-            edits.push(SplitEdit::Resize {
-                split_id,
-                ratio: new_ratio,
-            });
-        }
-    }
-
-    if div_resp.hovered() || div_resp.dragged() {
-        ui.ctx().set_cursor_icon(match dir {
-            SplitDir::Horizontal => egui::CursorIcon::ResizeHorizontal,
-            SplitDir::Vertical => egui::CursorIcon::ResizeVertical,
+    let divider = Divider::new(div_id, axis(dir)).show(ui, div_rect);
+    if let Some(at) = divider.dragged_to {
+        edits.push(SplitEdit::Resize {
+            split_id,
+            ratio: ratio_at(dir, rect, at, ratio),
         });
     }
-    div_resp.context_menu(|ui| {
-        if ui
-            .button(flip_label(dir))
-            .on_hover_text(FLIP_TOOLTIP)
-            .clicked()
-        {
+    divider.response.context_menu(|ui| {
+        let flip = MenuItem::new(flip_label(dir)).show(ui);
+        if flip.on_hover_text(FLIP_TOOLTIP).clicked() {
             edits.push(SplitEdit::Flip { split_id });
             ui.close();
         }
     });
     // Not while dragging or with the menu open: it would sit over them.
-    if !div_resp.dragged() && !menu_open {
-        div_resp.on_hover_text_at_pointer(DIVIDER_TOOLTIP);
+    if !divider.response.dragged() && !divider.menu_open {
+        divider.response.on_hover_text_at_pointer(DIVIDER_TOOLTIP);
     }
 }
 
