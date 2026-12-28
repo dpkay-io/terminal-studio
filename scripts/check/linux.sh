@@ -44,11 +44,15 @@ files() {
 
 # rsync by content: a file keeps its time while it stays the same, and gets a
 # new one when it changes, also to an older version; that is how cargo tells.
+# Some tests look at the repository they run in, so there is one.
 readonly TAKE_OVER='
 set -e
 rm -rf /tmp/in && mkdir /tmp/in && tar -xf - -C /tmp/in
-rsync -rlpc --delete /tmp/in/ /work/src/
-rm -rf /tmp/in /work/target/tmp/scenarios'
+rsync -rlpc --delete --exclude /.git /tmp/in/ /work/src/
+rm -rf /tmp/in /work/target/tmp/scenarios
+[ -d .git ] || git init -q
+git rev-parse -q --verify HEAD >/dev/null ||
+  git -c user.name=check -c user.email=check@localhost commit -q --allow-empty -m "Checked files"'
 
 run() {
   docker run --rm -i --init --name "$NAME" \
@@ -60,6 +64,7 @@ files | COPYFILE_DISABLE=1 tar --null -T - -cf - | run bash -c "$TAKE_OVER" ||
   give_up "the files could not be copied into the container"
 run bash scripts/check.sh here "$@" </dev/null
 outcome=$?
+run tar -cf - target/check </dev/null | tar -xf -
 
 # Everything the scenarios recorded that is not what the checkout holds.
 readonly DIFFERENT='

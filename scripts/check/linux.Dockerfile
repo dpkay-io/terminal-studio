@@ -4,9 +4,12 @@
 # can't.
 FROM ubuntu:26.04
 ENV DEBIAN_FRONTEND=noninteractive
+# git from where GitHub's image has it: some scenarios show what git says.
 RUN apt-get update -qq \
+ && apt-get install -y -qq --no-install-recommends ca-certificates software-properties-common \
+ && add-apt-repository -y ppa:git-core/ppa \
  && apt-get install -y -qq --no-install-recommends \
-      build-essential ca-certificates curl git locales rsync \
+      build-essential curl git locales rsync \
       pkg-config libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev \
       gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64 \
  && locale-gen C.UTF-8 && rm -rf /var/lib/apt/lists/*
