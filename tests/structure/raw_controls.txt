@@ -13,7 +13,7 @@ src/app/testkit/terminal_drawing.rs 1
 src/app/ui/command_palette.rs 3
 src/app/ui/dialogs.rs 3
 src/app/ui/failure_box.rs 3
-src/app/ui/find_bar.rs 3
+src/app/ui/find_bar.rs 2
 src/app/ui/git_panel.rs 5
 src/app/ui/left_panel/session_list.rs 28
 src/app/ui/left_panel/workspace_section.rs 11
