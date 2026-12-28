@@ -13,6 +13,14 @@ pub fn enter_answers(ctx: &egui::Context, id: egui::Id) -> bool {
         && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter))
 }
 
+/// The box for a name in a dialog that Enter answers. Enter is left to the
+/// dialog: the box keeps the keyboard when the name can't be taken.
+pub fn name_box(text: &mut String) -> egui::TextEdit<'_> {
+    egui::TextEdit::singleline(text)
+        .desired_width(f32::INFINITY)
+        .return_key(None)
+}
+
 /// Whether something other than a text box has the keyboard. A box that Enter
 /// just took it from counts as none.
 fn button_has_keyboard(ctx: &egui::Context) -> bool {
@@ -63,6 +71,37 @@ mod tests {
         assert_eq!(frame(&ctx, &["quit"], true, false), None);
         assert_eq!(frame(&ctx, &["quit"], false, false), None);
         assert_eq!(frame(&ctx, &["quit"], true, false), Some("quit"));
+    }
+
+    /// The bug: Enter on a name that is taken took the keyboard from its
+    /// box, and what was typed next went nowhere.
+    #[test]
+    fn enter_leaves_the_keyboard_in_the_name_box() {
+        let ctx = egui::Context::default();
+        let id = egui::Id::unique("save");
+        let mut name = String::from("taken");
+        let mut draw = |events: Vec<egui::Event>| {
+            let input = egui::RawInput {
+                events,
+                ..Default::default()
+            };
+            let mut answered = false;
+            run_pass(&ctx, input, |ctx| {
+                overlay(ctx, id, OverlayPlace::Center, false, |ui, _| {
+                    let field = ui.add(name_box(&mut name));
+                    if crate::ui_kit::just_shown(ui.ctx(), field.id) {
+                        field.request_focus();
+                    }
+                    answered = enter_answers(ui.ctx(), id);
+                });
+            });
+            answered
+        };
+        draw(Vec::new());
+        draw(Vec::new());
+        assert!(draw(vec![key_pressed(egui::Key::Enter)]), "Enter answers");
+        draw(vec![egui::Event::Text("2".into())]);
+        assert!(name.contains('2'), "typed into the box: {name:?}");
     }
 
     #[test]

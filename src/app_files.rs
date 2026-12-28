@@ -51,8 +51,16 @@ pub struct Unsaved {
 pub struct Problems {
     pub lost: Vec<Lost>,
     pub unsaved: Vec<Unsaved>,
-    /// Why the output of a closed terminal is gone, the latest that is.
-    pub dropped_output: Option<String>,
+    /// The latest closed terminal whose output could not be kept.
+    pub dropped_output: Option<DroppedOutput>,
+}
+
+/// Output of a closed terminal that Recently Closed does not have.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DroppedOutput {
+    pub why: String,
+    /// The folder that has what was saved of it before, when one does.
+    pub kept_in: Option<String>,
 }
 
 impl Problems {
@@ -338,8 +346,23 @@ fn reason(e: &std::io::Error) -> String {
 
 /// Notes that the output of a terminal that was closed could not be stored.
 pub fn note_dropped_output(e: &std::io::Error) {
-    log::error!("a closed terminal's output is lost: {e}");
-    change(|problems| problems.dropped_output = Some(reason(e)));
+    log::error!("can't record a closed terminal's output: {e}");
+    let dropped = DroppedOutput {
+        why: reason(e),
+        kept_in: None,
+    };
+    change(|problems| problems.dropped_output = Some(dropped));
+}
+
+/// Notes that output saved earlier, which could not be recorded, is in the
+/// folder `dir`.
+pub fn note_dropped_output_kept(dir: &Path) {
+    let kept_in = name_of(dir);
+    change(|problems| {
+        if let Some(dropped) = &mut problems.dropped_output {
+            dropped.kept_in = Some(kept_in);
+        }
+    });
 }
 
 /// Notes how the latest save of `what` went.

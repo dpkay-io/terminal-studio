@@ -54,6 +54,11 @@ fn bar_rect(tab: egui::Rect) -> egui::Rect {
     )
 }
 
+/// The bar of a tab drawn in `tab` hides what is above this.
+pub(in crate::app) fn covered_to(tab: egui::Rect) -> f32 {
+    bar_rect(tab).bottom()
+}
+
 /// What is beside the box.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Controls {

@@ -75,9 +75,24 @@ pub(super) struct WindowView {
     pub(super) mouse_reports: super::term_mouse::MouseReports,
     /// Per window, as its own terminal has the keyboard.
     pub(super) terminal_ime: super::term_ime::TerminalIme,
+    /// Per window: the find bar of a terminal, and that of a file or note.
+    pub(super) term_search: crate::search::SearchState,
+    pub(super) text_search: crate::search::TextSearchState,
 }
 
 impl WindowView {
+    /// A find bar or a dialog of this window's own is up.
+    fn is_busy(&self) -> bool {
+        self.term_search.active
+            || self.text_search.active
+            || self.workspace_dialog.is_some()
+            || self.workspace_edit_dialog.is_some()
+            || self.show_settings
+            || self.show_shortcut_help
+            || self.show_quick_switcher
+            || self.git_dialogs.any_open()
+    }
+
     pub(super) fn new_for_workspace(ws_id: u64) -> Self {
         WindowView {
             active_group: Some(ws_id),
@@ -125,6 +140,8 @@ impl WindowView {
             last_title_sent: None,
             mouse_reports: Default::default(),
             terminal_ime: Default::default(),
+            term_search: crate::search::SearchState::new(),
+            text_search: crate::search::TextSearchState::new(),
         }
     }
 }
@@ -242,6 +259,12 @@ impl DeferredSaves {
     }
 }
 
+/// Whether a window other than the main one has a find bar or a dialog up,
+/// which egui's memory must not be cleared under.
+pub(super) fn any_window_is_busy(windows: &[ExtraWindow]) -> bool {
+    windows.iter().any(|window| window.view.is_busy())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -277,6 +300,62 @@ mod tests {
         assert_eq!(workspaces(&take_closing(&mut windows)), [1]);
         assert_eq!(workspaces(&windows), [2, 3]);
         assert!(take_closing(&mut windows).is_empty());
+    }
+
+    /// Find belonged to the app: its bar showed in every window, and the
+    /// main window's tab took the scroll meant for another.
+    #[test]
+    fn each_window_has_its_own_find() {
+        let view = WindowView::new_for_workspace(1);
+        assert!(!view.term_search.active && !view.text_search.active);
+    }
+
+    /// What a window's view holds is only the window's while `swap_view`
+    /// swaps it.
+    #[test]
+    fn every_field_of_a_windows_view_is_swapped() {
+        let view = include_str!("multi_window.rs");
+        let fields = view
+            .split_once("struct WindowView {")
+            .and_then(|(_, rest)| rest.split_once("\n}"))
+            .expect("the struct")
+            .0;
+        let swap = include_str!("state.rs")
+            .split_once("fn swap_view(")
+            .and_then(|(_, rest)| rest.split_once("\n    }"))
+            .expect("swap_view")
+            .0;
+        let names = fields
+            .lines()
+            .filter_map(|line| line.trim().strip_prefix("pub(super) "))
+            .filter_map(|line| line.split_once(':'))
+            .map(|(name, _)| name);
+        for name in names {
+            let used = [")", ",", "\n"].map(|end| format!("&mut view.{name}{end}"));
+            assert!(
+                used.iter().any(|u| swap.contains(u)),
+                "{name} is not swapped"
+            );
+        }
+    }
+
+    /// The bug: the clear of egui's memory looked at the main window only.
+    #[test]
+    fn a_window_with_find_or_a_dialog_up_is_busy() {
+        let busy = |change: fn(&mut WindowView)| {
+            let mut windows = windows_of(&[1, 2]);
+            change(&mut windows[1].view);
+            any_window_is_busy(&windows)
+        };
+        assert!(!busy(|_| {}));
+        assert!(busy(|view| view.term_search.active = true));
+        assert!(busy(|view| view.text_search.active = true));
+        assert!(busy(|view| view.show_settings = true));
+        assert!(busy(|view| view.show_quick_switcher = true));
+        assert!(busy(|view| {
+            view.workspace_edit_dialog =
+                Some(WorkspaceEditDialog::new(1, "a".to_owned(), [0, 0, 0]))
+        }));
     }
 
     #[test]

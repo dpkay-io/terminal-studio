@@ -1,4 +1,5 @@
 use super::diff_parser::{DiffLineKind, DiffViewMode};
+use super::diff_scroll::{row_height, scroll_to_match, DiffScroll};
 use crate::theme;
 
 const HUNK_PREV_ICON: &str = "\u{2191}";
@@ -163,7 +164,7 @@ fn paint_highlighted_line(
         }
         let galley = ui.fonts_mut(|f| f.layout_job(job));
         let y = rect.center().y - galley.size().y / 2.0;
-        painter.galley(egui::pos2(rect.min.x + 4.0, y), galley, t.text);
+        painter.galley(egui::pos2(rect.min.x + DIFF_TEXT_INSET, y), galley, t.text);
     } else {
         let fg = match kind {
             DiffLineKind::Added => t.git_added,
@@ -172,7 +173,7 @@ fn paint_highlighted_line(
         };
         let fg = theme::readable_on(fg, background);
         painter.text(
-            egui::pos2(rect.min.x + 4.0, rect.center().y),
+            egui::pos2(rect.min.x + DIFF_TEXT_INSET, rect.center().y),
             egui::Align2::LEFT_CENTER,
             content,
             font.clone(),
@@ -200,6 +201,8 @@ const DIFF_GUTTER_W: f32 = 36.0;
 const DIFF_INDICATOR_W: f32 = 16.0;
 /// The narrowest a line's text column gets.
 const DIFF_MIN_CONTENT_W: f32 = 200.0;
+/// Between a line's column and its text.
+const DIFF_TEXT_INSET: f32 = 4.0;
 /// A monospace glyph, to measure how wide a line's text is.
 const WIDTH_PROBE_CHAR: char = '0';
 
@@ -233,7 +236,7 @@ fn compute_hunk_start_indices(
 pub(super) fn render_inline_diff_full(
     ui: &mut egui::Ui,
     content: &DiffContent<'_>,
-    scroll_to_hunk: Option<usize>,
+    scroll: Option<DiffScroll>,
     zoom: f32,
 ) {
     let DiffContent {
@@ -263,11 +266,13 @@ pub(super) fn render_inline_diff_full(
     let content_w = longest as f32 * char_w + theme::SP_4 * zoom;
 
     let hunk_starts = compute_hunk_start_indices(&lines, hunks);
-    let scroll_target_line = scroll_to_hunk.and_then(|idx| hunk_starts.get(idx).copied());
+    let scroll_target_line = match scroll {
+        Some(DiffScroll::Hunk(idx)) => hunk_starts.get(idx).copied(),
+        _ => None,
+    };
 
     let line_count = lines.len();
-    let spacing = ui.spacing().item_spacing.y;
-    let row_h = line_h + spacing;
+    let row_h = row_height(ui, line_h);
     let content_top = ui.cursor().top();
     let clip = ui.clip_rect();
     let buffer = 5_usize;
@@ -280,6 +285,8 @@ pub(super) fn render_inline_diff_full(
         ui.add_space(first_visible as f32 * row_h);
     }
 
+    // Where every line's text starts.
+    let mut text_left = None;
     for line in lines.iter().take(last_visible).skip(first_visible) {
         let bg_color = line_tint(line.kind, t);
 
@@ -345,6 +352,7 @@ pub(super) fn render_inline_diff_full(
                     .and_then(|n| new_highlights.and_then(|h| h.get(n - 1))),
             };
 
+            text_left = Some(content_rect.min.x + DIFF_TEXT_INSET);
             paint_highlighted_line(
                 ui,
                 content_rect,
@@ -367,6 +375,20 @@ pub(super) fn render_inline_diff_full(
         let target_rect =
             egui::Rect::from_min_size(egui::pos2(0.0, target_y), egui::vec2(1.0, row_h));
         ui.scroll_to_rect(target_rect, Some(egui::Align::Center));
+    }
+    if let Some(DiffScroll::Match { found, covered_to }) = scroll {
+        let number = Some(found.line + 1);
+        if let Some(row) = lines.iter().position(|l| l.new_lineno == number) {
+            let y = content_top + row as f32 * row_h;
+            let text = text_left.map(|x| (x, lines[row].content.as_str(), &font_mono));
+            scroll_to_match(
+                ui,
+                found,
+                egui::Rangef::new(y, y + line_h),
+                covered_to,
+                text,
+            );
+        }
     }
 }
 
@@ -403,7 +425,7 @@ fn compute_sbs_hunk_start_indices(
 pub(super) fn render_side_by_side_diff(
     ui: &mut egui::Ui,
     content: &DiffContent<'_>,
-    scroll_to_hunk: Option<usize>,
+    scroll: Option<DiffScroll>,
     zoom: f32,
 ) {
     let DiffContent {
@@ -462,11 +484,13 @@ pub(super) fn render_side_by_side_diff(
     };
 
     let sbs_hunk_starts = compute_sbs_hunk_start_indices(&left_lines, &right_lines, hunks);
-    let scroll_target_line = scroll_to_hunk.and_then(|idx| sbs_hunk_starts.get(idx).copied());
+    let scroll_target_line = match scroll {
+        Some(DiffScroll::Hunk(idx)) => sbs_hunk_starts.get(idx).copied(),
+        _ => None,
+    };
 
     let line_count = left_lines.len();
-    let spacing = ui.spacing().item_spacing.y;
-    let row_h = line_h + spacing;
+    let row_h = row_height(ui, line_h);
     let content_top = ui.cursor().top();
     let clip = ui.clip_rect();
     let buffer = 5_usize;
@@ -511,6 +535,22 @@ pub(super) fn render_side_by_side_diff(
         let target_rect =
             egui::Rect::from_min_size(egui::pos2(0.0, target_y), egui::vec2(1.0, row_h));
         ui.scroll_to_rect(target_rect, Some(egui::Align::Center));
+    }
+    if let Some(DiffScroll::Match { found, covered_to }) = scroll {
+        // The right column is the file as it is now; it never scrolls sideways.
+        let is_line = |l: &super::diff_parser::SideBySideLine| {
+            l.lineno == Some(found.line + 1) && l.kind != DiffLineKind::Removed
+        };
+        if let Some(row) = right_lines.iter().position(is_line) {
+            let y = content_top + row as f32 * row_h;
+            scroll_to_match(
+                ui,
+                found,
+                egui::Rangef::new(y, y + line_h),
+                covered_to,
+                None,
+            );
+        }
     }
 }
 

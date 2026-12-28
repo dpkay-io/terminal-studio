@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use super::super::content_zoom::{scale_text_styles, PaneZoom, ZoomRequest};
+use super::super::diff_scroll::DiffScroll;
 use super::super::editor_texts::{pane_text, EditorTexts};
 use super::super::feedback;
 use super::super::file_browser;
@@ -10,7 +11,11 @@ use super::super::not_started::NotStartedTabs;
 use super::super::pane::{PaneContent, PaneEntry, SessionEntry, TermSelection};
 use super::super::settings::{CursorStyle, InfoBarPosition};
 use super::super::{App, CloseAllTarget};
-use super::find_bar::{FindBar, FindStep};
+use super::editor_gutter::paint_line_numbers;
+use super::find_bar::{self, FindBar, FindStep};
+use super::find_reveal::{for_each_match_rect, scroll_into_view};
+use super::find_room::show_with_room;
+use super::highlight_cache::highlighted_galley;
 use super::info_bar::InfoBarAction;
 use super::note_text_box::note_text_box;
 use super::split_divider::SplitEdit;
@@ -21,26 +26,12 @@ use crate::renderer::terminal_pass::TerminalGeometry;
 use crate::syntax;
 use crate::theme;
 
-fn text_fingerprint(s: &str) -> u64 {
-    use std::hash::{Hash, Hasher};
-    let mut h = std::collections::hash_map::DefaultHasher::new();
-    s.hash(&mut h);
-    h.finish()
-}
-
-#[derive(Clone)]
-struct SyntaxGalleyCache {
-    text_hash: u64,
-    theme_id: crate::theme::ThemeId,
-    /// The text's size when laid out: a zoom lays it out again.
-    font_size: f32,
-    galley: std::sync::Arc<egui::Galley>,
-}
-
 /// The digit the editor's line-number gutter is measured by.
 const GUTTER_DIGIT: char = '0';
 /// The gutter's room beyond its digits, in digit widths.
 const GUTTER_PAD_CHARS: f32 = 1.5;
+/// The line between the gutter and the text.
+const SEPARATOR_W: f32 = 1.0;
 
 /// Actions emitted by the 3-dot context menu on split panes.
 #[allow(dead_code)]
@@ -312,33 +303,52 @@ fn split_takes_the_keyboard(ui: &egui::Ui, rect: egui::Rect, content: egui::Rect
     })
 }
 
-fn paint_search_highlights(
-    painter: &egui::Painter,
-    text_origin: egui::Pos2,
-    line_h: f32,
-    char_w: f32,
-    matches: &[(usize, usize, usize)],
-    current_idx: Option<usize>,
-    clip: egui::Rect,
+/// Paints find's matches over a text box's `galley`, and brings the one just
+/// gone to into view. `tab` is where the pane is drawn.
+fn show_matches(
+    ui: &egui::Ui,
+    text_box: &egui::text_edit::TextEditOutput,
+    search: &mut crate::search::TextSearchState,
+    tab: egui::Rect,
 ) {
-    for (i, &(line, col_start, col_end)) in matches.iter().enumerate() {
-        let y = text_origin.y + line as f32 * line_h;
-        if y + line_h < clip.min.y || y > clip.max.y {
-            continue;
-        }
-        let x0 = text_origin.x + col_start as f32 * char_w;
-        let x1 = text_origin.x + col_end as f32 * char_w;
-        let color = if Some(i) == current_idx {
-            crate::theme::rgba_unmultiplied(255, 165, 0, 100)
-        } else {
-            crate::theme::rgba_unmultiplied(255, 255, 0, 50)
-        };
-        painter.rect_filled(
-            egui::Rect::from_min_max(egui::pos2(x0, y), egui::pos2(x1, y + line_h)),
-            0.0,
-            color,
-        );
+    let reveal = search.take_reveal().is_some();
+    let current = search.current_index;
+    let clip = ui.clip_rect();
+    let origin = text_box.galley_pos.to_vec2();
+    let mut shown = None;
+    for_each_match_rect(
+        &text_box.galley,
+        &search.matches,
+        egui::Rangef::new(clip.min.y - origin.y, clip.max.y - origin.y),
+        current.filter(|_| reveal),
+        |i, rect| {
+            let rect = rect.translate(origin);
+            let color = if Some(i) == current {
+                // Its first row, where a match goes over a wrap.
+                shown.get_or_insert(rect);
+                crate::theme::rgba_unmultiplied(255, 165, 0, 100)
+            } else {
+                crate::theme::rgba_unmultiplied(255, 255, 0, 50)
+            };
+            if clip.intersects(rect) {
+                ui.painter().rect_filled(rect, 0.0, color);
+            }
+        },
+    );
+    if let Some(rect) = shown.filter(|_| reveal) {
+        let covered_to = find_bar::covered_to(tab);
+        scroll_into_view(ui, rect.y_range(), Some(rect.x_range()), covered_to);
     }
+}
+
+/// Before a tab's text is drawn with find open: the matches are that text's.
+fn keep_matches_current(
+    search: &mut crate::search::TextSearchState,
+    pane: u32,
+    revision: u64,
+    content: &str,
+) {
+    search.keep_up_with(crate::search::SearchedText { pane, revision }, content);
 }
 
 /// The find bar of a file, note or diff, whose text is `content`.
@@ -365,6 +375,10 @@ fn render_text_find_bar(
         search.current_index,
         search.matches.len(),
     );
+    // The text is drawn already: the next frame brings the match into view.
+    if search.is_waiting_to_reveal() {
+        ui.ctx().request_repaint();
+    }
 }
 
 fn render_file_editor_leaf(
@@ -390,7 +404,12 @@ fn render_file_editor_leaf(
         });
     } else {
         let is_md = ed.is_markdown();
-        let previewing = is_md && ed.show_preview;
+        // While find is open every split's text has the room for its bar, so
+        // that moving the keyboard moves nothing. It works on the text, so
+        // the split it searches shows that; a preview beside it stays one.
+        let finding = rctx.text_search.active;
+        let searched = finding && rctx.focused_pane_id == Some(pane_id);
+        let previewing = is_md && ed.show_preview && !searched;
         if is_md {
             // The same title row as a note's: the name, 👁 beside it.
             let name = super::file_name(&ed.path);
@@ -417,21 +436,6 @@ fn render_file_editor_leaf(
         // "Save changes?" must not also add a line to the file it saves.
         let modal_open = rctx.modal_open;
         let search_active = is_focused && rctx.text_search.active;
-        let scroll_target = if is_focused {
-            rctx.text_search.current_match().map(|m| m.line)
-        } else {
-            None
-        };
-        let search_highlights: Vec<(usize, usize, usize)> = if search_active {
-            rctx.text_search
-                .matches
-                .iter()
-                .map(|m| (m.line, m.col_start, m.col_end))
-                .collect()
-        } else {
-            Vec::new()
-        };
-        let search_current_idx = rctx.text_search.current_index;
 
         if previewing {
             egui::ScrollArea::vertical()
@@ -445,12 +449,24 @@ fn render_file_editor_leaf(
             .get_or_load(pane_id, || Some(ed.content.as_str()))
         {
             let (text, edited) = (&mut et.text, &mut et.edited);
+            if search_active {
+                // What was typed last frame is in `content` by now.
+                keep_matches_current(rctx.text_search, pane_id, ed.revision, text);
+            }
             let maybe_syntax = syntax::find_syntax_for_file(&ed.path);
 
-            egui::ScrollArea::both()
+            let area = egui::ScrollArea::both()
                 .id_salt(("editor_scroll", pane_id))
-                .auto_shrink([false; 2])
-                .show(ui, |ui| {
+                // Where find scrolls to is where the next frame draws.
+                .animated(false)
+                .auto_shrink([false; 2]);
+            let view = ("editor_scroll", pane_id);
+            show_with_room(
+                ui,
+                area,
+                view,
+                finding.then(|| find_bar::covered_to(pane_rect)),
+                |ui| {
                     scale_text_styles(ui.style_mut(), zoom);
                     let line_count = if text.ends_with('\n') {
                         text.lines().count() + 1
@@ -463,101 +479,36 @@ fn render_file_editor_leaf(
                     // Measured, so the gutter grows with the zoom.
                     let char_w = ui.fonts_mut(|f| f.glyph_width(&mono_font, GUTTER_DIGIT));
                     let gutter_w = (digits as f32 + GUTTER_PAD_CHARS) * char_w;
-                    // The editor's rows: the gutter, search highlights and
-                    // scroll target follow the text's own line spacing.
-                    let line_h = theme::code_line_height(
-                        ui.style().text_styles[&egui::TextStyle::Monospace].size,
-                    );
-
-                    let gutter_total_h = theme::SP_1 + line_count as f32 * line_h;
                     ui.horizontal_top(|ui| {
                         ui.spacing_mut().item_spacing.x = 0.0;
 
-                        // Virtual line-number gutter: allocate full height,
-                        // paint only visible numbers.
-                        ui.vertical(|ui| {
-                            ui.set_min_width(gutter_w);
-                            let (gutter_rect, _) = ui.allocate_exact_size(
-                                egui::vec2(gutter_w, gutter_total_h),
-                                egui::Sense::hover(),
-                            );
-                            let clip = ui.clip_rect();
-                            let base_y = gutter_rect.min.y + theme::SP_1;
-                            let first = ((clip.min.y - base_y) / line_h).floor().max(0.0) as usize;
-                            let last = ((clip.max.y - base_y) / line_h)
-                                .ceil()
-                                .min(line_count as f32)
-                                as usize;
-                            let gutter_font = egui::FontId::monospace(
-                                ui.style().text_styles[&egui::TextStyle::Monospace].size,
-                            );
-                            let gutter_color = theme::active().overlay0;
-                            for n in (first + 1)..=(last.min(line_count)) {
-                                let y = base_y + (n - 1) as f32 * line_h + line_h / 2.0;
-                                ui.painter().text(
-                                    egui::pos2(gutter_rect.max.x - 4.0, y),
-                                    egui::Align2::RIGHT_CENTER,
-                                    format!("{:>width$}", n, width = digits),
-                                    gutter_font.clone(),
-                                    gutter_color,
-                                );
-                            }
-                        });
-
-                        let sep_rect = ui
-                            .allocate_exact_size(
-                                egui::vec2(1.0, gutter_total_h),
-                                egui::Sense::hover(),
-                            )
+                        // The numbers and the line beside them are painted
+                        // once the text's rows are known.
+                        let top_left = ui.cursor().min;
+                        ui.allocate_exact_size(egui::vec2(gutter_w, 0.0), egui::Sense::hover());
+                        let separator = ui
+                            .allocate_exact_size(egui::vec2(SEPARATOR_W, 0.0), egui::Sense::hover())
                             .0;
-                        ui.painter()
-                            .rect_filled(sep_rect, 0.0, theme::active().surface1);
                         ui.add_space(theme::SP_2);
 
-                        let te_resp = if let Some(syn) = maybe_syntax {
+                        let text_box = if let Some(syn) = maybe_syntax {
                             let cache_id = egui::Id::unique(("syn_galley_cache", pane_id));
                             let mut layouter =
                                 |ui: &egui::Ui, buf: &dyn egui::TextBuffer, wrap_width: f32| {
                                     let s = buf.as_str();
-                                    let hash = text_fingerprint(s);
-                                    let current_theme = theme::active().id;
-                                    let font_size =
-                                        ui.style().text_styles[&egui::TextStyle::Monospace].size;
-                                    let cached: Option<SyntaxGalleyCache> =
-                                        ui.ctx().data(|d| d.get_temp(cache_id));
-                                    if let Some(c) = cached {
-                                        if c.text_hash == hash
-                                            && c.theme_id == current_theme
-                                            && c.font_size == font_size
-                                        {
-                                            return c.galley;
-                                        }
-                                    }
-                                    let job = syntax::highlight_layout_job(ui, s, syn, wrap_width);
-                                    let galley = ui.fonts_mut(|f| f.layout_job(job));
-                                    ui.ctx().data_mut(|d| {
-                                        d.insert_temp(
-                                            cache_id,
-                                            SyntaxGalleyCache {
-                                                text_hash: hash,
-                                                theme_id: current_theme,
-                                                font_size,
-                                                galley: galley.clone(),
-                                            },
-                                        )
-                                    });
-                                    galley
+                                    highlighted_galley(ui, cache_id, s, wrap_width, || {
+                                        syntax::highlight_layout_job(ui, s, syn, wrap_width)
+                                    })
                                 };
-                            ui.add(
-                                egui::TextEdit::multiline(text)
-                                    .id_salt((FILE_EDITOR_TEXT_ID, pane_id))
-                                    .font(egui::TextStyle::Monospace)
-                                    .desired_width(f32::INFINITY)
-                                    .frame(crate::theme::frameless_text_edit())
-                                    .lock_focus(true)
-                                    .interactive(!modal_open)
-                                    .layouter(&mut layouter),
-                            )
+                            egui::TextEdit::multiline(text)
+                                .id_salt((FILE_EDITOR_TEXT_ID, pane_id))
+                                .font(egui::TextStyle::Monospace)
+                                .desired_width(f32::INFINITY)
+                                .frame(crate::theme::frameless_text_edit())
+                                .lock_focus(true)
+                                .interactive(!modal_open)
+                                .layouter(&mut layouter)
+                                .show(ui)
                         } else {
                             let mut layouter =
                                 |ui: &egui::Ui, buf: &dyn egui::TextBuffer, wrap_width: f32| {
@@ -565,49 +516,43 @@ fn render_file_editor_leaf(
                                         syntax::plain_layout_job(ui, buf.as_str(), wrap_width);
                                     ui.fonts_mut(|f| f.layout_job(job))
                                 };
-                            ui.add(
-                                egui::TextEdit::multiline(text)
-                                    .id_salt((FILE_EDITOR_TEXT_ID, pane_id))
-                                    .font(egui::TextStyle::Monospace)
-                                    .desired_width(f32::INFINITY)
-                                    .frame(crate::theme::frameless_text_edit())
-                                    .lock_focus(true)
-                                    .interactive(!modal_open)
-                                    .layouter(&mut layouter),
-                            )
+                            egui::TextEdit::multiline(text)
+                                .id_salt((FILE_EDITOR_TEXT_ID, pane_id))
+                                .font(egui::TextStyle::Monospace)
+                                .desired_width(f32::INFINITY)
+                                .frame(crate::theme::frameless_text_edit())
+                                .lock_focus(true)
+                                .interactive(!modal_open)
+                                .layouter(&mut layouter)
+                                .show(ui)
                         };
-                        route_text_focus(ui, &te_resp, is_focused, modal_open);
+                        let te_resp = &text_box.response.response;
+                        route_text_focus(ui, te_resp, is_focused, modal_open);
                         *edited |= te_resp.changed();
 
-                        if !search_highlights.is_empty() {
-                            let mono_id =
-                                ui.style().text_styles[&egui::TextStyle::Monospace].clone();
-                            let cw = ui.fonts_mut(|f| {
-                                f.layout_no_wrap("0".to_string(), mono_id, egui::Color32::WHITE)
-                                    .rect
-                                    .width()
-                            });
-                            paint_search_highlights(
-                                ui.painter(),
-                                te_resp.rect.min,
-                                line_h,
-                                cw,
-                                &search_highlights,
-                                search_current_idx,
-                                ui.clip_rect(),
-                            );
-                        }
+                        paint_line_numbers(
+                            ui,
+                            &text_box.galley,
+                            text_box.galley_pos,
+                            separator.min.x,
+                            &mono_font,
+                            theme::active().overlay0,
+                        );
+                        ui.painter().rect_filled(
+                            egui::Rect::from_x_y_ranges(
+                                separator.x_range(),
+                                top_left.y..=te_resp.rect.max.y,
+                            ),
+                            0.0,
+                            theme::active().surface1,
+                        );
 
-                        if let Some(target_line) = scroll_target {
-                            let target_y = theme::SP_1 + target_line as f32 * line_h;
-                            let scroll_rect = egui::Rect::from_min_size(
-                                egui::pos2(0.0, target_y),
-                                egui::vec2(1.0, line_h),
-                            );
-                            ui.scroll_to_rect(scroll_rect, Some(egui::Align::Center));
+                        if search_active {
+                            show_matches(ui, &text_box, rctx.text_search, pane_rect);
                         }
                     });
-                });
+                },
+            );
         }
 
         if is_focused && rctx.text_search.active {
@@ -648,12 +593,13 @@ fn render_note_editor_leaf(
     let t = theme::active();
     ui.painter().rect_filled(pane_rect, 0.0, t.bg_term);
 
-    // Find works on the text, so the text shows while it is open (the
+    // As in a file editor: the split find searches shows its text (the
     // preview has no search bar or highlights).
-    let finding = rctx.focused_pane_id == Some(pane_id) && rctx.text_search.active;
+    let finding = rctx.text_search.active;
+    let searched = finding && rctx.focused_pane_id == Some(pane_id);
     let mut previewing = false;
     if let Some(info) = rctx.note_header.as_ref() {
-        previewing = show_preview && info.is_markdown() && !finding;
+        previewing = show_preview && info.is_markdown() && !searched;
         let header = super::notes_header::NotesHeader {
             info,
             title: &info.title,
@@ -684,21 +630,6 @@ fn render_note_editor_leaf(
 
     let is_focused = rctx.focused_pane_id == Some(pane_id);
     let search_active = is_focused && rctx.text_search.active;
-    let scroll_target = if is_focused {
-        rctx.text_search.current_match().map(|m| m.line)
-    } else {
-        None
-    };
-    let search_highlights: Vec<(usize, usize, usize)> = if search_active {
-        rctx.text_search
-            .matches
-            .iter()
-            .map(|m| (m.line, m.col_start, m.col_end))
-            .collect()
-    } else {
-        Vec::new()
-    };
-    let search_current_idx = rctx.text_search.current_index;
 
     let (panes, notes) = (rctx.panes, rctx.notes);
     if let Some(et) = rctx
@@ -706,50 +637,37 @@ fn render_note_editor_leaf(
         .get_or_load(pane_id, || pane_text(panes, notes, pane_id))
     {
         let (text, edited) = (&mut et.text, &mut et.edited);
-        let content_snapshot = if search_active {
-            Some(text.clone())
-        } else {
-            None
-        };
+        let content_snapshot = search_active.then(|| {
+            let revision = notes.revision(note);
+            keep_matches_current(rctx.text_search, pane_id, revision, text);
+            text.clone()
+        });
 
-        egui::ScrollArea::both()
+        let area = egui::ScrollArea::both()
             .id_salt(("note_editor_scroll", pane_id))
-            .auto_shrink([false; 2])
-            .show(ui, |ui| {
+            // Where find scrolls to is where the next frame draws.
+            .animated(false)
+            .auto_shrink([false; 2]);
+        let view = ("note_editor_scroll", pane_id);
+        show_with_room(
+            ui,
+            area,
+            view,
+            finding.then(|| find_bar::covered_to(pane_rect)),
+            |ui| {
                 scale_text_styles(ui.style_mut(), zoom);
-                let line_h = ui.text_style_height(&egui::TextStyle::Monospace);
                 let id = ui.make_persistent_id(NOTE_TEXT_ID);
-                let te_resp = note_text_box(ui, id, note, text, |text_box| {
+                let text_box = note_text_box(ui, id, note, text, |text_box| {
                     text_box.lock_focus(true).interactive(!rctx.modal_open)
                 });
-                route_text_focus(ui, &te_resp, is_focused, rctx.modal_open);
+                let te_resp = &text_box.response.response;
+                route_text_focus(ui, te_resp, is_focused, rctx.modal_open);
                 *edited |= te_resp.changed();
-                if !search_highlights.is_empty() {
-                    let mono_id = ui.style().text_styles[&egui::TextStyle::Monospace].clone();
-                    let cw = ui.fonts_mut(|f| {
-                        f.layout_no_wrap("0".to_string(), mono_id, egui::Color32::WHITE)
-                            .rect
-                            .width()
-                    });
-                    paint_search_highlights(
-                        ui.painter(),
-                        te_resp.rect.min,
-                        line_h,
-                        cw,
-                        &search_highlights,
-                        search_current_idx,
-                        ui.clip_rect(),
-                    );
+                if search_active {
+                    show_matches(ui, &text_box, rctx.text_search, pane_rect);
                 }
-                if let Some(target_line) = scroll_target {
-                    let target_y = target_line as f32 * line_h;
-                    let scroll_rect = egui::Rect::from_min_size(
-                        egui::pos2(0.0, target_y),
-                        egui::vec2(1.0, line_h),
-                    );
-                    ui.scroll_to_rect(scroll_rect, Some(egui::Align::Center));
-                }
-            });
+            },
+        );
 
         if let Some(content) = content_snapshot {
             render_text_find_bar(ui, pane_rect, &content, rctx.text_search, rctx.modal_open);
@@ -810,16 +728,33 @@ fn render_file_diff_leaf(
     let is_focused = rctx.focused_pane_id == Some(pane_id);
     let zoom = document_zoom(ui, pane_id, pane_rect, rctx);
 
-    let scroll_target = if d.scroll_to_first_hunk && !diff.hunks.is_empty() {
+    let hunk = if d.scroll_to_first_hunk && !diff.hunks.is_empty() {
         Some(0_usize)
     } else {
         toolbar.scroll_to_hunk
     };
+    if is_focused && rctx.text_search.active {
+        let revision = diff.fingerprint;
+        keep_matches_current(rctx.text_search, pane_id, revision, &diff.new_content);
+    }
+    let found = is_focused.then(|| rctx.text_search.take_reveal()).flatten();
+    let covered_to = find_bar::covered_to(pane_rect);
+    let scroll_target = found
+        .map(|found| DiffScroll::Match { found, covered_to })
+        .or(hunk.map(DiffScroll::Hunk));
 
-    egui::ScrollArea::both()
+    let area = egui::ScrollArea::both()
         .id_salt(("diff_scroll", pane_id))
-        .auto_shrink([false; 2])
-        .show(ui, |ui| {
+        // Where find scrolls to is where the next frame draws.
+        .animated(false)
+        .auto_shrink([false; 2]);
+    let view = ("diff_scroll", pane_id);
+    show_with_room(
+        ui,
+        area,
+        view,
+        rctx.text_search.active.then_some(covered_to),
+        |ui| {
             scale_text_styles(ui.style_mut(), zoom);
             let content = super::super::git_diff::DiffContent {
                 old_content: &diff.old_content,
@@ -846,19 +781,8 @@ fn render_file_diff_leaf(
                     );
                 }
             }
-            if is_focused {
-                if let Some(m) = rctx.text_search.current_match() {
-                    let line_h = ui.text_style_height(&egui::TextStyle::Monospace);
-                    let spacing = ui.spacing().item_spacing.y;
-                    let target_y = m.line as f32 * (line_h + spacing);
-                    let scroll_rect = egui::Rect::from_min_size(
-                        egui::pos2(0.0, target_y),
-                        egui::vec2(1.0, line_h),
-                    );
-                    ui.scroll_to_rect(scroll_rect, Some(egui::Align::Center));
-                }
-            }
-        });
+        },
+    );
 
     if is_focused && rctx.text_search.active {
         render_text_find_bar(
@@ -1594,6 +1518,9 @@ impl App {
             .render_on_rect(ui.painter(), content_rect, feedback::FlashTarget::Global);
     }
 }
+
+#[cfg(test)]
+mod find_tests;
 
 #[cfg(test)]
 mod tests {

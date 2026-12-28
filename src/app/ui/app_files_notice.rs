@@ -5,7 +5,7 @@
 use egui::{Align, Button, Frame, Label, Layout, RichText};
 
 use crate::app::App;
-use crate::app_files::{self, Lost, Problems, Unsaved};
+use crate::app_files::{self, DroppedOutput, Lost, Problems, Unsaved};
 use crate::theme::{self, TextTiers};
 use crate::util;
 
@@ -44,15 +44,20 @@ fn lines(problems: &Problems) -> Vec<String> {
         unsaved,
         dropped_output,
     } = problems;
-    let output = dropped_output.as_deref().map(could_not_store);
+    let output = dropped_output.as_ref().map(could_not_store);
     [cannot_save(unsaved), output, could_not_read(lost)]
         .into_iter()
         .flatten()
         .collect()
 }
 
-fn could_not_store(why: &str) -> String {
-    format!("Could not keep the output of a terminal you closed: {why}.")
+fn could_not_store(dropped: &DroppedOutput) -> String {
+    let DroppedOutput { why, kept_in } = dropped;
+    let kept = kept_in
+        .as_ref()
+        .map(|folder| format!(" Output saved earlier is kept in {folder}."))
+        .unwrap_or_default();
+    format!("Could not keep the output of a terminal you closed: {why}.{kept}")
 }
 
 fn cannot_save(unsaved: &[Unsaved]) -> Option<String> {
@@ -193,13 +198,23 @@ mod tests {
 
     #[test]
     fn says_that_a_closed_terminals_output_is_gone() {
-        let problems = Problems {
-            dropped_output: Some("no storage space".to_owned()),
+        let problems = |kept_in: Option<&str>| Problems {
+            dropped_output: Some(DroppedOutput {
+                why: "no storage space".to_owned(),
+                kept_in: kept_in.map(str::to_owned),
+            }),
             ..Default::default()
         };
         assert_eq!(
-            lines(&problems),
+            lines(&problems(None)),
             ["Could not keep the output of a terminal you closed: no storage space."]
+        );
+        assert_eq!(
+            lines(&problems(Some("output.bak"))),
+            [
+                "Could not keep the output of a terminal you closed: no storage space. \
+              Output saved earlier is kept in output.bak."
+            ]
         );
     }
 

@@ -90,11 +90,7 @@ fn opens(ui: &egui::Ui) -> bool {
 }
 
 fn name_field(ui: &mut egui::Ui, entry: &mut FolderEntry, focus: bool) {
-    let resp = ui.add(
-        egui::TextEdit::singleline(&mut entry.name)
-            .hint_text(NAME_HINT)
-            .desired_width(f32::INFINITY),
-    );
+    let resp = ui.add(ui_kit::name_box(&mut entry.name).hint_text(NAME_HINT));
     if focus {
         resp.request_focus();
     }
@@ -311,27 +307,33 @@ mod tests {
     /// last one, as egui would in the app.
     fn render(dialog: &mut OpenFolderDialog, frames: usize, events: Vec<egui::Event>) {
         let ctx = egui::Context::default();
-        let store = WorkspaceStore::default();
         for frame in 0..frames {
-            let input = egui::RawInput {
-                events: if frame + 1 == frames {
-                    events.clone()
-                } else {
-                    Vec::new()
-                },
-                ..Default::default()
+            let events = if frame + 1 == frames {
+                events.clone()
+            } else {
+                Vec::new()
             };
-            let _ = crate::egui_test_frames::run_ui(&ctx, input, |ui| {
-                egui::CentralPanel::default().show(ui, |ui| {
-                    let checks = dialog.checks(&store);
-                    if dialog.entries.len() > 1 {
-                        folder_rows(ui, dialog, &checks);
-                    } else {
-                        single_folder_form(ui, dialog, &checks[0]);
-                    }
-                });
-            });
+            render_in(&ctx, dialog, events);
         }
+    }
+
+    /// One frame of the dialog's body.
+    fn render_in(ctx: &egui::Context, dialog: &mut OpenFolderDialog, events: Vec<egui::Event>) {
+        let store = WorkspaceStore::default();
+        let input = egui::RawInput {
+            events,
+            ..Default::default()
+        };
+        let _ = crate::egui_test_frames::run_ui(ctx, input, |ui| {
+            egui::CentralPanel::default().show(ui, |ui| {
+                let checks = dialog.checks(&store);
+                if dialog.entries.len() > 1 {
+                    folder_rows(ui, dialog, &checks);
+                } else {
+                    single_folder_form(ui, dialog, &checks[0]);
+                }
+            });
+        });
     }
 
     #[test]
@@ -347,6 +349,24 @@ mod tests {
             for other in &dlg.entries[1..] {
                 assert!(!other.name.contains('X'));
             }
+        }
+    }
+
+    #[test]
+    fn enter_leaves_the_keyboard_in_the_name_field() {
+        for paths in [&["/a/app"][..], &["/a/app", "/b/api"][..]] {
+            let mut dlg = dialog(paths);
+            let ctx = egui::Context::default();
+            let enter = crate::egui_test_frames::key_pressed(egui::Key::Enter);
+            let typed = egui::Event::Text("X".into());
+            for events in [vec![], vec![], vec![enter], vec![typed]] {
+                render_in(&ctx, &mut dlg, events);
+            }
+            assert!(
+                dlg.entries[0].name.contains('X'),
+                "{:?}",
+                dlg.entries[0].name
+            );
         }
     }
 

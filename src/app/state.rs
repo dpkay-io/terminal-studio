@@ -1003,6 +1003,8 @@ impl App {
             &mut self.workspace_list_hovered,
             &mut view.workspace_list_hovered,
         );
+        swap(&mut self.term_search, &mut view.term_search);
+        swap(&mut self.text_search, &mut view.text_search);
         self.pane_state.swap_splits(&mut view.splits);
     }
 

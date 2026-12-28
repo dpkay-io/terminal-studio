@@ -3,7 +3,7 @@
 
 use super::pane::PaneContent;
 use super::App;
-use crate::search::SearchState;
+use crate::search::{SearchState, TextSearchState};
 
 /// What there is to find in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -23,6 +23,13 @@ impl FindTarget {
             Some(_) => FindTarget::Text,
         }
     }
+}
+
+/// Opens the terminal's find, from ⌘F or the right-click menu. A window has
+/// one find at a time: that of a file or note closes.
+pub(super) fn open_terminal_find(term: &mut SearchState, text: &mut TextSearchState) {
+    text.clear();
+    term.active = true;
 }
 
 impl App {
@@ -45,12 +52,11 @@ impl App {
             .and_then(|pid| self.pane_state.find(pid));
         let target = FindTarget::of(focused.map(|pane| &pane.content));
 
-        let terminal = target == FindTarget::Terminal && !self.term_search.active;
-        if terminal {
-            self.term_search.active = true;
-        } else {
-            self.term_search = SearchState::new();
+        if target == FindTarget::Terminal && !self.term_search.active {
+            open_terminal_find(&mut self.term_search, &mut self.text_search);
+            return;
         }
+        self.term_search = SearchState::new();
         let text = target == FindTarget::Text && !self.text_search.active;
         if text {
             self.text_search.active = true;
@@ -63,6 +69,18 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The bug: right-click → Search left a file's find open behind the
+    /// terminal's.
+    #[test]
+    fn opening_the_terminals_find_closes_that_of_a_text() {
+        let (mut term, mut text) = (SearchState::new(), TextSearchState::new());
+        text.active = true;
+        text.query = "needle".to_owned();
+        open_terminal_find(&mut term, &mut text);
+        assert!(term.active);
+        assert!(!text.active && text.query.is_empty());
+    }
 
     #[test]
     fn each_kind_of_tab_has_its_find_bar_and_a_waiting_terminal_none() {

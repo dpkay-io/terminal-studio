@@ -1,12 +1,8 @@
 use super::super::super::pane::{PaneContent, PaneEntry};
-use super::super::super::run_again::command_to_run_again;
 use super::super::super::workspace_ui::WorkspaceEditDialog;
 use super::super::super::{App, CloseAllTarget};
 use super::{SessionListActions, WorkspaceSectionActions};
-use crate::app::claude_session::is_claude_process;
 use crate::pane_tree::{PaneNode, RemoveResult};
-use crate::pty::default_shell;
-use crate::pty::foreground::ForegroundProcess;
 impl App {
     /// Process all deferred actions collected during left-panel rendering:
     /// open/edit/new-window workspace, quit pane, sidebar click, spawn, duplicate.
@@ -15,7 +11,6 @@ impl App {
         ctx: &egui::Context,
         mut sess_actions: SessionListActions,
         ws_actions: WorkspaceSectionActions,
-        active_fg: Option<ForegroundProcess>,
     ) {
         self.process_workspace_actions(ctx, &ws_actions);
         self.process_tab_actions(
@@ -26,8 +21,10 @@ impl App {
         if let Some(group_id) = sess_actions.new_in_split.filter(|_| opens_a_tab) {
             self.aim_new_tab_at(group_id);
         }
-        self.process_spawn_session(&sess_actions, &active_fg);
-        self.process_duplicate_session(sess_actions.duplicate_session, &active_fg);
+        self.process_spawn_session(&sess_actions);
+        if let Some(of) = sess_actions.duplicate {
+            self.duplicate(of);
+        }
         if sess_actions.new_file | std::mem::replace(&mut self.next_frame.new_file, false) {
             self.create_new_file_pane();
         }
@@ -376,11 +373,7 @@ impl App {
     }
 
     /// Handle spawning a new session (from "+ New" or "Open Folder").
-    fn process_spawn_session(
-        &mut self,
-        sess_actions: &SessionListActions,
-        _active_fg: &Option<ForegroundProcess>,
-    ) {
+    fn process_spawn_session(&mut self, sess_actions: &SessionListActions) {
         let spawn_with_cwd = if let Some(ref new_shell) = sess_actions.spawn_new_session {
             let cwd = self.active_pane_cwd().or_else(|| {
                 self.new_pane_scope().workspace_id.and_then(|gid| {
@@ -433,25 +426,15 @@ impl App {
         if existing.is_some() {
             return existing;
         }
-        let pane_id = self.pane_state.next_pane_id;
-        self.pane_state.next_pane_id += 1;
         let scope = self.new_pane_scope();
-        self.pane_state.panes.push(PaneEntry {
-            id: pane_id,
-            content: PaneContent::Terminal(new_id),
-            manual_width: None,
-            last_size: (cols, rows),
-            labels: scope.labels,
-            last_active_at: crate::util::now_millis(),
-            workspace_id: scope.workspace_id,
-        });
-        self.pane_state.pane_trees.insert(
-            pane_id,
-            PaneNode::Leaf {
-                pane_id,
-                last_size: (cols, rows),
-            },
-        );
+        let pane_id = self.add_terminal_pane(new_id, (cols, rows), scope, None);
+        self.add_to_focused_split(pane_id, None);
+        Some(pane_id)
+    }
+
+    /// Puts the new tab `pane_id` in the focused split (making one when there
+    /// is none), after tab `after`, else last; focuses it and flashes its row.
+    pub(in crate::app) fn add_to_focused_split(&mut self, pane_id: u32, after: Option<u32>) {
         let gid = if self
             .pane_state
             .groups
@@ -465,14 +448,7 @@ impl App {
             self.pane_state.focused_group_id = new_gid;
             new_gid
         };
-        if self
-            .pane_state
-            .groups
-            .get(&gid)
-            .is_some_and(|g| !g.contains(pane_id))
-        {
-            self.pane_state.add_pane_to_group(gid, pane_id, None);
-        }
+        self.pane_state.join_group_after(gid, pane_id, after);
         if let Some(g) = self.pane_state.groups.get_mut(&gid) {
             g.activate(pane_id);
         }
@@ -481,118 +457,6 @@ impl App {
             crate::app::feedback::FlashTarget::Tab(pane_id),
             crate::app::feedback::FlashKind::Success,
         );
-        Some(pane_id)
-    }
-
-    /// Handle duplicating the active session.
-    fn process_duplicate_session(
-        &mut self,
-        duplicate: bool,
-        active_fg: &Option<ForegroundProcess>,
-    ) {
-        if !duplicate {
-            return;
-        }
-
-        let dup_shell = self
-            .session_state
-            .sessions
-            .iter()
-            .find(|e| Some(e.id) == self.session_state.active_id)
-            .map(|e| e.shell.clone())
-            .unwrap_or_else(default_shell);
-        let cwd = self.active_pane_cwd().or_else(|| {
-            self.active_group.and_then(|gid| {
-                self.workspace_store
-                    .workspaces
-                    .iter()
-                    .find(|w| w.id == gid)
-                    .map(|w| w.path.clone())
-            })
-        });
-        let (cols, rows) = self
-            .pane_state
-            .panes
-            .iter()
-            .find(|p| Some(p.id) == self.pane_state.active_pane_id)
-            .map(|p| p.last_size)
-            .unwrap_or_else(|| {
-                self.pane_state
-                    .panes
-                    .first()
-                    .map(|p| p.last_size)
-                    .unwrap_or((80, 24))
-            });
-        let cmd_to_run: Option<String> = active_fg.as_ref().and_then(|fp| {
-            if is_claude_process(&fp.name, &fp.cmdline) {
-                let name_lower = fp.name.to_lowercase();
-                if name_lower == "claude" || name_lower == "claude.exe" {
-                    return Some(fp.name.clone());
-                }
-                return Some("claude".to_string());
-            }
-            command_to_run_again(fp, &dup_shell)
-        });
-        if let Some(new_id) = self.spawn_session(&dup_shell, cols, rows, cwd) {
-            self.session_state.active_id = Some(new_id);
-            if !self
-                .pane_state
-                .panes
-                .iter()
-                .any(|p| matches!(&p.content, PaneContent::Terminal(s) if *s == new_id))
-            {
-                let insert_at = self
-                    .pane_state
-                    .panes
-                    .iter()
-                    .position(|p| Some(p.id) == self.pane_state.active_pane_id)
-                    .map(|i| i + 1)
-                    .unwrap_or(self.pane_state.panes.len());
-                let pane_id = self.pane_state.next_pane_id;
-                self.pane_state.next_pane_id += 1;
-                let scope = self.new_pane_scope();
-                self.pane_state.panes.insert(
-                    insert_at,
-                    PaneEntry {
-                        id: pane_id,
-                        content: PaneContent::Terminal(new_id),
-                        manual_width: None,
-                        last_size: (cols, rows),
-                        labels: scope.labels,
-                        last_active_at: crate::util::now_millis(),
-                        workspace_id: scope.workspace_id,
-                    },
-                );
-                self.pane_state.pane_trees.insert(
-                    pane_id,
-                    PaneNode::Leaf {
-                        pane_id,
-                        last_size: (cols, rows),
-                    },
-                );
-                let gid = self.pane_state.focused_group_id;
-                let insert_in_group = self.pane_state.groups.get(&gid).and_then(|g| {
-                    g.active_pane_id
-                        .and_then(|apid| g.pane_ids.iter().position(|&id| id == apid))
-                        .map(|pos| pos + 1)
-                });
-                self.pane_state
-                    .add_pane_to_group(gid, pane_id, insert_in_group);
-                if let Some(g) = self.pane_state.groups.get_mut(&gid) {
-                    g.activate(pane_id);
-                }
-                self.activate_and_scroll_to_pane(pane_id);
-                self.flash.trigger(
-                    crate::app::feedback::FlashTarget::Tab(pane_id),
-                    crate::app::feedback::FlashKind::Success,
-                );
-            }
-            if let Some(cmd) = cmd_to_run {
-                if let Some(entry) = self.session_state.find_mut(new_id) {
-                    entry.pending_command = Some(cmd);
-                }
-            }
-        }
     }
 
     fn process_label_toggle(&mut self, toggle: Option<(u32, u32)>) {
