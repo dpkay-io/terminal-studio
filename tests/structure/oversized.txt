@@ -1,7 +1,7 @@
 # Files that had more than 600 production lines when the limit came in, with how many they have now.
 # The list may only shrink: a file may not grow or join it, and one that shrank is lowered or taken out.
 # Code that moves takes its entry to the new name, while the total does not rise. Only a merge from master may raise it.
-src/app.rs 2772
+src/app.rs 2767
 src/app/drag.rs 740
 src/app/git_diff.rs 640
 src/app/macos_menu.rs 703
@@ -12,7 +12,7 @@ src/app/ui/conflict_resolver.rs 654
 src/app/ui/dialogs.rs 1211
 src/app/ui/left_panel/session_list.rs 1856
 src/app/ui/pane_renderer.rs 1484
-src/app/ui/settings_overlay.rs 756
+src/app/ui/settings_overlay.rs 749
 src/app/ui/titlebar.rs 930
 src/app/watcher.rs 695
 src/renderer/terminal_pass.rs 697

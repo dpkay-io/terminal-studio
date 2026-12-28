@@ -2,7 +2,7 @@ use super::super::settings::{self, CursorStyle, STABLE_ROWS_MAX};
 use super::super::App;
 use crate::shortcuts::AppAction;
 use crate::theme;
-use crate::ui_kit::{self, SectionHeader, Toggle};
+use crate::ui_kit::{self, MenuItem, SectionHeader, Toggle};
 use crate::updater::UpdateStatus;
 
 const TITLEBAR_COLOR_LABEL: &str = "Show workspace color on the title bar";
@@ -453,20 +453,15 @@ impl App {
                                     ui.label("Default shell:");
                                     let id = self.vp_id("settings_shell");
                                     ui_kit::drop_down(ui, id, &shell_display, |ui| {
-                                        if ui
-                                            .selectable_label(
-                                                self.settings.default_shell.is_none(),
-                                                "Auto-detect",
-                                            )
-                                            .clicked()
-                                        {
+                                        let auto = self.settings.default_shell.is_none();
+                                        if MenuItem::new("Auto-detect").checked(auto).clicked(ui) {
                                             self.settings.default_shell = None;
                                             settings_changed = true;
                                         }
                                         for name in &shells {
                                             let is_sel = self.settings.default_shell.as_deref()
                                                 == Some(name.as_str());
-                                            if ui.selectable_label(is_sel, name).clicked() {
+                                            if MenuItem::new(name).checked(is_sel).clicked(ui) {
                                                 self.settings.default_shell =
                                                     Some(name.clone());
                                                 settings_changed = true;
@@ -491,11 +486,9 @@ impl App {
                                 let id = self.vp_id("settings_log_level");
                                 ui_kit::drop_down(ui, id, current_level.name(), |ui| {
                                     for &level in crate::logging::LogLevel::ALL {
-                                        let resp = ui.selectable_label(
-                                            current_level == level,
-                                            format!("{} — {}", level.name(), level.description()),
-                                        );
-                                        if resp.clicked() && current_level != level {
+                                        let entry = format!("{} — {}", level.name(), level.description());
+                                        let resp = MenuItem::new(&entry).checked(current_level == level);
+                                        if resp.clicked(ui) && current_level != level {
                                             self.settings.log_level = level;
                                             settings_changed = true;
                                         }

@@ -146,7 +146,8 @@ mod zoomed_split;
 
 use crate::terminal::selection::{self, GridPoint};
 use crate::ui_kit::{
-    collapse_arrow, scroll_area, EmptyState, FillSize, ScrollKind, Tab, TabStrip, TabTrailing,
+    collapse_arrow, scroll_area, Danger, EmptyState, FillSize, MenuItem, ScrollKind, Tab, TabStrip,
+    TabTrailing,
 };
 use file_browser::{render_dir_tree, render_flat_file_list, RevealState};
 use labels::LabelRegistry;
@@ -1548,11 +1549,8 @@ impl App {
                                             let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
                                             let is_active = active_tab == RightTab::Markdown(path.clone());
                                             ui.horizontal(|ui| {
-                                                let item_resp = ui.selectable_label(
-                                                    is_active,
-                                                    egui::RichText::new(&name).size(theme::FONT_UI_SM),
-                                                );
-                                                if item_resp.clicked() {
+                                                let entry = MenuItem::new(&name).small().checked(is_active);
+                                                if entry.clicked(ui) {
                                                     new_tab = Some(RightTab::Markdown(path.clone()));
                                                 }
                                                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -1568,12 +1566,9 @@ impl App {
                                         }
                                     });
                                     ui.separator();
-                                    if ui.selectable_label(
-                                        false,
-                                        egui::RichText::new(format!("Close All ({})", md_tabs.len()))
-                                            .size(theme::FONT_UI_SM)
-                                            .color(t.error),
-                                    ).clicked() {
+                                    let count = format!("Close All ({})", md_tabs.len());
+                                    let close_all = MenuItem::new(&count).small().checked(false).danger(Danger::Strong);
+                                    if close_all.clicked(ui) {
                                         close_all_md = true;
                                     }
                                 },

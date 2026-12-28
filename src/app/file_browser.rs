@@ -4,7 +4,7 @@ use std::time::Instant;
 use super::folder_listings::{list_folder, FolderListings, Listing};
 use super::git_commits::CommitLine;
 use super::git_state::GitState;
-use crate::ui_kit::EmptyState;
+use crate::ui_kit::{EmptyState, MenuItem};
 
 #[derive(Clone)]
 pub(super) struct FileEntry {
@@ -354,19 +354,15 @@ pub(super) fn is_supported_text_file(_path: &Path, content: &str) -> bool {
     control_count <= threshold
 }
 
-#[expect(clippy::disallowed_methods, reason = "restructure: Task 15")]
 fn dir_entry_context_menu(ui: &mut egui::Ui, path: &Path) {
-    if ui.button("Copy path").clicked() {
+    if MenuItem::new("Copy path").clicked(ui) {
         let text = path.display().to_string();
         crate::util::spawn_tracked(move || {
             let _ = crate::desktop::desktop().set_clipboard(text);
         });
         ui.close();
     }
-    if ui
-        .button(crate::util::REVEAL_IN_FILE_MANAGER_LABEL)
-        .clicked()
-    {
+    if MenuItem::new(crate::util::REVEAL_IN_FILE_MANAGER_LABEL).clicked(ui) {
         crate::desktop::desktop().reveal(path);
         ui.close();
     }

@@ -7,6 +7,7 @@
 //! every other frame, so egui restarted its fade-in each time and the menu
 //! stayed nearly see-through, under the terminal's text and selection.
 
+use crate::ui_kit::MenuItem;
 use alacritty_terminal::{
     grid::{Dimensions, Scroll},
     term::TermMode,
@@ -26,9 +27,6 @@ const ANCHOR_WIDTH: f32 = 160.0;
 const ANCHOR_HEIGHT: f32 = 1.0;
 /// Narrowest the menu gets.
 const MENU_MIN_WIDTH: f32 = 140.0;
-/// Height of each menu item, so every row is an easy click target.
-const ITEM_HEIGHT: f32 = 22.0;
-
 /// What a click in the menu asks for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum TermMenuAction {
@@ -40,26 +38,25 @@ pub(super) enum TermMenuAction {
 
 /// Draws the menu's items and returns the one clicked. Copy is disabled
 /// when nothing is selected.
-#[expect(clippy::disallowed_methods, reason = "restructure: Task 14")]
 pub(super) fn menu_items(
     ui: &mut egui::Ui,
     has_selection: bool,
     search_label: &str,
 ) -> Option<TermMenuAction> {
-    let item = |label: &str| egui::Button::new(label).min_size(egui::vec2(0.0, ITEM_HEIGHT));
+    let item = |label| MenuItem::new(label).tall();
     let mut action = None;
     ui.set_min_width(MENU_MIN_WIDTH);
-    if ui.add_enabled(has_selection, item("Copy")).clicked() {
+    if item("Copy").enabled(has_selection).clicked(ui) {
         action = Some(TermMenuAction::Copy);
     }
-    if ui.add(item("Paste")).clicked() {
+    if item("Paste").clicked(ui) {
         action = Some(TermMenuAction::Paste);
     }
     ui.separator();
-    if ui.add(item(search_label)).clicked() {
+    if item(search_label).clicked(ui) {
         action = Some(TermMenuAction::Search);
     }
-    if ui.add(item("Select All")).clicked() {
+    if item("Select All").clicked(ui) {
         action = Some(TermMenuAction::SelectAll);
     }
     action
@@ -263,6 +260,8 @@ pub(super) fn copy_key_target(selection: Option<u32>, focused: Option<u32>) -> C
 mod tests {
     use super::*;
 
+    const COPY_H: f32 = 22.0;
+
     #[test]
     fn copy_takes_the_selection_from_its_own_terminal() {
         // A selection in terminal 2 while terminal 1 has the keyboard.
@@ -371,7 +370,7 @@ mod tests {
             egui::CentralPanel::default().show(ui, |ui| {
                 let top = ui.cursor().min;
                 action = menu_items(ui, has_selection, "Search");
-                copy_rect = egui::Rect::from_min_size(top, egui::vec2(MENU_MIN_WIDTH, ITEM_HEIGHT));
+                copy_rect = egui::Rect::from_min_size(top, egui::vec2(MENU_MIN_WIDTH, COPY_H));
             });
         });
         (action, copy_rect)
@@ -382,7 +381,7 @@ mod tests {
         let ctx = egui::Context::default();
         let (_, copy_rect) = menu_frame(&ctx, has_selection, vec![], 0.0);
         // Inside the button: it is only as wide as its label.
-        let at = copy_rect.left_center() + egui::vec2(ITEM_HEIGHT / 2.0, 0.0);
+        let at = copy_rect.left_center() + egui::vec2(COPY_H / 2.0, 0.0);
         let button = |pressed| egui::Event::PointerButton {
             pos: at,
             button: egui::PointerButton::Primary,

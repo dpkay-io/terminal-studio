@@ -2,7 +2,7 @@ use std::borrow::Cow;
 
 use crate::app::closed_sessions::ClosedSessionManifest;
 use crate::theme;
-use crate::ui_kit::TextEditFontHint as _;
+use crate::ui_kit::{MenuItem, TextEditFontHint as _};
 
 use super::super::App;
 
@@ -268,11 +268,11 @@ impl App {
                                         }
 
                                         row_resp.context_menu(|ui| {
-                                            if ui.button("Restore").clicked() {
+                                            if MenuItem::new("Restore").clicked(ui) {
                                                 restore_id = Some(record.id);
                                                 ui.close();
                                             }
-                                            if ui.button("Delete from history").clicked() {
+                                            if MenuItem::new("Delete from history").clicked(ui) {
                                                 delete_id = Some(record.id);
                                                 ui.close();
                                             }
