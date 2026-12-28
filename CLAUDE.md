@@ -290,7 +290,7 @@ What the check can't see. Layers: a type reached only through a value or method 
 
 | File | Responsibility |
 |------|---------------|
-| `src/ui_kit/animation.rs` | `fade()`: how far a fade has got, kept per window (egui has one set for the whole app, and two windows draw things with the same id); `animated_hover()`. Clippy refuses egui's own `animate_bool_with_time` elsewhere |
+| `src/ui_kit/animation.rs` | `fade()`: how far a fade has got, kept per window (egui has one set for the whole app, and two windows draw things with the same id); `animated_hover()`. Clippy refuses egui's own `animate_…` calls elsewhere |
 | `src/ui_kit/badge.rs` | `Badge`: a keyboard shortcut in a small chip |
 | `src/ui_kit/button.rs` | `Button` with words on it: `new()` (a dialog's `Secondary` answer), `primary()`, `danger()`, `ButtonKind`; `ToolbarButton` (`new(label, Tone, zoom)`, `mode(label, in_use)`: the small filled button over a document, with no disabled look of its own); `on_plain_button()` (a colour as text on egui's own button fill), `hovered_tab_text()` |
 | `src/ui_kit/dialog.rs` | `Dialog::new(id, title).width().max_height().closable().show(ctx, body)` → `DialogResponse` (`inner`, `dismissed`, `close_clicked`): the framed panel every dialog is, on `overlay()`; `DialogWidth` (`AtLeast`, `Exactly`, `Responsive`; never past the window); `dialog_footer()` (the answers, wrapped where the window is narrow) |
