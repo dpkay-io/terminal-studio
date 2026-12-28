@@ -47,6 +47,9 @@ struct Pane {
     search: TextSearchState,
     zoom: PaneZoom,
     time: f64,
+    /// A file's name, and whether its Markdown preview is asked for.
+    file_name: &'static str,
+    show_preview: bool,
 }
 
 impl Pane {
@@ -60,6 +63,8 @@ impl Pane {
             search,
             zoom: PaneZoom::default(),
             time: 0.0,
+            file_name: "notes.txt",
+            show_preview: false,
         };
         pane.settle();
         pane
@@ -143,8 +148,9 @@ impl Pane {
         };
         match self.kind {
             Kind::File => {
-                let mut file = FileEditorState::untitled(PathBuf::from("notes.txt"), None);
+                let mut file = FileEditorState::untitled(PathBuf::from(self.file_name), None);
                 file.content = self.text.clone();
+                file.show_preview = self.show_preview;
                 render_file_editor_leaf(ui, &file, PANE, &mut rctx);
             }
             Kind::Note => render_note_editor_leaf(ui, PANE, None, false, &mut rctx),
@@ -307,4 +313,18 @@ fn a_match_on_screen_does_not_move_the_view() {
         pane.next();
         assert_eq!(pane.seen_at(NEAR), Some(scrolled), "{kind:?}");
     }
+}
+
+/// The bug: the preview never took the reveal, and the find bar asked for
+/// another frame for as long as one was waiting.
+#[test]
+fn finding_in_a_file_in_preview_comes_to_rest() {
+    let mut pane = Pane::new(Kind::File, text("hay"));
+    pane.file_name = "notes.md";
+    pane.show_preview = true;
+    pane.find();
+    let output = pane.settle();
+    let delay = output.viewport_output[&egui::ViewportId::ROOT].repaint_delay;
+    assert!(!delay.is_zero(), "asks for a frame at once");
+    pane.assert_in_the_middle(NEAR);
 }

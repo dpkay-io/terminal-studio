@@ -399,7 +399,9 @@ fn render_file_editor_leaf(
         });
     } else {
         let is_md = ed.is_markdown();
-        let previewing = is_md && ed.show_preview;
+        // Find works on the text, so the text shows while it is open.
+        let finding = rctx.focused_pane_id == Some(pane_id) && rctx.text_search.active;
+        let previewing = is_md && ed.show_preview && !finding;
         if is_md {
             // The same title row as a note's: the name, 👁 beside it.
             let name = super::file_name(&ed.path);
