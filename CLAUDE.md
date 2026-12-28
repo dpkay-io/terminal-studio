@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1912 on macOS)
+cargo test               # all unit tests (1914 on macOS)
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
 RUST_LOG=debug cargo run # enable debug logging
 ```
@@ -214,7 +214,8 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 | `src/app/ui/color_choice.rs` | `color_choices()`: the preset swatches plus a custom swatch whose picker opens inline — every workspace dialog uses it. Nothing here is a popup, so the dialog stays as it is while a colour is picked. The chosen swatch shows a ✓ (`SWATCH_CHOSEN_GLYPH`); a custom or automatic colour outside the presets is shown chosen on the custom swatch |
 | `src/app/ui/focus_ring.rs` | `show_focus_ring()`: a ring around the button, menu entry or box that Tab or an arrow key moved the keyboard to (what Space and Enter press); none for text boxes and the terminal. What isn't a control (title bar, dividers, scrollbars, the dimmed background) senses clicks with `Sense::CLICK` / `Sense::DRAG`, which are no Tab stops |
 | `src/app/ui/window_background.rs` | `show_window_background()`: fills each window with the theme's `bg_panel_fill`; the panels have no background of their own |
-| `src/app/ui/dialogs.rs` | Modal dialogs: new session, new workspace, close confirmation, "Save changes?" for one unsaved tab, git commit/push, about. `request_close_all()` asks when a close covers more than one tab or any unsaved one; one saved tab closes at once. Close-all and quit say how many files have unsaved changes |
+| `src/app/ui/workspace_dialogs.rs` | Save Workspace and Workspace Settings: `save_fields()` / `edit_fields()` draw each, `can_be_named()` is the one rule for Save and Enter |
+| `src/app/ui/dialogs.rs` | Modal dialogs: new session, close confirmation, "Save changes?" for one unsaved tab, git commit/push, about. `request_close_all()` asks when a close covers more than one tab or any unsaved one; one saved tab closes at once. Close-all and quit say how many files have unsaved changes |
 | `src/app/ui/replace_file_dialog.rs` | "Replace “name”?": Replace File / Use File's Version (only for another version; the edits go once it has been read) / Cancel; Enter answers nothing |
 | `src/app/ui/settings_overlay.rs` | Settings panel: theme picker, cursor style, font size, scrollback, keybinding editor |
 | `src/app/ui/search_bar.rs` | Reusable search input widget; persistent focus tracking |
@@ -619,6 +620,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/ui_kit/text.rs` | 2 | a placeholder is drawn in its text box's font (font id and text style) |
 | `src/app/ui/pane_renderer.rs` | 13 | drop-preview geometry: join covers the leaf, each edge covers the matching half; the active text box id is read and written without taking egui's context lock twice (no deadlock, also while another thread asks for repaints); a press in another split's content focuses it, outside it or on a popup over it does not; on its bar or edge grab strip only a click does, a drag from its bar never; a text box that takes the keyboard shows its cursor at once; a terminal with the keyboard keeps it without ending a composition |
 | `src/app/ui/pane_labels.rs` | 32 | per-content-kind display text (a note: "Notes · <workspace>"), tooltips (a note: where it is kept), pane directory, workspace colour, untitled buffer numbering, the workspace rule (subfolder, outside every workspace, no folder yet, folder over opened-in, files, notes, deleted) |
+| `src/app/ui/workspace_dialogs.rs` | 2 | Save Workspace and Workspace Settings keep the keyboard in the name box after Enter on a taken name |
 | `src/app/ui/dialogs.rs` | 1 | unsaved-changes note wording |
 | `src/app/macos_menu.rs` | 10 | every titlebar toggle in the menu once, Mac placement and wording (Show/Hide titles, checkmarks, Settings… stays open), shortcut → key equivalent, exact-chord match (Shift not applied), menu state |
 | `src/app/view_toggles.rs` | 1 | toggle list has no duplicates |
@@ -656,7 +658,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/macos_hotkeys.rs` | 5 | macOS's own shortcuts read (⇧⌘3, ⌃⌘Space), unknown key codes skipped, unique key codes, the live system list |
 | `src/macos_key_repeat.rs` | 1 | the accent menu is off once installed |
 | `src/app/macos_quit.rs` | 2 | a macOS quit request is cancelled and reported once, names NUL-terminated |
-| **Total** | **1912 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1914 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 

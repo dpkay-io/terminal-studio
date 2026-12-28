@@ -38,4 +38,5 @@ mod titlebar_icons;
 mod titlebar_layout;
 mod update_pill;
 pub(super) mod window_background;
+mod workspace_dialogs;
 mod zoom_badge;
