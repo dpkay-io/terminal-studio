@@ -17,6 +17,7 @@ mod keyboard;
 mod keys_more;
 mod layout;
 mod limits;
+mod markdown_preview;
 mod menus;
 mod menus_by_keyboard;
 mod mouse_more;
@@ -68,6 +69,7 @@ pub(super) fn all() -> Vec<Scenario> {
         failures::all(),
         layout::all(),
         limits::all(),
+        markdown_preview::all(),
         terminal::all(),
         terminal_heavy::all(),
         terminal_input::all(),
