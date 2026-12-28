@@ -1,5 +1,6 @@
 # Uses that crossed layers when the rule came in: `file -> what it uses` and how often.
 # The list may only shrink: nothing new or more often, and what was fixed is lowered or taken out.
+# Code that moves takes its entry to the new name, while the total does not rise. Only a merge from master may raise it.
 src/app/closed_session_saves.rs -> src/app/testkit/mod.rs 1
 src/app/closed_session_saves.rs -> src/app/testkit/under_way.rs 1
 src/app/folder_listings.rs -> egui 2

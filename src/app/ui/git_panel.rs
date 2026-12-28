@@ -207,6 +207,7 @@ impl GitPanel<'_> {
         lists
     }
 
+    #[expect(clippy::disallowed_methods, reason = "restructure: Task 28")]
     fn refresh_row(&self, ui: &mut egui::Ui, actions: &mut Vec<PanelAction>) {
         let t = theme::active();
         ui.horizontal(|ui| {
@@ -404,6 +405,7 @@ impl Rows<'_> {
         }
     }
 
+    #[expect(clippy::disallowed_methods, reason = "restructure: Task 28")]
     fn menu(&mut self, ui: &mut egui::Ui, list: List, file: &GitFileStatus) {
         let full = self.root.join(&file.path);
         let untracked = file.kind == FileChangeKind::Untracked;
@@ -477,6 +479,7 @@ fn revert(file: &GitFileStatus) -> PanelAction {
 }
 
 /// The letter for what happened to a file.
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 28")]
 fn badge(ui: &mut egui::Ui, kind: FileChangeKind) {
     let t = theme::active();
     let (letter, colour) = match kind {
@@ -526,6 +529,7 @@ fn section_end(ui: &mut egui::Ui) {
     ui.add_space(theme::SP_2);
 }
 
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 28")]
 fn row_button(ui: &mut egui::Ui, icon: &str, colour: egui::Color32, tip: &str) -> bool {
     let icon = egui::RichText::new(icon)
         .monospace()
@@ -538,6 +542,7 @@ fn row_button(ui: &mut egui::Ui, icon: &str, colour: egui::Color32, tip: &str) -
         .clicked()
 }
 
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 28")]
 fn text_button(ui: &mut egui::Ui, label: &str, tip: &str) -> bool {
     let label =
         egui::RichText::new(label)
@@ -552,6 +557,7 @@ fn text_button(ui: &mut egui::Ui, label: &str, tip: &str) -> bool {
         .clicked()
 }
 
+#[expect(clippy::disallowed_methods, reason = "restructure: Task 28")]
 fn filled_button(
     ui: &mut egui::Ui,
     label: &str,

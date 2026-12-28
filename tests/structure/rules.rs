@@ -18,19 +18,49 @@ pub struct Found {
 /// By what the list calls it: a file, or `file -> what it uses`.
 pub type Violations = BTreeMap<String, Found>;
 
+/// A violation that is only a size.
+pub fn sized(size: usize) -> Found {
+    Found {
+        size,
+        lines: Vec::new(),
+    }
+}
+
+/// The length of every function allowed to be long, by `file function`.
+pub fn long_functions(tree: &Tree) -> Violations {
+    let mut found = Violations::new();
+    for (path, file) in &tree.files {
+        for function in &file.facts.long_functions {
+            let entry = found.entry(format!("{path} {}", function.name));
+            // Two of a name, as under two `cfg`s, count together.
+            entry.or_default().size += function.lines;
+        }
+    }
+    found
+}
+
+pub fn wide_long_allows(tree: &Tree) -> Vec<String> {
+    tree.files
+        .iter()
+        .filter(|(_, file)| !file.test_only)
+        .flat_map(|(path, file)| {
+            file.facts.wide_long_allows.iter().map(move |line| {
+                format!(
+                    "{path}:{line}: allowing long functions here covers more than one. Put the \
+                     `#[expect(…)]` on the function."
+                )
+            })
+        })
+        .collect()
+}
+
 pub fn oversized(tree: &Tree) -> Violations {
     tree.files
         .iter()
         .filter(|(_, file)| !file.test_only)
         .map(|(path, file)| (path, file.facts.production_lines()))
         .filter(|(_, size)| *size > MAX_PRODUCTION_LINES)
-        .map(|(path, size)| {
-            let found = Found {
-                size,
-                lines: Vec::new(),
-            };
-            (path.clone(), found)
-        })
+        .map(|(path, size)| (path.clone(), sized(size)))
         .collect()
 }
 
@@ -45,7 +75,13 @@ pub fn layer_uses(tree: &Tree, table: &LayerTable) -> LayerUses {
         unplaced: Vec::new(),
         violations: Violations::new(),
     };
-    for (path, file) in &tree.files {
+    // The layers are folders of the root package until they are crates,
+    // which the compiler then keeps apart.
+    let root_package = tree
+        .files
+        .iter()
+        .filter(|(path, _)| path.starts_with("src/"));
+    for (path, file) in root_package {
         if file.test_only {
             continue;
         }

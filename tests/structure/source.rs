@@ -4,16 +4,14 @@
 
 use std::collections::{BTreeSet, HashSet};
 
-use proc_macro2::{TokenStream, TokenTree};
+use proc_macro2::{Delimiter, TokenStream, TokenTree};
 use syn::spanned::Spanned;
 use syn::visit::{self, Visit};
 
-/// First segments that make a path worth keeping when it is found among a
-/// macro's tokens, where nothing says what is a path.
-const TOKEN_PATH_HEADS: [&str; 5] = ["crate", "super", "self", "egui", "eframe"];
+use crate::attrs::{self, test_only};
+
 /// A `use` of a module's own name, as in `use a::{self}`.
 const SELF: &str = "self";
-const DEAD_CODE: &str = "dead_code";
 
 #[derive(Default)]
 pub struct FileFacts {
@@ -25,9 +23,14 @@ pub struct FileFacts {
     /// The `mod name;` lines, which lead to other files.
     pub declared: Vec<Declared>,
     pub paths: Vec<PathUse>,
+    pub calls: Vec<MethodCall>,
     /// Lines that allow unused code for more than one item, or without
     /// saying why.
-    pub blanket_dead_code: Vec<(usize, &'static str)>,
+    pub blanket_dead_code: BTreeSet<(usize, &'static str)>,
+    /// Functions that are allowed to be longer than the limit.
+    pub long_functions: Vec<LongFunction>,
+    /// Lines that allow long functions on something that is not one function.
+    pub wide_long_allows: Vec<usize>,
 }
 
 impl FileFacts {
@@ -63,6 +66,21 @@ pub struct PathUse {
     pub line: usize,
 }
 
+/// `receiver.name(…)`, with how many arguments it was given.
+pub struct MethodCall {
+    pub name: String,
+    pub arguments: usize,
+    pub line: usize,
+}
+
+pub struct LongFunction {
+    /// Its name, after its type's for a method.
+    pub name: String,
+    /// From its `fn` to its closing brace, leaving out blank lines and lines
+    /// that only hold a `//` comment.
+    pub lines: usize,
+}
+
 pub fn read(text: &str) -> Result<FileFacts, syn::Error> {
     let file = syn::parse_file(text)?;
     let mut reader = Reader {
@@ -72,51 +90,30 @@ pub fn read(text: &str) -> Result<FileFacts, syn::Error> {
             ..FileFacts::default()
         },
         module: 0,
+        text: text.lines().collect(),
+        of_type: None,
+        on_functions: BTreeSet::new(),
+        long_allows: BTreeSet::new(),
     };
     reader.visit_file(&file);
+    let on_functions = reader.on_functions;
+    let wide = reader.long_allows.into_iter();
+    reader.facts.wide_long_allows = wide.filter(|l| !on_functions.contains(l)).collect();
     Ok(reader.facts)
 }
 
-/// Whether an item with these attributes is only there in a test build.
-fn test_only(attrs: &[syn::Attribute]) -> bool {
-    attrs.iter().any(|attr| {
-        attr.path().is_ident("test")
-            || (attr.path().is_ident("cfg")
-                && attr.parse_args::<syn::Meta>().is_ok_and(|m| needs_test(&m)))
-    })
-}
-
-/// Whether a `cfg` condition can only hold in a test build.
-fn needs_test(condition: &syn::Meta) -> bool {
-    let syn::Meta::List(list) = condition else {
-        return condition.path().is_ident("test");
-    };
-    let parts = list.parse_args_with(
-        syn::punctuated::Punctuated::<syn::Meta, syn::Token![,]>::parse_terminated,
-    );
-    let Ok(parts) = parts else { return false };
-    if list.path.is_ident("all") {
-        parts.iter().any(needs_test)
-    } else if list.path.is_ident("any") {
-        !parts.is_empty() && parts.iter().all(needs_test)
-    } else {
-        false
-    }
-}
-
-/// How much an attribute reaches.
-#[derive(Clone, Copy, PartialEq)]
-enum Reach {
-    One,
-    Many,
-}
-
-struct Reader {
+struct Reader<'t> {
     facts: FileFacts,
     module: usize,
+    text: Vec<&'t str>,
+    /// The type whose `impl` is being read.
+    of_type: Option<String>,
+    /// Lines of long-function allowances that are on a function, and of all.
+    on_functions: BTreeSet<usize>,
+    long_allows: BTreeSet<usize>,
 }
 
-impl Reader {
+impl Reader<'_> {
     /// Notes the lines of a test-only node, and says whether to skip it.
     fn skip_test(&mut self, attrs: &[syn::Attribute], node: proc_macro2::Span) -> bool {
         let only = test_only(attrs);
@@ -126,6 +123,51 @@ impl Reader {
             self.facts.test_lines.extend(first..=node.end().line);
         }
         only
+    }
+
+    /// Notes what is wrong with an allowance of unused code. `many`: it
+    /// covers more than one item.
+    fn check_unused_code(&mut self, attr: &syn::Attribute, many: bool) {
+        let line = attr.span().start().line;
+        for allowance in attrs::allowances(attr) {
+            for why in allowance.unused_code_problems(many) {
+                self.facts.blanket_dead_code.insert((line, why));
+            }
+        }
+    }
+
+    /// Notes a function that is allowed to be long, with its length.
+    fn function(&mut self, attrs: &[syn::Attribute], sig: &syn::Signature, end: usize) {
+        let allows: Vec<usize> = attrs
+            .iter()
+            .filter(|a| attrs::allowances(a).iter().any(|w| w.of_long_functions()))
+            .map(|a| a.span().start().line)
+            .collect();
+        if allows.is_empty() {
+            return;
+        }
+        self.on_functions.extend(allows);
+        let start = sig.fn_token.span.start().line;
+        let code = |line: &&&str| {
+            let line = line.trim_start();
+            !line.is_empty() && !line.starts_with("//")
+        };
+        let name = match &self.of_type {
+            Some(of) => format!("{of}::{}", sig.ident),
+            None => sig.ident.to_string(),
+        };
+        self.facts.long_functions.push(LongFunction {
+            name,
+            lines: self.text[start - 1..end].iter().filter(code).count(),
+        });
+    }
+
+    fn call(&mut self, name: String, arguments: usize, line: usize) {
+        self.facts.calls.push(MethodCall {
+            name,
+            arguments,
+            line,
+        });
     }
 
     fn keep(&mut self, segments: Vec<String>, line: usize) {
@@ -200,27 +242,34 @@ impl Reader {
             .push(Import { name, path });
     }
 
-    /// The paths among a macro's tokens: `a::b::c` chains that start at one of
-    /// [`TOKEN_PATH_HEADS`].
+    /// The paths and method calls among a macro's tokens: `a::b` chains and
+    /// `.name(…)`.
     fn token_paths(&mut self, tokens: TokenStream) {
         let tokens: Vec<TokenTree> = tokens.into_iter().collect();
-        let colon =
-            |i: usize| matches!(tokens.get(i), Some(TokenTree::Punct(p)) if p.as_char() == ':');
+        let punct = |i: usize, c: char| matches!(tokens.get(i), Some(TokenTree::Punct(p)) if p.as_char() == c);
         let mut i = 0;
         while i < tokens.len() {
             match &tokens[i] {
                 TokenTree::Group(group) => self.token_paths(group.stream()),
-                TokenTree::Ident(head) if TOKEN_PATH_HEADS.iter().any(|h| head == h) => {
+                TokenTree::Ident(head) => {
                     let mut segments = vec![head.to_string()];
-                    while colon(i + 1) && colon(i + 2) {
+                    let after_dot = i > 0 && punct(i - 1, '.');
+                    while punct(i + 1, ':') && punct(i + 2, ':') {
                         let Some(TokenTree::Ident(next)) = tokens.get(i + 3) else {
                             break;
                         };
                         segments.push(next.to_string());
                         i += 3;
                     }
-                    if segments.len() > 1 {
-                        self.keep(segments, head.span().start().line);
+                    let line = head.span().start().line;
+                    match tokens.get(i + 1) {
+                        _ if segments.len() > 1 => self.keep(segments, line),
+                        Some(TokenTree::Group(args))
+                            if after_dot && args.delimiter() == Delimiter::Parenthesis =>
+                        {
+                            self.call(head.to_string(), argument_count(args.stream()), line);
+                        }
+                        _ => {}
                     }
                 }
                 _ => {}
@@ -228,32 +277,23 @@ impl Reader {
             i += 1;
         }
     }
+}
 
-    /// An `allow(dead_code)` must be on one item and say why. One that only
-    /// holds on some systems (`cfg_attr`) may cover a file: a file of one
-    /// system's code is unused on the others.
-    fn check_dead_code(&mut self, attr: &syn::Attribute, reach: Reach) {
-        let syn::Meta::List(list) = &attr.meta else {
-            return;
-        };
-        let text = list.tokens.to_string();
-        let conditional = list.path.is_ident("cfg_attr");
-        let lint = list.path.is_ident("allow") || list.path.is_ident("expect");
-        if !(lint || conditional) || !text.contains(DEAD_CODE) {
-            return;
-        }
-        let line = attr.span().start().line;
-        if !text.contains("reason =") {
-            self.facts
-                .blanket_dead_code
-                .push((line, "gives no `reason = \"…\"`"));
-        }
-        if reach == Reach::Many && !conditional {
-            self.facts
-                .blanket_dead_code
-                .push((line, "covers more than one item"));
+/// How many comma-separated arguments `tokens` are.
+fn argument_count(tokens: TokenStream) -> usize {
+    let mut count = 0;
+    let mut in_argument = false;
+    for token in tokens {
+        match token {
+            TokenTree::Punct(p) if p.as_char() == ',' => in_argument = false,
+            _ if !in_argument => {
+                in_argument = true;
+                count += 1;
+            }
+            _ => {}
         }
     }
+    count
 }
 
 /// The attributes of the kinds of node that can be test-only.
@@ -300,7 +340,7 @@ fn stmt_attrs(stmt: &syn::Stmt) -> &[syn::Attribute] {
     }
 }
 
-impl<'ast> Visit<'ast> for Reader {
+impl<'ast> Visit<'ast> for Reader<'_> {
     fn visit_item(&mut self, item: &'ast syn::Item) {
         let attrs = item_attrs(item);
         // A test-only `mod name;` still has to be followed to its file.
@@ -317,10 +357,20 @@ impl<'ast> Visit<'ast> for Reader {
             return;
         }
         // Outer attributes on these cover all that is inside them.
-        if matches!(item, syn::Item::Mod(_) | syn::Item::Impl(_)) {
+        if matches!(
+            item,
+            syn::Item::Mod(_) | syn::Item::Impl(_) | syn::Item::Trait(_) | syn::Item::ForeignMod(_)
+        ) {
             for attr in attrs {
-                self.check_dead_code(attr, Reach::Many);
+                self.check_unused_code(attr, true);
             }
+        }
+        if let syn::Item::Fn(f) = item {
+            self.function(
+                &f.attrs,
+                &f.sig,
+                f.block.brace_token.span.close().end().line,
+            );
         }
         self.defines(item);
         visit::visit_item(self, item);
@@ -345,10 +395,43 @@ impl<'ast> Visit<'ast> for Reader {
         self.imports(&item.tree, &mut Vec::new());
     }
 
-    fn visit_impl_item(&mut self, item: &'ast syn::ImplItem) {
-        if !self.skip_test(impl_item_attrs(item), item.span()) {
-            visit::visit_impl_item(self, item);
+    fn visit_item_impl(&mut self, item: &'ast syn::ItemImpl) {
+        let outer = self.of_type.take();
+        if let syn::Type::Path(of) = &*item.self_ty {
+            self.of_type = of.path.segments.last().map(|s| s.ident.to_string());
         }
+        visit::visit_item_impl(self, item);
+        self.of_type = outer;
+    }
+
+    fn visit_impl_item(&mut self, item: &'ast syn::ImplItem) {
+        if self.skip_test(impl_item_attrs(item), item.span()) {
+            return;
+        }
+        if let syn::ImplItem::Fn(f) = item {
+            self.function(
+                &f.attrs,
+                &f.sig,
+                f.block.brace_token.span.close().end().line,
+            );
+        }
+        visit::visit_impl_item(self, item);
+    }
+
+    fn visit_trait_item_fn(&mut self, f: &'ast syn::TraitItemFn) {
+        if self.skip_test(&f.attrs, f.span()) {
+            return;
+        }
+        if let Some(block) = &f.default {
+            self.function(&f.attrs, &f.sig, block.brace_token.span.close().end().line);
+        }
+        visit::visit_trait_item_fn(self, f);
+    }
+
+    fn visit_expr_method_call(&mut self, call: &'ast syn::ExprMethodCall) {
+        let line = call.method.span().start().line;
+        self.call(call.method.to_string(), call.args.len(), line);
+        visit::visit_expr_method_call(self, call);
     }
 
     fn visit_stmt(&mut self, stmt: &'ast syn::Stmt) {
@@ -384,11 +467,14 @@ impl<'ast> Visit<'ast> for Reader {
     /// Every attribute passes here, on whatever it is. Those of a module or
     /// an `impl` are judged in `visit_item`.
     fn visit_attribute(&mut self, attr: &'ast syn::Attribute) {
-        let reach = match attr.style {
-            syn::AttrStyle::Inner(_) => Reach::Many,
-            syn::AttrStyle::Outer => Reach::One,
-        };
-        self.check_dead_code(attr, reach);
+        let inner = matches!(attr.style, syn::AttrStyle::Inner(_));
+        self.check_unused_code(attr, inner);
+        if attrs::allowances(attr)
+            .iter()
+            .any(|w| w.of_long_functions())
+        {
+            self.long_allows.insert(attr.span().start().line);
+        }
     }
 
     /// `pub(in crate::app)` names a folder; it doesn't use it.

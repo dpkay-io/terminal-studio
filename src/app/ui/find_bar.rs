@@ -253,6 +253,10 @@ mod tests {
     }
 
     impl Screen {
+        #[expect(
+            clippy::disallowed_methods,
+            reason = "plain boxes to move the keyboard between"
+        )]
         fn frame(&mut self, frame: Frame, typed: &str) {
             let ctx = self.ctx.clone();
             let input = egui::RawInput {

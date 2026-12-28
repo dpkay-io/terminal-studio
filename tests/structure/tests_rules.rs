@@ -7,7 +7,7 @@ use crate::lists::{self, LAYERS, OVERSIZED};
 use crate::rules::{self, Found, Violations, MAX_PRODUCTION_LINES};
 use crate::tree::Tree;
 
-const ROOT: &str = "src/lib.rs";
+pub const ROOT: &str = "src/lib.rs";
 const CORE_FILE: &str = "src/low.rs";
 const TERMINAL_FILE: &str = "src/term.rs";
 const APP_FILE: &str = "src/high.rs";
@@ -21,7 +21,7 @@ const MADE_UP: LayerTable = LayerTable {
     ],
 };
 
-fn tree(files: &[(&str, &str)]) -> Tree {
+pub fn tree(files: &[(&str, &str)]) -> Tree {
     let files: BTreeMap<String, String> = files
         .iter()
         .map(|(path, text)| (path.to_string(), text.to_string()))
@@ -307,36 +307,26 @@ fn a_list_out_of_order_or_malformed_is_refused() {
     }
 }
 
-/// How many `allow(dead_code)` complaints the text of one file gets.
-fn dead_code_complaints(text: &str) -> usize {
-    rules::blanket_dead_code(&tree(&[(ROOT, text)])).len()
-}
-
 #[test]
-fn dead_code_may_be_allowed_on_one_item_with_a_reason() {
-    let fine = "
-        #[expect(dead_code, reason = \"r\")]
-        fn f() {}
-        enum E {
-            #[cfg_attr(unix, allow(dead_code, reason = \"r\"))]
-            V,
-        }
-    ";
-    assert_eq!(dead_code_complaints(fine), 0);
-    let system = "#![cfg_attr(unix, allow(dead_code, reason = \"r\"))]";
-    assert_eq!(dead_code_complaints(system), 0);
-}
-
-#[test]
-fn dead_code_allowed_widely_or_without_a_reason_is_refused() {
-    for text in [
-        "#![allow(dead_code, reason = \"r\")]",
-        "#[allow(dead_code, reason = \"r\")] mod m {}",
-        "#[expect(dead_code, reason = \"r\")] impl u8 {}",
-        "#[allow(dead_code)] fn f() {}",
-        "struct S { #[allow(dead_code)] a: u8 }",
-        "impl S { #[allow(dead_code)] fn f() {} }",
-    ] {
-        assert_eq!(dead_code_complaints(text), 1, "{text}");
-    }
+fn a_file_of_tests_has_to_be_declared_as_one() {
+    let found = tree(&[
+        (
+            ROOT,
+            "#[cfg(test)] mod a_tests; mod b_tests; #[cfg(test)] mod tests;",
+        ),
+        ("src/a_tests.rs", ""),
+        ("src/b_tests.rs", ""),
+        ("src/tests.rs", "mod helpers;"),
+        ("src/tests/helpers.rs", ""),
+    ]);
+    let test_only: Vec<&str> = found
+        .files
+        .iter()
+        .filter(|(_, file)| file.test_only)
+        .map(|(path, _)| path.as_str())
+        .collect();
+    assert_eq!(
+        test_only,
+        ["src/a_tests.rs", "src/tests.rs", "src/tests/helpers.rs"]
+    );
 }

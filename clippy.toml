@@ -9,6 +9,8 @@ disallowed-methods = [
     { path = "egui::Button::new", reason = "use a button of ui_kit (action_button, icon_button, choice_button, toggle_chip), or add the one that is missing there" },
     { path = "egui::Ui::button", reason = "use a button of ui_kit (action_button, icon_button, choice_button, toggle_chip), or add the one that is missing there" },
     { path = "egui::Ui::small_button", reason = "use a button of ui_kit (action_button, icon_button, choice_button, toggle_chip), or add the one that is missing there" },
+    { path = "egui::Ui::text_edit_singleline", reason = "use ui_kit::name_box for a name, or add the box that is missing to ui_kit" },
+    { path = "egui::Ui::text_edit_multiline", reason = "use ui_kit::name_box for a name, or add the box that is missing to ui_kit" },
     { path = "egui::TextEdit::singleline", reason = "use ui_kit::name_box for a name, or add the box that is missing to ui_kit" },
     { path = "egui::TextEdit::multiline", reason = "use ui_kit::name_box for a name, or add the box that is missing to ui_kit" },
     { path = "egui::FontId::new", reason = "use ui_kit's text constructors or an egui TextStyle; sizes are theme::FONT_*" },

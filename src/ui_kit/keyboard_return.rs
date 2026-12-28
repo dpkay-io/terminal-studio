@@ -84,6 +84,10 @@ mod tests {
             window
         }
 
+        #[expect(
+            clippy::disallowed_methods,
+            reason = "plain boxes to move the keyboard between"
+        )]
         fn frame(&mut self, input: egui::RawInput, dialogs: &[&str]) {
             self.inside.clear();
             let ctx = self.ctx.clone();

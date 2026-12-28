@@ -27,6 +27,25 @@ pub const LAYERS: List = List {
           core nor terminal uses egui. Pass in what is needed, or move the code to its layer.",
 };
 
+pub const RAW_CONTROLS: List = List {
+    file: "tests/structure/raw_controls.txt",
+    counts: "raw controls",
+    fix: "Build it with a component of ui_kit or a colour of the theme. Only ui_kit and the \
+          theme may add one, for a component, and the commit says so.",
+};
+
+pub const LONG_FUNCTIONS: List = List {
+    file: "tests/structure/long_functions.txt",
+    counts: "lines of code",
+    fix: "A function may have 100 lines, and one that had more may not grow. Move a part of it \
+          into a function of its own.",
+};
+
+/// When an entry may be put in or raised, after what to do instead.
+const EXCEPT: &str = "Otherwise only two things may: code that moves takes its entry to the new \
+                      name, while the list's total does not rise; and a merge from master, \
+                      which says so in its commit.";
+
 const COMMENT: char = '#';
 
 /// `name size` lines, sorted, after the comment at the top.
@@ -83,13 +102,12 @@ pub fn check(list: &List, text: &str, found: &Violations) -> Vec<String> {
         let place = at(now);
         match listed.get(name) {
             None => problems.push(format!(
-                "New: {name} has {size} {counts}{place}. {fix}\n  Only a merge from master may \
-                 put this into {file}, and says so in its commit:\n  + {name} {size}"
+                "New: {name} has {size} {counts}{place}. {fix}\n  {EXCEPT} In {file}:\n  \
+                 + {name} {size}"
             )),
             Some(&before) if size > before => problems.push(format!(
-                "Grew: {name} from {before} to {size} {counts}{place}. {fix}\n  Only a merge \
-                 from master may raise it in {file}, and says so in its commit:\n  - {name} \
-                 {before}\n  + {name} {size}"
+                "Grew: {name} from {before} to {size} {counts}{place}. {fix}\n  {EXCEPT} In \
+                 {file}:\n  - {name} {before}\n  + {name} {size}"
             )),
             Some(&before) if size < before => problems.push(format!(
                 "Shrank: {name}, well done. Lower it in {file}:\n  - {name} {before}\n  + {name} \

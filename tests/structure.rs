@@ -1,67 +1,59 @@
 //! Limits on how the source is put together, so it can only get better while
-//! it is taken apart: how long a file may be, which folders may use which, and
+//! it is taken apart: how long a file or a function may be, which folders may
+//! use which, where controls are built by hand, how threads are started, and
 //! that unused code is allowed one item at a time.
 //!
-//! The two lists in `tests/structure/` hold what broke a rule when the rule
-//! came in. They may only shrink, and nothing rewrites them: a failure prints
-//! the lines to put in and take out.
+//! The lists in `tests/structure/` hold what broke a rule when the rule came
+//! in. They may only shrink, and nothing rewrites them: a failure prints the
+//! lines to put in and take out.
 
+#[path = "structure/allowed.rs"]
+mod allowed;
+#[path = "structure/attrs.rs"]
+mod attrs;
+#[path = "structure/controls.rs"]
+mod controls;
 #[path = "structure/layers.rs"]
 mod layers;
 #[path = "structure/lists.rs"]
 mod lists;
+#[path = "structure/packages.rs"]
+mod packages;
 #[path = "structure/resolve.rs"]
 mod resolve;
 #[path = "structure/rules.rs"]
 mod rules;
-#[path = "structure/rules_tests.rs"]
-mod rules_tests;
 #[path = "structure/source.rs"]
 mod source;
+#[path = "structure/tests_attrs.rs"]
+mod tests_attrs;
+#[path = "structure/tests_controls.rs"]
+mod tests_controls;
+#[path = "structure/tests_rules.rs"]
+mod tests_rules;
 #[path = "structure/tree.rs"]
 mod tree;
 
-use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::OnceLock;
 
+use controls::Banned;
+use packages::Sources;
 use tree::Tree;
 
-/// The programs `src/` is built into: each starts a tree of modules.
-const CRATE_ROOTS: [&str; 2] = ["src/lib.rs", "src/main.rs"];
-const SOURCE_FOLDER: &str = "src";
-const SOURCE_EXTENSION: &str = "rs";
+/// The sources of every package, read once for all the tests.
+fn sources() -> &'static Sources {
+    static SOURCES: OnceLock<Sources> = OnceLock::new();
+    SOURCES.get_or_init(|| packages::read(Path::new(env!("CARGO_MANIFEST_DIR"))))
+}
 
-/// `src/`, read once for all the tests.
 fn tree() -> &'static Tree {
     static TREE: OnceLock<Tree> = OnceLock::new();
     TREE.get_or_init(|| {
-        let mut files = BTreeMap::new();
-        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-        read_sources(root, SOURCE_FOLDER, &mut files);
-        Tree::build(&files, &CRATE_ROOTS).unwrap_or_else(|why| panic!("{why}"))
+        let sources = sources();
+        let roots: Vec<&str> = sources.roots.iter().map(String::as_str).collect();
+        Tree::build(&sources.files, &roots).unwrap_or_else(|why| panic!("{why}"))
     })
-}
-
-/// Every source file under `folder`, by its path from the root with `/`.
-fn read_sources(root: &Path, folder: &str, files: &mut BTreeMap<String, String>) {
-    let entries = std::fs::read_dir(root.join(folder))
-        .unwrap_or_else(|why| panic!("cannot read the folder {folder}: {why}"));
-    for entry in entries {
-        let entry = entry.unwrap_or_else(|why| panic!("cannot read in {folder}: {why}"));
-        let path = format!("{folder}/{}", entry.file_name().to_string_lossy());
-        if entry.path().is_dir() {
-            read_sources(root, &path, files);
-        } else if entry
-            .path()
-            .extension()
-            .is_some_and(|e| e == SOURCE_EXTENSION)
-        {
-            let text = std::fs::read_to_string(entry.path())
-                .unwrap_or_else(|why| panic!("cannot read {path}: {why}"));
-            files.insert(path, text);
-        }
-    }
 }
 
 fn pass_or_say(problems: Vec<String>) {
@@ -89,6 +81,39 @@ fn folders_only_use_allowed_layers() {
 }
 
 #[test]
+fn views_build_no_more_controls_by_hand() {
+    let banned = Banned::read(include_str!("../clippy.toml")).unwrap_or_else(|why| panic!("{why}"));
+    pass_or_say(lists::check(
+        &lists::RAW_CONTROLS,
+        include_str!("structure/raw_controls.txt"),
+        &controls::raw_controls(tree(), &banned),
+    ));
+}
+
+#[test]
+fn threads_and_translucent_colours_go_one_way() {
+    pass_or_say(controls::outright(tree(), allowed::PLAIN_THREADS));
+}
+
+#[test]
+fn long_functions_get_no_longer() {
+    pass_or_say(rules::wide_long_allows(tree()));
+    pass_or_say(lists::check(
+        &lists::LONG_FUNCTIONS,
+        include_str!("structure/long_functions.txt"),
+        &rules::long_functions(tree()),
+    ));
+}
+
+#[test]
 fn dead_code_is_allowed_one_item_at_a_time() {
     pass_or_say(rules::blanket_dead_code(tree()));
+}
+
+#[test]
+fn every_crate_takes_the_workspace_lints() {
+    pass_or_say(packages::lint_problems(
+        include_str!("../Cargo.toml"),
+        &sources().crate_manifests,
+    ));
 }

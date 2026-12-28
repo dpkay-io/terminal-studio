@@ -31,11 +31,9 @@ pub struct Tree {
     pub files: BTreeMap<String, SourceFile>,
 }
 
-/// Files that hold only tests, whoever declares them.
-fn test_only_by_name(path: &str) -> bool {
-    const SCENARIOS: &str = "src/app/testkit/scenarios/";
-    path.ends_with("/tests.rs") || path.ends_with("_tests.rs") || path.starts_with(SCENARIOS)
-}
+/// The scenarios are only tests, though the `testkit` feature builds them.
+/// Every other file of tests has to be declared with `#[cfg(test)]`.
+const SCENARIOS: &str = "src/app/testkit/scenarios/";
 
 /// The folder the `mod` lines of a file look in.
 fn folder_of_children(file: &str) -> String {
@@ -96,7 +94,7 @@ impl Tree {
             }
         }
         let modules = (first..self.modules.len()).collect();
-        let test_only = test_only || test_only_by_name(path);
+        let test_only = test_only || path.starts_with(SCENARIOS);
         for declared in &facts.declared {
             let mut folder = folder_of_children(path);
             let mut inline = Vec::new();
