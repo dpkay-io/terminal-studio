@@ -29,4 +29,10 @@ One deliberate bug per new scenario file, then `git checkout` of the file.
 | `finder_more` | `No matching files` | `search/finding_files_outside_every_workspace`, `search/finding_files_of_a_folder_that_went` |
 | `leftovers` | the unreadable Markdown tab's wording | `failures/a_markdown_tab_of_a_file_that_cannot_be_read` |
 
-Three other breaks went unnoticed, so no new scenario shows them: the session filter's `No matches`, the Duplicate button's `Duplicate: <program>` hover text and the `Rename` entry of a row's menu (tried against the scenarios likeliest to open them, not the whole suite).
+Three more breaks first ran against the wrong scenarios and passed. Run against those that show the text, each was noticed:
+
+| Broken | Failed |
+|---|---|
+| the session search's `No matches` | `session_list/searching_every_session` |
+| the Duplicate button's `Duplicate: <program>` hover text | `session_list/duplicating_what_runs` |
+| the `Rename` entry of a row's menu | `tabs/renaming_tabs`, `session_list/a_rows_menu`, `session_list/labelling_tabs`, `menus/menus_left_without_picking` |
