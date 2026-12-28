@@ -33,25 +33,13 @@ pub fn drop_down(
 )]
 mod tests {
     use super::*;
+    use crate::ui_kit::testing::drawn;
     use crate::ui_kit::Toggle;
     use egui::CursorIcon;
 
-    /// The pointer over what `add` draws first, with the app's own style.
-    fn pointer_over(enabled: bool, add: impl Fn(&mut Ui) -> Response) -> CursorIcon {
-        let ctx = egui::Context::default();
-        ctx.all_styles_mut(crate::theme::apply_widget_metrics);
-        let mut at = None;
-        let mut pointer = CursorIcon::Default;
-        // egui finds what is under the pointer from the frame before.
-        for _ in 0..3 {
-            let mut input = egui::RawInput::default();
-            input.events.extend(at.map(egui::Event::PointerMoved));
-            let output = crate::egui_test_frames::run_ui(&ctx, input, |ui| {
-                ui.add_enabled_ui(enabled, |ui| at = Some(add(ui).rect.center()));
-            });
-            pointer = output.platform_output.cursor_icon;
-        }
-        pointer
+    fn pointer_over(enabled: bool, add: fn(&mut Ui) -> Response) -> CursorIcon {
+        let at = drawn(enabled, None, add).rect.center();
+        drawn(enabled, Some(at), add).cursor
     }
 
     type Control = (&'static str, fn(&mut Ui) -> Response);
