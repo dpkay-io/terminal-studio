@@ -251,7 +251,7 @@ window 1 "powershell.exe — alpha"
 -- files
 new data/notes/
 -- window
-"powershell.exe — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 584 ms
+"powershell.exe — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 584 ms
   Title("alpha — alpha")
   SetTheme(Dark)
   Title("powershell.exe — alpha")
@@ -621,7 +621,7 @@ changed data/settings.json
   }
   (no line break at the end)
 -- window
-"powershell.exe — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 584 ms
+"powershell.exe — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 584 ms
 -- desktop
 updater: check for updates
 open C:\ts-scenarios\settings_by_keyboard\config\terminal-studio\logs

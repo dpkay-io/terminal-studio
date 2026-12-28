@@ -255,7 +255,7 @@ window 1 "powershell.exe — alpha"
 -- files
 new data/notes/
 -- window
-"powershell.exe — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 504 ms
+"powershell.exe — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 504 ms
   Title("alpha — alpha")
   SetTheme(Dark)
   Title("powershell.exe — alpha")
@@ -632,7 +632,7 @@ changed data/settings.json
   }
   (no line break at the end)
 -- window
-"powershell.exe — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 584 ms
+"powershell.exe — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 584 ms
 -- state
 focus: pane 0 in split 1
 splits: 1
@@ -899,7 +899,7 @@ window 1 "powershell.exe — alpha"
     text 471,627.38 194.57×14.97 "Debug — Detailed diagnostic info" #cdd6f4
     text 471,648.38 169.03×14.97 "Trace — Everything (verbose)" #cdd6f4
 -- window
-"powershell.exe — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 536 ms
+"powershell.exe — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 536 ms
 -- state
 focus: pane 0 in split 1
 splits: 1
