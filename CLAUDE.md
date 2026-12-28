@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1990 on macOS)
+cargo test               # all unit tests (1995 on macOS)
 cargo test --features testkit --test scenarios   # the whole app in recorded scenarios
 cargo test --features testkit --lib testkit      # the scenario harness's own tests
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
@@ -291,7 +291,7 @@ What the check can't see. Layers: a type reached only through a value or method 
 | File | Responsibility |
 |------|---------------|
 | `src/ui_kit/badge.rs` | `Badge`: a keyboard shortcut in a small chip |
-| `src/ui_kit/button.rs` | `Button` with words on it: `new()` (a dialog's `Secondary` answer), `primary()`, `danger()`, `toolbar(label, Tone, zoom)` and `mode(label, in_use)` (the small filled buttons over a document); `ButtonKind`, `Tone`; `on_plain_button()` (a colour as text on egui's own button fill), `hovered_tab_text()` |
+| `src/ui_kit/button.rs` | `Button` with words on it: `new()` (a dialog's `Secondary` answer), `primary()`, `danger()`, `ButtonKind`; `ToolbarButton` (`new(label, Tone, zoom)`, `mode(label, in_use)`: the small filled button over a document, with no disabled look of its own); `on_plain_button()` (a colour as text on egui's own button fill), `hovered_tab_text()` |
 | `src/ui_kit/containers.rs` | `dialog()`, `DialogConfig`, `DialogResponse`, `DialogAnchor`, `DialogWidth`; flex-box layouts; `popup_below()` (a popup list under a widget, items filling its width — every dropdown and the terminal menu) |
 | `src/ui_kit/layout.rs` | Grid/flex helpers; responsive layout utilities |
 | `src/ui_kit/lists.rs` | Scrollable list rendering with selection tracking; `step_selection()` (arrow keys) and `select_row()` (the row the mouse is moved to; one that only rests there selects nothing), for the palette's lists |
@@ -300,11 +300,12 @@ What the check can't see. Layers: a type reached only through a value or method 
 | `src/ui_kit/overlay_keys.rs` | Which open overlay is on top: Escape (`escape_closes()`, asked by `overlay()`) closes the one opened last, `is_top_overlay()` |
 | `src/ui_kit/just_shown.rs` | `just_shown(ctx, id)`: the first frame something is open, per window: when a dialog's text box takes the keyboard (never a flag the windows share) |
 | `src/ui_kit/dialog_enter.rs` | `enter_answers(ctx, id)`: Enter as a dialog's answer, never in the frame that opens it (that Enter was typed before the question was there); only the dialog on top is answered, and Enter on a focused button presses that button. Its names are typed into a `TextField` |
-| `src/ui_kit/icon_button.rs` | `IconButton`, drawn in a rectangle the caller laid out (`show_at`), in an `IconSize` (by where it is) and an `IconButtonStyle` (Default, Danger); `icon_color()`: the caller's colour at rest (readable on what it sits on), the theme's text made AA on `surface1` while hovered (Default) or the error red (Danger); `danger_icon_color()` |
+| `src/ui_kit/icon_button.rs` | `IconButton`, only for a rectangle the caller already laid out (`show_at`; an icon button that flows in the layout has no component yet, see `docs/restructure/controls.md`), in an `IconSize` (by where it is) and an `IconButtonStyle` (Default, Danger); `icon_color()`: the caller's colour at rest (readable on what it sits on), the theme's text made AA on `surface1` while hovered (Default) or the error red (Danger); `danger_icon_color()` |
 | `src/ui_kit/swatch.rs` | `Swatch`: a colour to pick; ✓ on the chosen one, in a colour that reads on it, else an optional mark |
 | `src/ui_kit/text.rs` | The text styles: `heading()`, `label()`, `secondary()`, `muted()`, `code()`; `elided()` (one line ending in …), `one_line_wrap()` |
-| `src/ui_kit/text_field.rs` | `TextField`: the one-line box for a name in a dialog that Enter answers (it leaves Enter to the dialog, so keeps the keyboard when the name can't be taken); `TextEditFontHint::font_with_hint()` (a text box's font and its placeholder in that same font) |
+| `src/ui_kit/text_field.rs` | `TextField`, only for names in dialogs: the one-line box of a dialog that Enter answers (it leaves Enter to the dialog, so keeps the keyboard when the name can't be taken); `TextEditFontHint::font_with_hint()` (a text box's font and its placeholder in that same font) |
 | `src/ui_kit/toggle.rs` | `Toggle` (egui's checkbox with its words), `Chip` (one of a row of choices) |
+| `src/ui_kit/pointer.rs` | `hand_on_hover()`: the pointing hand, for every component that shows it |
 | `src/ui_kit/tooltip.rs` | `full_hover_text()` (a tooltip that never wraps, so it grows when its text does), `tooltip_at_pointer()` (for a spot that is no widget of its own) |
 | `src/ui_kit/testing.rs` | Tests only: `assert_draws_like()` (a component and the egui it stands in for draw the same shapes and pointer, at rest, hovered and disabled), `pressed()` |
 
@@ -525,7 +526,7 @@ Color32::from_rgb(30, 30, 46)
 3. Start/stop from `App` init/drop
 
 **Draw a control:**
-- Use the component: a builder ending in `.show(ui)` (`Button` also has `.clicked(ui)` and `Toggle` `.changed(ui)`; `IconButton` draws with `.show_at(ui, id, rect)`), such as `Button::danger("Delete").clicked(ui)`, `Toggle::new(&mut on, "Force push").show(ui)`, `TextField::new(&mut name).hint("Name").show(ui)`
+- Use the component: a builder ending in `.show(ui)` (`Button` also has `.clicked(ui)` and `Toggle` `.changed(ui)`; `IconButton` draws with `.show_at(ui, id, rect)`, only into a rectangle already laid out; `TextField` is for names in dialogs; what has no component yet is listed in `docs/restructure/controls.md`), such as `Button::danger("Delete").clicked(ui)`, `Toggle::new(&mut on, "Force push").show(ui)`, `TextField::new(&mut name).hint("Name").show(ui)`
 - Text is one of `ui_kit::{heading, label, secondary, muted, code}`; change its colour with `.color()` only where the colour says something
 - A look no component has is a new named variant of one (not a colour or size passed in by the caller, unless that colour is the point), listed in `docs/restructure/ui-differences.md`
 
@@ -629,10 +630,10 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/ui/titlebar_icons.rs` | 6 | a panel icon fills its panel only while open, on its own side, left and right mirror, outline pixel-aligned and icon-sized at every scale, clock hands at 12 and 3 inside the face, every icon paints (panel: outline + divider, + fill when open) |
 | `src/app/focus_history.rs` | 13 | walks back and forward in focus order, going back isn't recorded, a new focus after Back drops forward, skips unusable tabs, nothing to go back to (alone, hidden), no repeats / no focus, bounded, closed tabs forgotten (cursor to the nearest earlier tab), neighbours merge, a failed step changes nothing, the focused tab is never a target, Forward only after going back |
 | `src/app/back_navigation.rs` | 4 | each history action has its step (nothing else does), a closed tab is skipped and forgotten, a hidden tab is skipped but kept, only hidden or closed tabs leave nowhere to go |
-| `src/ui_kit/icon_button.rs` | 6 | an idle icon takes its caller's colour (default and danger), a hovered one reads on the hover fill in every theme, the red cross on its red tint too, an icon button clicks with a pointing hand; disabled, it never clicks or points; draws as the function it replaced |
-| `src/ui_kit/button.rs` | 5 | dialog and toolbar buttons draw as the functions they replaced (enabled and disabled), the way in use is filled with the accent, clicks with a pointing hand unless disabled, text AA on its fill in every theme |
+| `src/ui_kit/icon_button.rs` | 9 | an idle icon takes its caller's colour (default and danger), a hovered one reads on the hover fill in every theme, the red cross on its red tint too, an icon button clicks with a pointing hand; disabled, it never clicks or points; draws as the function it replaced (its colours, size, widget id, sense and tooltip words), with nothing asked for too; each size is its points |
+| `src/ui_kit/button.rs` | 6 | dialog and toolbar buttons draw as the functions they replaced (enabled and disabled), each tone is its theme colour, the way in use is filled with the accent, clicks with a pointing hand unless disabled, text AA on its fill in every theme |
 | `src/ui_kit/toggle.rs` | 6 | a chip draws as the function it replaced, clicks with a pointing hand unless disabled, text AA in every theme; a toggle draws as egui's checkbox, a click turns it unless disabled (egui's arrow pointer), `changed()` says so |
-| `src/ui_kit/swatch.rs` | 4 | the chosen swatch's ✓ reads (AA) on every swatch colour, draws as the function it replaced (chosen or not, marked with hover text), clicks with a pointing hand unless disabled |
+| `src/ui_kit/swatch.rs` | 5 | the chosen swatch's ✓ reads (AA) on every swatch colour, draws as the function it replaced (chosen or not, marked with hover text), shows its hover text's words, clicks with a pointing hand unless disabled |
 | `src/ui_kit/badge.rs` | 2 | draws as the function it replaced, text AA in every theme |
 | `src/ui_kit/text_field.rs` | 4 | a placeholder is drawn in its text box's font (font id and text style), draws as the name box it replaced, takes a click with the text pointer unless disabled |
 | `src/ui_kit/tooltip.rs` | 2 | a long hover text is one line, a tooltip at the pointer shows what it is given |
@@ -800,7 +801,7 @@ Color32::from_rgb(30, 30, 46)
 | `scenarios/limits.rs` | 8 scenarios | too many terminals at once or in all, a shell that cannot be run, which shell is started |
 | `scenarios/layout.rs` | 4 scenarios | the same work at 427 to 2560 points wide |
 | `tests/structure.rs` | 48 (not in the total) | the rules on the real tree; on made-up input: uses in place, in macros and through re-exports, `egui` in core, test code and undeclared test files, files without a layer, rows without a file, list messages, allowances of unused code and long functions, function lengths, raw controls under other names, plain threads, crate lints |
-| **Total** | **1990 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1995 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 

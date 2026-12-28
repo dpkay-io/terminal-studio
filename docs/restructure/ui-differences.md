@@ -12,7 +12,7 @@ Nothing here changed with the restructure. Each is a choice the app made in more
 
 | Difference | Variants | Task |
 |------------|----------|------|
-| Icon buttons come in five sizes (10 to 16 points), by where they are | `IconSize::{Bar, Find, Close, Window, Add}` | 10 |
-| A button in a document's toolbar is smaller, with rounder-cornered fill in a theme colour; a dialog's buttons are tinted or outlined | `ButtonKind::{Primary, Secondary, Danger, Toolbar}` | 10 |
+| Icon buttons come in five sizes (10 to 14 points), by where they are | `IconSize::{Bar, Find, Close, Window, Add}` | 10 |
+| A button in a document's toolbar is smaller, filled in a theme colour, with tighter corners (3 against 6); a dialog's buttons are tinted or outlined | `ButtonKind::{Primary, Secondary, Danger}`, `ToolbarButton` | 10 |
 | Buttons, chips, swatches and icon buttons show a pointing hand; checkboxes (`Toggle`) keep the arrow (see bugs.md) | | 10 |
 

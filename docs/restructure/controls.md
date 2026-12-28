@@ -1,0 +1,172 @@
+# Controls not yet built from `ui_kit`
+
+For the tasks that move the views onto components: what each control built by hand looks like today, and what `ui_kit` still has to gain for it. Line numbers are as of Task 10; search for the text if they have moved.
+
+A component must draw a site as it is drawn now. Where two sites differ, that is two named variants, never a number or colour handed in.
+
+## How to read the tables
+
+- Size is the text size in points (10 `ICON_SM`, 11 `FONT_UI_SM`, 13 `FONT_UI_MD` and egui's default, 14 `FONT_UI_LG`/`FONT_TERM`). `HEADER_H` is 26, `BTN_W` 24.
+- A framed button with nothing said has egui's look: the app's `R_MD` (6) corners, padding 4 by 1, at least 18 high (a `small_button` has no vertical padding and no minimum). `R_SM` is 3.
+- A frameless one with no size of its own is as big as its text, at least 18 high.
+- Cursor is today's. It is never a variant: a separate change to `master` gives every egui button, menu entry, list entry, checkbox, radio choice and drop-down the pointing hand, and is merged into this line.
+- A control with nothing under "disabled" is never disabled by itself.
+
+## Icon buttons
+
+None of the ten raw icon buttons fits `IconButton::show_at`: all flow in the layout. It needs, with its first such user: `show(ui)`, a frameless style, a header square (`HEADER_H`), `enabled`, and a hover text shown also while disabled (`git_diff.rs:30`).
+
+| Site | What | Size of the button | Font | Colour | Cursor | Disabled |
+|---|---|---|---|---|---|---|
+| `app.rs:1636` | close the one Markdown tab, hover text | `HEADER_H` square, frameless | 13 | `overlay1` | arrow | |
+| `app.rs:1696` | close in the Markdown tabs' menu, hover text | none, frameless | 11 | `overlay1` | arrow | |
+| `app.rs:2056` | collapse the notes, hover text | `HEADER_H` square, frameless | 13 | default | hand | |
+| `git_diff.rs:30` | previous / next change | none, frameless | 13 | `text` | hand | `overlay0`, arrow, hover text still shown |
+| `git_panel.rs:223` | refresh, hover text | none, frameless | 13 proportional | `text` | arrow | |
+| `git_panel.rs:538` | a row's button, hover text | none, frameless | 14 monospace | by caller | hand | |
+| `workspace_section.rs:77` | collapse the workspaces, hover text | `HEADER_H` square, frameless | 13 | default | hand | |
+| `notes_header.rs:255` | notes file menu, whole hover text | `HEADER_H` square, frameless | 13 | by state: warning or error, `accent`, `fg_muted` | hand | |
+| `preview_header.rs:223` | `header_icon_button` (used by other headers too) | `HEADER_H` square, frameless | 13 | default | hand | |
+| `failure_box.rs:51` | dismiss, hover text | none, frameless | 11 | `text` | hand | |
+
+## Text buttons
+
+| Site | What | Frame and size | Font | Colour | Cursor | Disabled | Component / variant to add |
+|---|---|---|---|---|---|---|---|
+| `app.rs:1814` | "+" save as workspace | egui's, `R_MD` | 11 | `accent_strong` on a plain button | arrow | | `Button` plain, small text |
+| `dialogs.rs:228` | close the switcher "×" | egui's, `R_MD`, `BTN_W` square | 14 | default | arrow | | `Button` plain, square |
+| `git_panel.rs:554` | text button, hover text | egui's, `R_SM` | 11 | `accent_strong` on a plain button | hand | | `Button` plain, tight corners |
+| `git_panel.rs:572` | `filled_button` | filled by caller, `R_SM` | 11 | `text_on` the fill | hand | filled `surface1`, text `text_on` it, then egui's fade | `ToolbarButton` with a disabled look (this one) |
+| `failure_box.rs:62` | "anyway" | egui's, `R_SM` | 11 | `text` | hand | | `Button` plain, tight corners |
+| `open_folders_dialog.rs:124` | "Open … instead" | egui's, `R_SM` | 11 | default | arrow | | `Button` plain, tight corners |
+| `workspace_dialogs.rs:133` | "Delete" | egui's, `R_MD`, 1 px `error` outline | 13 | `error` on a plain button | arrow | | `Button` plain, danger outline |
+| `settings_overlay.rs:535, 574, 613` | open log folder, check again, retry | `small_button` | 13 | default | arrow | | `Button` plain, small |
+| `settings_overlay.rs:582, 603, 626` | update, restart, check for updates | egui's | 13 | default | arrow | | `Button` plain |
+| `zoom_badge.rs:61` | "125%" pill, hover text | `surface1`, `border_subtle` outline, `R_MD`, width by label | 11 | `text` | hand | | `Button` pill |
+| `app_files_notice.rs:121` | dismiss and show folder | frameless | 13 | the notice's own | hand | | `Button` frameless |
+| `session_list.rs:416` | header extras, hover text | egui's | 13 | default | arrow | | `Button` plain |
+
+## Menu and drop-down entries
+
+All are egui's default button or selectable row with the default look, 13 pt, arrow, unless said.
+
+| Site | What differs | Component / variant |
+|---|---|---|
+| `git_panel.rs:413-455` | "Delete file", "Revert changes" in `error` | `MenuItem`, danger (Task 12) |
+| `workspace_section.rs:458-477` | | `MenuItem` |
+| `workspace_section.rs:483, 580` | "Close all sessions" in `danger_fg` | `MenuItem`, danger |
+| `session_list.rs:380, 389, 428, 486, 498, 507, 1094, 1098, 1704, 1714, 1719, 1765, 1776, 1790, 1854` | hover text on some; `1776` and on include labels | `MenuItem` |
+| `info_bar.rs:370, 374, 393` | | `MenuItem` |
+| `closed_sessions_picker.rs:270, 274` | | `MenuItem` |
+| `notes_header.rs:397` | hand, hover text | `MenuItem` |
+| `split_divider.rs:146` | hover text | `MenuItem` |
+| `file_browser.rs:368, 376` | | `MenuItem` |
+| `term_context_menu.rs:49` | at least 22 high, menu 140 wide; disabled without a selection | `MenuItem`, tall, `enabled` |
+| `containers.rs:121` | the dialog's own "×" | `Dialog` (Task 12) |
+
+## Text boxes
+
+| Site | Look | Component / variant |
+|---|---|---|
+| `search_bar.rs:56` | frameless, 11 pt, hint in the same font, icon before it | `SearchField` (Task 12) |
+| `find_bar.rs:116` | framed, 13 pt monospace, fixed rect | `SearchField` / `TextField` monospace |
+| `command_palette.rs:75` | framed, 13 pt monospace, dialog width | `SearchField` |
+| `closed_sessions_picker.rs:71` | framed, 13 pt, `text`, full width | `SearchField` |
+| `dialogs.rs:245` | framed, body font, dialog width less 40 | `SearchField` |
+| `dialogs.rs:1093` | commit message: 2 rows, monospace, full width | `TextField` multiline, which must give Enter back its new line |
+| `session_list.rs:1640` | rename: own id, 13 pt, the row's text colour, the row's width | `TextField` with id, font, colour, width |
+| `note_text_box.rs:75`, `pane_renderer.rs:499, 515` | the notes and code editors | none: they need `TextEdit`'s own output |
+
+## Controls the lint does not name
+
+These do not show in `raw_controls.txt`.
+
+| Site | What | Look | Cursor | Component |
+|---|---|---|---|---|
+| `preview_header.rs:196` | 👁 preview toggle (`Button::selectable`) | frame only while on or hovered, 16 pt, `text` on / `fg_muted` off, fixed size, hover text | hand | `IconButton` toggle |
+| `session_list.rs:374` | "+ New" (`menu_button`) | egui's, 13 pt, hover text | arrow | menu button (12) |
+| `session_list.rs:423` | "more" (`menu_button`) | egui's, 13 pt, hover text | arrow | menu button |
+| `left_panel/sort_menu.rs:23` | ⇅ (`menu_button`) with radio entries at `:27` | egui's, 13 pt, hover text | hand on the button, arrow in the menu | menu button, `MenuItem` checked |
+| `session_list.rs:1730` | "Labels" (`SubMenuButton`), stays open on a tick | egui's | arrow | `MenuItem` submenu |
+| `notes_header.rs:371, 382` | file choices (`radio`) | egui's | hand while it would change something | `MenuItem` checked |
+| `new_label_dialog.rs:43` | icon grid (`selectable_label`) | 18 pt, the chosen one filled | hand | an icon choice grid, or `Chip` with an icon |
+| `app.rs:1498, 1556, 1615, 1647` | the right panel's tabs (`selectable_label`) | 13 pt, own colour and underline | arrow | `TabStrip` (Task 11) |
+| `app.rs:1687, 1707` | Markdown tabs' menu entries (`selectable_label`) | 11 pt | arrow | `MenuItem` checked |
+| `session_list.rs:596, 677, 693` | filter drop-down entries (`selectable_label`), labels in their colour | 13 pt | arrow | `MenuItem` checked |
+| `settings_overlay.rs:406` | cursor style (`selectable_label` row) | egui's | arrow | `Chip` differs in look: a segmented choice |
+| `settings_overlay.rs:471, 515` | shell and log level (`ComboBox`), entries `:475, 487, 519` | egui's | arrow | drop-down (none planned yet) |
+| `settings_overlay.rs:26, 145, 368, 383, 448` | numbers (`DragValue`) | egui's | egui's resize arrows | number field (none planned yet) |
+| `color_choice.rs:54` | egui's colour picker | egui's | egui's | stays egui's |
+
+Painted by hand on `ui.interact` or `allocate_exact_size` (no egui widget draws them; they move with their rows):
+
+| Site | What | Cursor |
+|---|---|---|
+| `titlebar.rs:916` (`button_face`) | every title bar button | hand unless disabled |
+| `titlebar.rs:749` | macOS traffic lights | hand |
+| `titlebar.rs:833` | update pill | hand |
+| `session_list.rs:552, 634` | the two filter drop-down boxes, 22 high | hand |
+| `session_list.rs:781, 990, 1206` | filter rows, split headers, session rows | hand; split headers arrow |
+| `workspace_section.rs:277-360, 522` | workspace cards, ⚙, note icon, "Other" | hand on card, ⚙ and "Other"; nothing of its own on the note icon |
+| `tab_bar.rs:164` | pane tabs | hand |
+| `settings_overlay.rs:260` | theme swatches | arrow |
+| `dialogs.rs:517, 592` | switcher rows | hand |
+| `closed_sessions_picker.rs:259`, `git_panel.rs:353`, `file_browser.rs:168-320` | list rows | hand in the git panel and file browser; arrow on closed sessions |
+| `split_divider.rs:71`, `app.rs:1958` | dividers | resize |
+
+## Painted badges
+
+`git_panel.rs:500` (status letter, monospace), `command_palette.rs:407, 505` (extension and shortcut hint). They are painted inside rows: they need a painting form of `Badge`, with `ListRow` (Task 11).
+
+## Every entry of the base list
+
+`raw_controls.txt` at 6e8de0a, entry by entry. "Fonts and colours" are `FontId` and `Color32::from_rgb` calls, mostly for painted text; a text box's `FontId` counts there, not as a control.
+
+| File | Base list | Moved to `ui_kit` | Controls left | Fonts and colours left |
+|---|---|---|---|---|
+| `app.rs` | 7 | 0 | 4 | 3 |
+| `app/drag.rs` | 1 | 0 | 0 | 1 |
+| `app/file_browser.rs` | 2 | 0 | 2 | 0 |
+| `app/git_diff.rs` | 7 | 0 | 1 | 6 |
+| `app/markdown.rs` | 4 | 0 | 0 | 4 |
+| `app/os_drop.rs` | 2 | 0 | 0 | 2 |
+| `app/state.rs` | 1 | 0 | 0 | 1 |
+| `app/term_context_menu.rs` | 1 | 0 | 1 | 0 |
+| `app/term_ime.rs` | 1 | 0 | 0 | 1 |
+| `app/testkit/gestures.rs` | 2 | 0 | 0 | 2 |
+| `app/testkit/input.rs` | 6 | 0 | 0 | 6 |
+| `app/testkit/terminal_drawing.rs` | 1 | 0 | 0 | 1 |
+| `app/ui/app_files_notice.rs` | 1 | 0 | 1 | 0 |
+| `app/ui/closed_sessions_picker.rs` | 10 | 0 | 3 | 7 |
+| `app/ui/color_choice.rs` | 1 | 1 | 0 | 0 |
+| `app/ui/command_palette.rs` | 8 | 0 | 1 | 7 |
+| `app/ui/dialogs.rs` | 3 | 0 | 3 | 0 |
+| `app/ui/failure_box.rs` | 3 | 0 | 2 | 1 |
+| `app/ui/find_bar.rs` | 3 | 0 | 1 | 2 |
+| `app/ui/git_panel.rs` | 14 | 0 | 13 | 1 |
+| `app/ui/info_bar.rs` | 6 | 0 | 3 | 3 |
+| `app/ui/left_panel/session_list.rs` | 28 | 0 | 17 | 11 |
+| `app/ui/left_panel/workspace_section.rs` | 14 | 0 | 8 | 6 |
+| `app/ui/note_text_box.rs` | 1 | 0 | 1 | 0 |
+| `app/ui/notes_header.rs` | 4 | 0 | 2 | 2 |
+| `app/ui/open_folders_dialog.rs` | 2 | 0 | 1 | 1 |
+| `app/ui/pane_renderer.rs` | 2 | 0 | 2 | 0 |
+| `app/ui/preview_header.rs` | 2 | 0 | 1 | 1 |
+| `app/ui/search_bar.rs` | 2 | 0 | 1 | 1 |
+| `app/ui/settings_overlay.rs` | 7 | 0 | 6 | 1 |
+| `app/ui/split_divider.rs` | 1 | 0 | 1 | 0 |
+| `app/ui/tab_bar.rs` | 1 | 0 | 0 | 1 |
+| `app/ui/titlebar.rs` | 8 | 0 | 0 | 8 |
+| `app/ui/titlebar_icons.rs` | 1 | 0 | 0 | 1 |
+| `app/ui/workspace_dialogs.rs` | 1 | 0 | 1 | 0 |
+| `app/ui/zoom_badge.rs` | 2 | 0 | 1 | 1 |
+| `renderer/term_mesh.rs` | 1 | 0 | 0 | 1 |
+| `renderer/terminal_pass.rs` | 4 | 0 | 0 | 4 |
+| `syntax.rs` | 1 | 0 | 0 | 1 |
+| `theme.rs` | 8 | 0 | 0 | 8 |
+| `ui_kit/buttons.rs` | 7 | 7 | 0 | 0 |
+| `ui_kit/containers.rs` | 1 | 0 | 1 | 0 |
+| `ui_kit/dialog_enter.rs` | 1 | 1 | 0 | 0 |
+| **Total** | **183** | **9** | **78** | **96** |
+
+Task 10 added six entries in `ui_kit` itself, the egui behind the components: `button.rs` 1, `icon_button.rs` 1, `swatch.rs` 2, `text_field.rs` 1, `toggle.rs` 1.
