@@ -33,14 +33,16 @@ pub enum ButtonKind {
 }
 
 /// How a kind of button is drawn.
-struct Look {
-    text: egui::Color32,
-    fill: egui::Color32,
+pub(super) struct Look {
+    /// egui's own where `None`.
+    pub(super) text: Option<egui::Color32>,
+    /// egui's own where `None`.
+    pub(super) fill: Option<egui::Color32>,
     /// egui's own outline where `None`.
-    stroke: Option<egui::Color32>,
-    radius: u8,
+    pub(super) stroke: Option<egui::Color32>,
+    pub(super) radius: u8,
     /// egui's button text size where `None`.
-    size: Option<f32>,
+    pub(super) size: Option<f32>,
 }
 
 fn look(t: &theme::Theme, kind: ButtonKind) -> Look {
@@ -48,8 +50,8 @@ fn look(t: &theme::Theme, kind: ButtonKind) -> Look {
     let tinted = |text: egui::Color32, tint: egui::Color32| {
         let fill = theme::with_alpha(tint, theme::ALPHA_BTN_FILL);
         Look {
-            text: theme::readable_on(text, t.bg_term.blend(fill)),
-            fill,
+            text: Some(theme::readable_on(text, t.bg_term.blend(fill))),
+            fill: Some(fill),
             stroke: Some(theme::with_alpha(tint, theme::ALPHA_BTN_STROKE)),
             radius: theme::R_MD,
             size: None,
@@ -59,8 +61,8 @@ fn look(t: &theme::Theme, kind: ButtonKind) -> Look {
         ButtonKind::Primary => tinted(t.accent_strong, t.accent),
         ButtonKind::Danger => tinted(t.error, t.error),
         ButtonKind::Secondary => Look {
-            text: t.fg_muted,
-            fill: egui::Color32::TRANSPARENT,
+            text: Some(t.fg_muted),
+            fill: Some(egui::Color32::TRANSPARENT),
             stroke: Some(t.border_subtle),
             radius: theme::R_MD,
             size: None,
@@ -71,8 +73,8 @@ fn look(t: &theme::Theme, kind: ButtonKind) -> Look {
 fn toolbar_look(t: &theme::Theme, tone: Tone, zoom: f32) -> Look {
     let fill = tone.fill(t);
     Look {
-        text: theme::text_on(theme::rgb(fill)),
-        fill,
+        text: Some(theme::text_on(theme::rgb(fill))),
+        fill: Some(fill),
         stroke: None,
         radius: theme::R_SM,
         size: Some(theme::FONT_UI_SM * zoom),
@@ -83,14 +85,18 @@ fn toolbar_look(t: &theme::Theme, tone: Tone, zoom: f32) -> Look {
     clippy::disallowed_methods,
     reason = "ui_kit is where the controls are built from egui"
 )]
-fn draw(ui: &mut egui::Ui, label: &str, look: Look, enabled: bool) -> egui::Response {
-    let mut text = egui::RichText::new(label).color(look.text);
+pub(super) fn draw(ui: &mut egui::Ui, label: &str, look: Look, enabled: bool) -> egui::Response {
+    let mut text = egui::RichText::new(label);
+    if let Some(colour) = look.text {
+        text = text.color(colour);
+    }
     if let Some(size) = look.size {
         text = text.size(size);
     }
-    let mut button = egui::Button::new(text)
-        .fill(look.fill)
-        .corner_radius(look.radius);
+    let mut button = egui::Button::new(text).corner_radius(look.radius);
+    if let Some(fill) = look.fill {
+        button = button.fill(fill);
+    }
     if let Some(stroke) = look.stroke {
         button = button.stroke(egui::Stroke::new(theme::STROKE_THIN, stroke));
     }
@@ -327,8 +333,8 @@ mod tests {
             let dialog = ACTIONS.map(|kind| look(t, kind));
             let toolbar = TONES.map(|tone| toolbar_look(t, tone, 1.0));
             for (at, look) in dialog.into_iter().chain(toolbar).enumerate() {
-                let on = theme::rgb(t.bg_term.blend(look.fill));
-                let ratio = theme::contrast_between(look.text, on);
+                let on = theme::rgb(t.bg_term.blend(look.fill.expect("filled")));
+                let ratio = theme::contrast_between(look.text.expect("coloured"), on);
                 if ratio < theme::CONTRAST_AA {
                     unreadable.push(format!("{:?} look {at} {ratio:.2}:1", t.id));
                 }

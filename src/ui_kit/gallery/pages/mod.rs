@@ -9,15 +9,19 @@ mod choices;
 mod confirm_dialog;
 mod dialog;
 mod empty_state;
+mod framed_search;
+mod header_buttons;
 mod icon_button;
 mod list_row;
 mod marks;
 mod menu;
 mod overlay;
+mod path_line;
 mod popup;
 mod scroll;
 mod search_field;
 mod section_header;
+mod small_buttons;
 mod split_divider;
 mod swatch;
 mod tab_strip;
@@ -33,15 +37,19 @@ pub(crate) const PAGES: &[&super::Page] = &[
     &confirm_dialog::PAGE,
     &dialog::PAGE,
     &empty_state::PAGE,
+    &framed_search::PAGE,
+    &header_buttons::PAGE,
     &icon_button::PAGE,
     &list_row::PAGE,
     &marks::PAGE,
     &menu::PAGE,
     &overlay::PAGE,
+    &path_line::PAGE,
     &popup::PAGE,
     &scroll::PAGE,
     &search_field::PAGE,
     &section_header::PAGE,
+    &small_buttons::PAGE,
     &split_divider::PAGE,
     &swatch::PAGE,
     &tab_strip::PAGE,

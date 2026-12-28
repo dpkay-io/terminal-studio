@@ -40,6 +40,8 @@ src/syntax.rs 1
 src/theme.rs 8
 src/ui_kit/button.rs 1
 src/ui_kit/dialog.rs 1
+src/ui_kit/framed_search.rs 2
+src/ui_kit/header_buttons.rs 1
 src/ui_kit/icon_button.rs 1
 src/ui_kit/list_row.rs 2
 src/ui_kit/menu.rs 1
