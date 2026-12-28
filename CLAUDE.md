@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1989 on macOS)
+cargo test               # all unit tests (1990 on macOS)
 cargo test --features testkit --test scenarios   # the whole app in recorded scenarios
 cargo test --features testkit --lib testkit      # the scenario harness's own tests
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
@@ -525,7 +525,7 @@ Color32::from_rgb(30, 30, 46)
 3. Start/stop from `App` init/drop
 
 **Draw a control:**
-- Use the component: a builder ending in `.show(ui)` (`Button` also has `.clicked(ui)`, `IconButton` `.show_at(ui, id, rect)`), such as `Button::danger("Delete").clicked(ui)`, `Toggle::new(&mut on, "Force push").show(ui)`, `TextField::new(&mut name).hint("Name").show(ui)`
+- Use the component: a builder ending in `.show(ui)` (`Button` also has `.clicked(ui)` and `Toggle` `.changed(ui)`; `IconButton` draws with `.show_at(ui, id, rect)`), such as `Button::danger("Delete").clicked(ui)`, `Toggle::new(&mut on, "Force push").show(ui)`, `TextField::new(&mut name).hint("Name").show(ui)`
 - Text is one of `ui_kit::{heading, label, secondary, muted, code}`; change its colour with `.color()` only where the colour says something
 - A look no component has is a new named variant of one (not a colour or size passed in by the caller, unless that colour is the point), listed in `docs/restructure/ui-differences.md`
 
@@ -631,7 +631,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/back_navigation.rs` | 4 | each history action has its step (nothing else does), a closed tab is skipped and forgotten, a hidden tab is skipped but kept, only hidden or closed tabs leave nowhere to go |
 | `src/ui_kit/icon_button.rs` | 6 | an idle icon takes its caller's colour (default and danger), a hovered one reads on the hover fill in every theme, the red cross on its red tint too, an icon button clicks with a pointing hand; disabled, it never clicks or points; draws as the function it replaced |
 | `src/ui_kit/button.rs` | 5 | dialog and toolbar buttons draw as the functions they replaced (enabled and disabled), the way in use is filled with the accent, clicks with a pointing hand unless disabled, text AA on its fill in every theme |
-| `src/ui_kit/toggle.rs` | 5 | a chip draws as the function it replaced, clicks with a pointing hand unless disabled, text AA in every theme; a toggle draws as egui's checkbox, a click turns it unless disabled (egui's arrow pointer) |
+| `src/ui_kit/toggle.rs` | 6 | a chip draws as the function it replaced, clicks with a pointing hand unless disabled, text AA in every theme; a toggle draws as egui's checkbox, a click turns it unless disabled (egui's arrow pointer), `changed()` says so |
 | `src/ui_kit/swatch.rs` | 4 | the chosen swatch's ✓ reads (AA) on every swatch colour, draws as the function it replaced (chosen or not, marked with hover text), clicks with a pointing hand unless disabled |
 | `src/ui_kit/badge.rs` | 2 | draws as the function it replaced, text AA in every theme |
 | `src/ui_kit/text_field.rs` | 4 | a placeholder is drawn in its text box's font (font id and text style), draws as the name box it replaced, takes a click with the text pointer unless disabled |
@@ -800,7 +800,7 @@ Color32::from_rgb(30, 30, 46)
 | `scenarios/limits.rs` | 8 scenarios | too many terminals at once or in all, a shell that cannot be run, which shell is started |
 | `scenarios/layout.rs` | 4 scenarios | the same work at 427 to 2560 points wide |
 | `tests/structure.rs` | 48 (not in the total) | the rules on the real tree; on made-up input: uses in place, in macros and through re-exports, `egui` in core, test code and undeclared test files, files without a layer, rows without a file, list messages, allowances of unused code and long functions, function lengths, raw controls under other names, plain threads, crate lints |
-| **Total** | **1989 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1990 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 

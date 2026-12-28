@@ -68,6 +68,11 @@ impl<'a> Toggle<'a> {
         }
     }
 
+    /// Draws it; whether a click turned it.
+    pub fn changed(self, ui: &mut egui::Ui) -> bool {
+        self.show(ui).changed()
+    }
+
     pub fn show(self, ui: &mut egui::Ui) -> egui::Response {
         ui.checkbox(self.on, self.label)
     }
@@ -80,6 +85,7 @@ impl<'a> Toggle<'a> {
 )]
 mod tests {
     use super::*;
+    use crate::egui_test_frames::{click_at, run_ui};
     use crate::ui_kit::testing::{assert_draws_like, pressed};
 
     const LABEL: &str = "zsh";
@@ -149,6 +155,24 @@ mod tests {
                 |ui| ui.checkbox(&mut theirs, LABEL),
             );
         }
+    }
+
+    #[test]
+    fn changed_says_when_a_click_turned_it() {
+        let ctx = egui::Context::default();
+        let mut on = false;
+        let mut frame = |input| {
+            let (mut changed, mut rect) = (false, egui::Rect::NOTHING);
+            run_ui(&ctx, input, |ui| {
+                rect = ui.max_rect();
+                changed = Toggle::new(&mut on, LABEL).changed(ui);
+            });
+            (changed, rect.min)
+        };
+        let (changed, corner) = frame(egui::RawInput::default());
+        assert!(!changed);
+        assert!(frame(click_at(corner + egui::vec2(5.0, 5.0))).0);
+        assert!(on);
     }
 
     /// egui's checkbox keeps the arrow pointer, as it did before.
