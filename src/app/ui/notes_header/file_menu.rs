@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use super::{tone_color, NoteLinkAction, NotesHeaderInfo, ProblemLine};
 use crate::theme;
+use crate::ui_kit;
 
 /// The notes file button's icon.
 pub(super) const FILE_ICON: &str = "\u{2699}";
@@ -57,7 +58,6 @@ fn file_tip(info: &NotesHeaderInfo) -> String {
 
 /// The ⚙ button and its menu. It takes the problem's colour while there
 /// is one, else the accent while a file of the user's is linked.
-#[expect(clippy::disallowed_methods, reason = "restructure: Task 14")]
 pub(super) fn file_button(
     ui: &mut egui::Ui,
     info: &NotesHeaderInfo,
@@ -70,18 +70,8 @@ pub(super) fn file_button(
         (None, Some(_)) => t.accent,
         (None, None) => t.fg_muted,
     };
-    let resp = ui
-        .add(
-            egui::Button::new(
-                egui::RichText::new(FILE_ICON)
-                    .size(theme::FONT_UI_MD)
-                    .color(color),
-            )
-            .min_size(egui::vec2(theme::HEADER_H, theme::HEADER_H))
-            .frame(false),
-        )
-        .on_hover_cursor(egui::CursorIcon::PointingHand);
-    let resp = crate::ui_kit::full_hover_text(resp, &file_button_tip(info, problem));
+    let resp = ui_kit::HeaderButton::new(FILE_ICON).colour(color).show(ui);
+    let resp = ui_kit::full_hover_text(resp, &file_button_tip(info, problem));
     egui::Popup::menu(&resp).show(|ui| file_menu(ui, &menu_entries(info), actions));
 }
 
@@ -164,7 +154,6 @@ fn menu_entries(info: &NotesHeaderInfo) -> Vec<MenuEntry> {
 }
 
 /// Draws `entries`; what was picked goes to `actions` and closes the menu.
-#[expect(clippy::disallowed_methods, reason = "restructure: Task 14")]
 fn file_menu(ui: &mut egui::Ui, entries: &[MenuEntry], actions: &mut Vec<NoteLinkAction>) {
     ui.set_width(FILE_MENU_W);
     let t = theme::active();
@@ -192,13 +181,8 @@ fn file_menu(ui: &mut egui::Ui, entries: &[MenuEntry], actions: &mut Vec<NoteLin
                     Choice::Linked(path) => {
                         let room =
                             FILE_MENU_W - ui.spacing().icon_width - ui.spacing().icon_spacing;
-                        let name = crate::ui_kit::elided(
-                            ui,
-                            &file_label(path),
-                            egui::FontId::proportional(theme::FONT_UI_MD),
-                            t.text,
-                            room,
-                        );
+                        let words = ui_kit::label(file_label(path)).color(t.text);
+                        let name = ui_kit::elided_text(ui, words, room);
                         ui.radio(*selected, name)
                     }
                 };
@@ -206,16 +190,14 @@ fn file_menu(ui: &mut egui::Ui, entries: &[MenuEntry], actions: &mut Vec<NoteLin
                     Choice::Default => DEFAULT_FILE_TIP.to_string(),
                     Choice::Linked(path) => path.display().to_string(),
                 };
-                let mut resp = crate::ui_kit::full_hover_text(resp, &tip);
+                let mut resp = ui_kit::full_hover_text(resp, &tip);
                 if action.is_some() {
                     resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
                 }
                 (resp, action.clone())
             }
             MenuEntry::Item { label, tip, action } => {
-                let mut resp = ui
-                    .button(*label)
-                    .on_hover_cursor(egui::CursorIcon::PointingHand);
+                let mut resp = ui_kit::MenuItem::new(label).show(ui);
                 if let Some(tip) = tip {
                     resp = resp.on_hover_text(*tip);
                 }

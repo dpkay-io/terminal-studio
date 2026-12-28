@@ -6,6 +6,7 @@
 //! and works the same everywhere.
 
 use crate::theme;
+use crate::ui_kit::{self, HeaderButton, IconToggle};
 
 /// The Markdown preview toggle's icon.
 pub(in crate::app) const PREVIEW_ICON: &str = "👁";
@@ -20,12 +21,6 @@ const TITLE_INSET: f32 = theme::SP_2;
 /// Space between the title and the preview toggle, so the toggle's frame
 /// never touches the text.
 const TITLE_GAP: f32 = theme::SP_2;
-/// The preview toggle's width.
-const TOGGLE_W: f32 = theme::ICON_LG + 2.0 * theme::ICON_PAD;
-/// The 👁 glyph's size: emoji glyphs are drawn smaller than symbols, so it
-/// takes a larger size to match the ⚙ beside it.
-const PREVIEW_ICON_SIZE: f32 = theme::FONT_STATUS;
-
 /// What hovering a preview toggle says, with its shortcut: one for each
 /// state, so a toggle can say what clicking it does.
 pub(in crate::app) struct PreviewTips {
@@ -106,7 +101,7 @@ impl TitleRow<'_> {
             ui.spacing_mut().item_spacing.x = ICON_GAP;
             ui.add_space(TITLE_INSET);
             let toggle_w = if self.toggle.is_some() {
-                TITLE_GAP + TOGGLE_W + ICON_GAP
+                TITLE_GAP + IconToggle::WIDTH + ICON_GAP
             } else {
                 0.0
             };
@@ -119,7 +114,9 @@ impl TitleRow<'_> {
             let title = self.label(ui, fit.title_w);
             let preview = self.toggle.map(|toggle| {
                 ui.add_space(TITLE_GAP);
-                preview_toggle(ui, toggle.on, toggle.tips.for_state(toggle.on))
+                IconToggle::new(PREVIEW_ICON, toggle.on)
+                    .show(ui)
+                    .on_hover_text(toggle.tips.for_state(toggle.on))
             });
             if let (true, Some(badge)) = (fit.show_badge, badge) {
                 (badge.draw)(ui);
@@ -130,15 +127,11 @@ impl TitleRow<'_> {
     }
 
     /// The title laid out on one line no wider than `max_width`.
-    #[expect(clippy::disallowed_methods, reason = "restructure: Task 14")]
     fn galley(&self, ui: &egui::Ui, max_width: f32) -> std::sync::Arc<egui::Galley> {
-        crate::ui_kit::elided(
-            ui,
-            self.title,
-            egui::FontId::proportional(self.title_size),
-            theme::active().text,
-            max_width,
-        )
+        let title = egui::RichText::new(self.title)
+            .size(self.title_size)
+            .color(theme::active().text);
+        ui_kit::elided_text(ui, title, max_width)
     }
 
     /// The title, ellipsised to `max_width` (whole on hover).
@@ -152,7 +145,7 @@ impl TitleRow<'_> {
                 .sense(egui::Sense::hover()),
         );
         if elided {
-            crate::ui_kit::full_hover_text(resp, self.title)
+            ui_kit::full_hover_text(resp, self.title)
         } else {
             resp
         }
@@ -182,30 +175,6 @@ fn fit_title(room: f32, title_natural_w: f32, badge_w: Option<f32>) -> TitleFit 
     }
 }
 
-/// The 👁 toggle: lit while the preview shows (the text colour on the
-/// selection fill, which an accent icon would barely show on).
-fn preview_toggle(ui: &mut egui::Ui, on: bool, tip: &str) -> egui::Response {
-    let t = theme::active();
-    let color = if on { t.text } else { t.fg_muted };
-    // Exactly this size: the title's room was worked out from it. Button
-    // padding would make it wider; the square itself pads the glyph.
-    ui.scope(|ui| {
-        ui.spacing_mut().button_padding = egui::Vec2::ZERO;
-        ui.add_sized(
-            egui::vec2(TOGGLE_W, theme::HEADER_H - 2.0 * ICON_GAP),
-            egui::Button::selectable(
-                on,
-                egui::RichText::new(PREVIEW_ICON)
-                    .size(PREVIEW_ICON_SIZE)
-                    .color(color),
-            ),
-        )
-    })
-    .inner
-    .on_hover_cursor(egui::CursorIcon::PointingHand)
-    .on_hover_text(tip)
-}
-
 /// The icon of the button that opens a side panel's view in a pane.
 const OPEN_IN_PANE_ICON: &str = "\u{2B1C}";
 const OPEN_IN_PANE_TIP: &str = "Open in main pane";
@@ -213,18 +182,9 @@ const OPEN_IN_PANE_TIP: &str = "Open in main pane";
 /// The square button on the right of a side panel's header that opens what
 /// it shows (the notes, a Markdown file) in a pane.
 pub(in crate::app) fn open_in_pane_button(ui: &mut egui::Ui) -> egui::Response {
-    header_icon_button(ui, OPEN_IN_PANE_ICON).on_hover_text(OPEN_IN_PANE_TIP)
-}
-
-/// A frameless square icon button one header row high.
-#[expect(clippy::disallowed_methods, reason = "restructure: Task 14")]
-pub(in crate::app) fn header_icon_button(ui: &mut egui::Ui, icon: &str) -> egui::Response {
-    ui.add(
-        egui::Button::new(egui::RichText::new(icon).size(theme::FONT_UI_MD))
-            .min_size(egui::vec2(theme::HEADER_H, theme::HEADER_H))
-            .frame(false),
-    )
-    .on_hover_cursor(egui::CursorIcon::PointingHand)
+    HeaderButton::new(OPEN_IN_PANE_ICON)
+        .show(ui)
+        .on_hover_text(OPEN_IN_PANE_TIP)
 }
 
 /// The header above a Markdown file in a pane: its name and the preview

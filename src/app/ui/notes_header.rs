@@ -19,6 +19,7 @@ use super::preview_header::{
 };
 use crate::notes::{NoteKey, NoteStatus};
 use crate::theme;
+use crate::ui_kit;
 
 /// Shown while saving or linking has a problem.
 const PROBLEM_ICON: &str = "\u{26A0}";
@@ -168,18 +169,14 @@ fn problem_line(link: Option<&Path>, status: &NoteStatus) -> Option<ProblemLine>
 }
 
 /// The ⚠, coloured by how bad it is; the tooltip says what happened.
-#[expect(clippy::disallowed_methods, reason = "restructure: Task 14")]
 fn problem_badge(ui: &mut egui::Ui, problem: &ProblemLine) {
     let (rect, resp) =
         ui.allocate_exact_size(egui::vec2(BADGE_W, theme::HEADER_H), egui::Sense::hover());
-    ui.painter().text(
-        rect.center(),
-        egui::Align2::CENTER_CENTER,
-        PROBLEM_ICON,
-        egui::FontId::proportional(theme::FONT_UI_MD),
-        tone_color(problem.tone),
-    );
-    crate::ui_kit::full_hover_text(resp, &format!("{}\n{}", problem.text, problem.tip));
+    let colour = tone_color(problem.tone);
+    let glyph = ui_kit::unwrapped_text(ui, ui_kit::label(PROBLEM_ICON).color(colour));
+    let at = egui::Align2::CENTER_CENTER.anchor_size(rect.center(), glyph.size());
+    ui.painter().galley(at.min, glyph, colour);
+    ui_kit::full_hover_text(resp, &format!("{}\n{}", problem.text, problem.tip));
 }
 
 fn tone_color(tone: Tone) -> egui::Color32 {
