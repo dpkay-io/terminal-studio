@@ -12,7 +12,8 @@ This file records each step of the restructure as it lands: what was done, in wh
 | 6b. Scenarios: old config folders, failures, window widths, feature coverage | #100 | 16 scenarios recorded on macOS; Linux and Windows recordings come from CI. A full run now fails unless every action, dialog, pane kind, drag and drop target occurs. Restores from folders written by 0.23.2, 0.24.0 and 0.25.0. Bugs found are in bugs.md, none fixed; one loses saved terminal output. |
 | 7a. Scenarios for `app.rs` | #107 | What no scenario reached in `app.rs` got one: 243 in all. Bugs found are in bugs.md. |
 | The bug fixes, brought in | #113 | Everything fixed for `master` so far, as the same commits, and the recordings that change with it: 307 scenarios. |
-| 7b. Scenarios for the large UI files | not opened yet | 48 more scenarios, 355 in all. Lines nothing can reach are named in hand-checks.md; bugs found are in bugs.md. |
+| 7b. Scenarios for the large UI files | #116 | 48 more scenarios, 355 in all. Lines nothing can reach are named in hand-checks.md; bugs found are in bugs.md. |
+| 7c. Recordings proven and locked | not opened yet | A deliberate bug for each scenario file that had none; one more scenario, 356 in all; a CI job that fails when a recording changes without the label `recording-change`. |
 
 ## Task 7b proof runs
 
