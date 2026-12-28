@@ -84,6 +84,11 @@ fn shell_chips(ui: &mut egui::Ui, dialog: &mut OpenFolderDialog) {
     });
 }
 
+/// Whether the dialog has just opened: its first name takes the keyboard.
+fn opens(ui: &egui::Ui) -> bool {
+    ui_kit::just_shown(ui.ctx(), egui::Id::unique("open_folders"))
+}
+
 fn name_field(ui: &mut egui::Ui, entry: &mut FolderEntry, focus: bool) {
     let resp = ui.add(
         egui::TextEdit::singleline(&mut entry.name)
@@ -103,7 +108,7 @@ fn single_folder_form(
     check: &EntryCheck,
 ) -> Option<u64> {
     let mut open_parent = None;
-    let focus = !std::mem::replace(&mut dialog.focus_requested, true);
+    let focus = opens(ui);
     let width = ui.available_width();
     path_label(ui, &dialog.entries[0], width);
     ui.add_space(theme::SP_4);
@@ -151,7 +156,7 @@ fn single_folder_form(
 
 /// One compact row per folder: tick, colour button, name, then the path.
 fn folder_rows(ui: &mut egui::Ui, dialog: &mut OpenFolderDialog, checks: &[EntryCheck]) {
-    let focus_first = !std::mem::replace(&mut dialog.focus_requested, true);
+    let focus_first = opens(ui);
     egui::ScrollArea::vertical()
         .max_height(MAX_LIST_HEIGHT)
         .auto_shrink([false, true])
@@ -334,7 +339,6 @@ mod tests {
         for paths in [&["/a/app"][..], &["/a/app", "/b/api", "/c/web"][..]] {
             let mut dlg = dialog(paths);
             render(&mut dlg, 3, vec![egui::Event::Text("X".into())]);
-            assert!(dlg.focus_requested);
             assert!(
                 dlg.entries[0].name.ends_with('X'),
                 "typing goes to the first name: {:?}",
@@ -357,6 +361,7 @@ mod tests {
                 host_window_id: None,
                 last_activated: 0,
             }],
+            ..Default::default()
         };
         let mut dlg = OpenFolderDialog::new(
             vec![

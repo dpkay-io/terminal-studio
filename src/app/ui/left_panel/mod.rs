@@ -90,8 +90,7 @@ pub(in crate::app) struct WorkspaceSectionActions {
     pub open_workspace_id: Option<u64>,
     pub edit_workspace_id: Option<u64>,
     pub new_window_workspace_id: Option<u64>,
-    pub focus_extra_window_viewport: Option<egui::ViewportId>,
-    /// Close the extra window hosting this workspace, then open it in the current window.
+    /// Open this workspace in the current window, taking its tabs from the others.
     pub reclaim_workspace_id: Option<u64>,
     /// Close all sessions belonging to this workspace (with confirmation).
     pub close_all_workspace_id: Option<Option<u64>>,
@@ -123,18 +122,17 @@ impl App {
 
         // ── Left panel: sessions (top) + workspaces (bottom) ───────────────
         let mut sess_actions = SessionListActions {
-            spawn_new_session: self.deferred_spawn.take(),
-            duplicate_session: std::mem::replace(&mut self.deferred_duplicate, false),
+            spawn_new_session: self.next_frame.spawn.take(),
+            duplicate_session: std::mem::replace(&mut self.next_frame.duplicate, false),
             ..Default::default()
         };
-        if let Some(ws_id) = self.deferred_open_workspace.take() {
+        if let Some(ws_id) = self.next_frame.open_workspace.take() {
             self.navigate_to_workspace(ws_id);
         }
         let mut ws_actions = WorkspaceSectionActions {
             open_workspace_id: None,
             edit_workspace_id: None,
             new_window_workspace_id: None,
-            focus_extra_window_viewport: None,
             reclaim_workspace_id: None,
             close_all_workspace_id: None,
         };
