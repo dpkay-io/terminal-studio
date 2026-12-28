@@ -277,12 +277,14 @@ Runs the whole app without a window, one process per scenario, and compares ever
 
 | File | Responsibility |
 |------|---------------|
-| `tests/structure.rs` | Reads `src/` once and holds it to three rules: a file has at most 600 production lines (all but its `#[cfg(test)]` items; test-only files don't count), layers use only what they may, and unused code is allowed one item at a time with a reason |
+| `tests/structure.rs` | Reads `src/` of every package (the root, and each `crates/*`) once and holds it to: a file has at most 600 production lines (all but its `#[cfg(test)]` items; test-only files don't count), a function allowed to pass 100 lines gets no longer, layers use only what they may (root `src/` only), no more raw controls are built by hand, no plain threads or egui-premultiplied colours, unused code is allowed one item at a time with a reason, every crate takes the workspace's lints |
 | `tests/structure/layers.rs` | Each source file's future layer (`core`, `terminal`, `ui`, `app`) and what each may use: core nothing of ours, terminal core, ui nothing of ours, app all; core and terminal no `egui` / `eframe`. A new file outside a listed folder needs a row |
-| `tests/structure/oversized.txt`, `layers.txt` | What broke a rule when it came in; entries may only shrink or go (nothing rewrites them: a failure prints the lines to put in and take out). Only a merge from `master` may raise one, and its commit says so |
-| `tests/structure/source.rs`, `tree.rs`, `resolve.rs`, `rules.rs`, `lists.rs` | A file's test lines, modules, imports and paths (`syn`); the module tree from `mod` lines; where a `crate::` / `super::` path leads, through `use` re-exports; the rules; the lists |
+| `tests/structure/oversized.txt`, `long_functions.txt`, `raw_controls.txt`, `layers.txt` | What broke a rule when it came in; entries may only shrink or go (nothing rewrites them: a failure prints the lines to put in and take out). Code that moves takes its entry to the new name while the list's total doesn't rise; only a merge from `master` may raise it, and its commit says so. A function's length is its lines from `fn` to the closing brace without blank and `//` lines (not Clippy's count) |
+| `tests/structure/controls.rs`, `allowed.rs` | The raw controls are the `egui` paths of `clippy.toml`'s `disallowed-methods` (the one list of names), counted per file through `use` renames and in macros; `std::thread::spawn`, `Builder` / `Scope` spawns and `from_rgba_unmultiplied` only in the files `allowed.rs` names with why. These hold inside an `#[expect(clippy::disallowed_methods)]`, which switches Clippy off for all of them |
+| `tests/structure/source.rs`, `attrs.rs`, `tree.rs`, `resolve.rs`, `rules.rs`, `lists.rs`, `packages.rs` | A file's test lines, modules, imports, paths, calls and allowed long functions (`syn`); what attributes allow; the module tree from `mod` lines (a file of tests must be declared `#[cfg(test)]`); where a `crate::` / `super::` path leads; the rules; the lists; the packages read |
+| `tests/structure/tests_*.rs` | The rules on small made-up input |
 
-The layer rule sees paths as written. It can't see a type reached only through a value or method (no path names it), paths inside strings (serde's `default = "…"`), what a macro expands to, or names brought in by a `use …::*` of a file in an allowed layer.
+What the check can't see. Layers: a type reached only through a value or method (no path names it), a bare name after a `use` or through a glob (only the `use` line counts, so more uses of it don't), one `use` swapped for another of the same pair of files, paths inside strings (serde's `default = "…"`), what a macro expands to, and names brought in by a `use …::*` of a file in an allowed layer. Controls: ways to the same look that neither it nor Clippy names (`selectable_label`, `ui.link`, `Button::selectable`, `FontId { … }`, `from_gray`, `from_rgb_additive`, `RichText::size`), a control reached through a re-export of ours, and `<egui::Button>::new`. Threads: a `spawn` with one argument counts as a plain thread whatever it is called on. Lengths: only functions that carry an allowance are measured; the others are Clippy's.
 
 ### UI Kit (`src/ui_kit/`)
 
@@ -453,8 +455,9 @@ winit is patched to one commit on top of v0.30.13 (the open 0.30 backport rust-w
 
 **Limits CI enforces:**
 - Files: 600 production lines (aim for 400), and the layers above (`cargo test --test structure`)
-- Functions: 100 lines (`clippy::too_many_lines`, `clippy.toml`)
-- No raw `egui::Button` / `ui.button` / `TextEdit` / `FontId` / `Color32::from_rgb`: use `ui_kit` and `theme` (`disallowed-methods`)
+- Functions: 100 lines (`clippy::too_many_lines`, `clippy.toml`); those already longer may not grow
+- No raw `egui::Button` / `ui.button` / `TextEdit` / `FontId` / `Color32::from_rgb`: use `ui_kit` and `theme` (`disallowed-methods`, and counted by the structure test)
+- Threads start with `util::StartThread`, translucent colours with `theme::rgba_unmultiplied`
 - Today's exceptions carry `#[expect(…, reason = "…")]` (`restructure: Task N` names the task that removes them); the build fails once one is no longer needed. Don't add new ones
 - `allow(dead_code)` / `expect(dead_code)`: one item, with a reason (a whole file only per system, behind `cfg_attr`)
 
@@ -777,7 +780,7 @@ Color32::from_rgb(30, 30, 46)
 | `scenarios/failures.rs` | 8 scenarios | damaged files, a data folder that cannot be written, a folder that is gone, no `git` |
 | `scenarios/limits.rs` | 8 scenarios | too many terminals at once or in all, a shell that cannot be run, which shell is started |
 | `scenarios/layout.rs` | 4 scenarios | the same work at 427 to 2560 points wide |
-| `tests/structure.rs` | 27 (not in the total) | the three rules on the real tree; on made-up trees: uses in place, in macros, through re-exports, `egui` in core, test code left out, files without a layer, rows without a file, grown / shrunk / fixed / new / unsorted list entries, dead-code allows |
+| `tests/structure.rs` | 41 (not in the total) | the rules on the real tree; on made-up input: uses in place, in macros and through re-exports, `egui` in core, test code and undeclared test files, files without a layer, rows without a file, list messages, allowances of unused code and long functions, function lengths, raw controls under other names, plain threads, crate lints |
 | **Total** | **1966 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow

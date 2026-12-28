@@ -59,7 +59,7 @@ See [README.md](README.md) for platform-specific prerequisites.
 ## Code Conventions
 
 - **Colors**: always use constants from `src/theme.rs`. Never hardcode `Color32::from_rgb(…)` in `app.rs`.
-- **Limits CI enforces**: a file has 600 lines of production code at most and a function 100; views build buttons, text boxes, fonts and colours through `src/ui_kit/` and `src/theme.rs`; the layers in `tests/structure/layers.rs` use only what they may (a new file needs a row there); unused code is deleted, not allowed for a whole file. `tests/structure.rs` and Clippy say what to change when one is broken.
+- **Limits CI enforces**: a file has 600 lines of production code at most and a function 100 (those already over may not grow); threads start with `util::StartThread`; views build buttons, text boxes, fonts and colours through `src/ui_kit/` and `src/theme.rs`; the layers in `tests/structure/layers.rs` use only what they may (a new file needs a row there); unused code is deleted, not allowed for a whole file. `tests/structure.rs` and Clippy say what to change when one is broken.
 - **Platform guards**: wrap Windows-specific code with `#[cfg(target_os = "windows")]`.
 - **No new dependencies** without discussion — keep the build lightweight.
 - **Tests**: new terminal emulator behavior should come with a test in `src/terminal/tests.rs`.

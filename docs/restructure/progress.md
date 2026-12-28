@@ -15,7 +15,7 @@ This file records each step of the restructure as it lands: what was done, in wh
 | 7b. Scenarios for the large UI files | #116 | 48 more scenarios, 355 in all. Lines nothing can reach are named in hand-checks.md; bugs found are in bugs.md. |
 | 7c. Recordings proven and locked | #117 | A deliberate bug for each scenario file that had none; one more scenario, 356 in all; a CI job that fails when a recording changes without the label `recording-change`. |
 | 8. Frame benchmark | not opened yet | `tests/frame_bench.rs` times whole frames in five cases; `scripts/compare-bench.sh <ref>` compares two builds. Baseline against itself three times, all passed; a 1 ms sleep per frame fails it, and so do a few clones per list row (by the allocation count). |
-| 9. Structure limits | not opened yet | `tests/structure.rs` with lists that only shrink (18 long files, 41 layer crossings), Clippy limits on long functions and raw controls with today's violations marked, unused code removed. |
+| 9. Structure limits | not opened yet | `tests/structure.rs` with lists that only shrink (19 long files, 41 layer crossings, 35 long functions, 176 raw controls in 43 files), plain threads named file by file, Clippy limits on long functions and raw controls with today's violations marked, unused code removed. |
 
 ## Task 7b proof runs
 
@@ -134,7 +134,11 @@ Measuring a comparison takes about 80 s after building, twice that when a case i
 
 ## Task 9: the structure limits and merges from master
 
-The lists in `tests/structure/` hold what broke a rule when the limits came in, and only shrink. One exception: a merge of `master` into `restructure` brings code written without these rules, so it may raise an entry or add one (and add `#[expect]`s). The merge commit says which and why. A new source file from `master` needs a row in `tests/structure/layers.rs`.
+The lists in `tests/structure/` hold what broke a rule when the limits came in, and only shrink. Two exceptions. Code that moves (the plan moves files) takes its entry to the new name while the list's total does not rise. A merge of `master` into `restructure` brings code written without these rules, so it may raise an entry or add one (and add `#[expect]`s, or a row in `tests/structure/allowed.rs`); the merge commit says which and why. A new source file from `master` needs a row in `tests/structure/layers.rs`. A new `ui_kit` or `theme` component may add to `raw_controls.txt`, and its commit says so.
+
+`src/app/ui/git_panel.rs` is in `oversized.txt`: its six `#[expect]`s, one per function so that the rest of the file stays checked, take it from 600 to 606 lines. Task 28 takes both out.
+
+Task 31 (the move to `crates/`): the structure test reads `crates/*/src` as soon as it exists and holds it to the file, function, dead-code, control and thread rules. It fails until each crate says `[lints] workspace = true` and the root has `[workspace.lints.clippy] too_many_lines = "warn"`. These are not added now: a `[workspace]` table would change how the checkouts under `target/` and `.claude/` build. The layer table covers the root `src/` only; the crates' own dependencies hold the layers after the move.
 
 Left for later tasks:
 
