@@ -306,6 +306,19 @@ mod tests {
         );
     }
 
+    #[test]
+    fn a_worktrees_folder_is_named_in_full() {
+        let main = with_git_files(&[("worktrees/other/MERGE_HEAD", ID)]);
+        let named = main.path().join(".git/worktrees/other");
+        let other = tempfile::tempdir().unwrap();
+        let text = format!("gitdir: {}\n", named.display());
+        std::fs::write(other.path().join(".git"), text).unwrap();
+        assert_eq!(
+            Operation::under_way(other.path()).description().as_deref(),
+            Some("Merging")
+        );
+    }
+
     /// The bug: a repository git can't read showed as clean.
     #[test]
     fn a_folder_git_cant_read_says_why() {

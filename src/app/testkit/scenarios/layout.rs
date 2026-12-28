@@ -12,8 +12,6 @@ pub(super) fn all() -> Vec<Scenario> {
         Area::Layout,
         &[
             ("427_points_wide", narrowest),
-            // Settings is 1054 points wide whatever the window: see
-            // docs/restructure/bugs.md.
             ("800_points_wide", |h| at_width(h, 800.0)),
             ("1280_points_wide", |h| at_width(h, 1280.0)),
             ("2560_points_wide", |h| at_width(h, 2560.0)),
@@ -24,6 +22,9 @@ pub(super) fn all() -> Vec<Scenario> {
 const HEIGHT: f32 = 700.0;
 /// A name too long for a narrow title bar.
 const LONG_NAME: &str = "a terminal with a name far too long for any narrow window";
+
+/// The app asks to be no narrower than this.
+const APP_MIN_W: f32 = 640.0;
 
 /// Two splits, a long name in front, an editor beside it, a note.
 fn busy(h: &mut Harness) {
@@ -43,7 +44,8 @@ fn busy(h: &mut Harness) {
 }
 
 /// What the title bar says is inside the window, in order, none over another.
-/// A title too long for its place ends in "…".
+/// A title too long for its place ends in "…". Narrower than the app lets
+/// itself be, the window's own buttons may leave none.
 fn assert_title_bar(h: &mut Harness, width: f32) -> Vec<String> {
     let bar = h.texts_above(TITLEBAR_H);
     let front = h.front();
@@ -53,9 +55,12 @@ fn assert_title_bar(h: &mut Harness, width: f32) -> Vec<String> {
             Some(cut) => !cut.is_empty() && front.starts_with(cut),
             None => *text == front,
         });
-    let title = title.expect("the title is there").1;
     let arrow = bar.iter().find(|(text, _)| text == "\u{2192}");
-    assert!(arrow.expect("Forward is there").1.max.x <= title.min.x);
+    let arrow = arrow.expect("Forward is there").1;
+    match title {
+        Some((_, title)) => assert!(arrow.max.x <= title.min.x),
+        None => assert!(width < APP_MIN_W, "the title is gone at {width}"),
+    }
     let window = Rect::from_min_size(egui::Pos2::ZERO, vec2(width, TITLEBAR_H));
     for (text, rect) in &bar {
         assert!(window.contains_rect(*rect), "{text:?} is outside: {rect:?}");

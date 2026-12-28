@@ -127,11 +127,12 @@ pub(super) fn open_filter(h: &mut Harness, current: &str) -> f32 {
     field.y
 }
 
-/// Picks `entry` in the menu open under the field at `field_y`.
+/// Picks `entry` in the menu open under the field at `field_y`: it is drawn
+/// over the list, whose rows may have the same name.
 pub(super) fn pick_under(h: &mut Harness, field_y: f32, entry: &str) {
     let found = h.texts(entry);
     let in_menu = |r: &&egui::Rect| r.min.y > field_y + 10.0 && r.max.y < 500.0 && r.max.x < 180.0;
-    let below = found.iter().find(in_menu);
+    let below = found.iter().rfind(in_menu);
     let below = below.unwrap_or_else(|| panic!("no {entry} in the menu"));
     h.click(below.center(), PointerButton::Primary);
 }

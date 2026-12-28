@@ -189,6 +189,23 @@ mod tests {
         assert_eq!(diff.notice, None);
     }
 
+    #[test]
+    fn a_deleted_file_is_coloured_on_its_old_side_alone() {
+        let repo = TestRepo::with(&[("gone.rs", "fn main() {}\n")]);
+        std::fs::remove_file(repo.root().join("gone.rs")).unwrap();
+        let diff = diff_of(&repo, "gone.rs");
+        assert!(diff.old_highlights.is_some());
+        assert!(diff.new_highlights.is_none());
+    }
+
+    #[test]
+    fn a_path_with_no_folder_has_no_diff() {
+        let diff = FileDiff::read(Path::new("/"), None).expect("read once");
+        assert!(diff.notice.is_some(), "and says why");
+        assert_eq!((diff.old_content, diff.new_content), Default::default());
+        assert!(diff.hunks.is_empty());
+    }
+
     /// The bug: a file that is no longer text read "No changes".
     #[test]
     fn a_file_that_is_not_text_says_so() {

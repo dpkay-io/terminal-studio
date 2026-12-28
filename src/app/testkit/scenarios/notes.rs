@@ -185,9 +185,9 @@ fn linking_and_unlinking(h: &mut Harness) {
 
     file_menu(h);
     h.click_text("Copy Path");
-    // The app keeps the file's canonical path, which on Windows begins
-    // with `\\?\`: see docs/restructure/bugs.md.
-    let linked = std::fs::canonicalize(&page).expect("there");
+    // Without the `\\?\` it used to begin with on Windows.
+    let linked = crate::util::resolved(&page);
+    assert!(!linked.display().to_string().starts_with(r"\\?\"));
     assert_eq!(h.clipboard(), linked.display().to_string());
     file_menu(h);
     h.click_text(REVEAL_IN_FILE_MANAGER_LABEL);

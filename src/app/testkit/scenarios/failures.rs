@@ -97,9 +97,8 @@ fn assert_backed_up(h: &Harness) {
 }
 
 /// With every JSON file damaged the app starts as new and says so, and each
-/// file it replaces is kept beside it. No output of earlier terminals is
-/// saved here: the app deletes it when session.json is damaged, which is a
-/// loss and not to be recorded as behaviour (docs/restructure/bugs.md).
+/// file it replaces is kept beside it. What becomes of the output of earlier
+/// terminals then: `saved_output_outlives_its_list`.
 fn damaged_files(h: &mut Harness) {
     for name in JSON_FILES {
         h.data_file(name, &damaged(name));

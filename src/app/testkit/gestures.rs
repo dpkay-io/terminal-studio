@@ -76,6 +76,12 @@ impl Harness {
         self.shell_prints(session, cleared.as_bytes());
     }
 
+    /// The shell of `session` says, as at a prompt, that it is in `folder`.
+    pub fn shell_goes_to(&mut self, session: u32, folder: &std::path::Path) {
+        let report = super::shell_link::folder_report(&folder.display().to_string());
+        self.shell_prints(session, report.as_bytes());
+    }
+
     // ── Chords that are others on a Mac ──────────────────────────────────
 
     /// ⌘1–9 on a Mac, Ctrl+Shift+1–9 elsewhere.

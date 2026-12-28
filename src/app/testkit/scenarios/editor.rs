@@ -251,7 +251,8 @@ fn changed_behind_an_edit(h: &mut Harness) {
     end_of(h, "as it was");
     h.type_text(", mine");
     h.write_file("alpha/shared.txt", "theirs\n");
-    h.settle("the edit kept", |p| !p.shows("theirs"));
+    // At rest the app has read what the other program wrote.
+    h.settle("the edit kept", |p| p.shows("as it was, mine"));
 }
 
 fn asked_before_replacing(h: &mut Harness) {

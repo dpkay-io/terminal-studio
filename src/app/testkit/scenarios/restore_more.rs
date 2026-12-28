@@ -146,7 +146,7 @@ fn claude_at_work(h: &mut Harness) {
     h.start();
 
     h.program_runs(1, "claude");
-    h.draw_until("the conversation noted", |p| noted(p) == Some(KEPT));
+    h.settle("the conversation noted", |p| noted(p) == Some(KEPT));
     // The saver's thread writes the file: at rest it has.
     h.probe();
     let saved = h.data_file_text("session.json").expect("saved");
@@ -159,7 +159,7 @@ fn claude_at_work(h: &mut Harness) {
     h.record("opened with nothing typed");
 
     h.program_ends(1);
-    h.draw_until("the note taken back", |p| noted(p).is_none());
+    h.settle("the note taken back", |p| noted(p).is_none());
 }
 
 /// The Claude conversation the first terminal is noted to hold.

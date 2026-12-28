@@ -149,7 +149,6 @@ fn floor(read: &Readability) -> f32 {
     }
 }
 
-/// Every text on screen can be read.
 /// The bug: a second window had black behind its panels, and a light theme's
 /// dark text on it.
 fn light_second_window(h: &mut Harness) {
@@ -164,6 +163,7 @@ fn light_second_window(h: &mut Harness) {
     }
 }
 
+/// Every text on screen can be read.
 fn check_readable(h: &mut Harness, shown: &Shown, theme: &str) {
     let panes = h.probe().panes;
     let shown_panes: Vec<_> = panes

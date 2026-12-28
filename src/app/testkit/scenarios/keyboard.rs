@@ -139,7 +139,8 @@ fn boxes_over_the_find_bar(h: &mut Harness) {
     h.show(1, "a needle here\r\n");
     h.press_shortcut(AppAction::SearchTerminal);
     h.type_text("needle");
-    let row = h.last_in_list("alpha");
+    let name = h.name_of(1);
+    let row = h.last_in_list(&name);
     h.click(row, PointerButton::Secondary);
     h.click_text("Labels");
     h.click_text("+ New label\u{2026}");

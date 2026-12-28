@@ -204,9 +204,8 @@ fn closing_dialogs(h: &mut Harness) {
 
     all(h);
     h.key(Modifiers::NONE, Key::Enter);
-    // Not recorded: the order the closed sessions are kept in differs from
-    // run to run, see docs/restructure/bugs.md.
     h.settle("all closed", |p| p.panes.is_empty());
+    h.record("all closed");
 
     // With no terminal left the window closes without asking.
     h.key(Modifiers::COMMAND | Modifiers::SHIFT, Key::N);
@@ -232,8 +231,6 @@ fn unsaved_changes(h: &mut Harness) {
     h.click(end, PointerButton::Primary);
     h.type_text("!");
 
-    // By the split's cross: the chord that closes a tab is Ctrl+Shift+W off
-    // a Mac, which also deletes a word in the editor (bugs.md).
     let close = |h: &mut Harness| {
         let row = h.in_list("* notes.txt");
         h.click(row, PointerButton::Secondary);
