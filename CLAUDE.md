@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1925 on macOS)
+cargo test               # all unit tests (1926 on macOS)
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
 RUST_LOG=debug cargo run # enable debug logging
 ```
@@ -204,7 +204,7 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 | `src/app/ui/split_divider.rs` | The divider between two splits: line + grab dots on hover, drag to resize (`ratio_at()`: at the pointer, minus where it was grabbed — egui reports a drag only past its threshold, the divider also taking clicks), right-click menu "Switch to Top and Bottom" / "Switch to Side by Side" (`flip_label()`), hover text saying both. Drawing only records `SplitEdit`s (`Resize` / `Flip`); `App::apply_split_edits()` applies them after the splits are drawn (`apply_to_layout()`, pure; a flip saves the session; the older in-tab trees still resize) |
 | `src/app/ui/editor_gutter.rs` | `paint_line_numbers()`: the file editor's line numbers, each at the row of the text box's laid-out text where its line starts, so wrapped lines keep them in step |
 | `src/app/ui/pane_renderer.rs` | `RenderCtx`, `PaneContextAction`; recursive pane tree renderer; terminal/editor/diff/notes dispatch. Document panes (file editor, its Markdown preview, notes pane, diff) read `document_zoom()` and draw `document_zoom_badge()`; text styles are scaled inside their scroll areas (headers stay as they are); zoom requests are applied after the group is drawn, with a repaint. `split_takes_the_keyboard()`: a primary press in a split's content (not on a popup over it, not within the grab strip of its edges) focuses it, so starting a text selection focuses that terminal; on its bar or edges only a click does, so a tab dragged from a split's bar or a divider dragged never moves the focus |
-| `src/app/find_in_tab.rs` | `App::toggle_find()` (⌘F and the command palette): the find bar of the focused terminal, or of a file or note; a restored terminal that isn't running has none, nor has a window with no tab; `close_find()` |
+| `src/app/find_in_tab.rs` | `App::toggle_find()` (⌘F and the command palette): the find bar of the focused terminal, or of a file or note; a restored terminal that isn't running has none, nor has a window with no tab; `open_terminal_find()` (also the terminal menu's Search) closes a text's find, so a window has one find; `close_find()` |
 | `src/app/content_zoom.rs` | `PaneZoom` (each pane's zoom, kept in `PaneState.zoom`, closed panes forgotten each frame; saved with the pane as `SavedPane.zoom` once it has settled for `SAVE_SETTLE` (1 s), `restored_zoom()` clamps a saved value), `zoomed()` (0.5–3×; the exact value is kept, so small wheel steps at any frame rate add up), `shown_zoom()` (within `SNAP_TO_DEFAULT` of 100 % shows and draws as 100 %), `scale_text_styles()`, `ZoomRequest`, `percent_label()`. Terminals never zoom; the conflict resolver's lines do (its toolbar doesn't). ⌘= / ⌘+ / ⌘- / ⌘0 zoom the whole window (`window_zoom`), separately. Pure |
 | `src/app/window_zoom.rs` | Whole-window zoom (egui's `zoom_factor`): ⌘= / ⌘+ in, ⌘- out, ⌘0 back to 100 % (Ctrl off macOS), as the app's own exact-match shortcuts (`AppAction::ZoomWindow*`). `disable_builtin_shortcuts()`: egui's built-in zoom keys ignore Shift/Alt and fire after the frame (⇧⌘- split *and* zoomed out), so they are off; egui's quit key is off where it is Ctrl+Q (the terminal's) |
 | `src/app/ui/command_palette.rs` | Command palette: action search/filter/dispatch; keyboard-driven execution |
@@ -643,7 +643,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/not_started.rs` | 4 | only a limit keeps a session from starting, a failed one is tried again only when asked or shown again, one held back goes on by itself, the message names the limit and only output there is |
 | `src/app/ui/left_panel/session_list.rs` | 1 | a tab menu's Duplicate asks for that tab |
 | `src/app/duplicate_tab.rs` | 4 | a row's Duplicate copies that row's tab (shell, folder, program, workspace, labels), never the program in front, Claude Code starts anew, a gone tab has no copy, the copy has the filtered label once |
-| `src/app/find_in_tab.rs` | 1 | each kind of tab has its find bar, a waiting terminal and a window with no tab none |
+| `src/app/find_in_tab.rs` | 2 | each kind of tab has its find bar, a waiting terminal and a window with no tab none, opening the terminal's find closes that of a text |
 | `src/app/actions.rs` | 2 | workspaces step around the ends of the list; every split action has its direction |
 | `src/ui_kit/overlay.rs` | 5 | a dialog with another size goes back to the middle at once, one whose size depends on its place comes to rest, a text box behind gives the keyboard up, Tab and the arrows stay inside, a click outside closes only where it may |
 | `src/ui_kit/keyboard_return.rs` | 5 | the text box behind has the keyboard again once all are closed (one over the other, by Escape, after an Escape that closed nothing, with the terminal taking it meanwhile), not when the dialog led elsewhere |
@@ -662,7 +662,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/macos_hotkeys.rs` | 5 | macOS's own shortcuts read (⇧⌘3, ⌃⌘Space), unknown key codes skipped, unique key codes, the live system list |
 | `src/macos_key_repeat.rs` | 1 | the accent menu is off once installed |
 | `src/app/macos_quit.rs` | 2 | a macOS quit request is cancelled and reported once, names NUL-terminated |
-| **Total** | **1925 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1926 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 

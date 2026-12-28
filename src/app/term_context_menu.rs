@@ -12,6 +12,7 @@ use alacritty_terminal::{
     term::TermMode,
 };
 
+use super::find_in_tab::open_terminal_find;
 use super::term_typing::submits_a_command;
 use super::{feedback, input, App, TermSelection};
 use crate::shortcuts::AppAction;
@@ -130,7 +131,9 @@ impl App {
                     self.paste_into_terminal(sid, &text);
                 }
             }
-            (TermMenuAction::Search, _) => self.term_search.active = true,
+            (TermMenuAction::Search, _) => {
+                open_terminal_find(&mut self.term_search, &mut self.text_search)
+            }
             (TermMenuAction::SelectAll, Some(sid)) => self.select_all_visible(sid),
             (_, None) => {}
         }
