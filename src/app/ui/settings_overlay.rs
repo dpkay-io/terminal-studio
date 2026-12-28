@@ -45,23 +45,17 @@ impl App {
             let mut close_settings = false;
             let dialog_h = (ctx.content_rect().height() * 0.85).clamp(300.0, 520.0);
 
-            let dialog_resp = ui_kit::dialog(
+            let frame = ui_kit::Dialog::new(self.vp_id("settings"), "Settings")
+                .closable()
+                .width(ui_kit::DialogWidth::Responsive {
+                    pct: 0.38,
+                    min: 320.0,
+                    max: 520.0,
+                })
+                .max_height(dialog_h);
+            let dialog_resp = frame.show(
                 ctx,
-                self.vp_id("settings"),
-                ui_kit::DialogConfig {
-                    width: ui_kit::DialogWidth::Responsive {
-                        pct: 0.38,
-                        min: 320.0,
-                        max: 520.0,
-                    },
-                    max_height: dialog_h,
-                    anchor: ui_kit::DialogAnchor::Center,
-                    ..Default::default()
-                },
                 |ui| {
-                    if ui_kit::dialog_header_with_close(ui, "Settings") {
-                        close_settings = true;
-                    }
                     if crate::app::settings::AppSettings::are_unsaved() {
                         ui.label(
                             egui::RichText::new("\u{26a0} Not saved")
@@ -612,7 +606,7 @@ impl App {
                         }); // end ScrollArea
                 },
             );
-            if dialog_resp.dismissed {
+            if dialog_resp.dismissed || dialog_resp.close_clicked {
                 close_settings = true;
             }
 
@@ -640,88 +634,79 @@ impl App {
             let mut close_help = false;
             let dialog_h = (ctx.content_rect().height() * 0.72).clamp(300.0, 560.0);
 
-            let help_resp = ui_kit::dialog(
-                ctx,
-                self.vp_id("shortcut"),
-                ui_kit::DialogConfig {
-                    width: ui_kit::DialogWidth::Responsive {
-                        pct: 0.55,
-                        min: 400.0,
-                        max: 680.0,
-                    },
-                    max_height: dialog_h,
-                    anchor: ui_kit::DialogAnchor::Center,
-                    ..Default::default()
-                },
-                |ui| {
-                    if ui_kit::dialog_header_with_close(ui, "Keyboard Shortcuts") {
-                        close_help = true;
-                    }
-                    ui.add_space(theme::SP_2);
+            let frame = ui_kit::Dialog::new(self.vp_id("shortcut"), "Keyboard Shortcuts")
+                .closable()
+                .width(ui_kit::DialogWidth::Responsive {
+                    pct: 0.55,
+                    min: 400.0,
+                    max: 680.0,
+                })
+                .max_height(dialog_h);
+            let help_resp = frame.show(ctx, |ui| {
+                ui.add_space(theme::SP_2);
 
-                    egui::ScrollArea::vertical()
-                        .id_salt("shortcuts_scroll")
-                        .max_height(dialog_h - 60.0)
-                        .show(ui, |ui| {
-                            let t = theme::active();
-                            let groups = self.shortcut_registry.groups();
-                            let os_reserved: Vec<AppAction> = groups
-                                .iter()
-                                .flat_map(|g| g.entries.iter().map(|(a, _)| *a))
-                                .filter(|a| self.shortcut_registry.is_os_reserved(*a))
-                                .collect();
-                            let side_by_side = ui.available_width() >= TWO_COLUMNS_MIN_W;
-                            let columns = if side_by_side { 2 } else { 1 };
-                            let in_each = groups.len().div_ceil(columns).max(1);
+                egui::ScrollArea::vertical()
+                    .id_salt("shortcuts_scroll")
+                    .max_height(dialog_h - 60.0)
+                    .show(ui, |ui| {
+                        let t = theme::active();
+                        let groups = self.shortcut_registry.groups();
+                        let os_reserved: Vec<AppAction> = groups
+                            .iter()
+                            .flat_map(|g| g.entries.iter().map(|(a, _)| *a))
+                            .filter(|a| self.shortcut_registry.is_os_reserved(*a))
+                            .collect();
+                        let side_by_side = ui.available_width() >= TWO_COLUMNS_MIN_W;
+                        let columns = if side_by_side { 2 } else { 1 };
+                        let in_each = groups.len().div_ceil(columns).max(1);
 
-                            ui.columns(columns, |cols| {
-                                for (col, groups) in cols.iter_mut().zip(groups.chunks(in_each)) {
-                                    for group in groups {
-                                        if group.entries.is_empty() {
-                                            continue;
-                                        }
-                                        col.add_space(theme::SP_3);
-                                        col.label(
-                                            egui::RichText::new(group.name)
-                                                .strong()
-                                                .size(theme::FONT_UI_MD)
-                                                .color(t.fg_path),
+                        ui.columns(columns, |cols| {
+                            for (col, groups) in cols.iter_mut().zip(groups.chunks(in_each)) {
+                                for group in groups {
+                                    if group.entries.is_empty() {
+                                        continue;
+                                    }
+                                    col.add_space(theme::SP_3);
+                                    col.label(
+                                        egui::RichText::new(group.name)
+                                            .strong()
+                                            .size(theme::FONT_UI_MD)
+                                            .color(t.fg_path),
+                                    );
+                                    col.add_space(theme::SP_1);
+                                    for (action, shortcut) in &group.entries {
+                                        let note = os_reserved.contains(action);
+                                        shortcut_row(
+                                            col,
+                                            action.description(),
+                                            &shortcut.label(),
+                                            note,
                                         );
-                                        col.add_space(theme::SP_1);
-                                        for (action, shortcut) in &group.entries {
-                                            let note = os_reserved.contains(action);
-                                            shortcut_row(
-                                                col,
-                                                action.description(),
-                                                &shortcut.label(),
-                                                note,
-                                            );
-                                        }
                                     }
                                 }
-                            });
-
-                            ui.add_space(theme::SP_4);
-                            {
-                                let sep_rect =
-                                    ui.allocate_space(egui::vec2(ui.available_width(), 1.0)).1;
-                                crate::ui_kit::gradient_separator(ui.painter(), sep_rect);
                             }
-                            ui.add_space(theme::SP_2);
-                            ui.horizontal(|ui| {
-                                let t = theme::active();
-                                let alt = crate::shortcuts::alt_modifier_label();
-                                ui_kit::Badge::new(&format!("{alt}Arrow")).show(ui);
-                                ui.label(
-                                    egui::RichText::new("Move focus between split panes")
-                                        .size(theme::FONT_UI_SM)
-                                        .color(t.overlay0),
-                                );
-                            });
                         });
-                },
-            );
-            if help_resp.dismissed {
+
+                        ui.add_space(theme::SP_4);
+                        {
+                            let sep_rect =
+                                ui.allocate_space(egui::vec2(ui.available_width(), 1.0)).1;
+                            crate::ui_kit::gradient_separator(ui.painter(), sep_rect);
+                        }
+                        ui.add_space(theme::SP_2);
+                        ui.horizontal(|ui| {
+                            let t = theme::active();
+                            let alt = crate::shortcuts::alt_modifier_label();
+                            ui_kit::Badge::new(&format!("{alt}Arrow")).show(ui);
+                            ui.label(
+                                egui::RichText::new("Move focus between split panes")
+                                    .size(theme::FONT_UI_SM)
+                                    .color(t.overlay0),
+                            );
+                        });
+                    });
+            });
+            if help_resp.dismissed || help_resp.close_clicked {
                 close_help = true;
             }
             if close_help {

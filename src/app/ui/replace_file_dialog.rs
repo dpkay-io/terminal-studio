@@ -7,7 +7,6 @@ use super::pane_labels::file_name;
 use crate::ui_kit::{self, ButtonKind};
 
 const DIALOG_W: f32 = 420.0;
-const DIALOG_MAX_H: f32 = 200.0;
 const REPLACE: &str = "Replace File";
 const USE_FILE: &str = "Use File's Version";
 const CANCEL: &str = "Cancel";
@@ -42,10 +41,7 @@ fn body(replaces: Replaces) -> &'static str {
 }
 
 /// The dialog's text and buttons; the button clicked this frame.
-fn contents(ui: &mut egui::Ui, name: &str, replaces: Replaces) -> Option<Answer> {
-    // `DialogWidth` is only the least a dialog takes.
-    ui.set_max_width(DIALOG_W);
-    ui_kit::dialog_header(ui, &title(name));
+fn contents(ui: &mut egui::Ui, replaces: Replaces) -> Option<Answer> {
     ui.label(body(replaces));
     let mut answer = None;
     ui_kit::dialog_footer(ui, |ui| {
@@ -75,19 +71,12 @@ impl App {
             return;
         };
         let name = file_name(&editor.path);
-        let config = ui_kit::DialogConfig {
-            width: ui_kit::DialogWidth::Fixed(DIALOG_W),
-            max_height: DIALOG_MAX_H,
-            ..Default::default()
-        };
-        let mut answer = None;
-        let shown = ui_kit::dialog(ctx, self.vp_id("replace_file"), config, |ui| {
-            answer = contents(ui, &name, pending.replaces);
-        });
-        if shown.dismissed {
-            answer = answer.or(Some(Answer::Cancel));
-        }
-        let Some(answer) = answer else {
+        let title = title(&name);
+        let shown = ui_kit::Dialog::new(self.vp_id("replace_file"), &title)
+            .width(ui_kit::DialogWidth::Exactly(DIALOG_W))
+            .show(ctx, |ui| contents(ui, pending.replaces));
+        let dismissed = shown.dismissed.then_some(Answer::Cancel);
+        let Some(answer) = shown.inner.flatten().or(dismissed) else {
             return;
         };
         self.pending_replace = None;
@@ -128,7 +117,7 @@ mod tests {
                 }
             }
             let output = run_ui(&ctx, input, |ui| {
-                answer = answer.or(contents(ui, "a.txt", replaces));
+                answer = answer.or(contents(ui, replaces));
             });
             at = output.shapes.iter().find_map(|s| match &s.shape {
                 egui::Shape::Text(t) if t.galley.text() == label => {

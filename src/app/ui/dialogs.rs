@@ -813,12 +813,6 @@ impl App {
         }
 
         let mut do_close = false;
-        let config = ui_kit::DialogConfig {
-            width: ui_kit::DialogWidth::Fixed(340.0),
-            max_height: 120.0,
-            ..Default::default()
-        };
-
         let closing = self.close_all_pane_ids(self.close_all_target);
         let count = closing.len();
         let unsaved = self.unsaved_count(&closing);
@@ -836,9 +830,8 @@ impl App {
         };
 
         let mut cancel_clicked = false;
-        let resp = ui_kit::dialog(ctx, self.vp_id("close_all"), config, |ui| {
-            ui_kit::dialog_header(ui, &title);
-
+        let dialog = ui_kit::Dialog::new(self.vp_id("close_all"), &title).max_height(120.0);
+        let resp = dialog.show(ctx, |ui| {
             ui.label(format!(
                 "This will close {count} {noun}{plural}. Are you sure?"
             ));
@@ -895,14 +888,12 @@ impl App {
         let name = super::pane_labels::file_name(&ed.path);
         let untitled = ed.untitled;
 
-        let config = ui_kit::DialogConfig {
-            width: ui_kit::DialogWidth::Fixed(UNSAVED_DIALOG_W),
-            max_height: UNSAVED_DIALOG_MAX_H,
-            ..Default::default()
-        };
+        let title = format!("Save changes to \u{201c}{name}\u{201d}?");
+        let dialog = ui_kit::Dialog::new(self.vp_id("unsaved_close"), &title)
+            .width(ui_kit::DialogWidth::AtLeast(UNSAVED_DIALOG_W))
+            .max_height(UNSAVED_DIALOG_MAX_H);
         let (mut save, mut discard, mut cancel) = (false, false, false);
-        let resp = ui_kit::dialog(ctx, self.vp_id("unsaved_close"), config, |ui| {
-            ui_kit::dialog_header(ui, &format!("Save changes to \u{201c}{name}\u{201d}?"));
+        let resp = dialog.show(ctx, |ui| {
             if untitled {
                 ui.label(format!(
                     "This has never been saved. Cancel and press {} to keep it, \
@@ -968,16 +959,11 @@ impl App {
         let total_count = self.pane_state.panes.len();
         let all_panes: Vec<u32> = self.pane_state.panes.iter().map(|p| p.id).collect();
         let quit_unsaved = self.unsaved_count(&all_panes);
-        let config = ui_kit::DialogConfig {
-            width: ui_kit::DialogWidth::Fixed(380.0),
-            max_height: 200.0,
-            ..Default::default()
-        };
+        let dialog = ui_kit::Dialog::new(self.vp_id("quit"), "Quit Terminal Studio?")
+            .width(ui_kit::DialogWidth::AtLeast(380.0));
 
         let mut cancel_clicked = false;
-        let resp = ui_kit::dialog(ctx, self.vp_id("quit"), config, |ui| {
-            ui_kit::dialog_header(ui, "Quit Terminal Studio?");
-
+        let resp = dialog.show(ctx, |ui| {
             let mut parts = Vec::new();
             if terminal_count > 0 {
                 parts.push(format!(
@@ -1071,20 +1057,16 @@ impl App {
 
         let mut do_commit = false;
         let msg_id = self.vp_id("commit_msg_input");
-        let config = ui_kit::DialogConfig {
-            width: ui_kit::DialogWidth::Responsive {
+        let frame = ui_kit::Dialog::new(self.vp_id("commit"), "Commit").width(
+            ui_kit::DialogWidth::Responsive {
                 pct: 0.4,
                 min: 340.0,
                 max: 480.0,
             },
-            max_height: 200.0,
-            ..Default::default()
-        };
+        );
 
         let mut cancel_clicked = false;
-        let resp = ui_kit::dialog(ctx, self.vp_id("commit"), config, |ui| {
-            ui_kit::dialog_header(ui, "Commit");
-
+        let resp = frame.show(ctx, |ui| {
             ui.label(ui_kit::secondary("Message"));
             let msg_resp = ui.add(
                 egui::TextEdit::multiline(&mut dialog.message)
@@ -1151,16 +1133,10 @@ impl App {
         };
 
         let mut do_push = false;
-        let config = ui_kit::DialogConfig {
-            width: ui_kit::DialogWidth::Fixed(340.0),
-            max_height: 180.0,
-            ..Default::default()
-        };
+        let frame = ui_kit::Dialog::new(self.vp_id("push"), "Push to Remote").max_height(180.0);
 
         let mut cancel_clicked = false;
-        let resp = ui_kit::dialog(ctx, self.vp_id("push"), config, |ui| {
-            ui_kit::dialog_header(ui, "Push to Remote");
-
+        let resp = frame.show(ctx, |ui| {
             ui.label("Push commits to the remote branch?");
             ui.add_space(theme::SP_3);
 
@@ -1208,16 +1184,12 @@ impl App {
         };
 
         let mut do_revert = false;
-        let config = ui_kit::DialogConfig {
-            width: ui_kit::DialogWidth::Fixed(380.0),
-            max_height: 140.0,
-            ..Default::default()
-        };
+        let frame = ui_kit::Dialog::new(self.vp_id("revert_confirm"), "Revert Changes")
+            .width(ui_kit::DialogWidth::AtLeast(380.0))
+            .max_height(140.0);
 
         let mut cancel_clicked = false;
-        let resp = ui_kit::dialog(ctx, self.vp_id("revert_confirm"), config, |ui| {
-            ui_kit::dialog_header(ui, "Revert Changes");
-
+        let resp = frame.show(ctx, |ui| {
             let path = &question.file.path;
             let staged = if question.staged {
                 ", the staged ones too"
@@ -1260,16 +1232,12 @@ impl App {
         };
 
         let mut do_delete = false;
-        let config = ui_kit::DialogConfig {
-            width: ui_kit::DialogWidth::Fixed(380.0),
-            max_height: 140.0,
-            ..Default::default()
-        };
+        let frame = ui_kit::Dialog::new(self.vp_id("delete_confirm"), "Delete File")
+            .width(ui_kit::DialogWidth::AtLeast(380.0))
+            .max_height(140.0);
 
         let mut cancel_clicked = false;
-        let resp = ui_kit::dialog(ctx, self.vp_id("delete_confirm"), config, |ui| {
-            ui_kit::dialog_header(ui, "Delete File");
-
+        let resp = frame.show(ctx, |ui| {
             ui.label(
                 egui::RichText::new(format!("Delete \"{}\"?", question.path))
                     .size(crate::theme::FONT_UI_MD),
