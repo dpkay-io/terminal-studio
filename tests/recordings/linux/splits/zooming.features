@@ -1,6 +1,0 @@
-action:SplitHorizontal
-action:ZoomPane
-action:ZoomWindowIn
-action:ZoomWindowOut
-action:ZoomWindowReset
-pane:Terminal

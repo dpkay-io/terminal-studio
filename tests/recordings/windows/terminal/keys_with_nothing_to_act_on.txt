@@ -1,6 +1,8 @@
 == 1. nothing to go to, nothing to send
 -- drawn
 window 1 "powershell.exe"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #181825
     line 0,27 to 1280,27 #3b3c4f 1
@@ -39,11 +41,11 @@ window 1 "powershell.exe"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -62,7 +64,7 @@ window 1 "powershell.exe"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×28 r6 #585b70
@@ -75,7 +77,7 @@ window 1 "powershell.exe"
   within 1100,28 180×772
     box 1101,28 62.06×26 #313244
   within 1101,28 179×772
-    box 1101,32 62.06×18 r6 #4154788c
+    box 1101,32 62.06×18 r6 #29364f3b
     text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
     box 1105,48 54.06×2 r1 #89b4fa
   within 1100,28 180×772
@@ -86,9 +88,9 @@ window 1 "powershell.exe"
     text 1256.63,68.25 6.2×12.66 "+" #9dbef8
     box 1107,87 167×22 r3 #292a3b
     box 1107,87 167×22 r3 edge #3b3c4f 1
-    text 1113,91.25 11.31×12.66 "🔍" #6c7086
+    text 1113,91.25 11.31×12.66 "🔍" #969cb6
     text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
-    text 1107,115.88 100.03×14.97 "(empty directory)" #6c7086 italic
+    text 1107,115.88 100.03×14.97 "(empty directory)" #969cb6 italic
   within 1100,28 180×772
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
     box 1101,529.8 179×26 #191927
@@ -96,9 +98,9 @@ window 1 "powershell.exe"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4

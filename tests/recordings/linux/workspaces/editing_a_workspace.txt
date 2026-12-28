@@ -1,6 +1,8 @@
 == 1. a card's settings
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -41,11 +43,11 @@ window 1 "alpha — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -65,41 +67,37 @@ window 1 "alpha — alpha"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×26 r6 #637fb2
     box 6,586 167×26 r6 edge #3b3c4f 1
     box 6,586 3×26 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,591.38 31.62×14.97 "alpha" #000000
-  within 0,585.81 180×214.19
     text 129.63,591.38 13.37×14.97 "📝" #000000
-    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
     box 6,616 167×26 r6 #5b7661
-  within 6,616 141×26
     text 17,621.38 25.62×14.97 "beta" #ffffff
-  within 0,585.81 180×214.19
-    text 154.16,622.38 11.7×14.97 "⚙" #66666666
+    text 154.16,622.38 11.7×14.97 "⚙" #c7d0c9
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 62.06×26 #313244
   within 1101,28 179×772
-    box 1101,32 62.06×18 r6 #4154788c
+    box 1101,32 62.06×18 r6 #29364f3b
     text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
     box 1105,48 54.06×2 r1 #89b4fa
   within 1100,28 180×772
     line 1101,60 to 1280,60 #3c3c3c 1
   within 1101,66 179×455.81
     text 1107,68.25 26.6×12.66 "alpha" #89b4fa
-    text 1141.69,68.25 3.03×12.66 "›" #6c7086
+    text 1141.69,68.25 3.03×12.66 "›" #969cb6
     text 1152.72,68.28 78.62×12.81 "…/work/alpha" #89b4fa
     box 1107,87 167×22 r3 #292a3b
     box 1107,87 167×22 r3 edge #3b3c4f 1
-    text 1113,91.25 11.31×12.66 "🔍" #6c7086
+    text 1113,91.25 11.31×12.66 "🔍" #969cb6
     text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
-    text 1107,115.88 100.03×14.97 "(empty directory)" #6c7086 italic
+    text 1107,115.88 100.03×14.97 "(empty directory)" #969cb6 italic
   within 1100,28 180×772
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
     box 1101,529.8 179×26 #191927
@@ -107,9 +105,9 @@ window 1 "alpha — alpha"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1104,560 45.34×57.88
     text 1105,560.88 43.22×13.97 "# todo" #cdd6f4
   within 0,0 1280×800
@@ -133,33 +131,33 @@ window 1 "alpha — alpha"
     box 217.71,30 8.43×16.31 #cececec8
   within 0,0 1280×800
     box 0,0 1280×800 #0000008c
-    box 336,294 608×217 r12 blur 12 #0b0b1396
-    box 340,296 600×209 r8 #1e1e2e edge #585b70 1 inside
-    text 357,312.94 121.99×16.13 "Workspace Settings" #cdd6f4
-    text 357,339.88 34.12×14.97 "Name" #cdd6f4
-    box 357,358 566×18 r6 #0a0a0a edge #c0deff 1 inside
-  within 360,358 33.53×17
-    text 361,358.88 31.62×14.97 "alpha" #cdd6f4
-    line 392.53,357.5 to 392.53,375.5 #c0deff 2
+    box 379,294 522×217 r12 blur 12 #0b0b1396
+    box 383,296 514×209 r8 #1e1e2e edge #585b70 1 inside
+    text 400,312.94 121.99×16.13 "Workspace Settings" #cdd6f4
+    text 400,339.88 34.12×14.97 "Name" #cdd6f4
+    box 400,358 480×18 r6 #0a0a0a edge #c0deff 1 inside
+  within 403,358 33.53×17
+    text 404,358.88 31.62×14.97 "alpha" #cdd6f4
+    line 435.53,357.5 to 435.53,375.5 #c0deff 2
   within 0,0 1280×800
-    text 357,386.88 30.86×14.97 "Color" #cdd6f4
-    box 357,405 24×24 r6 #648ce6 edge #6c7086 1 inside
-    box 389,405 24×24 r6 #50c864 edge #6c7086 1 inside
-    box 421,405 24×24 r6 #dc7850 edge #6c7086 1 inside
-    box 453,405 24×24 r6 #c850a0 edge #6c7086 1 inside
-    box 485,405 24×24 r6 #8c64dc edge #6c7086 1 inside
-    box 517,405 24×24 r6 #50c8c8 edge #6c7086 1 inside
-    box 549,405 24×24 r6 #dcc83c edge #6c7086 1 inside
-    box 581,405 24×24 r6 #c85050 edge #6c7086 1 inside
-    box 613,405 24×24 r6 #89b4fa edge #cdd6f4 2 inside
-    text 621.5,408.94 7×16.13 "✓" #000000
-    line 357,447 to 923,447 #3c3c3c 1
-    box 357,469 36.69×19 r6 #364a6926 edge #3f547832 1 inside
-    text 362,470.88 26.12×14.97 "Save" #9dbef8
-    box 401.69,469 48.34×19 r6 edge #3b3c4f 1 inside
-    text 406.69,470.88 38.32×14.97 "Cancel" #6c7086
-    box 874.16,469 48.84×19 r6 #323232 edge #f38ba8 1 inside
-    text 879.16,470.88 38.12×14.97 "Delete" #f38ba8
+    text 400,386.88 30.86×14.97 "Color" #cdd6f4
+    box 400,405 24×24 r6 #648ce6 edge #969cb6 1 inside
+    box 432,405 24×24 r6 #50c864 edge #969cb6 1 inside
+    box 464,405 24×24 r6 #dc7850 edge #969cb6 1 inside
+    box 496,405 24×24 r6 #c850a0 edge #969cb6 1 inside
+    box 528,405 24×24 r6 #8c64dc edge #969cb6 1 inside
+    box 560,405 24×24 r6 #50c8c8 edge #969cb6 1 inside
+    box 592,405 24×24 r6 #dcc83c edge #969cb6 1 inside
+    box 624,405 24×24 r6 #c85050 edge #969cb6 1 inside
+    box 656,405 24×24 r6 #89b4fa edge #cdd6f4 2 inside
+    text 664.5,408.94 7×16.13 "✓" #000000
+    line 400,447 to 880,447 #3c3c3c 1
+    box 400,469 36.69×19 r6 #364a6926 edge #3f547832 1 inside
+    text 405,470.88 26.12×14.97 "Save" #e1ebfc
+    box 444.69,469 48.34×19 r6 edge #3b3c4f 1 inside
+    text 449.69,470.88 38.32×14.97 "Cancel" #969cb6
+    box 831.16,469 48.84×19 r6 #323232 edge #f38ba8 1 inside
+    text 836.16,470.88 38.12×14.97 "Delete" #f38ba8
 -- files
 new data/shell-integration/
 new data/shell-integration/zsh/
@@ -197,6 +195,8 @@ open: edit workspace
 == 2. a name already taken
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -237,11 +237,11 @@ window 1 "alpha — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -261,41 +261,37 @@ window 1 "alpha — alpha"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×26 r6 #637fb2
     box 6,586 167×26 r6 edge #3b3c4f 1
     box 6,586 3×26 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,591.38 31.62×14.97 "alpha" #000000
-  within 0,585.81 180×214.19
     text 129.63,591.38 13.37×14.97 "📝" #000000
-    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
     box 6,616 167×26 r6 #5b7661
-  within 6,616 141×26
     text 17,621.38 25.62×14.97 "beta" #ffffff
-  within 0,585.81 180×214.19
-    text 154.16,622.38 11.7×14.97 "⚙" #66666666
+    text 154.16,622.38 11.7×14.97 "⚙" #c7d0c9
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 62.06×26 #313244
   within 1101,28 179×772
-    box 1101,32 62.06×18 r6 #4154788c
+    box 1101,32 62.06×18 r6 #29364f3b
     text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
     box 1105,48 54.06×2 r1 #89b4fa
   within 1100,28 180×772
     line 1101,60 to 1280,60 #3c3c3c 1
   within 1101,66 179×455.81
     text 1107,68.25 26.6×12.66 "alpha" #89b4fa
-    text 1141.69,68.25 3.03×12.66 "›" #6c7086
+    text 1141.69,68.25 3.03×12.66 "›" #969cb6
     text 1152.72,68.28 78.62×12.81 "…/work/alpha" #89b4fa
     box 1107,87 167×22 r3 #292a3b
     box 1107,87 167×22 r3 edge #3b3c4f 1
-    text 1113,91.25 11.31×12.66 "🔍" #6c7086
+    text 1113,91.25 11.31×12.66 "🔍" #969cb6
     text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
-    text 1107,115.88 100.03×14.97 "(empty directory)" #6c7086 italic
+    text 1107,115.88 100.03×14.97 "(empty directory)" #969cb6 italic
   within 1100,28 180×772
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
     box 1101,529.8 179×26 #191927
@@ -303,9 +299,9 @@ window 1 "alpha — alpha"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1104,560 45.34×57.88
     text 1105,560.88 43.22×13.97 "# todo" #cdd6f4
   within 0,0 1280×800
@@ -329,34 +325,34 @@ window 1 "alpha — alpha"
     box 217.71,30 8.43×16.31 #cececec8
   within 0,0 1280×800
     box 0,0 1280×800 #0000008c
-    box 336,286 608×233 r12 blur 12 #0b0b1396
-    box 340,288 600×225 r8 #1e1e2e edge #585b70 1 inside
-    text 357,304.94 121.99×16.13 "Workspace Settings" #cdd6f4
-    text 357,331.88 34.12×14.97 "Name" #cdd6f4
-    box 357,350 566×18 r6 #0a0a0a edge #c0deff 1 inside
-  within 360,350 28.34×17
-    text 361,350.88 25.62×14.97 "beta" #cdd6f4
-    line 387.34,349.5 to 387.34,367.5 #c0deff 2
+    box 379,286 522×233 r12 blur 12 #0b0b1396
+    box 383,288 514×225 r8 #1e1e2e edge #585b70 1 inside
+    text 400,304.94 121.99×16.13 "Workspace Settings" #cdd6f4
+    text 400,331.88 34.12×14.97 "Name" #cdd6f4
+    box 400,350 480×18 r6 #0a0a0a edge #c0deff 1 inside
+  within 403,350 28.34×17
+    text 404,350.88 25.62×14.97 "beta" #cdd6f4
+    line 430.34,349.5 to 430.34,367.5 #c0deff 2
   within 0,0 1280×800
-    text 357,370.75 204.71×12.66 "A workspace with this name already exists" #f38ba8
-    text 357,394.88 30.86×14.97 "Color" #cdd6f4
-    box 357,413 24×24 r6 #648ce6 edge #6c7086 1 inside
-    box 389,413 24×24 r6 #50c864 edge #6c7086 1 inside
-    box 421,413 24×24 r6 #dc7850 edge #6c7086 1 inside
-    box 453,413 24×24 r6 #c850a0 edge #6c7086 1 inside
-    box 485,413 24×24 r6 #8c64dc edge #6c7086 1 inside
-    box 517,413 24×24 r6 #50c8c8 edge #6c7086 1 inside
-    box 549,413 24×24 r6 #dcc83c edge #6c7086 1 inside
-    box 581,413 24×24 r6 #c85050 edge #6c7086 1 inside
-    box 613,413 24×24 r6 #89b4fa edge #cdd6f4 2 inside
-    text 621.5,416.94 7×16.13 "✓" #000000
-    line 357,455 to 923,455 #3c3c3c 1
-    box 357,477 36.69×19 r6 #1b253513 edge #202a3c19 1 inside
-    text 362,478.88 26.12×14.97 "Save" #4f5f7c80
-    box 401.69,477 48.34×19 r6 edge #3b3c4f 1 inside
-    text 406.69,478.88 38.32×14.97 "Cancel" #6c7086
-    box 874.16,477 48.84×19 r6 #323232 edge #f38ba8 1 inside
-    text 879.16,478.88 38.12×14.97 "Delete" #f38ba8
+    text 400,370.75 204.71×12.66 "A workspace with this name already exists" #f38ba8
+    text 400,394.88 30.86×14.97 "Color" #cdd6f4
+    box 400,413 24×24 r6 #648ce6 edge #969cb6 1 inside
+    box 432,413 24×24 r6 #50c864 edge #969cb6 1 inside
+    box 464,413 24×24 r6 #dc7850 edge #969cb6 1 inside
+    box 496,413 24×24 r6 #c850a0 edge #969cb6 1 inside
+    box 528,413 24×24 r6 #8c64dc edge #969cb6 1 inside
+    box 560,413 24×24 r6 #50c8c8 edge #969cb6 1 inside
+    box 592,413 24×24 r6 #dcc83c edge #969cb6 1 inside
+    box 624,413 24×24 r6 #c85050 edge #969cb6 1 inside
+    box 656,413 24×24 r6 #89b4fa edge #cdd6f4 2 inside
+    text 664.5,416.94 7×16.13 "✓" #000000
+    line 400,455 to 880,455 #3c3c3c 1
+    box 400,477 36.69×19 r6 #1b253513 edge #202a3c19 1 inside
+    text 405,478.88 26.12×14.97 "Save" #71767e80
+    box 444.69,477 48.34×19 r6 edge #3b3c4f 1 inside
+    text 449.69,478.88 38.32×14.97 "Cancel" #969cb6
+    box 831.16,477 48.84×19 r6 #323232 edge #f38ba8 1 inside
+    text 836.16,478.88 38.12×14.97 "Delete" #f38ba8
 -- window
 "alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 284 ms
 -- state
@@ -372,6 +368,8 @@ open: edit workspace
 == 3. an emoji name and another colour
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -412,11 +410,11 @@ window 1 "alpha — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -436,41 +434,37 @@ window 1 "alpha — alpha"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×26 r6 #637fb2
     box 6,586 167×26 r6 edge #3b3c4f 1
     box 6,586 3×26 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,591.38 31.62×14.97 "alpha" #000000
-  within 0,585.81 180×214.19
     text 129.63,591.38 13.37×14.97 "📝" #000000
-    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
     box 6,616 167×26 r6 #5b7661
-  within 6,616 141×26
     text 17,621.38 25.62×14.97 "beta" #ffffff
-  within 0,585.81 180×214.19
-    text 154.16,622.38 11.7×14.97 "⚙" #66666666
+    text 154.16,622.38 11.7×14.97 "⚙" #c7d0c9
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 62.06×26 #313244
   within 1101,28 179×772
-    box 1101,32 62.06×18 r6 #4154788c
+    box 1101,32 62.06×18 r6 #29364f3b
     text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
     box 1105,48 54.06×2 r1 #89b4fa
   within 1100,28 180×772
     line 1101,60 to 1280,60 #3c3c3c 1
   within 1101,66 179×455.81
     text 1107,68.25 26.6×12.66 "alpha" #89b4fa
-    text 1141.69,68.25 3.03×12.66 "›" #6c7086
+    text 1141.69,68.25 3.03×12.66 "›" #969cb6
     text 1152.72,68.28 78.62×12.81 "…/work/alpha" #89b4fa
     box 1107,87 167×22 r3 #292a3b
     box 1107,87 167×22 r3 edge #3b3c4f 1
-    text 1113,91.25 11.31×12.66 "🔍" #6c7086
+    text 1113,91.25 11.31×12.66 "🔍" #969cb6
     text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
-    text 1107,115.88 100.03×14.97 "(empty directory)" #6c7086 italic
+    text 1107,115.88 100.03×14.97 "(empty directory)" #969cb6 italic
   within 1100,28 180×772
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
     box 1101,529.8 179×26 #191927
@@ -478,9 +472,9 @@ window 1 "alpha — alpha"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1104,560 45.34×57.88
     text 1105,560.88 43.22×13.97 "# todo" #cdd6f4
   within 0,0 1280×800
@@ -504,33 +498,33 @@ window 1 "alpha — alpha"
     box 217.71,30 8.43×16.31 #cececec8
   within 0,0 1280×800
     box 0,0 1280×800 #0000008c
-    box 336,294 608×217 r12 blur 12 #0b0b1396
-    box 340,296 600×209 r8 #1e1e2e edge #585b70 1 inside
-    text 357,312.94 121.99×16.13 "Workspace Settings" #cdd6f4
-    text 357,339.88 34.12×14.97 "Name" #cdd6f4
-    box 357,358 566×18 r6 #0a0a0a
-  within 360,358 58.91×17
-    text 361,358.88 56.5×14.97 "café 🚀 日本" #cdd6f4
+    box 379,294 522×217 r12 blur 12 #0b0b1396
+    box 383,296 514×209 r8 #1e1e2e edge #585b70 1 inside
+    text 400,312.94 121.99×16.13 "Workspace Settings" #cdd6f4
+    text 400,339.88 34.12×14.97 "Name" #cdd6f4
+    box 400,358 480×18 r6 #0a0a0a
+  within 403,358 58.91×17
+    text 404,358.88 56.5×14.97 "café 🚀 日本" #cdd6f4
   within 0,0 1280×800
-    text 357,386.88 30.86×14.97 "Color" #cdd6f4
-    box 357,405 24×24 r6 #648ce6 edge #cdd6f4 2 inside
-    text 365.5,408.94 7×16.13 "✓" #000000
-    box 389,405 24×24 r6 #50c864 edge #6c7086 1 inside
-    box 421,405 24×24 r6 #dc7850 edge #6c7086 1 inside
-    box 453,405 24×24 r6 #c850a0 edge #6c7086 1 inside
-    box 485,405 24×24 r6 #8c64dc edge #6c7086 1 inside
-    box 517,405 24×24 r6 #50c8c8 edge #6c7086 1 inside
-    box 549,405 24×24 r6 #dcc83c edge #6c7086 1 inside
-    box 581,405 24×24 r6 #c85050 edge #6c7086 1 inside
-    box 613,405 24×24 r6 #89b4fa edge #6c7086 1 inside
-    text 621.05,408.94 7.9×16.13 "+" #000000
-    line 357,447 to 923,447 #3c3c3c 1
-    box 357,469 36.69×19 r6 #364a6926 edge #3f547832 1 inside
-    text 362,470.88 26.12×14.97 "Save" #9dbef8
-    box 401.69,469 48.34×19 r6 edge #3b3c4f 1 inside
-    text 406.69,470.88 38.32×14.97 "Cancel" #6c7086
-    box 874.16,469 48.84×19 r6 #323232 edge #f38ba8 1 inside
-    text 879.16,470.88 38.12×14.97 "Delete" #f38ba8
+    text 400,386.88 30.86×14.97 "Color" #cdd6f4
+    box 400,405 24×24 r6 #648ce6 edge #cdd6f4 2 inside
+    text 408.5,408.94 7×16.13 "✓" #000000
+    box 432,405 24×24 r6 #50c864 edge #969cb6 1 inside
+    box 464,405 24×24 r6 #dc7850 edge #969cb6 1 inside
+    box 496,405 24×24 r6 #c850a0 edge #969cb6 1 inside
+    box 528,405 24×24 r6 #8c64dc edge #969cb6 1 inside
+    box 560,405 24×24 r6 #50c8c8 edge #969cb6 1 inside
+    box 592,405 24×24 r6 #dcc83c edge #969cb6 1 inside
+    box 624,405 24×24 r6 #c85050 edge #969cb6 1 inside
+    box 656,405 24×24 r6 #89b4fa edge #969cb6 1 inside
+    text 664.05,408.94 7.9×16.13 "+" #000000
+    line 400,447 to 880,447 #3c3c3c 1
+    box 400,469 36.69×19 r6 #364a6926 edge #3f547832 1 inside
+    text 405,470.88 26.12×14.97 "Save" #e1ebfc
+    box 444.69,469 48.34×19 r6 edge #3b3c4f 1 inside
+    text 449.69,470.88 38.32×14.97 "Cancel" #969cb6
+    box 831.16,469 48.84×19 r6 #323232 edge #f38ba8 1 inside
+    text 836.16,470.88 38.12×14.97 "Delete" #f38ba8
 -- files
 new data/active_scrollback/
 new data/active_scrollback/4102444811692-1.zst
@@ -625,6 +619,8 @@ open: edit workspace
 == 4. saved under its new name and colour
 -- drawn
 window 1 "café 🚀 日本 — café 🚀 日本"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #648ce6
     line 0,27 to 1280,27 #3b3c4f 1
@@ -665,11 +661,11 @@ window 1 "café 🚀 日本 — café 🚀 日本"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -689,41 +685,37 @@ window 1 "café 🚀 日本 — café 🚀 日本"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×26 r6 #4b65a5
     box 6,586 167×26 r6 edge #3b3c4f 1
     box 6,586 3×26 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,591.38 56.5×14.97 "café 🚀 日本" #ffffff
-  within 0,585.81 180×214.19
     text 129.63,591.38 13.37×14.97 "📝" #ffffff
-    text 154.16,592.38 11.7×14.97 "⚙" #66666666
+    text 154.16,592.38 11.7×14.97 "⚙" #b4bfd9
     box 6,616 167×26 r6 #5b7661
-  within 6,616 141×26
     text 17,621.38 25.62×14.97 "beta" #ffffff
-  within 0,585.81 180×214.19
-    text 154.16,622.38 11.7×14.97 "⚙" #66666666
+    text 154.16,622.38 11.7×14.97 "⚙" #c7d0c9
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 62.06×26 #313244
   within 1101,28 179×772
-    box 1101,32 62.06×18 r6 #4154788c
+    box 1101,32 62.06×18 r6 #29364f3b
     text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
     box 1105,48 54.06×2 r1 #89b4fa
   within 1100,28 180×772
     line 1101,60 to 1280,60 #3c3c3c 1
   within 1101,66 179×455.81
     text 1107,68.25 48.5×12.66 "café 🚀 日本" #648ce6
-    text 1163.16,68.25 3.03×12.66 "›" #6c7086
+    text 1163.16,68.25 3.03×12.66 "›" #969cb6
     text 1174.19,68.28 78.62×12.81 "…/work/alpha" #89b4fa
     box 1107,87 167×22 r3 #292a3b
     box 1107,87 167×22 r3 edge #3b3c4f 1
-    text 1113,91.25 11.31×12.66 "🔍" #6c7086
+    text 1113,91.25 11.31×12.66 "🔍" #969cb6
     text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
-    text 1107,115.88 100.03×14.97 "(empty directory)" #6c7086 italic
+    text 1107,115.88 100.03×14.97 "(empty directory)" #969cb6 italic
   within 1100,28 180×772
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
     box 1101,529.8 179×26 #191927
@@ -731,9 +723,9 @@ window 1 "café 🚀 日本 — café 🚀 日本"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1104,560 45.34×57.88
     text 1105,560.88 43.22×13.97 "# todo" #cdd6f4
   within 0,0 1280×800

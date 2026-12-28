@@ -18,3 +18,5 @@ tools/*.exe
 # local MCP project-manager state
 .mcp-pm.db
 .mcp-pm.yml
+# Beside a recording only what is compared with it is kept.
+tests/recordings/**/*.features

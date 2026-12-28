@@ -1,6 +1,8 @@
 == 1. a file held over a pane
 -- drawn
 window 1 "t2 — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -43,11 +45,11 @@ window 1 "t2 — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -81,43 +83,41 @@ window 1 "t2 — alpha"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×26 r6 #637fb2
     box 6,586 167×26 r6 edge #3b3c4f 1
     box 6,586 3×26 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,591.38 31.62×14.97 "alpha" #000000
-  within 0,585.81 180×214.19
-    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 62.06×26 #313244
   within 1101,28 179×772
-    box 1101,32 62.06×18 r6 #4154788c
+    box 1101,32 62.06×18 r6 #29364f3b
     text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
     box 1105,48 54.06×2 r1 #89b4fa
   within 1100,28 180×772
     line 1101,60 to 1280,60 #3c3c3c 1
   within 1101,66 179×455.81
     text 1107,68.25 26.6×12.66 "alpha" #89b4fa
-    text 1141.69,68.25 3.03×12.66 "›" #6c7086
+    text 1141.69,68.25 3.03×12.66 "›" #969cb6
     text 1152.72,68.28 78.62×12.81 "…/work/alpha" #89b4fa
     box 1107,87 167×22 r3 #292a3b
     box 1107,87 167×22 r3 edge #3b3c4f 1
-    text 1113,91.25 11.31×12.66 "🔍" #6c7086
+    text 1113,91.25 11.31×12.66 "🔍" #969cb6
     text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
     text 1107,115.88 19.2×14.97 "≡ a." #b8c0e0
     text 1126,115.88 17.03×14.97 "txt" #c0deff
-    fill 1126,116 17.06×15 #4154788c
+    fill 1126,116 17.06×15 #29364f3b
     text 1107,132.88 37.03×14.97 "≡ b.txt" #c0deff
-    fill 1107,133 37×15 #4154788c
+    fill 1107,133 37×15 #29364f3b
     text 1107,149.88 35.03×14.97 "≡ c.txt" #c0deff
-    fill 1107,150 35.53×15 #4154788c
+    fill 1107,150 35.53×15 #29364f3b
     text 1107,166.88 37.03×14.97 "≡ d.txt" #c0deff
-    fill 1107,167 37×15 #4154788c
+    fill 1107,167 37×15 #29364f3b
   within 1100,28 180×772
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
     box 1101,529.8 179×26 #191927
@@ -125,9 +125,9 @@ window 1 "t2 — alpha"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
@@ -204,7 +204,7 @@ window 1 "t2 — alpha"
   within 0,0 1280×800
     box 420.5,410 42.5×21 r6 blur 6 #0000003c
     box 420.5,408 42.5×21 r6 #45475a
-    box 420.5,408 42.5×21 r6 edge #6c7086 1
+    box 420.5,408 42.5×21 r6 edge #969cb6 1
     text 430.5,412.75 22.26×12.66 "a.txt" #cdd6f4
 -- files
 new data/notes/
@@ -362,6 +362,8 @@ workspaces: alpha; active: alpha
 == 2. opened there
 -- drawn
 window 1 "a.txt — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -404,11 +406,11 @@ window 1 "a.txt — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -445,44 +447,42 @@ window 1 "a.txt — alpha"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×26 r6 #637fb2
     box 6,586 167×26 r6 edge #3b3c4f 1
     box 6,586 3×26 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,591.38 31.62×14.97 "alpha" #000000
-  within 0,585.81 180×214.19
-    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 62.06×26 #313244
   within 1101,28 179×772
-    box 1101,32 62.06×18 r6 #4154788c
+    box 1101,32 62.06×18 r6 #29364f3b
     text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
     box 1105,48 54.06×2 r1 #89b4fa
   within 1100,28 180×772
     line 1101,60 to 1280,60 #3c3c3c 1
   within 1101,66 179×455.81
     text 1107,68.25 26.6×12.66 "alpha" #89b4fa
-    text 1141.69,68.25 3.03×12.66 "›" #6c7086
+    text 1141.69,68.25 3.03×12.66 "›" #969cb6
     text 1152.72,68.28 78.62×12.81 "…/work/alpha" #89b4fa
     box 1107,87 167×22 r3 #292a3b
     box 1107,87 167×22 r3 edge #3b3c4f 1
-    text 1113,91.25 11.31×12.66 "🔍" #6c7086
+    text 1113,91.25 11.31×12.66 "🔍" #969cb6
     text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
     text 1107,115.88 19.2×14.97 "≡ a." #89b4fa
     text 1126,115.88 17.03×14.97 "txt" #c0deff
-    fill 1126,116 17.06×15 #4154788c
+    fill 1126,116 17.06×15 #29364f3b
     box 1105,115 40.06×17 r3 #04050808
     text 1107,132.88 37.03×14.97 "≡ b.txt" #c0deff
-    fill 1107,133 37×15 #4154788c
+    fill 1107,133 37×15 #29364f3b
     text 1107,149.88 35.03×14.97 "≡ c.txt" #c0deff
-    fill 1107,150 35.53×15 #4154788c
+    fill 1107,150 35.53×15 #29364f3b
     text 1107,166.88 37.03×14.97 "≡ d.txt" #c0deff
-    fill 1107,167 37×15 #4154788c
+    fill 1107,167 37×15 #29364f3b
   within 1100,28 180×772
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
     box 1101,529.8 179×26 #191927
@@ -490,9 +490,9 @@ window 1 "a.txt — alpha"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
@@ -533,7 +533,7 @@ window 1 "a.txt — alpha"
     text 618.19,783.19 5.64×11.47 "−" #000000
     box 180,54 457×724 #1e1e2e
   within 180,54 457×724
-    text 186.84,56.88 7.22×13.97 "1" #6c7086
+    text 186.84,56.88 7.22×13.97 "1" #969cb6
     box 198.06,54 1×18 #45475a
   within 206.06,55 38.13×57.88
     text 207.06,56.88 36.22×13.97 "a.txt" #cdd6f4
@@ -661,6 +661,8 @@ changed data/session.json
             "content": "",
             "dirty": false,
             "path": "/tmp/ts-scenarios/a_file_onto_everything/work/alpha/a.txt",
+            "saved_text_hash": null,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }
@@ -721,6 +723,8 @@ workspaces: alpha; active: alpha
 == 3. four files, each dropped on something else
 -- drawn
 window 1 "d.txt — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -763,11 +767,11 @@ window 1 "d.txt — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -819,41 +823,39 @@ window 1 "d.txt — alpha"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×26 r6 #637fb2
     box 6,586 167×26 r6 edge #3b3c4f 1
     box 6,586 3×26 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,591.38 31.62×14.97 "alpha" #000000
-  within 0,585.81 180×214.19
-    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 62.06×26 #313244
   within 1101,28 179×772
-    box 1101,32 62.06×18 r6 #4154788c
+    box 1101,32 62.06×18 r6 #29364f3b
     text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
     box 1105,48 54.06×2 r1 #89b4fa
   within 1100,28 180×772
     line 1101,60 to 1280,60 #3c3c3c 1
   within 1101,66 179×455.81
     text 1107,68.25 26.6×12.66 "alpha" #89b4fa
-    text 1141.69,68.25 3.03×12.66 "›" #6c7086
+    text 1141.69,68.25 3.03×12.66 "›" #969cb6
     text 1152.72,68.28 78.62×12.81 "…/work/alpha" #89b4fa
     box 1107,87 167×22 r3 #292a3b
     box 1107,87 167×22 r3 edge #3b3c4f 1
-    text 1113,91.25 11.31×12.66 "🔍" #6c7086
+    text 1113,91.25 11.31×12.66 "🔍" #969cb6
     text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
     text 1107,115.88 36.03×14.97 "≡ a.txt" #b8c0e0
     text 1107,132.88 37.03×14.97 "≡ b.txt" #b8c0e0
     text 1107,149.88 35.03×14.97 "≡ c.txt" #c0deff
-    fill 1107,150 35.53×15 #4154788c
+    fill 1107,150 35.53×15 #29364f3b
     text 1107,166.88 16.58×14.97 "≡ d" #c0deff
     text 1124,166.88 20.03×14.97 ".txt" #b8c0e0
-    fill 1107,167 17×15 #4154788c
+    fill 1107,167 17×15 #29364f3b
   within 1100,28 180×772
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
     box 1101,529.8 179×26 #191927
@@ -861,9 +863,9 @@ window 1 "d.txt — alpha"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
@@ -906,7 +908,7 @@ window 1 "d.txt — alpha"
     text 618.19,783.19 5.64×11.47 "−" #000000
     box 180,54 457×724 #1e1e2e
   within 180,54 457×724
-    text 186.84,56.88 7.22×13.97 "1" #6c7086
+    text 186.84,56.88 7.22×13.97 "1" #969cb6
     box 198.06,54 1×18 #45475a
   within 206.06,55 38.13×57.88
     text 207.06,56.88 36.22×13.97 "d.txt" #cdd6f4
@@ -944,7 +946,7 @@ window 1 "d.txt — alpha"
     text 1081.19,394.19 5.64×11.47 "−" #000000
     box 643,54 457×335 #1e1e2e
   within 643,54 457×335
-    text 649.84,56.88 7.22×13.97 "1" #6c7086
+    text 649.84,56.88 7.22×13.97 "1" #969cb6
     box 661.06,54 1×18 #45475a
   within 669.06,55 38.13×57.88
     text 670.06,56.88 36.22×13.97 "c.txt" #cdd6f4
@@ -977,7 +979,7 @@ window 1 "d.txt — alpha"
     text 1081.19,783.19 5.64×11.47 "−" #000000
     box 643,443 457×335 #1e1e2e
   within 643,443 457×335
-    text 649.84,445.88 7.22×13.97 "1" #6c7086
+    text 649.84,445.88 7.22×13.97 "1" #969cb6
     box 661.06,443 1×18 #45475a
   within 669.06,444 38.13×57.88
     text 670.06,445.88 36.22×13.97 "b.txt" #cdd6f4
@@ -1099,6 +1101,8 @@ changed data/session.json
             "content": "a.txt",
             "dirty": false,
             "path": "/tmp/ts-scenarios/a_file_onto_everything/work/alpha/a.txt",
+            "saved_text_hash": 2551123229343496903,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }
@@ -1114,6 +1118,8 @@ changed data/session.json
             "content": "b.txt",
             "dirty": false,
             "path": "/tmp/ts-scenarios/a_file_onto_everything/work/alpha/b.txt",
+            "saved_text_hash": 1401065916155602578,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }
@@ -1129,6 +1135,8 @@ changed data/session.json
             "content": "c.txt",
             "dirty": false,
             "path": "/tmp/ts-scenarios/a_file_onto_everything/work/alpha/c.txt",
+            "saved_text_hash": 2645898091588910584,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }
@@ -1144,6 +1152,8 @@ changed data/session.json
             "content": "",
             "dirty": false,
             "path": "/tmp/ts-scenarios/a_file_onto_everything/work/alpha/d.txt",
+            "saved_text_hash": null,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }
@@ -1210,6 +1220,8 @@ workspaces: alpha; active: alpha
 == 4. an open file dropped on the other split's bar
 -- drawn
 window 1 "a.txt — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -1252,11 +1264,11 @@ window 1 "a.txt — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -1308,41 +1320,39 @@ window 1 "a.txt — alpha"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×26 r6 #637fb2
     box 6,586 167×26 r6 edge #3b3c4f 1
     box 6,586 3×26 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,591.38 31.62×14.97 "alpha" #000000
-  within 0,585.81 180×214.19
-    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 62.06×26 #313244
   within 1101,28 179×772
-    box 1101,32 62.06×18 r6 #4154788c
+    box 1101,32 62.06×18 r6 #29364f3b
     text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
     box 1105,48 54.06×2 r1 #89b4fa
   within 1100,28 180×772
     line 1101,60 to 1280,60 #3c3c3c 1
   within 1101,66 179×455.81
     text 1107,68.25 26.6×12.66 "alpha" #c0deff
-    fill 1107,68.5 26.69×13 #4154788c
+    fill 1107,68.5 26.69×13 #29364f3b
     text 1141.69,68.25 3.03×12.66 "›" #c0deff
-    fill 1141.69,68.5 3.03×13 #4154788c
+    fill 1141.69,68.5 3.03×13 #29364f3b
     text 1152.72,68.28 78.62×12.81 "…/work/alpha" #c0deff
-    fill 1152.72,68.5 79.47×13 #4154788c
+    fill 1152.72,68.5 79.47×13 #29364f3b
     box 1107,87 167×22 r3 #292a3b
     box 1107,87 167×22 r3 edge #3b3c4f 1
     text 1113,91.25 11.31×12.66 "🔍" #c0deff
-    fill 1113,91.5 11.31×13 #4154788c
+    fill 1113,91.5 11.31×13 #29364f3b
     text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
     text 1107,115.88 19.2×14.97 "≡ a." #c0deff
     text 1126,115.88 17.03×14.97 "txt" #b8c0e0
-    fill 1107,116 19×15 #4154788c
+    fill 1107,116 19×15 #29364f3b
     text 1107,132.88 37.03×14.97 "≡ b.txt" #b8c0e0
     text 1107,149.88 35.03×14.97 "≡ c.txt" #b8c0e0
     text 1107,166.88 37.03×14.97 "≡ d.txt" #b8c0e0
@@ -1353,9 +1363,9 @@ window 1 "a.txt — alpha"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
@@ -1394,7 +1404,7 @@ window 1 "a.txt — alpha"
     text 618.19,783.19 5.64×11.47 "−" #000000
     box 180,54 457×724 #1e1e2e
   within 180,54 457×724
-    text 186.84,56.88 7.22×13.97 "1" #6c7086
+    text 186.84,56.88 7.22×13.97 "1" #969cb6
     box 198.06,54 1×18 #45475a
   within 206.06,55 38.13×57.88
     text 207.06,56.88 36.22×13.97 "d.txt" #cdd6f4
@@ -1435,7 +1445,7 @@ window 1 "a.txt — alpha"
     text 1081.19,394.19 5.64×11.47 "−" #000000
     box 643,54 457×335 #1e1e2e
   within 643,54 457×335
-    text 649.84,56.88 7.22×13.97 "1" #6c7086
+    text 649.84,56.88 7.22×13.97 "1" #969cb6
     box 661.06,54 1×18 #45475a
   within 669.06,55 38.13×57.88
     text 670.06,56.88 36.22×13.97 "a.txt" #cdd6f4
@@ -1469,7 +1479,7 @@ window 1 "a.txt — alpha"
     text 1081.19,783.19 5.64×11.47 "−" #000000
     box 643,443 457×335 #1e1e2e
   within 643,443 457×335
-    text 649.84,445.88 7.22×13.97 "1" #6c7086
+    text 649.84,445.88 7.22×13.97 "1" #969cb6
     box 661.06,443 1×18 #45475a
   within 669.06,444 38.13×57.88
     text 670.06,445.88 36.22×13.97 "b.txt" #cdd6f4
@@ -1598,6 +1608,8 @@ changed data/session.json
             "content": "a.txt",
             "dirty": false,
             "path": "/tmp/ts-scenarios/a_file_onto_everything/work/alpha/a.txt",
+            "saved_text_hash": 2551123229343496903,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }
@@ -1613,6 +1625,8 @@ changed data/session.json
             "content": "b.txt",
             "dirty": false,
             "path": "/tmp/ts-scenarios/a_file_onto_everything/work/alpha/b.txt",
+            "saved_text_hash": 1401065916155602578,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }
@@ -1628,6 +1642,8 @@ changed data/session.json
             "content": "c.txt",
             "dirty": false,
             "path": "/tmp/ts-scenarios/a_file_onto_everything/work/alpha/c.txt",
+            "saved_text_hash": 2645898091588910584,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }
@@ -1643,6 +1659,8 @@ changed data/session.json
             "content": "d.txt",
             "dirty": false,
             "path": "/tmp/ts-scenarios/a_file_onto_everything/work/alpha/d.txt",
+            "saved_text_hash": 5088830390483278161,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }

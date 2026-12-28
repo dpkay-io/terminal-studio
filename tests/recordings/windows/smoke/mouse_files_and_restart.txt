@@ -1,6 +1,8 @@
 == 1. scrolled back
 -- drawn
 window 1 "powershell.exe — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -41,11 +43,11 @@ window 1 "powershell.exe — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -65,33 +67,31 @@ window 1 "powershell.exe — alpha"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×26 r6 #637fb2
     box 6,586 167×26 r6 edge #3b3c4f 1
     box 6,586 3×26 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,591.38 31.62×14.97 "alpha" #000000
-  within 0,585.81 180×214.19
-    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 62.06×26 #313244
   within 1101,28 179×772
-    box 1101,32 62.06×18 r6 #4154788c
+    box 1101,32 62.06×18 r6 #29364f3b
     text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
     box 1105,48 54.06×2 r1 #89b4fa
   within 1100,28 180×772
     line 1101,60 to 1280,60 #3c3c3c 1
   within 1101,66 179×455.81
     text 1107,68.25 26.6×12.66 "alpha" #89b4fa
-    text 1141.69,68.25 3.03×12.66 "›" #6c7086
+    text 1141.69,68.25 3.03×12.66 "›" #969cb6
     text 1152.72,68.28 78.62×12.81 "…\\work\\alpha" #89b4fa
     box 1107,87 167×22 r3 #292a3b
     box 1107,87 167×22 r3 edge #3b3c4f 1
-    text 1113,91.25 11.31×12.66 "🔍" #6c7086
+    text 1113,91.25 11.31×12.66 "🔍" #969cb6
     text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
     text 1107,115.88 77.03×14.97 "≡ read me.txt" #b8c0e0
   within 1100,28 180×772
@@ -101,9 +101,9 @@ window 1 "powershell.exe — alpha"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
@@ -191,6 +191,8 @@ workspaces: alpha; active: alpha
 == 2. copied from a line, then pasted from elsewhere
 -- drawn
 window 1 "powershell.exe — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -231,11 +233,11 @@ window 1 "powershell.exe — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -255,33 +257,31 @@ window 1 "powershell.exe — alpha"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×26 r6 #637fb2
     box 6,586 167×26 r6 edge #3b3c4f 1
     box 6,586 3×26 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,591.38 31.62×14.97 "alpha" #000000
-  within 0,585.81 180×214.19
-    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 62.06×26 #313244
   within 1101,28 179×772
-    box 1101,32 62.06×18 r6 #4154788c
+    box 1101,32 62.06×18 r6 #29364f3b
     text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
     box 1105,48 54.06×2 r1 #89b4fa
   within 1100,28 180×772
     line 1101,60 to 1280,60 #3c3c3c 1
   within 1101,66 179×455.81
     text 1107,68.25 26.6×12.66 "alpha" #89b4fa
-    text 1141.69,68.25 3.03×12.66 "›" #6c7086
+    text 1141.69,68.25 3.03×12.66 "›" #969cb6
     text 1152.72,68.28 78.62×12.81 "…\\work\\alpha" #89b4fa
     box 1107,87 167×22 r3 #292a3b
     box 1107,87 167×22 r3 edge #3b3c4f 1
-    text 1113,91.25 11.31×12.66 "🔍" #6c7086
+    text 1113,91.25 11.31×12.66 "🔍" #969cb6
     text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
     text 1107,115.88 77.03×14.97 "≡ read me.txt" #b8c0e0
   within 1100,28 180×772
@@ -291,9 +291,9 @@ window 1 "powershell.exe — alpha"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
@@ -379,6 +379,8 @@ workspaces: alpha; active: alpha
 == 3. held a file over the terminal
 -- drawn
 window 1 "powershell.exe — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -419,11 +421,11 @@ window 1 "powershell.exe — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -443,33 +445,31 @@ window 1 "powershell.exe — alpha"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×26 r6 #637fb2
     box 6,586 167×26 r6 edge #3b3c4f 1
     box 6,586 3×26 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,591.38 31.62×14.97 "alpha" #000000
-  within 0,585.81 180×214.19
-    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 62.06×26 #313244
   within 1101,28 179×772
-    box 1101,32 62.06×18 r6 #4154788c
+    box 1101,32 62.06×18 r6 #29364f3b
     text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
     box 1105,48 54.06×2 r1 #89b4fa
   within 1100,28 180×772
     line 1101,60 to 1280,60 #3c3c3c 1
   within 1101,66 179×455.81
     text 1107,68.25 26.6×12.66 "alpha" #89b4fa
-    text 1141.69,68.25 3.03×12.66 "›" #6c7086
+    text 1141.69,68.25 3.03×12.66 "›" #969cb6
     text 1152.72,68.28 78.62×12.81 "…\\work\\alpha" #89b4fa
     box 1107,87 167×22 r3 #292a3b
     box 1107,87 167×22 r3 edge #3b3c4f 1
-    text 1113,91.25 11.31×12.66 "🔍" #6c7086
+    text 1113,91.25 11.31×12.66 "🔍" #969cb6
     text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
     text 1107,115.88 77.03×14.97 "≡ read me.txt" #b8c0e0
   within 1100,28 180×772
@@ -479,9 +479,9 @@ window 1 "powershell.exe — alpha"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
@@ -568,6 +568,8 @@ workspaces: alpha; active: alpha
 == 4. dropped it: its path is typed
 -- drawn
 window 1 "powershell.exe — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -608,11 +610,11 @@ window 1 "powershell.exe — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -632,33 +634,31 @@ window 1 "powershell.exe — alpha"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×26 r6 #637fb2
     box 6,586 167×26 r6 edge #3b3c4f 1
     box 6,586 3×26 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,591.38 31.62×14.97 "alpha" #000000
-  within 0,585.81 180×214.19
-    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 62.06×26 #313244
   within 1101,28 179×772
-    box 1101,32 62.06×18 r6 #4154788c
+    box 1101,32 62.06×18 r6 #29364f3b
     text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
     box 1105,48 54.06×2 r1 #89b4fa
   within 1100,28 180×772
     line 1101,60 to 1280,60 #3c3c3c 1
   within 1101,66 179×455.81
     text 1107,68.25 26.6×12.66 "alpha" #89b4fa
-    text 1141.69,68.25 3.03×12.66 "›" #6c7086
+    text 1141.69,68.25 3.03×12.66 "›" #969cb6
     text 1152.72,68.28 78.62×12.81 "…\\work\\alpha" #89b4fa
     box 1107,87 167×22 r3 #292a3b
     box 1107,87 167×22 r3 edge #3b3c4f 1
-    text 1113,91.25 11.31×12.66 "🔍" #6c7086
+    text 1113,91.25 11.31×12.66 "🔍" #969cb6
     text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
     text 1107,115.88 77.03×14.97 "≡ read me.txt" #b8c0e0
   within 1100,28 180×772
@@ -668,9 +668,9 @@ window 1 "powershell.exe — alpha"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
@@ -754,6 +754,8 @@ workspaces: alpha; active: alpha
 == 5. dropped it beside the terminal and typed
 -- drawn
 window 1 "read me.txt — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -796,11 +798,11 @@ window 1 "read me.txt — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -823,33 +825,31 @@ window 1 "read me.txt — alpha"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×26 r6 #637fb2
     box 6,586 167×26 r6 edge #3b3c4f 1
     box 6,586 3×26 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,591.38 31.62×14.97 "alpha" #000000
-  within 0,585.81 180×214.19
-    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 62.06×26 #313244
   within 1101,28 179×772
-    box 1101,32 62.06×18 r6 #4154788c
+    box 1101,32 62.06×18 r6 #29364f3b
     text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
     box 1105,48 54.06×2 r1 #89b4fa
   within 1100,28 180×772
     line 1101,60 to 1280,60 #3c3c3c 1
   within 1101,66 179×455.81
     text 1107,68.25 26.6×12.66 "alpha" #89b4fa
-    text 1141.69,68.25 3.03×12.66 "›" #6c7086
+    text 1141.69,68.25 3.03×12.66 "›" #969cb6
     text 1152.72,68.28 78.62×12.81 "…\\work\\alpha" #89b4fa
     box 1107,87 167×22 r3 #292a3b
     box 1107,87 167×22 r3 edge #3b3c4f 1
-    text 1113,91.25 11.31×12.66 "🔍" #6c7086
+    text 1113,91.25 11.31×12.66 "🔍" #969cb6
     text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
     text 1107,115.88 77.03×14.97 "≡ read me.txt" #b8c0e0
   within 1100,28 180×772
@@ -859,9 +859,9 @@ window 1 "read me.txt — alpha"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
@@ -882,9 +882,9 @@ window 1 "read me.txt — alpha"
     text 1081.19,783.19 5.64×11.47 "−" #000000
     box 180,28 920×750 #1e1e2e
   within 180,28 920×750
-    text 186.84,30.88 7.22×13.97 "1" #6c7086
-    text 186.84,46.88 7.22×13.97 "2" #6c7086
-    text 186.84,62.88 7.22×13.97 "3" #6c7086
+    text 186.84,30.88 7.22×13.97 "1" #969cb6
+    text 186.84,46.88 7.22×13.97 "2" #969cb6
+    text 186.84,62.88 7.22×13.97 "3" #969cb6
     box 198.06,28 1×50 #45475a
   within 206.06,29 81.47×57.88
     text 207.06,30.88 72.22×13.97 "first line" #cdd6f4
@@ -1039,6 +1039,8 @@ new data/session.json
             "content": "first line\\nsecond line\\n",
             "dirty": false,
             "path": "C:\\\\ts-scenarios\\\\mouse_files_and_restart\\\\work\\\\alpha/read me.txt",
+            "saved_text_hash": 10902961486303842190,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }
@@ -1088,6 +1090,8 @@ workspaces: alpha; active: alpha
 == 6. saved, split, and moved the divider
 -- drawn
 window 1 "powershell.exe — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -1130,11 +1134,11 @@ window 1 "powershell.exe — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -1171,35 +1175,33 @@ window 1 "powershell.exe — alpha"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×26 r6 #637fb2
     box 6,586 167×26 r6 edge #3b3c4f 1
     box 6,586 3×26 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,591.38 31.62×14.97 "alpha" #000000
-  within 0,585.81 180×214.19
-    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 62.06×26 #313244
   within 1101,28 179×772
-    box 1101,32 62.06×18 r6 #4154788c
+    box 1101,32 62.06×18 r6 #29364f3b
     text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
     box 1105,48 54.06×2 r1 #89b4fa
   within 1100,28 180×772
     line 1101,60 to 1280,60 #3c3c3c 1
   within 1101,66 179×455.81
-    text 1107,68.28 137.62×12.81 "…\\mouse_files_and_re…" #89b4fa
-    box 1252.63,66 14.22×18 r6 #323232
-    text 1256.63,68.25 6.2×12.66 "+" #9dbef8
+    text 1107,68.25 26.6×12.66 "alpha" #89b4fa
+    text 1141.69,68.25 3.03×12.66 "›" #969cb6
+    text 1152.72,68.28 78.62×12.81 "…\\work\\alpha" #89b4fa
     box 1107,87 167×22 r3 #292a3b
     box 1107,87 167×22 r3 edge #3b3c4f 1
-    text 1113,91.25 11.31×12.66 "🔍" #6c7086
+    text 1113,91.25 11.31×12.66 "🔍" #969cb6
     text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
-    text 1107,115.88 100.03×14.97 "(empty directory)" #6c7086 italic
+    text 1107,115.88 77.03×14.97 "≡ read me.txt" #b8c0e0
   within 1100,28 180×772
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
     box 1101,529.8 179×26 #191927
@@ -1207,9 +1209,9 @@ window 1 "powershell.exe — alpha"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
@@ -1231,9 +1233,9 @@ window 1 "powershell.exe — alpha"
     text 468.19,783.19 5.64×11.47 "−" #000000
     box 180,28 307×750 #1e1e2e
   within 180,28 307×750
-    text 186.84,30.88 7.22×13.97 "1" #6c7086
-    text 186.84,46.88 7.22×13.97 "2" #6c7086
-    text 186.84,62.88 7.22×13.97 "3" #6c7086
+    text 186.84,30.88 7.22×13.97 "1" #969cb6
+    text 186.84,46.88 7.22×13.97 "2" #969cb6
+    text 186.84,62.88 7.22×13.97 "3" #969cb6
     box 198.06,28 1×50 #45475a
   within 206.06,29 81.47×57.88
     text 207.06,30.88 72.22×13.97 "first line" #cdd6f4
@@ -1345,6 +1347,8 @@ changed data/session.json
             "content": "first line\\nsecond line\\nnew ",
             "dirty": false,
             "path": "C:\\\\ts-scenarios\\\\mouse_files_and_restart\\\\work\\\\alpha/read me.txt",
+            "saved_text_hash": 6504917252158556396,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }
@@ -1381,9 +1385,9 @@ changed data/session.json
       {
         "claude_session_id": null,
         "command": null,
-        "cwd": "C:\\\\ts-scenarios\\\\mouse_files_and_restart\\\\home",
+        "cwd": "C:\\\\ts-scenarios\\\\mouse_files_and_restart\\\\work\\\\alpha",
         "scrollback_file": null,
-        "title": "home",
+        "title": "alpha",
         "title_pinned": false
       }
     ],
@@ -1404,7 +1408,7 @@ changed work/alpha/read me.txt
   (no line break at the end)
 -- window
 "powershell.exe — alpha" 1280×800 at 100,60, focused, pointer ResizeHorizontal, drawn again after 456 ms
-  Title("home — alpha")
+  Title("alpha — alpha")
   Title("powershell.exe — alpha")
 -- state
 focus: pane 2 in split 2
@@ -1415,13 +1419,15 @@ pane 0: terminal "powershell.exe", session 1, in alpha
 pane 1: editor "read me.txt", in alpha
 pane 2: terminal "powershell.exe", session 2, in alpha
 session 1: powershell "C:\\ts-scenarios\\mouse_files_and_restart\\bin\\powershell.exe" 107×45 in C:\ts-scenarios\mouse_files_and_restart\work\alpha, 37 lines of history
-session 2: powershell "C:\\ts-scenarios\\mouse_files_and_restart\\bin\\powershell.exe" 70×45 in C:\ts-scenarios\mouse_files_and_restart\home
+session 2: powershell "C:\\ts-scenarios\\mouse_files_and_restart\\bin\\powershell.exe" 70×45 in C:\ts-scenarios\mouse_files_and_restart\work\alpha
 panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha
 
 == 7. started again
 -- drawn
-window 1 "home — alpha"
+window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -1429,8 +1435,8 @@ window 1 "home — alpha"
     text 1254.33,5.88 7.33×14.97 "×" #000000
     text 1210.75,5.88 6.5×14.97 "□" #000000
     text 1166.78,5.88 6.45×14.97 "–" #000000
-    text 575.52,5.44 7×16.13 "←" #475e83
-    text 619.52,5.44 7×16.13 "→" #475e83
+    text 576.41,5.44 7×16.13 "←" #475e83
+    text 620.41,5.44 7×16.13 "→" #475e83
     box 0,0 44×27 r6 #364a6926
     box 15,8 5×11 r3,0,0,3 #2a364b
     box 15,8 14×11 r3 edge #2a364b 1.5 inside
@@ -1447,10 +1453,10 @@ window 1 "home — alpha"
     box 1128,8 5×11 r0,3,3,0 #2a364b
     box 1119,8 14×11 r3 edge #2a364b 1.5 inside
     line 1128,8 to 1128,19 #2a364b 1.5
-  within 649.02,0 73.97×27
-    text 649.02,5.88 33.12×14.97 "home" #000000
-    text 685.33,5.88 5.96×14.97 "· " #354662
-    text 691.45,5.88 31.62×14.97 "alpha" #354662
+  within 649.91,0 72.19×27
+    text 649.91,5.88 31.62×14.97 "alpha" #000000
+    text 684.44,5.88 5.96×14.97 "· " #354662
+    text 690.56,5.88 31.62×14.97 "alpha" #354662
   within 0,0 1280×800
     line 0,27.5 to 1280,27.5 #3c3c3c 1
   within 0,28 180×772
@@ -1464,11 +1470,11 @@ window 1 "home — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -1477,7 +1483,7 @@ window 1 "home — alpha"
     text 157.05,124.94 7.9×16.13 "+" #a6adc8
   within 6,149 167×26
     box 6,149 3×26 r6,0,0,6 #89b4fa
-    text 18,154.38 87.12×14.97 "powershell.exe" #6c7086
+    text 18,154.38 87.12×14.97 "powershell.exe" #969cb6
   within 6,178 167×26
     box 6,178 167×26 r6 #19192280
     box 6,178 3×26 r6,0,0,6 #89b4fa
@@ -1495,7 +1501,7 @@ window 1 "home — alpha"
     box 149,236 24×26 r6 #11050814
     text 157.05,240.94 7.9×16.13 "×" #e7a1be
   within 6,236 167×26
-    text 18,241.38 33.12×14.97 "home" #cdd6f4
+    text 18,241.38 31.62×14.97 "alpha" #cdd6f4
   within 0,28 180×772
     line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
     box 6,529.8 167×270.2 #191927
@@ -1505,35 +1511,33 @@ window 1 "home — alpha"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×26 r6 #637fb2
     box 6,586 167×26 r6 edge #3b3c4f 1
     box 6,586 3×26 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,591.38 31.62×14.97 "alpha" #000000
-  within 0,585.81 180×214.19
-    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 62.06×26 #313244
   within 1101,28 179×772
-    box 1101,32 62.06×18 r6 #4154788c
+    box 1101,32 62.06×18 r6 #29364f3b
     text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
     box 1105,48 54.06×2 r1 #89b4fa
   within 1100,28 180×772
     line 1101,60 to 1280,60 #3c3c3c 1
   within 1101,66 179×455.81
-    text 1107,68.28 137.62×12.81 "…\\mouse_files_and_re…" #89b4fa
-    box 1252.63,66 14.22×18 r6 #323232
-    text 1256.63,68.25 6.2×12.66 "+" #9dbef8
+    text 1107,68.25 26.6×12.66 "alpha" #89b4fa
+    text 1141.69,68.25 3.03×12.66 "›" #969cb6
+    text 1152.72,68.28 78.62×12.81 "…\\work\\alpha" #89b4fa
     box 1107,87 167×22 r3 #292a3b
     box 1107,87 167×22 r3 edge #3b3c4f 1
-    text 1113,91.25 11.31×12.66 "🔍" #6c7086
+    text 1113,91.25 11.31×12.66 "🔍" #969cb6
     text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
-    text 1107,115.88 100.03×14.97 "(empty directory)" #6c7086 italic
+    text 1107,115.88 77.03×14.97 "≡ read me.txt" #b8c0e0
   within 1100,28 180×772
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
     box 1101,529.8 179×26 #191927
@@ -1541,9 +1545,9 @@ window 1 "home — alpha"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
@@ -1565,9 +1569,9 @@ window 1 "home — alpha"
     text 468.19,783.19 5.64×11.47 "−" #000000
     box 180,28 307×750 #1e1e2e
   within 180,28 307×750
-    text 186.84,30.88 7.22×13.97 "1" #6c7086
-    text 186.84,46.88 7.22×13.97 "2" #6c7086
-    text 186.84,62.88 7.22×13.97 "3" #6c7086
+    text 186.84,30.88 7.22×13.97 "1" #969cb6
+    text 186.84,46.88 7.22×13.97 "2" #969cb6
+    text 186.84,62.88 7.22×13.97 "3" #969cb6
     box 198.06,28 1×50 #45475a
   within 206.06,29 81.47×57.88
     text 207.06,30.88 72.22×13.97 "first line" #cdd6f4
@@ -1577,9 +1581,9 @@ window 1 "home — alpha"
     box 493,778 607×22 #7ea3e2
     box 493,778 607×2 #455a7d80
   within 501,778 481×22
-    text 501,783.25 28.03×12.66 "home" #000000
-    text 531.19,783.25 5.51×12.66 "· " #2a374c
-    text 536.91,783.25 26.6×12.66 "alpha" #2a374c
+    text 501,783.25 26.6×12.66 "alpha" #000000
+    text 529.69,783.25 5.51×12.66 "· " #2a374c
+    text 535.41,783.25 26.6×12.66 "alpha" #2a374c
   within 180,28 920×772
     text 989.5,783.19 9×11.47 "⊞" #000000
     text 1007.5,783.19 9×11.47 "⊟" #000000
@@ -1678,6 +1682,8 @@ changed data/session.json
             "content": "first line\\nsecond line\\nnew ",
             "dirty": false,
             "path": "C:\\\\ts-scenarios\\\\mouse_files_and_restart\\\\work\\\\alpha/read me.txt",
+            "saved_text_hash": 6504917252158556396,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }
@@ -1714,7 +1720,7 @@ changed data/session.json
       {
         "claude_session_id": null,
         "command": null,
-        "cwd": "C:\\\\ts-scenarios\\\\mouse_files_and_restart\\\\home",
+        "cwd": "C:\\\\ts-scenarios\\\\mouse_files_and_restart\\\\work\\\\alpha",
         "scrollback_file": "4102444820728-2.zst",
         "title": "powershell.exe",
         "title_pinned": false
@@ -1752,8 +1758,8 @@ changed data/workspaces.json
   }
   (no line break at the end)
 -- window
-"home — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 600 ms
-  Title("home — alpha")
+"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 600 ms
+  Title("alpha — alpha")
   SetTheme(Dark)
 -- state
 focus: pane 2 in split 2
@@ -1762,14 +1768,16 @@ split 1: panes [0, 1], shows 1
 split 2: panes [2], shows 2
 pane 0: waiting terminal "powershell.exe", in alpha
 pane 1: editor "read me.txt", in alpha
-pane 2: terminal "home", session 1, in alpha
-session 1: powershell "powershell.exe" 70×45 in C:\ts-scenarios\mouse_files_and_restart\home
+pane 2: terminal "alpha", session 1, in alpha
+session 1: powershell "powershell.exe" 70×45 in C:\ts-scenarios\mouse_files_and_restart\work\alpha
 panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha
 
 == 8. the shell ended
 -- drawn
 window 1 "read me.txt — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -1812,16 +1820,16 @@ window 1 "read me.txt — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
     box 6,120 3×26 r6,0,0,6 #89b4fa
-    text 18,125.38 87.12×14.97 "powershell.exe" #6c7086
+    text 18,125.38 87.12×14.97 "powershell.exe" #969cb6
   within 6,149 167×26
     box 6,149 167×26 r6 #313244
     box 6,149 3×26 r6,0,0,6 #89b4fa
@@ -1839,33 +1847,31 @@ window 1 "read me.txt — alpha"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×26 r6 #637fb2
     box 6,586 167×26 r6 edge #3b3c4f 1
     box 6,586 3×26 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,591.38 31.62×14.97 "alpha" #000000
-  within 0,585.81 180×214.19
-    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 62.06×26 #313244
   within 1101,28 179×772
-    box 1101,32 62.06×18 r6 #4154788c
+    box 1101,32 62.06×18 r6 #29364f3b
     text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
     box 1105,48 54.06×2 r1 #89b4fa
   within 1100,28 180×772
     line 1101,60 to 1280,60 #3c3c3c 1
   within 1101,66 179×455.81
     text 1107,68.25 26.6×12.66 "alpha" #89b4fa
-    text 1141.69,68.25 3.03×12.66 "›" #6c7086
+    text 1141.69,68.25 3.03×12.66 "›" #969cb6
     text 1152.72,68.28 78.62×12.81 "…\\work\\alpha" #89b4fa
     box 1107,87 167×22 r3 #292a3b
     box 1107,87 167×22 r3 edge #3b3c4f 1
-    text 1113,91.25 11.31×12.66 "🔍" #6c7086
+    text 1113,91.25 11.31×12.66 "🔍" #969cb6
     text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
     text 1107,115.88 77.03×14.97 "≡ read me.txt" #89b4fa
     box 1105,115 80.91×17 r3 #04050808
@@ -1876,9 +1882,9 @@ window 1 "read me.txt — alpha"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
@@ -1899,9 +1905,9 @@ window 1 "read me.txt — alpha"
     text 1081.19,783.19 5.64×11.47 "−" #000000
     box 180,28 920×750 #1e1e2e
   within 180,28 920×750
-    text 186.84,30.88 7.22×13.97 "1" #6c7086
-    text 186.84,46.88 7.22×13.97 "2" #6c7086
-    text 186.84,62.88 7.22×13.97 "3" #6c7086
+    text 186.84,30.88 7.22×13.97 "1" #969cb6
+    text 186.84,46.88 7.22×13.97 "2" #969cb6
+    text 186.84,62.88 7.22×13.97 "3" #969cb6
     box 198.06,28 1×50 #45475a
   within 206.06,29 81.47×57.88
     text 207.06,30.88 72.22×13.97 "first line" #cdd6f4
@@ -1920,10 +1926,10 @@ new data/closed_sessions/manifest.json
         "closed_at": 4102444821,
         "title": "powershell.exe",
         "title_pinned": false,
-        "cwd": "C:\\\\ts-scenarios\\\\mouse_files_and_restart\\\\home",
+        "cwd": "C:\\\\ts-scenarios\\\\mouse_files_and_restart\\\\work\\\\alpha",
         "shell": "powershell",
-        "workspace_id": null,
-        "workspace_name": null,
+        "workspace_id": 1,
+        "workspace_name": "alpha",
         "cols": 70,
         "rows": 45,
         "line_count": 45,
@@ -1999,6 +2005,8 @@ changed data/session.json
             "content": "first line\\nsecond line\\nnew ",
             "dirty": false,
             "path": "C:\\\\ts-scenarios\\\\mouse_files_and_restart\\\\work\\\\alpha/read me.txt",
+            "saved_text_hash": 6504917252158556396,
+            "unseen_file_text": false,
             "untitled": false,
             "workspace_id": 1
           }

@@ -1,8 +1,0 @@
-action:GoBack
-action:NewTerminalTab
-action:SplitHorizontal
-action:SwitchToLastSession
-drag:Tab
-drop:GroupArea
-pane:FileEditor
-pane:Terminal

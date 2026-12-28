@@ -1,6 +1,8 @@
 == 1. small
 -- drawn
 window 1 "powershell.exe — alpha"
+  within 0,0 700×450
+    box 0,0 700×450 #181825
   within 0,0 700×28
     box 0,0 700×27 #89b4fa
     line 0,27 to 700,27 #3b3c4f 1
@@ -41,11 +43,11 @@ window 1 "powershell.exe — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -79,35 +81,33 @@ window 1 "powershell.exe — alpha"
     text 128.5,307.69 6.5×14.97 "⇅" #cdd6f4
     box 6,331.31 167×22 r3 #292a3b
     box 6,331.31 167×22 r3 edge #3b3c4f 1
-    text 12,335.56 11.31×12.66 "🔍" #6c7086
+    text 12,335.56 11.31×12.66 "🔍" #969cb6
     text 31.31,335.06 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,358.31 180×91.69
     box 6,358 167×26 r6 #637fb2
     box 6,358 167×26 r6 edge #3b3c4f 1
     box 6,358 3×26 r6,0,0,6 #a6e3a1
-  within 6,358.31 141×25.69
     text 17,363.38 31.62×14.97 "alpha" #000000
-  within 0,358.31 180×91.69
-    text 154.16,364.38 11.7×14.97 "⚙" #00000066
+    text 154.16,364.38 11.7×14.97 "⚙" #283449
   within 0,0 700×450
     line 179.5,28 to 179.5,450 #3c3c3c 1
   within 520,28 180×422
     box 521,28 62.06×26 #313244
   within 521,28 179×422
-    box 521,32 62.06×18 r6 #4154788c
+    box 521,32 62.06×18 r6 #29364f3b
     text 525,33.38 54.16×14.97 "Directory" #cdd6f4
     box 525,48 54.06×2 r1 #89b4fa
   within 520,28 180×422
     line 521,60 to 700,60 #3c3c3c 1
   within 521,66 179×228.31
     text 527,68.25 26.6×12.66 "alpha" #89b4fa
-    text 561.69,68.25 3.03×12.66 "›" #6c7086
+    text 561.69,68.25 3.03×12.66 "›" #969cb6
     text 572.72,68.28 78.62×12.81 "…\\work\\alpha" #89b4fa
     box 527,87 167×22 r3 #292a3b
     box 527,87 167×22 r3 edge #3b3c4f 1
-    text 533,91.25 11.31×12.66 "🔍" #6c7086
+    text 533,91.25 11.31×12.66 "🔍" #969cb6
     text 552.31,90.75 65.96×12.66 "Search files…" #cdd6f4
-    text 527,115.88 100.03×14.97 "(empty directory)" #6c7086 italic
+    text 527,115.88 100.03×14.97 "(empty directory)" #969cb6 italic
   within 520,28 180×422
     line 556.8,298.3 to 664.2,298.3 #3b3c4f 1
     box 521,302.3 179×26 #191927
@@ -115,9 +115,9 @@ window 1 "powershell.exe — alpha"
     box 521,328.3 179×121.7 #1e1e2e
     text 683.75,307.69 6.5×14.97 "▼" #cdd6f4
     text 652.31,307.69 13.37×14.97 "⬜" #cdd6f4
-    text 625.16,308.69 11.7×14.97 "⚙" #6c7086
+    text 625.16,308.69 11.7×14.97 "⚙" #969cb6
     text 525,307.69 34.56×14.97 "Notes" #cdd6f4
-    text 570.3,306.41 14.4×18.38 "👁" #6c7086
+    text 570.3,306.41 14.4×18.38 "👁" #969cb6
   within 521,331.31 179×118.69
     text 525,332.88 108.22×13.97 "Notes for this " #cdd6f4
     text 525,346.88 72.22×13.97 "workspace…" #cdd6f4
@@ -299,6 +299,8 @@ workspaces: alpha; active: alpha
 == 2. large
 -- drawn
 window 1 "powershell.exe — alpha"
+  within 0,0 1600×1000
+    box 0,0 1600×1000 #181825
   within 0,0 1600×28
     box 0,0 1600×27 #89b4fa
     line 0,27 to 1600,27 #3b3c4f 1
@@ -341,11 +343,11 @@ window 1 "powershell.exe — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -379,35 +381,33 @@ window 1 "powershell.exe — alpha"
     text 128.5,665.19 6.5×14.97 "⇅" #cdd6f4
     box 6,688.81 167×22 r3 #292a3b
     box 6,688.81 167×22 r3 edge #3b3c4f 1
-    text 12,693.06 11.31×12.66 "🔍" #6c7086
+    text 12,693.06 11.31×12.66 "🔍" #969cb6
     text 31.31,692.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,715.81 180×284.19
     box 6,716 167×26 r6 #637fb2
     box 6,716 167×26 r6 edge #3b3c4f 1
     box 6,716 3×26 r6,0,0,6 #a6e3a1
-  within 6,716 141×26
     text 17,721.38 31.62×14.97 "alpha" #000000
-  within 0,715.81 180×284.19
-    text 154.16,722.38 11.7×14.97 "⚙" #00000066
+    text 154.16,722.38 11.7×14.97 "⚙" #283449
   within 0,0 1600×1000
     line 179.5,28 to 179.5,1000 #3c3c3c 1
   within 1420,28 180×972
     box 1421,28 62.06×26 #313244
   within 1421,28 179×972
-    box 1421,32 62.06×18 r6 #4154788c
+    box 1421,32 62.06×18 r6 #29364f3b
     text 1425,33.38 54.16×14.97 "Directory" #cdd6f4
     box 1425,48 54.06×2 r1 #89b4fa
   within 1420,28 180×972
     line 1421,60 to 1600,60 #3c3c3c 1
   within 1421,66 179×585.81
     text 1427,68.25 26.6×12.66 "alpha" #89b4fa
-    text 1461.69,68.25 3.03×12.66 "›" #6c7086
+    text 1461.69,68.25 3.03×12.66 "›" #969cb6
     text 1472.72,68.28 78.62×12.81 "…\\work\\alpha" #89b4fa
     box 1427,87 167×22 r3 #292a3b
     box 1427,87 167×22 r3 edge #3b3c4f 1
-    text 1433,91.25 11.31×12.66 "🔍" #6c7086
+    text 1433,91.25 11.31×12.66 "🔍" #969cb6
     text 1452.31,90.75 65.96×12.66 "Search files…" #cdd6f4
-    text 1427,115.88 100.03×14.97 "(empty directory)" #6c7086 italic
+    text 1427,115.88 100.03×14.97 "(empty directory)" #969cb6 italic
   within 1420,28 180×972
     line 1456.8,655.8 to 1564.2,655.8 #3b3c4f 1
     box 1421,659.8 179×26 #191927
@@ -415,9 +415,9 @@ window 1 "powershell.exe — alpha"
     box 1421,685.8 179×314.2 #1e1e2e
     text 1583.75,665.19 6.5×14.97 "▼" #cdd6f4
     text 1552.31,665.19 13.37×14.97 "⬜" #cdd6f4
-    text 1525.16,666.19 11.7×14.97 "⚙" #6c7086
+    text 1525.16,666.19 11.7×14.97 "⚙" #969cb6
     text 1425,665.19 34.56×14.97 "Notes" #cdd6f4
-    text 1470.3,663.91 14.4×18.38 "👁" #6c7086
+    text 1470.3,663.91 14.4×18.38 "👁" #969cb6
   within 1421,688.81 179×311.19
     text 1425,690.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1425,704.88 72.22×13.97 "workspace…" #cdd6f4
@@ -479,6 +479,8 @@ workspaces: alpha; active: alpha
 == 3. full screen
 -- drawn
 window 1 "powershell.exe — alpha"
+  within 0,0 1920×1080
+    box 0,0 1920×1080 #181825
   within 0,0 1920×28
     box 0,0 1920×27 #89b4fa
     line 0,27 to 1920,27 #3b3c4f 1
@@ -521,11 +523,11 @@ window 1 "powershell.exe — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -559,35 +561,33 @@ window 1 "powershell.exe — alpha"
     text 128.5,717.19 6.5×14.97 "⇅" #cdd6f4
     box 6,740.81 167×22 r3 #292a3b
     box 6,740.81 167×22 r3 edge #3b3c4f 1
-    text 12,745.06 11.31×12.66 "🔍" #6c7086
+    text 12,745.06 11.31×12.66 "🔍" #969cb6
     text 31.31,744.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,767.81 180×312.19
     box 6,768 167×26 r6 #637fb2
     box 6,768 167×26 r6 edge #3b3c4f 1
     box 6,768 3×26 r6,0,0,6 #a6e3a1
-  within 6,768 141×26
     text 17,773.38 31.62×14.97 "alpha" #000000
-  within 0,767.81 180×312.19
-    text 154.16,774.38 11.7×14.97 "⚙" #00000066
+    text 154.16,774.38 11.7×14.97 "⚙" #283449
   within 0,0 1920×1080
     line 179.5,28 to 179.5,1080 #3c3c3c 1
   within 1740,28 180×1052
     box 1741,28 62.06×26 #313244
   within 1741,28 179×1052
-    box 1741,32 62.06×18 r6 #4154788c
+    box 1741,32 62.06×18 r6 #29364f3b
     text 1745,33.38 54.16×14.97 "Directory" #cdd6f4
     box 1745,48 54.06×2 r1 #89b4fa
   within 1740,28 180×1052
     line 1741,60 to 1920,60 #3c3c3c 1
   within 1741,66 179×637.81
     text 1747,68.25 26.6×12.66 "alpha" #89b4fa
-    text 1781.69,68.25 3.03×12.66 "›" #6c7086
+    text 1781.69,68.25 3.03×12.66 "›" #969cb6
     text 1792.72,68.28 78.62×12.81 "…\\work\\alpha" #89b4fa
     box 1747,87 167×22 r3 #292a3b
     box 1747,87 167×22 r3 edge #3b3c4f 1
-    text 1753,91.25 11.31×12.66 "🔍" #6c7086
+    text 1753,91.25 11.31×12.66 "🔍" #969cb6
     text 1772.31,90.75 65.96×12.66 "Search files…" #cdd6f4
-    text 1747,115.88 100.03×14.97 "(empty directory)" #6c7086 italic
+    text 1747,115.88 100.03×14.97 "(empty directory)" #969cb6 italic
   within 1740,28 180×1052
     line 1776.8,707.8 to 1884.2,707.8 #3b3c4f 1
     box 1741,711.8 179×26 #191927
@@ -595,9 +595,9 @@ window 1 "powershell.exe — alpha"
     box 1741,737.8 179×342.2 #1e1e2e
     text 1903.75,717.19 6.5×14.97 "▼" #cdd6f4
     text 1872.31,717.19 13.37×14.97 "⬜" #cdd6f4
-    text 1845.16,718.19 11.7×14.97 "⚙" #6c7086
+    text 1845.16,718.19 11.7×14.97 "⚙" #969cb6
     text 1745,717.19 34.56×14.97 "Notes" #cdd6f4
-    text 1790.3,715.91 14.4×18.38 "👁" #6c7086
+    text 1790.3,715.91 14.4×18.38 "👁" #969cb6
   within 1741,740.81 179×339.19
     text 1745,742.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1745,756.88 72.22×13.97 "workspace…" #cdd6f4
@@ -660,6 +660,8 @@ workspaces: alpha; active: alpha
 == 4. a window again
 -- drawn
 window 1 "powershell.exe — alpha"
+  within 0,0 1600×1000
+    box 0,0 1600×1000 #181825
   within 0,0 1600×28
     box 0,0 1600×27 #89b4fa
     line 0,27 to 1600,27 #3b3c4f 1
@@ -702,11 +704,11 @@ window 1 "powershell.exe — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -740,35 +742,33 @@ window 1 "powershell.exe — alpha"
     text 128.5,665.19 6.5×14.97 "⇅" #cdd6f4
     box 6,688.81 167×22 r3 #292a3b
     box 6,688.81 167×22 r3 edge #3b3c4f 1
-    text 12,693.06 11.31×12.66 "🔍" #6c7086
+    text 12,693.06 11.31×12.66 "🔍" #969cb6
     text 31.31,692.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,715.81 180×284.19
     box 6,716 167×26 r6 #637fb2
     box 6,716 167×26 r6 edge #3b3c4f 1
     box 6,716 3×26 r6,0,0,6 #a6e3a1
-  within 6,716 141×26
     text 17,721.38 31.62×14.97 "alpha" #000000
-  within 0,715.81 180×284.19
-    text 154.16,722.38 11.7×14.97 "⚙" #00000066
+    text 154.16,722.38 11.7×14.97 "⚙" #283449
   within 0,0 1600×1000
     line 179.5,28 to 179.5,1000 #3c3c3c 1
   within 1420,28 180×972
     box 1421,28 62.06×26 #313244
   within 1421,28 179×972
-    box 1421,32 62.06×18 r6 #4154788c
+    box 1421,32 62.06×18 r6 #29364f3b
     text 1425,33.38 54.16×14.97 "Directory" #cdd6f4
     box 1425,48 54.06×2 r1 #89b4fa
   within 1420,28 180×972
     line 1421,60 to 1600,60 #3c3c3c 1
   within 1421,66 179×585.81
     text 1427,68.25 26.6×12.66 "alpha" #89b4fa
-    text 1461.69,68.25 3.03×12.66 "›" #6c7086
+    text 1461.69,68.25 3.03×12.66 "›" #969cb6
     text 1472.72,68.28 78.62×12.81 "…\\work\\alpha" #89b4fa
     box 1427,87 167×22 r3 #292a3b
     box 1427,87 167×22 r3 edge #3b3c4f 1
-    text 1433,91.25 11.31×12.66 "🔍" #6c7086
+    text 1433,91.25 11.31×12.66 "🔍" #969cb6
     text 1452.31,90.75 65.96×12.66 "Search files…" #cdd6f4
-    text 1427,115.88 100.03×14.97 "(empty directory)" #6c7086 italic
+    text 1427,115.88 100.03×14.97 "(empty directory)" #969cb6 italic
   within 1420,28 180×972
     line 1456.8,655.8 to 1564.2,655.8 #3b3c4f 1
     box 1421,659.8 179×26 #191927
@@ -776,9 +776,9 @@ window 1 "powershell.exe — alpha"
     box 1421,685.8 179×314.2 #1e1e2e
     text 1583.75,665.19 6.5×14.97 "▼" #cdd6f4
     text 1552.31,665.19 13.37×14.97 "⬜" #cdd6f4
-    text 1525.16,666.19 11.7×14.97 "⚙" #6c7086
+    text 1525.16,666.19 11.7×14.97 "⚙" #969cb6
     text 1425,665.19 34.56×14.97 "Notes" #cdd6f4
-    text 1470.3,663.91 14.4×18.38 "👁" #6c7086
+    text 1470.3,663.91 14.4×18.38 "👁" #969cb6
   within 1421,688.81 179×311.19
     text 1425,690.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1425,704.88 72.22×13.97 "workspace…" #cdd6f4

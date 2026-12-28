@@ -9,7 +9,7 @@ window 1 "beta — beta"
     circle 18,13.5 r6 #969cb6
     circle 38,13.5 r6 #969cb6
     circle 58,13.5 r6 #969cb6
-    text 589.59,5.44 7×16.13 "←" #000000
+    text 589.59,5.44 7×16.13 "←" #5d7f5a
     text 617.59,5.44 7×16.13 "→" #5d7f5a
     box 72,0 28×27 r6 #364a6926
     box 79,8 5×11 r3,0,0,3 #3e5070
@@ -37,10 +37,8 @@ window 1 "beta — beta"
     box 118.81,32 54.19×18 r6 #323232
     text 122.81,33.38 45.5×14.97 "+ New ▾" #cdd6f4
     box 96.31,32 14.5×18 r6 #323232
-    text 100.31,33.38 6.5×14.97 "⋯" #cdd6f4
-    box 73.81,32 14.5×18 r6 #323232
-    text 77.81,33.38 6.5×14.97 "⇅" #cdd6f4
-    text 6,33.38 54.95×14.97 "Session…" #ffffff
+    text 100.31,33.38 6.5×14.97 "⇅" #cdd6f4
+    text 6,33.38 67.03×14.97 "Sessions (3)" #ffffff
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
@@ -50,32 +48,20 @@ window 1 "beta — beta"
     box 6,93 167×22 r3 edge #3b3c4f 1
     text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
-    text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
+    text 12,96.38 25.62×14.97 "beta" #cdd6f4
   within 6,120 167×26
-    text 12,127.25 19.26×12.66 "Left" #a6adc8
+    box 6,120 2×26 #89b4fa
+    text 12,127.25 26.26×12.66 "Right" #cdd6f4
   within 0,120 180×401.81
-    text 157.05,124.94 7.9×16.13 "+" #a6adc8
+    text 157.05,124.94 7.9×16.13 "+" #cdd6f4
   within 6,149 167×26
-    box 6,149 167×26 r6 #19192280
-    box 6,149 3×26 r6,0,0,6 #89b4fa
-    box 9,149 2×26 #526c9699
-    text 18,154.38 31.62×14.97 "alpha" #b8c0e0
-  within 6,178 167×26
-    box 6,178 2×26 #89b4fa
-    text 12,185.25 26.26×12.66 "Right" #cdd6f4
+    box 6,149 167×26 r6 #313244
+    box 6,149 3×26 r6,0,0,6 #a6e3a1
   within 0,120 180×401.81
-    text 157.05,182.94 7.9×16.13 "+" #cdd6f4
-  within 6,207 167×26
-    box 6,207 3×26 r6,0,0,6 #89b4fa
-    text 18,212.38 31.62×14.97 "alpha" #a6adc8
-  within 6,236 167×26
-    box 6,236 167×26 r6 #313244
-    box 6,236 3×26 r6,0,0,6 #a6e3a1
-  within 0,120 180×401.81
-    box 149,236 24×26 r6 #11050814
-    text 157.05,240.94 7.9×16.13 "×" #e7a1be
-  within 6,236 167×26
-    text 18,241.38 25.62×14.97 "beta" #cdd6f4
+    box 149,149 24×26 r6 #11050814
+    text 157.05,153.94 7.9×16.13 "×" #e7a1be
+  within 6,149 167×26
+    text 18,154.38 25.62×14.97 "beta" #cdd6f4
   within 0,28 180×772
     line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
     box 6,529.8 167×270.2 #191927
@@ -132,30 +118,12 @@ window 1 "beta — beta"
   within 0,0 1280×800
     line 1100.5,28 to 1100.5,800 #3c3c3c 1
   within 180,28 920×772
-    box 180,778 457×22 #89b4fa
-  within 188,778 331×22
-    text 188,783.25 26.6×12.66 "alpha" #000000
-    text 216.69,783.25 5.51×12.66 "· " #354662
-    text 222.41,783.25 26.6×12.66 "alpha" #354662
-  within 180,28 920×772
-    text 526.5,783.19 9×11.47 "⊞" #000000
-    text 544.5,783.19 9×11.47 "⊟" #000000
-    text 564.5,783.19 5×11.47 "⊡" #000000
-    box 577,781 16×16 r6 #11050814
-    text 579.86,782.19 10.28×11.47 "✖" #000000
-    text 600.5,783.19 5×11.47 "▲" #000000
-    text 618.19,783.19 5.64×11.47 "−" #000000
-  within 180,28 457×750
-    box 180,28 457×750 #1e1e2e
-    text 184,30 25.43×16.31 "ts$" #cdd6f4
-    box 217.71,30 8.43×16.31 edge #d0d0d0a0 1.5
-  within 180,28 920×772
-    box 643,778 457×22 #97cb96
-    box 643,778 457×2 #455a7d80
-  within 651,778 331×22
-    text 651,783.25 21.6×12.66 "beta" #000000
-    text 675.31,783.25 5.51×12.66 "· " #3b4f3b
-    text 681.03,783.25 21.6×12.66 "beta" #3b4f3b
+    box 180,778 920×22 #97cb96
+    box 180,778 920×2 #455a7d80
+  within 188,778 794×22
+    text 188,783.25 21.6×12.66 "beta" #000000
+    text 212.31,783.25 5.51×12.66 "· " #3b4f3b
+    text 218.03,783.25 21.6×12.66 "beta" #3b4f3b
   within 180,28 920×772
     text 989.5,783.19 9×11.47 "⊞" #000000
     text 1007.5,783.19 9×11.47 "⊟" #000000
@@ -164,20 +132,16 @@ window 1 "beta — beta"
     text 1042.86,782.19 10.28×11.47 "✖" #000000
     text 1063.5,783.19 5×11.47 "▲" #000000
     text 1081.19,783.19 5.64×11.47 "−" #000000
-  within 643,28 457×750
-    box 643,28 457×750 #1e1e2e
-    text 647,30 25.43×16.31 "ts$" #cdd6f4
-    box 680.71,30 8.43×16.31 #cececec8
-  within 180,28 920×772
-    line 640,28 to 640,800 #3b3c4f 1
+  within 180,28 920×750
+    box 180,28 920×750 #1e1e2e
+    text 184,30 25.43×16.31 "ts$" #cdd6f4
+    box 217.71,30 8.43×16.31 #cececec8
 -- shell
 session 1 zsh received "alpha's"
 session 3 zsh received "beta'sagain"
 -- files
 new data/active_scrollback/
 new data/active_scrollback/4102444812972-2.zst
-  ts$\r
-new data/active_scrollback/4102444814132-3.zst
   ts$\r
 new data/notes/
 new data/session.json
@@ -275,7 +239,7 @@ new data/session.json
           }
         },
         "labels": [],
-        "last_active_at": 4102444811772,
+        "last_active_at": 4102444803980,
         "manual_width": null,
         "workspace_id": 2
       }
@@ -304,7 +268,7 @@ new data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "/private/tmp/ts-scenarios/a_filter_that_hides_the_focused_split/work/beta",
-        "scrollback_file": "4102444814132-3.zst",
+        "scrollback_file": null,
         "title": "beta",
         "title_pinned": false
       }
@@ -384,8 +348,8 @@ split 2: panes [1, 2], shows 2
 pane 0: terminal "alpha", session 1, in alpha
 pane 1: terminal "alpha", session 2, in alpha
 pane 2: terminal "beta", session 3, in beta
-session 1: zsh "Session 1" 52×45 in /private/tmp/ts-scenarios/a_filter_that_hides_the_focused_split/work/alpha
+session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/a_filter_that_hides_the_focused_split/work/alpha
 session 2: zsh "Session 2" 52×45 in /private/tmp/ts-scenarios/a_filter_that_hides_the_focused_split/work/alpha
-session 3: zsh "Session 3" 52×45 in /private/tmp/ts-scenarios/a_filter_that_hides_the_focused_split/work/beta
+session 3: zsh "Session 3" 107×45 in /private/tmp/ts-scenarios/a_filter_that_hides_the_focused_split/work/beta
 panels: left shown, right shown with Directory
 workspaces: alpha, beta; active: beta

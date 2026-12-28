@@ -1,7 +1,0 @@
-action:MoveTabToPrevGroup
-action:NewTerminalTab
-action:SplitHorizontal
-drag:Tab
-drop:GroupArea
-drop:SplitEdge
-pane:Terminal

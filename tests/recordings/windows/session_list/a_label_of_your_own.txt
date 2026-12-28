@@ -1,6 +1,8 @@
 == 1. a new label named, with its icon
 -- drawn
 window 1 "banana — beta"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #a6e3a1
     line 0,27 to 1280,27 #3b3c4f 1
@@ -43,11 +45,11 @@ window 1 "banana — beta"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -73,41 +75,37 @@ window 1 "banana — beta"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×26 r6 #4e6189
     box 6,586 3×26 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,591.38 31.62×14.97 "alpha" #ffffff
-  within 0,585.81 180×214.19
-    text 154.16,592.38 11.7×14.97 "⚙" #66666666
+    text 154.16,592.38 11.7×14.97 "⚙" #afb7c9
     box 6,616 167×26 r6 #769e78
     box 6,616 167×26 r6 edge #3b3c4f 1
     box 6,616 3×26 r6,0,0,6 #a6e3a1
-  within 6,616 141×26
     text 17,621.38 25.62×14.97 "beta" #000000
-  within 0,585.81 180×214.19
-    text 154.16,622.38 11.7×14.97 "⚙" #00000066
+    text 154.16,622.38 11.7×14.97 "⚙" #394d3a
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 62.06×26 #313244
   within 1101,28 179×772
-    box 1101,32 62.06×18 r6 #4154788c
+    box 1101,32 62.06×18 r6 #29364f3b
     text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
     box 1105,48 54.06×2 r1 #89b4fa
   within 1100,28 180×772
     line 1101,60 to 1280,60 #3c3c3c 1
   within 1101,66 179×455.81
     text 1107,68.25 21.6×12.66 "beta" #a6e3a1
-    text 1137.31,68.25 3.03×12.66 "›" #6c7086
+    text 1137.31,68.25 3.03×12.66 "›" #969cb6
     text 1148.34,68.28 72.62×12.81 "…\\work\\beta" #89b4fa
     box 1107,87 167×22 r3 #292a3b
     box 1107,87 167×22 r3 edge #3b3c4f 1
-    text 1113,91.25 11.31×12.66 "🔍" #6c7086
+    text 1113,91.25 11.31×12.66 "🔍" #969cb6
     text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
-    text 1107,115.88 100.03×14.97 "(empty directory)" #6c7086 italic
+    text 1107,115.88 100.03×14.97 "(empty directory)" #969cb6 italic
   within 1100,28 180×772
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
     box 1101,529.8 179×26 #191927
@@ -115,9 +113,9 @@ window 1 "banana — beta"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
@@ -141,29 +139,29 @@ window 1 "banana — beta"
     text 184,30 25.43×16.31 "ts$" #cdd6f4
     box 217.71,30 8.43×16.31 #cececec8
   within 0,0 1280×800
-    box 470,330 340×141 r8 #1e1e2e edge #3c3c3c 1 inside
-  within 471,331 338×418
-    box 470,330 340×35 r8,8,0,0 #2d2d2d edge #3c3c3c 1 inside
-    text 598.09,337.22 83.59×20.69 "New Label" #cdd6f4
-    text 477,372.38 37.2×14.97 "Name:" #cdd6f4
-    box 522.38,371 280×18 r6 #0a0a0a
-  within 525.38,371 57.59×17
-    text 526.38,371.88 55.37×14.97 "urgent 🔥" #cdd6f4
-  within 471,331 338×418
-    text 477,395.88 27.2×14.97 "Icon:" #cdd6f4
-    text 481,415.22 9×20.69 "●" #cdd6f4
-    text 506,416.22 16.2×20.69 "■" #cdd6f4
-    text 538.19,415.22 9×20.69 "▲" #cdd6f4
-    box 559.19,414 24.19×23 r6 #4154788c edge #969696 1 inside
-    text 563.19,416.22 16.2×20.69 "★" #cdd6f4
-    text 595.38,414.22 18.51×20.69 "❤" #cdd6f4
-    text 629.88,414.22 18.51×20.69 "⚡" #cdd6f4
-    text 664.38,414.22 18.51×20.69 "📌" #cdd6f4
-    text 698.88,414.22 18.51×20.69 "🔖" #cdd6f4
-    box 477,446 46.69×18 r6 #323232
-    text 481,447.38 38.12×14.97 "Create" #cdd6f4
-    box 531.69,446 46.34×18 r6 #323232
-    text 535.69,447.38 38.32×14.97 "Cancel" #cdd6f4
+    box 0,0 1280×800 #0000008c
+    box 449,309 382×187 r12 blur 12 #0b0b1396
+    box 453,311 374×179 r8 #1e1e2e edge #585b70 1 inside
+    text 470,327.94 64.57×16.13 "New Label" #cdd6f4
+    text 470,354.88 34.12×14.97 "Name" #cdd6f4
+    box 470,373 340×18 r6 #0a0a0a
+  within 473,373 57.59×17
+    text 474,373.88 55.37×14.97 "urgent 🔥" #cdd6f4
+  within 0,0 1280×800
+    text 470,401.88 23.4×14.97 "Icon" #cdd6f4
+    text 474,421.22 9×20.69 "●" #cdd6f4
+    text 499,422.22 16.2×20.69 "■" #cdd6f4
+    text 531.19,421.22 9×20.69 "▲" #cdd6f4
+    box 552.19,420 24.19×23 r6 #29364f3b edge #969696 1 inside
+    text 556.19,422.22 16.2×20.69 "★" #cdd6f4
+    text 588.38,420.22 18.51×20.69 "❤" #cdd6f4
+    text 622.88,420.22 18.51×20.69 "⚡" #cdd6f4
+    text 657.38,420.22 18.51×20.69 "📌" #cdd6f4
+    text 691.88,420.22 18.51×20.69 "🔖" #cdd6f4
+    box 470,454 48.69×19 r6 #364a6926 edge #3f547832 1 inside
+    text 475,455.88 38.12×14.97 "Create" #e1ebfc
+    box 526.69,454 48.34×19 r6 edge #3b3c4f 1 inside
+    text 531.69,455.88 38.32×14.97 "Cancel" #969cb6
 -- files
 new data/active_scrollback/
 new data/active_scrollback/4102444811732-1.zst
@@ -325,7 +323,7 @@ changed data/workspaces.json
   }
   (no line break at the end)
 -- window
-"banana — beta" 1280×800 at 100,60, focused, pointer Default, drawn again after 552 ms
+"banana — beta" 1280×800 at 100,60, focused, pointer PointingHand, drawn again after 552 ms
   Title("alpha — alpha")
   SetTheme(Dark)
   Title("powershell.exe — alpha")
@@ -353,6 +351,8 @@ open: new label
 == 2. it is on the row
 -- drawn
 window 1 "banana — beta"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #a6e3a1
     line 0,27 to 1280,27 #3b3c4f 1
@@ -395,17 +395,17 @@ window 1 "banana — beta"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 81.5×22 r3 #292a3b
     box 6,93 81.5×22 r3 edge #3b3c4f 1
-    text 76,98.25 5.5×12.66 "▾" #6c7086
+    text 76,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 60×22
-    text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
+    text 12,96.38 53.95×14.97 "All Wor…" #cdd6f4
   within 0,28 180×772
     box 91.5,93 81.5×22 r3 #292a3b
     box 91.5,93 81.5×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 97.5,93 60×22
     text 97.5,96.38 54.56×14.97 "All Labels" #cdd6f4
   within 6,120 167×26
@@ -432,41 +432,37 @@ window 1 "banana — beta"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×26 r6 #4e6189
     box 6,586 3×26 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,591.38 31.62×14.97 "alpha" #ffffff
-  within 0,585.81 180×214.19
-    text 154.16,592.38 11.7×14.97 "⚙" #66666666
+    text 154.16,592.38 11.7×14.97 "⚙" #afb7c9
     box 6,616 167×26 r6 #769e78
     box 6,616 167×26 r6 edge #3b3c4f 1
     box 6,616 3×26 r6,0,0,6 #a6e3a1
-  within 6,616 141×26
     text 17,621.38 25.62×14.97 "beta" #000000
-  within 0,585.81 180×214.19
-    text 154.16,622.38 11.7×14.97 "⚙" #00000066
+    text 154.16,622.38 11.7×14.97 "⚙" #394d3a
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 62.06×26 #313244
   within 1101,28 179×772
-    box 1101,32 62.06×18 r6 #4154788c
+    box 1101,32 62.06×18 r6 #29364f3b
     text 1105,33.38 54.16×14.97 "Directory" #cdd6f4
     box 1105,48 54.06×2 r1 #89b4fa
   within 1100,28 180×772
     line 1101,60 to 1280,60 #3c3c3c 1
   within 1101,66 179×455.81
     text 1107,68.25 21.6×12.66 "beta" #a6e3a1
-    text 1137.31,68.25 3.03×12.66 "›" #6c7086
+    text 1137.31,68.25 3.03×12.66 "›" #969cb6
     text 1148.34,68.28 72.62×12.81 "…\\work\\beta" #89b4fa
     box 1107,87 167×22 r3 #292a3b
     box 1107,87 167×22 r3 edge #3b3c4f 1
-    text 1113,91.25 11.31×12.66 "🔍" #6c7086
+    text 1113,91.25 11.31×12.66 "🔍" #969cb6
     text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
-    text 1107,115.88 100.03×14.97 "(empty directory)" #6c7086 italic
+    text 1107,115.88 100.03×14.97 "(empty directory)" #969cb6 italic
   within 1100,28 180×772
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
     box 1101,529.8 179×26 #191927
@@ -474,9 +470,9 @@ window 1 "banana — beta"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4

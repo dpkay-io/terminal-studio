@@ -1,9 +1,0 @@
-action:CommandPalette
-action:NewTerminalTab
-action:OpenSettings
-action:SplitHorizontal
-action:SplitVertical
-dialog:palette
-dialog:settings
-pane:FileEditor
-pane:Terminal

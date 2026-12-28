@@ -1,4 +1,0 @@
-action:CloseCurrentPane
-action:NewFile
-pane:FileEditor
-pane:Terminal

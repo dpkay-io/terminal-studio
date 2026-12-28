@@ -1,6 +1,0 @@
-action:NewTerminalTab
-action:OpenQuickSwitcher
-dialog:rename
-dialog:switcher
-pane:DeferredTerminal
-pane:Terminal

@@ -1,6 +1,0 @@
-action:ToggleTabBar
-dialog:quit
-pane:DeferredTerminal
-pane:FileEditor
-pane:NoteEditor
-pane:Terminal

@@ -1,6 +1,8 @@
-== 1. shown as staged, though git refused
+== 1. where it was, and why
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -42,11 +44,11 @@ window 1 "alpha — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -66,41 +68,53 @@ window 1 "alpha — alpha"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×40 r6 #637fb2
     box 6,586 167×40 r6 edge #3b3c4f 1
     box 6,586 3×40 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,590.38 31.62×14.97 "alpha" #000000
-  within 0,585.81 180×214.19
-    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
   within 6,586 167×40
-    text 17,610.75 31.51×12.66 "main · " #00000099
-    text 48,610.75 51.41×12.66 "1 changed" #f9e2af
+    text 17,610.75 31.51×12.66 "main · " #10151e
+    text 48,610.75 51.41×12.66 "1 changed" #171510
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 130.03×26 #313244
   within 1101,28 179×772
-    text 1105,33.38 54.16×14.97 "Directory" #6c7086
-    box 1163.06,32 67.97×18 r6 #4154788c
+    text 1105,33.38 54.16×14.97 "Directory" #969cb6
+    box 1163.06,32 67.97×18 r6 #29364f3b
     text 1167.06,33.38 60.03×14.97 "Git Diff (1)" #cdd6f4
     box 1167.06,48 59.97×2 r1 #89b4fa
   within 1100,28 180×772
     line 1101,60 to 1280,60 #3c3c3c 1
   within 1101,66 179×455.81
     text 1258.31,68.38 11.7×14.97 "↻" #cdd6f4
-    text 1107,88.38 58.03×14.97 "Staged (1)" #a6e3a1
-    text 1257.56,88 8.43×16.31 "−" #f38ba8
-    box 1202.63,87 46.94×18 r3 #323232
-    text 1206.63,89.25 38.26×12.66 "Commit" #9dbef8
-    box 1107,114 16×14 r6 #3e392c40
-    text 1111.69,114.28 6.62×12.81 "M" #f9e2af
-    text 1131,113.94 61.83×15.13 "kept.txt" #cdd6f4
-    text 1257.56,113 8.43×16.31 "−" #f38ba8
-    line 1107,142 to 1274,142 #3c3c3c 1
+    box 1107,87 167×157.13 r6 #24151926
+    text 1262.5,90.75 5.5×12.66 "✕" #cdd6f4
+    text 1113,90.75 96.26×12.66 "Can't stage kept.txt" #f38ba8
+  within 1101,112 171×128.13
+    text 1113,111.78 112.62×12.81 "fatal: Unable to " #cdd6f4
+    text 1113,124.78 46.62×12.81 "create " #cdd6f4
+    text 1113,137.78 59.62×12.81 "'/tmp/ts-" #cdd6f4
+    text 1113,150.78 119.62×12.81 "scenarios/staging_" #cdd6f4
+    text 1113,163.78 145.62×12.81 "that_fails/work/alpha/" #cdd6f4
+    text 1113,176.78 119.62×12.81 ".git/index.lock': " #cdd6f4
+    text 1113,189.78 79.62×12.81 "File exists." #cdd6f4
+    text 1113,215.78 131.62×12.81 "Another git process " #cdd6f4
+    text 1113,228.78 132.62×12.81 "seems to be running " #cdd6f4
+  within 1101,66 179×455.81
+    box 1258.63,112 8×128.13 r6 #080808c8
+    box 1258.63,112 8×97.14 r6 #e7e7e7f0
+    text 1107,254.5 67.03×14.97 "Changes (1)" #ffffff
+    text 1257.56,254.13 8.43×16.31 "+" #a6e3a1
+    box 1107,280.13 16×14 r6 #3e392c40
+    text 1111.69,280.41 6.62×12.81 "M" #f9e2af
+    text 1131,280.06 61.83×15.13 "kept.txt" #cdd6f4
+    text 1257.56,279.13 8.43×16.31 "+" #a6e3a1
+    text 1241.13,279.13 8.43×16.31 "↺" #f38ba8
   within 1100,28 180×772
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
     box 1101,529.8 179×26 #191927
@@ -108,9 +122,9 @@ window 1 "alpha — alpha"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
@@ -168,9 +182,11 @@ session 1: zsh "Session 1" 107×45 in /tmp/ts-scenarios/staging_that_fails/work/
 panels: left shown, right shown with GitDiff
 workspaces: alpha; active: alpha
 
-== 2. shown as unstaged, though git refused
+== 2. still staged, and why
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -212,11 +228,11 @@ window 1 "alpha — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -236,39 +252,55 @@ window 1 "alpha — alpha"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×40 r6 #637fb2
     box 6,586 167×40 r6 edge #3b3c4f 1
     box 6,586 3×40 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,590.38 31.62×14.97 "alpha" #000000
-  within 0,585.81 180×214.19
-    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
   within 6,586 167×40
-    text 17,610.75 31.51×12.66 "main · " #00000099
-    text 48,610.75 51.41×12.66 "1 changed" #f9e2af
+    text 17,610.75 31.51×12.66 "main · " #10151e
+    text 48,610.75 51.41×12.66 "1 changed" #171510
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 130.03×26 #313244
   within 1101,28 179×772
-    text 1105,33.38 54.16×14.97 "Directory" #6c7086
-    box 1163.06,32 67.97×18 r6 #4154788c
+    text 1105,33.38 54.16×14.97 "Directory" #969cb6
+    box 1163.06,32 67.97×18 r6 #29364f3b
     text 1167.06,33.38 60.03×14.97 "Git Diff (1)" #cdd6f4
     box 1167.06,48 59.97×2 r1 #89b4fa
   within 1100,28 180×772
     line 1101,60 to 1280,60 #3c3c3c 1
   within 1101,66 179×455.81
     text 1258.31,68.38 11.7×14.97 "↻" #cdd6f4
-    text 1107,88.38 67.03×14.97 "Changes (1)" #ffffff
-    text 1257.56,88 8.43×16.31 "+" #a6e3a1
-    box 1107,114 16×14 r6 #3e392c40
-    text 1111.69,114.28 6.62×12.81 "M" #f9e2af
-    text 1131,113.94 61.83×15.13 "kept.txt" #cdd6f4
-    text 1257.56,113 8.43×16.31 "+" #a6e3a1
-    text 1241.13,113 8.43×16.31 "↺" #f38ba8
+    box 1107,87 167×157.13 r6 #24151926
+    text 1262.5,90.75 5.5×12.66 "✕" #cdd6f4
+    text 1113,90.75 108.26×12.66 "Can't unstage kept.txt" #f38ba8
+  within 1101,112 171×128.13
+    text 1113,111.78 112.62×12.81 "fatal: Unable to " #cdd6f4
+    text 1113,124.78 46.62×12.81 "create " #cdd6f4
+    text 1113,137.78 59.62×12.81 "'/tmp/ts-" #cdd6f4
+    text 1113,150.78 119.62×12.81 "scenarios/staging_" #cdd6f4
+    text 1113,163.78 145.62×12.81 "that_fails/work/alpha/" #cdd6f4
+    text 1113,176.78 119.62×12.81 ".git/index.lock': " #cdd6f4
+    text 1113,189.78 79.62×12.81 "File exists." #cdd6f4
+    text 1113,215.78 131.62×12.81 "Another git process " #cdd6f4
+    text 1113,228.78 132.62×12.81 "seems to be running " #cdd6f4
+  within 1101,66 179×455.81
+    box 1258.63,112 8×128.13 r6 #080808c8
+    box 1258.63,112 8×97.14 r6 #e7e7e7f0
+    text 1107,254.5 58.03×14.97 "Staged (1)" #a6e3a1
+    text 1257.56,254.13 8.43×16.31 "−" #f38ba8
+    box 1202.63,253.13 46.94×18 r3 #323232
+    text 1206.63,255.38 38.26×12.66 "Commit" #9dbef8
+    box 1107,280.13 16×14 r6 #3e392c40
+    text 1111.69,280.41 6.62×12.81 "M" #f9e2af
+    text 1131,280.06 61.83×15.13 "kept.txt" #cdd6f4
+    text 1257.56,279.13 8.43×16.31 "−" #f38ba8
+    line 1107,308.13 to 1274,308.13 #3c3c3c 1
   within 1100,28 180×772
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
     box 1101,529.8 179×26 #191927
@@ -276,9 +308,9 @@ window 1 "alpha — alpha"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
@@ -304,7 +336,7 @@ window 1 "alpha — alpha"
     box 217.71,30 8.43×16.31 #cececec8
 -- files
 new data/active_scrollback/
-new data/active_scrollback/4102444811676-1.zst
+new data/active_scrollback/4102444811674-1.zst
   ts$\r
 new data/session.json
   {
@@ -365,7 +397,7 @@ new data/session.json
         "claude_session_id": null,
         "command": null,
         "cwd": "/tmp/ts-scenarios/staging_that_fails/work/alpha",
-        "scrollback_file": "4102444811676-1.zst",
+        "scrollback_file": "4102444811674-1.zst",
         "title": "alpha",
         "title_pinned": false
       }
@@ -391,9 +423,11 @@ session 1: zsh "Session 1" 107×45 in /tmp/ts-scenarios/staging_that_fails/work/
 panels: left shown, right shown with GitDiff
 workspaces: alpha; active: alpha
 
-== 3. Unstage All refused, and nothing said (one frame)
+== 3. Unstage All refused (one frame)
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -435,11 +469,11 @@ window 1 "alpha — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -459,41 +493,53 @@ window 1 "alpha — alpha"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×40 r6 #637fb2
     box 6,586 167×40 r6 edge #3b3c4f 1
     box 6,586 3×40 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,590.38 31.62×14.97 "alpha" #000000
-  within 0,585.81 180×214.19
-    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
   within 6,586 167×40
-    text 17,610.75 31.51×12.66 "main · " #00000099
-    text 48,610.75 51.41×12.66 "1 changed" #f9e2af
+    text 17,610.75 31.51×12.66 "main · " #10151e
+    text 48,610.75 51.41×12.66 "1 changed" #171510
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 130.03×26 #313244
   within 1101,28 179×772
-    text 1105,33.38 54.16×14.97 "Directory" #6c7086
-    box 1163.06,32 67.97×18 r6 #4154788c
+    text 1105,33.38 54.16×14.97 "Directory" #969cb6
+    box 1163.06,32 67.97×18 r6 #29364f3b
     text 1167.06,33.38 60.03×14.97 "Git Diff (1)" #cdd6f4
     box 1167.06,48 59.97×2 r1 #89b4fa
   within 1100,28 180×772
     line 1101,60 to 1280,60 #3c3c3c 1
   within 1101,66 179×455.81
     text 1258.31,68.38 11.7×14.97 "↻" #cdd6f4
-    text 1107,88.38 58.03×14.97 "Staged (1)" #a6e3a1
-    text 1257.56,88 8.43×16.31 "−" #f38ba8
-    box 1202.63,87 46.94×18 r3 #323232
-    text 1206.63,89.25 38.26×12.66 "Commit" #9dbef8
-    box 1107,114 16×14 r6 #3e392c40
-    text 1111.69,114.28 6.62×12.81 "M" #f9e2af
-    text 1131,113.94 61.83×15.13 "kept.txt" #cdd6f4
-    text 1257.56,113 8.43×16.31 "−" #f38ba8
-    line 1107,142 to 1274,142 #3c3c3c 1
+    box 1107,87 167×157.13 r6 #24151926
+    text 1262.5,90.75 5.5×12.66 "✕" #cdd6f4
+    text 1113,90.75 122.3×12.66 "Can't unstage everything" #f38ba8
+  within 1101,112 171×128.13
+    text 1113,111.78 112.62×12.81 "fatal: Unable to " #cdd6f4
+    text 1113,124.78 46.62×12.81 "create " #cdd6f4
+    text 1113,137.78 59.62×12.81 "'/tmp/ts-" #cdd6f4
+    text 1113,150.78 119.62×12.81 "scenarios/staging_" #cdd6f4
+    text 1113,163.78 145.62×12.81 "that_fails/work/alpha/" #cdd6f4
+    text 1113,176.78 119.62×12.81 ".git/index.lock': " #cdd6f4
+    text 1113,189.78 79.62×12.81 "File exists." #cdd6f4
+    text 1113,215.78 131.62×12.81 "Another git process " #cdd6f4
+    text 1113,228.78 132.62×12.81 "seems to be running " #cdd6f4
+  within 1101,66 179×455.81
+    text 1107,254.5 58.03×14.97 "Staged (1)" #a6e3a1
+    text 1257.56,254.13 8.43×16.31 "−" #f38ba8
+    box 1202.63,253.13 46.94×18 r3 #323232
+    text 1206.63,255.38 38.26×12.66 "Commit" #9dbef8
+    box 1107,280.13 16×14 r6 #3e392c40
+    text 1111.69,280.41 6.62×12.81 "M" #f9e2af
+    text 1131,280.06 61.83×15.13 "kept.txt" #cdd6f4
+    text 1257.56,279.13 8.43×16.31 "−" #f38ba8
+    line 1107,308.13 to 1274,308.13 #3c3c3c 1
   within 1100,28 180×772
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
     box 1101,529.8 179×26 #191927
@@ -501,9 +547,9 @@ window 1 "alpha — alpha"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
@@ -527,10 +573,14 @@ window 1 "alpha — alpha"
     box 180,28 920×750 #1e1e2e
     text 184,30 25.43×16.31 "ts$" #cdd6f4
     box 217.71,30 8.43×16.31 #cececec8
+  within 180,28 920×772
+    box 180,28 920×772 #291e2b77
 
-== 4. Stage All refused, and nothing said (one frame)
+== 4. Stage All refused (one frame)
 -- drawn
 window 1 "alpha — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -572,11 +622,11 @@ window 1 "alpha — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -596,48 +646,60 @@ window 1 "alpha — alpha"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×40 r6 #637fb2
     box 6,586 167×40 r6 edge #3b3c4f 1
     box 6,586 3×40 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,590.38 31.62×14.97 "alpha" #000000
-  within 0,585.81 180×214.19
-    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
   within 6,586 167×40
-    text 17,610.75 31.51×12.66 "main · " #00000099
-    text 48,610.75 51.41×12.66 "1 changed" #f9e2af
+    text 17,610.75 31.51×12.66 "main · " #10151e
+    text 48,610.75 51.41×12.66 "1 changed" #171510
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 130.03×26 #313244
   within 1101,28 179×772
-    text 1105,33.38 54.16×14.97 "Directory" #6c7086
-    box 1163.06,32 67.97×18 r6 #4154788c
-    text 1167.06,33.38 60.03×14.97 "Git Diff (1)" #cdd6f4
+    text 1105,33.38 54.16×14.97 "Directory" #969cb6
+    box 1163.06,32 67.97×18 r6 #29364f3b
+    text 1167.06,33.38 60.03×14.97 "Git Diff (2)" #cdd6f4
     box 1167.06,48 59.97×2 r1 #89b4fa
   within 1100,28 180×772
     line 1101,60 to 1280,60 #3c3c3c 1
   within 1101,66 179×455.81
     text 1258.31,68.38 11.7×14.97 "↻" #cdd6f4
-    text 1107,88.38 58.03×14.97 "Staged (1)" #a6e3a1
-    text 1257.56,88 8.43×16.31 "−" #f38ba8
-    box 1202.63,87 46.94×18 r3 #323232
-    text 1206.63,89.25 38.26×12.66 "Commit" #9dbef8
-    box 1107,114 16×14 r6 #3e392c40
-    text 1111.69,114.28 6.62×12.81 "M" #f9e2af
-    text 1131,113.94 61.83×15.13 "kept.txt" #cdd6f4
-    text 1257.56,113 8.43×16.31 "−" #f38ba8
-    line 1107,142 to 1274,142 #3c3c3c 1
-    text 1107,153.38 67.03×14.97 "Changes (1)" #ffffff
-    text 1257.56,153 8.43×16.31 "+" #a6e3a1
-    box 1107,179 16×14 r6 #3e392c40
-    text 1111.69,179.28 6.62×12.81 "M" #f9e2af
-    text 1131,178.94 61.83×15.13 "kept.txt" #cdd6f4
-    text 1257.56,178 8.43×16.31 "+" #a6e3a1
-    text 1241.13,178 8.43×16.31 "↺" #f38ba8
+    box 1107,87 167×157.13 r6 #24151926
+    text 1262.5,90.75 5.5×12.66 "✕" #cdd6f4
+    text 1113,90.75 109.3×12.66 "Can't stage everything" #f38ba8
+  within 1101,112 171×128.13
+    text 1113,111.78 112.62×12.81 "fatal: Unable to " #cdd6f4
+    text 1113,124.78 46.62×12.81 "create " #cdd6f4
+    text 1113,137.78 59.62×12.81 "'/tmp/ts-" #cdd6f4
+    text 1113,150.78 119.62×12.81 "scenarios/staging_" #cdd6f4
+    text 1113,163.78 145.62×12.81 "that_fails/work/alpha/" #cdd6f4
+    text 1113,176.78 119.62×12.81 ".git/index.lock': " #cdd6f4
+    text 1113,189.78 79.62×12.81 "File exists." #cdd6f4
+    text 1113,215.78 131.62×12.81 "Another git process " #cdd6f4
+    text 1113,228.78 132.62×12.81 "seems to be running " #cdd6f4
+  within 1101,66 179×455.81
+    text 1107,254.5 58.03×14.97 "Staged (1)" #a6e3a1
+    text 1257.56,254.13 8.43×16.31 "−" #f38ba8
+    box 1202.63,253.13 46.94×18 r3 #323232
+    text 1206.63,255.38 38.26×12.66 "Commit" #9dbef8
+    box 1107,280.13 16×14 r6 #3e392c40
+    text 1111.69,280.41 6.62×12.81 "M" #f9e2af
+    text 1131,280.06 61.83×15.13 "kept.txt" #cdd6f4
+    text 1257.56,279.13 8.43×16.31 "−" #f38ba8
+    line 1107,308.13 to 1274,308.13 #3c3c3c 1
+    text 1107,319.5 67.03×14.97 "Changes (1)" #ffffff
+    text 1257.56,319.13 8.43×16.31 "+" #a6e3a1
+    box 1107,345.13 16×14 r6 #3e392c40
+    text 1111.69,345.41 6.62×12.81 "M" #f9e2af
+    text 1131,345.06 61.83×15.13 "kept.txt" #cdd6f4
+    text 1257.56,344.13 8.43×16.31 "+" #a6e3a1
+    text 1241.13,344.13 8.43×16.31 "↺" #f38ba8
   within 1100,28 180×772
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
     box 1101,529.8 179×26 #191927
@@ -645,9 +707,9 @@ window 1 "alpha — alpha"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
@@ -671,3 +733,5 @@ window 1 "alpha — alpha"
     box 180,28 920×750 #1e1e2e
     text 184,30 25.43×16.31 "ts$" #cdd6f4
     box 217.71,30 8.43×16.31 #cececec8
+  within 180,28 920×772
+    box 180,28 920×772 #291e2b77

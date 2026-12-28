@@ -1,4 +1,0 @@
-action:CloseCurrentPane
-action:RightTabGitDiff
-pane:FileDiff
-pane:Terminal

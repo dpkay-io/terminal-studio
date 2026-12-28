@@ -1,0 +1,502 @@
+== 1. the terminal closed since is listed
+-- drawn
+window 1 "home"
+  within 0,0 1280×800
+    box 0,0 1280×800 #282c37
+  within 0,0 1280×28
+    box 0,0 1280×27 #282c37
+    line 0,27 to 1280,27 #3f4758 1
+    box 1236,0 44×27 r6 #0c080914
+    text 1254.33,5.88 7.33×14.97 "×" #c0c8d4
+    text 1210.75,5.88 6.5×14.97 "□" #c0c8d4
+    text 1166.78,5.88 6.45×14.97 "–" #c0c8d4
+    text 595.84,5.44 7×16.13 "←" #707681
+    text 639.84,5.44 7×16.13 "→" #707681
+    box 0,0 44×27 r6 #364f5626
+    box 15,8 5×11 r3,0,0,3 #88c0d0
+    box 15,8 14×11 r3 edge #88c0d0 1.5 inside
+    line 20,8 to 20,19 #88c0d0 1.5
+    text 62.5,5.44 7×16.13 "⇆" #c0c8d4
+    text 90,7.75 82.03×12.66 "Ctrl+Shift+Space" #8c939f
+    box 176.03,0 44×27 r6 #364f5626
+    circle 198.03,13.5 r5.69 edge #88c0d0 1.5
+    line 198.03,13.5 to 198.03,9.51 #88c0d0 1.5
+    line 198.03,13.5 to 200.99,13.5 #88c0d0 1.5
+    text 1031.7,5.44 12.6×16.13 "⌨" #c0c8d4
+    text 956.81,7.75 56.95×12.66 "Ctrl+Shift+/" #8c939f
+    text 1075.7,5.44 12.6×16.13 "⚙" #c0c8d4
+    box 1104,0 44×27 r6 #364f5626
+    box 1128,8 5×11 r0,3,3,0 #88c0d0
+    box 1119,8 14×11 r3 edge #88c0d0 1.5 inside
+    line 1128,8 to 1128,19 #88c0d0 1.5
+  within 669.34,0 33.31×27
+    text 669.34,5.88 33.12×14.97 "home" #c0c8d4
+  within 0,0 1280×800
+    line 0,27.5 to 1280,27.5 #3c3c3c 1
+  within 0,28 1280×27
+    box 0,28 1280×26 #4a4a4b
+    text 1261.5,33.38 6.5×14.97 "✕" #d8dee9
+    text 1130.78,33.38 121.86×14.97 "Show in File Manager" #d8dee9
+    text 12,31.88 859.2×14.97 "⚠ Could not read your open tabs and closed terminals, so the app goes on without. The old files are kept as session.json.bak and closed_sessions.bak." #d8dee9
+  within 0,0 1280×800
+    line 0,54.5 to 1280,54.5 #3c3c3c 1
+  within 0,55 180×745
+    box 118.81,59 54.19×18 r6 #323232
+    text 122.81,60.38 45.5×14.97 "+ New ▾" #d8dee9
+    box 96.31,59 14.5×18 r6 #323232
+    text 100.31,60.38 6.5×14.97 "⇅" #d8dee9
+    text 6,60.38 67.03×14.97 "Sessions (1)" #ffffff
+    line 6,87 to 173,87 #3c3c3c 1
+    box 6,93 167×22 r3 #353c4a
+    box 6,93 167×22 r3 edge #3f4758 1
+    text 12,97.25 11.31×12.66 "🔍" #acb4c2
+    text 31.31,96.75 78.96×12.66 "Filter sessions…" #d8dee9
+    box 6,120 167×22 r3 #353c4a
+    box 6,120 167×22 r3 edge #3f4758 1
+    text 161.5,125.25 5.5×12.66 "▾" #acb4c2
+  within 12,120 145.5×22
+    text 12,123.38 86.56×14.97 "All Workspaces" #d8dee9
+  within 6,147 167×26
+    box 6,147 167×26 r6 #3b4252
+  within 0,147 180×384.25
+    box 149,147 24×26 r6 #0c080914
+    text 157.05,151.94 7.9×16.13 "×" #ddc4cb
+  within 6,147 167×26
+    text 18,152.38 33.12×14.97 "home" #d8dee9
+  within 0,55 180×745
+    line 39.4,535.25 to 139.6,535.25 #3f4758 1
+    box 6,539.25 167×260.75 #292e39
+    text 6,544.63 87.03×14.97 "Workspaces (2)" #ffffff
+    text 156.75,544.63 6.5×14.97 "▼" #d8dee9
+    box 124.5,543.25 14.5×18 r6 #323232
+    text 128.5,544.63 6.5×14.97 "⇅" #d8dee9
+    box 6,568.25 167×22 r3 #353c4a
+    box 6,568.25 167×22 r3 edge #3f4758 1
+    text 12,572.5 11.31×12.66 "🔍" #acb4c2
+    text 31.31,572 95.96×12.66 "Filter workspaces…" #d8dee9
+  within 0,595.25 180×204.75
+    box 6,595 167×28 r6 #4c566a
+    box 6,595 167×28 r6 edge #d8dee9 2
+    box 6,595 3×28 r6,0,0,6 #a3be8c
+    text 14,599.94 17.19×16.13 "▶ " #d8dee9
+    text 31,600.94 37.24×16.13 "Other" #d8dee9
+    box 6,627 167×26 r6 #566d93
+    text 17,632.38 31.62×14.97 "alpha" #ffffff
+    text 129.63,632.38 13.37×14.97 "📝" #ffffff
+    text 154.16,633.38 11.7×14.97 "⚙" #bfc8d6
+    box 6,657 167×26 r6 #64826b
+    text 17,662.38 25.62×14.97 "beta" #000000
+    text 154.16,663.38 11.7×14.97 "⚙" #29352c
+  within 0,0 1280×800
+    line 179.5,55 to 179.5,800 #3c3c3c 1
+  within 1100,55 180×745
+    box 1101,55 62.06×26 #3b4252
+  within 1101,55 179×745
+    box 1101,59 62.06×18 r6 #1c292f1a
+    text 1105,60.38 54.16×14.97 "Directory" #d8dee9
+    box 1105,75 54.06×2 r1 #88c0d0
+  within 1100,55 180×745
+    line 1101,87 to 1280,87 #3c3c3c 1
+  within 1101,93 179×438.25
+    text 1107,95.28 137.62×12.81 "…/saved_output_outli…" #88c0d0
+    box 1252.63,93 14.22×18 r6 #323232
+    text 1256.63,95.25 6.2×12.66 "+" #a0c9d7
+    box 1107,114 167×22 r3 #353c4a
+    box 1107,114 167×22 r3 edge #3f4758 1
+    text 1113,118.25 11.31×12.66 "🔍" #acb4c2
+    text 1132.31,117.75 65.96×12.66 "Search files…" #d8dee9
+    text 1107,142.88 100.03×14.97 "(empty directory)" #acb4c2 italic
+  within 1100,55 180×745
+    line 1136.8,535.25 to 1244.2,535.25 #3f4758 1
+    box 1101,539.25 179×26 #292e39
+    box 1101,564.25 179×1 #3f4758
+    box 1101,565.25 179×234.75 #2e3440
+    text 1263.75,544.63 6.5×14.97 "▼" #d8dee9
+    text 1232.31,544.63 13.37×14.97 "⬜" #d8dee9
+    text 1205.16,545.63 11.7×14.97 "⚙" #acb4c2
+    text 1105,544.63 34.56×14.97 "Notes" #d8dee9
+    text 1150.3,543.34 14.4×18.38 "👁" #acb4c2
+  within 1101,568.25 179×231.75
+    text 1105,569.88 108.22×13.97 "Notes for this " #d8dee9
+    text 1105,583.88 72.22×13.97 "workspace…" #d8dee9
+  within 0,0 1280×800
+    line 1100.5,55 to 1100.5,800 #3c3c3c 1
+  within 180,55 920×745
+    box 180,55 920×26 #282c37
+    line 180,80.5 to 1100,80.5 #3f4758 1
+  within 180,59 200×22
+    box 180,59 200×26 r6,6,0,0 #2e3440
+    box 180,59 200×26 r6,6,0,0 edge #3f4758 1
+    line 379.5,59 to 379.5,85 #3f4758 1
+  within 180,55 920×26
+    box 356,59 24×26 r6 #0c080914
+    text 364.05,63.94 7.9×16.13 "×" #ddc4cb
+  within 180,59 200×22
+    text 188,64.38 33.12×14.97 "home" #d8dee9
+  within 180,55 920×745
+    box 180,778 920×22 #3b4252
+  within 188,778 812×22
+    text 188,783.25 28.03×12.66 "home" #c0c8d4
+  within 180,55 920×745
+    text 1007.5,783.19 9×11.47 "⊞" #c0c8d4
+    text 1025.5,783.19 9×11.47 "⊟" #c0c8d4
+    box 1040,781 16×16 r6 #0c080914
+    text 1042.86,782.19 10.28×11.47 "✖" #c0c8d4
+    text 1063.5,783.19 5×11.47 "▲" #c0c8d4
+    text 1081.19,783.19 5.64×11.47 "−" #c0c8d4
+  within 180,81 920×697
+    box 180,81 920×697 #2e3440
+    text 184,83 686.03×17.47 "/tmp/ts-scenarios/saved_output_outlives_its_list/work/alpha no longer exists" #d8dee9
+    text 184,100 27.03×17.47 "ts$" #d8dee9
+    box 220.12,100.47 9.03×17.47 #cececec8
+  within 0,0 1280×800
+    box 0,0 1280×800 #0000008c
+    box 360,80 562×92 r8 #2e3440 edge #4c566a 1 inside
+    box 369,89 544×18 r6 #0a0a0a edge #c0deff 1 inside
+    text 373,89.88 138.2×14.97 "Search closed sessions..." #d8dee9
+  within 372,89 140.78×17
+    line 373,88.5 to 373,106.5 #c0deff 2
+  within 0,116 1280×420
+    box 369,116 544×47 r3 #434c5e
+    text 375,121.38 53.33×14.97 "Session 2" #d8dee9
+    text 865,122.25 41.53×12.66 "just now" #c4cad4
+    text 375,143.25 245.03×12.66 "...s-scenarios/saved_output_outlives_its_list/home" #c4cad4
+    text 628.22,143.25 57.71×12.66 "zsh  39 lines" #c4cad4
+window 2 "Terminal Studio — beta"
+  within 0,0 1000×700
+    box 0,0 1000×700 #282c37
+  within 0,0 1000×28
+    box 0,0 1000×27 #a6e3a1
+    line 0,27 to 1000,27 #3f4758 1
+    box 956,0 44×27 r6 #0c080914
+    text 974.33,5.88 7.33×14.97 "×" #000000
+    text 930.75,5.88 6.5×14.97 "□" #000000
+    text 886.78,5.88 6.45×14.97 "–" #000000
+    text 409.52,5.44 7×16.13 "←" #5d7f5a
+    text 453.52,5.44 7×16.13 "→" #5d7f5a
+    box 0,0 44×27 r6 #364f5626
+    box 15,8 5×11 r3,0,0,3 #3d565d
+    box 15,8 14×11 r3 edge #3d565d 1.5 inside
+    line 20,8 to 20,19 #3d565d 1.5
+    text 62.5,5.44 7×16.13 "⇆" #000000
+    text 90,7.75 82.03×12.66 "Ctrl+Shift+Space" #465f43
+    box 176.03,0 44×27 r6 #364f5626
+    circle 198.03,13.5 r5.69 edge #3d565d 1.5
+    line 198.03,13.5 to 198.03,9.51 #3d565d 1.5
+    line 198.03,13.5 to 200.99,13.5 #3d565d 1.5
+    text 751.7,5.44 12.6×16.13 "⌨" #000000
+    text 676.81,7.75 56.95×12.66 "Ctrl+Shift+/" #465f43
+    text 795.7,5.44 12.6×16.13 "⚙" #000000
+    box 824,0 44×27 r6 #364f5626
+    box 848,8 5×11 r0,3,3,0 #3d565d
+    box 839,8 14×11 r3 edge #3d565d 1.5 inside
+    line 848,8 to 848,19 #3d565d 1.5
+  within 483.02,0 125.97×27
+    text 483.02,5.88 90.57×14.97 "Terminal Studio" #465f43
+    text 576.52,5.88 5.96×14.97 "· " #465f43
+    text 582.64,5.88 25.62×14.97 "beta" #000000
+  within 0,0 1000×700
+    line 0,27.5 to 1000,27.5 #3c3c3c 1
+  within 0,28 1000×39
+    box 0,28 1000×38 #4a4a4b
+    text 981.5,39.38 6.5×14.97 "✕" #d8dee9
+    text 850.78,39.38 121.86×14.97 "Show in File Manager" #d8dee9
+    text 12,31.88 741.96×14.97 "⚠ Could not read your open tabs and closed terminals, so the app goes on without. The old files are kept as session.json.bak and " #d8dee9
+    text 12,46.88 117.2×14.97 "closed_sessions.bak." #d8dee9
+  within 0,0 1000×700
+    line 0,66.5 to 1000,66.5 #3c3c3c 1
+  within 0,67 210×633
+    box 148.81,71 54.19×18 r6 #323232
+    text 152.81,72.38 45.5×14.97 "+ New ▾" #d8dee9
+    box 126.31,71 14.5×18 r6 #323232
+    text 130.31,72.38 6.5×14.97 "⇅" #d8dee9
+    text 6,72.38 67.03×14.97 "Sessions (1)" #ffffff
+    line 6,99 to 203,99 #3c3c3c 1
+    box 6,105 197×22 r3 #353c4a
+    box 6,105 197×22 r3 edge #3f4758 1
+    text 12,109.25 11.31×12.66 "🔍" #acb4c2
+    text 31.31,108.75 78.96×12.66 "Filter sessions…" #d8dee9
+    box 6,132 197×22 r3 #353c4a
+    box 6,132 197×22 r3 edge #3f4758 1
+    text 191.5,137.25 5.5×12.66 "▾" #acb4c2
+  within 12,132 175.5×22
+    text 12,135.38 25.62×14.97 "beta" #d8dee9
+  within 0,67 210×633
+    line 45.4,670 to 163.6,670 #3f4758 1
+    box 6,674 197×26 #292e39
+    text 6,679.38 87.03×14.97 "Workspaces (2)" #ffffff
+    text 183.31,679.38 13.37×14.97 "▶" #d8dee9
+    box 154.5,678 14.5×18 r6 #323232
+    text 158.5,679.38 6.5×14.97 "⇅" #d8dee9
+  within 0,0 1000×700
+    line 209.5,67 to 209.5,700 #3c3c3c 1
+  within 740,67 260×633
+    box 741,67 62.06×26 #3b4252
+  within 741,67 259×633
+    box 741,71 62.06×18 r6 #1c292f1a
+    text 745,72.38 54.16×14.97 "Directory" #d8dee9
+    box 745,87 54.06×2 r1 #88c0d0
+  within 740,67 260×633
+    line 741,99 to 1000,99 #3c3c3c 1
+  within 741,105 259×561
+    text 747,104.88 104.03×14.97 "(no active session)" #acb4c2 italic
+  within 740,67 260×633
+    line 792.8,670 to 948.2,670 #3f4758 1
+    box 741,674 259×26 #292e39
+    box 741,699 259×1 #3f4758
+    text 980.31,679.38 13.37×14.97 "▶" #d8dee9
+    text 952.31,679.38 13.37×14.97 "⬜" #d8dee9
+    text 925.16,680.38 11.7×14.97 "⚙" #ebcb8b
+    text 745,679.38 34.56×14.97 "Notes" #d8dee9
+    text 784.81,679.38 13.37×14.97 "⚠" #ebcb8b
+  within 0,0 1000×700
+    line 740.5,67 to 740.5,700 #3c3c3c 1
+  within 210,67 530×633
+    text 437,367.44 75.44×16.13 "No sessions." #acb4c2
+    text 336,383.44 278.44×16.13 "Use '+ New' in the Sessions panel to add one." #acb4c2
+  within 0,0 1000×700
+    box 0,0 1000×700 #0000008c
+    box 250,80 502×92 r8 #2e3440 edge #4c566a 1 inside
+    box 259,89 484×18 r6 #0a0a0a
+    text 263,89.88 138.2×14.97 "Search closed sessions..." #d8dee9
+  within 0,116 1000×360
+    box 259,116 484×47 r3 #434c5e
+    text 265,121.38 53.33×14.97 "Session 2" #d8dee9
+    text 695,122.25 41.53×12.66 "just now" #c4cad4
+    text 265,143.25 245.03×12.66 "...s-scenarios/saved_output_outlives_its_list/home" #c4cad4
+    text 518.22,143.25 57.71×12.66 "zsh  39 lines" #c4cad4
+-- files
+new data/active_scrollback.bak/
+new data/active_scrollback.bak/1798238991221-1.zst
+  $ echo 'one was here'\r
+  one was here\r
+  $\r
+new data/active_scrollback.bak/1798238997278-3.zst
+  $ echo 'three was here'\r
+  three was here\r
+  $\r
+new data/active_scrollback.bak/1798239000005-2.zst
+  $ echo 'two was here'\r
+  two was here\r
+  $\r
+new data/active_scrollback.bak/1798239000005-4.zst
+  $ echo 'four was here'\r
+  four was here\r
+  $\r
+new data/active_scrollback.bak/session.json
+  {"active_group":1,"active_pane_index":1,"active_session_index":1,"group_layout":{"focused_group_id":1,"groups":[{"active_pane_index":6,"id":2,"info_bar":"Top","pane_indices":[2,3,4,6]},{"active_pane_index":1,"id":1,"info_bar":null,"pane_indices":[0,1,5]}],"layout":{"Split":{"a":{"Leaf":{"group_id":1}},"b":{"Leaf":{"group_id":2}},"dir":"Horizontal","ratio":0.35,"split_id":1}},"next_group_id":3,"next_split_id":2},"last_pane_per_group":[[1,1]],"left_panel_width":220.0,"nav_order":[0,1,2,3,4,5,6],"notes_panel_collapsed":false,"notes_panel_preview":false,"notes_panel_ratio":0.6,"panes":[{"content":{"Terminal":{"session_index":0}},"labels":[],"last_active_at":1798238978136,"manual_width":null,"workspace_id":null},{"content":{"Terminal":{"session_index":1}},"labels":[1],"last_active_at":1798238997379,"manual_width":null,"workspace_id":1},{"content":{"Terminal":{"session_index":2}},"labels":[],"last_active_at":1798238985030,"manual_width":null,"workspace_id":1},{"content":{"FileEditor":{"content":"first line of the plan\\nsecond line of the plan\\n","dirty":false,"path":"/tmp/ts-scenarios/saved_output_outlives_its_list/work/alpha/plan.txt","untitled":false,"workspace_id":1}},"labels":[],"last_active_at":1798238997168,"manual_width":null,"workspace_id":1,"zoom":1.5},{"content":{"NoteEditor":{"show_preview":true,"workspace_id":1}},"labels":[],"last_active_at":1798238988828,"manual_width":null,"workspace_id":1},{"content":{"FileEditor":{"content":"
+  (no line break at the end)
+new data/closed_sessions.bak/
+new data/closed_sessions.bak/manifest.json
+  { "version": 1, "next
+  (no line break at the end)
+new data/closed_sessions.bak/manifest.json.bak
+  { "version": 1, "next
+  (no line break at the end)
+new data/closed_sessions.bak/sb_00001.zst
+  of a closed terminal
+  (no line break at the end)
+changed data/closed_sessions/manifest.json
+  {
+    "version": 1,
+    "next_id": 2,
+    "records": [
+      {
+        "id": 1,
+        "closed_at": 4102444806,
+        "title": "Session 2",
+        "title_pinned": false,
+        "cwd": "/tmp/ts-scenarios/saved_output_outlives_its_list/home",
+        "shell": "zsh",
+        "workspace_id": null,
+        "workspace_name": null,
+        "cols": 100,
+        "rows": 39,
+        "line_count": 39,
+        "scrollback_file": "sb_00001.zst",
+        "claude_session_id": null
+      }
+    ]
+  }
+  (no line break at the end)
+changed data/closed_sessions/sb_00001.zst
+  ts$ said before it was closed\r
+changed data/session.json
+  {
+    "active_group": null,
+    "active_pane_index": 0,
+    "active_session_index": 0,
+    "group_layout": {
+      "focused_group_id": 1,
+      "groups": [
+        {
+          "active_pane_index": 0,
+          "id": 1,
+          "info_bar": null,
+          "pane_indices": [
+            0
+          ]
+        }
+      ],
+      "layout": {
+        "Leaf": {
+          "group_id": 1
+        }
+      },
+      "next_group_id": 2,
+      "next_split_id": 1
+    },
+    "last_pane_per_group": [
+      [
+        null,
+        0
+      ]
+    ],
+    "left_panel_width": 180.0,
+    "nav_order": [
+      0
+    ],
+    "notes_panel_collapsed": false,
+    "notes_panel_preview": false,
+    "notes_panel_ratio": 0.35,
+    "panes": [
+      {
+        "content": {
+          "Terminal": {
+            "session_index": 0
+          }
+        },
+        "labels": [],
+        "last_active_at": 4102444806364,
+        "manual_width": null,
+        "workspace_id": null
+      }
+    ],
+    "right_panel_width": 180.0,
+    "right_tab": "Directory",
+    "session_sort": "auto",
+    "sessions": [
+      {
+        "claude_session_id": null,
+        "command": null,
+        "cwd": "/tmp/ts-scenarios/saved_output_outlives_its_list/home",
+        "scrollback_file": null,
+        "title": "home",
+        "title_pinned": false
+      }
+    ],
+    "shown_md_tabs": [],
+    "window_nav_orders": [
+      {
+        "group_layout": {
+          "focused_group_id": 0,
+          "groups": [],
+          "layout": {
+            "Leaf": {
+              "group_id": 0
+            }
+          },
+          "next_group_id": 2,
+          "next_split_id": 1
+        },
+        "order": [
+          0
+        ],
+        "session_sort": "auto",
+        "shows": {
+          "Workspace": 2
+        },
+        "window": 1,
+        "workspace_order": [
+          1,
+          2
+        ],
+        "workspace_sort": "auto"
+      }
+    ],
+    "workspace_order": [
+      1,
+      2
+    ],
+    "workspace_panel_collapsed": false,
+    "workspace_panel_ratio": 0.35,
+    "workspace_sort": "auto"
+  }
+  (no line break at the end)
+new data/session.json.bak
+  {"active_group":1,"active_pane_index":1,"active_session_index":1,"group_layout":{"focused_group_id":1,"groups":[{"active_pane_index":6,"id":2,"info_bar":"Top","pane_indices":[2,3,4,6]},{"active_pane_index":1,"id":1,"info_bar":null,"pane_indices":[0,1,5]}],"layout":{"Split":{"a":{"Leaf":{"group_id":1}},"b":{"Leaf":{"group_id":2}},"dir":"Horizontal","ratio":0.35,"split_id":1}},"next_group_id":3,"next_split_id":2},"last_pane_per_group":[[1,1]],"left_panel_width":220.0,"nav_order":[0,1,2,3,4,5,6],"notes_panel_collapsed":false,"notes_panel_preview":false,"notes_panel_ratio":0.6,"panes":[{"content":{"Terminal":{"session_index":0}},"labels":[],"last_active_at":1798238978136,"manual_width":null,"workspace_id":null},{"content":{"Terminal":{"session_index":1}},"labels":[1],"last_active_at":1798238997379,"manual_width":null,"workspace_id":1},{"content":{"Terminal":{"session_index":2}},"labels":[],"last_active_at":1798238985030,"manual_width":null,"workspace_id":1},{"content":{"FileEditor":{"content":"first line of the plan\\nsecond line of the plan\\n","dirty":false,"path":"/tmp/ts-scenarios/saved_output_outlives_its_list/work/alpha/plan.txt","untitled":false,"workspace_id":1}},"labels":[],"last_active_at":1798238997168,"manual_width":null,"workspace_id":1,"zoom":1.5},{"content":{"NoteEditor":{"show_preview":true,"workspace_id":1}},"labels":[],"last_active_at":1798238988828,"manual_width":null,"workspace_id":1},{"content":{"FileEditor":{"content":"
+  (no line break at the end)
+new data/shell-integration/
+new data/shell-integration/zsh/
+new data/shell-integration/zsh/.zlogin
+  [[ -f "${_ts_orig_zdotdir:-$HOME}/.zlogin" ]] && builtin source "${_ts_orig_zdotdir:-$HOME}/.zlogin"
+new data/shell-integration/zsh/.zprofile
+  [[ -f "${_ts_orig_zdotdir:-$HOME}/.zprofile" ]] && builtin source "${_ts_orig_zdotdir:-$HOME}/.zprofile"
+new data/shell-integration/zsh/.zshenv
+  # Terminal Studio — zsh shell integration
+  _ts_orig_zdotdir="${_TS_ORIG_ZDOTDIR:-$HOME}"
+  [[ -f "$_ts_orig_zdotdir/.zshenv" ]] && builtin source "$_ts_orig_zdotdir/.zshenv"
+new data/shell-integration/zsh/.zshrc
+  builtin export ZDOTDIR="${_ts_orig_zdotdir:-$HOME}"
+  [[ -f "$ZDOTDIR/.zshrc" ]] && builtin source "$ZDOTDIR/.zshrc"
+  unset _ts_orig_zdotdir
+  
+  _terminal_studio_osc7() {
+    builtin printf '\\e]7;file://%s%s\\a' "$HOST" "$PWD"
+  }
+  precmd_functions+=(_terminal_studio_osc7)
+changed data/workspaces.json
+  {
+    "workspaces": [
+      {
+        "id": 1,
+        "name": "alpha",
+        "path": "/tmp/ts-scenarios/saved_output_outlives_its_list/work/alpha",
+        "color": [
+          137,
+          180,
+          250
+        ],
+        "host_window_id": null,
+        "last_activated": 0
+      },
+      {
+        "id": 2,
+        "name": "beta",
+        "path": "/tmp/ts-scenarios/saved_output_outlives_its_list/work/beta",
+        "color": [
+          166,
+          227,
+          161
+        ],
+        "host_window_id": 1,
+        "last_activated": 0
+      }
+    ]
+  }
+  (no line break at the end)
+deleted data/active_scrollback/
+deleted data/active_scrollback/1798238991221-1.zst
+deleted data/active_scrollback/1798238997278-3.zst
+deleted data/active_scrollback/1798239000005-2.zst
+deleted data/active_scrollback/1798239000005-4.zst
+-- window
+"home" 1280×800 at 100,60, focused, pointer Default, drawn again after 188 ms
+  Title("home")
+  SetTheme(Dark)
+  Title("home — alpha")
+  Title("home")
+"Terminal Studio — beta" 1000×700 at 140,100, pointer Default, not drawn again by itself
+  opened with title "beta — Terminal Studio", inner_size [1000.0 700.0], min_inner_size [640.0 400.0], decorations false
+  Title("Terminal Studio — beta")
+  SetTheme(Dark)
+-- state
+focus: pane 0 in split 1
+splits: 1
+split 1: panes [0], shows 0
+pane 0: terminal "home", session 1, in no workspace
+session 1: zsh "Session 1" 100×39 in /tmp/ts-scenarios/saved_output_outlives_its_list/home
+panels: left shown, right shown with Directory
+workspaces: alpha, beta; active: none
+window of beta: focus on pane none
+open: closed sessions

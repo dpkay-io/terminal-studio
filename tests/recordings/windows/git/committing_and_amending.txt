@@ -1,6 +1,8 @@
 == 1. asked for a message
 -- drawn
 window 1 "powershell.exe — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -42,11 +44,11 @@ window 1 "powershell.exe — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -66,26 +68,24 @@ window 1 "powershell.exe — alpha"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×40 r6 #637fb2
     box 6,586 167×40 r6 edge #3b3c4f 1
     box 6,586 3×40 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,590.38 31.62×14.97 "alpha" #000000
-  within 0,585.81 180×214.19
-    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
   within 6,586 167×40
-    text 17,610.75 31.51×12.66 "main · " #00000099
-    text 48,610.75 51.41×12.66 "1 changed" #f9e2af
+    text 17,610.75 31.51×12.66 "main · " #10151e
+    text 48,610.75 51.41×12.66 "1 changed" #171510
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 130.03×26 #313244
   within 1101,28 179×772
-    text 1105,33.38 54.16×14.97 "Directory" #6c7086
-    box 1163.06,32 67.97×18 r6 #4154788c
+    text 1105,33.38 54.16×14.97 "Directory" #969cb6
+    box 1163.06,32 67.97×18 r6 #29364f3b
     text 1167.06,33.38 60.03×14.97 "Git Diff (1)" #cdd6f4
     box 1167.06,48 59.97×2 r1 #89b4fa
   within 1100,28 180×772
@@ -108,9 +108,9 @@ window 1 "powershell.exe — alpha"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
@@ -136,22 +136,22 @@ window 1 "powershell.exe — alpha"
     box 217.71,30 8.43×16.31 #cececec8
   within 0,0 1280×800
     box 0,0 1280×800 #0000008c
-    box 336,315 608×173.94 r12 blur 12 #0b0b1396
-    box 340,317 600×165.94 r8 #1e1e2e edge #585b70 1 inside
-    text 357,333.94 49.42×16.13 "Commit" #cdd6f4
-    text 357,360.88 50.12×14.97 "Message" #a6adc8
-    box 357,379 566×29.94 r6 #0a0a0a edge #c0deff 1 inside
-    text 361,379.88 122.22×13.97 "Commit message..." #cdd6f4
-  within 360,379 124.81×16
-    line 361,378.5 to 361,395.5 #c0deff 2
+    box 379,315 522×173.94 r12 blur 12 #0b0b1396
+    box 383,317 514×165.94 r8 #1e1e2e edge #585b70 1 inside
+    text 400,333.94 49.42×16.13 "Commit" #cdd6f4
+    text 400,360.88 50.12×14.97 "Message" #a6adc8
+    box 400,379 480×29.94 r6 #0a0a0a edge #c0deff 1 inside
+    text 404,379.88 122.22×13.97 "Commit message..." #cdd6f4
+  within 403,379 124.81×16
+    line 404,378.5 to 404,395.5 #c0deff 2
   within 0,0 1280×800
-    text 375,419.31 112.03×14.97 "Amend last commit" #cdd6f4
-    box 357,419.94 14×14 r4 #313244
-    box 357,446.94 56.03×19 r6 #1b253513 edge #202a3c19 1 inside
-    text 362,448.81 46.03×14.97 "Commit" #4f5f7c80
-    box 421.03,446.94 48.34×19 r6 edge #3b3c4f 1 inside
-    text 426.03,448.81 38.32×14.97 "Cancel" #6c7086
-    text 477.38,449.69 103.26×12.66 "Ctrl+Enter to commit" #6c7086
+    text 418,419.31 112.03×14.97 "Amend last commit" #cdd6f4
+    box 400,419.94 14×14 r4 #313244
+    box 400,446.94 56.03×19 r6 #1b253513 edge #202a3c19 1 inside
+    text 405,448.81 46.03×14.97 "Commit" #71767e80
+    box 464.03,446.94 48.34×19 r6 edge #3b3c4f 1 inside
+    text 469.03,448.81 38.32×14.97 "Cancel" #969cb6
+    text 520.38,449.69 103.26×12.66 "Ctrl+Enter to commit" #969cb6
 -- files
 new data/notes/
 -- window
@@ -172,6 +172,8 @@ open: commit
 == 2. committed, and flashed (one frame)
 -- drawn
 window 1 "powershell.exe — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -213,11 +215,11 @@ window 1 "powershell.exe — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -237,26 +239,24 @@ window 1 "powershell.exe — alpha"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×40 r6 #637fb2
     box 6,586 167×40 r6 edge #3b3c4f 1
     box 6,586 3×40 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,590.38 31.62×14.97 "alpha" #000000
-  within 0,585.81 180×214.19
-    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
   within 6,586 167×40
-    text 17,610.75 31.51×12.66 "main · " #00000099
-    text 48,610.75 51.41×12.66 "1 changed" #f9e2af
+    text 17,610.75 31.51×12.66 "main · " #10151e
+    text 48,610.75 51.41×12.66 "1 changed" #171510
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 111.69×26 #313244
   within 1101,28 179×772
-    text 1105,33.38 54.16×14.97 "Directory" #6c7086
-    box 1163.06,32 49.63×18 r6 #4154788c
+    text 1105,33.38 54.16×14.97 "Directory" #969cb6
+    box 1163.06,32 49.63×18 r6 #29364f3b
     text 1167.06,33.38 42×14.97 "Git Diff" #cdd6f4
     box 1167.06,48 41.63×2 r1 #89b4fa
   within 1100,28 180×772
@@ -276,9 +276,9 @@ window 1 "powershell.exe — alpha"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
@@ -308,6 +308,8 @@ window 1 "powershell.exe — alpha"
 == 3. committed
 -- drawn
 window 1 "powershell.exe — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -349,11 +351,11 @@ window 1 "powershell.exe — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -373,26 +375,24 @@ window 1 "powershell.exe — alpha"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×40 r6 #637fb2
     box 6,586 167×40 r6 edge #3b3c4f 1
     box 6,586 3×40 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,590.38 31.62×14.97 "alpha" #000000
-  within 0,585.81 180×214.19
-    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
   within 6,586 167×40
-    text 17,610.75 31.51×12.66 "main · " #00000099
-    text 48,610.75 51.41×12.66 "1 changed" #f9e2af
+    text 17,610.75 31.51×12.66 "main · " #10151e
+    text 48,610.75 51.41×12.66 "1 changed" #171510
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 111.69×26 #313244
   within 1101,28 179×772
-    text 1105,33.38 54.16×14.97 "Directory" #6c7086
-    box 1163.06,32 49.63×18 r6 #4154788c
+    text 1105,33.38 54.16×14.97 "Directory" #969cb6
+    box 1163.06,32 49.63×18 r6 #29364f3b
     text 1167.06,33.38 42×14.97 "Git Diff" #cdd6f4
     box 1167.06,48 41.63×2 r1 #89b4fa
   within 1100,28 180×772
@@ -412,9 +412,9 @@ window 1 "powershell.exe — alpha"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
@@ -530,6 +530,8 @@ workspaces: alpha; active: alpha
 == 4. amending, with the last message
 -- drawn
 window 1 "powershell.exe — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -571,11 +573,11 @@ window 1 "powershell.exe — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -595,26 +597,24 @@ window 1 "powershell.exe — alpha"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×40 r6 #637fb2
     box 6,586 167×40 r6 edge #3b3c4f 1
     box 6,586 3×40 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,590.38 31.62×14.97 "alpha" #000000
-  within 0,585.81 180×214.19
-    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
   within 6,586 167×40
-    text 17,610.75 31.51×12.66 "main · " #00000099
-    text 48,610.75 51.41×12.66 "1 changed" #f9e2af
+    text 17,610.75 31.51×12.66 "main · " #10151e
+    text 48,610.75 51.41×12.66 "1 changed" #171510
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 130.03×26 #313244
   within 1101,28 179×772
-    text 1105,33.38 54.16×14.97 "Directory" #6c7086
-    box 1163.06,32 67.97×18 r6 #4154788c
+    text 1105,33.38 54.16×14.97 "Directory" #969cb6
+    box 1163.06,32 67.97×18 r6 #29364f3b
     text 1167.06,33.38 60.03×14.97 "Git Diff (1)" #cdd6f4
     box 1167.06,48 59.97×2 r1 #89b4fa
   within 1100,28 180×772
@@ -643,9 +643,9 @@ window 1 "powershell.exe — alpha"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
@@ -671,22 +671,22 @@ window 1 "powershell.exe — alpha"
     box 217.71,30 8.43×16.31 #cececec8
   within 0,0 1280×800
     box 0,0 1280×800 #0000008c
-    box 336,315 608×173.94 r12 blur 12 #0b0b1396
-    box 340,317 600×165.94 r8 #1e1e2e edge #585b70 1 inside
-    text 357,333.94 49.42×16.13 "Commit" #cdd6f4
-    text 357,360.88 50.12×14.97 "Message" #a6adc8
-    box 357,379 566×29.94 r6 #0a0a0a
-  within 360,379 45.34×29.94
-    text 361,379.88 43.22×13.97 "second" #cdd6f4
+    box 379,315 522×173.94 r12 blur 12 #0b0b1396
+    box 383,317 514×165.94 r8 #1e1e2e edge #585b70 1 inside
+    text 400,333.94 49.42×16.13 "Commit" #cdd6f4
+    text 400,360.88 50.12×14.97 "Message" #a6adc8
+    box 400,379 480×29.94 r6 #0a0a0a
+  within 403,379 45.34×29.94
+    text 404,379.88 43.22×13.97 "second" #cdd6f4
   within 0,0 1280×800
-    text 375,419.31 112.03×14.97 "Amend last commit" #cdd6f4
-    box 357,419.94 14×14 r4 #45475a edge #969696 1 inside
-    path 360,426.94 364,430.94 368,422.94 edge #f5f5f5 1.5
-    box 357,446.94 56.03×19 r6 #364a6926 edge #3f547832 1 inside
-    text 362,448.81 46.03×14.97 "Commit" #9dbef8
-    box 421.03,446.94 48.34×19 r6 edge #3b3c4f 1 inside
-    text 426.03,448.81 38.32×14.97 "Cancel" #6c7086
-    text 477.38,449.69 103.26×12.66 "Ctrl+Enter to commit" #6c7086
+    text 418,419.31 112.03×14.97 "Amend last commit" #cdd6f4
+    box 400,419.94 14×14 r4 #45475a edge #969696 1 inside
+    path 403,426.94 407,430.94 411,422.94 edge #f5f5f5 1.5
+    box 400,446.94 56.03×19 r6 #364a6926 edge #3f547832 1 inside
+    text 405,448.81 46.03×14.97 "Commit" #e1ebfc
+    box 464.03,446.94 48.34×19 r6 edge #3b3c4f 1 inside
+    text 469.03,448.81 38.32×14.97 "Cancel" #969cb6
+    text 520.38,449.69 103.26×12.66 "Ctrl+Enter to commit" #969cb6
 -- files
 new work/alpha/more.txt
   more
@@ -705,6 +705,8 @@ open: commit
 == 5. amended
 -- drawn
 window 1 "powershell.exe — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -746,11 +748,11 @@ window 1 "powershell.exe — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -770,26 +772,24 @@ window 1 "powershell.exe — alpha"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×40 r6 #637fb2
     box 6,586 167×40 r6 edge #3b3c4f 1
     box 6,586 3×40 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,590.38 31.62×14.97 "alpha" #000000
-  within 0,585.81 180×214.19
-    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
   within 6,586 167×40
-    text 17,610.75 31.51×12.66 "main · " #00000099
-    text 48,610.75 51.41×12.66 "1 changed" #f9e2af
+    text 17,610.75 31.51×12.66 "main · " #10151e
+    text 48,610.75 51.41×12.66 "1 changed" #171510
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 111.69×26 #313244
   within 1101,28 179×772
-    text 1105,33.38 54.16×14.97 "Directory" #6c7086
-    box 1163.06,32 49.63×18 r6 #4154788c
+    text 1105,33.38 54.16×14.97 "Directory" #969cb6
+    box 1163.06,32 49.63×18 r6 #29364f3b
     text 1167.06,33.38 42×14.97 "Git Diff" #cdd6f4
     box 1167.06,48 41.63×2 r1 #89b4fa
   within 1100,28 180×772
@@ -809,9 +809,9 @@ window 1 "powershell.exe — alpha"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
@@ -849,6 +849,8 @@ workspaces: alpha; active: alpha
 == 6. a commit that fails (one frame)
 -- drawn
 window 1 "powershell.exe — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -890,11 +892,11 @@ window 1 "powershell.exe — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -914,26 +916,24 @@ window 1 "powershell.exe — alpha"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×40 r6 #637fb2
     box 6,586 167×40 r6 edge #3b3c4f 1
     box 6,586 3×40 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,590.38 31.62×14.97 "alpha" #000000
-  within 0,585.81 180×214.19
-    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
   within 6,586 167×40
-    text 17,610.75 31.51×12.66 "main · " #00000099
-    text 48,610.75 51.41×12.66 "1 changed" #f9e2af
+    text 17,610.75 31.51×12.66 "main · " #10151e
+    text 48,610.75 51.41×12.66 "1 changed" #171510
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 130.03×26 #313244
   within 1101,28 179×772
-    text 1105,33.38 54.16×14.97 "Directory" #6c7086
-    box 1163.06,32 67.97×18 r6 #4154788c
+    text 1105,33.38 54.16×14.97 "Directory" #969cb6
+    box 1163.06,32 67.97×18 r6 #29364f3b
     text 1167.06,33.38 60.03×14.97 "Git Diff (1)" #cdd6f4
     box 1167.06,48 59.97×2 r1 #89b4fa
   within 1100,28 180×772
@@ -962,9 +962,9 @@ window 1 "powershell.exe — alpha"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
@@ -994,6 +994,8 @@ window 1 "powershell.exe — alpha"
 == 7. an amend that fails (one frame)
 -- drawn
 window 1 "powershell.exe — alpha"
+  within 0,0 1280×800
+    box 0,0 1280×800 #181825
   within 0,0 1280×28
     box 0,0 1280×27 #89b4fa
     line 0,27 to 1280,27 #3b3c4f 1
@@ -1035,11 +1037,11 @@ window 1 "powershell.exe — alpha"
     line 6,60 to 173,60 #3c3c3c 1
     box 6,66 167×22 r3 #292a3b
     box 6,66 167×22 r3 edge #3b3c4f 1
-    text 12,70.25 11.31×12.66 "🔍" #6c7086
+    text 12,70.25 11.31×12.66 "🔍" #969cb6
     text 31.31,69.75 78.96×12.66 "Filter sessions…" #cdd6f4
     box 6,93 167×22 r3 #292a3b
     box 6,93 167×22 r3 edge #3b3c4f 1
-    text 161.5,98.25 5.5×12.66 "▾" #6c7086
+    text 161.5,98.25 5.5×12.66 "▾" #969cb6
   within 12,93 145.5×22
     text 12,96.38 86.56×14.97 "All Workspaces" #cdd6f4
   within 6,120 167×26
@@ -1059,26 +1061,24 @@ window 1 "powershell.exe — alpha"
     text 128.5,535.19 6.5×14.97 "⇅" #cdd6f4
     box 6,558.81 167×22 r3 #292a3b
     box 6,558.81 167×22 r3 edge #3b3c4f 1
-    text 12,563.06 11.31×12.66 "🔍" #6c7086
+    text 12,563.06 11.31×12.66 "🔍" #969cb6
     text 31.31,562.56 95.96×12.66 "Filter workspaces…" #cdd6f4
   within 0,585.81 180×214.19
     box 6,586 167×40 r6 #637fb2
     box 6,586 167×40 r6 edge #3b3c4f 1
     box 6,586 3×40 r6,0,0,6 #a6e3a1
-  within 6,586 141×26
     text 17,590.38 31.62×14.97 "alpha" #000000
-  within 0,585.81 180×214.19
-    text 154.16,592.38 11.7×14.97 "⚙" #00000066
+    text 154.16,592.38 11.7×14.97 "⚙" #283449
   within 6,586 167×40
-    text 17,610.75 31.51×12.66 "main · " #00000099
-    text 48,610.75 51.41×12.66 "1 changed" #f9e2af
+    text 17,610.75 31.51×12.66 "main · " #10151e
+    text 48,610.75 51.41×12.66 "1 changed" #171510
   within 0,0 1280×800
     line 179.5,28 to 179.5,800 #3c3c3c 1
   within 1100,28 180×772
     box 1101,28 130.03×26 #313244
   within 1101,28 179×772
-    text 1105,33.38 54.16×14.97 "Directory" #6c7086
-    box 1163.06,32 67.97×18 r6 #4154788c
+    text 1105,33.38 54.16×14.97 "Directory" #969cb6
+    box 1163.06,32 67.97×18 r6 #29364f3b
     text 1167.06,33.38 60.03×14.97 "Git Diff (1)" #cdd6f4
     box 1167.06,48 59.97×2 r1 #89b4fa
   within 1100,28 180×772
@@ -1107,9 +1107,9 @@ window 1 "powershell.exe — alpha"
     box 1101,555.8 179×244.2 #1e1e2e
     text 1263.75,535.19 6.5×14.97 "▼" #cdd6f4
     text 1232.31,535.19 13.37×14.97 "⬜" #cdd6f4
-    text 1205.16,536.19 11.7×14.97 "⚙" #6c7086
+    text 1205.16,536.19 11.7×14.97 "⚙" #969cb6
     text 1105,535.19 34.56×14.97 "Notes" #cdd6f4
-    text 1150.3,533.91 14.4×18.38 "👁" #6c7086
+    text 1150.3,533.91 14.4×18.38 "👁" #969cb6
   within 1101,558.81 179×241.19
     text 1105,560.88 108.22×13.97 "Notes for this " #cdd6f4
     text 1105,574.88 72.22×13.97 "workspace…" #cdd6f4
