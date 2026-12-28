@@ -1469,7 +1469,7 @@ impl App {
             ui.add_space(theme::SP_3);
 
             let prev_amend = self.commit_amend;
-            ui.checkbox(&mut self.commit_amend, "Amend last commit");
+            crate::ui_kit::checkbox(ui, &mut self.commit_amend, "Amend last commit");
             if self.commit_amend && !prev_amend {
                 if let Some(cwd) = self.active_pane_cwd() {
                     self.workers.git_worker.enqueue_last_commit_msg(&cwd);
@@ -1544,7 +1544,7 @@ impl App {
             ui.label("Push commits to the remote branch?");
             ui.add_space(theme::SP_3);
 
-            ui.checkbox(&mut self.push_force, "Force push");
+            crate::ui_kit::checkbox(ui, &mut self.push_force, "Force push");
             if self.push_force {
                 ui.add_space(theme::SP_1);
                 ui.label(

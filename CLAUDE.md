@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1551 on macOS)
+cargo test               # all unit tests (1554 on macOS)
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
 RUST_LOG=debug cargo run # enable debug logging
 ```
@@ -170,6 +170,7 @@ The Rust version is pinned in `rust-toolchain.toml` (1.99.1); local, CI and rele
 | File | Responsibility |
 |------|---------------|
 | `src/ui_kit/buttons.rs` | `IconButton`, `ActionButton`, `IconButtonStyle` (Default, Danger), `ActionButtonStyle`; themed button wrappers; `icon_color()`: an icon button is drawn in the caller's colour at rest (readable on what it sits on), the theme's text made AA on `surface1` while hovered (Default) or the error red (Danger); `color_swatch()` (✓ on the chosen one, in a colour that reads on it) |
+| `src/ui_kit/choices.rs` | `checkbox()`, `radio()`, `drop_down()`: egui's, with the pointing hand. egui's own buttons, menus and their entries get it from the style (`interact_cursor`, set in `theme::apply_widget_metrics()`) |
 | `src/ui_kit/containers.rs` | `dialog()`, `DialogConfig`, `DialogResponse`, `DialogAnchor`, `DialogWidth`; flex-box layouts; `popup_below()` (a popup list under a widget, items filling its width — every dropdown and the terminal menu) |
 | `src/ui_kit/layout.rs` | Grid/flex helpers; responsive layout utilities |
 | `src/ui_kit/lists.rs` | Scrollable list rendering with selection tracking |
@@ -507,6 +508,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/renderer_choice.rs` | 14 | default/forced renderer order, `--renderer=` parsing, fallback only for renderer failures, a set `WGPU_POWER_PREF` wins, integrated GPU by default on Linux only, the wgpu options carry it; an X server without Present keeps wgpu off Vulkan (GL kept), a set `WGPU_BACKEND` wins, other displays keep every backend, X11 only without Wayland (empty variables unset) |
 | `src/x11_probe.rs` | 0 (+2 Linux) | no server gives no answer (nothing closed), a server lists its extensions and not a made-up one |
 | `src/app/state.rs` | 15 | pane workspace follows the folder, falls back to the opening workspace, none when deleted; a discard request runs the frame's UI once (egui would run it twice); egui's style follows the app theme, not the OS; the style keeps the app's widget metrics and placeholder colour, a pane of a deleted workspace is under Other |
+| `src/ui_kit/choices.rs` | 3 | everything to click shows the pointing hand (checkbox, radio choice, drop-down, button, menu entry, list entry, menu, submenu), greyed out it keeps the arrow, plain text never shows it |
 | `src/ui_kit/containers.rs` | 1 | popup list items fill a list at least as wide as its anchor |
 | `src/ui_kit/text.rs` | 2 | a placeholder is drawn in its text box's font (font id and text style) |
 | `src/app/ui/pane_renderer.rs` | 11 | drop-preview geometry: join covers the leaf, each edge covers the matching half; the active text box id is read and written without taking egui's context lock twice (no deadlock, also while another thread asks for repaints); a press in another split's content focuses it, outside it or on a popup over it does not; on its bar or edge grab strip only a click does, a drag from its bar never |
@@ -527,7 +529,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/pty/hangup.rs` | 5 | a closing tab's shell is hung up once, a disarmed handle never kills, clones share state, a failing kill is logged, a real PTY shell ends |
 | `src/macos_hotkeys.rs` | 5 | macOS's own shortcuts read (⇧⌘3, ⌃⌘Space), unknown key codes skipped, unique key codes, the live system list |
 | `src/app/macos_quit.rs` | 2 | a macOS quit request is cancelled and reported once, names NUL-terminated |
-| **Total** | **1551 + 3 ignored (2 macOS, 1 benchmark)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1554 + 3 ignored (2 macOS, 1 benchmark)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 

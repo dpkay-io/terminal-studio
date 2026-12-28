@@ -128,7 +128,7 @@ fn single_folder_form(
     ui.add_space(theme::SP_5);
 
     let entry = &mut dialog.entries[0];
-    ui.checkbox(&mut entry.save_as_workspace, ui_kit::label(SAVE_LABEL));
+    ui_kit::checkbox(ui, &mut entry.save_as_workspace, ui_kit::label(SAVE_LABEL));
     ui.add_space(theme::SP_3);
     if entry.save_as_workspace {
         ui.label(ui_kit::label_secondary("Name"));
@@ -169,8 +169,7 @@ fn folder_row(ui: &mut egui::Ui, entry: &mut FolderEntry, check: &EntryCheck, fo
     let t = theme::active();
     let colors_open_id = ui.scope_id().with("colors_open");
     ui.horizontal(|ui| {
-        ui.checkbox(&mut entry.save_as_workspace, "")
-            .on_hover_text(SAVE_TOOLTIP);
+        ui_kit::checkbox(ui, &mut entry.save_as_workspace, "").on_hover_text(SAVE_TOOLTIP);
         if entry.save_as_workspace {
             color_button(ui, entry, colors_open_id);
             name_field(ui, entry, focus);

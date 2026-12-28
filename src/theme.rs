@@ -648,6 +648,8 @@ pub fn apply_widget_metrics(style: &mut egui::Style) {
     style.animation_time = EGUI_ANIMATION_S;
     style.interaction.resize_grab_radius_side = PANEL_RESIZE_GRAB;
     style.visuals.handle_shape = egui::style::HandleShape::Circle;
+    // Everything egui draws as a button: menus and their entries too.
+    style.visuals.interact_cursor = Some(egui::CursorIcon::PointingHand);
 }
 
 // ── Stroke widths ───────────────────────────────────────────────────────────
