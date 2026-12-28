@@ -186,7 +186,7 @@ pub fn collapse_arrow(ui: &mut egui::Ui, collapsed: bool, tip: String) -> egui::
 mod tests {
     use super::*;
     use crate::egui_test_frames::{click_at, run_ui};
-    use crate::ui_kit::testing::{assert_draws_like, pressed};
+    use crate::ui_kit::testing::{app_context, assert_draws_like, pressed};
 
     const TITLE: &str = "Workspaces (3)";
     const TIP: &str = "\u{2318}[ / \u{2318}] to switch";
@@ -313,6 +313,41 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// Where the next widget goes.
+    fn after(draw: impl FnOnce(&mut egui::Ui)) -> egui::Rect {
+        let mut at = None;
+        let mut draw = Some(draw);
+        run_ui(&app_context(), egui::RawInput::default(), |ui| {
+            if let Some(draw) = draw.take() {
+                draw(ui);
+                at = Some(ui.cursor());
+            }
+        });
+        at.expect("a frame was drawn")
+    }
+
+    #[test]
+    fn a_caption_and_a_list_title_leave_the_space_they_did() {
+        assert_eq!(
+            after(|ui| {
+                SectionHeader::caption(TITLE).show(ui, |_| {});
+            }),
+            after(|ui| {
+                caption_by_hand(ui);
+            }),
+        );
+        assert_eq!(
+            after(|ui| {
+                SectionHeader::new(TITLE).show(ui, |ui| {
+                    action(ui);
+                });
+            }),
+            after(|ui| {
+                list_by_hand(ui, None, false);
+            }),
+        );
     }
 
     #[test]
