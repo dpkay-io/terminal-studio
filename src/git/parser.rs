@@ -26,7 +26,7 @@ pub struct GitFileStatus {
 /// Git's `--porcelain` output quotes filenames containing non-ASCII or special
 /// characters using C-style escaping: `"\303\251file"` for `éfile`.
 /// This function strips the outer quotes, processes escape sequences
-/// (`\\`, `\"`, `\n`, `\t`, `\NNN` octal), and interprets the result as UTF-8.
+/// (`\\`, `\"`, `\n` and the like, `\NNN` octal), and interprets the result as UTF-8.
 fn unquote_git_path(s: &str) -> String {
     if !(s.starts_with('"') && s.ends_with('"') && s.len() >= 2) {
         return s.to_string();
@@ -41,13 +41,19 @@ fn unquote_git_path(s: &str) -> String {
                 Some(b'"') => bytes.push(b'"'),
                 Some(b'n') => bytes.push(b'\n'),
                 Some(b't') => bytes.push(b'\t'),
+                Some(b'r') => bytes.push(b'\r'),
+                Some(b'a') => bytes.push(0x07),
+                Some(b'b') => bytes.push(0x08),
+                Some(b'v') => bytes.push(0x0B),
+                Some(b'f') => bytes.push(0x0C),
                 Some(d @ b'0'..=b'7') => {
                     // Octal escape: up to 3 digits
                     let mut val: u8 = d - b'0';
                     for _ in 0..2 {
                         if let Some(&next) = chars.peek() {
                             if (b'0'..=b'7').contains(&next) {
-                                val = val * 8 + (next - b'0');
+                                // Past `\377` is no byte: git never writes it.
+                                val = val.wrapping_mul(8).wrapping_add(next - b'0');
                                 chars.next();
                             } else {
                                 break;
@@ -81,6 +87,24 @@ fn extract_rename_paths(raw: &str) -> (String, Option<String>) {
     }
 }
 
+/// The kind a letter of the staged or the unstaged column stands for.
+fn kind_of(letter: u8) -> Option<FileChangeKind> {
+    match letter {
+        // `T`: a file that became a symlink, or the other way round.
+        b'M' | b'T' => Some(FileChangeKind::Modified),
+        // `C`: a copy, with `status.renames = copies`.
+        b'A' | b'C' => Some(FileChangeKind::Added),
+        b'D' => Some(FileChangeKind::Deleted),
+        b'R' => Some(FileChangeKind::Renamed),
+        _ => None,
+    }
+}
+
+/// Whether both sides of a merge touched the file and git left it to the user.
+fn is_unmerged(x: u8, y: u8) -> bool {
+    x == b'U' || y == b'U' || (x == y && matches!(x, b'A' | b'D'))
+}
+
 /// Parse the full output of `git status --porcelain` into a list of
 /// [`GitFileStatus`] entries.
 ///
@@ -90,108 +114,40 @@ fn extract_rename_paths(raw: &str) -> (String, Option<String>) {
 /// areas.
 pub fn parse_git_status(output: &str) -> Vec<GitFileStatus> {
     let mut entries = Vec::new();
-
     for line in output.lines() {
-        if line.len() < 3 {
-            continue;
-        }
-        let x = line.as_bytes()[0];
-        let y = line.as_bytes()[1];
-        let Some(raw_path) = line.get(3..) else {
+        let (Some(&[x, y]), Some(raw_path)) = (line.as_bytes().first_chunk::<2>(), line.get(3..))
+        else {
             continue;
         };
-
-        // Unmerged (conflicted) entries — both columns are significant
-        let is_conflict = matches!(
-            (x, y),
-            (b'U', b'U') | (b'A', b'A') | (b'D', b'U') | (b'U', b'D')
-        );
-        if is_conflict {
-            let path = unquote_git_path(raw_path);
-            entries.push(GitFileStatus {
-                kind: FileChangeKind::Conflicted,
-                path,
-                original_path: None,
-                staged: false,
-            });
-            continue;
-        }
-
-        // Staged (index) changes -- first column
-        match x {
-            b'M' => {
-                let path = unquote_git_path(raw_path);
-                entries.push(GitFileStatus {
-                    kind: FileChangeKind::Modified,
-                    path,
-                    original_path: None,
-                    staged: true,
-                });
-            }
-            b'A' => {
-                let path = unquote_git_path(raw_path);
-                entries.push(GitFileStatus {
-                    kind: FileChangeKind::Added,
-                    path,
-                    original_path: None,
-                    staged: true,
-                });
-            }
-            b'D' => {
-                let path = unquote_git_path(raw_path);
-                entries.push(GitFileStatus {
-                    kind: FileChangeKind::Deleted,
-                    path,
-                    original_path: None,
-                    staged: true,
-                });
-            }
-            b'R' => {
-                let (new_path, old_path) = extract_rename_paths(raw_path);
-                entries.push(GitFileStatus {
-                    kind: FileChangeKind::Renamed,
-                    path: new_path,
-                    original_path: old_path,
-                    staged: true,
-                });
-            }
-            _ => {}
-        }
-
-        // Unstaged (working-tree) changes -- second column
-        if x == b'?' && y == b'?' {
-            let path = unquote_git_path(raw_path);
-            entries.push(GitFileStatus {
-                kind: FileChangeKind::Untracked,
-                path,
-                original_path: None,
-                staged: false,
-            });
+        let has_two_paths = [x, y].iter().any(|letter| matches!(letter, b'R' | b'C'));
+        let (path, original_path) = if has_two_paths {
+            extract_rename_paths(raw_path)
         } else {
-            match y {
-                b'M' => {
-                    let path = unquote_git_path(raw_path);
-                    entries.push(GitFileStatus {
-                        kind: FileChangeKind::Modified,
-                        path,
-                        original_path: None,
-                        staged: false,
-                    });
-                }
-                b'D' => {
-                    let path = unquote_git_path(raw_path);
-                    entries.push(GitFileStatus {
-                        kind: FileChangeKind::Deleted,
-                        path,
-                        original_path: None,
-                        staged: false,
-                    });
-                }
-                _ => {}
+            (unquote_git_path(raw_path), None)
+        };
+        let mut push = |kind: FileChangeKind, staged: bool| {
+            entries.push(GitFileStatus {
+                kind,
+                path: path.clone(),
+                original_path: original_path
+                    .clone()
+                    .filter(|_| kind == FileChangeKind::Renamed),
+                staged,
+            });
+        };
+        if is_unmerged(x, y) {
+            push(FileChangeKind::Conflicted, false);
+        } else if x == b'?' {
+            push(FileChangeKind::Untracked, false);
+        } else {
+            if let Some(kind) = kind_of(x) {
+                push(kind, true);
+            }
+            if let Some(kind) = kind_of(y) {
+                push(kind, false);
             }
         }
     }
-
     entries
 }
 
@@ -397,5 +353,47 @@ mod tests {
         assert_eq!(entries[0].kind, FileChangeKind::Modified);
         assert_eq!(entries[1].kind, FileChangeKind::Conflicted);
         assert_eq!(entries[2].kind, FileChangeKind::Untracked);
+    }
+
+    #[test]
+    fn every_unmerged_state_is_a_conflict() {
+        for state in ["DD", "AU", "UD", "UA", "DU", "AA", "UU"] {
+            let entries = parse_git_status(&format!("{state} a.txt\n"));
+            assert_eq!(entries.len(), 1, "{state}");
+            assert_eq!(entries[0].kind, FileChangeKind::Conflicted, "{state}");
+            assert!(!entries[0].staged, "{state}");
+        }
+    }
+
+    #[test]
+    fn a_changed_type_an_intent_to_add_and_a_copy_are_listed() {
+        let entries = parse_git_status("T  link\n A planned.txt\nC  a.txt -> b.txt\n");
+        let listed: Vec<_> = entries
+            .iter()
+            .map(|e| (e.path.as_str(), e.kind, e.staged))
+            .collect();
+        assert_eq!(
+            listed,
+            [
+                ("link", FileChangeKind::Modified, true),
+                ("planned.txt", FileChangeKind::Added, false),
+                ("b.txt", FileChangeKind::Added, true),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_renamed_file_changed_since_is_listed_twice() {
+        let entries = parse_git_status("RM old.rs -> new.rs\n");
+        assert_eq!(entries.len(), 2);
+        assert_eq!(entries[0].original_path.as_deref(), Some("old.rs"));
+        assert_eq!(entries[1].kind, FileChangeKind::Modified);
+        assert_eq!(entries[1].path, "new.rs");
+        assert_eq!(entries[1].original_path, None);
+    }
+
+    #[test]
+    fn an_escape_past_a_byte_is_no_crash() {
+        assert_eq!(unquote_git_path(r#""\777""#).chars().count(), 1);
     }
 }

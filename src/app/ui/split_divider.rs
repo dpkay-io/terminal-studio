@@ -67,7 +67,7 @@ pub(in crate::app) fn split_divider(
     edits: &mut Vec<SplitEdit>,
 ) {
     let div_id = egui::Id::unique(("group_split_div", split_id));
-    let div_resp = ui.interact(div_rect, div_id, egui::Sense::click_and_drag());
+    let div_resp = ui.interact(div_rect, div_id, egui::Sense::CLICK | egui::Sense::DRAG);
     let menu_open = egui::Popup::is_id_open(ui.ctx(), egui::Popup::default_response_id(&div_resp));
     let is_active = div_resp.dragged() || div_resp.hovered() || menu_open;
     let anim_t = ui

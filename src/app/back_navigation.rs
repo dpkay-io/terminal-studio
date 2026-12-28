@@ -83,7 +83,7 @@ impl App {
         self.pane_state
             .panes
             .iter()
-            .any(|p| p.id == id && self.pane_passes_tab_filter(p))
+            .any(|p| p.id == id && self.tab_shown_here(p))
     }
 }
 

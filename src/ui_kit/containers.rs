@@ -11,6 +11,17 @@ pub enum DialogWidth {
     Responsive { pct: f32, min: f32, max: f32 },
 }
 
+impl DialogWidth {
+    /// The width in a window that wide, which it never exceeds.
+    pub fn in_window(&self, window_w: f32) -> f32 {
+        match *self {
+            Self::Fixed(w) => w,
+            Self::Responsive { pct, min, max } => (window_w * pct).clamp(min, max),
+        }
+        .min(window_w)
+    }
+}
+
 pub struct DialogConfig {
     pub width: DialogWidth,
     pub max_height: f32,
@@ -41,75 +52,48 @@ pub fn dialog(
     config: DialogConfig,
     add_contents: impl FnOnce(&mut egui::Ui),
 ) -> DialogResponse {
-    let screen_rect = ctx.content_rect();
-    let mut dismissed = false;
-
-    let open_t = ctx.animate_bool_with_time(
-        egui::Id::unique(("dialog_fade", id_base)),
-        true,
-        theme::ANIM_NORMAL,
+    // Never past the window's edges, whatever the contents ask for.
+    let room = super::overlay_room(ctx) - egui::Vec2::splat(2.0 * config.margin);
+    let width = config.width.in_window(ctx.content_rect().width());
+    let place = match config.anchor {
+        DialogAnchor::Center => super::OverlayPlace::Center,
+    };
+    let dismissed = super::overlay(
+        ctx,
+        id_base,
+        place,
+        config.dismiss_on_click_outside,
+        |ui, _| {
+            egui::Frame::NONE
+                .fill(theme::active().bg_term)
+                .corner_radius(egui::CornerRadius::same(theme::R_LG))
+                .stroke(egui::Stroke::new(
+                    theme::STROKE_THIN,
+                    theme::active().surface2,
+                ))
+                .shadow(egui::epaint::Shadow {
+                    offset: [0, 2],
+                    blur: 12,
+                    spread: 4,
+                    color: theme::active().shadow_md,
+                })
+                .inner_margin(theme::margin_same(config.margin))
+                .show(ui, |ui| {
+                    match config.width {
+                        DialogWidth::Fixed(_) => {
+                            ui.set_max_width(room.x);
+                            ui.set_min_width(width.min(room.x));
+                        }
+                        DialogWidth::Responsive { .. } => ui.set_width(width.min(room.x)),
+                    }
+                    ui.set_max_height(config.max_height.min(room.y));
+                    add_contents(ui);
+                });
+        },
     );
-
-    egui::Area::new(id_base.with("_dim"))
-        .fixed_pos(screen_rect.min)
-        .order(egui::Order::Foreground)
-        .show(ctx, |ui| {
-            if config.dismiss_on_click_outside {
-                let resp = ui.interact(
-                    screen_rect,
-                    id_base.with("_dim_click"),
-                    egui::Sense::click(),
-                );
-                if resp.clicked() {
-                    dismissed = true;
-                }
-            }
-            let dim_alpha = (theme::ALPHA_OVERLAY_DIM as f32 * open_t) as u8;
-            ui.painter()
-                .rect_filled(screen_rect, 0.0, egui::Color32::from_black_alpha(dim_alpha));
-        });
-
-    let dialog_w = match config.width {
-        DialogWidth::Fixed(w) => w,
-        DialogWidth::Responsive { pct, min, max } => (screen_rect.width() * pct).clamp(min, max),
-    };
-
-    let area = egui::Area::new(id_base.with("_dialog")).order(egui::Order::Tooltip);
-
-    let area = match config.anchor {
-        DialogAnchor::Center => area.anchor(egui::Align2::CENTER_CENTER, egui::vec2(0.0, 0.0)),
-    };
-
-    area.show(ctx, |ui| {
-        let base = theme::active().bg_term;
-        let frame_fill = crate::theme::with_alpha(base, (255.0 * open_t) as u8);
-
-        egui::Frame::NONE
-            .fill(frame_fill)
-            .corner_radius(egui::CornerRadius::same(theme::R_LG))
-            .stroke(egui::Stroke::new(
-                theme::STROKE_THIN,
-                theme::active().surface2,
-            ))
-            .shadow(egui::epaint::Shadow {
-                offset: [0, 2],
-                blur: 12,
-                spread: 4,
-                color: theme::active().shadow_md,
-            })
-            .inner_margin(theme::margin_same(config.margin))
-            .show(ui, |ui| {
-                ui.set_min_width(dialog_w);
-                ui.set_max_height(config.max_height);
-                add_contents(ui);
-            });
-    });
-
-    if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
-        dismissed = true;
+    DialogResponse {
+        dismissed: dismissed.is_some(),
     }
-
-    DialogResponse { dismissed }
 }
 
 // ── Dialog header ──────────────────────────────────────────────────────────
@@ -133,7 +117,7 @@ pub fn dialog_header_with_close(ui: &mut egui::Ui, title: &str) -> bool {
                 egui::Button::new(
                     egui::RichText::new("\u{00d7}")
                         .size(theme::FONT_UI_LG)
-                        .color(theme::active().fg_muted),
+                        .color(super::on_plain_button(ui, theme::active().fg_muted)),
                 )
                 .corner_radius(theme::R_MD)
                 .min_size(egui::vec2(theme::BTN_W, theme::BTN_W)),
