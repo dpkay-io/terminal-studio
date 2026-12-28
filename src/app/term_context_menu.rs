@@ -27,6 +27,7 @@ const ANCHOR_WIDTH: f32 = 160.0;
 const ANCHOR_HEIGHT: f32 = 1.0;
 /// Narrowest the menu gets.
 const MENU_MIN_WIDTH: f32 = 140.0;
+
 /// What a click in the menu asks for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum TermMenuAction {

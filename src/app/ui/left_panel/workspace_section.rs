@@ -2,9 +2,9 @@ use super::super::super::App;
 use super::{list_sort, sort_menu, WorkspaceSectionActions};
 use crate::shortcuts::AppAction;
 use crate::theme;
+use crate::ui_kit::{self, scroll_area, Danger, MenuItem, ScrollKind, SearchField, SectionHeader};
 
 const CLOSE_ALL_SESSIONS: &str = "Close all sessions";
-use crate::ui_kit::{self, scroll_area, Danger, MenuItem, ScrollKind, SearchField, SectionHeader};
 
 /// How far a card's gear steps back while the pointer is elsewhere.
 const IDLE_GEAR_FADE: f32 = 0.6;
