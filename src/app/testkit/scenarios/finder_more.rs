@@ -12,6 +12,7 @@ pub(super) fn all() -> Vec<Scenario> {
         &[
             ("finding_files_outside_every_workspace", outside_workspaces),
             ("finding_files_of_a_folder_that_went", a_folder_that_went),
+            ("a_recent_file_that_names_no_folder", a_recent_file_alone),
         ],
     )
 }
@@ -27,6 +28,7 @@ fn outside_workspaces(h: &mut Harness) {
     h.start();
     let work = h.work();
     h.write_file("deep/er/Makefile", "all:\n");
+    h.write_file("deep/er/never_opened.txt", "x\n");
     h.write_file(&format!("deep/er/{LONG}"), "long\n");
     h.change_folder(1, &work);
 
@@ -58,17 +60,34 @@ fn outside_workspaces(h: &mut Harness) {
     let notes = h.in_panel("\u{2b1c}");
     h.click(notes, egui::PointerButton::Primary);
     h.settle("a notes pane", |p| p.panes.len() == 3);
-    finder(h, "zzz");
-    h.settle("nothing", |p| p.shows("No matching files"));
+    finder(h, "never_op");
+    h.settle("what the scratch folder holds", |p| {
+        p.shows("never_opened.txt")
+    });
     h.record("from a tab with no folder, the app's own is looked through");
 }
 
 fn a_folder_that_went(h: &mut Harness) {
     h.write_file("alpha/notes.txt", "x\n");
-    h.start_in_alpha();
+    h.workspace("alpha");
+    h.workspace("beta");
+    h.setting("default_workspace_id", 2);
+    h.start();
+    // The shell stands in beta and says it is in alpha: Windows removes no
+    // folder a program stands in.
     let alpha = h.work().join("alpha");
+    h.change_folder(1, &alpha);
     std::fs::remove_dir_all(alpha).expect("removed");
     finder(h, "notes");
     h.settle("nothing", |p| p.shows("No matching files"));
     h.record("the workspace's folder is gone");
+}
+
+/// The list of recent files can hold a name with no folder before it.
+fn a_recent_file_alone(h: &mut Harness) {
+    h.data_file("recent_files.json", r#"["notes.txt"]"#);
+    h.start_in_alpha();
+    h.press_shortcut(AppAction::OpenFileFinder);
+    h.settle("it is listed", |p| p.shows("notes.txt"));
+    h.record("a recent file with no folder to name");
 }

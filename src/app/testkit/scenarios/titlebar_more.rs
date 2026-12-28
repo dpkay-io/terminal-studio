@@ -7,16 +7,18 @@ use crate::app::testkit::{Area, Harness, Scenario};
 use crate::shortcuts::AppAction;
 
 pub(super) fn all() -> Vec<Scenario> {
-    if !cfg!(target_os = "macos") {
-        return Vec::new();
-    }
-    Scenario::list(
+    let mut all = Scenario::list(
         Area::Windows,
-        &[
-            ("the_circles_of_the_title_bar", the_circles),
-            ("closing_with_no_terminal_left", closing_with_no_terminal),
-        ],
-    )
+        &[("closing_with_no_terminal_left", closing_with_no_terminal)],
+    );
+    // Only macOS has the circles.
+    if cfg!(target_os = "macos") {
+        all.extend(Scenario::list(
+            Area::Windows,
+            &[("the_circles_of_the_title_bar", the_circles)],
+        ));
+    }
+    all
 }
 
 /// The close, minimize and full screen circles, from the left.
@@ -61,7 +63,14 @@ fn closing_with_no_terminal(h: &mut Harness) {
     let row = h.in_list(&terminal);
     h.click(row, PointerButton::Middle);
     h.settle("only the new file left", |p| p.sessions.is_empty());
-    let close = circle(h, 0);
+    let close = if cfg!(target_os = "macos") {
+        circle(h, 0)
+    } else {
+        // The title bar's \u{d7} is the highest of them.
+        let crosses = h.texts("\u{d7}").into_iter().map(|at| at.center());
+        let highest = crosses.min_by(|a, b| a.y.total_cmp(&b.y));
+        highest.expect("a close button")
+    };
     h.click(close, PointerButton::Primary);
     h.settle("gone", |p| !p.running);
     h.record("with no terminal there is nothing to ask about");

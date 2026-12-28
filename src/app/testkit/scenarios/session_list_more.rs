@@ -32,6 +32,11 @@ pub(super) fn all() -> Vec<Scenario> {
             ("duplicating_what_runs", duplicating_what_runs),
             #[cfg(unix)]
             ("duplicating_claude", duplicating_claude),
+            #[cfg(unix)]
+            (
+                "duplicating_claude_run_by_another_program",
+                duplicating_claude_run_by_node,
+            ),
         ],
     )
 }
@@ -291,4 +296,18 @@ fn duplicating_claude(h: &mut Harness) {
     h.settle("a second terminal", |p| p.sessions.len() == 2);
     assert!(h.typed(2).starts_with(b"claude"), "it is started there");
     h.record("claude started again in a new terminal");
+}
+
+/// Installed through npm, Claude is `node` with Claude among its arguments.
+#[cfg(unix)]
+fn duplicating_claude_run_by_node(h: &mut Harness) {
+    h.start_in_alpha();
+    h.drag(PANEL_EDGE, WIDE_EDGE);
+    h.program_runs(1, "/opt/claude/node");
+    h.settle("the program seen", |p| p.shows("Duplicate"));
+    let button = h.find_text("Duplicate").center();
+    h.click(button, PointerButton::Primary);
+    h.settle("a second terminal", |p| p.sessions.len() == 2);
+    assert!(h.typed(2).starts_with(b"claude"), "{:?}", h.typed(2));
+    h.record("claude, not node, started in a new terminal");
 }

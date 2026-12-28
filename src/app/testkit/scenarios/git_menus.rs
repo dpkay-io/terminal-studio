@@ -45,9 +45,19 @@ fn plain_diff(h: &mut Harness) {
     h.record("the removed line, without colouring");
     h.click_text("Side by Side");
     h.record("side by side");
+    let terminal = h.name_of(1);
+    let row = h.in_list(&terminal);
+    h.click(row, PointerButton::Primary);
+    let in_front = |h: &mut Harness| {
+        let p = h.probe();
+        let pane = p.panes.iter().find(|pane| Some(pane.id) == p.focused_pane);
+        pane.expect("a tab in front").kind
+    };
+    assert_eq!(in_front(h), "terminal");
     let listed = h.in_panel("x.unheard");
     h.click(listed, PointerButton::Secondary);
     h.click_text("View diff");
+    assert_eq!(in_front(h), "diff");
     assert_eq!(h.probe().panes.len(), 2, "the diff already open");
-    h.record("the diff asked for from the menu");
+    h.record("the diff asked for from the menu, over the terminal");
 }

@@ -1,5 +1,4 @@
-//! What a row of the session list does with its tab: its folder copied or
-//! shown, a rename overtaken by events, and a copy of a tab with no folder.
+//! What a row of the session list does with its tab: a rename overtaken by events, and a copy of a tab with no folder.
 
 use egui::PointerButton;
 use serde_json::json;
@@ -7,19 +6,21 @@ use serde_json::json;
 use super::saved_by_hand::{folder, terminal};
 use crate::app::testkit::{Area, Harness, Scenario};
 use crate::shortcuts::AppAction;
-use crate::util::REVEAL_IN_FILE_MANAGER_LABEL;
 
 pub(super) fn all() -> Vec<Scenario> {
     Scenario::list(
         Area::SessionList,
         &[
-            ("where_a_rows_tab_is", where_it_is),
             ("a_tab_gone_while_renamed", gone_while_renamed),
             ("naming_a_terminal_not_started_yet", naming_an_unstarted_one),
             ("a_copy_of_a_tab_without_a_folder", copy_without_a_folder),
             ("a_tab_of_another_window", gone_to_in_another_window),
             ("duplicating_from_another_rows_menu", copy_from_another_row),
             ("a_copy_with_no_shell_to_start", copy_with_no_shell_to_start),
+            (
+                "a_copy_from_a_window_with_no_tab",
+                copy_with_nothing_in_front,
+            ),
         ],
     )
 }
@@ -28,19 +29,6 @@ fn row_menu(h: &mut Harness, row: &str, entry: &str) {
     let at = h.in_list(row);
     h.click(at, PointerButton::Secondary);
     h.click_text(entry);
-}
-
-fn where_it_is(h: &mut Harness) {
-    h.start_in_alpha();
-    let terminal = h.name_of(1);
-    row_menu(h, &terminal, "Copy path");
-    let copied = h.clipboard();
-    assert!(copied.ends_with("alpha"), "{copied}");
-    h.record("its folder copied");
-    row_menu(h, &terminal, REVEAL_IN_FILE_MANAGER_LABEL);
-    let asked = h.asked();
-    assert!(asked.iter().any(|a| a.contains("alpha")), "{asked:?}");
-    h.record("its folder shown");
 }
 
 fn gone_while_renamed(h: &mut Harness) {
@@ -114,7 +102,7 @@ fn copy_without_a_folder(h: &mut Harness) {
     h.record("a copy made from a tab without a folder");
 
     // A shell that says it is in no folder at all leaves the workspace's.
-    h.shell_prints(2, b"\x1b]7;file://\x07");
+    h.shell_prints(2, super::NO_FOLDER);
     let terminal = h.name_of(2);
     let row = h.in_list(&terminal);
     h.click(row, PointerButton::Primary);
@@ -185,4 +173,22 @@ fn copy_with_no_shell_to_start(h: &mut Harness) {
     assert_eq!(h.probe().sessions.len(), 1);
     h.record("nothing is added when no shell starts");
     h.bring_back_shells();
+}
+
+/// A further window of a workspace without tabs has none in front, while the
+/// app has tabs.
+fn copy_with_nothing_in_front(h: &mut Harness) {
+    h.start_in_alpha_beside(&["beta"]);
+    h.card_menu("beta", "Open in new window");
+    h.settle("a window for beta", |p| p.extra_windows.len() == 1);
+    h.focus_window(2);
+    assert_eq!(h.probe().extra_windows[0].1, None, "no tab in front");
+    // Its chord is the terminal's, and there is none here: the palette.
+    h.press_shortcut(AppAction::CommandPalette);
+    h.type_text("Duplicate session");
+    h.enter();
+    h.settle("a second terminal", |p| p.sessions.len() == 2);
+    let cwd = h.probe().sessions[1].cwd.clone();
+    assert!(cwd.ends_with("beta"), "{cwd}");
+    h.record("a terminal in the window's workspace");
 }

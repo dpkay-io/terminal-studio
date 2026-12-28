@@ -168,6 +168,8 @@ new work/deep/er/Makefile
   all:
 new work/deep/er/a_very_long_name_that_fills_the_whole_row_of_the_finder_and_leaves_no_room_at_all_for_where_it_is.txt
   long
+new work/deep/er/never_opened.txt
+  x
 -- window
 "work" 1280×800 at 100,60, focused, pointer Default, drawn again after 284 ms
   Title("home")
@@ -280,6 +282,7 @@ window 1 "Makefile"
     text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
     text 1107,115.88 55.12×14.97 "· Makefile" #b8c0e0
     text 1107,132.88 166.95×14.97 "≡ a_very_long_name_that_…" #b8c0e0
+    text 1107,149.88 113.03×14.97 "≡ never_opened.txt" #b8c0e0
   within 1100,28 180×772
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
     box 1101,529.8 179×26 #191927
@@ -452,6 +455,7 @@ window 1 "Makefile"
     text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
     text 1107,115.88 55.12×14.97 "· Makefile" #b8c0e0
     text 1107,132.88 166.95×14.97 "≡ a_very_long_name_that_…" #b8c0e0
+    text 1107,149.88 113.03×14.97 "≡ never_opened.txt" #b8c0e0
   within 1100,28 180×772
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
     box 1101,529.8 179×26 #191927
@@ -722,19 +726,25 @@ window 1 "Notes · Other"
     text 184,67.88 180.22×13.97 "Notes for this workspace…" #cdd6f4
   within 0,0 1280×800
     box 0,0 1280×800 #0000008c
-    box 376,80 530×113 r12 blur 16 #0b0b1396
-    box 380,80 522×105 r8 #1e1e2e edge #585b70 1 inside
+    box 376,80 530×452 r12 blur 16 #0b0b1396
+    box 380,80 522×444 r8 #1e1e2e edge #585b70 1 inside
     box 389,89 488×18 r6 #0a0a0a edge #c0deff 1 inside
-  within 392,89 25.47×17.13
-    text 393,89.94 22.83×15.13 "zzz" #cdd6f4
-    line 416.47,88.5 to 416.47,106.63 #c0deff 2
+  within 392,89 64.63×17.13
+    text 393,89.94 61.83×15.13 "never_op" #cdd6f4
+    line 455.63,88.5 to 455.63,106.63 #c0deff 2
   within 0,0 1280×800
     box 389,114 504×1 #3b3c4f
-    text 389,129.75 84.71×12.66 "No matching files" #969cb6
-    box 389,150 504×1 #3b3c4f
-    text 389,160.25 98.51×12.66 "↑↓ navigate  ⏎ open  " #969cb6
-    text 487,161.25 9.9×12.66 "⌘" #969cb6
-    text 497,160.25 164.71×12.66 "⏎ external  Esc close  > commands" #969cb6
+  within 0,122 1280×360
+    box 389,122 504×26 r6 #45475a
+    box 395,127.5 27.88×15 r3 #585b70
+    text 399,128.28 19.62×12.81 "txt" #caddfc
+    text 428.88,129.7 87.26×12.66 "never_opened.txt" #cdd6f4
+    text 812.94,129.25 74.11×12.66 "./work/deep/er" #cdd6f4
+  within 0,0 1280×800
+    box 389,489 504×1 #3b3c4f
+    text 389,499.25 98.51×12.66 "↑↓ navigate  ⏎ open  " #969cb6
+    text 487,500.25 9.9×12.66 "⌘" #969cb6
+    text 497,499.25 164.71×12.66 "⏎ external  Esc close  > commands" #969cb6
 -- window
 "Notes · Other" 1280×800 at 100,60, focused, pointer Default, drawn again after 284 ms
   Title("Notes · Other")

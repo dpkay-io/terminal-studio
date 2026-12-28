@@ -7,10 +7,12 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 use notify::Watcher;
+use parking_lot::Mutex;
 use serde_json::{json, Map, Value};
 
 use super::harness::Harness;
 use super::probe;
+use crate::shortcuts::{AppAction, Shortcut, ShortcutRegistry};
 
 /// The workspaces' colours, in turn.
 const COLORS: [[u8; 3]; 4] = [
@@ -29,15 +31,24 @@ pub(super) struct SetUp {
     workspaces: Vec<(String, PathBuf)>,
 }
 
+/// The chords the scenario says the system takes for itself.
+static SYSTEM_CHORDS: Mutex<Vec<Shortcut>> = Mutex::new(Vec::new());
+
+pub(crate) fn system_chords() -> Vec<Shortcut> {
+    SYSTEM_CHORDS.lock().clone()
+}
+
 impl Harness {
+    /// Before the start: the system takes the usual chord of `action`.
+    pub fn system_takes(&mut self, action: AppAction) {
+        let chord = ShortcutRegistry::new().find_shortcut(action).cloned();
+        let chord = chord.unwrap_or_else(|| panic!("no chord for {action:?}"));
+        SYSTEM_CHORDS.lock().push(chord);
+    }
+
     /// Where a scenario keeps its folders and files.
     pub fn work(&self) -> PathBuf {
         self.places.work()
-    }
-
-    /// The app's data folder.
-    pub fn data_folder(&self) -> PathBuf {
-        self.places.data()
     }
 
     /// Writes a file under [`Harness::work`], with the folders it needs.

@@ -816,7 +816,7 @@ session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/a_plain_file_tha
 panels: left shown, right shown with GitDiff
 workspaces: alpha; active: alpha
 
-== 3. the diff asked for from the menu
+== 3. the diff asked for from the menu, over the terminal
 -- drawn
 window 1 "diff: x.unheard — alpha"
   within 0,0 1280×800
@@ -1252,6 +1252,8 @@ window 1 "diff: x.unheard — alpha"
     box 1096,88 4×294.04 r6 #82889dc8
 -- window
 "diff: x.unheard — alpha" 1280×800 at 100,60, focused, pointer Default, not drawn again by itself
+  Title("alpha — alpha")
+  Title("diff: x.unheard — alpha")
 -- state
 focus: pane 1 in split 1
 splits: 1

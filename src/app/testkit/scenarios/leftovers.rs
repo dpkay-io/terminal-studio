@@ -1,22 +1,14 @@
 //! Corners of closing, showing and restoring that the other scenarios leave.
 
 use egui::{PointerButton, Pos2};
-use serde_json::json;
-#[cfg(unix)]
-use std::os::unix::fs::PermissionsExt;
+use serde_json::{json, Value};
 
 use super::saved_by_hand::{folder, terminal};
 use crate::app::testkit::{Area, Harness, Scenario};
+use crate::shortcuts::AppAction;
 
 pub(super) fn all() -> Vec<Scenario> {
-    #[cfg(unix)]
-    let unix_only = Scenario::list(
-        Area::Failures,
-        &[("closed_output_that_cannot_be_kept", closed_output_not_kept)],
-    );
-    #[cfg(not(unix))]
-    let unix_only: Vec<Scenario> = Vec::new();
-    let mut all = Scenario::list(
+    Scenario::list(
         Area::Failures,
         &[
             (
@@ -31,10 +23,10 @@ pub(super) fn all() -> Vec<Scenario> {
                 "a_saved_order_of_a_window_that_is_gone",
                 order_of_a_gone_window,
             ),
+            ("closed_output_that_cannot_be_kept", closed_output_not_kept),
+            ("a_chord_the_system_takes", chord_taken_by_the_system),
         ],
-    );
-    all.extend(unix_only);
-    all
+    )
 }
 
 fn unreadable_markdown(h: &mut Harness) {
@@ -65,9 +57,7 @@ fn right_click_unstarted(h: &mut Harness) {
     h.bring_back_shells();
 }
 
-#[cfg(unix)]
 fn closed_output_not_kept(h: &mut Harness) {
-    // A folder stands where each closed terminal's output would be written.
     h.start_in_alpha();
     h.shell_prints(1, b"\x1b]0;first\x07old output\r\n");
     h.open_terminal();
@@ -77,13 +67,8 @@ fn closed_output_not_kept(h: &mut Harness) {
     // Restarted, so that the second is a tab with no shell yet.
     h.restart();
     // From now on nothing can be written where their output would go.
-    let folder = h.data_folder().join("closed_sessions");
-    let allow = |mode| {
-        let mode = std::fs::Permissions::from_mode(mode);
-        std::fs::set_permissions(&folder, mode).expect("set");
-    };
-    std::fs::create_dir_all(&folder).expect("made");
-    allow(0o500);
+    h.data_file("closed_sessions/there", "");
+    let locked = h.lock_data_folder();
     let second = h.in_list("second");
     h.click(second, PointerButton::Middle);
     h.settle("it is closed", |p| p.panes.len() == 2);
@@ -94,9 +79,21 @@ fn closed_output_not_kept(h: &mut Harness) {
     let first = h.in_list("first");
     h.click(first, PointerButton::Middle);
     h.settle("it is closed", |p| p.panes.len() == 1);
-    h.settle("it is said", |p| p.shows("is lost") || p.shows("output"));
+    h.settle("it is said", |p| {
+        p.shows("Could not keep the output of a terminal you closed")
+    });
     h.record("and one that was running");
-    allow(0o700);
+
+    // The folder can be written again: the output that was read, and could
+    // not be recorded, is moved aside and reported as not read
+    // (docs/restructure/bugs.md, task 7b).
+    drop(locked);
+    h.open_terminal();
+    h.advance(std::time::Duration::from_secs(120));
+    h.settle("said to be unread", |p| {
+        p.shows("Could not read your saved terminal output")
+    });
+    h.record("reported as not read, though it was");
 }
 
 fn order_of_a_gone_window(h: &mut Harness) {
@@ -113,4 +110,36 @@ fn order_of_a_gone_window(h: &mut Harness) {
     assert!(h.probe().extra_windows.is_empty());
     h.settle("the terminal", |p| p.sessions.len() == 1);
     h.record("the order of a window that is not there");
+    h.advance(std::time::Duration::from_secs(120));
+    h.restart();
+    let saved = h.data_file_text("session.json").expect("saved");
+    let saved: Value = serde_json::from_str(&saved).expect("JSON");
+    let orders = saved["window_nav_orders"].as_array();
+    assert!(orders.is_none_or(Vec::is_empty), "{orders:?}");
+    h.record("it is not saved again");
+}
+
+fn chord_taken_by_the_system(h: &mut Harness) {
+    h.system_takes(AppAction::ToggleLeftSidebar);
+    h.start_in_alpha();
+    let arrow = h.find_text("\u{2190}").center();
+    // The sidebar's button is at the bar's left end.
+    h.move_to(Pos2::new(
+        if cfg!(target_os = "macos") {
+            80.0
+        } else {
+            14.0
+        },
+        arrow.y,
+    ));
+    h.advance(std::time::Duration::from_secs(1));
+    assert!(
+        h.probe().shows("used by the system"),
+        "{:#?}",
+        h.probe().texts
+    );
+    h.record("its button says so");
+    h.press_shortcut(AppAction::ToggleShortcutHelp);
+    h.settle("the sheet", |p| p.shows("used by the system"));
+    h.record("and so does the list of shortcuts");
 }
