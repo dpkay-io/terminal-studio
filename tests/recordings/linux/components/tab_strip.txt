@@ -47,8 +47,8 @@ within 0,0 480×320
   box 8,8 239.88×42 #181825
   box 16,16 223.88×26 #313244
 within 16,0 420×320
-  box 16,20 62.06×18 r6 #282828 edge #ffffff 1 inside
-  text 20,21.38 54.16×14.97 "Directory" #969cb6
+  box 16,20 62.06×18 r6 #404040 edge #ffffff 1 inside
+  text 20,21.38 54.16×14.97 "Directory" #a6adc8
   text 82.06,21.38 60.03×14.97 "Git Diff (2)" #969cb6
   text 150.03,21.38 57.58×14.97 "読んで 📘.md" #969cb6
   text 223.2,21.38 7.33×14.97 "×" #979db7
@@ -111,9 +111,9 @@ within 0,0 480×320
 #29364f3b → #2e4b543e on 4, first: box 16,20 62.06×18 r6 #
 #cdd6f4 → #f8f8f2 on 10, first: text 20,21.38 54.16×14.97 "Directory" #
 #89b4fa → #8be9fd on 4, first: box 20,36 54.06×2 r1 #
-#969cb6 → #9aa4c1 on 17, first: text 82.06,21.38 60.03×14.97 "Git Diff (2)" #
+#969cb6 → #9aa4c1 on 16, first: text 82.06,21.38 60.03×14.97 "Git Diff (2)" #
 #979db7 → #a4a8b6 on 7, first: text 223.2,21.38 7.33×14.97 "×" #
-#a6adc8 → #aeb2c2 on 1, first: text 20,21.38 54.16×14.97 "Directory" #
+#a6adc8 → #aeb2c2 on 2, first: text 20,21.38 54.16×14.97 "Directory" #
 #1e1e2e → #282a36 on 2, first: box 16,42 98.13×29 r6 # edge # 1 inside
 #82889dc8 → #888c98c8 on 1, first: box 71.68,38 64.32×4 r6 #
 == colours in Nord
@@ -122,9 +122,9 @@ within 0,0 480×320
 #29364f3b → #1c292f1a on 4, first: box 16,20 62.06×18 r6 #
 #cdd6f4 → #d8dee9 on 10, first: text 20,21.38 54.16×14.97 "Directory" #
 #89b4fa → #88c0d0 on 4, first: box 20,36 54.06×2 r1 #
-#969cb6 → #acb4c2 on 17, first: text 82.06,21.38 60.03×14.97 "Git Diff (2)" #
+#969cb6 → #acb4c2 on 16, first: text 82.06,21.38 60.03×14.97 "Git Diff (2)" #
 #979db7 → #a7afbe on 7, first: text 223.2,21.38 7.33×14.97 "×" #
-#a6adc8 → #a7b0bf on 1, first: text 20,21.38 54.16×14.97 "Directory" #
+#a6adc8 → #a7b0bf on 2, first: text 20,21.38 54.16×14.97 "Directory" #
 #1e1e2e → #2e3440 on 2, first: box 16,42 98.13×29 r6 # edge # 1 inside
 #82889dc8 → #838a96c8 on 1, first: box 71.68,38 64.32×4 r6 #
 == colours in Solarized Dark
@@ -133,9 +133,9 @@ within 0,0 480×320
 #29364f3b → #0c47698c on 4, first: box 16,20 62.06×18 r6 #
 #cdd6f4 → #eee8d5 on 10, first: text 20,21.38 54.16×14.97 "Directory" #
 #89b4fa → #268bd2 on 4, first: box 20,36 54.06×2 r1 #
-#969cb6 → #909b99 on 17, first: text 82.06,21.38 60.03×14.97 "Git Diff (2)" #
+#969cb6 → #909b99 on 16, first: text 82.06,21.38 60.03×14.97 "Git Diff (2)" #
 #979db7 → #8f9d9c on 7, first: text 223.2,21.38 7.33×14.97 "×" #
-#a6adc8 → #b5bebd on 1, first: text 20,21.38 54.16×14.97 "Directory" #
+#a6adc8 → #b5bebd on 2, first: text 20,21.38 54.16×14.97 "Directory" #
 #1e1e2e → #002b36 on 2, first: box 16,42 98.13×29 r6 # edge # 1 inside
 #82889dc8 → #717c7bc8 on 1, first: box 71.68,38 64.32×4 r6 #
 == colours in Gruvbox Dark
@@ -144,9 +144,9 @@ within 0,0 480×320
 #29364f3b → #323d3950 on 4, first: box 16,20 62.06×18 r6 #
 #cdd6f4 → #ebdbb2 on 10, first: text 20,21.38 54.16×14.97 "Directory" #
 #89b4fa → #83a598 on 4, first: box 20,36 54.06×2 r1 #
-#969cb6 → #b3a58b on 17, first: text 82.06,21.38 60.03×14.97 "Git Diff (2)" #
+#969cb6 → #b3a58b on 16, first: text 82.06,21.38 60.03×14.97 "Git Diff (2)" #
 #979db7 → #b3a48b on 7, first: text 223.2,21.38 7.33×14.97 "×" #
-#a6adc8 → #cac0b0 on 1, first: text 20,21.38 54.16×14.97 "Directory" #
+#a6adc8 → #cac0b0 on 2, first: text 20,21.38 54.16×14.97 "Directory" #
 #1e1e2e → #282828 on 2, first: box 16,42 98.13×29 r6 # edge # 1 inside
 #82889dc8 → #8a7e6bc8 on 1, first: box 71.68,38 64.32×4 r6 #
 == colours in Tokyo Night
@@ -155,9 +155,9 @@ within 0,0 480×320
 #29364f3b → #1a243b1f on 4, first: box 16,20 62.06×18 r6 #
 #cdd6f4 → #c0caf5 on 10, first: text 20,21.38 54.16×14.97 "Directory" #
 #89b4fa → #7aa2f7 on 4, first: box 20,36 54.06×2 r1 #
-#969cb6 → #97a1c8 on 17, first: text 82.06,21.38 60.03×14.97 "Git Diff (2)" #
+#969cb6 → #97a1c8 on 16, first: text 82.06,21.38 60.03×14.97 "Git Diff (2)" #
 #979db7 → #99a3c4 on 7, first: text 223.2,21.38 7.33×14.97 "×" #
-#a6adc8 → #bfc6d7 on 1, first: text 20,21.38 54.16×14.97 "Directory" #
+#a6adc8 → #bfc6d7 on 2, first: text 20,21.38 54.16×14.97 "Directory" #
 #1e1e2e → #24283b on 2, first: box 16,42 98.13×29 r6 # edge # 1 inside
 #82889dc8 → #7d8599c8 on 1, first: box 71.68,38 64.32×4 r6 #
 == colours in Rosé Pine
@@ -166,9 +166,9 @@ within 0,0 480×320
 #29364f3b → #3a4a5452 on 4, first: box 16,20 62.06×18 r6 #
 #cdd6f4 → #e0def4 on 10, first: text 20,21.38 54.16×14.97 "Directory" #
 #89b4fa → #9ccfd8 on 4, first: box 20,36 54.06×2 r1 #
-#969cb6 → #918ea8 on 17, first: text 82.06,21.38 60.03×14.97 "Git Diff (2)" #
+#969cb6 → #918ea8 on 16, first: text 82.06,21.38 60.03×14.97 "Git Diff (2)" #
 #979db7 → #9591ae on 7, first: text 223.2,21.38 7.33×14.97 "×" #
-#a6adc8 → #c3bfd3 on 1, first: text 20,21.38 54.16×14.97 "Directory" #
+#a6adc8 → #c3bfd3 on 2, first: text 20,21.38 54.16×14.97 "Directory" #
 #1e1e2e → #232136 on 2, first: box 16,42 98.13×29 r6 # edge # 1 inside
 #82889dc8 → #817d95c8 on 1, first: box 71.68,38 64.32×4 r6 #
 == colours in One Dark
@@ -177,9 +177,9 @@ within 0,0 480×320
 #29364f3b → #050d1506 on 4, first: box 16,20 62.06×18 r6 #
 #cdd6f4 → #abb2bf on 10, first: text 20,21.38 54.16×14.97 "Directory" #
 #89b4fa → #61afef on 4, first: box 20,36 54.06×2 r1 #
-#969cb6 → #9ca3b0 on 17, first: text 82.06,21.38 60.03×14.97 "Git Diff (2)" #
+#969cb6 → #9ca3b0 on 16, first: text 82.06,21.38 60.03×14.97 "Git Diff (2)" #
 #979db7 → #9da3b0 on 7, first: text 223.2,21.38 7.33×14.97 "×" #
-#a6adc8 → #bdc1ca on 1, first: text 20,21.38 54.16×14.97 "Directory" #
+#a6adc8 → #bdc1ca on 2, first: text 20,21.38 54.16×14.97 "Directory" #
 #1e1e2e → #282c34 on 2, first: box 16,42 98.13×29 r6 # edge # 1 inside
 #82889dc8 → #7b808ac8 on 1, first: box 71.68,38 64.32×4 r6 #
 == colours in Everforest Dark
@@ -188,9 +188,9 @@ within 0,0 480×320
 #29364f3b → #0c151309 on 4, first: box 16,20 62.06×18 r6 #
 #cdd6f4 → #d3c6aa on 10, first: text 20,21.38 54.16×14.97 "Directory" #
 #89b4fa → #7fbbb3 on 4, first: box 20,36 54.06×2 r1 #
-#969cb6 → #bab29b on 17, first: text 82.06,21.38 60.03×14.97 "Git Diff (2)" #
+#969cb6 → #bab29b on 16, first: text 82.06,21.38 60.03×14.97 "Git Diff (2)" #
 #979db7 → #b6b09c on 7, first: text 223.2,21.38 7.33×14.97 "×" #
-#a6adc8 → #b1b0a1 on 1, first: text 20,21.38 54.16×14.97 "Directory" #
+#a6adc8 → #b1b0a1 on 2, first: text 20,21.38 54.16×14.97 "Directory" #
 #1e1e2e → #2f352f on 2, first: box 16,42 98.13×29 r6 # edge # 1 inside
 #82889dc8 → #8b8a7ec8 on 1, first: box 71.68,38 64.32×4 r6 #
 == colours in Monokai
@@ -199,9 +199,9 @@ within 0,0 480×320
 #29364f3b → #2b555b5d on 4, first: box 16,20 62.06×18 r6 #
 #cdd6f4 → #f8f8f2 on 10, first: text 20,21.38 54.16×14.97 "Directory" #
 #89b4fa → #66d9ef on 4, first: box 20,36 54.06×2 r1 #
-#969cb6 → #a6a395 on 17, first: text 82.06,21.38 60.03×14.97 "Git Diff (2)" #
+#969cb6 → #a6a395 on 16, first: text 82.06,21.38 60.03×14.97 "Git Diff (2)" #
 #979db7 → #aaa796 on 7, first: text 223.2,21.38 7.33×14.97 "×" #
-#a6adc8 → #c5c2b5 on 1, first: text 20,21.38 54.16×14.97 "Directory" #
+#a6adc8 → #c5c2b5 on 2, first: text 20,21.38 54.16×14.97 "Directory" #
 #1e1e2e → #272822 on 2, first: box 16,42 98.13×29 r6 # edge # 1 inside
 #82889dc8 → #848171c8 on 1, first: box 71.68,38 64.32×4 r6 #
 == colours in GitHub Dark
@@ -210,9 +210,9 @@ within 0,0 480×320
 #29364f3b → #2f527a8c on 4, first: box 16,20 62.06×18 r6 #
 #cdd6f4 → #e6edf3 on 10, first: text 20,21.38 54.16×14.97 "Directory" #
 #89b4fa → #58a6ff on 4, first: box 20,36 54.06×2 r1 #
-#969cb6 → #9ba2ab on 17, first: text 82.06,21.38 60.03×14.97 "Git Diff (2)" #
+#969cb6 → #9ba2ab on 16, first: text 82.06,21.38 60.03×14.97 "Git Diff (2)" #
 #979db7 → #969fa8 on 7, first: text 223.2,21.38 7.33×14.97 "×" #
-#a6adc8 → #a3acb6 on 1, first: text 20,21.38 54.16×14.97 "Directory" #
+#a6adc8 → #a3acb6 on 2, first: text 20,21.38 54.16×14.97 "Directory" #
 #1e1e2e → #24292f on 2, first: box 16,42 98.13×29 r6 # edge # 1 inside
 #82889dc8 → #80878fc8 on 1, first: box 71.68,38 64.32×4 r6 #
 == colours in Ayu Dark
@@ -221,9 +221,9 @@ within 0,0 480×320
 #29364f3b → #16485c69 on 4, first: box 16,20 62.06×18 r6 #
 #cdd6f4 → #cbccc6 on 10, first: text 20,21.38 54.16×14.97 "Directory" #
 #89b4fa → #39bae6 on 4, first: box 20,36 54.06×2 r1 #
-#969cb6 → #848b94 on 17, first: text 82.06,21.38 60.03×14.97 "Git Diff (2)" #
+#969cb6 → #848b94 on 16, first: text 82.06,21.38 60.03×14.97 "Git Diff (2)" #
 #979db7 → #838b96 on 7, first: text 223.2,21.38 7.33×14.97 "×" #
-#a6adc8 → #b2b9c3 on 1, first: text 20,21.38 54.16×14.97 "Directory" #
+#a6adc8 → #b2b9c3 on 2, first: text 20,21.38 54.16×14.97 "Directory" #
 #1e1e2e → #0f141e on 2, first: box 16,42 98.13×29 r6 # edge # 1 inside
 #82889dc8 → #6e7681c8 on 1, first: box 71.68,38 64.32×4 r6 #
 == colours in Material Darker
@@ -232,9 +232,9 @@ within 0,0 480×320
 #29364f3b → #4051768c on 4, first: box 16,20 62.06×18 r6 #
 #cdd6f4 → #eeffff on 10, first: text 20,21.38 54.16×14.97 "Directory" #
 #89b4fa → #82aaff on 4, first: box 20,36 54.06×2 r1 #
-#969cb6 → #979e9e on 17, first: text 82.06,21.38 60.03×14.97 "Git Diff (2)" #
+#969cb6 → #979e9e on 16, first: text 82.06,21.38 60.03×14.97 "Git Diff (2)" #
 #979db7 → #969999 on 7, first: text 223.2,21.38 7.33×14.97 "×" #
-#a6adc8 → #bebebe on 1, first: text 20,21.38 54.16×14.97 "Directory" #
+#a6adc8 → #bebebe on 2, first: text 20,21.38 54.16×14.97 "Directory" #
 #1e1e2e → #212121 on 2, first: box 16,42 98.13×29 r6 # edge # 1 inside
 #82889dc8 → #7c7c7cc8 on 1, first: box 71.68,38 64.32×4 r6 #
 == colours in Solarized Light
@@ -243,14 +243,13 @@ within 0,0 480×320
 #29364f3b → #658fa68c on 4, first: box 16,20 62.06×18 r6 #
 #cdd6f4 → #073642 on 10, first: text 20,21.38 54.16×14.97 "Directory" #
 #89b4fa → #268bd2 on 4, first: box 20,36 54.06×2 r1 #
-#969cb6 → #4d6b71 on 17, first: text 82.06,21.38 60.03×14.97 "Git Diff (2)" #
+#969cb6 → #4d6b71 on 16, first: text 82.06,21.38 60.03×14.97 "Git Diff (2)" #
 #979db7 → #4c6a71 on 7, first: text 223.2,21.38 7.33×14.97 "×" #
-#404040 → #dcdcdc on 1, first: box 16,20 62.06×18 r6 # edge # 1 inside
+#404040 → #dcdcdc on 2, first: box 16,20 62.06×18 r6 # edge # 1 inside
 #969696 → #696969 on 2, first: box 16,20 62.06×18 r6 # edge # 1 inside
-#a6adc8 → #34464c on 1, first: text 20,21.38 54.16×14.97 "Directory" #
+#a6adc8 → #34464c on 2, first: text 20,21.38 54.16×14.97 "Directory" #
 #1e1e2e → #fdf6e3 on 2, first: box 16,42 98.13×29 r6 # edge # 1 inside
 #3c3c3c → #bebebe on 2, first: box 16,42 98.13×29 r6 # edge # 1 inside
-#282828 → #a5a5a5 on 1, first: box 16,20 62.06×18 r6 # edge # 1 inside
 #ffffff → #000000 on 1, first: box 16,20 62.06×18 r6 # edge # 1 inside
 #060606a0 → #a0a0a0a0 on 1, first: box 16,38 120×4 r6 #
 #82889dc8 → #3c5259c8 on 1, first: box 71.68,38 64.32×4 r6 #
@@ -260,14 +259,13 @@ within 0,0 480×320
 #29364f3b → #5d7dbc8c on 4, first: box 16,20 62.06×18 r6 #
 #cdd6f4 → #4c4f69 on 10, first: text 20,21.38 54.16×14.97 "Directory" #
 #89b4fa → #1e66f5 on 4, first: box 20,36 54.06×2 r1 #
-#969cb6 → #545770 on 17, first: text 82.06,21.38 60.03×14.97 "Git Diff (2)" #
+#969cb6 → #545770 on 16, first: text 82.06,21.38 60.03×14.97 "Git Diff (2)" #
 #979db7 → #555870 on 7, first: text 223.2,21.38 7.33×14.97 "×" #
-#404040 → #dcdcdc on 1, first: box 16,20 62.06×18 r6 # edge # 1 inside
+#404040 → #dcdcdc on 2, first: box 16,20 62.06×18 r6 # edge # 1 inside
 #969696 → #696969 on 2, first: box 16,20 62.06×18 r6 # edge # 1 inside
-#a6adc8 → #545770 on 1, first: text 20,21.38 54.16×14.97 "Directory" #
+#a6adc8 → #545770 on 2, first: text 20,21.38 54.16×14.97 "Directory" #
 #1e1e2e → #eff1f5 on 2, first: box 16,42 98.13×29 r6 # edge # 1 inside
 #3c3c3c → #bebebe on 2, first: box 16,42 98.13×29 r6 # edge # 1 inside
-#282828 → #a5a5a5 on 1, first: box 16,20 62.06×18 r6 # edge # 1 inside
 #ffffff → #000000 on 1, first: box 16,20 62.06×18 r6 # edge # 1 inside
 #060606a0 → #a0a0a0a0 on 1, first: box 16,38 120×4 r6 #
 #82889dc8 → #424458c8 on 1, first: box 71.68,38 64.32×4 r6 #

@@ -35,7 +35,7 @@ window 1 "cherry — alpha"
   within 0,0 1280×800
     line 0,27.5 to 1280,27.5 #3c3c3c 1
   within 0,28 180×772
-    box 118.81,32 54.19×18 r6 #282828 edge #ffffff 1 inside
+    box 118.81,32 54.19×18 r6 #404040 edge #ffffff 1 inside
     text 122.81,33.38 45.5×14.97 "+ New ▾" #cdd6f4
     box 96.31,32 14.5×18 r6 #323232
     text 100.31,33.38 6.5×14.97 "⇅" #cdd6f4
@@ -447,7 +447,7 @@ window 1 "alpha — alpha"
     text 122.81,33.38 45.5×14.97 "+ New ▾" #cdd6f4
     box 96.31,32 14.5×18 r6 #323232
     text 100.31,33.38 6.5×14.97 "⋯" #cdd6f4
-    box 73.81,32 14.5×18 r6 #282828 edge #ffffff 1 inside
+    box 73.81,32 14.5×18 r6 #404040 edge #ffffff 1 inside
     text 77.81,33.38 6.5×14.97 "⇅" #cdd6f4
     text 6,33.38 54.95×14.97 "Session…" #ffffff
     line 6,60 to 173,60 #3c3c3c 1
