@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1924 on macOS)
+cargo test               # all unit tests (1925 on macOS)
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
 RUST_LOG=debug cargo run # enable debug logging
 ```
@@ -478,7 +478,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/next_frame.rs` | 1 | only the search box asked for takes the keyboard, once |
 | `src/app/ui/find_bar.rs` | 4 | (real egui frames) takes the keyboard from its tab as it opens, leaves it to another box the user went to, never takes it from a dialog and has it once that is gone; counts from one, fits a narrow tab |
 | `src/app/ui/find_reveal.rs` | 3 | a match is on the row its line wrapped to, a match over a wrap has a rectangle on each row, a frame looks only at the matches of the rows in view |
-| `src/app/ui/pane_renderer/find_tests.rs` | 15 | real frames of a file, note, inline and side-by-side diff: first / next / previous match in the middle, zoomed, wrapped lines before it, scrolled away and back, scrolled sideways, a match in view stays put, a Markdown file in preview shows its text and comes to rest, Previous right after Next shows the match, a changed text or another tab is searched again without moving the view, a line number stays beside its line below a wrapped one, highlighted text wraps anew on a resize, a match on the first line is not under the find bar, opening and closing find leaves a scrolled view where it is, a press in another split moves nothing while find is open |
+| `src/app/ui/pane_renderer/find_tests.rs` | 16 | real frames of a file, note, inline and side-by-side diff: first / next / previous match in the middle, zoomed, wrapped lines before it, scrolled away and back, scrolled sideways, a match in view stays put, a Markdown file in preview shows its text and comes to rest, Previous right after Next shows the match, a changed text or another tab is searched again without moving the view, a line number stays beside its line below a wrapped one, highlighted text wraps anew on a resize, a match on the first line is not under the find bar, opening and closing find leaves a scrolled view where it is, a press in another split moves nothing while find is open, a preview beside the search stays a preview |
 | `src/ui_kit/just_shown.rs` | 2 | the first frame of each opening, per window |
 | `src/ui_kit/dialog_enter.rs` | 4 | an Enter from before the dialog is no answer, the next one is; only the dialog on top is answered; Enter on a button presses that one, Enter leaves the keyboard in the name box |
 | `src/app/text_box_chords.rs` | 3 | real egui frames: the close shortcut deletes a word unless it is held (the bug), held it deletes nothing and still closes, Ctrl+W without a shortcut still deletes a word |
@@ -662,7 +662,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/macos_hotkeys.rs` | 5 | macOS's own shortcuts read (⇧⌘3, ⌃⌘Space), unknown key codes skipped, unique key codes, the live system list |
 | `src/macos_key_repeat.rs` | 1 | the accent menu is off once installed |
 | `src/app/macos_quit.rs` | 2 | a macOS quit request is cancelled and reported once, names NUL-terminated |
-| **Total** | **1924 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1925 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 

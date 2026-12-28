@@ -37,9 +37,9 @@ fn preview_target(
         .or(panel_can_preview.then_some(PreviewTarget::NotesPanel))
 }
 
-/// Turns a pane's preview, `shown` as saved. While find is open the text
-/// shows whatever was saved, so the toggle turns the preview on, which
-/// closes find.
+/// Turns a pane's preview, `shown` as saved. The pane find searches shows
+/// its text whatever was saved, so under find the toggle turns the preview
+/// on, which closes find.
 fn flip_preview(shown: &mut bool, find: &mut TextSearchState) {
     *shown = find.active || !*shown;
     if find.active {

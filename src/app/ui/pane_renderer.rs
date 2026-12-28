@@ -404,10 +404,12 @@ fn render_file_editor_leaf(
         });
     } else {
         let is_md = ed.is_markdown();
-        // Find works on the text, so the text shows while it is open: in
-        // every split, so that moving the keyboard changes none.
+        // While find is open every split's text has the room for its bar, so
+        // that moving the keyboard moves nothing. It works on the text, so
+        // the split it searches shows that; a preview beside it stays one.
         let finding = rctx.text_search.active;
-        let previewing = is_md && ed.show_preview && !finding;
+        let searched = finding && rctx.focused_pane_id == Some(pane_id);
+        let previewing = is_md && ed.show_preview && !searched;
         if is_md {
             // The same title row as a note's: the name, 👁 beside it.
             let name = super::file_name(&ed.path);
@@ -591,12 +593,13 @@ fn render_note_editor_leaf(
     let t = theme::active();
     ui.painter().rect_filled(pane_rect, 0.0, t.bg_term);
 
-    // As in a file editor: the text shows while find is open (the preview
-    // has no search bar or highlights).
+    // As in a file editor: the split find searches shows its text (the
+    // preview has no search bar or highlights).
     let finding = rctx.text_search.active;
+    let searched = finding && rctx.focused_pane_id == Some(pane_id);
     let mut previewing = false;
     if let Some(info) = rctx.note_header.as_ref() {
-        previewing = show_preview && info.is_markdown() && !finding;
+        previewing = show_preview && info.is_markdown() && !searched;
         let header = super::notes_header::NotesHeader {
             info,
             title: &info.title,

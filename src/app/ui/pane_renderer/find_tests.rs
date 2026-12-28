@@ -7,8 +7,10 @@ use super::*;
 use crate::app::diff_parser::{new_file_hunks, DiffViewMode};
 use crate::app::feedback::FlashManager;
 use crate::app::git_file_diff::FileDiff;
-use crate::app::pane::{FileDiffState, FileEditorState};
+use crate::app::pane::{FileDiffState, FileEditorState, NoteEditorState, PaneContent, PaneEntry};
+use crate::app::ui::notes_header::NotesHeaderInfo;
 use crate::egui_test_frames::run_ui;
+use crate::notes::NoteStatus;
 use crate::search::TextSearchState;
 
 const PANE: u32 = 1;
@@ -115,7 +117,32 @@ impl Pane {
         if self.kind == Kind::Note {
             editor_texts.get_or_load(self.id, || Some(self.text.as_str()));
         }
-        let notes = NoteStore::empty();
+        let mut notes = NoteStore::empty();
+        // A note pane that previews has the tab its preview reads from, and
+        // the header its toggle is in.
+        let (mut panes, mut note_header) = (vec![], None);
+        if self.kind == Kind::Note && self.show_preview {
+            notes.set(None, self.text.clone());
+            panes.push(PaneEntry {
+                id: self.id,
+                content: PaneContent::NoteEditor(NoteEditorState {
+                    workspace_id: None,
+                    show_preview: true,
+                }),
+                manual_width: None,
+                last_size: (80, 24),
+                labels: vec![],
+                last_active_at: 0,
+                workspace_id: None,
+            });
+            note_header = Some(NotesHeaderInfo {
+                key: None,
+                title: "Notes".to_owned(),
+                link: None,
+                file: None,
+                status: NoteStatus::Synced,
+            });
+        }
         let flash = FlashManager::new();
         let not_started = NotStartedTabs::default();
         let preview_tips = super::super::preview_header::PreviewTips::new(str::to_owned);
@@ -126,7 +153,7 @@ impl Pane {
         let (mut links, mut zooms) = (vec![], vec![]);
         let mut rctx = RenderCtx {
             sessions: &[],
-            panes: &[],
+            panes: &panes,
             editor_texts: &mut editor_texts,
             notes: &notes,
             cursor_alpha: 1.0,
@@ -158,7 +185,7 @@ impl Pane {
             scrollbar_clear_restore: &mut restores,
             scrollbar_dragging: &mut dragging,
             conflict_view_toggles: &mut conflicts,
-            note_header: None,
+            note_header,
             note_link_actions: &mut links,
             preview_tips,
             pane_zoom: &self.zoom,
@@ -173,7 +200,7 @@ impl Pane {
                 file.revision = self.revision;
                 render_file_editor_leaf(ui, &file, self.id, &mut rctx);
             }
-            Kind::Note => render_note_editor_leaf(ui, self.id, None, false, &mut rctx),
+            Kind::Note => render_note_editor_leaf(ui, self.id, None, self.show_preview, &mut rctx),
             Kind::Inline | Kind::SideBySide => {
                 let mode = match self.kind {
                     Kind::Inline => DiffViewMode::Inline,
@@ -485,14 +512,8 @@ fn opening_and_closing_find_leaves_a_scrolled_view_where_it_is() {
 /// double-click.
 #[test]
 fn a_press_in_another_split_moves_nothing_while_find_is_open() {
-    for (kind, file_name, preview) in ALL
-        .map(|kind| (kind, "notes.txt", false))
-        .into_iter()
-        .chain([(Kind::File, "notes.md", true)])
-    {
+    for kind in ALL {
         let mut pane = Pane::new(kind, format!("{NEAR}\n{}", text("hay")));
-        pane.file_name = file_name;
-        pane.show_preview = preview;
         pane.in_other_split = true;
         pane.find();
         let before = pane.seen(NEAR).expect("on screen");
@@ -506,6 +527,25 @@ fn a_press_in_another_split_moves_nothing_while_find_is_open() {
         pane.in_other_split = false;
         pane.frame(vec![button(false)]);
         pane.settle();
-        assert_eq!(pane.seen(NEAR), Some(before), "{kind:?} {file_name}");
+        assert_eq!(pane.seen(NEAR), Some(before), "{kind:?}");
+    }
+}
+
+/// The bug: finding in one split turned a preview beside it into text.
+#[test]
+fn a_preview_beside_the_search_stays_a_preview() {
+    // Painted as typed only where the text shows.
+    const MARKED: &str = "**bold**";
+    for (kind, file_name) in [(Kind::File, "notes.md"), (Kind::Note, "notes.txt")] {
+        let mut pane = Pane::new(kind, format!("{MARKED} line\n"));
+        pane.file_name = file_name;
+        pane.show_preview = true;
+        pane.in_other_split = true;
+        pane.find();
+        assert_eq!(pane.seen(MARKED), None, "{kind:?}: text");
+        assert!(pane.seen("bold").is_some(), "{kind:?}: no preview");
+        pane.in_other_split = false;
+        pane.settle();
+        assert!(pane.seen(MARKED).is_some(), "{kind:?}: searched, no text");
     }
 }
