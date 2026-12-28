@@ -29,7 +29,6 @@ src/app/ui/tab_bar.rs 1
 src/app/ui/titlebar.rs 8
 src/app/ui/titlebar_icons.rs 1
 src/app/ui/workspace_dialogs.rs 1
-src/app/ui/zoom_badge.rs 2
 src/renderer/term_mesh.rs 1
 src/renderer/terminal_pass.rs 4
 src/syntax.rs 1

@@ -5,11 +5,10 @@
 
 use super::super::content_zoom::{percent_label, ZoomRequest, ZOOM_CHORD, ZOOM_DEFAULT};
 use crate::theme;
+use crate::ui_kit::PillButton;
 
 /// Space between the badge and the pane's edges, clear of its scroll bars.
 const BADGE_INSET: f32 = theme::SP_6;
-/// The badge's height.
-const BADGE_H: f32 = theme::HEADER_H - 2.0 * theme::SP_1;
 
 /// The zoom asked for with the pointer over `pane_rect` this frame, if any.
 /// Nothing while something floats above the pane (a menu, a dialog).
@@ -32,40 +31,20 @@ fn badge_tip(zoom: f32) -> String {
 /// The badge in the bottom-right corner of `pane_rect` while `zoom` is not
 /// 100 %. Draw it after the pane's content so it sits on top. Whether it
 /// was clicked (back to 100 %).
-#[expect(clippy::disallowed_methods, reason = "restructure: Task 14")]
 pub(in crate::app) fn zoom_badge(ui: &mut egui::Ui, pane_rect: egui::Rect, zoom: f32) -> bool {
     if zoom == ZOOM_DEFAULT {
         return false;
     }
-    let t = theme::active();
-    let text = egui::RichText::new(percent_label(zoom))
-        .size(theme::FONT_UI_SM)
-        .color(t.text);
-    let label_w = ui
-        .fonts_mut(|f| {
-            f.layout_no_wrap(
-                percent_label(zoom),
-                egui::FontId::proportional(theme::FONT_UI_SM),
-                t.text,
-            )
-        })
-        .size()
-        .x;
-    let size = egui::vec2(label_w + 2.0 * theme::SP_3, BADGE_H);
+    let label = percent_label(zoom);
+    let pill = PillButton::new(&label);
+    let size = pill.size(ui);
     let rect = egui::Rect::from_min_size(
         pane_rect.right_bottom() - size - egui::vec2(BADGE_INSET, BADGE_INSET),
         size,
     );
-    ui.put(
-        rect,
-        egui::Button::new(text)
-            .fill(t.surface1)
-            .stroke(egui::Stroke::new(theme::STROKE_THIN, t.border_subtle))
-            .corner_radius(theme::R_MD),
-    )
-    .on_hover_cursor(egui::CursorIcon::PointingHand)
-    .on_hover_text(badge_tip(zoom))
-    .clicked()
+    pill.show_at(ui, rect)
+        .on_hover_text(badge_tip(zoom))
+        .clicked()
 }
 
 #[cfg(test)]
@@ -124,7 +103,8 @@ mod tests {
     fn the_badge_shows_only_while_zoomed_and_a_click_resets() {
         let ctx = egui::Context::default();
         // Where the badge sits: bottom right, inset.
-        let at = PANE.right_bottom() - egui::vec2(BADGE_INSET + 4.0, BADGE_INSET + BADGE_H / 2.0);
+        let at = PANE.right_bottom()
+            - egui::vec2(BADGE_INSET + 4.0, BADGE_INSET + PillButton::HEIGHT / 2.0);
         let press = |pressed| egui::Event::PointerButton {
             pos: at,
             button: egui::PointerButton::Primary,
