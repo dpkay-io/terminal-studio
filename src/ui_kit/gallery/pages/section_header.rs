@@ -38,13 +38,18 @@ pub(super) const PAGE: Page = Page {
             "Collapse".into()
         )),
         specimen!("narrow", Rest, |ui| {
-            SectionHeader::new("Changes not yet staged").show(narrow(ui), |_| {})
+            SectionHeader::new("Changes not yet staged")
+                .cut()
+                .show(narrow(ui), |_| {})
         }),
         specimen!("narrow, hovered", Hover, |ui| {
-            SectionHeader::new("Changes not yet staged").show(narrow(ui), |_| {})
+            SectionHeader::new("Changes not yet staged")
+                .cut()
+                .show(narrow(ui), |_| {})
         }),
         specimen!("narrow, with an action", Rest, |ui| {
             SectionHeader::panel("Changes not yet staged")
+                .cut()
                 .collapsed(false, "Collapse".into())
                 .show(narrow(ui), |_| {})
         }),

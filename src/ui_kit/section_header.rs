@@ -17,6 +17,7 @@ enum Look {
 pub struct SectionHeader {
     title: String,
     look: Look,
+    cut: bool,
 }
 
 pub struct SectionHeaderResponse {
@@ -53,6 +54,7 @@ impl SectionHeader {
         Self {
             title: title.into(),
             look,
+            cut: false,
         }
     }
 
@@ -74,6 +76,16 @@ impl SectionHeader {
         self
     }
 
+    /// Ends a list's or a panel's title in … where it is wider than what the
+    /// actions leave, with the whole of it on hover. No view asks for it yet:
+    /// it changes how a narrow panel looks, so it goes to `master` first
+    /// (bugs.md).
+    #[cfg(any(test, feature = "testkit"))]
+    pub fn cut(mut self) -> Self {
+        self.cut = true;
+        self
+    }
+
     /// `actions` are laid out from the right edge, after a panel's arrow. A
     /// caption has none: they are not drawn.
     pub fn show(
@@ -83,8 +95,8 @@ impl SectionHeader {
     ) -> SectionHeaderResponse {
         match self.look {
             Look::Caption => caption(ui, self.title),
-            Look::List { colour } => list(ui, self.title, colour, actions),
-            Look::Panel { collapse } => panel(ui, self.title, collapse, actions),
+            Look::List { colour } => list(ui, self.title, colour, self.cut, actions),
+            Look::Panel { collapse } => panel(ui, self.title, collapse, self.cut, actions),
         }
     }
 }
@@ -103,33 +115,32 @@ fn caption(ui: &mut egui::Ui, title: String) -> SectionHeaderResponse {
     }
 }
 
-/// The title of a list or a panel, then its actions from the right edge. A
-/// title wider than what they leave ends in …, the whole of it on hover.
+/// The title of a list or a panel, then its actions from the right edge. With
+/// `cut`, a title wider than what they leave ends in ….
 fn title_and_actions<R>(
     ui: &mut egui::Ui,
     title: String,
     colour: Option<egui::Color32>,
+    cut: bool,
     actions: impl FnOnce(&mut egui::Ui) -> R,
 ) -> (egui::Response, R) {
     // The actions are drawn after the title: the width they took last frame.
     let cache = ui.next_auto_id().with("section_header_actions");
     let taken: f32 = ui.data(|data| data.get_temp(cache)).unwrap_or(0.0);
-    let ink = colour.unwrap_or_else(|| ui.visuals().strong_text_color());
-    // The font the title is laid out in: the body's, at the title's size.
-    let mut font = egui::TextStyle::Body.resolve(ui.style());
-    font.size = theme::FONT_UI_MD;
-    let width = ui.fonts_mut(|f| f.layout_no_wrap(title.clone(), font.clone(), ink).size().x);
-    let room = ui.available_width() - ui.spacing().item_spacing.x;
-    let shown = if width <= room - taken {
-        let mut text = egui::RichText::new(title).strong().size(theme::FONT_UI_MD);
-        if let Some(colour) = colour {
-            text = text.color(colour);
+    let full = cut.then(|| Fit::of(ui, &title, colour));
+    let shown = match &full {
+        Some(fit) if fit.width > fit.room - taken => {
+            let cut = elided(ui, &title, fit.font.clone(), fit.ink, fit.room - taken);
+            let cut = egui::Label::new(cut).show_tooltip_when_elided(false);
+            full_hover_text(ui.add(cut), &title)
         }
-        ui.label(text)
-    } else {
-        let cut = elided(ui, &title, font, ink, room - taken);
-        let cut = egui::Label::new(cut).show_tooltip_when_elided(false);
-        full_hover_text(ui.add(cut), &title)
+        _ => {
+            let mut text = egui::RichText::new(title).strong().size(theme::FONT_UI_MD);
+            if let Some(colour) = colour {
+                text = text.color(colour);
+            }
+            ui.label(text)
+        }
     };
     let (done, now) = ui
         .with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -137,23 +148,49 @@ fn title_and_actions<R>(
             (done, ui.min_rect().width())
         })
         .inner;
-    if now != taken {
+    if let Some(fit) = full.filter(|_| now != taken) {
         ui.data_mut(|data| data.insert_temp(cache, now));
-        if width > room - now {
+        if fit.width > fit.room - now {
             ui.ctx().request_repaint();
         }
     }
     (shown, done)
 }
 
+/// A title's width in one line, the room in the row, and what it is laid out
+/// with.
+struct Fit {
+    width: f32,
+    room: f32,
+    font: egui::FontId,
+    ink: egui::Color32,
+}
+
+impl Fit {
+    fn of(ui: &egui::Ui, title: &str, colour: Option<egui::Color32>) -> Fit {
+        let ink = colour.unwrap_or_else(|| ui.visuals().strong_text_color());
+        // The font the title is laid out in: the body's, at the title's size.
+        let mut font = egui::TextStyle::Body.resolve(ui.style());
+        font.size = theme::FONT_UI_MD;
+        let galley = ui.fonts_mut(|f| f.layout_no_wrap(title.to_owned(), font.clone(), ink));
+        Fit {
+            width: galley.size().x,
+            room: ui.available_width() - ui.spacing().item_spacing.x,
+            font,
+            ink,
+        }
+    }
+}
+
 fn list(
     ui: &mut egui::Ui,
     title: String,
     colour: Option<egui::Color32>,
+    cut: bool,
     actions: impl FnOnce(&mut egui::Ui),
 ) -> SectionHeaderResponse {
     let _row = ui.horizontal(|ui| {
-        let (title, ()) = title_and_actions(ui, title, colour, |ui| {
+        let (title, ()) = title_and_actions(ui, title, colour, cut, |ui| {
             ui.add_space(theme::SP_4);
             actions(ui);
         });
@@ -171,13 +208,14 @@ fn panel(
     ui: &mut egui::Ui,
     title: String,
     collapse: Option<(bool, String)>,
+    cut: bool,
     actions: impl FnOnce(&mut egui::Ui),
 ) -> SectionHeaderResponse {
     ui.allocate_ui_with_layout(
         egui::vec2(ui.available_width(), theme::HEADER_H),
         egui::Layout::left_to_right(egui::Align::Center),
         |ui| {
-            let (_title, collapse) = title_and_actions(ui, title, None, |ui| {
+            let (_title, collapse) = title_and_actions(ui, title, None, cut, |ui| {
                 let arrow = collapse.map(|(collapsed, tip)| collapse_arrow(ui, collapsed, tip));
                 actions(ui);
                 arrow
@@ -429,7 +467,9 @@ mod tests {
                 let output = run_ui(&ctx, input, |ui| {
                     ui.set_max_width(NARROW);
                     let mut button = 0.0;
-                    let shown = header(LONG).show(ui, |ui| button = action(ui).rect.left());
+                    let shown = header(LONG)
+                        .cut()
+                        .show(ui, |ui| button = action(ui).rect.left());
                     ends = (shown.title.rect.right(), button);
                 });
                 hovered = format!("{:?}", output.shapes)
