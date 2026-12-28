@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use egui::{vec2, PointerButton, Pos2};
 
+use super::session_list::{open_filter, pick_under};
 use crate::app::testkit::{Area, Harness, Scenario};
 use crate::app::workspace_colors::PRESET_COLORS;
 use crate::shortcuts::AppAction;
@@ -21,11 +22,20 @@ pub(super) fn all() -> Vec<Scenario> {
     );
     all.extend(Scenario::list(
         Area::Splits,
-        &[("unsplitting_from_the_bars_menu", unsplit_from_the_bar)],
+        &[
+            ("unsplitting_from_the_bars_menu", unsplit_from_the_bar),
+            ("a_split_too_narrow_for_any_button", too_narrow),
+        ],
     ));
     all.extend(Scenario::list(
         Area::Tabs,
-        &[("a_command_finished_behind_on_the_tab_bar", finished_behind)],
+        &[
+            ("a_command_finished_behind_on_the_tab_bar", finished_behind),
+            (
+                "a_tab_the_filter_hides_from_the_tab_bar",
+                filtered_off_the_bar,
+            ),
+        ],
     ));
     all
 }
@@ -111,8 +121,10 @@ fn several_folders(h: &mut Harness) {
 /// The places of the presets picked for the folders beside "alpha".
 const RED: usize = 7;
 const YELLOW: usize = 6;
+
 /// From the text of a row's name field to the middle of its colour button.
 const BEFORE_A_FIELD: f32 = 24.0;
+
 /// From the colour button to the tick before it.
 const TICK_TO_BUTTON: f32 = 30.0;
 
@@ -148,4 +160,30 @@ fn finished_behind(h: &mut Harness) {
     h.advance(Duration::from_secs(6));
     h.change_folder(1, &alpha);
     h.record("a command finished in the tab behind");
+}
+
+/// Halved again and again, the last split's bar has no room for a button.
+fn too_narrow(h: &mut Harness) {
+    h.start_in_alpha();
+    for splits in 2..=HALVINGS + 1 {
+        h.press_shortcut(AppAction::SplitHorizontal);
+        h.settle("another split", |p| p.splits.len() == splits);
+    }
+    h.record("bars without a button");
+}
+
+const HALVINGS: usize = 6;
+
+fn filtered_off_the_bar(h: &mut Harness) {
+    h.start_in_alpha_beside(&["beta"]);
+    h.press_shortcut(AppAction::ToggleTabBar);
+    h.open_terminal();
+    let beta = h.work().join("beta");
+    h.change_folder(2, &beta);
+    h.settle("it moved", |p| {
+        p.panes[1].workspace.as_deref() == Some("beta")
+    });
+    let field = open_filter(h, "All Workspaces");
+    pick_under(h, field, "alpha");
+    h.record("only alpha's tab on the bar");
 }

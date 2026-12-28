@@ -13,18 +13,29 @@ use crate::ui_kit::{self, IconButton, IconButtonStyle, MenuItem};
 
 /// Width of the "…" patch painted over overflowing header text.
 const ELLIPSIS_W: f32 = 16.0;
+
 /// The accent line of the focused split.
 const FOCUS_LINE_H: f32 = 2.0;
 const CLOSE_ALL_LABEL: &str = "Close All Tabs in This Split";
 const CLOSE_ALL_HINT: &str = "Right-click to close all tabs in this split";
 const HIDE_TOOLTIP: &str = "Hide info bar (point at a pane's top-right corner to show it again)";
+
 /// One box: what is left once the split is gone (⊞ ⊟ are its split buttons).
 const UNSPLIT_ICON: &str = "\u{22A1}";
+
 /// One box over another: the other splits are behind this one.
 const SHOW_SPLITS_ICON: &str = "\u{2750}";
 const SHOW_SPLITS_LABEL: &str = "Show all splits";
 const UNSPLIT_HINT: &str = "Its tabs join the split beside it; nothing is closed.\n\
                             Right-click to unsplit all";
+
+/// Where a bar comes back to when new splits open theirs at `default`.
+fn revealed_position(default: InfoBarPosition) -> InfoBarPosition {
+    match default {
+        InfoBarPosition::Hidden => InfoBarPosition::default(),
+        shown => shown,
+    }
+}
 
 /// The icon and hover text of the button that moves the bar to the other edge.
 fn move_face(is_top: bool) -> (&'static str, &'static str) {
@@ -61,10 +72,7 @@ impl App {
     /// Where a revealed info bar goes: where new splits open theirs, or the
     /// default place when an older settings file made hidden the default.
     pub(in crate::app) fn revealed_info_bar_position(&self) -> InfoBarPosition {
-        match self.settings.info_bar_position {
-            InfoBarPosition::Hidden => InfoBarPosition::default(),
-            shown => shown,
-        }
+        revealed_position(self.settings.info_bar_position)
     }
 
     /// The user moved or hid one split's info bar. Moving it also makes that
@@ -532,6 +540,14 @@ mod tests {
             [("api".to_owned(), text.secondary)]
         );
         assert!(said(None, None, None).is_empty());
+    }
+
+    #[test]
+    fn a_hidden_bar_comes_back_where_splits_open_theirs_or_at_the_bottom() {
+        use InfoBarPosition::{Bottom, Hidden, Top};
+        assert_eq!(revealed_position(Top), Top);
+        assert_eq!(revealed_position(Bottom), Bottom);
+        assert_eq!(revealed_position(Hidden), Bottom);
     }
 
     #[test]

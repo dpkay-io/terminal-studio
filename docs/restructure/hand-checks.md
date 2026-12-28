@@ -132,3 +132,6 @@ Nothing in the app reaches these. Left as they are; removing them is a change of
 | `src/app/markdown.rs` | the definition list arms of `start` and `end`: the parser is not asked for definition lists |
 | `src/app/ui/dialogs.rs` | `CloseAllTarget::ActiveGroup` (only the default value; nothing asks for it), so its arms in `close_all_pane_ids` and `render_close_all_confirm`, and the pruning of a partly closed pane tree in `close_panes` |
 | `src/app/ui/left_panel/context_menu.rs` | the pruning of a pane tree of more than one tab in `process_quit_pane` (`PaneNode::split_pane` has no caller outside tests) |
+| `src/app/ui/info_bar.rs` | `info_bar_data` (a split that shows no tab, or a tab that is not found) | a split with no tab is removed, and the tab it shows is one of the panes |
+| `src/app/ui/tab_bar.rs` | `hit_test_tab_bar_drop` (a drag with the pointer nowhere) | the system keeps the pointer in the window a drag started in, and the harness has no event for a pointer that leaves |
+| `src/app/ui/tab_bar.rs` | `hit_test_tab_bar_drop` (an active drag without what is dragged) | a drag is active only while it holds something (`DragState::is_active`) |
