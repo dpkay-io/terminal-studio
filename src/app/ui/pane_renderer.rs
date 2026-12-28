@@ -25,6 +25,7 @@ use crate::pane_tree::{split_rect, SplitDir};
 use crate::renderer::terminal_pass::TerminalGeometry;
 use crate::syntax;
 use crate::theme;
+use crate::ui_kit::{EmptyState, FillSize};
 
 /// The digit the editor's line-number gutter is measured by.
 const GUTTER_DIGIT: char = '0';
@@ -391,13 +392,9 @@ fn render_file_editor_leaf(
         return;
     }
     if !file_browser::is_supported_text_file(&ed.path, &ed.content) {
-        ui.centered_and_justified(|ui| {
-            ui.label(
-                egui::RichText::new("Binary file — cannot display as text")
-                    .size(theme::FONT_STATUS)
-                    .color(theme::active().overlay0),
-            );
-        });
+        EmptyState::new("Binary file — cannot display as text")
+            .fill(FillSize::Notice)
+            .show(ui);
     } else {
         let is_md = ed.is_markdown();
         // While find is open every split's text has the room for its bar, so
@@ -1116,13 +1113,7 @@ fn render_group_node(
                     .painter()
                     .rect_filled(rect, 0.0, theme::active().bg_term);
                 leaf_ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
-                    ui.centered_and_justified(|ui| {
-                        ui.label(
-                            egui::RichText::new("Empty group")
-                                .color(theme::active().overlay0)
-                                .size(theme::FONT_TERM),
-                        );
-                    });
+                    EmptyState::new("Empty group").fill(FillSize::Term).show(ui);
                 });
                 // No drop target: this leaf names a group that is not in the
                 // map, so a move would detach the pane and have nowhere to put
@@ -1222,13 +1213,9 @@ fn render_group_node(
                 let t = theme::active();
                 leaf_ui.painter().rect_filled(content_rect, 0.0, t.bg_term);
                 leaf_ui.scope_builder(egui::UiBuilder::new().max_rect(content_rect), |ui| {
-                    ui.centered_and_justified(|ui| {
-                        ui.label(
-                            egui::RichText::new("No sessions match the current filter")
-                                .color(t.overlay0)
-                                .size(theme::FONT_UI_MD),
-                        );
-                    });
+                    EmptyState::new("No sessions match the current filter")
+                        .fill(FillSize::Body)
+                        .show(ui);
                 });
                 hit_test_drop(app, &leaf_ui, body, content_rect, group_id);
                 return;

@@ -8,6 +8,7 @@ use crate::shortcuts::{AppAction, Shortcut};
 use crate::theme;
 use crate::ui_kit;
 use crate::ui_kit::TextEditFontHint as _;
+use crate::ui_kit::{EmptyState, FillSize};
 use fuzzy_matcher::skim::SkimMatcherV2;
 use fuzzy_matcher::FuzzyMatcher;
 
@@ -452,13 +453,9 @@ impl App {
                         .show(ui, |ui| {
                             ui.set_min_height(scroll_h);
                             if groups.is_empty() {
-                                ui.centered_and_justified(|ui| {
-                                    ui.label(
-                                        egui::RichText::new("No active sessions")
-                                            .size(theme::FONT_TERM)
-                                            .color(t.overlay0),
-                                    );
-                                });
+                                EmptyState::new("No active sessions")
+                                    .fill(FillSize::Term)
+                                    .show(ui);
                                 return;
                             }
 

@@ -4,6 +4,7 @@ use std::time::Instant;
 use super::folder_listings::{list_folder, FolderListings, Listing};
 use super::git_commits::CommitLine;
 use super::git_state::GitState;
+use crate::ui_kit::EmptyState;
 
 #[derive(Clone)]
 pub(super) struct FileEntry {
@@ -108,11 +109,11 @@ pub(super) fn render_dir_tree(
     use crate::theme;
     let entries = match listing {
         None => return,
-        Some(Err(why)) => return no_entries_text(ui, why),
-        Some(Ok(entries)) if entries.is_empty() => {
-            return no_entries_text(ui, "(empty directory)");
+        Some(Ok(entries)) if !entries.is_empty() => entries,
+        Some(none) => {
+            EmptyState::new(none.as_ref().err().map_or("(empty directory)", |why| why)).show(ui);
+            return;
         }
-        Some(Ok(entries)) => entries,
     };
 
     // Expire stale highlight
@@ -268,16 +269,6 @@ pub(super) fn render_dir_tree(
     }
 }
 
-/// Said in the place of the files.
-fn no_entries_text(ui: &mut egui::Ui, text: &str) {
-    ui.label(
-        egui::RichText::new(text)
-            .italics()
-            .color(crate::theme::active().overlay0)
-            .size(crate::theme::FONT_UI_MD),
-    );
-}
-
 pub(super) fn render_flat_file_list(
     ui: &mut egui::Ui,
     found: &crate::file_search_worker::Found,
@@ -288,7 +279,7 @@ pub(super) fn render_flat_file_list(
     use crate::theme;
     if found.matches.is_empty() {
         if found.completed {
-            no_entries_text(ui, "No matching files");
+            EmptyState::new("No matching files").show(ui);
         }
         return;
     }

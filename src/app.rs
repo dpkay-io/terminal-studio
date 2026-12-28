@@ -145,7 +145,7 @@ mod zoomed_split;
 // ── Re-imports from submodules ───────────────────────────────────────────────
 
 use crate::terminal::selection::{self, GridPoint};
-use crate::ui_kit::{collapse_arrow, Tab, TabStrip, TabTrailing};
+use crate::ui_kit::{collapse_arrow, EmptyState, FillSize, Tab, TabStrip, TabTrailing};
 use file_browser::{render_dir_tree, render_flat_file_list, RevealState};
 use labels::LabelRegistry;
 use markdown::render_markdown;
@@ -1696,12 +1696,7 @@ impl App {
                                                         &mut self.drag_state,
                                                     );
                                                 } else {
-                                                    ui.label(
-                                                        egui::RichText::new("Searching…")
-                                                            .italics()
-                                                            .color(theme::active().overlay0)
-                                                            .size(theme::FONT_UI_MD),
-                                                    );
+                                                    EmptyState::new("Searching…").show(ui);
                                                 }
                                             } else {
                                                 let mut reveal = RevealState {
@@ -1721,12 +1716,7 @@ impl App {
                                                 self.reveal_highlight = reveal.highlight;
                                             }
                                         } else {
-                                            ui.label(
-                                                egui::RichText::new(no_folder_text(self.pane_state.active_pane_id.is_some()))
-                                                    .italics()
-                                                    .color(theme::active().overlay0)
-                                                    .size(theme::FONT_UI_MD),
-                                            );
+                                            EmptyState::new(no_folder_text(self.pane_state.active_pane_id.is_some())).show(ui);
                                         }
                                     }
                                     RightTab::GitDiff => {
@@ -2030,12 +2020,7 @@ impl App {
             let has_any_panes = self.pane_state.groups.values().any(|g| !g.is_empty());
             if !has_any_panes {
                 // Empty — show placeholder
-                ui.centered_and_justified(|ui| {
-                    ui.label(
-                        egui::RichText::new("No sessions.\nUse '+ New' in the Sessions panel to add one.")
-                            .color(theme::active().overlay0).size(theme::FONT_TERM)
-                    );
-                });
+                EmptyState::new("No sessions.\nUse '+ New' in the Sessions panel to add one.").fill(FillSize::Term).show(ui);
                 self.panels_are_drawn(ctx);
                 self.run_global_shortcuts(ctx);
                 self.run_text_box_shortcuts(ctx);

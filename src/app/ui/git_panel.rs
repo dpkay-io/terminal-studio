@@ -12,7 +12,7 @@ use crate::app::git_commits::CommitLine;
 use crate::app::git_state::{GitState, Operation};
 use crate::git::parser::{FileChangeKind, GitFileStatus};
 use crate::theme;
-use crate::ui_kit::SectionHeader;
+use crate::ui_kit::{EmptyState, SectionHeader};
 
 const BADGE_SIZE: egui::Vec2 = egui::vec2(16.0, 14.0);
 /// How strong a badge's colour is behind its letter.
@@ -178,7 +178,9 @@ impl GitPanel<'_> {
 
         let clean = matches!(self.state, Some(Ok(state)) if state.files.is_empty());
         if clean && self.unpushed.is_empty() && !self.pushing() && self.problem.is_none() {
-            nothing_changed(ui);
+            EmptyState::new("No changes")
+                .hint("Working tree is clean")
+                .show(ui);
         }
         actions
     }
@@ -568,24 +570,6 @@ fn busy(ui: &mut egui::Ui, what: &str) {
             .size(theme::FONT_UI_SM)
             .color(theme::active().subtext0),
     );
-}
-
-fn nothing_changed(ui: &mut egui::Ui) {
-    let colour = theme::active().overlay0;
-    ui.add_space(theme::SP_4);
-    ui.vertical_centered(|ui| {
-        ui.label(
-            egui::RichText::new("No changes")
-                .italics()
-                .color(colour)
-                .size(theme::FONT_UI_LG),
-        );
-        ui.label(
-            egui::RichText::new("Working tree is clean")
-                .size(theme::FONT_UI_SM)
-                .color(colour),
-        );
-    });
 }
 
 #[cfg(test)]
