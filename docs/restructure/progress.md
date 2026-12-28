@@ -15,6 +15,7 @@ This file records each step of the restructure as it lands: what was done, in wh
 | 7b. Scenarios for the large UI files | #116 | 48 more scenarios, 355 in all. Lines nothing can reach are named in hand-checks.md; bugs found are in bugs.md. |
 | 7c. Recordings proven and locked | #117 | A deliberate bug for each scenario file that had none; one more scenario, 356 in all; a CI job that fails when a recording changes without the label `recording-change`. |
 | 8. Frame benchmark | not opened yet | `tests/frame_bench.rs` times whole frames in five cases; `scripts/compare-bench.sh <ref>` compares two builds. Baseline against itself three times, all passed; a 1 ms sleep per frame fails it, and so do a few clones per list row (by the allocation count). |
+| 9. Structure limits | not opened yet | `tests/structure.rs` with lists that only shrink (19 long files, 43 layer crossings), Clippy limits on long functions and raw controls with today's violations marked, unused code removed. |
 
 ## Task 7b proof runs
 
@@ -130,3 +131,12 @@ The recorded values are in `scripts/bench-variation.txt`, which the script reads
 **What a step is compared with:** `origin/restructure`, and at the end of each phase also the tag `restructure-bench-baseline`, which shows what small steps added up to. The tag is set when this step is merged.
 
 Measuring a comparison takes about 80 s after building, twice that when a case is measured again. Medians varied by up to 25 % while each timed frame followed a few milliseconds of waiting, so between frames the benchmark now waits only for the output it printed.
+
+## Task 9: the structure limits and merges from master
+
+The lists in `tests/structure/` hold what broke a rule when the limits came in, and only shrink. One exception: a merge of `master` into `restructure` brings code written without these rules, so it may raise an entry or add one (and add `#[expect]`s). The merge commit says which and why. A new source file from `master` needs a row in `tests/structure/layers.rs`.
+
+Left for later tasks:
+
+- Marked `restructure: Task N`, but not named in that task's files in the plan: `os_drop.rs`, `app/ui/{app_files_notice,find_bar,workspace_dialogs,note_text_box}.rs` (Task 14), `app/ui/failure_box.rs` and `git_panel.rs` (Task 28), `app/term_ime.rs` (Task 17), `pty/mod.rs`, `pty/foreground.rs` and `terminal_pass.rs::show` (Task 29).
+- Only tests make `DropTarget::TabBar`, `DropTarget::PaneArea` and `DragPayload::Session`: the old flat-list drop resolver in `drag.rs` and its `DragAction` arms in `state.rs` run in tests only. Task 26 decides; removing them takes their tests with them.

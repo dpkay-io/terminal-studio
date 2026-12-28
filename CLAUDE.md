@@ -273,6 +273,17 @@ Runs the whole app without a window, one process per scenario, and compares ever
 | `tests/frame_bench.rs`, `src/app/testkit/bench/` | How long a whole frame takes (`logic`, `ui`, every window, tessellation; nothing else) in `idle`, `typing`, `heavy_output`, `fifty_tabs` (30 terminals, the most that run, and 20 new files) and `four_terminals`, each in a process of its own with the harness's fake shells: 60 frames to warm up, 300 timed, one line per case with median, mean and p95, and the median frame's allocations and bytes on the main thread (the counting allocator is in `tests/frame_bench.rs` only). Without `--bench` a few frames each, as a check that it still works. `cases.rs` (set-up, what happens before each frame, a check that it arrived), `play.rs` (the timed frame), `figures.rs` (that line, written and read), `judge.rs` (`--judge`: whether one build is slower), `../meter.rs` (time and allocations of a span) |
 | `scripts/compare-bench.sh`, `scripts/bench-variation.txt` | Builds `<ref>` (kept under `target/compare-bench`) and this checkout in release, runs both five times in turn, and fails (1) when a case is slower twice in a row: its time by more than 5 % or its recorded variation, whichever is larger, and than its floor, or its allocations a frame likewise and by more than 10. Warns when only the mean or the 95th percentile rose by a lot. 2 when no comparison could be made (also a result that is not finite, not above nought, or missing). Says when `src/app/testkit` or the benchmark differs from `<ref>`. A restructure step is compared with `origin/restructure`, a phase's end also with the tag `restructure-bench-baseline` |
 
+### Structure limits (`tests/structure.rs`)
+
+| File | Responsibility |
+|------|---------------|
+| `tests/structure.rs` | Reads `src/` once and holds it to three rules: a file has at most 600 production lines (all but its `#[cfg(test)]` items; test-only files don't count), layers use only what they may, and unused code is allowed one item at a time with a reason |
+| `tests/structure/layers.rs` | Each source file's future layer (`core`, `terminal`, `ui`, `app`) and what each may use: core nothing of ours, terminal core, ui nothing of ours, app all; core and terminal no `egui` / `eframe`. A new file outside a listed folder needs a row |
+| `tests/structure/oversized.txt`, `layers.txt` | What broke a rule when it came in; entries may only shrink or go (nothing rewrites them: a failure prints the lines to put in and take out). Only a merge from `master` may raise one, and its commit says so |
+| `tests/structure/source.rs`, `tree.rs`, `resolve.rs`, `rules.rs`, `lists.rs` | A file's test lines, modules, imports and paths (`syn`); the module tree from `mod` lines; where a `crate::` / `super::` path leads, through `use` re-exports; the rules; the lists |
+
+The layer rule sees paths as written. It can't see a type reached only through a value or method (no path names it), paths inside strings (serde's `default = "…"`), what a macro expands to, or names brought in by a `use …::*` of a file in an allowed layer.
+
 ### UI Kit (`src/ui_kit/`)
 
 | File | Responsibility |
@@ -440,6 +451,13 @@ winit is patched to one commit on top of v0.30.13 (the open 0.30 backport rust-w
 
 ## Conventions
 
+**Limits CI enforces:**
+- Files: 600 production lines (aim for 400), and the layers above (`cargo test --test structure`)
+- Functions: 100 lines (`clippy::too_many_lines`, `clippy.toml`)
+- No raw `egui::Button` / `ui.button` / `TextEdit` / `FontId` / `Color32::from_rgb`: use `ui_kit` and `theme` (`disallowed-methods`)
+- Today's exceptions carry `#[expect(…, reason = "…")]` (`restructure: Task N` names the task that removes them); the build fails once one is no longer needed. Don't add new ones
+- `allow(dead_code)` / `expect(dead_code)`: one item, with a reason (a whole file only per system, behind `cfg_attr`)
+
 **Colors:** Always use constants from `theme.rs`. Never hardcode RGB in `app.rs`.
 
 ```rust
@@ -462,7 +480,7 @@ Color32::from_rgb(30, 30, 46)
 - Radii: `R_NONE` (0), `R_SM` (3), `R_MD` (6), `R_LG` (8)
 - Typography: `FONT_HEADING_1` (22), `FONT_HEADING_2` (18), `FONT_STATUS` (16), `FONT_TERM` (14), `FONT_UI_LG` (14), `FONT_UI_MD` (13, body; egui's Body/Button), `FONT_UI_SM` (11) = `FONT_MIN` — no text smaller (also `GIT_FONT_SZ`; `ICON_*` are icon glyph sizes). Code lines: `CODE_LINE_HEIGHT` (1.5 on macOS, 1.35 elsewhere; the file editor only, never the terminal)
 - Alpha: `ALPHA_CURSOR`, `ALPHA_SELECTION`, `ALPHA_OVERLAY_DIM`, `ALPHA_SCROLLBAR_*`, `ALPHA_FLASH`
-- Blend factors: `BLEND_SUBTLE` (0.15), `BLEND_LIGHT` (0.30), `BLEND_MEDIUM` (0.50), `BLEND_STRONG` (0.75)
+- Blend factors: `BLEND_SUBTLE` (0.15), `BLEND_LIGHT` (0.30), `BLEND_MEDIUM` (0.50), `BLEND_STRONG` (0.75, tests only)
 - Icons: `ICON_SM` (10), `ICON_MD` (14), `ICON_LG` (18), `ICON_STROKE`, `ICON_PAD`
 - Semantic colors on `Theme`: `accent`, `accent_muted`, `accent_strong`, `success`, `warning`, `error`, `flash_bg`, `flash_success_bg`, `flash_error_bg`
 - Flash feedback: use `FlashManager` in `app/feedback.rs` — call `flash.trigger(target, kind)`, render via `flash.render_on_rect()`
@@ -498,6 +516,9 @@ Color32::from_rgb(30, 30, 46)
 
 **Add a reusable UI component:**
 - Add to `src/ui_kit/` — buttons, containers, lists, layout, text are the existing categories
+
+**Add a source file:**
+- Under `src/app/` or `src/` directly it needs a row in `tests/structure/layers.rs`
 
 **Add a scenario test:**
 1. Add a function and its `Scenario` to the area's file in `src/app/testkit/scenarios/` (a new area: also `Area` and `scenarios/mod.rs`)
@@ -756,6 +777,7 @@ Color32::from_rgb(30, 30, 46)
 | `scenarios/failures.rs` | 8 scenarios | damaged files, a data folder that cannot be written, a folder that is gone, no `git` |
 | `scenarios/limits.rs` | 8 scenarios | too many terminals at once or in all, a shell that cannot be run, which shell is started |
 | `scenarios/layout.rs` | 4 scenarios | the same work at 427 to 2560 points wide |
+| `tests/structure.rs` | 27 (not in the total) | the three rules on the real tree; on made-up trees: uses in place, in macros, through re-exports, `egui` in core, test code left out, files without a layer, rows without a file, grown / shrunk / fixed / new / unsorted list entries, dead-code allows |
 | **Total** | **1966 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
