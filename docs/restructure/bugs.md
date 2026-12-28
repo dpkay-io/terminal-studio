@@ -137,6 +137,7 @@ The restructure must not change how the app behaves. Bugs found along the way ar
 | In a file or note editor the line numbers drift up below a line that wraps: the gutter counts a wrapped line as one row | the editor's gutter in `src/app/ui/pane_renderer.rs` | 7b | Fixed in PR #115 (for `master`) |
 | Highlighted text of a file keeps the old wrapping after its pane is made wider or narrower: the laid-out text is kept by text, theme and size, not by the width it wraps to | `SyntaxGalleyCache` in `src/app/ui/pane_renderer.rs` | 7b | Fixed in PR #115 (for `master`) |
 | Find's bar lies over the first lines of a file, note or diff, so a match there stays hidden under it | `render_file_editor_leaf`, `render_note_editor_leaf`, `render_file_diff_leaf` in `src/app/ui/pane_renderer.rs` | 7b | Fixed in PR #115 (for `master`) |
+| Once the message about output that could not be kept tells where earlier output is, the next terminal whose output is lost takes that place out of it again | `note_dropped_output` in `src/app_files.rs` | 7c | Fixed in PR #115 (for `master`) |
 
 ## Found while fixing those
 
