@@ -6,6 +6,7 @@
 //! `scripts/compare-bench.sh` compares two builds, and [`judge`] decides.
 
 mod cases;
+mod figures;
 mod judge;
 mod play;
 
@@ -13,6 +14,7 @@ use std::ffi::OsString;
 use std::path::Path;
 use std::process::ExitCode;
 
+use super::meter::{self, AllocationCounter};
 use super::{child, fake_shell, runner};
 use cases::{Case, CASES};
 pub(super) use play::Frames;
@@ -60,7 +62,8 @@ impl Options {
 
 /// The benchmark program: a shell, one case, a comparison or all the cases,
 /// by how it was started. `work` is a folder for this build's own output.
-pub fn main(work: &Path) -> ExitCode {
+pub fn main(work: &Path, counter: AllocationCounter) -> ExitCode {
+    meter::count_with(counter);
     if let Some(code) = fake_shell::run_if_started_as_one() {
         return code;
     }

@@ -2,7 +2,7 @@
 //! knows when it has come to rest, [`super::input`] is the person using it.
 
 use std::collections::HashMap;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use eframe::App as _;
 use egui::{Modifiers, Pos2, Vec2, ViewportId};
@@ -13,6 +13,7 @@ use super::fake_desktop::FakeDesktop;
 use super::features;
 use super::file_reports::FileReports;
 use super::files::FileWatch;
+use super::meter::{self, Cost};
 use super::probe::{self, Probe};
 use super::recorder::{Recorder, Step};
 use super::repaints::{self, LastFrame};
@@ -25,7 +26,7 @@ use super::windows::{SharedWindows, Windows};
 use crate::app::App;
 
 /// Between two frames, at 60 a second.
-const FRAME: Duration = Duration::from_millis(16);
+pub(super) const FRAME: Duration = Duration::from_millis(16);
 /// Where eframe keeps egui's memory from one run to the next.
 const EGUI_MEMORY: &str = "egui";
 
@@ -205,9 +206,9 @@ impl Harness {
         self.draw();
     }
 
-    /// What eframe does for one frame: the app's part, and how long that
-    /// took. `None` when there is no app, or this frame closed it.
-    pub(super) fn app_frame(&mut self) -> Option<Duration> {
+    /// What eframe does for one frame: the app's part, and what that
+    /// cost. `None` when there is no app, or this frame closed it.
+    pub(super) fn app_frame(&mut self) -> Option<Cost> {
         let (Some(app), Some(windows)) = (&mut self.app, &self.windows) else {
             return None;
         };
@@ -215,15 +216,16 @@ impl Harness {
         let mut input = windows
             .borrow_mut()
             .take_input(ViewportId::ROOT, ctx.zoom_factor());
-        let started = Instant::now();
-        app.raw_input_hook(ctx, &mut input);
-        let close_asked = input.viewport().close_requested();
-        let output = ctx.run_ui(input, |ui| {
-            app.logic(ui.ctx(), frame);
-            app.ui(ui, frame);
-            windows.borrow_mut().note_text_box_cursor(ui.ctx());
+        let ((close_asked, output), cost) = meter::measure(|| {
+            app.raw_input_hook(ctx, &mut input);
+            let close_asked = input.viewport().close_requested();
+            let output = ctx.run_ui(input, |ui| {
+                app.logic(ui.ctx(), frame);
+                app.ui(ui, frame);
+                windows.borrow_mut().note_text_box_cursor(ui.ctx());
+            });
+            (close_asked, output)
         });
-        let took = started.elapsed();
         let shown: Vec<ViewportId> = output.viewport_output.keys().copied().collect();
         let cancelled = {
             let mut windows = windows.borrow_mut();
@@ -239,7 +241,7 @@ impl Harness {
             features::on_screen(app);
             probe::follow_sizes(app);
         }
-        Some(took)
+        Some(cost)
     }
 
     /// Draws one frame, at this moment, and looks at what it shows.
