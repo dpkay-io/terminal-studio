@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (2055 on macOS)
+cargo test               # all unit tests (2057 on macOS)
 cargo test --features testkit --test scenarios   # the whole app in recorded scenarios
 cargo test --features testkit --lib testkit      # the scenario harness's own tests
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
@@ -290,10 +290,10 @@ What the check can't see. Layers: a type reached only through a value or method 
 
 | File | Responsibility |
 |------|---------------|
-| `src/ui_kit/animation.rs` | `animated_hover()`: a hover fade kept under an id |
+| `src/ui_kit/animation.rs` | `fade()`: how far a fade has got, kept per window (egui has one set for the whole app, and two windows draw things with the same id); `animated_hover()`. Clippy refuses egui's own `animate_bool_with_time` elsewhere |
 | `src/ui_kit/badge.rs` | `Badge`: a keyboard shortcut in a small chip |
 | `src/ui_kit/button.rs` | `Button` with words on it: `new()` (a dialog's `Secondary` answer), `primary()`, `danger()`, `ButtonKind`; `ToolbarButton` (`new(label, Tone, zoom)`, `mode(label, in_use)`: the small filled button over a document, with no disabled look of its own); `on_plain_button()` (a colour as text on egui's own button fill), `hovered_tab_text()` |
-| `src/ui_kit/dialog.rs` | `Dialog::new(id, title).width().max_height().closable().show(ctx, body)` → `DialogResponse` (`inner`, `dismissed`, `close_clicked`): the framed panel every dialog is, on `overlay()`; `DialogWidth` (`AtLeast`, `Exactly`, `Responsive`); `dialog_footer()` (the row of answers) |
+| `src/ui_kit/dialog.rs` | `Dialog::new(id, title).width().max_height().closable().show(ctx, body)` → `DialogResponse` (`inner`, `dismissed`, `close_clicked`): the framed panel every dialog is, on `overlay()`; `DialogWidth` (`AtLeast`, `Exactly`, `Responsive`; never past the window); `dialog_footer()` (the answers, wrapped where the window is narrow) |
 | `src/ui_kit/confirm_dialog.rs` | `ConfirmDialog::new(id, title, message, confirm, Consequence, max_height).cancel().width().show(ctx)` → `Choice`: a yes-or-no question before something is lost. `Loses { note }` lets Enter confirm; `ForGood` says it cannot be undone and takes only a button |
 | `src/ui_kit/menu.rs` | `MenuItem::new(label).checked().danger(Danger::{Strong, Soft}).enabled().tall().small()`, `show(ui)` / `clicked(ui)`: an entry of a menu or of a drop-down's list. The menus themselves are egui's |
 | `src/ui_kit/popup.rs` | `popup_below()`: a popup list under a widget, items filling its width (the Markdown files, the filter drop-downs, the terminal menu) |
@@ -729,7 +729,8 @@ Color32::from_rgb(30, 30, 46)
 | `src/x11_probe.rs` | 0 (+2 Linux) | no server gives no answer (nothing closed), a server lists its extensions and not a made-up one |
 | `src/app/state.rs` | 16 | pane workspace follows the folder, falls back to the opening workspace, none when deleted; a discard request runs the frame's UI once (egui would run it twice); egui's style follows the app theme, not the OS; the style keeps the app's widget metrics and placeholder colour, a pane of a deleted workspace is under Other |
 | `src/ui_kit/choices.rs` | 3 | everything to click shows the pointing hand (checkbox, radio choice, drop-down, button, menu entry, list entry, menu, submenu), greyed out it keeps the arrow, plain text never shows it |
-| `src/ui_kit/dialog.rs` | 5 | draws as the function it replaced (each width, with and without the ×, default size, hovered ×, id), the × and each way out answer apart, a title reads in every theme |
+| `src/ui_kit/animation.rs` | 1 | a fade in one window leaves the same thing in another alone |
+| `src/ui_kit/dialog.rs` | 6 | stays inside a narrow window, its answers on a second line where they must; draws as the function it replaced (each width, also larger than the window, with and without the ×, default size, hovered ×, id), the × and each way out answer apart, a title reads in every theme |
 | `src/ui_kit/confirm_dialog.rs` | 4 | both questions draw as `dialogs.rs` drew them, each button and way out answers, Enter goes ahead only where it may, not in the opening frame |
 | `src/ui_kit/menu.rs` | 4 | each look draws as the egui it replaced (red, tall, chosen, small; id, sense, room after), disabled answers nothing and keeps the arrow, click with the hand, red entries AA in every theme |
 | `src/ui_kit/popup.rs` | 1 | popup list items fill a list at least as wide as its anchor |
@@ -826,7 +827,7 @@ Color32::from_rgb(30, 30, 46)
 | `scenarios/limits.rs` | 8 scenarios | too many terminals at once or in all, a shell that cannot be run, which shell is started |
 | `scenarios/layout.rs` | 4 scenarios | the same work at 427 to 2560 points wide |
 | `tests/structure.rs` | 48 (not in the total) | the rules on the real tree; on made-up input: uses in place, in macros and through re-exports, `egui` in core, test code and undeclared test files, files without a layer, rows without a file, list messages, allowances of unused code and long functions, function lengths, raw controls under other names, plain threads, crate lints |
-| **Total** | **2055 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **2057 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 

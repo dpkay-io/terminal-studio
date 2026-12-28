@@ -17,4 +17,5 @@ disallowed-methods = [
     { path = "egui::FontId::proportional", reason = "use ui_kit's text constructors or an egui TextStyle; sizes are theme::FONT_*" },
     { path = "egui::FontId::monospace", reason = "use ui_kit's text constructors or an egui TextStyle; sizes are theme::FONT_*" },
     { path = "egui::Color32::from_rgb", reason = "use a colour of theme::Theme, or theme::from_rgb for one held as bytes" },
+    { path = "egui::Context::animate_bool_with_time", reason = "use ui_kit::fade: egui keeps one set of fades for all windows, so what two of them draw would light up in both" },
 ]

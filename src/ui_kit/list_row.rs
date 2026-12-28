@@ -104,10 +104,7 @@ impl<'a> ListRow<'a> {
 
     fn paint_fill(&self, ui: &egui::Ui, rect: egui::Rect, hovered: bool) {
         let t = theme::active();
-        let fade = |name: &str, on: bool| {
-            ui.ctx()
-                .animate_bool_with_time(self.id.with(name), on, theme::ANIM_FAST)
-        };
+        let fade = |name: &str, on: bool| super::fade(ui.ctx(), self.id.with(name), on);
         let selection = fade("sel", self.selected);
         let hover = fade("hover", hovered);
         let fill = if selection > SELECTION_SEEN {

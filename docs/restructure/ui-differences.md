@@ -21,7 +21,6 @@ Nothing here changed with the restructure. Each is a choice the app made in more
 | The terminal menu's entries are taller (22) than other menus' | `MenuItem::tall` | 12 |
 | The Markdown files' menu writes in the small text (11 pt) | `MenuItem::small` | 12 |
 | Two dialogs have a × and a rule under their title (Settings, Keyboard Shortcuts); the others have neither | `Dialog::closable` | 12 |
-| Two dialogs keep their width also in a narrower window (New Label, Replace) | `DialogWidth::Exactly`, `AtLeast`, `Responsive` | 12 |
 | Enter goes ahead with Close All and Quit, never with Revert and Delete File, which say "This cannot be undone." | `Consequence::{Loses, ForGood}` | 12 |
 | The line between two splits is full length with grab dots and a menu; a side panel's is short and plain | `Divider`, `PanelDivider` | 12 |
 

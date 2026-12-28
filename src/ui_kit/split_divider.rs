@@ -67,9 +67,8 @@ impl Divider {
         let menu_open = egui::Popup::is_id_open(ui.ctx(), menu);
         let is_active = response.dragged() || response.hovered() || menu_open;
         let ctx = ui.ctx();
-        let lit = ctx.animate_bool_with_time(id.with("anim"), is_active, theme::ANIM_FAST);
-        let held =
-            ctx.animate_bool_with_time(id.with("drag"), response.dragged(), theme::ANIM_FAST);
+        let lit = super::fade(ctx, id, is_active);
+        let held = super::fade(ctx, id.with("drag"), response.dragged());
         paint_full(ui.painter(), rect, axis, lit, held);
 
         // A drag is only reported past egui's threshold (the divider also
@@ -151,9 +150,7 @@ impl PanelDivider {
         if is_active {
             ui.ctx().set_cursor_icon(Axis::Y.cursor());
         }
-        let lit =
-            ui.ctx()
-                .animate_bool_with_time(self.id.with("anim"), is_active, theme::ANIM_FAST);
+        let lit = super::fade(ui.ctx(), self.id, is_active);
         let t = theme::active();
         let colour = theme::lerp_color(t.border_subtle, t.border_focus, lit);
         let half = rect.width() * PANEL_LINE_SHARE / 2.0;
@@ -170,6 +167,10 @@ impl PanelDivider {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "tests build what they draw with egui directly"
+)]
 mod tests {
     use super::*;
     use crate::egui_test_frames::run_ui;

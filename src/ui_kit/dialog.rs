@@ -10,14 +10,12 @@ const DEFAULT_MAX_H: f32 = 200.0;
 const CLOSE_GLYPH: &str = "\u{00d7}";
 const RULE_H: f32 = 1.0;
 
-/// How wide a dialog is. None is ever wider than its window has room for,
-/// except an `Exactly`.
+/// How wide a dialog is. None is ever wider than its window has room for.
 #[derive(Clone, Copy, Debug)]
 pub enum DialogWidth {
     /// At least this wide; wider for wider contents.
     AtLeast(f32),
-    /// This wide also in a narrower window: what fills the width or wraps
-    /// does so at it.
+    /// This wide: what is in it wraps or fills it.
     Exactly(f32),
     /// A share of the window's width.
     Responsive { pct: f32, min: f32, max: f32 },
@@ -91,16 +89,15 @@ impl<'a> Dialog<'a> {
         let dismissed = super::overlay(ctx, self.id, super::OverlayPlace::Center, true, |ui, _| {
             frame().show(ui, |ui| {
                 match self.width {
-                    DialogWidth::AtLeast(_) | DialogWidth::Exactly(_) => {
+                    DialogWidth::AtLeast(_) => {
                         ui.set_max_width(room.x);
                         ui.set_min_width(width.min(room.x));
                     }
-                    DialogWidth::Responsive { .. } => ui.set_width(width.min(room.x)),
+                    DialogWidth::Exactly(_) | DialogWidth::Responsive { .. } => {
+                        ui.set_width(width.min(room.x));
+                    }
                 }
                 ui.set_max_height(self.max_height.min(room.y));
-                if let DialogWidth::Exactly(exact) = self.width {
-                    ui.set_max_width(exact);
-                }
                 if self.closable {
                     close_clicked = header_with_close(ui, self.title);
                 } else {
@@ -173,10 +170,11 @@ fn header_with_close(ui: &mut egui::Ui, title: &str) -> bool {
     close
 }
 
-/// The row of answers at the foot of a dialog.
+/// The answers at the foot of a dialog, on a second line where the window has
+/// no room for one.
 pub fn dialog_footer(ui: &mut egui::Ui, add_buttons: impl FnOnce(&mut egui::Ui)) {
     ui.add_space(theme::SP_4);
-    ui.horizontal(add_buttons);
+    ui.horizontal_wrapped(add_buttons);
 }
 
 #[cfg(test)]
@@ -200,6 +198,8 @@ mod tests {
     /// What the tests put in a dialog; its response stands for the dialog's.
     fn body(ui: &mut egui::Ui) -> egui::Response {
         ui.label(LONG);
+        // What scrolls or fills a dialog goes by this.
+        ui.label(format!("{} high", ui.available_height()));
         let probe = ui.allocate_response(egui::vec2(40.0, 10.0), egui::Sense::CLICK);
         dialog_footer(ui, |ui| {
             ui.label("Answer");
@@ -212,13 +212,13 @@ mod tests {
     fn reference(
         ui: &mut egui::Ui,
         closable: bool,
-        width: (f32, Option<f32>, bool),
+        width: (f32, bool),
         max_height: f32,
     ) -> egui::Response {
         let ctx = ui.ctx().clone();
         let t = theme::active();
         let room = crate::ui_kit::overlay_room(&ctx) - egui::Vec2::splat(32.0);
-        let (wanted, exactly, responsive) = width;
+        let (wanted, wraps) = width;
         let wide = wanted.min(ctx.content_rect().width());
         let mut probe = None;
         overlay(&ctx, id(), OverlayPlace::Center, true, |ui, _| {
@@ -234,16 +234,13 @@ mod tests {
                 })
                 .inner_margin(egui::Margin::same(16))
                 .show(ui, |ui| {
-                    if responsive {
+                    if wraps {
                         ui.set_width(wide.min(room.x));
                     } else {
                         ui.set_max_width(room.x);
                         ui.set_min_width(wide.min(room.x));
                     }
                     ui.set_max_height(max_height.min(room.y));
-                    if let Some(exactly) = exactly {
-                        ui.set_max_width(exactly);
-                    }
                     if closable {
                         ui.horizontal(|ui| {
                             ui.label(egui::RichText::new("Title").strong().size(14.0));
@@ -297,22 +294,21 @@ mod tests {
         shown.inner.expect("the dialog drew its body")
     }
 
-    /// The window of these tests is 400 wide: 450 never fits it.
+    /// The window of these tests is 400 by 300: 450 never fits it.
     #[test]
     fn draws_as_the_function_it_replaced() {
-        let responsive = DialogWidth::Responsive {
+        let responsive = |min| DialogWidth::Responsive {
             pct: 0.5,
-            min: 150.0,
+            min,
             max: 480.0,
         };
         let widths = [
-            (DialogWidth::AtLeast(300.0), (300.0, None, false), 200.0),
-            (
-                DialogWidth::Exactly(450.0),
-                (450.0, Some(450.0), false),
-                240.0,
-            ),
-            (responsive, (200.0, None, true), 120.0),
+            (DialogWidth::AtLeast(300.0), (300.0, false), 200.0),
+            (DialogWidth::AtLeast(450.0), (450.0, false), 200.0),
+            (DialogWidth::Exactly(250.0), (250.0, true), 450.0),
+            (DialogWidth::Exactly(450.0), (450.0, true), 240.0),
+            (responsive(150.0), (200.0, true), 120.0),
+            (responsive(450.0), (450.0, true), 450.0),
         ];
         for closable in [false, true] {
             for (width, written_out, max_height) in widths {
@@ -320,6 +316,54 @@ mod tests {
                     |ui| component(ui, closable, width, max_height),
                     |ui| reference(ui, closable, written_out, max_height),
                 );
+            }
+        }
+    }
+
+    #[test]
+    fn it_stays_inside_a_narrow_window() {
+        let answers = ["Replace File", "Use File's Version", "Cancel"];
+        let ctx = app_context();
+        for window_w in [240.0, 320.0, 400.0, 1280.0] {
+            let window = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(window_w, 600.0));
+            for width in [
+                DialogWidth::AtLeast(420.0),
+                DialogWidth::Exactly(420.0),
+                DialogWidth::Responsive {
+                    pct: 0.5,
+                    min: 420.0,
+                    max: 600.0,
+                },
+            ] {
+                let frame = || {
+                    let input = egui::RawInput {
+                        screen_rect: Some(window),
+                        ..Default::default()
+                    };
+                    run_ui(&ctx, input, |ui| {
+                        Dialog::new(id(), "Title")
+                            .width(width)
+                            .show(ui.ctx(), |ui| {
+                                ui.label(LONG);
+                                dialog_footer(ui, |ui| {
+                                    for answer in answers {
+                                        let _ = ui.button(answer);
+                                    }
+                                });
+                            });
+                    })
+                };
+                // The first frame only measures it.
+                frame();
+                let mut texts = 0;
+                for shown in frame().shapes {
+                    if let egui::Shape::Text(text) = shown.shape {
+                        let inside = window.contains_rect(text.visual_bounding_rect());
+                        assert!(inside, "{:?}, {window_w} wide", text.galley.text());
+                        texts += 1;
+                    }
+                }
+                assert_eq!(texts, 2 + answers.len());
             }
         }
     }
@@ -332,7 +376,7 @@ mod tests {
                 let shown = Dialog::new(id(), "Title").show(ui.ctx(), body);
                 shown.inner.expect("the dialog drew its body")
             },
-            |ui| reference(ui, false, (340.0, None, false), 200.0),
+            |ui| reference(ui, false, (340.0, false), 200.0),
         );
     }
 
@@ -356,9 +400,7 @@ mod tests {
         let resting = drawn(true, None, |ui| component(ui, true, width, 200.0));
         let cross = Some(at(&resting, CLOSE_GLYPH));
         let got = drawn(true, cross, |ui| component(ui, true, width, 200.0));
-        let expected = drawn(true, cross, |ui| {
-            reference(ui, true, (300.0, None, false), 200.0)
-        });
+        let expected = drawn(true, cross, |ui| reference(ui, true, (300.0, false), 200.0));
         assert_eq!(got.shapes, expected.shapes);
         assert_eq!(got.cursor, egui::CursorIcon::PointingHand);
     }
