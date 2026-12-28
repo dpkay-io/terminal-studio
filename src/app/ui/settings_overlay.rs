@@ -2,7 +2,7 @@ use super::super::settings::{self, CursorStyle, STABLE_ROWS_MAX};
 use super::super::App;
 use crate::shortcuts::AppAction;
 use crate::theme;
-use crate::ui_kit::{self, Toggle};
+use crate::ui_kit::{self, SectionHeader, Toggle};
 use crate::updater::UpdateStatus;
 
 const TITLEBAR_COLOR_LABEL: &str = "Show workspace color on the title bar";
@@ -230,13 +230,7 @@ impl App {
                             ui.add_space(theme::SP_4);
 
                             // Theme picker
-                            ui.label(
-                                egui::RichText::new("THEME")
-                                    .size(theme::FONT_UI_SM)
-                                    .color(theme::active().fg_secondary)
-                                    .strong(),
-                            );
-                            ui.add_space(theme::SP_2);
+                            SectionHeader::caption("THEME").show(ui, |_| {});
                             let current = self.settings.theme_id;
                             egui::ScrollArea::vertical()
                                 .id_salt("settings_theme_scroll")
@@ -352,13 +346,7 @@ impl App {
                                 crate::ui_kit::gradient_separator(ui.painter(), sep_rect);
                             }
                             ui.add_space(theme::SP_4);
-                            ui.label(
-                                egui::RichText::new("TERMINAL")
-                                    .size(theme::FONT_UI_SM)
-                                    .color(theme::active().fg_secondary)
-                                    .strong(),
-                            );
-                            ui.add_space(theme::SP_2);
+                            SectionHeader::caption("TERMINAL").show(ui, |_| {});
 
                             // Font size
                             ui.horizontal(|ui| {
@@ -501,13 +489,7 @@ impl App {
                                 crate::ui_kit::gradient_separator(ui.painter(), sep_rect);
                             }
                             ui.add_space(theme::SP_4);
-                            ui.label(
-                                egui::RichText::new("LOGGING")
-                                    .size(theme::FONT_UI_SM)
-                                    .color(theme::active().fg_secondary)
-                                    .strong(),
-                            );
-                            ui.add_space(theme::SP_2);
+                            SectionHeader::caption("LOGGING").show(ui, |_| {});
 
                             ui.horizontal(|ui| {
                                 ui.label("Log level:");
@@ -546,13 +528,7 @@ impl App {
                                 crate::ui_kit::gradient_separator(ui.painter(), sep_rect);
                             }
                             ui.add_space(theme::SP_4);
-                            ui.label(
-                                egui::RichText::new("ABOUT")
-                                    .size(theme::FONT_UI_SM)
-                                    .color(theme::active().fg_secondary)
-                                    .strong(),
-                            );
-                            ui.add_space(theme::SP_2);
+                            SectionHeader::caption("ABOUT").show(ui, |_| {});
                             ui.horizontal(|ui| {
                                 ui.label(format!("Version {}", shown_version()));
                                 ui.with_layout(

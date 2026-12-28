@@ -1,7 +1,7 @@
 # How many raw egui controls and RGB colours each file builds outside its tests (the calls clippy.toml names).
 # The list may only shrink: build them with ui_kit and the theme.
 # Code that moves takes its entry to the new name, while the total does not rise. Only a merge from master may raise it.
-src/app.rs 4
+src/app.rs 3
 src/app/drag.rs 1
 src/app/file_browser.rs 2
 src/app/git_diff.rs 7
@@ -22,7 +22,7 @@ src/app/ui/find_bar.rs 3
 src/app/ui/git_panel.rs 14
 src/app/ui/info_bar.rs 6
 src/app/ui/left_panel/session_list.rs 28
-src/app/ui/left_panel/workspace_section.rs 14
+src/app/ui/left_panel/workspace_section.rs 13
 src/app/ui/note_text_box.rs 1
 src/app/ui/notes_header.rs 4
 src/app/ui/open_folders_dialog.rs 2
@@ -44,6 +44,7 @@ src/ui_kit/button.rs 1
 src/ui_kit/containers.rs 1
 src/ui_kit/icon_button.rs 1
 src/ui_kit/list_row.rs 2
+src/ui_kit/section_header.rs 1
 src/ui_kit/swatch.rs 2
 src/ui_kit/tab_strip.rs 2
 src/ui_kit/text_field.rs 1

@@ -145,7 +145,7 @@ mod zoomed_split;
 // ── Re-imports from submodules ───────────────────────────────────────────────
 
 use crate::terminal::selection::{self, GridPoint};
-use crate::ui_kit::{Tab, TabStrip, TabTrailing};
+use crate::ui_kit::{collapse_arrow, Tab, TabStrip, TabTrailing};
 use file_browser::{render_dir_tree, render_flat_file_list, RevealState};
 use labels::LabelRegistry;
 use markdown::render_markdown;
@@ -1875,19 +1875,7 @@ impl App {
                         preview_tips: &preview_tips,
                     }
                     .show(ui, &mut note_link_actions, |ui| {
-                        let square = egui::vec2(theme::HEADER_H, theme::HEADER_H);
-                        let arrow = if collapsed { "▶" } else { "▼" };
-                        collapse_clicked = ui
-                            .add(
-                                egui::Button::new(
-                                    egui::RichText::new(arrow).size(theme::FONT_UI_MD),
-                                )
-                                .min_size(square)
-                                .frame(false),
-                            )
-                            .on_hover_cursor(egui::CursorIcon::PointingHand)
-                            .on_hover_text(toggle_tip)
-                            .clicked();
+                        collapse_clicked = collapse_arrow(ui, collapsed, toggle_tip).clicked();
                         if ui::preview_header::open_in_pane_button(ui).clicked() {
                             pending_open_note = Some(self.active_group);
                         }

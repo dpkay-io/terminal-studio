@@ -154,3 +154,4 @@ Each with a test, in the pull request it belongs to:
 Left as it is: on Linux a folder watched both by itself and through a link has one watch (`notify` 6 keeps one per folder), so one of its two names hears of changes.
 | The right panel's tabs never brighten under the pointer: the hover fade is asked for twice a frame, first as not hovered, and egui moves it only on the first, so it stays at nothing | `show_tab` in `ui_kit/tab_strip.rs` | 11 | |
 | In the command palette a long command or file name runs under its shortcut or its folder, and a folder wider than the row is drawn past the row's edge: nothing is cut with … or shown on hover | `ui_kit/list_row.rs` (before: `render_file_row`) | 11 | |
+| The git panel's "Committed" title is too faint to read well on four themes (Solarized dark and light, Gruvbox dark, Catppuccin Latte: 3.0 to 4.3 : 1, under AA's 4.5) | `GitPanel::unpushed_section` (the theme's blue on the panel) | 11 | |

@@ -1,7 +1,7 @@
 # Functions allowed to be longer than 100 lines, with their lines from `fn` to the closing brace, without blank and `//` lines.
 # The list may only shrink: none may grow or join it.
 # Code that moves takes its entry to the new name, while the total does not rise. Only a merge from master may raise it.
-src/app.rs App::render_window_body 1224
+src/app.rs App::render_window_body 1212
 src/app.rs App::ui 391
 src/app/drag.rs resolve_group 177
 src/app/file_browser.rs render_dir_tree 160
@@ -27,7 +27,7 @@ src/app/ui/pane_renderer.rs render_file_diff_leaf 111
 src/app/ui/pane_renderer.rs render_file_editor_leaf 171
 src/app/ui/pane_renderer.rs render_group_node 333
 src/app/ui/pane_renderer/find_tests.rs Pane::draw 105
-src/app/ui/settings_overlay.rs App::render_settings_overlay 645
+src/app/ui/settings_overlay.rs App::render_settings_overlay 621
 src/app/ui/tab_bar.rs App::render_tab 170
 src/app/ui/titlebar.rs App::render_titlebar 154
 src/pty/foreground.rs get_process_cmdline 109

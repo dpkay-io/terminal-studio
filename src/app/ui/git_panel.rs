@@ -12,6 +12,7 @@ use crate::app::git_commits::CommitLine;
 use crate::app::git_state::{GitState, Operation};
 use crate::git::parser::{FileChangeKind, GitFileStatus};
 use crate::theme;
+use crate::ui_kit::SectionHeader;
 
 const BADGE_SIZE: egui::Vec2 = egui::vec2(16.0, 14.0);
 /// How strong a badge's colour is behind its letter.
@@ -141,28 +142,32 @@ impl GitPanel<'_> {
         };
         if !lists.conflicts.is_empty() {
             let title = format!("Conflicts ({})", lists.conflicts.len());
-            section_header(ui, &title, Some(theme::active().warning), |_| {});
+            SectionHeader::new(title)
+                .colour(theme::active().warning)
+                .show(ui, |_| {});
             rows.show(ui, List::Conflicts, &lists.conflicts);
             section_end(ui);
         }
         self.unpushed_section(ui, width, rows.actions);
         if !lists.staged.is_empty() {
             let title = format!("Staged ({})", lists.staged.len());
-            section_header(ui, &title, Some(theme::active().git_added), |ui| {
-                let colour = theme::active().git_removed;
-                if row_button(ui, UNSTAGE_ICON, colour, "Unstage All") {
-                    rows.actions.push(PanelAction::Change(Change::UnstageAll));
-                }
-                if text_button(ui, "Commit", "Commit staged changes") {
-                    rows.actions.push(PanelAction::Commit);
-                }
-            });
+            SectionHeader::new(title)
+                .colour(theme::active().git_added)
+                .show(ui, |ui| {
+                    let colour = theme::active().git_removed;
+                    if row_button(ui, UNSTAGE_ICON, colour, "Unstage All") {
+                        rows.actions.push(PanelAction::Change(Change::UnstageAll));
+                    }
+                    if text_button(ui, "Commit", "Commit staged changes") {
+                        rows.actions.push(PanelAction::Commit);
+                    }
+                });
             rows.show(ui, List::Staged, &lists.staged);
             section_end(ui);
         }
         if !lists.changes.is_empty() {
             let title = format!("Changes ({})", lists.changes.len());
-            section_header(ui, &title, None, |ui| {
+            SectionHeader::new(title).show(ui, |ui| {
                 let colour = theme::active().git_added;
                 if row_button(ui, STAGE_ICON, colour, "Stage All") {
                     rows.actions.push(PanelAction::Change(Change::StageAll));
@@ -285,7 +290,7 @@ impl GitPanel<'_> {
             0 => "Committed".to_string(),
             commits => format!("Committed ({commits})"),
         };
-        section_header(ui, &title, Some(t.blue), |ui| {
+        SectionHeader::new(title).colour(t.blue).show(ui, |ui| {
             if pushing {
                 busy(ui, "Pushing\u{2026}");
             } else if text_button(ui, "Push", "Push to remote") {
@@ -500,27 +505,6 @@ fn badge(ui: &mut egui::Ui, kind: FileChangeKind) {
         egui::FontId::monospace(theme::GIT_FONT_SZ),
         theme::readable_on(colour, t.bg_panel_fill.blend(fill)),
     );
-}
-
-/// A list's title, with its buttons at the right edge.
-fn section_header(
-    ui: &mut egui::Ui,
-    title: &str,
-    colour: Option<egui::Color32>,
-    buttons: impl FnOnce(&mut egui::Ui),
-) {
-    ui.horizontal(|ui| {
-        let mut title = egui::RichText::new(title).strong().size(theme::FONT_UI_MD);
-        if let Some(colour) = colour {
-            title = title.color(colour);
-        }
-        ui.label(title);
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            ui.add_space(theme::SP_4);
-            buttons(ui);
-        });
-    });
-    ui.add_space(theme::SP_2);
 }
 
 fn section_end(ui: &mut egui::Ui) {

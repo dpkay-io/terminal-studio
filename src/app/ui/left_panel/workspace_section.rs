@@ -3,7 +3,7 @@ use super::{list_sort, sort_menu, WorkspaceSectionActions};
 use crate::app::ui::search_bar::search_bar_persistent;
 use crate::shortcuts::AppAction;
 use crate::theme;
-use crate::ui_kit;
+use crate::ui_kit::{self, SectionHeader};
 
 /// How far a card's gear steps back while the pointer is elsewhere.
 const IDLE_GEAR_FADE: f32 = 0.6;
@@ -56,57 +56,32 @@ impl App {
     }
 
     /// Render the workspace header row with collapse/expand toggle.
-    #[expect(clippy::disallowed_methods, reason = "restructure: Task 24")]
     fn render_workspace_header(&mut self, ui: &mut egui::Ui, ws_count: usize) {
-        ui.allocate_ui_with_layout(
-            egui::vec2(ui.available_width(), theme::HEADER_H),
-            egui::Layout::left_to_right(egui::Align::Center),
-            |ui| {
-                ui.label(
-                    egui::RichText::new(format!("Workspaces ({})", ws_count))
-                        .strong()
-                        .size(theme::FONT_UI_MD),
-                );
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let arrow = if self.workspace_panel_collapsed {
-                        "\u{25b6}"
-                    } else {
-                        "\u{25bc}"
-                    };
-                    let collapse_resp = ui.add(
-                        egui::Button::new(egui::RichText::new(arrow).size(theme::FONT_UI_MD))
-                            .min_size(egui::vec2(theme::HEADER_H, theme::HEADER_H))
-                            .frame(false),
-                    );
-                    if collapse_resp.hovered() {
-                        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-                    }
-                    if collapse_resp
-                        .on_hover_text(format!(
-                            "{} / {} to switch",
-                            self.shortcut_registry
-                                .label_for(AppAction::PrevWorkspace)
-                                .unwrap_or_default(),
-                            self.shortcut_registry
-                                .label_for(AppAction::NextWorkspace)
-                                .unwrap_or_default(),
-                        ))
-                        .clicked()
-                    {
-                        self.workspace_panel_collapsed = !self.workspace_panel_collapsed;
-                    }
-                    // Before the collapse arrow (laid out right to left).
-                    if sort_menu::sort_menu_button(
-                        ui,
-                        &mut self.workspace_sort,
-                        &list_sort::WorkspaceSort::ALL,
-                        list_sort::WorkspaceSort::label,
-                    ) {
-                        self.save_session();
-                    }
-                });
-            },
+        let tip = format!(
+            "{} / {} to switch",
+            self.shortcut_registry
+                .label_for(AppAction::PrevWorkspace)
+                .unwrap_or_default(),
+            self.shortcut_registry
+                .label_for(AppAction::NextWorkspace)
+                .unwrap_or_default(),
         );
+        let header = SectionHeader::panel(format!("Workspaces ({})", ws_count))
+            .collapsed(self.workspace_panel_collapsed, tip)
+            .show(ui, |ui| {
+                // Before the collapse arrow (laid out right to left).
+                if sort_menu::sort_menu_button(
+                    ui,
+                    &mut self.workspace_sort,
+                    &list_sort::WorkspaceSort::ALL,
+                    list_sort::WorkspaceSort::label,
+                ) {
+                    self.save_session();
+                }
+            });
+        if header.toggled() {
+            self.workspace_panel_collapsed = !self.workspace_panel_collapsed;
+        }
     }
 
     /// Render the scrollable list of workspace cards and the "Other" group.

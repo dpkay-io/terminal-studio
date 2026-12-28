@@ -12,6 +12,7 @@ mod lists;
 mod overlay;
 mod overlay_keys;
 mod pointer;
+mod section_header;
 mod swatch;
 mod tab_strip;
 #[cfg(test)]
@@ -34,6 +35,7 @@ pub use list_row::*;
 pub use lists::*;
 pub use overlay::*;
 pub use overlay_keys::is_top_overlay;
+pub use section_header::*;
 pub use swatch::*;
 pub use tab_strip::*;
 pub use text::*;
