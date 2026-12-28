@@ -2,6 +2,7 @@
 //! at once, and compares what they recorded with the checked-in recordings.
 
 use std::collections::BTreeSet;
+use std::ffi::OsString;
 use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
@@ -61,22 +62,31 @@ impl Options {
         Ok(options)
     }
 
-    /// The scenarios asked for. An error if there is none, or none for one
-    /// of the filters: nothing tested is no success.
+    /// The scenarios asked for.
     fn choose<'a>(&self, all: &'a [Scenario]) -> Result<Vec<&'a Scenario>, String> {
-        let finds = |filter: &String| all.iter().any(|s| s.id().contains(filter));
-        if let Some(wrong) = self.filters.iter().find(|filter| !finds(filter)) {
-            return Err(format!("no scenario has {wrong:?} in its name"));
-        }
-        let chosen = |s: &&Scenario| {
-            self.filters.is_empty() || self.filters.iter().any(|f| s.id().contains(f))
-        };
-        let chosen: Vec<&Scenario> = all.iter().filter(chosen).collect();
-        if chosen.is_empty() {
-            return Err("there are no scenarios".into());
-        }
-        Ok(chosen)
+        choose(&self.filters, all, Scenario::id, "scenario")
     }
+}
+
+/// Those of `all` (each a `what`, with a name) that one of `filters` is part
+/// of the name of, or all without filters. An error if there is none, or none
+/// for one of the filters: nothing tested is no success.
+pub(super) fn choose<'a, T>(
+    filters: &[String],
+    all: &'a [T],
+    name: impl Fn(&T) -> String,
+    what: &str,
+) -> Result<Vec<&'a T>, String> {
+    let finds = |filter: &String| all.iter().any(|one| name(one).contains(filter));
+    if let Some(wrong) = filters.iter().find(|filter| !finds(filter)) {
+        return Err(format!("no {what} has {wrong:?} in its name"));
+    }
+    let asked = |one: &&T| filters.is_empty() || filters.iter().any(|f| name(one).contains(f));
+    let chosen: Vec<&T> = all.iter().filter(asked).collect();
+    if chosen.is_empty() {
+        return Err(format!("there are no {what}s"));
+    }
+    Ok(chosen)
 }
 
 /// Runs what the command line asks for. `recordings` is this system's folder
@@ -218,38 +228,12 @@ impl Runner<'_> {
         let actual = self.actual.join(file);
         write(&actual, "")?;
         let said = actual.with_extension("log");
-        let failed = |e: std::io::Error| format!("could not start it: {e}");
 
-        let program = std::env::current_exe().map_err(failed)?;
-        let scratch = Scratch::prepare(scenario.name, &program).map_err(failed)?;
-        let output = File::create(&said).map_err(failed)?;
-        let mut child = Command::new(&program)
-            .env_clear()
-            .envs(scratch.env())
-            .env(SCENARIO_VAR, scenario.id())
-            .env(RECORDING_VAR, &actual)
-            .current_dir(scratch.dir())
-            .stdin(Stdio::piped())
-            .stdout(output.try_clone().map_err(failed)?)
-            .stderr(output)
-            .spawn()
-            .map_err(failed)?;
-        let hung_at = Instant::now() + HANG_LIMIT;
-        let status = loop {
-            if let Some(status) = child.try_wait().map_err(failed)? {
-                break status;
-            }
-            if Instant::now() >= hung_at {
-                child.kill().ok();
-                child.wait().ok();
-                return Err(format!("it hung; see {}", said.display()));
-            }
-            std::thread::sleep(LOOK_AGAIN);
-        };
-        if !status.success() {
-            let said = std::fs::read(&said).unwrap_or_default();
-            return Err(format!("{status}\n{}", String::from_utf8_lossy(&said)));
-        }
+        let vars = [
+            (SCENARIO_VAR, OsString::from(scenario.id())),
+            (RECORDING_VAR, actual.clone().into()),
+        ];
+        let scratch = run_in_scratch(scenario.name, &vars, &said)?;
         // A failed one's folder stays, to look into.
         scratch.remove().map_err(|e| format!("its folder: {e}"))?;
         let text = std::fs::read_to_string(&actual).map_err(|e| e.to_string())?;
@@ -258,6 +242,47 @@ impl Runner<'_> {
         write(&actual, recording)?;
         Ok(recording.to_owned())
     }
+}
+
+/// Runs this program again, in an empty scratch folder called `name`, with
+/// `vars` set and everything it says in `said`. The folder, which the caller
+/// removes once all is well: a failed one's stays, to look into.
+pub(super) fn run_in_scratch(
+    name: &str,
+    vars: &[(&str, OsString)],
+    said: &Path,
+) -> Result<Scratch, String> {
+    let failed = |e: std::io::Error| format!("could not start it: {e}");
+    let program = std::env::current_exe().map_err(failed)?;
+    let scratch = Scratch::prepare(name, &program).map_err(failed)?;
+    let output = File::create(said).map_err(failed)?;
+    let mut child = Command::new(&program)
+        .env_clear()
+        .envs(scratch.env())
+        .envs(vars.iter().map(|(name, value)| (name, value)))
+        .current_dir(scratch.dir())
+        .stdin(Stdio::piped())
+        .stdout(output.try_clone().map_err(failed)?)
+        .stderr(output)
+        .spawn()
+        .map_err(failed)?;
+    let hung_at = Instant::now() + HANG_LIMIT;
+    let status = loop {
+        if let Some(status) = child.try_wait().map_err(failed)? {
+            break status;
+        }
+        if Instant::now() >= hung_at {
+            child.kill().ok();
+            child.wait().ok();
+            return Err(format!("it hung; see {}", said.display()));
+        }
+        std::thread::sleep(LOOK_AGAIN);
+    };
+    if !status.success() {
+        let said = std::fs::read(said).unwrap_or_default();
+        return Err(format!("{status}\n{}", String::from_utf8_lossy(&said)));
+    }
+    Ok(scratch)
 }
 
 /// What a scenario recorded, if it came to its end and recorded anything.

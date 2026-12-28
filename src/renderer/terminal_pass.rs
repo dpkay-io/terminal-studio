@@ -1339,29 +1339,11 @@ mod frame_cost {
     /// Every this many characters is a space.
     const SPACE_EVERY: u32 = 6;
 
-    fn line(row: u32, cols: u16) -> String {
-        let mut line = format!("\x1b[3{}m", row % 8);
-        for c in 0..cols as u32 {
-            let n = (row * 31 + c * 7) % PRINTABLE;
-            line.push(if n.is_multiple_of(SPACE_EVERY) {
-                ' '
-            } else {
-                (FIRST_PRINTABLE + n as u8) as char
-            });
-        }
-        line + "\r\n"
-    }
-
     fn feed(session: &Arc<RwLock<Session>>, text: &str) {
         let mut s = session.write();
         let mut processor: Processor<StdSyncHandler> = Processor::new();
         processor.advance(&mut s.term, text.as_bytes());
         s.mark_content_changed();
-    }
-
-    fn median_p95(mut v: Vec<f64>) -> (f64, f64) {
-        v.sort_by(|a, b| a.total_cmp(b));
-        (v[v.len() / 2], v[v.len() * 95 / 100])
     }
 
     /// Milliseconds per frame (UI pass + tessellation), `output` = one new
@@ -1372,7 +1354,9 @@ mod frame_cost {
         let sessions: Vec<_> = (0..panes)
             .map(|_| {
                 let s = Arc::new(RwLock::new(Session::new_for_test(1, cols, rows)));
-                let text: String = (0..rows as u32 * 2).map(|r| line(r, cols)).collect();
+                let text: String = (0..rows as u32 * 2)
+                    .map(|r| screen_line(r, cols) + "\r\n")
+                    .collect();
                 feed(&s, &text);
                 s
             })
@@ -1385,7 +1369,7 @@ mod frame_cost {
         for i in 0..WARMUP + FRAMES {
             if output {
                 for s in &sessions {
-                    feed(s, &line(i as u32, cols));
+                    feed(s, &(screen_line(i as u32, cols) + "\r\n"));
                 }
             }
             let input = egui::RawInput {

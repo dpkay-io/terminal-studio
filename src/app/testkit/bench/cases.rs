@@ -1,0 +1,205 @@
+//! What is measured: how the app is set up, what happens before each frame,
+//! and a look at the end that it was what the case says.
+
+use std::time::Duration;
+
+use egui::{Key, Modifiers};
+
+use crate::app::spawn_guard::{MAX_SPAWNS_IN_WINDOW, SPAWN_RATE_WINDOW};
+use crate::app::state::MAX_SESSIONS;
+use crate::app::testkit::harness::Harness;
+use crate::bench_support::screen_line;
+
+/// Done before each frame, given its number: not timed.
+type Between = Box<dyn FnMut(&mut Harness, usize)>;
+
+pub(super) struct Case {
+    pub(super) name: &'static str,
+    pub(super) set_up: fn(&mut Harness) -> Between,
+    /// Fails unless what was done before the frames has arrived. Given how
+    /// many frames were played.
+    pub(super) check: fn(&mut Harness, usize),
+}
+
+pub(super) const CASES: &[Case] = &[
+    Case {
+        name: "idle",
+        set_up: idle,
+        check: |h, _| assert_eq!(h.probe().sessions.len(), 1),
+    },
+    Case {
+        name: "typing",
+        set_up: typing,
+        check: check_typing,
+    },
+    Case {
+        name: "heavy_output",
+        set_up: heavy_output,
+        check: check_heavy_output,
+    },
+    Case {
+        name: "fifty_tabs",
+        set_up: fifty_tabs,
+        check: |h, _| {
+            let p = h.probe();
+            assert_eq!((p.panes.len(), p.sessions.len()), (TABS, MAX_SESSIONS));
+        },
+    },
+    Case {
+        name: "four_terminals",
+        set_up: four_terminals,
+        check: check_four_terminals,
+    },
+];
+
+/// What is typed, over and over. No character is one the app acts on.
+const TYPED: &[u8] = b"cargo build --release ";
+/// Lines a program that prints all the time has printed between two frames.
+const LINES_PER_FRAME: usize = 8;
+/// The row its lines are numbered from: past those of the screenful.
+const FIRST_LATER_ROW: usize = 1000;
+const TABS: usize = 50;
+/// Between two new terminals: the app's own limit, and a little more.
+const SPAWN_GAP: Duration = SPAWN_RATE_WINDOW
+    .checked_div(MAX_SPAWNS_IN_WINDOW as u32)
+    .expect("terminals can start")
+    .saturating_add(Duration::from_millis(100));
+const NEW_TERMINAL_CHORD: Modifiers = Modifiers::COMMAND.plus(Modifiers::SHIFT);
+const NEW_FILE_CHORD: Modifiers = Modifiers::COMMAND.plus(Modifiers::ALT);
+const SPLITS: u32 = 4;
+const SPLIT_CHORD: Modifiers = Modifiers::COMMAND.plus(Modifiers::SHIFT);
+const FOCUS_CHORD: Modifiers = Modifiers::COMMAND.plus(Modifiers::ALT);
+
+/// Columns and rows of the grid of `session`.
+fn size_of(h: &mut Harness, session: u32) -> (usize, usize) {
+    let sessions = h.probe().sessions;
+    let session = sessions.iter().find(|s| s.id == session);
+    session.expect("the session").size
+}
+
+fn width_of(h: &mut Harness, session: u32) -> u16 {
+    u16::try_from(size_of(h, session).0).expect("a screen's width")
+}
+
+/// Fills the screen of `session`; its width.
+fn fill(h: &mut Harness, session: u32) -> u16 {
+    let (cols, rows) = (width_of(h, session), size_of(h, session).1);
+    let lines: Vec<String> = (0..rows as u32).map(|row| screen_line(row, cols)).collect();
+    h.show(session, &lines.join("\r\n"));
+    cols
+}
+
+/// Prints `count` lines below what `session` shows, the first being `row`.
+fn print_lines(h: &mut Harness, session: u32, cols: u16, row: usize, count: usize) {
+    let lines: String = (row..row + count)
+        .map(|row| format!("\r\n{}", screen_line(row as u32, cols)))
+        .collect();
+    h.shell_prints(session, lines.as_bytes());
+}
+
+/// Fails unless the line `row` is on screen.
+fn check_line(h: &mut Harness, row: usize, cols: u16) {
+    let line = screen_line(row as u32, cols);
+    // Without its colour, as it is shown.
+    let shown = line.split_once('m').expect("a colour first").1.trim();
+    let texts = h.probe().texts;
+    assert!(
+        texts.iter().any(|text| text.contains(shown)),
+        "{shown:?} is not on screen: {texts:#?}"
+    );
+}
+
+/// A terminal with a screenful; nothing happens.
+fn idle(h: &mut Harness) -> Between {
+    h.start_in_alpha();
+    fill(h, 1);
+    h.rest();
+    Box::new(|_, _| {})
+}
+
+/// A key each frame, and the shell's echo of the one before coming back.
+fn typing(h: &mut Harness) -> Between {
+    let _nothing_between = idle(h);
+    let mut held = None;
+    Box::new(move |h, frame| {
+        if let Some((key, char)) = held.take() {
+            h.release(key);
+            h.shell_prints(1, &[char]);
+            h.work_unseen();
+        }
+        let char = TYPED[frame % TYPED.len()];
+        let key = h.press_char(char::from(char));
+        held = Some((key.expect("a key for it"), char));
+    })
+}
+
+fn check_typing(h: &mut Harness, frames: usize) {
+    let typed = h.typed(1);
+    let expected: Vec<u8> = TYPED.iter().copied().cycle().take(frames).collect();
+    assert_eq!(typed, expected, "every key reached the shell");
+}
+
+/// A terminal that prints all the time.
+fn heavy_output(h: &mut Harness) -> Between {
+    h.start_in_alpha();
+    let cols = fill(h, 1);
+    h.rest();
+    Box::new(move |h, frame| {
+        let row = FIRST_LATER_ROW + frame * LINES_PER_FRAME;
+        print_lines(h, 1, cols, row, LINES_PER_FRAME);
+        h.work_unseen();
+    })
+}
+
+fn check_heavy_output(h: &mut Harness, frames: usize) {
+    let cols = width_of(h, 1);
+    check_line(h, FIRST_LATER_ROW + frames * LINES_PER_FRAME - 1, cols);
+}
+
+/// Fifty tabs in the list, one of them on show: as many terminals as can
+/// run, and new files for the rest.
+fn fifty_tabs(h: &mut Harness) -> Between {
+    h.start_in_alpha();
+    (MAX_SESSIONS..TABS).for_each(|_| h.key(NEW_FILE_CHORD, Key::N));
+    // Without coming to rest after each, which takes long with this many.
+    // Apart, as the app starts only so many at once.
+    for _ in 1..MAX_SESSIONS {
+        h.advance(SPAWN_GAP);
+        h.key_now(NEW_TERMINAL_CHORD, Key::N);
+    }
+    h.settle("the terminals", |p| p.sessions.len() == MAX_SESSIONS);
+    fill(h, MAX_SESSIONS as u32);
+    h.rest();
+    Box::new(|_, _| {})
+}
+
+/// Four splits, two by two, each with a full screen and a new line a frame.
+fn four_terminals(h: &mut Harness) -> Between {
+    h.start_in_alpha();
+    split(h, Key::Backslash, 2);
+    split(h, Key::Minus, 3);
+    h.key(FOCUS_CHORD, Key::ArrowLeft);
+    split(h, Key::Minus, SPLITS as usize);
+    h.rest();
+    let widths: Vec<u16> = (1..=SPLITS).map(|session| fill(h, session)).collect();
+    h.rest();
+    Box::new(move |h, frame| {
+        for (session, cols) in (1..).zip(&widths) {
+            print_lines(h, session, *cols, FIRST_LATER_ROW + frame, 1);
+        }
+        h.work_unseen();
+    })
+}
+
+fn split(h: &mut Harness, key: Key, then: usize) {
+    h.key(SPLIT_CHORD, key);
+    h.settle("another split", |p| p.splits.len() == then);
+}
+
+fn check_four_terminals(h: &mut Harness, frames: usize) {
+    assert_eq!(h.probe().splits.len(), SPLITS as usize);
+    for session in 1..=SPLITS {
+        let cols = width_of(h, session);
+        check_line(h, FIRST_LATER_ROW + frames - 1, cols);
+    }
+}

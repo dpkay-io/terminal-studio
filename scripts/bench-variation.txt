@@ -1,0 +1,4 @@
+# How much each case of the frame benchmark differs from itself, for
+# scripts/compare-bench.sh: <case> <percent> <floor in ms>. A case is slower
+# only beyond the percentage (5 at least) and by more than the floor.
+# How these were measured: docs/restructure/progress.md.

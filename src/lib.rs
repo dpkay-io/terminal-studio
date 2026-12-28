@@ -1,5 +1,7 @@
 mod app;
 mod app_files;
+#[cfg(any(test, feature = "testkit"))]
+mod bench_support;
 mod clock;
 mod desktop;
 mod editor_group;

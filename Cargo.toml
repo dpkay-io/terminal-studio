@@ -20,6 +20,12 @@ name = "scenarios"
 harness = false
 required-features = ["testkit"]
 
+# Times whole frames of the app; a few only, unless run with `--bench`.
+[[test]]
+name = "frame_bench"
+harness = false
+required-features = ["testkit"]
+
 [features]
 # Lets tests replace the clock and the desktop (clipboard, file pickers,
 # opening links) and run the whole app. Never on in a build people use.

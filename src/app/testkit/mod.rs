@@ -13,6 +13,7 @@
 //! [`recorder`] writes down each step.
 
 mod background;
+mod bench;
 mod carets;
 mod child;
 mod colours;
@@ -54,6 +55,7 @@ use std::process::ExitCode;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 pub(crate) use background::updater_asked;
+pub use bench::main as frame_bench;
 pub use colours::{Readability, Shown};
 pub use harness::Harness;
 pub use probe::{Fold, PaneInfo, Panels, Probe, SessionInfo, SplitInfo};
@@ -160,10 +162,8 @@ const OS_FOLDER: &str = if cfg!(target_os = "macos") {
 /// build's own output.
 pub fn main(recordings: &Path, work: &Path) -> ExitCode {
     // Before the shells: what a shell starts inherits how it was started.
-    if fake_shell::was_started_to_idle() {
-        fake_shell::idle()
-    } else if fake_shell::was_started_as_one() {
-        fake_shell::run()
+    if let Some(code) = fake_shell::run_if_started_as_one() {
+        code
     } else if let Some(id) = child::scenario_asked_for() {
         child::run(&id)
     } else {

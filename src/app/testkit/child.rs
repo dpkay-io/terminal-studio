@@ -47,7 +47,7 @@ pub(super) fn run(id: &str) -> ExitCode {
 
 /// The parent never writes to this process, so its input ends only when the
 /// parent is gone.
-fn exit_with_the_parent() {
+pub(super) fn exit_with_the_parent() {
     std::thread::spawn(|| {
         let mut nothing = Vec::new();
         std::io::stdin().read_to_end(&mut nothing).ok();
@@ -55,25 +55,39 @@ fn exit_with_the_parent() {
     });
 }
 
-fn play(scenario: &Scenario) -> Result<(), String> {
+/// Makes this process one the app can run in, and gives what runs it: only
+/// its own scratch folder, a held clock and a made-up desktop.
+pub(super) fn set_up_app() -> Result<Harness, String> {
     let places = scratch::verify().map_err(|why| format!("refusing to start: {why}"))?;
-    let recording = std::env::var_os(RECORDING_VAR).ok_or("no place for the recording")?;
-
     panics::note_them();
     hold_the_clock()?;
     let desktop = FakeDesktop::install();
     RUNNING.store(true, Ordering::Release);
+    Harness::new(places, desktop).map_err(|e| e.to_string())
+}
 
-    let mut harness = Harness::new(places, desktop).map_err(|e| e.to_string())?;
-    let played = std::panic::catch_unwind(AssertUnwindSafe(|| (scenario.run)(&mut harness)));
-    let mut text = harness.recording().to_owned();
+/// What `steps` gave with `harness`, which is dropped here: a failure also
+/// when any thread panicked, up to the app's end.
+pub(super) fn run_to_the_end<T>(
+    mut harness: Harness,
+    steps: impl FnOnce(&mut Harness) -> T,
+) -> (Result<T, String>, String) {
+    let done = std::panic::catch_unwind(AssertUnwindSafe(|| steps(&mut harness)));
+    let recorded = harness.recording().to_owned();
     drop(harness);
-    let result = played
-        .map_err(|_| "the scenario failed".to_owned()) // the panic has said why
-        .and_then(|()| match panics::so_far().as_slice() {
-            [] => Ok(()),
+    let result = done
+        .map_err(|_| "it failed".to_owned()) // the panic has said why
+        .and_then(|done| match panics::so_far().as_slice() {
+            [] => Ok(done),
             panics => Err(panics.join("\n")),
         });
+    (result, recorded)
+}
+
+fn play(scenario: &Scenario) -> Result<(), String> {
+    let recording = std::env::var_os(RECORDING_VAR).ok_or("no place for the recording")?;
+    let harness = set_up_app()?;
+    let (result, mut text) = run_to_the_end(harness, scenario.run);
     if result.is_ok() {
         text.push_str(THE_END);
     }
