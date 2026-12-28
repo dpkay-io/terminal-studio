@@ -66,9 +66,12 @@ impl Harness {
     /// can be written into.
     pub fn lock_data_folder(&mut self) -> LockedFolder {
         let data = self.places.data();
+        #[cfg(windows)]
+        windows_rights::go_by_access_lists();
         set_writable(&data, false);
+        let probe = data.join("probe");
         assert!(
-            std::fs::write(data.join("probe"), "").is_err(),
+            std::fs::write(&probe, "").is_err() && std::fs::create_dir(&probe).is_err(),
             "the folder can still be written"
         );
         self.look_again();
@@ -119,5 +122,62 @@ fn set_writable(folder: &Path, writable: bool) {
         }
         let done = icacls.output().expect("icacls can be started");
         assert!(done.status.success(), "icacls: {done:?}");
+    }
+}
+
+/// An administrator's program may have the rights to back up and to restore
+/// switched on: Git Bash has, and hands them to what it starts. With them
+/// folders are made, and files moved, whatever a folder's access list says.
+#[cfg(windows)]
+mod windows_rights {
+    use std::ptr::{null, null_mut};
+
+    use windows_sys::core::{w, PCWSTR};
+    use windows_sys::Win32::Foundation::{CloseHandle, LUID};
+    use windows_sys::Win32::Security::{
+        AdjustTokenPrivileges, LookupPrivilegeValueW, LUID_AND_ATTRIBUTES, TOKEN_ADJUST_PRIVILEGES,
+        TOKEN_PRIVILEGES,
+    };
+    use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
+
+    const PAST_ACCESS_LISTS: [PCWSTR; 2] = [w!("SeBackupPrivilege"), w!("SeRestorePrivilege")];
+    const SWITCHED_OFF: u32 = 0;
+
+    /// Switches those rights off for this process, and what it starts. One it
+    /// does not have stays that way.
+    pub(super) fn go_by_access_lists() {
+        for right in PAST_ACCESS_LISTS {
+            switch_off(right);
+        }
+    }
+
+    fn switch_off(right: PCWSTR) {
+        let mut id = LUID {
+            LowPart: 0,
+            HighPart: 0,
+        };
+        // SAFETY: `right` is a NUL-terminated constant; no name of a computer
+        // means this one.
+        let known = unsafe { LookupPrivilegeValueW(null(), right, &mut id) };
+        assert_ne!(known, 0, "{}", std::io::Error::last_os_error());
+        let off = TOKEN_PRIVILEGES {
+            PrivilegeCount: 1,
+            Privileges: [LUID_AND_ATTRIBUTES {
+                Luid: id,
+                Attributes: SWITCHED_OFF,
+            }],
+        };
+        let mut token = 0;
+        // SAFETY: the token is used only if it was opened, and closed once;
+        // the old state is not asked for, so its buffer may be null.
+        let done = unsafe {
+            let own = GetCurrentProcess();
+            OpenProcessToken(own, TOKEN_ADJUST_PRIVILEGES, &mut token) != 0 && {
+                let done = AdjustTokenPrivileges(token, 0, &off, 0, null_mut(), null_mut());
+                CloseHandle(token);
+                done != 0
+            }
+        };
+        assert!(done, "{}", std::io::Error::last_os_error());
     }
 }
