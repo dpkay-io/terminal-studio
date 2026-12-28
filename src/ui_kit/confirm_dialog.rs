@@ -34,7 +34,6 @@ pub struct ConfirmDialog<'a> {
     cancel: &'a str,
     consequence: Consequence,
     width: Option<DialogWidth>,
-    max_height: f32,
 }
 
 impl<'a> ConfirmDialog<'a> {
@@ -44,7 +43,6 @@ impl<'a> ConfirmDialog<'a> {
         message: String,
         confirm: &'a str,
         consequence: Consequence,
-        max_height: f32,
     ) -> Self {
         Self {
             id,
@@ -54,7 +52,6 @@ impl<'a> ConfirmDialog<'a> {
             cancel: CANCEL,
             consequence,
             width: None,
-            max_height,
         }
     }
 
@@ -73,7 +70,7 @@ impl<'a> ConfirmDialog<'a> {
     /// The answer given this frame. Call it once in every frame the question
     /// is open.
     pub fn show(self, ctx: &egui::Context) -> Option<Choice> {
-        let mut frame = Dialog::new(self.id, self.title).max_height(self.max_height);
+        let mut frame = Dialog::new(self.id, self.title);
         if let Some(width) = self.width {
             frame = frame.width(width);
         }
@@ -179,7 +176,6 @@ mod tests {
             "This will close 3 sessions.".to_owned(),
             "Close them",
             Consequence::Loses { note },
-            120.0,
         )
         .show(ctx)
     }
@@ -191,7 +187,6 @@ mod tests {
             "Discard all changes?".to_owned(),
             "Yes",
             Consequence::ForGood,
-            140.0,
         )
         .cancel("No")
         .width(DialogWidth::AtLeast(380.0))

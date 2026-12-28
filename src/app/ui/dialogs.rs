@@ -21,7 +21,8 @@ const UNSAVED_KEPT: &str = "will reopen next time";
 const UNSAVED_FILE_BODY: &str = "Your changes will be lost if you don't save them.";
 /// The editor's save chord: the platform's primary modifier plus S.
 const SAVE_SHORTCUT: Shortcut = Shortcut::primary(egui::Key::S);
-const UNSAVED_DIALOG_W: f32 = 380.0;
+/// The questions with more to say than a plain dialog holds.
+const WIDE_DIALOG_W: f32 = 380.0;
 const UNSAVED_DIALOG_MAX_H: f32 = 160.0;
 
 /// "1 file has unsaved changes that will be lost." — or None when there are
@@ -832,14 +833,8 @@ impl App {
         let lost = Consequence::Loses {
             note: unsaved_note(unsaved, UNSAVED_LOST),
         };
-        let question = ConfirmDialog::new(
-            self.vp_id("close_all"),
-            &title,
-            message,
-            "Close All",
-            lost,
-            120.0,
-        );
+        let question =
+            ConfirmDialog::new(self.vp_id("close_all"), &title, message, "Close All", lost);
         match question.show(ctx) {
             Some(Choice::Confirm) => {
                 self.show_close_all_confirm = false;
@@ -881,7 +876,7 @@ impl App {
 
         let title = format!("Save changes to \u{201c}{name}\u{201d}?");
         let dialog = ui_kit::Dialog::new(self.vp_id("unsaved_close"), &title)
-            .width(ui_kit::DialogWidth::AtLeast(UNSAVED_DIALOG_W))
+            .width(ui_kit::DialogWidth::AtLeast(WIDE_DIALOG_W))
             .max_height(UNSAVED_DIALOG_MAX_H);
         let (mut save, mut discard, mut cancel) = (false, false, false);
         let resp = dialog.show(ctx, |ui| {
@@ -1012,9 +1007,8 @@ impl App {
             message,
             "Quit",
             lost,
-            200.0,
         )
-        .width(ui_kit::DialogWidth::AtLeast(380.0));
+        .width(ui_kit::DialogWidth::AtLeast(WIDE_DIALOG_W));
         match question.show(ctx) {
             Some(Choice::Confirm) => self.quit_app(ctx),
             Some(Choice::Cancel) => self.show_quit_confirm = false,
@@ -1169,10 +1163,9 @@ impl App {
             message,
             "Yes",
             Consequence::ForGood,
-            140.0,
         )
         .cancel("No")
-        .width(ui_kit::DialogWidth::AtLeast(380.0));
+        .width(ui_kit::DialogWidth::AtLeast(WIDE_DIALOG_W));
         match ask.show(ctx) {
             Some(Choice::Confirm) => {
                 let RevertQuestion { file, staged } = question;
@@ -1196,9 +1189,8 @@ impl App {
             message,
             "Delete",
             Consequence::ForGood,
-            140.0,
         )
-        .width(ui_kit::DialogWidth::AtLeast(380.0));
+        .width(ui_kit::DialogWidth::AtLeast(WIDE_DIALOG_W));
         match ask.show(ctx) {
             Some(Choice::Confirm) => {
                 self.change_repository(question.place, Change::Delete(question.path));
