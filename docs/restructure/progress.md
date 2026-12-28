@@ -104,5 +104,5 @@ Bugs that were not noticed at first, and why:
 | no chord counts as taken by the system | the settings scenarios give the system no chord | nothing to add: `failures/a_chord_the_system_takes` fails |
 | the workspace filter's list closes only on a click outside | a pick closes the list itself (`ui.close()`) | no effect to see; the row above breaks the close |
 | Unsplit reports the wrong tab to bring to the front | `apply_unsplit` takes the focus from the split's own front tab | no effect to see |
-| output no longer puts a scrolled-back view where it was | `alacritty_terminal` 0.26 keeps the view itself (`Grid::scroll_up`), so the app's own restore changes nothing | no effect to see |
+| output no longer puts a scrolled-back view where it was | no scenario cleared the history while scrolled back: `alacritty_terminal` 0.26 keeps the view through ordinary output (`Grid::scroll_up`), and the app's own restore acts when the output puts the view back to the newest (`ESC[3J`, which `clear` sends, or `ESC c`) | a new scenario: with only this bug in, `terminal/clearing_while_scrolled_back` fails (0 lines up instead of 10) |
 | restored output keeps trailing empty lines | the capture leaves none (`scrollback_capture.rs`); none of the scenarios restores a file that has some | not added: only a file from elsewhere could have them |
