@@ -63,30 +63,36 @@ pub fn one_line_wrap(max_width: f32) -> egui::text::TextWrapping {
     }
 }
 
-/// [`elided`], of a text built here (size, colour, monospace).
-pub fn elided_text(ui: &egui::Ui, text: egui::RichText, max_width: f32) -> Arc<egui::Galley> {
-    laid_out(ui, text, one_line_wrap(max_width))
-}
-
-/// `text` laid out as it is, however wide, to be painted or measured.
-pub fn unwrapped_text(ui: &egui::Ui, text: egui::RichText) -> Arc<egui::Galley> {
-    laid_out(ui, text, egui::text::TextWrapping::no_max_width())
-}
-
-fn laid_out(
+/// [`elided`] in the UI's own font at `size`, for a caller that names none.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "ui_kit is where the controls are built from egui"
+)]
+pub fn elided_sized(
     ui: &egui::Ui,
-    text: egui::RichText,
-    wrap: egui::text::TextWrapping,
+    text: &str,
+    size: f32,
+    colour: egui::Color32,
+    max_width: f32,
 ) -> Arc<egui::Galley> {
-    // Glyphs stand on the line's bottom, as in a job built by hand.
-    let job = egui::WidgetText::from(text).into_layout_job(
-        ui.style(),
-        egui::FontSelection::Default,
-        egui::Align::BOTTOM,
-    );
-    let mut job = Arc::unwrap_or_clone(job);
-    job.wrap = wrap;
-    ui.fonts_mut(|f| f.layout_job(job))
+    let font = egui::FontId::proportional(size);
+    elided(ui, text, font, colour, max_width)
+}
+
+/// `text` in that font laid out as it is, however wide, to be painted or
+/// measured.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "ui_kit is where the controls are built from egui"
+)]
+pub fn unwrapped_sized(
+    ui: &egui::Ui,
+    text: String,
+    size: f32,
+    colour: egui::Color32,
+) -> Arc<egui::Galley> {
+    let font = egui::FontId::proportional(size);
+    ui.fonts_mut(|f| f.layout_no_wrap(text, font, colour))
 }
 
 /// A title above a list or a group.
@@ -150,40 +156,6 @@ mod tests {
             assert!(cut.size().x <= ROOM, "{}", cut.size().x);
             let whole = elided(ui, TEXT, font.clone(), egui::Color32::WHITE, 1000.0);
             assert!(!whole.elided);
-        });
-    }
-
-    /// Text of the app's sizes, with a fallback font's glyphs among them, is
-    /// laid out as with the font named by hand.
-    #[test]
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "tests build what they draw with egui directly"
-    )]
-    fn a_built_text_is_laid_out_as_the_font_named_by_hand() {
-        const MIXED: &str = "src/\u{6f22}\u{5b57} \u{1f680}\nsecond line";
-        let ink = egui::Color32::WHITE;
-        let ctx = crate::ui_kit::testing::app_context();
-        run_ui(&ctx, egui::RawInput::default(), |ui| {
-            let fonts = [
-                egui::FontId::proportional(theme::FONT_UI_SM),
-                egui::FontId::monospace(theme::FONT_UI_SM),
-            ];
-            for font in fonts {
-                let mut text = egui::RichText::new(MIXED).size(font.size).color(ink);
-                if font.family == egui::FontFamily::Monospace {
-                    text = text.monospace();
-                }
-                for width in [40.0, 1000.0, f32::INFINITY] {
-                    let cut = elided_text(ui, text.clone(), width);
-                    let by_hand = elided(ui, MIXED, font.clone(), ink, width);
-                    assert_eq!(cut.rows, by_hand.rows, "{width}");
-                }
-                let whole = unwrapped_text(ui, text);
-                let by_hand =
-                    ui.fonts_mut(|f| f.layout_no_wrap(MIXED.to_owned(), font.clone(), ink));
-                assert_eq!(whole.rows, by_hand.rows);
-            }
         });
     }
 

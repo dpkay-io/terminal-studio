@@ -128,10 +128,13 @@ impl TitleRow<'_> {
 
     /// The title laid out on one line no wider than `max_width`.
     fn galley(&self, ui: &egui::Ui, max_width: f32) -> std::sync::Arc<egui::Galley> {
-        let title = egui::RichText::new(self.title)
-            .size(self.title_size)
-            .color(theme::active().text);
-        ui_kit::elided_text(ui, title, max_width)
+        ui_kit::elided_sized(
+            ui,
+            self.title,
+            self.title_size,
+            theme::active().text,
+            max_width,
+        )
     }
 
     /// The title, ellipsised to `max_width` (whole on hover).

@@ -181,8 +181,13 @@ fn file_menu(ui: &mut egui::Ui, entries: &[MenuEntry], actions: &mut Vec<NoteLin
                     Choice::Linked(path) => {
                         let room =
                             FILE_MENU_W - ui.spacing().icon_width - ui.spacing().icon_spacing;
-                        let words = ui_kit::label(file_label(path)).color(t.text);
-                        let name = ui_kit::elided_text(ui, words, room);
+                        let name = ui_kit::elided_sized(
+                            ui,
+                            &file_label(path),
+                            theme::FONT_UI_MD,
+                            t.text,
+                            room,
+                        );
                         ui.radio(*selected, name)
                     }
                 };

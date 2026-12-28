@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (2082 on macOS)
+cargo test               # all unit tests (2081 on macOS)
 cargo test --features testkit --test scenarios   # the whole app in recorded scenarios
 cargo test --features testkit --lib testkit      # the scenario harness's own tests
 cargo run --example gallery --features testkit   # every component in each state and theme
@@ -321,7 +321,7 @@ What the check can't see. Layers: a type reached only through a value or method 
 | `src/ui_kit/scroll.rs` | `scroll_area(ui, id, ScrollKind)`: `Panel` (a side panel's list, its bar unseen and taking no room, set on the `Ui` around it too), `Page` (down, keeps its room), `Document` (both ways, keeps its room). Returns egui's builder |
 | `src/ui_kit/swatch.rs` | `Swatch`: a colour to pick; ✓ on the chosen one, in a colour that reads on it, else an optional mark |
 | `src/ui_kit/tab_strip.rs` | `TabStrip::new(id, [Option<Tab>; N]).active(index).show(ui)` → `TabStripResponse` (`selected()`, `closed()`, each tab's response): the right panel's tabs; scrolls sideways with a shade at a cut end; `TabTrailing::Close` / `Menu` (the caller opens the menu on the tab's response). A `None` tab keeps the others' places |
-| `src/ui_kit/text.rs` | The text styles: `heading()`, `label()`, `secondary()`, `muted()`, `code()`; `elided()` (one line ending in …), `elided_at_start()` (for a path), `one_line_wrap()`; `elided_text()` and `unwrapped_text()` lay out a text built here (size, colour, monospace) to be painted or measured |
+| `src/ui_kit/text.rs` | The text styles: `heading()`, `label()`, `secondary()`, `muted()`, `code()`; `elided()` (one line ending in …), `elided_at_start()` (for a path), `one_line_wrap()`; `elided_sized()` and `unwrapped_sized()` lay out the UI font at a size, to be painted or measured, for views (which name no font) |
 | `src/ui_kit/text_field.rs` | `TextField`, only for names in dialogs: the one-line box of a dialog that Enter answers (it leaves Enter to the dialog, so keeps the keyboard when the name can't be taken); `TextEditFontHint::font_with_hint()` (a text box's font and its placeholder in that same font) |
 | `src/ui_kit/choices.rs` | `radio()`, `drop_down()`: egui's, with the pointing hand. egui's own buttons, menus and their entries get it from the style (`interact_cursor`, set in `theme::apply_widget_metrics()`) |
 | `src/ui_kit/toggle.rs` | `Toggle` (egui's checkbox with its words and the pointing hand), `Chip` (one of a row of choices) |
@@ -749,7 +749,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/ui_kit/split_divider.rs` | 4 | both dividers draw as what they replaced (rest, hover, drag, menu open), where a dragged line is to go, disabled keeps the arrow |
 | `src/app/ui/md_files_tab.rs` | 2 | the tab's name and count, a click on a file, its × and Close All answer for themselves |
 | `src/ui_kit/lists.rs` | 2 | the arrow keys stay in the list; only a moving mouse selects, the keys move on under a resting one and scroll |
-| `src/ui_kit/text.rs` | 4 | each text style as before, text too long ends in an ellipsis and fits, secondary and muted text AA on a dialog in every theme, a built text laid out as with the font named by hand |
+| `src/ui_kit/text.rs` | 3 | each text style as before, text too long ends in an ellipsis and fits, secondary and muted text AA on a dialog in every theme |
 | `src/ui_kit/header_buttons.rs` | 3 | both draw as the egui they replaced, hand unless disabled |
 | `src/ui_kit/small_buttons.rs` | 4 | both draw as the egui they replaced, hand unless disabled, the pill's words AA in every theme but one (named) |
 | `src/ui_kit/framed_search.rs` | 3 | draws as the text box it replaced, takes typing under its id, takes a click unless disabled |
@@ -843,7 +843,7 @@ Color32::from_rgb(30, 30, 46)
 | `scenarios/limits.rs` | 8 scenarios | too many terminals at once or in all, a shell that cannot be run, which shell is started |
 | `scenarios/layout.rs` | 4 scenarios | the same work at 427 to 2560 points wide |
 | `tests/structure.rs` | 48 (not in the total) | the rules on the real tree; on made-up input: uses in place, in macros and through re-exports, `egui` in core, test code and undeclared test files, files without a layer, rows without a file, list messages, allowances of unused code and long functions, function lengths, raw controls under other names, plain threads, crate lints |
-| **Total** | **2082 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **2081 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 

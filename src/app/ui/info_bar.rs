@@ -375,10 +375,7 @@ fn identity_parts(
 }
 
 fn segment(ui: &egui::Ui, text: &str, colour: egui::Color32) -> std::sync::Arc<egui::Galley> {
-    let words = egui::RichText::new(text)
-        .size(theme::FONT_UI_SM)
-        .color(colour);
-    ui_kit::unwrapped_text(ui, words)
+    ui_kit::unwrapped_sized(ui, text.to_owned(), theme::FONT_UI_SM, colour)
 }
 
 /// Paints `parts` in a row in `rect`. What doesn't fit is covered by a "…",

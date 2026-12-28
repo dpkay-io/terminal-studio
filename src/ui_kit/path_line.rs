@@ -5,9 +5,18 @@ use std::path::Path;
 use crate::theme;
 
 /// Draws `path` shortened and cut to `max_width`.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "ui_kit is where the controls are built from egui"
+)]
 pub fn path_line(ui: &mut egui::Ui, path: &Path, max_width: f32) -> egui::Response {
-    let words = super::code(theme::short_path(path)).color(theme::active().fg_path);
-    let galley = super::elided_text(ui, words, max_width);
+    let galley = super::elided(
+        ui,
+        &theme::short_path(path),
+        egui::FontId::monospace(theme::FONT_UI_SM),
+        theme::active().fg_path,
+        max_width,
+    );
     let resp = ui.add(egui::Label::new(galley).selectable(false));
     super::full_hover_text(resp, &path.display().to_string())
 }

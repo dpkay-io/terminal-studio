@@ -202,8 +202,13 @@ impl App {
             );
             self.render_rename_field(ui, edit_rect, text_color, pane_id, actions);
         } else {
-            let words = ui_kit::label(&tab.label).color(text_color);
-            let galley = ui_kit::elided_text(ui, words, text_max_x - text_x);
+            let galley = ui_kit::elided_sized(
+                ui,
+                &tab.label,
+                theme::FONT_UI_MD,
+                text_color,
+                text_max_x - text_x,
+            );
             let y = tab_rect.center().y - galley.size().y / 2.0;
             painter.galley(egui::pos2(text_x, y), galley, text_color);
         }

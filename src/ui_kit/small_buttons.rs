@@ -45,8 +45,14 @@ impl<'a> PillButton<'a> {
 
     /// What it takes, for the caller to place it.
     pub fn size(&self, ui: &egui::Ui) -> egui::Vec2 {
-        let words = egui::RichText::new(self.label).size(theme::FONT_UI_SM);
-        let words_w = super::unwrapped_text(ui, words).size().x;
+        // Only its width is read, so any colour does.
+        let words = super::unwrapped_sized(
+            ui,
+            self.label.to_owned(),
+            theme::FONT_UI_SM,
+            theme::active().text,
+        );
+        let words_w = words.size().x;
         egui::vec2(words_w + 2.0 * theme::SP_3, Self::HEIGHT)
     }
 

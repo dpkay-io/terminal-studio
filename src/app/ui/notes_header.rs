@@ -173,7 +173,8 @@ fn problem_badge(ui: &mut egui::Ui, problem: &ProblemLine) {
     let (rect, resp) =
         ui.allocate_exact_size(egui::vec2(BADGE_W, theme::HEADER_H), egui::Sense::hover());
     let colour = tone_color(problem.tone);
-    let glyph = ui_kit::unwrapped_text(ui, ui_kit::label(PROBLEM_ICON).color(colour));
+    let icon = PROBLEM_ICON.to_owned();
+    let glyph = ui_kit::unwrapped_sized(ui, icon, theme::FONT_UI_MD, colour);
     let at = egui::Align2::CENTER_CENTER.anchor_size(rect.center(), glyph.size());
     ui.painter().galley(at.min, glyph, colour);
     ui_kit::full_hover_text(resp, &format!("{}\n{}", problem.text, problem.tip));
