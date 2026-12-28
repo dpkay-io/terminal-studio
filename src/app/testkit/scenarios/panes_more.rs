@@ -19,7 +19,10 @@ pub(super) fn all() -> Vec<Scenario> {
                 "finding_in_the_middle_of_a_file",
                 finding_in_the_middle_of_a_file,
             ),
-            ("filters_that_leave_splits_empty", filters_that_leave_splits_empty),
+            (
+                "filters_that_leave_splits_empty",
+                filters_that_leave_splits_empty,
+            ),
         ],
     )
 }
@@ -34,7 +37,9 @@ fn long_text() -> String {
 
 /// Whether `text` is drawn in the pane, which is left of the right panel.
 fn in_the_pane(h: &mut Harness, text: &str) -> bool {
-    h.texts(text).iter().any(|r| r.min.x > 180.0 && r.max.x < 1100.0)
+    h.texts(text)
+        .iter()
+        .any(|r| r.min.x > 180.0 && r.max.x < 1100.0)
 }
 
 fn finding_in_a_notes_pane(h: &mut Harness) {
@@ -78,7 +83,11 @@ fn finding_in_a_diff(h: &mut Harness) {
     open_git(h);
     open_diff(h, "long.txt");
     h.settle("the diff", |p| p.panes.len() == 2);
-    h.scroll(Pos2::new(600.0, 400.0), vec2(0.0, -600.0), MouseWheelUnit::Point);
+    h.scroll(
+        Pos2::new(600.0, 400.0),
+        vec2(0.0, -600.0),
+        MouseWheelUnit::Point,
+    );
     assert!(!in_the_pane(h, "needle two"), "scrolled away");
     h.press_shortcut(AppAction::SearchTerminal);
     assert!(h.dialog_open("find in text"));
@@ -160,7 +169,11 @@ fn filters_that_leave_splits_empty(h: &mut Harness) {
     assert!(zoomed.is_some());
     open_filter(h, "All Workspaces");
     let shown = h.probe().focused_pane;
-    let other = if shown == Some(h.probe().panes[0].id) { "beta" } else { "alpha" };
+    let other = if shown == Some(h.probe().panes[0].id) {
+        "beta"
+    } else {
+        "alpha"
+    };
     pick(h, other);
     assert_eq!(h.probe().zoomed, None, "the zoom is off");
     h.record("the zoomed split was filtered away");

@@ -135,7 +135,11 @@ fn copy_from_another_row(h: &mut Harness) {
     row_menu(h, "first", "Duplicate");
     h.settle("another terminal", |p| p.sessions.len() == 3);
     let p = h.probe();
-    assert!(p.sessions[2].cwd.ends_with("beta"), "{:?}", p.sessions[2].cwd);
+    assert!(
+        p.sessions[2].cwd.ends_with("beta"),
+        "{:?}",
+        p.sessions[2].cwd
+    );
     h.record("asked on alpha's row, copied from beta's");
 }
 
@@ -145,7 +149,10 @@ fn gone_to_in_another_window(h: &mut Harness) {
     h.card_menu("beta", "Open in new window");
     h.settle("a window for beta", |p| p.extra_windows.len() == 1);
     h.focus_window(2);
-    h.key(egui::Modifiers::COMMAND.plus(egui::Modifiers::SHIFT), egui::Key::N);
+    h.key(
+        egui::Modifiers::COMMAND.plus(egui::Modifiers::SHIFT),
+        egui::Key::N,
+    );
     h.settle("its terminal", |p| p.sessions.len() == 2);
     h.shell_prints(2, b"needle\r\n");
     h.shell_prints(2, b"\x1b]0;bee\x07");

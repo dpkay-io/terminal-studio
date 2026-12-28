@@ -159,7 +159,10 @@ fn following_links(h: &mut Harness) {
     h.record("where a link goes");
     h.click(outside, PointerButton::Primary);
     let asked = h.asked();
-    assert!(asked.iter().any(|a| a.contains("example.com/page")), "{asked:?}");
+    assert!(
+        asked.iter().any(|a| a.contains("example.com/page")),
+        "{asked:?}"
+    );
     h.record("opened in the browser");
 
     let inside = h.find_text("here").center();

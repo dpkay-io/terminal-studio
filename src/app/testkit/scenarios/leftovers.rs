@@ -19,9 +19,18 @@ pub(super) fn all() -> Vec<Scenario> {
     let mut all = Scenario::list(
         Area::Failures,
         &[
-            ("a_markdown_tab_of_a_file_that_cannot_be_read", unreadable_markdown),
-            ("a_right_click_on_a_terminal_not_started", right_click_unstarted),
-            ("a_saved_order_of_a_window_that_is_gone", order_of_a_gone_window),
+            (
+                "a_markdown_tab_of_a_file_that_cannot_be_read",
+                unreadable_markdown,
+            ),
+            (
+                "a_right_click_on_a_terminal_not_started",
+                right_click_unstarted,
+            ),
+            (
+                "a_saved_order_of_a_window_that_is_gone",
+                order_of_a_gone_window,
+            ),
         ],
     );
     all.extend(unix_only);
@@ -48,7 +57,10 @@ fn right_click_unstarted(h: &mut Harness) {
     h.restart();
     assert!(h.probe().sessions.is_empty());
     h.click(Pos2::new(600.0, 400.0), PointerButton::Secondary);
-    assert!(!h.probe().shows("Select All"), "there is no terminal to ask about");
+    assert!(
+        !h.probe().shows("Select All"),
+        "there is no terminal to ask about"
+    );
     h.record("no menu");
     h.bring_back_shells();
 }

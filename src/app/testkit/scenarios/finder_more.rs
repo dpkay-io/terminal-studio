@@ -11,10 +11,7 @@ pub(super) fn all() -> Vec<Scenario> {
         Area::Search,
         &[
             ("finding_files_outside_every_workspace", outside_workspaces),
-            (
-                "finding_files_of_a_folder_that_went",
-                a_folder_that_went,
-            ),
+            ("finding_files_of_a_folder_that_went", a_folder_that_went),
         ],
     )
 }
@@ -43,9 +40,7 @@ fn outside_workspaces(h: &mut Harness) {
 
     // The editor in front has the file's folder to look through.
     finder(h, "a_very_long");
-    h.settle("the long one", |p| {
-        p.shows("a_very_long_name_that_fills")
-    });
+    h.settle("the long one", |p| p.shows("a_very_long_name_that_fills"));
     h.record("a name with no room left for its folder");
     h.escape();
 

@@ -78,7 +78,12 @@ fn the_switcher_names_every_kind(h: &mut Harness) {
     h.shell_prints(2, b"\x1b]0;\x07");
     h.settle("no title", |p| p.sessions[1].title.is_empty());
     switcher(h);
-    for text in ["Conflicts: story.txt", "plan.txt", "Notes \u{b7} alpha", "Session 2"] {
+    for text in [
+        "Conflicts: story.txt",
+        "plan.txt",
+        "Notes \u{b7} alpha",
+        "Session 2",
+    ] {
         assert!(!h.texts(text).is_empty(), "{text}: {:#?}", h.probe().texts);
     }
     h.record("a tab of every kind");
@@ -173,7 +178,12 @@ fn renaming_a_workspace_with_a_window(h: &mut Harness) {
 fn closing_and_quitting_with_every_kind(h: &mut Harness) {
     a_tab_of_each_kind(h);
     let p = h.probe();
-    let plan = p.panes.iter().find(|p| p.label == "plan.txt").expect("open").id;
+    let plan = p
+        .panes
+        .iter()
+        .find(|p| p.label == "plan.txt")
+        .expect("open")
+        .id;
     let row = h.in_list("plan.txt");
     h.click(row, PointerButton::Primary);
     let end = h.find_text("a plan").right_center();
@@ -188,7 +198,9 @@ fn closing_and_quitting_with_every_kind(h: &mut Harness) {
 
     let more = h.in_list("\u{22ef}");
     h.choose(more, "Close All");
-    assert!(h.probe().shows("1 file has unsaved changes that will be lost."));
+    assert!(h
+        .probe()
+        .shows("1 file has unsaved changes that will be lost."));
     h.record("asked about closing them all");
     h.enter();
     h.settle("all closed", |p| p.panes.is_empty());
