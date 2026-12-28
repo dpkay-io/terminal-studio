@@ -1106,7 +1106,7 @@ impl App {
             }
             ui.add_space(theme::SP_3);
 
-            let amend = ui.checkbox(&mut dialog.amend, "Amend last commit");
+            let amend = ui_kit::Toggle::new(&mut dialog.amend, "Amend last commit").show(ui);
             if amend.changed() {
                 dialog.amend_clicked();
             }
@@ -1168,7 +1168,7 @@ impl App {
             ui.label("Push commits to the remote branch?");
             ui.add_space(theme::SP_3);
 
-            ui.checkbox(&mut dialog.force, "Force push");
+            ui_kit::Toggle::new(&mut dialog.force, "Force push").show(ui);
             if dialog.force {
                 ui.add_space(theme::SP_1);
                 ui.label(

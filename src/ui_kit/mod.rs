@@ -12,6 +12,7 @@ mod overlay_keys;
 #[cfg(test)]
 mod testing;
 mod text;
+mod toggle;
 
 pub use button::*;
 pub use buttons::*;
@@ -25,3 +26,4 @@ pub use lists::*;
 pub use overlay::*;
 pub use overlay_keys::is_top_overlay;
 pub use text::*;
+pub use toggle::*;

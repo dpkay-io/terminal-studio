@@ -1,34 +1,5 @@
 use crate::theme;
 
-// ── Toggle chip ────────────────────────────────────────────────────────────
-
-#[expect(
-    clippy::disallowed_methods,
-    reason = "ui_kit is where the controls are built from egui"
-)]
-pub fn toggle_chip(ui: &mut egui::Ui, label: &str, selected: bool) -> egui::Response {
-    let t = theme::active();
-    let fill = if selected { t.accent } else { t.surface1 };
-    let btn = egui::Button::new(
-        egui::RichText::new(label)
-            .size(theme::FONT_UI_MD)
-            .color(theme::text_on(theme::rgb(fill))),
-    )
-    .fill(fill)
-    .stroke(if selected {
-        egui::Stroke::NONE
-    } else {
-        egui::Stroke::new(theme::STROKE_THIN, t.border_subtle)
-    })
-    .corner_radius(theme::R_MD)
-    .min_size(egui::vec2(0.0, theme::BTN_H_ACTION));
-    let resp = ui.add(btn);
-    if resp.hovered() {
-        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-    }
-    resp
-}
-
 // ── Color swatch ───────────────────────────────────────────────────────────
 
 /// Drawn on the chosen swatch of a colour row.

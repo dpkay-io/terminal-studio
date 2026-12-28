@@ -78,7 +78,10 @@ fn shell_chips(ui: &mut egui::Ui, dialog: &mut OpenFolderDialog) {
         ui.spacing_mut().item_spacing = egui::vec2(theme::SP_3, theme::SP_3);
         for shell in &dialog.available_shells {
             let selected = dialog.selected_shell == *shell;
-            if ui_kit::toggle_chip(ui, shell.display_name(), selected).clicked() {
+            if ui_kit::Chip::new(shell.display_name(), selected)
+                .show(ui)
+                .clicked()
+            {
                 dialog.selected_shell = shell.clone();
             }
         }
@@ -131,7 +134,7 @@ fn single_folder_form(
     ui.add_space(theme::SP_5);
 
     let entry = &mut dialog.entries[0];
-    ui.checkbox(&mut entry.save_as_workspace, ui_kit::label(SAVE_LABEL));
+    ui_kit::Toggle::new(&mut entry.save_as_workspace, ui_kit::label(SAVE_LABEL)).show(ui);
     ui.add_space(theme::SP_3);
     if entry.save_as_workspace {
         ui.label(ui_kit::label_secondary("Name"));
@@ -172,7 +175,8 @@ fn folder_row(ui: &mut egui::Ui, entry: &mut FolderEntry, check: &EntryCheck, fo
     let t = theme::active();
     let colors_open_id = ui.scope_id().with("colors_open");
     ui.horizontal(|ui| {
-        ui.checkbox(&mut entry.save_as_workspace, "")
+        ui_kit::Toggle::new(&mut entry.save_as_workspace, "")
+            .show(ui)
             .on_hover_text(SAVE_TOOLTIP);
         if entry.save_as_workspace {
             color_button(ui, entry, colors_open_id);

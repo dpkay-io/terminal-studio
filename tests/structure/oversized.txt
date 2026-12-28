@@ -14,7 +14,7 @@ src/app/ui/dialogs.rs 1305
 src/app/ui/git_panel.rs 606
 src/app/ui/left_panel/session_list.rs 1861
 src/app/ui/pane_renderer.rs 1509
-src/app/ui/settings_overlay.rs 803
+src/app/ui/settings_overlay.rs 793
 src/app/ui/titlebar.rs 930
 src/app/watcher.rs 695
 src/renderer/terminal_pass.rs 697

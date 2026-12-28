@@ -42,7 +42,8 @@ src/renderer/terminal_pass.rs 4
 src/syntax.rs 1
 src/theme.rs 8
 src/ui_kit/button.rs 1
-src/ui_kit/buttons.rs 3
+src/ui_kit/buttons.rs 2
 src/ui_kit/containers.rs 1
 src/ui_kit/dialog_enter.rs 1
 src/ui_kit/icon_button.rs 1
+src/ui_kit/toggle.rs 1
