@@ -1,0 +1,118 @@
+== 1. shut
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 66.88×35 #1e1e2e
+  box 16,16 50.88×19 r6 edge #3b3c4f 1 inside
+  text 21,17.88 40.16×14.97 "Sort by" #969cb6
+== 2. open
+pointer PointingHand
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 64.88×34 #1e1e2e
+  box 16,16 48.88×18 r6 edge #3b3c4f 1 inside
+  text 20,17.38 40.16×14.97 "Sort by" #969cb6
+  box 16,34 134×53 r6 #1e1e2e edge #3c3c3c 1 inside
+  box 23,41 120×18 r6 #323232
+  text 27,42.38 34.12×14.97 "Name" #cdd6f4
+  box 23,62 120×18 r6 #323232
+  text 27,63.38 28.12×14.97 "Time" #cdd6f4
+== 3. open, wide anchor
+pointer PointingHand
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 225.97×34 #1e1e2e
+  box 16,16 209.97×18 r6 edge #3b3c4f 1 inside
+  text 20,17.38 201.16×14.97 "Sort the sessions of this window by" #969cb6
+  box 16,34 209.97×53 r6 #1e1e2e edge #3c3c3c 1 inside
+  box 23,41 195.97×18 r6 #323232
+  text 27,42.38 34.12×14.97 "Name" #cdd6f4
+  box 23,62 195.97×18 r6 #323232
+  text 27,63.38 28.12×14.97 "Time" #cdd6f4
+== colours in Dracula
+#181825 → #252632 on 3, first: box 0,0 480×320 #
+#1e1e2e → #282a36 on 5, first: box 8,8 66.88×35 #
+#3b3c4f → #3d4051 on 3, first: box 16,16 50.88×19 r6 edge # 1 inside
+#969cb6 → #9aa4c1 on 3, first: text 21,17.88 40.16×14.97 "Sort by" #
+#cdd6f4 → #f8f8f2 on 4, first: text 27,42.38 34.12×14.97 "Name" #
+== colours in Nord
+#181825 → #282c37 on 3, first: box 0,0 480×320 #
+#1e1e2e → #2e3440 on 5, first: box 8,8 66.88×35 #
+#3b3c4f → #3f4758 on 3, first: box 16,16 50.88×19 r6 edge # 1 inside
+#969cb6 → #acb4c2 on 3, first: text 21,17.88 40.16×14.97 "Sort by" #
+#cdd6f4 → #d8dee9 on 4, first: text 27,42.38 34.12×14.97 "Name" #
+== colours in Solarized Dark
+#181825 → #002630 on 3, first: box 0,0 480×320 #
+#1e1e2e → #002b36 on 5, first: box 8,8 66.88×35 #
+#3b3c4f → #0f3d48 on 3, first: box 16,16 50.88×19 r6 edge # 1 inside
+#969cb6 → #909b99 on 3, first: text 21,17.88 40.16×14.97 "Sort by" #
+#cdd6f4 → #eee8d5 on 4, first: text 27,42.38 34.12×14.97 "Name" #
+== colours in Gruvbox Dark
+#181825 → #1d2021 on 3, first: box 0,0 480×320 #
+#1e1e2e → #282828 on 5, first: box 8,8 66.88×35 #
+#3b3c4f → #46403d on 3, first: box 16,16 50.88×19 r6 edge # 1 inside
+#969cb6 → #b3a58b on 3, first: text 21,17.88 40.16×14.97 "Sort by" #
+#cdd6f4 → #ebdbb2 on 4, first: text 27,42.38 34.12×14.97 "Name" #
+== colours in Tokyo Night
+#181825 → #1a1b26 on 3, first: box 0,0 480×320 #
+#1e1e2e → #24283b on 5, first: box 8,8 66.88×35 #
+#3b3c4f → #3a405b on 3, first: box 16,16 50.88×19 r6 edge # 1 inside
+#969cb6 → #97a1c8 on 3, first: text 21,17.88 40.16×14.97 "Sort by" #
+#cdd6f4 → #c0caf5 on 4, first: text 27,42.38 34.12×14.97 "Name" #
+== colours in Rosé Pine
+#181825 → #191724 on 3, first: box 0,0 480×320 #
+#1e1e2e → #232136 on 5, first: box 8,8 66.88×35 #
+#3b3c4f → #312e48 on 3, first: box 16,16 50.88×19 r6 edge # 1 inside
+#969cb6 → #918ea8 on 3, first: text 21,17.88 40.16×14.97 "Sort by" #
+#cdd6f4 → #e0def4 on 4, first: text 27,42.38 34.12×14.97 "Name" #
+== colours in One Dark
+#181825 → #21252b on 3, first: box 0,0 480×320 #
+#1e1e2e → #282c34 on 5, first: box 8,8 66.88×35 #
+#3b3c4f → #393e49 on 3, first: box 16,16 50.88×19 r6 edge # 1 inside
+#969cb6 → #9ca3b0 on 3, first: text 21,17.88 40.16×14.97 "Sort by" #
+#cdd6f4 → #abb2bf on 4, first: text 27,42.38 34.12×14.97 "Name" #
+== colours in Everforest Dark
+#181825 → #2a302b on 3, first: box 0,0 480×320 #
+#1e1e2e → #2f352f on 5, first: box 8,8 66.88×35 #
+#3b3c4f → #464c46 on 3, first: box 16,16 50.88×19 r6 edge # 1 inside
+#969cb6 → #bab29b on 3, first: text 21,17.88 40.16×14.97 "Sort by" #
+#cdd6f4 → #d3c6aa on 4, first: text 27,42.38 34.12×14.97 "Name" #
+== colours in Monokai
+#181825 → #20201c on 3, first: box 0,0 480×320 #
+#1e1e2e → #272822 on 5, first: box 8,8 66.88×35 #
+#3b3c4f → #40413a on 3, first: box 16,16 50.88×19 r6 edge # 1 inside
+#969cb6 → #a6a395 on 3, first: text 21,17.88 40.16×14.97 "Sort by" #
+#cdd6f4 → #f8f8f2 on 4, first: text 27,42.38 34.12×14.97 "Name" #
+== colours in GitHub Dark
+#181825 → #161b22 on 3, first: box 0,0 480×320 #
+#1e1e2e → #24292f on 5, first: box 8,8 66.88×35 #
+#3b3c4f → #343a42 on 3, first: box 16,16 50.88×19 r6 edge # 1 inside
+#969cb6 → #9ba2ab on 3, first: text 21,17.88 40.16×14.97 "Sort by" #
+#cdd6f4 → #e6edf3 on 4, first: text 27,42.38 34.12×14.97 "Name" #
+== colours in Ayu Dark
+#181825 → #0d121a on 3, first: box 0,0 480×320 #
+#1e1e2e → #0f141e on 5, first: box 8,8 66.88×35 #
+#3b3c4f → #222937 on 3, first: box 16,16 50.88×19 r6 edge # 1 inside
+#969cb6 → #848b94 on 3, first: text 21,17.88 40.16×14.97 "Sort by" #
+#cdd6f4 → #cbccc6 on 4, first: text 27,42.38 34.12×14.97 "Name" #
+== colours in Material Darker
+#181825 → #1e1e1e on 3, first: box 0,0 480×320 #
+#1e1e2e → #212121 on 5, first: box 8,8 66.88×35 #
+#3b3c4f → #363636 on 3, first: box 16,16 50.88×19 r6 edge # 1 inside
+#969cb6 → #979e9e on 3, first: text 21,17.88 40.16×14.97 "Sort by" #
+#cdd6f4 → #eeffff on 4, first: text 27,42.38 34.12×14.97 "Name" #
+== colours in Solarized Light
+#181825 → #f3edda on 3, first: box 0,0 480×320 #
+#1e1e2e → #fdf6e3 on 5, first: box 8,8 66.88×35 #
+#3b3c4f → #e5dfce on 3, first: box 16,16 50.88×19 r6 edge # 1 inside
+#969cb6 → #4d6b71 on 3, first: text 21,17.88 40.16×14.97 "Sort by" #
+#3c3c3c → #bebebe on 2, first: box 16,34 134×53 r6 # edge # 1 inside
+#323232 → #e6e6e6 on 4, first: box 23,41 120×18 r6 #
+#cdd6f4 → #073642 on 4, first: text 27,42.38 34.12×14.97 "Name" #
+== colours in Catppuccin Latte
+#181825 → #e6e9ef on 3, first: box 0,0 480×320 #
+#1e1e2e → #eff1f5 on 5, first: box 8,8 66.88×35 #
+#3b3c4f → #c4c8d3 on 3, first: box 16,16 50.88×19 r6 edge # 1 inside
+#969cb6 → #545770 on 3, first: text 21,17.88 40.16×14.97 "Sort by" #
+#3c3c3c → #bebebe on 2, first: box 16,34 134×53 r6 # edge # 1 inside
+#323232 → #e6e6e6 on 4, first: box 23,41 120×18 r6 #
+#cdd6f4 → #4c4f69 on 4, first: text 27,42.38 34.12×14.97 "Name" #

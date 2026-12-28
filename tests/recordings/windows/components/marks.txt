@@ -1,0 +1,179 @@
+== 1. the bar of an open card
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 176×56 #181825
+  box 16,16 3×40 r6 #a6e3a1
+== 2. separator
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 176×17 #181825
+  box 16,16 10×1 #1011191f
+  box 166,16 10×1 #1011191f
+  box 26,16 10×1 #1b1b263f
+  box 156,16 10×1 #1b1b263f
+  box 36,16 10×1 #2223305f
+  box 146,16 10×1 #2223305f
+  box 46,16 10×1 #2929387f
+  box 136,16 10×1 #2929387f
+  box 56,16 10×1 #2e2f3e9f
+  box 126,16 10×1 #2e2f3e9f
+  box 66,16 10×1 #333444bf
+  box 116,16 10×1 #333444bf
+  box 76,16 10×1 #37384adf
+  box 106,16 10×1 #37384adf
+  box 86,16 10×1 #3b3c4f
+  box 96,16 10×1 #3b3c4f
+== colours in Dracula
+#181825 → #252632 on 4, first: box 0,0 480×320 #
+#a6e3a1 → #50fa7b on 1, first: box 16,16 3×40 r6 #
+#1011191f → #1112191f on 2, first: box 16,16 10×1 #
+#1b1b263f → #1c1e273f on 2, first: box 26,16 10×1 #
+#2223305f → #2426315f on 2, first: box 36,16 10×1 #
+#2929387f → #2a2c397f on 2, first: box 46,16 10×1 #
+#2e2f3e9f → #3032409f on 2, first: box 56,16 10×1 #
+#333444bf → #343746bf on 2, first: box 66,16 10×1 #
+#37384adf → #393c4cdf on 2, first: box 76,16 10×1 #
+#3b3c4f → #3d4051 on 2, first: box 86,16 10×1 #
+== colours in Nord
+#181825 → #282c37 on 4, first: box 0,0 480×320 #
+#a6e3a1 → #a3be8c on 1, first: box 16,16 3×40 r6 #
+#1011191f → #12151c1f on 2, first: box 16,16 10×1 #
+#1b1b263f → #1d212b3f on 2, first: box 26,16 10×1 #
+#2223305f → #252a365f on 2, first: box 36,16 10×1 #
+#2929387f → #2c323e7f on 2, first: box 46,16 10×1 #
+#2e2f3e9f → #3138469f on 2, first: box 56,16 10×1 #
+#333444bf → #363d4cbf on 2, first: box 66,16 10×1 #
+#37384adf → #3b4252df on 2, first: box 76,16 10×1 #
+#3b3c4f → #3f4758 on 2, first: box 86,16 10×1 #
+== colours in Solarized Dark
+#181825 → #002630 on 4, first: box 0,0 480×320 #
+#a6e3a1 → #859900 on 1, first: box 16,16 3×40 r6 #
+#1011191f → #0211161f on 2, first: box 16,16 10×1 #
+#1b1b263f → #041c223f on 2, first: box 26,16 10×1 #
+#2223305f → #06242b5f on 2, first: box 36,16 10×1 #
+#2929387f → #082a327f on 2, first: box 46,16 10×1 #
+#2e2f3e9f → #0a30399f on 2, first: box 56,16 10×1 #
+#333444bf → #0c343ebf on 2, first: box 66,16 10×1 #
+#37384adf → #0d3943df on 2, first: box 76,16 10×1 #
+#3b3c4f → #0f3d48 on 2, first: box 86,16 10×1 #
+== colours in Gruvbox Dark
+#181825 → #1d2021 on 4, first: box 0,0 480×320 #
+#a6e3a1 → #b8bb26 on 1, first: box 16,16 3×40 r6 #
+#1011191f → #1512111f on 2, first: box 16,16 10×1 #
+#1b1b263f → #211e1c3f on 2, first: box 26,16 10×1 #
+#2223305f → #2a26245f on 2, first: box 36,16 10×1 #
+#2929387f → #312c2a7f on 2, first: box 46,16 10×1 #
+#2e2f3e9f → #3732309f on 2, first: box 56,16 10×1 #
+#333444bf → #3c3734bf on 2, first: box 66,16 10×1 #
+#37384adf → #413c39df on 2, first: box 76,16 10×1 #
+#3b3c4f → #46403d on 2, first: box 86,16 10×1 #
+== colours in Tokyo Night
+#181825 → #1a1b26 on 4, first: box 0,0 480×320 #
+#a6e3a1 → #9ece6a on 1, first: box 16,16 3×40 r6 #
+#1011191f → #10121e1f on 2, first: box 16,16 10×1 #
+#1b1b263f → #1a1e2d3f on 2, first: box 26,16 10×1 #
+#2223305f → #2226385f on 2, first: box 36,16 10×1 #
+#2929387f → #282c417f on 2, first: box 46,16 10×1 #
+#2e2f3e9f → #2d32489f on 2, first: box 56,16 10×1 #
+#333444bf → #32374fbf on 2, first: box 66,16 10×1 #
+#37384adf → #363c55df on 2, first: box 76,16 10×1 #
+#3b3c4f → #3a405b on 2, first: box 86,16 10×1 #
+== colours in Rosé Pine
+#181825 → #191724 on 4, first: box 0,0 480×320 #
+#a6e3a1 → #31748f on 1, first: box 16,16 3×40 r6 #
+#1011191f → #0c0b161f on 2, first: box 16,16 10×1 #
+#1b1b263f → #1513223f on 2, first: box 26,16 10×1 #
+#2223305f → #1c1a2b5f on 2, first: box 36,16 10×1 #
+#2929387f → #211f327f on 2, first: box 46,16 10×1 #
+#2e2f3e9f → #2623399f on 2, first: box 56,16 10×1 #
+#333444bf → #2a273ebf on 2, first: box 66,16 10×1 #
+#37384adf → #2e2b43df on 2, first: box 76,16 10×1 #
+#3b3c4f → #312e48 on 2, first: box 86,16 10×1 #
+== colours in One Dark
+#181825 → #21252b on 4, first: box 0,0 480×320 #
+#a6e3a1 → #98c379 on 1, first: box 16,16 3×40 r6 #
+#1011191f → #0f12161f on 2, first: box 16,16 10×1 #
+#1b1b263f → #1a1c233f on 2, first: box 26,16 10×1 #
+#2223305f → #21242c5f on 2, first: box 36,16 10×1 #
+#2929387f → #272b337f on 2, first: box 46,16 10×1 #
+#2e2f3e9f → #2c30399f on 2, first: box 56,16 10×1 #
+#333444bf → #31353fbf on 2, first: box 66,16 10×1 #
+#37384adf → #353a44df on 2, first: box 76,16 10×1 #
+#3b3c4f → #393e49 on 2, first: box 86,16 10×1 #
+== colours in Everforest Dark
+#181825 → #2a302b on 4, first: box 0,0 480×320 #
+#a6e3a1 → #a7c080 on 1, first: box 16,16 3×40 r6 #
+#1011191f → #1517151f on 2, first: box 16,16 10×1 #
+#1b1b263f → #2124213f on 2, first: box 26,16 10×1 #
+#2223305f → #2a2e2a5f on 2, first: box 36,16 10×1 #
+#2929387f → #3135317f on 2, first: box 46,16 10×1 #
+#2e2f3e9f → #373c379f on 2, first: box 56,16 10×1 #
+#333444bf → #3c423cbf on 2, first: box 66,16 10×1 #
+#37384adf → #414741df on 2, first: box 76,16 10×1 #
+#3b3c4f → #464c46 on 2, first: box 86,16 10×1 #
+== colours in Monokai
+#181825 → #20201c on 4, first: box 0,0 480×320 #
+#a6e3a1 → #a6e22e on 1, first: box 16,16 3×40 r6 #
+#1011191f → #1213101f on 2, first: box 16,16 10×1 #
+#1b1b263f → #1e1e1a3f on 2, first: box 26,16 10×1 #
+#2223305f → #2626225f on 2, first: box 36,16 10×1 #
+#2929387f → #2c2d287f on 2, first: box 46,16 10×1 #
+#2e2f3e9f → #32332d9f on 2, first: box 56,16 10×1 #
+#333444bf → #373832bf on 2, first: box 66,16 10×1 #
+#37384adf → #3c3d36df on 2, first: box 76,16 10×1 #
+#3b3c4f → #40413a on 2, first: box 86,16 10×1 #
+== colours in GitHub Dark
+#181825 → #161b22 on 4, first: box 0,0 480×320 #
+#a6e3a1 → #3fb950 on 1, first: box 16,16 3×40 r6 #
+#1011191f → #0d10131f on 2, first: box 16,16 10×1 #
+#1b1b263f → #171a1f3f on 2, first: box 26,16 10×1 #
+#2223305f → #1e22275f on 2, first: box 36,16 10×1 #
+#2929387f → #23282e7f on 2, first: box 46,16 10×1 #
+#2e2f3e9f → #282d349f on 2, first: box 56,16 10×1 #
+#333444bf → #2d3239bf on 2, first: box 66,16 10×1 #
+#37384adf → #30363edf on 2, first: box 76,16 10×1 #
+#3b3c4f → #343a42 on 2, first: box 86,16 10×1 #
+== colours in Ayu Dark
+#181825 → #0d121a on 4, first: box 0,0 480×320 #
+#a6e3a1 → #aad94c on 1, first: box 16,16 3×40 r6 #
+#1011191f → #06090f1f on 2, first: box 16,16 10×1 #
+#1b1b263f → #0d11193f on 2, first: box 26,16 10×1 #
+#2223305f → #1216205f on 2, first: box 36,16 10×1 #
+#2929387f → #161b267f on 2, first: box 46,16 10×1 #
+#2e2f3e9f → #191f2b9f on 2, first: box 56,16 10×1 #
+#333444bf → #1d232fbf on 2, first: box 66,16 10×1 #
+#37384adf → #1f2633df on 2, first: box 76,16 10×1 #
+#3b3c4f → #222937 on 2, first: box 86,16 10×1 #
+== colours in Material Darker
+#181825 → #1e1e1e on 4, first: box 0,0 480×320 #
+#a6e3a1 → #c3e88d on 1, first: box 16,16 3×40 r6 #
+#1011191f → #0e0e0e1f on 2, first: box 16,16 10×1 #
+#1b1b263f → #1818183f on 2, first: box 26,16 10×1 #
+#2223305f → #1f1f1f5f on 2, first: box 36,16 10×1 #
+#2929387f → #2525257f on 2, first: box 46,16 10×1 #
+#2e2f3e9f → #2a2a2a9f on 2, first: box 56,16 10×1 #
+#333444bf → #2e2e2ebf on 2, first: box 66,16 10×1 #
+#37384adf → #323232df on 2, first: box 76,16 10×1 #
+#3b3c4f → #363636 on 2, first: box 86,16 10×1 #
+== colours in Solarized Light
+#181825 → #f3edda on 4, first: box 0,0 480×320 #
+#a6e3a1 → #859900 on 1, first: box 16,16 3×40 r6 #
+#1011191f → #57544d1f on 2, first: box 16,16 10×1 #
+#1b1b263f → #7a766d3f on 2, first: box 26,16 10×1 #
+#2223305f → #938f845f on 2, first: box 36,16 10×1 #
+#2929387f → #a8a3977f on 2, first: box 46,16 10×1 #
+#2e2f3e9f → #bab5a79f on 2, first: box 56,16 10×1 #
+#333444bf → #c9c4b5bf on 2, first: box 66,16 10×1 #
+#37384adf → #d8d2c2df on 2, first: box 76,16 10×1 #
+#3b3c4f → #e5dfce on 2, first: box 86,16 10×1 #
+== colours in Catppuccin Latte
+#181825 → #e6e9ef on 4, first: box 0,0 480×320 #
+#a6e3a1 → #40a02b on 1, first: box 16,16 3×40 r6 #
+#1011191f → #494b4f1f on 2, first: box 16,16 10×1 #
+#1b1b263f → #676a703f on 2, first: box 26,16 10×1 #
+#2223305f → #7d80875f on 2, first: box 36,16 10×1 #
+#2929387f → #8f929a7f on 2, first: box 46,16 10×1 #
+#2e2f3e9f → #9ea2ab9f on 2, first: box 56,16 10×1 #
+#333444bf → #acb0b9bf on 2, first: box 66,16 10×1 #
+#37384adf → #b9bcc7df on 2, first: box 76,16 10×1 #
+#3b3c4f → #c4c8d3 on 2, first: box 86,16 10×1 #
