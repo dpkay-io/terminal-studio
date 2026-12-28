@@ -670,6 +670,7 @@ impl eframe::App for App {
             if self.last_egui_gc.elapsed() >= EGUI_GC_INTERVAL
                 && !self.any_modal_open()
                 && !self.find_is_open()
+                && !multi_window::any_window_is_busy(&self.extra_windows)
             {
                 self.last_egui_gc = Instant::now();
                 ctx.memory_mut(|mem| mem.data.clear());

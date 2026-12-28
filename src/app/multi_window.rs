@@ -81,6 +81,18 @@ pub(super) struct WindowView {
 }
 
 impl WindowView {
+    /// A find bar or a dialog of this window's own is up.
+    fn is_busy(&self) -> bool {
+        self.term_search.active
+            || self.text_search.active
+            || self.workspace_dialog.is_some()
+            || self.workspace_edit_dialog.is_some()
+            || self.show_settings
+            || self.show_shortcut_help
+            || self.show_quick_switcher
+            || self.git_dialogs.any_open()
+    }
+
     pub(super) fn new_for_workspace(ws_id: u64) -> Self {
         WindowView {
             active_group: Some(ws_id),
@@ -247,6 +259,12 @@ impl DeferredSaves {
     }
 }
 
+/// Whether a window other than the main one has a find bar or a dialog up,
+/// which egui's memory must not be cleared under.
+pub(super) fn any_window_is_busy(windows: &[ExtraWindow]) -> bool {
+    windows.iter().any(|window| window.view.is_busy())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -319,6 +337,25 @@ mod tests {
                 "{name} is not swapped"
             );
         }
+    }
+
+    /// The bug: the clear of egui's memory looked at the main window only.
+    #[test]
+    fn a_window_with_find_or_a_dialog_up_is_busy() {
+        let busy = |change: fn(&mut WindowView)| {
+            let mut windows = windows_of(&[1, 2]);
+            change(&mut windows[1].view);
+            any_window_is_busy(&windows)
+        };
+        assert!(!busy(|_| {}));
+        assert!(busy(|view| view.term_search.active = true));
+        assert!(busy(|view| view.text_search.active = true));
+        assert!(busy(|view| view.show_settings = true));
+        assert!(busy(|view| view.show_quick_switcher = true));
+        assert!(busy(|view| {
+            view.workspace_edit_dialog =
+                Some(WorkspaceEditDialog::new(1, "a".to_owned(), [0, 0, 0]))
+        }));
     }
 
     #[test]

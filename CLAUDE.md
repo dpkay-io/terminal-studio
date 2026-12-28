@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1919 on macOS)
+cargo test               # all unit tests (1920 on macOS)
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
 RUST_LOG=debug cargo run # enable debug logging
 ```
@@ -591,7 +591,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/url_detector.rs` | 2 | addresses and where they stand, the sentence, quotes and brackets around them left out |
 | `src/util.rs` | 18 (+2 Windows) | atomic write (permissions kept, Unix), JSON files read, missing or damaged (cut short, not UTF-8, zeros) with a copy kept once and never written over, one that can't be read left alone, what was set aside before is kept, directory expansion, git root, parent dir of a bare name, Markdown by extension, reveal falls back to the folder; a missing path told from an unreadable one, Windows' verbatim prefix taken off only where the path works without it |
 | `src/shortcuts.rs` | 40 | keybinding parsing, action resolution, layout chords never use a text-editing key, Ctrl+Tab = last session on every platform and not OS-reserved on macOS, each numbered tab action's index, a text box keeps the chords it edits with (every global chord checked), the first chord is the one shown, a keybindings file gets the defaults it doesn't bind, Go back / forward chords (⌘[ / ⌘] on Mac, Ctrl+Alt+[ / ] elsewhere, ⇧⌘[ still previous tab, Ctrl+[ never bound: Escape in a terminal), not OS-reserved, layout actions, only pressed shortcuts a text box deletes on are taken from it, one that types its letter takes the letter with it, each action works while writing under one rule |
-| `src/app/multi_window.rs` | 7 | a window asked to close keeps its place until the frame is over, several close after one frame; saves outside a window's frame run at once; inside one they wait, per kind, and are taken once, each window has its own find, every field of a window's view is swapped |
+| `src/app/multi_window.rs` | 8 | a window asked to close keeps its place until the frame is over, several close after one frame; saves outside a window's frame run at once; inside one they wait, per kind, and are taken once, each window has its own find, every field of a window's view is swapped, a window with find or a dialog up is busy |
 | `src/app/window_state.rs` | 10 | minimized read per platform (macOS: no window rect, never egui's cached flag), edge-resize handles only on floating windows, minimize goes through AppKit on macOS (never `ViewportCommand::Minimized`), not in full screen |
 | `src/app/restart.rs` | 3 | an installed update restarts once, a Restart click always (retry after a failure), nothing otherwise |
 | `src/app/quit.rs` | 2 | a quit from an extra window closes the main window (not itself); from the main window, the main window |
@@ -662,7 +662,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/macos_hotkeys.rs` | 5 | macOS's own shortcuts read (⇧⌘3, ⌃⌘Space), unknown key codes skipped, unique key codes, the live system list |
 | `src/macos_key_repeat.rs` | 1 | the accent menu is off once installed |
 | `src/app/macos_quit.rs` | 2 | a macOS quit request is cancelled and reported once, names NUL-terminated |
-| **Total** | **1919 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1920 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 
