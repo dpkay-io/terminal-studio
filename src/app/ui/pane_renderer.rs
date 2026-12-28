@@ -352,6 +352,16 @@ fn show_matches(
     }
 }
 
+/// Before a tab's text is drawn with find open: the matches are that text's.
+fn keep_matches_current(
+    search: &mut crate::search::TextSearchState,
+    pane: u32,
+    revision: u64,
+    content: &str,
+) {
+    search.keep_up_with(crate::search::SearchedText { pane, revision }, content);
+}
+
 /// The find bar of a file, note or diff, whose text is `content`.
 fn render_text_find_bar(
     ui: &mut egui::Ui,
@@ -447,6 +457,10 @@ fn render_file_editor_leaf(
             .get_or_load(pane_id, || Some(ed.content.as_str()))
         {
             let (text, edited) = (&mut et.text, &mut et.edited);
+            if search_active {
+                // What was typed last frame is in `content` by now.
+                keep_matches_current(rctx.text_search, pane_id, ed.revision, text);
+            }
             let maybe_syntax = syntax::find_syntax_for_file(&ed.path);
 
             egui::ScrollArea::both()
@@ -670,11 +684,11 @@ fn render_note_editor_leaf(
         .get_or_load(pane_id, || pane_text(panes, notes, pane_id))
     {
         let (text, edited) = (&mut et.text, &mut et.edited);
-        let content_snapshot = if search_active {
-            Some(text.clone())
-        } else {
-            None
-        };
+        let content_snapshot = search_active.then(|| {
+            let revision = notes.revision(note);
+            keep_matches_current(rctx.text_search, pane_id, revision, text);
+            text.clone()
+        });
 
         egui::ScrollArea::both()
             .id_salt(("note_editor_scroll", pane_id))
@@ -759,6 +773,10 @@ fn render_file_diff_leaf(
     } else {
         toolbar.scroll_to_hunk
     };
+    if is_focused && rctx.text_search.active {
+        let revision = diff.fingerprint;
+        keep_matches_current(rctx.text_search, pane_id, revision, &diff.new_content);
+    }
     let found = is_focused.then(|| rctx.text_search.take_reveal()).flatten();
     let covered_to = find_bar::covered_to(pane_rect);
     let scroll_target = found

@@ -50,6 +50,9 @@ struct Pane {
     /// A file's name, and whether its Markdown preview is asked for.
     file_name: &'static str,
     show_preview: bool,
+    /// The tab shown, and how often its text has changed.
+    id: u32,
+    revision: u64,
 }
 
 impl Pane {
@@ -65,6 +68,8 @@ impl Pane {
             time: 0.0,
             file_name: "notes.txt",
             show_preview: false,
+            id: PANE,
+            revision: 0,
         };
         pane.settle();
         pane
@@ -74,6 +79,11 @@ impl Pane {
         self.search.query = QUERY.to_owned();
         self.search.search(&self.text);
         self.settle();
+    }
+
+    fn change_text(&mut self, text: String) {
+        self.text = text;
+        self.revision += 1;
     }
 
     fn settle(&mut self) -> egui::FullOutput {
@@ -98,7 +108,7 @@ impl Pane {
     fn draw(&mut self, ui: &mut egui::Ui) {
         let mut editor_texts = EditorTexts::default();
         if self.kind == Kind::Note {
-            editor_texts.get_or_load(PANE, || Some(self.text.as_str()));
+            editor_texts.get_or_load(self.id, || Some(self.text.as_str()));
         }
         let notes = NoteStore::empty();
         let flash = FlashManager::new();
@@ -115,7 +125,7 @@ impl Pane {
             editor_texts: &mut editor_texts,
             notes: &notes,
             cursor_alpha: 1.0,
-            focused_pane_id: Some(PANE),
+            focused_pane_id: Some(self.id),
             active_term_geo: &mut geo,
             drawn_terminals: &mut drawn,
             active_term_ui_id: &mut term_id,
@@ -151,9 +161,10 @@ impl Pane {
                 let mut file = FileEditorState::untitled(PathBuf::from(self.file_name), None);
                 file.content = self.text.clone();
                 file.show_preview = self.show_preview;
-                render_file_editor_leaf(ui, &file, PANE, &mut rctx);
+                file.revision = self.revision;
+                render_file_editor_leaf(ui, &file, self.id, &mut rctx);
             }
-            Kind::Note => render_note_editor_leaf(ui, PANE, None, false, &mut rctx),
+            Kind::Note => render_note_editor_leaf(ui, self.id, None, false, &mut rctx),
             Kind::Inline | Kind::SideBySide => {
                 let mode = match self.kind {
                     Kind::Inline => DiffViewMode::Inline,
@@ -170,9 +181,9 @@ impl Pane {
                     new_highlights: None,
                     highlight_theme: theme::active().id,
                     notice: None,
-                    fingerprint: 0,
+                    fingerprint: self.revision,
                 });
-                render_file_diff_leaf(ui, &diff, PANE, &mut rctx);
+                render_file_diff_leaf(ui, &diff, self.id, &mut rctx);
             }
         }
     }
@@ -341,5 +352,42 @@ fn previous_right_after_next_shows_the_match() {
         pane.search.prev_match();
         pane.settle();
         pane.assert_in_the_middle(NEAR);
+    }
+}
+
+/// The bug: the matches were those of the text searched, whatever it had
+/// become since.
+#[test]
+fn a_changed_text_is_searched_again_without_moving_the_view() {
+    // A note's revision is the note store's, tested there.
+    for kind in [Kind::File, Kind::Inline, Kind::SideBySide] {
+        let mut pane = Pane::new(kind, text("hay"));
+        pane.find();
+        pane.search.next_match();
+        pane.settle();
+        let before = pane.seen_at(FAR);
+        pane.change_text(format!("{}{QUERY}\n", text("hay")));
+        pane.settle();
+        assert_eq!(pane.search.matches.len(), 3, "{kind:?}");
+        assert_eq!(pane.search.current_index, Some(1), "{kind:?}");
+        assert_eq!(pane.seen_at(FAR), before, "{kind:?}");
+
+        pane.change_text(format!("{QUERY}\n"));
+        pane.settle();
+        assert_eq!(pane.search.current_index, Some(0), "{kind:?}: kept inside");
+    }
+}
+
+#[test]
+fn another_tab_is_searched_without_moving_its_view() {
+    for kind in ALL {
+        let mut pane = Pane::new(kind, text("hay"));
+        pane.find();
+        pane.id += 1;
+        pane.text = format!("{}{QUERY} end\n", "hay\n".repeat(GAP));
+        pane.settle();
+        assert_eq!(pane.search.matches.len(), 1, "{kind:?}");
+        assert_eq!(pane.search.current_index, Some(0), "{kind:?}");
+        assert_eq!(pane.seen_at("needle end"), None, "{kind:?}");
     }
 }

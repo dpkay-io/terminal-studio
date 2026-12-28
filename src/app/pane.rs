@@ -51,6 +51,9 @@ pub(super) struct FileEditorState {
     /// The reads up to this one no longer count: a later one, or a save, has
     /// already set what the file holds.
     pub(super) settled_read: u64,
+    /// Goes up whenever `content` changes, so what was worked out from the
+    /// text (find's matches) is told without reading it.
+    pub(super) revision: u64,
 }
 
 /// Fingerprint of an editor's text, compared to tell whether the buffer
@@ -82,6 +85,7 @@ impl FileEditorState {
             drop_edits: false,
             last_read: 0,
             settled_read: 0,
+            revision: 0,
         }
     }
 
@@ -107,6 +111,11 @@ impl FileEditorState {
         self.dirty
     }
 
+    fn set_content(&mut self, text: String) {
+        self.content = text;
+        self.revision += 1;
+    }
+
     /// Take text typed into the editor. It is unsaved unless it is exactly
     /// what the file already holds.
     pub(super) fn apply_edit(&mut self, text: String) {
@@ -114,7 +123,7 @@ impl FileEditorState {
         self.unseen_file_text &= self.dirty;
         // Typed after asking for the file's text: not given up with the rest.
         self.drop_edits = false;
-        self.content = text;
+        self.set_content(text);
         self.save_error = false;
     }
 
@@ -126,7 +135,7 @@ impl FileEditorState {
         let changed = self.saved_text_hash != file;
         self.saved_text_hash = file;
         if !self.dirty {
-            self.content = text;
+            self.set_content(text);
         }
         self.dirty = self.saved_text_hash != Some(text_hash(&self.content));
         self.unseen_file_text = self.dirty && (self.unseen_file_text || changed);
@@ -370,6 +379,19 @@ mod tests {
         assert!(!ed.has_unsaved_changes() && !ed.save_error);
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "edited");
         std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn the_revision_goes_up_with_every_change_of_the_text() {
+        let mut ed = FileEditorState::opening(PathBuf::from("a.txt"), None);
+        ed.apply_file_text("on disk".into());
+        let loaded = ed.revision;
+        ed.apply_edit("typed".into());
+        let typed = ed.revision;
+        assert!(typed > loaded && loaded > 0);
+        // Unsaved edits stay when the file changes: the text shown did not.
+        ed.apply_file_text("theirs".into());
+        assert_eq!(ed.revision, typed);
     }
 
     #[test]

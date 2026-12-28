@@ -146,6 +146,16 @@ pub struct TextSearchState {
     /// The current match was just gone to and is still to be brought into
     /// view; once it has been, the view is the user's to scroll.
     to_reveal: bool,
+    /// What `matches` were found in (`keep_up_with`).
+    searched: Option<SearchedText>,
+}
+
+/// The text find's matches were found in: a tab's, as it then was.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SearchedText {
+    pub pane: u32,
+    /// Goes up whenever that tab's text changes.
+    pub revision: u64,
 }
 
 impl TextSearchState {
@@ -156,7 +166,22 @@ impl TextSearchState {
             current_index: None,
             active: false,
             to_reveal: false,
+            searched: None,
         }
+    }
+
+    /// Searches again when the text shown is another one than last time: the
+    /// same place in the matches, and the view stays where it is.
+    pub fn keep_up_with(&mut self, shown: SearchedText, content: &str) {
+        if self.searched.replace(shown) == Some(shown) {
+            return;
+        }
+        let (index, to_reveal) = (self.current_index, self.to_reveal);
+        self.search(content);
+        if let Some(last) = self.matches.len().checked_sub(1) {
+            self.current_index = Some(index.unwrap_or(0).min(last));
+        }
+        self.to_reveal = to_reveal && !self.matches.is_empty();
     }
 
     pub fn search(&mut self, content: &str) {
