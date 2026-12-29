@@ -2,13 +2,13 @@
 //! by dead key, … The text being composed is drawn at the terminal's cursor
 //! and typed once it is chosen.
 
-use super::App;
+use crate::app::App;
 use crate::renderer::terminal_pass::TerminalGeometry;
-use crate::theme;
+use crate::{theme, ui_kit};
 
 /// The text being composed, and in which terminal.
 #[derive(Debug, Default)]
-pub(super) struct TerminalIme {
+pub(in crate::app) struct TerminalIme {
     composing: Option<(u32, String)>,
     /// Whether a terminal took part in the input method in this frame.
     listening: bool,
@@ -39,7 +39,7 @@ impl TerminalIme {
     /// At the end of a window's frame. With no terminal listening (a dialog,
     /// a menu or a text box took the keyboard) the system ends what was being
     /// composed, and says nothing.
-    pub(super) fn end_frame(&mut self) {
+    pub(in crate::app) fn end_frame(&mut self) {
         if !std::mem::take(&mut self.listening) {
             self.composing = None;
         }
@@ -57,9 +57,9 @@ impl App {
     /// An input method's event for terminal `sid`.
     pub(super) fn terminal_ime_event(&mut self, sid: u32, event: &egui::ImeEvent) {
         match event {
-            egui::ImeEvent::Preedit { text, .. } => self.terminal_ime.compose(sid, text),
+            egui::ImeEvent::Preedit { text, .. } => self.terminal.window.ime.compose(sid, text),
             egui::ImeEvent::Commit(text) => {
-                self.terminal_ime.compose(sid, "");
+                self.terminal.window.ime.compose(sid, "");
                 if !text.is_empty() {
                     self.cancel_terminal_selection();
                     self.type_into_terminal(sid, text.as_bytes().to_vec());
@@ -76,8 +76,8 @@ impl App {
             return;
         };
         let caret = geo.caret_rect().unwrap_or_else(|| below_the_output(geo));
-        let moved_on = self.terminal_ime.is_elsewhere(sid);
-        let text = self.terminal_ime.text_in(sid);
+        let moved_on = self.terminal.window.ime.is_elsewhere(sid);
+        let text = self.terminal.window.ime.text_in(sid);
         let modifiers = ui.input(|i| i.modifiers);
         let listening = takes_composed_text(&modifiers, text.is_some());
         if listening {
@@ -94,9 +94,9 @@ impl App {
             paint_composing(ui, geo, caret, text, self.settings.font_size);
         }
         if moved_on {
-            self.terminal_ime = TerminalIme::default();
+            self.terminal.window.ime = TerminalIme::default();
         }
-        self.terminal_ime.listening = listening;
+        self.terminal.window.ime.listening = listening;
     }
 }
 
@@ -109,7 +109,6 @@ fn below_the_output(geo: &TerminalGeometry) -> egui::Rect {
 
 /// Draws `text` over the terminal from its cursor on, underlined, moved left
 /// when it would run past the right edge.
-#[expect(clippy::disallowed_methods, reason = "restructure: Task 17")]
 fn paint_composing(
     ui: &egui::Ui,
     geo: &TerminalGeometry,
@@ -119,7 +118,7 @@ fn paint_composing(
 ) {
     let t = theme::active();
     let painter = ui.painter().with_clip_rect(geo.rect);
-    let font = egui::FontId::monospace(font_size);
+    let font = ui_kit::terminal_font(font_size);
     let galley = painter.layout_no_wrap(text.to_owned(), font, t.text);
     let left = caret
         .left()

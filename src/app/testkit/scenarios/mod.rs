@@ -50,6 +50,7 @@ mod splits;
 mod tabs;
 mod tabs_of_windows;
 mod terminal;
+mod terminal_edges;
 mod terminal_heavy;
 mod terminal_input;
 mod terminal_more;
@@ -86,6 +87,7 @@ pub(super) fn all() -> Vec<Scenario> {
         titlebar_more::all(),
         markdown_preview::all(),
         terminal::all(),
+        terminal_edges::all(),
         terminal_heavy::all(),
         terminal_input::all(),
         terminal_more::all(),

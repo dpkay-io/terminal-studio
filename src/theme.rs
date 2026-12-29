@@ -4,6 +4,9 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::OnceLock;
 
+mod highlights;
+pub use highlights::*;
+
 // ── Theme ID enum ────────────────────────────────────────────────────────────
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
@@ -745,7 +748,6 @@ pub const ALPHA_OVERLAY_DIM: u8 = 140;
 pub const ALPHA_SCROLLBAR_IDLE: u8 = 160;
 pub const ALPHA_SCROLLBAR_HOVER: u8 = 200;
 pub const ALPHA_SCROLLBAR_DRAG: u8 = 240;
-pub const ALPHA_FLASH: u8 = 120;
 
 /// WCAG AA: the least contrast body text may have against its background.
 pub const CONTRAST_AA: f32 = 4.5;
@@ -779,10 +781,6 @@ pub const BLEND_LIGHT: f32 = 0.30;
 pub const BLEND_MEDIUM: f32 = 0.50;
 #[cfg(test)]
 pub const BLEND_STRONG: f32 = 0.75;
-
-// ── Flash timing ────────────────────────────────────────────────────────────
-
-pub const FLASH_DURATION_MS: u64 = 350;
 
 // ── Button sizing ──────────────────────────────────────────────────────────
 

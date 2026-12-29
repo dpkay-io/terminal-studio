@@ -1,12 +1,10 @@
 # How many raw egui controls and RGB colours each file builds outside its tests (the calls clippy.toml names).
 # The list may only shrink: build them with ui_kit and the theme.
 # Code that moves takes its entry to the new name, while the total does not rise. Only a merge from master may raise it.
-src/app.rs 1
 src/app/drag.rs 1
 src/app/git_diff.rs 7
 src/app/markdown.rs 4
 src/app/state.rs 1
-src/app/term_ime.rs 1
 src/app/testkit/gestures.rs 2
 src/app/testkit/input.rs 6
 src/app/testkit/terminal_drawing.rs 1
@@ -22,8 +20,7 @@ src/app/ui/pane_renderer.rs 2
 src/app/ui/settings_overlay.rs 7
 src/app/ui/titlebar.rs 8
 src/app/ui/titlebar_icons.rs 1
-src/renderer/term_mesh.rs 1
-src/renderer/terminal_pass.rs 4
+src/renderer/terminal_pass.rs 3
 src/syntax.rs 1
 src/theme.rs 8
 src/ui_kit/button.rs 1
@@ -37,6 +34,6 @@ src/ui_kit/path_line.rs 1
 src/ui_kit/search_field.rs 2
 src/ui_kit/swatch.rs 2
 src/ui_kit/tab_strip.rs 1
-src/ui_kit/text.rs 4
+src/ui_kit/text.rs 5
 src/ui_kit/text_field.rs 1
 src/ui_kit/toggle.rs 1

@@ -108,7 +108,7 @@ const TERMINAL: &[&str] = &[
 ];
 
 /// Theme, components, syntax highlighting.
-const UI: &[&str] = &["src/syntax.rs", "src/theme.rs", "src/ui_kit/"];
+const UI: &[&str] = &["src/syntax.rs", "src/theme.rs", "src/theme/", "src/ui_kit/"];
 
 /// Everything else: windows, frame order, features, platform glue, the
 /// renderer, settings, saved session types, panes and splits, shortcuts.
@@ -178,12 +178,6 @@ const APP: &[&str] = &[
     "src/app/split_terminal.rs",
     "src/app/state.rs",
     "src/app/tab_focus.rs",
-    "src/app/term_context_menu.rs",
-    "src/app/term_ime.rs",
-    "src/app/term_links.rs",
-    "src/app/term_mouse.rs",
-    "src/app/term_selection_drag.rs",
-    "src/app/term_typing.rs",
     "src/app/testkit/",
     "src/app/text_box_chords.rs",
     "src/app/title.rs",
@@ -191,7 +185,6 @@ const APP: &[&str] = &[
     "src/app/ui/",
     "src/app/unsplit.rs",
     "src/app/view_toggles.rs",
-    "src/app/wheel_scroll.rs",
     "src/app/window_splits.rs",
     "src/app/window_state.rs",
     "src/app/window_tabs.rs",

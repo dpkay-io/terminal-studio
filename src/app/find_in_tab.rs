@@ -34,12 +34,12 @@ pub(super) fn open_terminal_find(term: &mut SearchState, text: &mut TextSearchSt
 
 impl App {
     pub(super) fn find_is_open(&self) -> bool {
-        self.term_search.active || self.text_search.active
+        self.terminal.window.search.active || self.text_search.active
     }
 
     /// Closes whichever find bar is open.
     pub(super) fn close_find(&mut self) {
-        self.term_search = SearchState::new();
+        self.terminal.window.search = SearchState::new();
         self.text_search.clear();
     }
 
@@ -52,11 +52,11 @@ impl App {
             .and_then(|pid| self.pane_state.find(pid));
         let target = FindTarget::of(focused.map(|pane| &pane.content));
 
-        if target == FindTarget::Terminal && !self.term_search.active {
-            open_terminal_find(&mut self.term_search, &mut self.text_search);
+        if target == FindTarget::Terminal && !self.terminal.window.search.active {
+            open_terminal_find(&mut self.terminal.window.search, &mut self.text_search);
             return;
         }
-        self.term_search = SearchState::new();
+        self.terminal.window.search = SearchState::new();
         let text = target == FindTarget::Text && !self.text_search.active;
         if text {
             self.text_search.active = true;

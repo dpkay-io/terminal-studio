@@ -3,8 +3,8 @@
 use alacritty_terminal::grid::Scroll;
 use alacritty_terminal::term::TermMode;
 
-use super::input::key_to_pty_bytes;
-use super::App;
+use crate::app::input::key_to_pty_bytes;
+use crate::app::App;
 
 /// Whether typing `bytes` hands the shell a command: Enter is among them.
 pub(super) fn submits_a_command(bytes: &[u8]) -> bool {
@@ -16,13 +16,8 @@ impl App {
     /// screen, and Enter starts the clock of a command (`command_start_times`)
     /// that runs until the shell's next prompt.
     pub(super) fn type_into_terminal(&mut self, sid: u32, bytes: Vec<u8>) {
-        self.scroll_accum.remove(&sid);
-        let Some(entry) = self
-            .session_state
-            .sessions
-            .iter_mut()
-            .find(|entry| entry.id == sid)
-        else {
+        self.terminal.wheel_left_over.remove(&sid);
+        let Some(entry) = self.session_state.find_mut(sid) else {
             return;
         };
         entry.restore_scroll_ready = false;
