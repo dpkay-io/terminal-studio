@@ -5,12 +5,13 @@
 //! not (`App::ensure_active_pane_visible`). A new tab made outside the
 //! filters therefore vanished the frame it was made and an older tab came
 //! to the front: New File… "opened an existing session". Every new tab
-//! (terminal, duplicate, untitled buffer) is made in this scope.
+//! (terminal, untitled buffer) is made in this scope; a Duplicate takes its
+//! tab's workspace and labels (`duplicate_tab`).
 
 use std::path::PathBuf;
 
 use super::labels::LabelId;
-use super::pane::{text_hash, FileEditorState, PaneContent, PaneEntry};
+use super::pane::{FileEditorState, PaneContent, PaneEntry};
 
 /// The workspace and labels a new tab is made with.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -45,18 +46,7 @@ pub(super) fn untitled_file_pane(
 ) -> PaneEntry {
     PaneEntry {
         id: pane_id,
-        content: PaneContent::FileEditor(FileEditorState {
-            path,
-            content: String::new(),
-            dirty: false,
-            save_error: false,
-            workspace_id: scope.workspace_id,
-            show_preview: false,
-            stale: false,
-            loading: false,
-            untitled: true,
-            saved_text_hash: Some(text_hash("")),
-        }),
+        content: PaneContent::FileEditor(FileEditorState::untitled(path, scope.workspace_id)),
         manual_width: None,
         last_size: (0, 0),
         labels: scope.labels,
@@ -87,6 +77,7 @@ mod tests {
         };
         WorkspaceStore {
             workspaces: vec![ws(ALPHA, "/projects/alpha"), ws(BETA, "/projects/beta")],
+            ..Default::default()
         }
     }
 
@@ -105,10 +96,11 @@ mod tests {
         let workspace_filters = [None, Some(None), Some(Some(ALPHA)), Some(Some(BETA))];
         let label_filters = [None, Some(LABEL)];
         let active_groups = [None, Some(ALPHA), Some(BETA)];
-        // Outside every workspace (a folder of its own, or none yet).
+        // The folder it is made in says nothing, a workspace's included.
         let dirs = [
             PathBuf::from("/tmp/Untitled-1"),
             PathBuf::from("Untitled-1"),
+            PathBuf::from("/projects/alpha/Untitled-1"),
         ];
         for ws_filter in workspace_filters {
             for label_filter in label_filters {

@@ -1,7 +1,13 @@
 pub(crate) mod bash_locator;
+#[cfg(target_os = "windows")]
+mod console_job;
 pub mod foreground;
 pub mod foreground_worker;
 pub mod hangup;
+#[cfg(target_os = "macos")]
+mod macos_args;
+#[cfg(any(target_os = "windows", test))]
+mod process_tree;
 pub mod reader;
 pub mod shell_integration;
 
@@ -278,7 +284,12 @@ impl SessionManager {
 
         let mut cmd = self.build_command(shell);
         cmd.env("TERM", "xterm-256color");
-        let effective_cwd = cwd.or_else(home_dir);
+        // The folder of WSL's shells may be one of Linux's.
+        let gone = cwd
+            .as_deref()
+            .filter(|dir| *shell != ShellKind::Wsl && crate::util::is_missing(dir))
+            .map(std::path::Path::to_path_buf);
+        let effective_cwd = cwd.filter(|_| gone.is_none()).or_else(home_dir);
         if let Some(ref dir) = effective_cwd {
             cmd.cwd(dir);
         }
@@ -332,6 +343,17 @@ impl SessionManager {
                 s.mark_content_changed();
             }
         }
+        if let Some(gone) = gone {
+            let mut s = session.write();
+            crate::app::scrollback_inject::inject_notice(
+                &mut s.term,
+                &format!("{} no longer exists", gone.display()),
+            );
+            if injected_history_lines > 0 {
+                injected_history_lines += 1;
+            }
+            s.mark_content_changed();
+        }
 
         let alive_for_thread = Arc::clone(&alive);
 
@@ -379,6 +401,9 @@ impl SessionManager {
         thread::Builder::new()
             .name(format!("pty-reaper-{}", id))
             .spawn(move || {
+                // Here, as it takes a moment and must not hold up the UI.
+                #[cfg(target_os = "windows")]
+                console_job::end_console_after(shell_pid);
                 let _ = child.wait();
                 hangup_for_reaper.disarm();
                 alive_for_reaper.store(false, std::sync::atomic::Ordering::SeqCst);

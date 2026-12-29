@@ -106,7 +106,9 @@ install_app
 report_libraries
 
 section "starting Xvfb :$DISPLAY_NUM"
-Xvfb ":$DISPLAY_NUM" -screen 0 "$SCREEN" -nolisten tcp >/tmp/xvfb.log 2>&1 &
+# Without -noreset it starts anew once its last client is gone, and refuses
+# connections meanwhile: the app's first one only asks what the server can do.
+Xvfb ":$DISPLAY_NUM" -screen 0 "$SCREEN" -nolisten tcp -noreset >/tmp/xvfb.log 2>&1 &
 sleep 2
 if ! kill -0 $! 2>/dev/null; then
   cat /tmp/xvfb.log

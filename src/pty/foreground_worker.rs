@@ -67,7 +67,8 @@ pub struct ForegroundWorker {
 }
 
 impl ForegroundWorker {
-    pub fn spawn() -> Self {
+    /// `ctx` draws a frame whenever a terminal's program changed.
+    pub fn spawn(ctx: egui::Context) -> Self {
         let cache: Arc<Mutex<HashMap<u32, Option<ForegroundProcess>>>> =
             Arc::new(Mutex::new(HashMap::new()));
         let pids: Arc<Mutex<Vec<(u32, u32, String)>>> = Arc::new(Mutex::new(Vec::new()));
@@ -119,7 +120,11 @@ impl ForegroundWorker {
                         } else {
                             claude_bg.lock().remove(&sid);
                         }
-                        cache_bg.lock().insert(sid, result);
+                        let before = cache_bg.lock().insert(sid, result.clone());
+                        if before.flatten() != result {
+                            // The main window's frame draws every window.
+                            ctx.request_repaint_of(egui::ViewportId::ROOT);
+                        }
                     }
                     thread::sleep(Duration::from_millis(500));
                 }
@@ -184,13 +189,13 @@ mod tests {
 
     #[test]
     fn test_claude_sessions_empty_by_default() {
-        let worker = ForegroundWorker::spawn();
+        let worker = ForegroundWorker::spawn(egui::Context::default());
         assert!(worker.get_claude_session_id(1).is_none());
     }
 
     #[test]
     fn test_claude_sessions_set_and_get() {
-        let worker = ForegroundWorker::spawn();
+        let worker = ForegroundWorker::spawn(egui::Context::default());
         worker
             .claude_sessions
             .lock()
@@ -200,7 +205,7 @@ mod tests {
 
     #[test]
     fn test_set_sessions_prunes_claude_cache() {
-        let worker = ForegroundWorker::spawn();
+        let worker = ForegroundWorker::spawn(egui::Context::default());
         worker
             .claude_sessions
             .lock()
@@ -216,7 +221,7 @@ mod tests {
 
     #[test]
     fn test_claude_sessions_never_evicts_on_poll() {
-        let worker = ForegroundWorker::spawn();
+        let worker = ForegroundWorker::spawn(egui::Context::default());
         worker
             .claude_sessions
             .lock()

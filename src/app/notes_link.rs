@@ -131,7 +131,7 @@ impl App {
                 };
                 // The file itself, not a link to it: writes replace the
                 // file, which would turn a symlink into a plain copy.
-                let path = std::fs::canonicalize(&path).unwrap_or(path);
+                let path = crate::util::resolved(&path);
                 picks.push(key, path, &ctx);
             });
         if let Err(e) = spawned {

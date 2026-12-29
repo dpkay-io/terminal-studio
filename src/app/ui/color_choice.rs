@@ -2,10 +2,8 @@
 //! swatches, then a custom swatch that opens a colour picker for any other
 //! colour.
 //!
-//! Everything opens inline, inside the dialog. The dialogs float on egui's
-//! top (`Tooltip`) layer and egui's popups (its colour button's included)
-//! open one layer below it, behind the dialog, where they can't be seen or
-//! clicked.
+//! Everything opens inline, inside the dialog, which keeps its place while a
+//! colour is picked.
 
 use crate::app::workspace_colors::PRESET_COLORS;
 use crate::app::workspace_ui::ColorChoice;
@@ -99,7 +97,7 @@ mod tests {
         let _ = crate::egui_test_frames::run_pass(ctx, input, |ctx| {
             // On the dialogs' layer, as in the app.
             egui::Area::new(egui::Id::unique("dialog"))
-                .order(egui::Order::Tooltip)
+                .order(egui::Order::Foreground)
                 .fixed_pos(egui::pos2(10.0, 10.0))
                 .show(ctx, |ui| {
                     ui.set_width(400.0);
@@ -137,7 +135,7 @@ mod tests {
         let input = egui::RawInput::default();
         let out = crate::egui_test_frames::run_pass(ctx, input, |ctx| {
             egui::Area::new(egui::Id::unique("dialog"))
-                .order(egui::Order::Tooltip)
+                .order(egui::Order::Foreground)
                 .fixed_pos(egui::pos2(10.0, 10.0))
                 .show(ctx, |ui| {
                     ui.set_width(400.0);
