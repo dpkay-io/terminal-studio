@@ -36,6 +36,7 @@ pub(crate) mod search_bar;
 mod settings_overlay;
 mod split_divider;
 mod tab_bar;
+pub(super) mod tab_keyboard;
 mod titlebar;
 mod titlebar_icons;
 mod titlebar_layout;

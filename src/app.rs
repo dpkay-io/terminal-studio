@@ -72,6 +72,7 @@ mod git_worker;
 mod gitignore_file;
 mod global_search;
 mod global_shortcuts;
+mod held_keys;
 mod input;
 mod labels;
 mod layout_shortcuts;
@@ -288,7 +289,7 @@ pub struct App {
 
     // Key events stripped from raw_input by raw_input_hook (Tab, arrows, Escape).
     // Stored here so the terminal input routing can still send them to the PTY.
-    raw_intercepted_keys: Vec<egui::Event>,
+    raw_intercepted_keys: held_keys::HeldKeys,
     /// This frame's shortcuts kept from the panels' text boxes
     /// (`text_box_chords`).
     held_text_changing_keys: Vec<egui::Event>,
@@ -524,7 +525,8 @@ impl eframe::App for App {
             // widget; it is kept for the layout shortcuts instead
             // (`run_held_layout_keys`), so "Switch to last session" works
             // from a text box too.
-            input::hold_ctrl_tab(&mut raw_input.events, &mut self.raw_intercepted_keys);
+            self.raw_intercepted_keys
+                .take_from(&mut raw_input.events, input::is_ctrl_tab);
         }
         let owners = key_capture::KeyOwners {
             editor_active: active_is_editor,
@@ -534,11 +536,11 @@ impl eframe::App for App {
             other_widget_focused,
         };
         if key_capture::terminal_takes_navigation_keys(&owners) {
-            key_capture::take_navigation_keys(
-                &mut raw_input.events,
-                &mut self.raw_intercepted_keys,
-                self.drag_state.payload.is_some(),
-            );
+            let dragging = self.drag_state.payload.is_some();
+            self.raw_intercepted_keys
+                .take_from(&mut raw_input.events, |event| {
+                    key_capture::is_terminals_key(event, dragging)
+                });
         }
     }
 
@@ -2284,8 +2286,9 @@ impl App {
                 self.settle_mouse_reports(ctx);
 
                 let context_menu_open = self.context_menu_pos.is_some();
-                let mut events = ctx.input(|inp| inp.events.clone());
-                events.append(&mut self.raw_intercepted_keys);
+                let mut events = self
+                    .raw_intercepted_keys
+                    .put_back(ctx.input(|inp| inp.events.clone()));
                 if self.widget_with_keyboard.is_some() {
                     // Typed into the box that gave the keyboard up on it:
                     // the Escape that left a filter, the Enter that ended a
@@ -2296,7 +2299,17 @@ impl App {
                     // Escape ends the drag; the shell never hears of it.
                     events.retain(|event| !key_capture::is_escape(event));
                 }
+                let typed_into = self.pane_state.active_pane_id;
+                let mut typed_later = Vec::new();
                 for (event_index, event) in events.iter().enumerate() {
+                    // An event before this one led to another tab: what is
+                    // typed after it is for that tab, in front next frame.
+                    let led_away = layout_requests.any()
+                        || self.pane_state.active_pane_id != typed_into;
+                    if led_away && key_capture::is_typed(event) {
+                        typed_later.push(event.clone());
+                        continue;
+                    }
                     match event {
                         egui::Event::Text(text) if !context_menu_open && !input::follows_translated_alt_key(&events, event_index) => {
                             if let Some(sid) = active_session_id {
@@ -2535,6 +2548,8 @@ impl App {
                         _ => {}
                     }
                 }
+
+                typing_order::keep_for_next_frame(ctx, typed_later);
 
                 if let Some(sid) = active_session_id {
                     self.show_terminal_ime(ui, sid);

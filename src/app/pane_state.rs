@@ -278,6 +278,11 @@ impl PaneState {
         self.groups.get(&self.focused_group_id)
     }
 
+    /// The tab the focused split shows.
+    pub(super) fn tab_in_front(&self) -> Option<u32> {
+        self.focused_group().and_then(|group| group.active_pane_id)
+    }
+
     /// Get the focused group mutably.
     #[allow(dead_code)]
     pub(super) fn focused_group_mut(&mut self) -> Option<&mut EditorGroup> {

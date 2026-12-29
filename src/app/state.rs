@@ -270,7 +270,7 @@ impl App {
             drawn_terminals: Vec::new(),
             selection_autoscroll: Default::default(),
             term_selection_sid: None,
-            raw_intercepted_keys: Vec::new(),
+            raw_intercepted_keys: Default::default(),
             held_text_changing_keys: Vec::new(),
             parked_focus: None,
             extra_windows: Vec::new(),

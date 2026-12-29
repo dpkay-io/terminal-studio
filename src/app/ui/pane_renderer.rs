@@ -19,6 +19,7 @@ use super::highlight_cache::highlighted_galley;
 use super::info_bar::InfoBarAction;
 use super::note_text_box::note_text_box;
 use super::split_divider::SplitEdit;
+use super::tab_keyboard;
 use crate::editor_group::{GroupId, GroupNode};
 use crate::notes::{NoteKey, NoteStore};
 use crate::pane_tree::{split_rect, SplitDir};
@@ -164,6 +165,15 @@ fn remember_active_text_box(ctx: &egui::Context, id: egui::Id) {
     ctx.data_mut(|d| d.insert_temp(key, id));
 }
 
+/// Before the text box `id` of `pane_id`, the tab in front, is drawn: gives it
+/// the keyboard of the tab in front before it.
+fn ready_for_typing(ui: &egui::Ui, pane_id: u32, id: egui::Id, modal_open: bool) {
+    tab_keyboard::remember_front(ui.ctx(), pane_id, id);
+    if !modal_open {
+        tab_keyboard::take_handed_over(ui.ctx(), id);
+    }
+}
+
 /// Keyboard rule for a pane's text box. The active pane's box takes the
 /// keyboard whenever nothing else holds it, like a terminal, so a new or
 /// just-opened file is ready for typing. Any other pane's box gives it up:
@@ -190,7 +200,7 @@ fn route_text_focus(ui: &egui::Ui, text_box: &egui::Response, is_active: bool, m
 fn render_terminal_leaf(
     ui: &mut egui::Ui,
     sid: u32,
-    _pane_id: u32,
+    pane_id: u32,
     is_focused: bool,
     rctx: &mut RenderCtx<'_>,
 ) {
@@ -244,7 +254,9 @@ fn render_terminal_leaf(
     if is_focused {
         let this_id = ui.scope_id();
         *rctx.active_term_ui_id = Some(this_id);
+        tab_keyboard::remember_front(ui.ctx(), pane_id, this_id);
         if !rctx.modal_open {
+            tab_keyboard::take_handed_over(ui.ctx(), this_id);
             hold_keyboard(ui, this_id);
         }
     }
@@ -491,6 +503,10 @@ fn render_file_editor_leaf(
                             .0;
                         ui.add_space(theme::SP_2);
 
+                        let text_id = ui.make_persistent_id((FILE_EDITOR_TEXT_ID, pane_id));
+                        if is_focused {
+                            ready_for_typing(ui, pane_id, text_id, modal_open);
+                        }
                         let text_box = if let Some(syn) = maybe_syntax {
                             let cache_id = egui::Id::unique(("syn_galley_cache", pane_id));
                             let mut layouter =
@@ -501,7 +517,7 @@ fn render_file_editor_leaf(
                                     })
                                 };
                             egui::TextEdit::multiline(text)
-                                .id_salt((FILE_EDITOR_TEXT_ID, pane_id))
+                                .id(text_id)
                                 .font(egui::TextStyle::Monospace)
                                 .desired_width(f32::INFINITY)
                                 .frame(crate::theme::frameless_text_edit())
@@ -517,7 +533,7 @@ fn render_file_editor_leaf(
                                     ui.fonts_mut(|f| f.layout_job(job))
                                 };
                             egui::TextEdit::multiline(text)
-                                .id_salt((FILE_EDITOR_TEXT_ID, pane_id))
+                                .id(text_id)
                                 .font(egui::TextStyle::Monospace)
                                 .desired_width(f32::INFINITY)
                                 .frame(crate::theme::frameless_text_edit())
@@ -657,6 +673,9 @@ fn render_note_editor_leaf(
             |ui| {
                 scale_text_styles(ui.style_mut(), zoom);
                 let id = ui.make_persistent_id(NOTE_TEXT_ID);
+                if is_focused {
+                    ready_for_typing(ui, pane_id, id, rctx.modal_open);
+                }
                 let text_box = note_text_box(ui, id, note, text, |text_box| {
                     text_box.lock_focus(true).interactive(!rctx.modal_open)
                 });
@@ -1489,6 +1508,7 @@ impl App {
         // Clear stale terminal geometry
         self.active_term_geo = None;
         self.drawn_terminals.clear();
+        tab_keyboard::hand_over(ui.ctx(), self.pane_state.tab_in_front());
 
         self.pane_state.settle_zoomed_split();
         let mut layout = self.pane_state.drawn_layout();
