@@ -13,7 +13,7 @@ src/app/state.rs App::restore_session 283
 src/app/state.rs App::save_session 179
 src/app/state.rs App::spawn_session_inner 141
 src/app/ui/command_palette.rs App::render_palette 256
-src/app/ui/conflict_resolver.rs render_conflict_resolver 114
+src/app/ui/conflict_resolver.rs render_conflict_resolver 117
 src/app/ui/dialogs.rs App::close_panes 115
 src/app/ui/dialogs.rs App::render_quick_switcher 489
 src/app/ui/left_panel/session_list.rs App::render_session_row 281

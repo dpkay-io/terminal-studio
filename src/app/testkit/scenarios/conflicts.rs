@@ -23,6 +23,10 @@ pub(super) fn all() -> Vec<Scenario> {
             ),
             ("two_choices_before_a_frame_is_drawn", two_choices_at_once),
             (
+                "a_double_click_on_all_ours_in_a_changed_file",
+                all_ours_double_clicked,
+            ),
+            (
                 "a_choice_made_twice_as_its_conflict_is_gone",
                 chosen_twice_as_it_is_gone,
             ),
@@ -334,6 +338,29 @@ fn chosen_twice_as_it_is_gone(h: &mut Harness) {
     take(h, "Ours");
     let chosen = story("one, elsewhere", "two of main");
     assert_eq!(read(h, STORY), Some(chosen));
+}
+
+/// The bug: the first click showed what another program had written, the
+/// second one decided every conflict in it.
+fn all_ours_double_clicked(h: &mut Harness) {
+    two_stories(h);
+    h.git_stops("alpha", &["merge", "feature"]);
+    open_git(h);
+    resolve(h, STORY);
+    let edited = read(h, STORY).expect("there").replace("title", "edited");
+    let all_ours = h.find_text("All Ours").center();
+    h.write_file("alpha/story.txt", &edited);
+    h.click(all_ours, PointerButton::Primary);
+    // The file is drawn as it is now before the second click of the two.
+    h.frame();
+    h.button(PointerButton::Primary, true);
+    h.button(PointerButton::Primary, false);
+    assert_eq!(read(h, STORY), Some(edited), "nothing is chosen");
+    h.record("the file as it is now, nothing chosen in it");
+
+    take(h, "All Ours");
+    let chosen = story("one of main", "two of main").replace("title", "edited");
+    assert_eq!(read(h, STORY), Some(chosen), "it was seen by now");
 }
 
 /// `topic` changed the same line twice and is rebased onto a `main` that
