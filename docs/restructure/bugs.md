@@ -160,6 +160,7 @@ The restructure must not change how the app behaves. Bugs found along the way ar
 | In the command palette, Enter and letters within one frame: the letters join the search, so no command is found and none runs; after a new name in the session list they are lost (`terminal/typed_after_a_command_was_picked`, `typed_after_a_new_name`) | Enter counted as typing, the box takes all of a frame's text | 17 | Fixed: `fix/typing-into-pickers` |
 | Input still waiting when a window is minimized is lost if egui goes on drawing for it: the main window while a second one is visible, or a second window itself (`terminal/typed_as_the_window_was_minimized`, `typed_elsewhere_as_the_window_was_minimized`) | `render_window_body` returns at once for a minimized window, the frame's input is gone | 17 | Fixed: `fix/typing-into-pickers` (PR #129) |
 | Once a minimized window is back beside a second one, what is open in it counts as just opened: a find bar takes the keyboard from the notes (`terminal/minimized_with_a_find_bar_open`), of two dialogs the one drawn last is on top | `just_shown`, `overlay_keys` and `dialog_enter` count frames the window drew nothing in | 17 | Fixed: `fix/typing-into-pickers` (PR #129) |
+| An Enter meant for a dialog that closed can answer the same dialog opened again in the next frame drawn (or while its window was minimized): read in the code, not reproduced | `dialog_enter::shown_since` keeps no note of a dialog closing | 17 | Open: needs Escape, Enter and the dialog opened again within one or two frames |
 
 ## Found while fixing those
 
