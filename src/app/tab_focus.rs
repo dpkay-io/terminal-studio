@@ -78,7 +78,7 @@ impl PaneState {
 
         let focus_lost = match focused {
             Some(pid) => !self.panes.iter().any(|p| p.id == pid),
-            None => !self.panes.is_empty(),
+            None => self.panes.iter().any(|p| !self.is_elsewhere(p.id)),
         };
         if !focus_lost {
             return None;
@@ -87,8 +87,9 @@ impl PaneState {
             .and_then(|gid| self.groups.get(&gid))
             .and_then(|g| g.active_pane_id)
             .or_else(|| {
-                let all: Vec<u32> = self.panes.iter().map(|p| p.id).collect();
-                self.most_recent_of(&all, allowed)
+                let here = self.panes.iter().map(|p| p.id);
+                let here: Vec<u32> = here.filter(|&pid| !self.is_elsewhere(pid)).collect();
+                self.most_recent_of(&here, allowed)
             });
         self.active_pane_id = next;
         if let Some(gid) = next.and_then(|pid| self.group_of(pid)) {
@@ -125,18 +126,28 @@ impl App {
         if !active_runs {
             self.session_state.active_id = self
                 .last_used_terminal_session()
-                .or_else(|| self.session_state.sessions.first().map(|e| e.id));
+                .or_else(|| self.first_session_without_window());
             self.update_is_active_flags();
         }
     }
 
-    /// The session of the terminal tab used last.
+    /// The first session, unless its tab is in another window.
+    fn first_session_without_window(&self) -> Option<u32> {
+        let first = self.session_state.sessions.first()?.id;
+        let tab = self.pane_state.terminal_pane_of(first);
+        (!tab.is_some_and(|pane_id| self.pane_state.is_elsewhere(pane_id))).then_some(first)
+    }
+
+    /// The session of this window's terminal tab used last.
     fn last_used_terminal_session(&self) -> Option<u32> {
         self.pane_state
             .panes
             .iter()
             .filter_map(|p| match p.content {
-                PaneContent::Terminal(sid) if self.session_state.find(sid).is_some() => {
+                PaneContent::Terminal(sid)
+                    if self.session_state.find(sid).is_some()
+                        && !self.pane_state.is_elsewhere(p.id) =>
+                {
                     Some((p.last_active_at, p.id, sid))
                 }
                 _ => None,

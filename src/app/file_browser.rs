@@ -1,8 +1,9 @@
-use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Instant;
+
+use super::folder_listings::{list_folder, FolderListings, Listing};
+use super::git_commits::CommitLine;
+use super::git_state::GitState;
 
 #[derive(Clone)]
 pub(super) struct FileEntry {
@@ -11,79 +12,15 @@ pub(super) struct FileEntry {
     pub(super) is_dir: bool,
 }
 
-/// Global counter for in-flight subdir load threads to prevent unbounded spawning.
-static SUBDIR_IN_FLIGHT: AtomicUsize = AtomicUsize::new(0);
-
-pub(super) struct SubdirCache<'a> {
-    pub(super) map: &'a mut HashMap<PathBuf, (Arc<Vec<FileEntry>>, Instant)>,
-    pub(super) ttl: Duration,
-    pub(super) loading: &'a mut HashSet<PathBuf>,
-    pub(super) load_tx: &'a std::sync::mpsc::Sender<(PathBuf, Vec<FileEntry>)>,
-    pub(super) ctx: egui::Context,
-}
-
-const SUBDIR_CACHE_MAX: usize = 256;
-const MAX_CONCURRENT_LOADS: usize = 8;
-
-impl<'a> SubdirCache<'a> {
-    pub(super) fn get_or_read(&mut self, path: &Path) -> Arc<Vec<FileEntry>> {
-        if let Some((entries, t)) = self.map.get_mut(path) {
-            if t.elapsed() < self.ttl {
-                return Arc::clone(entries);
-            }
-            // Stale: return old data, dispatch background refresh
-            let stale = Arc::clone(entries);
-            *t = Instant::now();
-            self.dispatch_load(path);
-            return stale;
-        }
-        // Cache miss: dispatch background load, return empty
-        self.dispatch_load(path);
-        if self.map.len() >= SUBDIR_CACHE_MAX {
-            let oldest = self
-                .map
-                .iter()
-                .min_by_key(|(_, (_, t))| *t)
-                .map(|(k, _)| k.clone());
-            if let Some(k) = oldest {
-                self.map.remove(&k);
-            }
-        }
-        Arc::new(Vec::new())
-    }
-
-    fn dispatch_load(&mut self, path: &Path) {
-        if self.loading.contains(path) {
-            return;
-        }
-        if SUBDIR_IN_FLIGHT.load(Ordering::Relaxed) >= MAX_CONCURRENT_LOADS {
-            return; // will retry next frame
-        }
-        self.loading.insert(path.to_path_buf());
-        SUBDIR_IN_FLIGHT.fetch_add(1, Ordering::Relaxed);
-        let p = path.to_path_buf();
-        let tx = self.load_tx.clone();
-        let ctx = self.ctx.clone();
-        std::thread::spawn(move || {
-            let entries = list_dir_entries(&p);
-            let _ = tx.send((p, entries));
-            SUBDIR_IN_FLIGHT.fetch_sub(1, Ordering::Relaxed);
-            ctx.request_repaint();
-        });
-    }
-}
-
 pub(super) struct DirData {
     /// The repository this folder is in (its top folder), if any: the git
     /// panel's status paths are relative to it (`git_paths`).
     pub(super) git_root: Option<PathBuf>,
-    pub(super) git_diff: String,
-    pub(super) git_status: String,
-    pub(super) git_unpushed: Vec<(String, String)>,
+    /// What git says of it, or why it says nothing; None until it was asked.
+    pub(super) git: Option<Result<GitState, String>>,
+    pub(super) git_unpushed: Vec<CommitLine>,
     pub(super) git_refresh_at: Option<Instant>,
-    pub(super) merge_operation: super::git_worker::MergeOperation,
-    pub(super) md_files: HashMap<PathBuf, Arc<String>>,
-    pub(super) dir_entries: Arc<Vec<FileEntry>>,
+    pub(super) listing: Listing,
 }
 
 impl DirData {
@@ -92,13 +29,10 @@ impl DirData {
         let is_git = git_root.is_some();
         DirData {
             git_root,
-            git_diff: String::new(),
-            git_status: String::new(),
+            git: None,
             git_unpushed: Vec::new(),
             git_refresh_at: if is_git { Some(Instant::now()) } else { None },
-            merge_operation: super::git_worker::MergeOperation::None,
-            md_files: HashMap::new(),
-            dir_entries: Arc::new(list_dir_entries(path)),
+            listing: list_folder(path),
         }
     }
 
@@ -108,61 +42,45 @@ impl DirData {
     }
 }
 
-pub(super) fn list_dir_entries(path: &Path) -> Vec<FileEntry> {
+/// What the tree shows of folder `path`: folders first, by name.
+pub(super) fn read_folder(path: &Path) -> std::io::Result<Vec<FileEntry>> {
     let mut entries = Vec::new();
-    if let Ok(rd) = std::fs::read_dir(path) {
-        for e in rd.flatten() {
-            let p = e.path();
-            let name = p
-                .file_name()
-                .map(|n| n.to_string_lossy().into_owned())
-                .unwrap_or_default();
-            if name.starts_with('.') {
-                const ALLOWED_DOTFILES: &[&str] = &[
-                    ".github",
-                    ".vscode",
-                    ".gitignore",
-                    ".gitmodules",
-                    ".editorconfig",
-                    ".env.example",
-                    ".dockerignore",
-                    ".prettierrc",
-                    ".eslintrc",
-                ];
-                if !ALLOWED_DOTFILES.iter().any(|&a| name == a) {
-                    continue;
-                }
+    for e in std::fs::read_dir(path)?.flatten() {
+        let p = e.path();
+        let name = p
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        if name.starts_with('.') {
+            const ALLOWED_DOTFILES: &[&str] = &[
+                ".github",
+                ".vscode",
+                ".gitignore",
+                ".gitmodules",
+                ".editorconfig",
+                ".env.example",
+                ".dockerignore",
+                ".prettierrc",
+                ".eslintrc",
+            ];
+            if !ALLOWED_DOTFILES.iter().any(|&a| name == a) {
+                continue;
             }
-            // Follow symlinks so symlinked directories show as dirs (L4)
-            let is_dir = std::fs::metadata(&p).map(|m| m.is_dir()).unwrap_or(false);
-            entries.push(FileEntry {
-                is_dir,
-                name,
-                path: p,
-            });
         }
+        // Follow symlinks so symlinked directories show as dirs (L4)
+        let is_dir = std::fs::metadata(&p).map(|m| m.is_dir()).unwrap_or(false);
+        entries.push(FileEntry {
+            is_dir,
+            name,
+            path: p,
+        });
     }
     entries.sort_by(|a, b| match (a.is_dir, b.is_dir) {
         (true, false) => std::cmp::Ordering::Less,
         (false, true) => std::cmp::Ordering::Greater,
         _ => a.name.cmp(&b.name),
     });
-    entries
-}
-
-pub(super) fn run_git_info(dir: &Path) -> (String, String) {
-    let git =
-        |args: &[&str]| -> String { super::git_cmd::git_output(args, dir).unwrap_or_default() };
-    let staged = git(&["diff", "--cached", "--no-color"]);
-    let unstaged = git(&["diff", "--no-color"]);
-    let status = git(&["status", "--porcelain", "-u"]);
-    let diff = match (staged.is_empty(), unstaged.is_empty()) {
-        (true, true) => String::new(),
-        (false, true) => format!("=== Staged ===\n{staged}"),
-        (true, false) => format!("=== Unstaged ===\n{unstaged}"),
-        (false, false) => format!("=== Staged ===\n{staged}\n=== Unstaged ===\n{unstaged}"),
-    };
-    (diff, status)
+    Ok(entries)
 }
 
 const REVEAL_HIGHLIGHT_DURATION: std::time::Duration = std::time::Duration::from_millis(1500);
@@ -172,25 +90,25 @@ pub(super) struct RevealState {
     pub(super) highlight: Option<(PathBuf, std::time::Instant)>,
 }
 
+/// The tree of a folder; nothing while it is read for the first time.
 pub(super) fn render_dir_tree(
     ui: &mut egui::Ui,
-    entries: &[FileEntry],
+    listing: Option<&Listing>,
     open_editor: &mut Option<PathBuf>,
     open_terminal_at: &mut Option<PathBuf>,
-    cache: &mut SubdirCache<'_>,
+    folders: &mut FolderListings,
     drag_state: &mut super::drag::DragState,
     reveal: &mut RevealState,
 ) {
     use crate::theme;
-    if entries.is_empty() {
-        ui.label(
-            egui::RichText::new("(empty directory)")
-                .italics()
-                .color(theme::active().overlay0)
-                .size(theme::FONT_UI_MD),
-        );
-        return;
-    }
+    let entries = match listing {
+        None => return,
+        Some(Err(why)) => return no_entries_text(ui, why),
+        Some(Ok(entries)) if entries.is_empty() => {
+            return no_entries_text(ui, "(empty directory)");
+        }
+        Some(Ok(entries)) => entries,
+    };
 
     // Expire stale highlight
     if let Some((_, t)) = reveal.highlight.as_ref() {
@@ -201,7 +119,7 @@ pub(super) fn render_dir_tree(
 
     ui.spacing_mut().item_spacing.y = theme::SP_1;
 
-    for entry in entries {
+    for entry in entries.iter() {
         let is_reveal_ancestor = reveal
             .path
             .as_ref()
@@ -234,16 +152,14 @@ pub(super) fn render_dir_tree(
                 state.set_open(true);
             }
             let chevron = if state.is_open() { "▼" } else { "▶" };
-            let resp = ui
-                .add(
-                    egui::Label::new(
-                        egui::RichText::new(format!("{} {}", chevron, entry.name))
-                            .color(theme::active().fg_dir_entry)
-                            .size(theme::FONT_UI_MD),
-                    )
-                    .truncate()
-                    .sense(egui::Sense::click()),
-                )
+            let name = egui::Label::new(
+                egui::RichText::new(format!("{} {}", chevron, entry.name))
+                    .color(theme::active().fg_dir_entry)
+                    .size(theme::FONT_UI_MD),
+            )
+            .truncate()
+            .sense(egui::Sense::click());
+            let resp = crate::ui_kit::known_row(ui, ("name", &entry.path), |ui| ui.add(name))
                 .on_hover_text("Double-click to open terminal here");
             if resp.hovered() {
                 ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
@@ -257,13 +173,13 @@ pub(super) fn render_dir_tree(
                 dir_entry_context_menu(ui, &entry.path);
             });
             state.show_body_indented(&resp, ui, |ui| {
-                let children = cache.get_or_read(&entry.path);
+                let children = folders.get(&entry.path, ui.ctx());
                 render_dir_tree(
                     ui,
-                    &children,
+                    children.as_ref(),
                     open_editor,
                     open_terminal_at,
-                    cache,
+                    folders,
                     drag_state,
                     reveal,
                 );
@@ -282,7 +198,7 @@ pub(super) fn render_dir_tree(
             };
 
             let text_color = if is_highlighted {
-                theme::active().accent
+                theme::active().fg_path
             } else {
                 base_color
             };
@@ -293,12 +209,10 @@ pub(super) fn render_dir_tree(
                 label = label.strong();
             }
 
-            let resp = ui
-                .add(
-                    egui::Label::new(label)
-                        .truncate()
-                        .sense(egui::Sense::click_and_drag()),
-                )
+            let name = egui::Label::new(label)
+                .truncate()
+                .sense(egui::Sense::click_and_drag());
+            let resp = crate::ui_kit::known_row(ui, ("name", &entry.path), |ui| ui.add(name))
                 .on_hover_text(&entry.name);
 
             if is_highlighted {
@@ -345,28 +259,33 @@ pub(super) fn render_dir_tree(
     }
 }
 
+/// Said in the place of the files.
+fn no_entries_text(ui: &mut egui::Ui, text: &str) {
+    ui.label(
+        egui::RichText::new(text)
+            .italics()
+            .color(crate::theme::active().overlay0)
+            .size(crate::theme::FONT_UI_MD),
+    );
+}
+
 pub(super) fn render_flat_file_list(
     ui: &mut egui::Ui,
-    entries: &[FileEntry],
+    found: &crate::file_search_worker::Found,
     root: &Path,
     open_editor: &mut Option<PathBuf>,
-    open_terminal_at: &mut Option<PathBuf>,
     drag_state: &mut super::drag::DragState,
 ) {
     use crate::theme;
-    let _ = open_terminal_at;
-    if entries.is_empty() {
-        ui.label(
-            egui::RichText::new("No matching files")
-                .italics()
-                .color(theme::active().overlay0)
-                .size(theme::FONT_UI_MD),
-        );
+    if found.matches.is_empty() {
+        if found.completed {
+            no_entries_text(ui, "No matching files");
+        }
         return;
     }
 
     ui.spacing_mut().item_spacing.y = 2.0;
-    for entry in entries {
+    for entry in found.matches.iter() {
         let ext = entry
             .path
             .extension()
@@ -380,16 +299,14 @@ pub(super) fn render_flat_file_list(
         };
         let rel = entry.path.strip_prefix(root).unwrap_or(&entry.path);
         let display = rel.display().to_string();
-        let resp = ui
-            .add(
-                egui::Label::new(
-                    egui::RichText::new(format!("{} {}", file_icon(ext), display))
-                        .color(color)
-                        .size(theme::FONT_UI_MD),
-                )
-                .truncate()
-                .sense(egui::Sense::click_and_drag()),
-            )
+        let name = egui::Label::new(
+            egui::RichText::new(format!("{} {}", file_icon(ext), display))
+                .color(color)
+                .size(theme::FONT_UI_MD),
+        )
+        .truncate()
+        .sense(egui::Sense::click_and_drag());
+        let resp = crate::ui_kit::known_row(ui, ("name", &entry.path), |ui| ui.add(name))
             .on_hover_text(entry.path.display().to_string());
         if resp.hovered() {
             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
@@ -397,7 +314,7 @@ pub(super) fn render_flat_file_list(
         if resp.clicked() {
             *open_editor = Some(entry.path.clone());
         }
-        if resp.drag_started() && !entry.is_dir {
+        if resp.drag_started() {
             let origin = resp.interact_pointer_pos().unwrap_or_default();
             drag_state.set_payload(
                 super::drag::DragPayload::File(entry.path.clone()),

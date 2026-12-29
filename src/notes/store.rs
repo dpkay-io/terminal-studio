@@ -43,6 +43,8 @@ pub enum NoteStatus {
 #[derive(Default)]
 struct NoteEntry {
     text: String,
+    /// Goes up whenever `text` changes.
+    revision: u64,
     /// The worker's version of the file that `text` is built on.
     base: u64,
     /// When edits not yet sent go to the worker; `None` = none waiting.
@@ -54,6 +56,13 @@ struct NoteEntry {
 }
 
 impl NoteEntry {
+    fn set_text(&mut self, text: String) {
+        if self.text != text {
+            self.text = text;
+            self.revision += 1;
+        }
+    }
+
     fn has_edits(&self) -> bool {
         self.save_at.is_some() || self.unsaved
     }
@@ -100,6 +109,12 @@ impl NoteStore {
         Self::with_dir(notes_dir, Some(ctx.clone()), workspaces)
     }
 
+    /// A store with no folder behind it: no notes, nothing written.
+    #[cfg(test)]
+    pub(crate) fn empty() -> Self {
+        Self::with_dir(None, None, &[])
+    }
+
     fn with_dir(
         notes_dir: Option<PathBuf>,
         repaint: Option<egui::Context>,
@@ -129,13 +144,18 @@ impl NoteStore {
         self.notes.get(&key).map(|n| n.text.as_str()).unwrap_or("")
     }
 
+    /// Goes up whenever the note's text changes, here or in its file.
+    pub fn revision(&self, key: NoteKey) -> u64 {
+        self.notes.get(&key).map_or(0, |n| n.revision)
+    }
+
     /// The note's new text, typed here. Saved shortly after.
     pub fn set(&mut self, key: NoteKey, text: String) {
         let entry = self.notes.entry(key).or_default();
         if entry.text == text {
             return;
         }
-        entry.text = text;
+        entry.set_text(text);
         entry.schedule_save(Instant::now());
         let save_at = entry.save_at;
         self.link_errors.remove(&key);
@@ -238,12 +258,12 @@ impl NoteStore {
                 };
                 if had_edits {
                     // Edits here the file does not have yet: keep both.
-                    entry.text = merge_note_texts(&disk, &entry.text);
+                    entry.set_text(merge_note_texts(&disk, &entry.text));
                     if entry.text != disk {
                         entry.schedule_save(Instant::now());
                     }
                 } else {
-                    entry.text = disk;
+                    entry.set_text(disk);
                 }
             }
             Event::Status { key, status } => {
@@ -450,6 +470,23 @@ mod tests {
             == "general note"
             && s.get(Some(1)) == "proj note"));
         assert_eq!(store.get(Some(2)), "");
+    }
+
+    #[test]
+    fn a_notes_revision_goes_up_with_its_text_typed_or_from_its_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let ws = workspaces(&[("proj", 1)]);
+        let mut store = store_in(dir.path(), &ws);
+        store.set(Some(1), "typed".into());
+        let typed = store.revision(Some(1));
+        assert!(typed > 0);
+        store.set(Some(1), "typed".into());
+        assert_eq!(store.revision(Some(1)), typed, "the same text");
+        let file = dir.path().join("proj.md");
+        assert!(wait_until(&mut store, &ws, |_| read(&file).is_some()));
+        std::fs::write(&file, "changed elsewhere").unwrap();
+        assert!(wait_until(&mut store, &ws, |s| s.get(Some(1)) == "changed elsewhere"));
+        assert!(store.revision(Some(1)) > typed);
     }
 
     #[test]

@@ -1,7 +1,17 @@
-use crate::app::conflict_parser::{ConflictBlock, Resolution};
-use crate::app::pane::ConflictResolverState;
+use crate::app::conflict_pane::ConflictResolverState;
+use crate::app::conflict_parser::{ConflictBlock, Line, Resolution};
 use crate::theme;
+use crate::ui_kit;
 
+/// Said when a choice was not written because the file is another by now.
+pub(in crate::app) const CHANGED_OUTSIDE: &str =
+    "This file was changed outside the app, so nothing was written. It is shown as it is now.";
+
+/// Said while the file has conflicts this pane can't resolve.
+const UNCLEAR: &str = "A conflict here holds a line that looks like one of git's markers, \
+     so its two sides can't be told apart. Resolve it in an editor.";
+
+#[derive(Clone, Debug, PartialEq)]
 pub(in crate::app) enum ConflictAction {
     Single {
         conflict_index: usize,
@@ -41,6 +51,14 @@ impl std::ops::Deref for Zoomed<'_> {
     }
 }
 
+/// How far the file is resolved.
+fn progress_text(resolved: usize, total: usize) -> String {
+    match total {
+        0 => "No conflicts left".into(),
+        _ => format!("{resolved}/{total} resolved"),
+    }
+}
+
 /// The conflict resolver pane: its toolbar, then the file's lines at `zoom`
 /// (1.0: as designed).
 pub(in crate::app) fn render_conflict_resolver(
@@ -55,88 +73,41 @@ pub(in crate::app) fn render_conflict_resolver(
     let mut action: Option<ConflictAction> = None;
     let mut view_toggle: Option<bool> = None;
 
-    // ── Toolbar ──
-    ui.horizontal(|ui| {
-        ui.label(
-            egui::RichText::new(format!("\u{26A0} {}", state.path.display()))
-                .strong()
-                .size(theme::FONT_UI_LG)
-                .color(t.warning),
-        );
-
-        // View mode toggle (inline vs side-by-side)
-        ui.add_space(theme::SP_4);
+    title_row(ui, state, t);
+    let mut toolbar = |ui: &mut egui::Ui| {
         let modes = [(false, "Inline"), (true, "Side by Side")];
-        for (is_sbs, label) in &modes {
-            let active = state.side_by_side == *is_sbs;
-            let (bg, fg) = if active {
-                (t.accent, t.text)
-            } else {
-                (t.surface1, t.subtext0)
-            };
-            let btn = ui.add(
-                egui::Button::new(
-                    egui::RichText::new(*label)
-                        .size(theme::FONT_UI_SM)
-                        .color(fg),
-                )
-                .fill(bg)
-                .corner_radius(theme::R_SM),
-            );
-            if btn.hovered() {
-                ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-            }
-            if btn.clicked() && !active {
-                view_toggle = Some(*is_sbs);
+        for (side_by_side, label) in modes {
+            let active = state.side_by_side == side_by_side;
+            let fill = if active { t.accent } else { t.surface1 };
+            if ui_kit::choice_button(ui, label, fill, theme::FONT_UI_SM) && !active {
+                view_toggle = Some(side_by_side);
             }
         }
-
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+        if state.resolved_count < state.content.total_conflicts {
             ui.add_space(theme::SP_4);
-            if state.resolved_count < state.content.total_conflicts {
-                if ui
-                    .add(
-                        egui::Button::new(
-                            egui::RichText::new("All Theirs")
-                                .size(theme::FONT_UI_SM)
-                                .color(t.error),
-                        )
-                        .corner_radius(theme::R_SM),
-                    )
-                    .clicked()
-                {
-                    action = Some(ConflictAction::AllTheirs);
-                }
-                ui.add_space(theme::SP_2);
-                if ui
-                    .add(
-                        egui::Button::new(
-                            egui::RichText::new("All Ours")
-                                .size(theme::FONT_UI_SM)
-                                .color(t.success),
-                        )
-                        .corner_radius(theme::R_SM),
-                    )
-                    .clicked()
-                {
-                    action = Some(ConflictAction::AllOurs);
-                }
-                ui.add_space(theme::SP_4);
+            if ui_kit::choice_button(ui, "All Ours", t.success, theme::FONT_UI_SM) {
+                action = Some(ConflictAction::AllOurs);
             }
-            ui.label(
-                egui::RichText::new(format!(
-                    "{}/{} resolved",
-                    state.resolved_count, state.content.total_conflicts
-                ))
-                .size(theme::FONT_UI_SM)
-                .color(if state.resolved_count == state.content.total_conflicts {
-                    t.success
-                } else {
-                    t.subtext0
-                }),
-            );
-        });
+            if ui_kit::choice_button(ui, "All Theirs", t.error, theme::FONT_UI_SM) {
+                action = Some(ConflictAction::AllTheirs);
+            }
+        }
+    };
+    // What was pressed for the file as it was is not for the one read again.
+    ui_kit::known_row(ui, ("toolbar", state.reading), |ui| {
+        ui.horizontal_wrapped(&mut toolbar);
     });
+    let notices = [
+        (state.shown_again_at.is_some(), CHANGED_OUTSIDE),
+        (state.content.unclear > 0, UNCLEAR),
+    ];
+    for (_, notice) in notices.iter().filter(|(applies, _)| *applies) {
+        ui.label(
+            egui::RichText::new(*notice)
+                .size(theme::FONT_UI_SM)
+                .color(t.warning),
+        );
+    }
     ui.separator();
 
     let side_by_side = state.side_by_side;
@@ -153,7 +124,7 @@ pub(in crate::app) fn render_conflict_resolver(
                 match block {
                     ConflictBlock::Context { lines } => {
                         for line in lines {
-                            render_context_line(ui, line_number, line, t);
+                            render_context_line(ui, line_number, line.text(), t);
                             line_number += 1;
                         }
                     }
@@ -164,6 +135,7 @@ pub(in crate::app) fn render_conflict_resolver(
                         ours_label,
                         theirs_label,
                         resolved,
+                        ..
                     } => {
                         if let Some(resolution) = resolved {
                             if side_by_side {
@@ -185,34 +157,30 @@ pub(in crate::app) fn render_conflict_resolver(
                                     t,
                                 );
                             }
-                        } else if side_by_side {
-                            let block_action = render_conflict_block_sbs(
-                                ui,
-                                *index,
-                                ours_lines,
-                                theirs_lines,
-                                ours_label,
-                                theirs_label,
-                                total_conflicts,
-                                t,
-                            );
-                            if action.is_none() {
-                                action = block_action;
-                            }
                         } else {
-                            let block_action = render_conflict_block(
-                                ui,
-                                *index,
-                                ours_lines,
-                                theirs_lines,
-                                ours_label,
-                                theirs_label,
-                                total_conflicts,
-                                t,
-                            );
-                            if action.is_none() {
-                                action = block_action;
-                            }
+                            let draw = if side_by_side {
+                                render_conflict_block_sbs
+                            } else {
+                                render_conflict_block
+                            };
+                            // A conflict takes less room once it is resolved:
+                            // the next one's buttons must stay the same. Not
+                            // once the file was read again: the same number may
+                            // be another conflict then.
+                            let known = ("conflict", state.reading, index);
+                            let chosen = ui_kit::known_row(ui, known, |ui| {
+                                draw(
+                                    ui,
+                                    *index,
+                                    ours_lines,
+                                    theirs_lines,
+                                    ours_label,
+                                    theirs_label,
+                                    total_conflicts,
+                                    t,
+                                )
+                            });
+                            action = action.take().or(chosen);
                         }
                     }
                 }
@@ -223,6 +191,79 @@ pub(in crate::app) fn render_conflict_resolver(
         action,
         view_toggle,
     }
+}
+
+/// The file, cut at the pane's edge (whole on hover), and how far it is
+/// resolved.
+fn title_row(ui: &mut egui::Ui, state: &ConflictResolverState, t: &theme::Theme) {
+    ui.horizontal(|ui| {
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            ui.add_space(theme::SP_4);
+            let progress = progress_text(state.resolved_count, state.conflicts());
+            let colour = if state.all_resolved() {
+                t.success
+            } else {
+                t.subtext0
+            };
+            ui.label(
+                egui::RichText::new(progress)
+                    .size(theme::FONT_UI_SM)
+                    .color(colour),
+            );
+            ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                let title = egui::RichText::new(format!("\u{26A0} {}", state.path.display()))
+                    .strong()
+                    .size(theme::FONT_UI_LG)
+                    .color(t.warning);
+                ui.add(egui::Label::new(title).truncate());
+            });
+        });
+    });
+}
+
+/// Above a conflict: which one it is, and right after it the sides to choose
+/// from, so that they are in view beside lines of any length.
+fn choices_bar(
+    ui: &mut egui::Ui,
+    conflict_index: usize,
+    total_conflicts: usize,
+    t: &Zoomed<'_>,
+) -> Option<ConflictAction> {
+    let mut action = None;
+    egui::Frame::NONE
+        .fill(t.surface1)
+        .corner_radius(egui::CornerRadius {
+            nw: theme::R_SM,
+            ne: theme::R_SM,
+            sw: theme::R_NONE,
+            se: theme::R_NONE,
+        })
+        .inner_margin(theme::margin_xy(t.px(theme::SP_3), t.px(theme::SP_1)))
+        .show(ui, |ui| {
+            ui.horizontal(|ui| {
+                let number = conflict_index + 1;
+                ui.label(
+                    egui::RichText::new(format!("CONFLICT {number}/{total_conflicts}"))
+                        .strong()
+                        .size(t.px(theme::FONT_UI_SM))
+                        .color(t.text),
+                );
+                ui.add_space(t.px(theme::SP_2));
+                for (label, fill, resolution) in [
+                    ("Ours", t.success, Resolution::Ours),
+                    ("Theirs", t.error, Resolution::Theirs),
+                    ("Both", t.accent, Resolution::Both),
+                ] {
+                    if ui_kit::choice_button(ui, label, fill, t.px(theme::FONT_UI_SM)) {
+                        action = Some(ConflictAction::Single {
+                            conflict_index,
+                            resolution,
+                        });
+                    }
+                }
+            });
+        });
+    action
 }
 
 fn render_context_line(ui: &mut egui::Ui, line_number: usize, content: &str, t: &Zoomed<'_>) {
@@ -245,8 +286,8 @@ fn render_context_line(ui: &mut egui::Ui, line_number: usize, content: &str, t: 
 fn render_resolved_block(
     ui: &mut egui::Ui,
     line_number: &mut usize,
-    ours_lines: &[String],
-    theirs_lines: &[String],
+    ours_lines: &[Line],
+    theirs_lines: &[Line],
     resolution: &Resolution,
     t: &Zoomed<'_>,
 ) {
@@ -255,10 +296,9 @@ fn render_resolved_block(
         Resolution::Theirs => "Resolved: Theirs",
         Resolution::Both => "Resolved: Both",
     };
-    let resolved_bg = theme::blend_colors(t.surface0, t.overlay0, 0.08);
 
     egui::Frame::NONE
-        .fill(resolved_bg)
+        .fill(t.surface0)
         .inner_margin(theme::margin_xy(0.0, t.px(theme::SP_1)))
         .show(ui, |ui| {
             ui.horizontal(|ui| {
@@ -276,12 +316,12 @@ fn render_resolved_block(
                 Resolution::Both => ours_lines,
             };
             for line in primary_lines {
-                render_context_line(ui, *line_number, line, t);
+                render_context_line(ui, *line_number, line.text(), t);
                 *line_number += 1;
             }
             if matches!(resolution, Resolution::Both) {
                 for line in theirs_lines {
-                    render_context_line(ui, *line_number, line, t);
+                    render_context_line(ui, *line_number, line.text(), t);
                     *line_number += 1;
                 }
             }
@@ -291,8 +331,8 @@ fn render_resolved_block(
 fn render_resolved_block_sbs(
     ui: &mut egui::Ui,
     line_number: &mut usize,
-    ours_lines: &[String],
-    theirs_lines: &[String],
+    ours_lines: &[Line],
+    theirs_lines: &[Line],
     resolution: &Resolution,
     t: &Zoomed<'_>,
 ) {
@@ -301,10 +341,9 @@ fn render_resolved_block_sbs(
         Resolution::Theirs => "Resolved: Theirs",
         Resolution::Both => "Resolved: Both",
     };
-    let resolved_bg = theme::blend_colors(t.surface0, t.overlay0, 0.08);
 
     egui::Frame::NONE
-        .fill(resolved_bg)
+        .fill(t.surface0)
         .inner_margin(theme::margin_xy(0.0, t.px(theme::SP_1)))
         .show(ui, |ui| {
             ui.horizontal(|ui| {
@@ -334,15 +373,14 @@ fn render_resolved_block_sbs(
                 // Left column (ours)
                 ui.vertical(|ui| {
                     ui.set_width(col_width);
-                    let ours_alpha: f32 = match resolution {
-                        Resolution::Ours | Resolution::Both => 1.0,
-                        Resolution::Theirs => 0.3,
+                    let color = match resolution {
+                        Resolution::Ours | Resolution::Both => t.success,
+                        Resolution::Theirs => t.overlay0,
                     };
                     for i in 0..max_lines {
                         if let Some(line) = ours_lines.get(i) {
-                            let color = t.success.gamma_multiply(ours_alpha);
                             ui.label(
-                                egui::RichText::new(line)
+                                egui::RichText::new(line.text())
                                     .monospace()
                                     .size(t.px(theme::FONT_TERM))
                                     .color(color),
@@ -366,15 +404,14 @@ fn render_resolved_block_sbs(
                 // Right column (theirs)
                 ui.vertical(|ui| {
                     ui.set_width(col_width);
-                    let theirs_alpha: f32 = match resolution {
-                        Resolution::Theirs | Resolution::Both => 1.0,
-                        Resolution::Ours => 0.3,
+                    let color = match resolution {
+                        Resolution::Theirs | Resolution::Both => t.error,
+                        Resolution::Ours => t.overlay0,
                     };
                     for i in 0..max_lines {
                         if let Some(line) = theirs_lines.get(i) {
-                            let color = t.error.gamma_multiply(theirs_alpha);
                             ui.label(
-                                egui::RichText::new(line)
+                                egui::RichText::new(line.text())
                                     .monospace()
                                     .size(t.px(theme::FONT_TERM))
                                     .color(color),
@@ -394,100 +431,27 @@ fn render_resolved_block_sbs(
         });
 }
 
+/// The background of a side marked in `mark`, and its text there.
+fn side_colours(t: &theme::Theme, mark: egui::Color32) -> (egui::Color32, egui::Color32) {
+    let background = theme::blend_colors(t.surface0, mark, theme::BLEND_SUBTLE);
+    (background, theme::readable_on(mark, background))
+}
+
 #[allow(clippy::too_many_arguments)]
 fn render_conflict_block_sbs(
     ui: &mut egui::Ui,
     conflict_index: usize,
-    ours_lines: &[String],
-    theirs_lines: &[String],
+    ours_lines: &[Line],
+    theirs_lines: &[Line],
     ours_label: &str,
     theirs_label: &str,
     total_conflicts: usize,
     t: &Zoomed<'_>,
 ) -> Option<ConflictAction> {
-    let mut action: Option<ConflictAction> = None;
-    let ours_bg = theme::blend_colors(t.surface0, t.success, theme::BLEND_SUBTLE);
-    let theirs_bg = theme::blend_colors(t.surface0, t.error, theme::BLEND_SUBTLE);
+    let (ours_bg, ours_text) = side_colours(t, t.success);
+    let (theirs_bg, theirs_text) = side_colours(t, t.error);
 
-    // Action bar
-    egui::Frame::NONE
-        .fill(t.surface1)
-        .corner_radius(egui::CornerRadius {
-            nw: theme::R_SM,
-            ne: theme::R_SM,
-            sw: theme::R_NONE,
-            se: theme::R_NONE,
-        })
-        .inner_margin(theme::margin_xy(t.px(theme::SP_3), t.px(theme::SP_1)))
-        .show(ui, |ui| {
-            ui.horizontal(|ui| {
-                ui.label(
-                    egui::RichText::new(format!(
-                        "CONFLICT {}/{}",
-                        conflict_index + 1,
-                        total_conflicts
-                    ))
-                    .strong()
-                    .size(t.px(theme::FONT_UI_SM))
-                    .color(t.text),
-                );
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui
-                        .add(
-                            egui::Button::new(
-                                egui::RichText::new("Both")
-                                    .size(t.px(theme::FONT_UI_SM))
-                                    .color(t.base),
-                            )
-                            .fill(t.accent)
-                            .corner_radius(theme::R_SM),
-                        )
-                        .clicked()
-                    {
-                        action = Some(ConflictAction::Single {
-                            conflict_index,
-                            resolution: Resolution::Both,
-                        });
-                    }
-                    ui.add_space(t.px(theme::SP_1));
-                    if ui
-                        .add(
-                            egui::Button::new(
-                                egui::RichText::new("Theirs")
-                                    .size(t.px(theme::FONT_UI_SM))
-                                    .color(t.base),
-                            )
-                            .fill(t.error)
-                            .corner_radius(theme::R_SM),
-                        )
-                        .clicked()
-                    {
-                        action = Some(ConflictAction::Single {
-                            conflict_index,
-                            resolution: Resolution::Theirs,
-                        });
-                    }
-                    ui.add_space(t.px(theme::SP_1));
-                    if ui
-                        .add(
-                            egui::Button::new(
-                                egui::RichText::new("Ours")
-                                    .size(t.px(theme::FONT_UI_SM))
-                                    .color(t.base),
-                            )
-                            .fill(t.success)
-                            .corner_radius(theme::R_SM),
-                        )
-                        .clicked()
-                    {
-                        action = Some(ConflictAction::Single {
-                            conflict_index,
-                            resolution: Resolution::Ours,
-                        });
-                    }
-                });
-            });
-        });
+    let action = choices_bar(ui, conflict_index, total_conflicts, t);
 
     // Side-by-side columns
     let col_width = (ui.available_width() - 2.0) / 2.0;
@@ -511,7 +475,7 @@ fn render_conflict_block_sbs(
                         egui::RichText::new(format!("\u{25C0} OURS ({})", ours_label))
                             .size(t.px(theme::FONT_UI_SM))
                             .strong()
-                            .color(t.success),
+                            .color(ours_text),
                     );
                 });
                 for i in 0..max_lines {
@@ -524,10 +488,10 @@ fn render_conflict_block_sbs(
                         ui.add_space(t.px(theme::SP_1));
                         if let Some(line) = ours_lines.get(i) {
                             ui.label(
-                                egui::RichText::new(line)
+                                egui::RichText::new(line.text())
                                     .monospace()
                                     .size(t.px(theme::FONT_TERM))
-                                    .color(t.success),
+                                    .color(ours_text),
                             );
                         } else {
                             ui.label(
@@ -563,7 +527,7 @@ fn render_conflict_block_sbs(
                         egui::RichText::new(format!("\u{25B6} THEIRS ({})", theirs_label))
                             .size(t.px(theme::FONT_UI_SM))
                             .strong()
-                            .color(t.error),
+                            .color(theirs_text),
                     );
                 });
                 for i in 0..max_lines {
@@ -576,10 +540,10 @@ fn render_conflict_block_sbs(
                         ui.add_space(t.px(theme::SP_1));
                         if let Some(line) = theirs_lines.get(i) {
                             ui.label(
-                                egui::RichText::new(line)
+                                egui::RichText::new(line.text())
                                     .monospace()
                                     .size(t.px(theme::FONT_TERM))
-                                    .color(t.error),
+                                    .color(theirs_text),
                             );
                         } else {
                             ui.label(
@@ -600,96 +564,17 @@ fn render_conflict_block_sbs(
 fn render_conflict_block(
     ui: &mut egui::Ui,
     conflict_index: usize,
-    ours_lines: &[String],
-    theirs_lines: &[String],
+    ours_lines: &[Line],
+    theirs_lines: &[Line],
     ours_label: &str,
     theirs_label: &str,
     total_conflicts: usize,
     t: &Zoomed<'_>,
 ) -> Option<ConflictAction> {
-    let mut action: Option<ConflictAction> = None;
-    let ours_bg = theme::blend_colors(t.surface0, t.success, theme::BLEND_SUBTLE);
-    let theirs_bg = theme::blend_colors(t.surface0, t.error, theme::BLEND_SUBTLE);
+    let (ours_bg, ours_text) = side_colours(t, t.success);
+    let (theirs_bg, theirs_text) = side_colours(t, t.error);
 
-    // Floating action bar
-    egui::Frame::NONE
-        .fill(t.surface1)
-        .corner_radius(egui::CornerRadius {
-            nw: theme::R_SM,
-            ne: theme::R_SM,
-            sw: theme::R_NONE,
-            se: theme::R_NONE,
-        })
-        .inner_margin(theme::margin_xy(t.px(theme::SP_3), t.px(theme::SP_1)))
-        .show(ui, |ui| {
-            ui.horizontal(|ui| {
-                ui.label(
-                    egui::RichText::new(format!(
-                        "CONFLICT {}/{}",
-                        conflict_index + 1,
-                        total_conflicts
-                    ))
-                    .strong()
-                    .size(t.px(theme::FONT_UI_SM))
-                    .color(t.text),
-                );
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui
-                        .add(
-                            egui::Button::new(
-                                egui::RichText::new("Both")
-                                    .size(t.px(theme::FONT_UI_SM))
-                                    .color(t.base),
-                            )
-                            .fill(t.accent)
-                            .corner_radius(theme::R_SM),
-                        )
-                        .clicked()
-                    {
-                        action = Some(ConflictAction::Single {
-                            conflict_index,
-                            resolution: Resolution::Both,
-                        });
-                    }
-                    ui.add_space(t.px(theme::SP_1));
-                    if ui
-                        .add(
-                            egui::Button::new(
-                                egui::RichText::new("Theirs")
-                                    .size(t.px(theme::FONT_UI_SM))
-                                    .color(t.base),
-                            )
-                            .fill(t.error)
-                            .corner_radius(theme::R_SM),
-                        )
-                        .clicked()
-                    {
-                        action = Some(ConflictAction::Single {
-                            conflict_index,
-                            resolution: Resolution::Theirs,
-                        });
-                    }
-                    ui.add_space(t.px(theme::SP_1));
-                    if ui
-                        .add(
-                            egui::Button::new(
-                                egui::RichText::new("Ours")
-                                    .size(t.px(theme::FONT_UI_SM))
-                                    .color(t.base),
-                            )
-                            .fill(t.success)
-                            .corner_radius(theme::R_SM),
-                        )
-                        .clicked()
-                    {
-                        action = Some(ConflictAction::Single {
-                            conflict_index,
-                            resolution: Resolution::Ours,
-                        });
-                    }
-                });
-            });
-        });
+    let action = choices_bar(ui, conflict_index, total_conflicts, t);
 
     // Ours section
     egui::Frame::NONE
@@ -702,7 +587,7 @@ fn render_conflict_block(
                     egui::RichText::new(format!("\u{25C0} OURS ({})", ours_label))
                         .size(t.px(theme::FONT_UI_SM))
                         .strong()
-                        .color(t.success),
+                        .color(ours_text),
                 );
             });
             for line in ours_lines {
@@ -714,10 +599,10 @@ fn render_conflict_block(
                     ui.painter().rect_filled(border_rect, 0.0, t.success);
                     ui.add_space(t.px(theme::SP_1));
                     ui.label(
-                        egui::RichText::new(line)
+                        egui::RichText::new(line.text())
                             .monospace()
                             .size(t.px(theme::FONT_TERM))
-                            .color(t.success),
+                            .color(ours_text),
                     );
                 });
             }
@@ -745,7 +630,7 @@ fn render_conflict_block(
                     egui::RichText::new(format!("\u{25B6} THEIRS ({})", theirs_label))
                         .size(t.px(theme::FONT_UI_SM))
                         .strong()
-                        .color(t.error),
+                        .color(theirs_text),
                 );
             });
             for line in theirs_lines {
@@ -757,10 +642,10 @@ fn render_conflict_block(
                     ui.painter().rect_filled(border_rect, 0.0, t.error);
                     ui.add_space(t.px(theme::SP_1));
                     ui.label(
-                        egui::RichText::new(line)
+                        egui::RichText::new(line.text())
                             .monospace()
                             .size(t.px(theme::FONT_TERM))
-                            .color(t.error),
+                            .color(theirs_text),
                     );
                 });
             }
@@ -772,8 +657,9 @@ fn render_conflict_block(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::app::conflict_parser::{parse_conflict_file, resolve_block, MARKER_LEN};
     use crate::app::content_zoom::ZOOM_DEFAULT;
-    use crate::egui_test_frames::run_ui;
+    use crate::egui_test_frames::{click_at, run_ui};
 
     const CONFLICTED: &str =
         "a\n<<<<<<< HEAD\nours line\n=======\ntheirs line\n>>>>>>> branch\nb\n";
@@ -781,10 +667,8 @@ mod tests {
     fn state(side_by_side: bool) -> ConflictResolverState {
         let path = std::path::PathBuf::from("/repo/conflicted.txt");
         ConflictResolverState {
-            content: crate::app::conflict_parser::parse_conflict_file(&path, CONFLICTED),
-            path,
-            resolved_count: 0,
             side_by_side,
+            ..ConflictResolverState::showing(path, CONFLICTED, MARKER_LEN)
         }
     }
 
@@ -804,7 +688,7 @@ mod tests {
                         match block {
                             ConflictBlock::Context { lines } => {
                                 for line in lines {
-                                    render_context_line(ui, 1, line, t);
+                                    render_context_line(ui, 1, line.text(), t);
                                 }
                             }
                             ConflictBlock::Conflict {
@@ -854,6 +738,12 @@ mod tests {
     }
 
     #[test]
+    fn a_file_without_conflicts_says_so() {
+        assert_eq!(progress_text(1, 2), "1/2 resolved");
+        assert_eq!(progress_text(0, 0), "No conflicts left");
+    }
+
+    #[test]
     fn the_whole_pane_draws_zoomed() {
         for side_by_side in [false, true] {
             let ctx = egui::Context::default();
@@ -862,6 +752,136 @@ mod tests {
                 let r = render_conflict_resolver(ui, &state, 2.0);
                 assert!(r.action.is_none() && r.view_toggle.is_none());
             });
+        }
+    }
+
+    /// The texts painted by a pane `width` wide, and where.
+    fn texts_at(width: f32, state: &ConflictResolverState) -> Vec<(String, egui::Rect)> {
+        let ctx = egui::Context::default();
+        let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(width, 600.0));
+        let draw = || {
+            let input = egui::RawInput {
+                screen_rect: Some(screen),
+                ..Default::default()
+            };
+            run_ui(&ctx, input, |ui| {
+                let _ = render_conflict_resolver(ui, state, ZOOM_DEFAULT);
+            })
+        };
+        draw();
+        let texts = draw()
+            .shapes
+            .into_iter()
+            .filter_map(|shape| match shape.shape {
+                egui::Shape::Text(text) => Some((
+                    text.galley.text().to_string(),
+                    text.visual_bounding_rect().intersect(shape.clip_rect),
+                )),
+                _ => None,
+            });
+        texts.filter(|(_, rect)| rect.is_positive()).collect()
+    }
+
+    const WIDTH: f32 = 900.0;
+
+    /// What a click on the last button reading `label` chooses in a file of two
+    /// conflicts, if `change` comes after the frame it was aimed at.
+    fn clicked_after(
+        change: impl Fn(&mut ConflictResolverState),
+        label: &str,
+        side_by_side: bool,
+    ) -> Option<ConflictAction> {
+        let path = std::path::PathBuf::from("/repo/conflicted.txt");
+        let mut state = ConflictResolverState {
+            side_by_side,
+            ..ConflictResolverState::showing(path, &CONFLICTED.repeat(2), MARKER_LEN)
+        };
+        let button = texts_at(WIDTH, &state)
+            .into_iter()
+            .rfind(|(text, _)| text == label)
+            .map(|(_, rect)| rect.center())
+            .expect("it is in view");
+        let ctx = egui::Context::default();
+        let draw = |state: &ConflictResolverState, events| {
+            let size = egui::vec2(WIDTH, 600.0);
+            let input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)),
+                events,
+                ..Default::default()
+            };
+            let mut action = None;
+            run_ui(&ctx, input, |ui| {
+                action = render_conflict_resolver(ui, state, ZOOM_DEFAULT).action;
+            });
+            action
+        };
+        assert_eq!(draw(&state, Vec::new()), None);
+        change(&mut state);
+        draw(&state, click_at(button).events)
+    }
+
+    /// The bug: a resolved conflict takes less room, so the buttons below it
+    /// became others, and a click on one of them before the next frame was
+    /// lost.
+    #[test]
+    fn a_choice_clicked_as_the_conflict_above_is_resolved_is_made() {
+        let resolve_first = |state: &mut ConflictResolverState| {
+            resolve_block(&mut state.content, 0, Resolution::Ours);
+        };
+        let second = ConflictAction::Single {
+            conflict_index: 1,
+            resolution: Resolution::Ours,
+        };
+        for side_by_side in [false, true] {
+            let chosen = clicked_after(resolve_first, "Ours", side_by_side);
+            assert_eq!(chosen, Some(second.clone()), "side by side {side_by_side}");
+        }
+    }
+
+    /// Once the file was read again the second conflict may be another one:
+    /// a choice aimed at the one before is made for neither.
+    #[test]
+    fn a_choice_clicked_as_the_file_is_read_again_is_not_made() {
+        let read_again = |state: &mut ConflictResolverState| {
+            state.content = parse_conflict_file(&CONFLICTED.repeat(3), MARKER_LEN);
+            state.reading += 1;
+        };
+        for side_by_side in [false, true] {
+            for label in ["Ours", "Theirs", "Both", "All Ours", "All Theirs"] {
+                let chosen = clicked_after(read_again, label, side_by_side);
+                assert_eq!(chosen, None, "{label}, side by side {side_by_side}");
+            }
+        }
+    }
+
+    /// The bug: in a narrow pane, or beside a long line, the choices were out
+    /// of view.
+    #[test]
+    fn every_choice_is_in_view_in_a_narrow_pane_beside_long_lines() {
+        const NARROW: f32 = 320.0;
+        let long = "x".repeat(400);
+        let text = CONFLICTED.replace("ours line", &long);
+        let path = std::path::PathBuf::from("/a/long/way/down/in/the/repo/conflicted.txt");
+        for side_by_side in [false, true] {
+            let state = ConflictResolverState {
+                side_by_side,
+                ..ConflictResolverState::showing(path.clone(), &text, MARKER_LEN)
+            };
+            let texts = texts_at(NARROW, &state);
+            for label in [
+                "Side by Side",
+                "All Ours",
+                "All Theirs",
+                "Ours",
+                "Theirs",
+                "Both",
+            ] {
+                let (_, rect) = texts
+                    .iter()
+                    .find(|(text, _)| text == label)
+                    .unwrap_or_else(|| panic!("{label} is not in view"));
+                assert!(rect.right() <= NARROW, "{label} ends at {rect:?}");
+            }
         }
     }
 }

@@ -40,12 +40,16 @@ pub(super) struct WindowView {
 
     pub(super) workspace_dialog: Option<WorkspaceDialog>,
     pub(super) workspace_edit_dialog: Option<WorkspaceEditDialog>,
+    pub(super) git_dialogs: crate::app::git_dialogs::GitDialogs,
 
     pub(super) active_term_geo: Option<TerminalGeometry>,
     pub(super) active_term_ui_id: Option<egui::Id>,
     pub(super) was_focused: bool,
+    pub(super) next_frame: super::next_frame::NextFrame,
+    pub(super) widget_with_keyboard: Option<egui::Id>,
     pub(super) session_workspace_filter: Option<Option<u64>>,
-    pub(super) focused_group_id: Option<crate::editor_group::GroupId>,
+    /// The window's own splits and their tabs.
+    pub(super) splits: super::window_splits::WindowSplits,
     /// Per window: every viewport renders its own session list in the same
     /// frame, so a shared order would let the window without the pointer
     /// move rows the hovered window is trying to hold still.
@@ -61,9 +65,34 @@ pub(super) struct WindowView {
     pub(super) workspace_time_order: crate::app::ui::left_panel::nav_order::NavOrder<u64>,
     /// Per window: Back walks the tabs focused in this window.
     pub(super) focus_history: crate::app::focus_history::FocusHistory,
+    /// Per window: what it shows is what it starts.
+    pub(super) not_started: crate::app::not_started::NotStartedTabs,
+    /// Per window: with one for all, two windows with different titles would
+    /// each find the other's here, send their own again in every frame, and
+    /// with it ask for the next frame.
+    pub(super) last_title_sent: Option<String>,
+    /// Per window, as its own pointer holds the buttons.
+    pub(super) mouse_reports: super::term_mouse::MouseReports,
+    /// Per window, as its own terminal has the keyboard.
+    pub(super) terminal_ime: super::term_ime::TerminalIme,
+    /// Per window: the find bar of a terminal, and that of a file or note.
+    pub(super) term_search: crate::search::SearchState,
+    pub(super) text_search: crate::search::TextSearchState,
 }
 
 impl WindowView {
+    /// A find bar or a dialog of this window's own is up.
+    fn is_busy(&self) -> bool {
+        self.term_search.active
+            || self.text_search.active
+            || self.workspace_dialog.is_some()
+            || self.workspace_edit_dialog.is_some()
+            || self.show_settings
+            || self.show_shortcut_help
+            || self.show_quick_switcher
+            || self.git_dialogs.any_open()
+    }
+
     pub(super) fn new_for_workspace(ws_id: u64) -> Self {
         WindowView {
             active_group: Some(ws_id),
@@ -90,11 +119,14 @@ impl WindowView {
             quick_switcher_search_active: false,
             workspace_dialog: None,
             workspace_edit_dialog: None,
+            git_dialogs: Default::default(),
             active_term_geo: None,
             active_term_ui_id: None,
             was_focused: true,
+            next_frame: Default::default(),
+            widget_with_keyboard: None,
             session_workspace_filter: None,
-            focused_group_id: None,
+            splits: Default::default(),
             nav_order: Default::default(),
             nav_list_hovered: false,
             workspace_order: Default::default(),
@@ -104,15 +136,22 @@ impl WindowView {
             session_time_order: Default::default(),
             workspace_time_order: Default::default(),
             focus_history: Default::default(),
+            not_started: Default::default(),
+            last_title_sent: None,
+            mouse_reports: Default::default(),
+            terminal_ime: Default::default(),
+            term_search: crate::search::SearchState::new(),
+            text_search: crate::search::TextSearchState::new(),
         }
     }
 }
 
+/// A window to bring forward (`App::focus_asked_window`).
 pub(super) struct PendingWindowFocus {
-    pub(super) target_viewport_id: egui::ViewportId,
-    /// `None` = main window, `Some(idx)` = extra window at that index.
-    pub(super) target_window_idx: Option<usize>,
-    pub(super) pane_id: u32,
+    /// `None` = the main window.
+    pub(super) window: Option<WindowId>,
+    /// The tab to focus there; `None` when the workspace has none yet.
+    pub(super) pane_id: Option<u32>,
     pub(super) group: Option<u64>,
 }
 
@@ -147,9 +186,31 @@ pub(super) struct ExtraWindow {
     pub(super) workspace_id: u64,
     pub(super) viewport_id: egui::ViewportId,
     pub(super) title: String,
+    /// Asked for on every frame, so it must stay what it was: egui asks the
+    /// system for another size when it changes, against the user's resizing.
+    pub(super) opened_with_size: [f32; 2],
+    /// As it is now, to be saved.
     pub(super) inner_size: [f32; 2],
     pub(super) view: WindowView,
+    /// Just opened, or saved before windows had splits of their own: it gets
+    /// the tabs of its workspace (`App::settle_windows`).
+    pub(super) wants_tabs: bool,
+    /// Not drawn again, and gone once the frame is over ([`take_closing`]).
     pub(super) close_requested: bool,
+}
+
+/// Asks the window of workspace `ws_id`, if it has one, to close. It stays in
+/// the list until the frame is over, also when it is the one being drawn:
+/// a frame goes through the windows by their place in the list.
+pub(super) fn ask_to_close(windows: &mut [ExtraWindow], ws_id: u64) {
+    for window in windows.iter_mut().filter(|w| w.workspace_id == ws_id) {
+        window.close_requested = true;
+    }
+}
+
+/// Takes the windows asked to close out of the list, between two frames.
+pub(super) fn take_closing(windows: &mut Vec<ExtraWindow>) -> Vec<ExtraWindow> {
+    windows.extract_if(.., |w| w.close_requested).collect()
 }
 
 /// Which file a save writes.
@@ -198,9 +259,113 @@ impl DeferredSaves {
     }
 }
 
+/// Whether a window other than the main one has a find bar or a dialog up,
+/// which egui's memory must not be cleared under.
+pub(super) fn any_window_is_busy(windows: &[ExtraWindow]) -> bool {
+    windows.iter().any(|window| window.view.is_busy())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn windows_of(workspaces: &[u64]) -> Vec<ExtraWindow> {
+        let window = |&workspace_id| ExtraWindow {
+            id: WindowId(workspace_id),
+            workspace_id,
+            viewport_id: egui::ViewportId::from_hash_of(workspace_id),
+            title: String::new(),
+            opened_with_size: default_inner_size(),
+            inner_size: default_inner_size(),
+            view: WindowView::new_for_workspace(workspace_id),
+            wants_tabs: false,
+            close_requested: false,
+        };
+        workspaces.iter().map(window).collect()
+    }
+
+    fn workspaces(windows: &[ExtraWindow]) -> Vec<u64> {
+        windows.iter().map(|w| w.workspace_id).collect()
+    }
+
+    #[test]
+    fn a_window_asked_to_close_keeps_its_place_until_the_frame_is_over() {
+        let mut windows = windows_of(&[1, 2, 3]);
+        ask_to_close(&mut windows, 1);
+        ask_to_close(&mut windows, 9);
+        assert_eq!(workspaces(&windows), [1, 2, 3]);
+        let asked: Vec<bool> = windows.iter().map(|w| w.close_requested).collect();
+        assert_eq!(asked, [true, false, false]);
+
+        assert_eq!(workspaces(&take_closing(&mut windows)), [1]);
+        assert_eq!(workspaces(&windows), [2, 3]);
+        assert!(take_closing(&mut windows).is_empty());
+    }
+
+    /// Find belonged to the app: its bar showed in every window, and the
+    /// main window's tab took the scroll meant for another.
+    #[test]
+    fn each_window_has_its_own_find() {
+        let view = WindowView::new_for_workspace(1);
+        assert!(!view.term_search.active && !view.text_search.active);
+    }
+
+    /// What a window's view holds is only the window's while `swap_view`
+    /// swaps it.
+    #[test]
+    fn every_field_of_a_windows_view_is_swapped() {
+        let view = include_str!("multi_window.rs");
+        let fields = view
+            .split_once("struct WindowView {")
+            .and_then(|(_, rest)| rest.split_once("\n}"))
+            .expect("the struct")
+            .0;
+        let swap = include_str!("state.rs")
+            .split_once("fn swap_view(")
+            .and_then(|(_, rest)| rest.split_once("\n    }"))
+            .expect("swap_view")
+            .0;
+        let names = fields
+            .lines()
+            .filter_map(|line| line.trim().strip_prefix("pub(super) "))
+            .filter_map(|line| line.split_once(':'))
+            .map(|(name, _)| name);
+        for name in names {
+            let used = [")", ",", "\n"].map(|end| format!("&mut view.{name}{end}"));
+            assert!(
+                used.iter().any(|u| swap.contains(u)),
+                "{name} is not swapped"
+            );
+        }
+    }
+
+    /// The bug: the clear of egui's memory looked at the main window only.
+    #[test]
+    fn a_window_with_find_or_a_dialog_up_is_busy() {
+        let busy = |change: fn(&mut WindowView)| {
+            let mut windows = windows_of(&[1, 2]);
+            change(&mut windows[1].view);
+            any_window_is_busy(&windows)
+        };
+        assert!(!busy(|_| {}));
+        assert!(busy(|view| view.term_search.active = true));
+        assert!(busy(|view| view.text_search.active = true));
+        assert!(busy(|view| view.show_settings = true));
+        assert!(busy(|view| view.show_quick_switcher = true));
+        assert!(busy(|view| {
+            view.workspace_edit_dialog =
+                Some(WorkspaceEditDialog::new(1, "a".to_owned(), [0, 0, 0]))
+        }));
+    }
+
+    #[test]
+    fn several_windows_close_after_one_frame() {
+        let mut windows = windows_of(&[1, 2, 3]);
+        ask_to_close(&mut windows, 3);
+        ask_to_close(&mut windows, 1);
+        assert_eq!(workspaces(&take_closing(&mut windows)), [1, 3]);
+        assert_eq!(workspaces(&windows), [2]);
+    }
 
     #[test]
     fn a_save_outside_a_window_frame_runs_now() {

@@ -1,3 +1,4 @@
+use super::super::super::next_frame::SearchBox;
 use super::super::super::open_paths::PathPick;
 use super::super::super::pane::PaneContent;
 use super::super::super::unsplit::{Unsplit, UNSPLIT_ALL_LABEL, UNSPLIT_LABEL};
@@ -7,7 +8,8 @@ use super::list_sort::{
 };
 use super::sort_menu;
 use super::{sections, RenameSite, SessionListActions};
-use crate::app::ui::search_bar::{search_bar, search_bar_persistent};
+use crate::app::duplicate_tab::DuplicateOf;
+use crate::app::ui::search_bar::search_bar_persistent;
 use crate::editor_group::GroupId;
 use crate::pty::foreground::ForegroundProcess;
 use crate::shortcuts::AppAction;
@@ -197,6 +199,9 @@ impl HeaderExtra {
     }
 }
 
+/// The box of the search in all sessions (made per window by `App::vp_id`).
+const GLOBAL_SEARCH_BOX: &str = "global_search_input";
+
 impl App {
     /// The header actions that apply now, in the order they are drawn from
     /// the right: Close All needs more than one tab, Duplicate a program to
@@ -234,7 +239,7 @@ impl App {
     fn run_session_header_extra(&mut self, extra: &HeaderExtra, actions: &mut SessionListActions) {
         match extra {
             HeaderExtra::CloseAll { target, .. } => self.request_close_all(*target),
-            HeaderExtra::Duplicate { .. } => actions.duplicate_session = true,
+            HeaderExtra::Duplicate { .. } => actions.duplicate = Some(DuplicateOf::Front),
         }
     }
 
@@ -254,7 +259,9 @@ impl App {
 
         // ── Session search bar (always visible) ─────────────────────
         if !self.show_global_search {
-            let focus = self.session_search_active;
+            let focus = self
+                .next_frame
+                .search_box_takes_keyboard(SearchBox::Sessions);
             let search_id = self.vp_id("session_search_input");
             let sb = search_bar_persistent(
                 ui,
@@ -264,9 +271,6 @@ impl App {
                 search_id,
                 focus,
             );
-            if focus {
-                self.session_search_active = false;
-            }
             if sb.escaped {
                 self.session_search_query.clear();
             }
@@ -274,26 +278,27 @@ impl App {
         }
 
         // ── Global search bar (search across all sessions) ──────────
+        let mut box_has_keys = false;
         if self.show_global_search {
-            let search_id = self.vp_id("global_search_input");
-            let sb = search_bar(
+            let search_id = self.vp_id(GLOBAL_SEARCH_BOX);
+            let sb = search_bar_persistent(
                 ui,
                 &mut self.global_search_query,
                 "\u{1f50d}",
                 "Search in all sessions\u{2026}",
                 search_id,
+                self.next_frame
+                    .search_box_takes_keyboard(SearchBox::AllSessions),
             );
+            // Enter also takes the keyboard from its box.
+            box_has_keys = sb.response.has_focus() || sb.response.lost_focus();
             if sb.response.changed() {
                 self.global_search_debouncer
                     .update(&self.global_search_query);
                 self.global_search_selected = 0;
             }
             if sb.escaped {
-                self.show_global_search = false;
-                self.global_search_query.clear();
-                self.global_search_debouncer.reset();
-                self.global_search_selected = 0;
-                self.workers.search_worker.cancel();
+                self.close_global_search();
             }
 
             // Status line
@@ -343,92 +348,9 @@ impl App {
 
         // ── Session content (global search results or normal list) ───
         if self.show_global_search {
-            self.render_global_search_results(ctx, ui, actions);
+            self.render_global_search_results(ctx, ui, box_has_keys, actions);
         } else {
             self.render_normal_session_list(ui, &session_filter, actions);
-        }
-
-        // ── New custom label dialog ──────────────────────────────
-        if let Some(target_pane_id) = self.show_new_label_dialog {
-            // Use egui::Id-keyed booleans to communicate button results out of the closure.
-            let create_id = egui::Id::unique("new_label_dialog_create");
-            let cancel_id = egui::Id::unique("new_label_dialog_cancel");
-
-            egui::Window::new("New Label")
-                .collapsible(false)
-                .resizable(false)
-                .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
-                .show(ctx, |ui| {
-                    ui.horizontal(|ui| {
-                        ui.label("Name:");
-                        ui.text_edit_singleline(&mut self.new_label_name);
-                    });
-                    ui.add_space(theme::SP_2);
-                    ui.label("Icon:");
-                    ui.horizontal_wrapped(|ui| {
-                        for (i, &icon) in crate::app::labels::CUSTOM_ICON_PALETTE.iter().enumerate()
-                        {
-                            let is_selected = self.new_label_icon_idx == i;
-                            let btn = ui.selectable_label(
-                                is_selected,
-                                egui::RichText::new(icon).size(theme::FONT_HEADING_2),
-                            );
-                            if btn.clicked() {
-                                self.new_label_icon_idx = i;
-                            }
-                        }
-                    });
-                    ui.add_space(theme::SP_3);
-                    ui.horizontal(|ui| {
-                        let can_create = !ui
-                            .data(|d| d.get_temp::<String>(create_id))
-                            .as_deref()
-                            .unwrap_or("")
-                            .is_empty();
-                        let _ = can_create;
-                        if ui.button("Create").clicked() && !self.new_label_name.trim().is_empty() {
-                            ui.data_mut(|d| d.insert_temp(create_id, true));
-                        }
-                        if ui.button("Cancel").clicked() {
-                            ui.data_mut(|d| d.insert_temp(cancel_id, true));
-                        }
-                    });
-                });
-
-            let created = ctx
-                .data_mut(|d| d.remove_temp::<bool>(create_id))
-                .unwrap_or(false);
-            let cancelled = ctx
-                .data_mut(|d| d.remove_temp::<bool>(cancel_id))
-                .unwrap_or(false);
-
-            if created {
-                let name = self.new_label_name.trim().to_string();
-                let icon = crate::app::labels::CUSTOM_ICON_PALETTE
-                    .get(self.new_label_icon_idx)
-                    .unwrap_or(&"\u{25CF}")
-                    .to_string();
-                let id = self
-                    .label_registry
-                    .add_custom(name, icon, theme::active().accent);
-                self.label_registry.save();
-                if let Some(pane) = self
-                    .pane_state
-                    .panes
-                    .iter_mut()
-                    .find(|p| p.id == target_pane_id)
-                {
-                    pane.labels.push(id);
-                }
-                self.save_session();
-                self.show_new_label_dialog = None;
-                self.new_label_name.clear();
-                self.new_label_icon_idx = 0;
-            } else if cancelled {
-                self.show_new_label_dialog = None;
-                self.new_label_name.clear();
-                self.new_label_icon_idx = 0;
-            }
         }
     }
 
@@ -659,31 +581,24 @@ impl App {
         ui.painter()
             .galley(egui::pos2(chevron_x, chevron_y), chevron_galley, t.fg_muted);
 
-        let text_clip =
+        let name_rect =
             egui::Rect::from_min_max(inner.min, egui::pos2(chevron_x - theme::SP_2, inner.max.y));
-        let text_galley = ui.fonts_mut(|f| {
-            f.layout_no_wrap(
-                selected_label,
-                egui::FontId::proportional(theme::FONT_UI_MD),
-                t.text,
-            )
-        });
-        let text_y = inner.center().y - text_galley.size().y / 2.0;
-        ui.painter().with_clip_rect(text_clip).galley(
-            egui::pos2(inner.left(), text_y),
-            text_galley,
-            t.text,
-        );
+        let resp = show_chosen_filter(ui, name_rect, resp, &selected_label);
 
+        let filter_before = self.session_workspace_filter;
         show_filter_dropdown(&resp, popup_id, full_w, |ui| {
             for (val, name) in &ws_names {
                 let is_selected = self.session_workspace_filter == *val;
                 if ui.selectable_label(is_selected, name).clicked() {
                     self.session_workspace_filter = *val;
+                    ui.close();
                 }
             }
         });
         self.ensure_active_pane_visible();
+        if self.session_workspace_filter != filter_before {
+            self.focus_a_tab_the_filters_show();
+        }
     }
 
     fn render_label_filter_dropdown(&mut self, ui: &mut egui::Ui, width: f32) {
@@ -747,26 +662,16 @@ impl App {
         ui.painter()
             .galley(egui::pos2(chevron_x, chevron_y), chevron_galley, t.fg_muted);
 
-        let text_clip =
+        let name_rect =
             egui::Rect::from_min_max(inner.min, egui::pos2(chevron_x - theme::SP_2, inner.max.y));
-        let text_galley = ui.fonts_mut(|f| {
-            f.layout_no_wrap(
-                selected_label_text,
-                egui::FontId::proportional(theme::FONT_UI_MD),
-                t.text,
-            )
-        });
-        let text_y = inner.center().y - text_galley.size().y / 2.0;
-        ui.painter().with_clip_rect(text_clip).galley(
-            egui::pos2(inner.left(), text_y),
-            text_galley,
-            t.text,
-        );
+        let resp = show_chosen_filter(ui, name_rect, resp, &selected_label_text);
 
+        let filter_before = self.session_label_filter;
         show_filter_dropdown(&resp, popup_id, full_w, |ui| {
             let is_all = self.session_label_filter.is_none();
             if ui.selectable_label(is_all, "All Labels").clicked() {
                 self.session_label_filter = None;
+                ui.close();
             }
             let popup_bg = t.base_rgb;
             for ldef in self.label_registry.all() {
@@ -784,17 +689,23 @@ impl App {
                     .clicked()
                 {
                     self.session_label_filter = Some(ldef.id);
+                    ui.close();
                 }
             }
         });
         self.ensure_active_pane_visible();
+        if self.session_label_filter != filter_before {
+            self.focus_a_tab_the_filters_show();
+        }
     }
 
-    /// Render the global search results list with keyboard navigation.
+    /// Render the global search results list, with keyboard navigation while
+    /// the search's box has the keyboard (`box_has_keys`).
     fn render_global_search_results(
         &mut self,
         ctx: &egui::Context,
         ui: &mut egui::Ui,
+        box_has_keys: bool,
         actions: &mut SessionListActions,
     ) {
         let results = self.workers.search_worker.results();
@@ -802,7 +713,15 @@ impl App {
         drop(results);
 
         // Arrow key nav + Enter
-        if !matches.is_empty() {
+        if box_has_keys && matches.is_empty() {
+            // Nothing to go to: the box keeps the keyboard, or what is typed
+            // next would go to the shell.
+            if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter)) {
+                let search_box = self.vp_id(GLOBAL_SEARCH_BOX);
+                ctx.memory_mut(|m| m.request_focus(search_box));
+            }
+        }
+        if box_has_keys && !matches.is_empty() {
             let (up, down, enter) = ctx.input_mut(|i| {
                 (
                     i.consume_key(egui::Modifiers::NONE, egui::Key::ArrowUp),
@@ -820,11 +739,7 @@ impl App {
                 let sel = self.global_search_selected.min(matches.len() - 1);
                 let m = &matches[sel];
                 actions.clicked_sidebar_pane_id = self.pane_state.terminal_pane_of(m.session_id);
-                self.show_global_search = false;
-                self.global_search_query.clear();
-                self.global_search_debouncer.reset();
-                self.global_search_selected = 0;
-                self.workers.search_worker.cancel();
+                self.close_global_search();
             }
         }
 
@@ -833,6 +748,8 @@ impl App {
             .show(ui, |ui| {
                 let t = theme::active();
                 let mut current_session: Option<u32> = None;
+                // The same line can be found several times in a terminal.
+                let mut same_lines = std::collections::HashMap::new();
                 for (i, m) in matches.iter().enumerate() {
                     if current_session != Some(m.session_id) {
                         current_session = Some(m.session_id);
@@ -843,7 +760,7 @@ impl App {
                             egui::RichText::new(&m.session_title)
                                 .size(theme::FONT_UI_SM)
                                 .strong()
-                                .color(t.blue),
+                                .color(t.fg_path),
                         );
                         ui.add_space(theme::SP_1);
                     }
@@ -855,7 +772,12 @@ impl App {
                         egui::Color32::TRANSPARENT
                     };
 
-                    let (resp, painter) = ui.allocate_painter(
+                    let line = (m.session_id, m.line_text.as_str());
+                    let nth = same_lines.entry(line).or_insert(0u32);
+                    *nth += 1;
+                    let (resp, painter) = ui_kit::allocate_row(
+                        ui,
+                        self.vp_id("search_match").with((line, *nth)),
                         egui::vec2(ui.available_width(), 20.0),
                         egui::Sense::click(),
                     );
@@ -1005,11 +927,7 @@ impl App {
                             }
                             .header_name(header),
                         );
-                        let split = match header {
-                            GroupHeader::Split(gid) => Some(gid),
-                            _ => None,
-                        };
-                        self.render_section_header(ui, split, &bufs.heading, actions);
+                        self.render_section_header(ui, header, &bufs.heading, actions);
                     }
                     for entry in listed {
                         let (pane_idx, ref row) = bufs.visible[entry.row];
@@ -1050,15 +968,19 @@ impl App {
         }
     }
 
-    /// Section header naming one split. `group_id` is `None` for the trailing
-    /// "Other" section, which has no group to compare against the focus.
+    /// A group's heading. Only a split's takes clicks and drops, ends in a +
+    /// and tells whether it has the focus.
     fn render_section_header(
         &mut self,
         ui: &mut egui::Ui,
-        group_id: Option<GroupId>,
+        header: GroupHeader,
         label: &str,
         actions: &mut SessionListActions,
     ) {
+        let group_id = match header {
+            GroupHeader::Split(gid) => Some(gid),
+            _ => None,
+        };
         let t = theme::active();
         let is_focused = group_id == Some(self.pane_state.focused_group_id);
         // Clicks only for a split's own header, whose right-click menu
@@ -1068,8 +990,12 @@ impl App {
         } else {
             egui::Sense::hover()
         };
-        let (resp, painter) =
-            ui.allocate_painter(egui::vec2(ui.available_width(), theme::HEADER_H), sense);
+        let (resp, painter) = ui_kit::allocate_row(
+            ui,
+            self.vp_id("group_heading").with(header),
+            egui::vec2(ui.available_width(), theme::HEADER_H),
+            sense,
+        );
         let rect = resp.rect;
 
         // Dropping on a header moves the payload into that split. Resolves
@@ -1265,22 +1191,8 @@ impl App {
         let label = &row.label;
         let ws_color = row.ws_color;
         let dimmed = row.dimmed;
-        let pane_ws = row.pane_ws;
 
-        let in_other_window = pane_ws.is_some_and(|ws_id| {
-            let owned_by_extra = self.extra_windows.iter().any(|ew| ew.workspace_id == ws_id);
-            if owned_by_extra {
-                // Workspace has a dedicated extra window — "other" if
-                // that window isn't the one we're currently rendering.
-                self.extra_windows.iter().any(|ew| {
-                    ew.workspace_id == ws_id && self.current_window_id.as_ref() != Some(&ew.id)
-                })
-            } else {
-                // Workspace lives in the main window — "other" only
-                // when we're rendering from an extra window.
-                self.current_window_id.is_some()
-            }
-        });
+        let in_other_window = self.pane_state.is_elsewhere(pane_id);
 
         let state = sections::row_state(pane.id, self.pane_state.active_pane_id, visible_pane_ids);
         let is_active = state == sections::RowState::Focused;
@@ -1290,7 +1202,9 @@ impl App {
         // A row listed twice (under two labels) is renamed in the copy whose
         // menu asked (`renaming`, worked out by the caller).
 
-        let (resp, painter) = ui.allocate_painter(
+        let (resp, painter) = ui_kit::allocate_row(
+            ui,
+            self.vp_id("session_row").with((pane_id, copy)),
             egui::vec2(ui.available_width(), theme::SESSION_ROW_H),
             egui::Sense::click_and_drag(),
         );
@@ -1315,7 +1229,7 @@ impl App {
         // Paint background — animated hover transition
         let row_hovered = resp.hovered();
         let hover_id = egui::Id::unique(("sess_row_hover", pane.id, copy));
-        let hover_t = crate::app::ui::animation::animated_hover(ui.ctx(), hover_id, row_hovered);
+        let hover_t = crate::ui_kit::animated_hover(ui.ctx(), hover_id, row_hovered);
         let t = theme::active();
         let bg = match state {
             sections::RowState::Focused => t.bg_row_active,
@@ -1371,7 +1285,7 @@ impl App {
 
         // Close button — hidden when row is idle, fades in on hover/active
         let show_close = is_active || row_hovered;
-        let close_anim_t = crate::app::ui::animation::animated_hover(
+        let close_anim_t = crate::ui_kit::animated_hover(
             ui.ctx(),
             egui::Id::unique(("sess_close_anim", pane.id, copy)),
             show_close,
@@ -1381,7 +1295,7 @@ impl App {
                 egui::pos2(row_rect.max.x - theme::BTN_W, row_rect.min.y),
                 egui::vec2(theme::BTN_W, row_rect.height()),
             );
-            let close_color = t.danger_fg.gamma_multiply(close_anim_t);
+            let close_color = ui_kit::danger_icon_color().gamma_multiply(close_anim_t);
             let result = ui_kit::icon_button(
                 ui,
                 egui::Id::unique(("pane_quit", pane.id, copy)),
@@ -1416,7 +1330,7 @@ impl App {
                 egui::Align2::CENTER_CENTER,
                 "\u{2197}",
                 egui::FontId::proportional(theme::FONT_UI_SM),
-                theme::active().blue,
+                theme::active().fg_path,
             );
         }
 
@@ -1793,10 +1707,7 @@ impl App {
             actions.rename_site = site;
             ui.close();
         }
-        if ui.button("Duplicate").clicked() {
-            actions.duplicate_session = true;
-            ui.close();
-        }
+        duplicate_item(ui, pane_id, actions);
         // Built here rather than hoisted: the menu is open on at most one
         // row, and this takes a session read lock plus a PathBuf clone.
         if self.pane_cwd(pane_idx).is_some() {
@@ -1866,7 +1777,7 @@ impl App {
                     .button(
                         egui::RichText::new("+ New label\u{2026}")
                             .size(theme::FONT_UI_MD)
-                            .color(theme::active().accent),
+                            .color(theme::active().fg_path),
                     )
                     .clicked()
                 {
@@ -1883,6 +1794,31 @@ impl App {
             actions.quit_pane_id = Some(pane_id);
             ui.close();
         }
+    }
+}
+
+/// The name of what a filter button filters by, whole on hover when it does
+/// not fit.
+fn show_chosen_filter(
+    ui: &egui::Ui,
+    rect: egui::Rect,
+    button: egui::Response,
+    name: &str,
+) -> egui::Response {
+    let (font, color) = (
+        egui::FontId::proportional(theme::FONT_UI_MD),
+        theme::active().text,
+    );
+    let galley = ui_kit::one_line_elided(ui, name, font, color, rect.width());
+    let top = rect.center().y - galley.size().y / 2.0;
+    let is_cut = galley.elided;
+    ui.painter()
+        .with_clip_rect(rect)
+        .galley(egui::pos2(rect.left(), top), galley, color);
+    if is_cut {
+        ui_kit::full_hover_text(button, name)
+    } else {
+        button
     }
 }
 
@@ -1906,4 +1842,39 @@ fn show_filter_dropdown(
             add_contents(ui);
         },
     );
+}
+
+/// The tab menu's Duplicate: of the tab the menu is of, not the one in front.
+fn duplicate_item(
+    ui: &mut egui::Ui,
+    pane_id: u32,
+    actions: &mut SessionListActions,
+) -> egui::Response {
+    let item = ui.button("Duplicate");
+    if item.clicked() {
+        actions.duplicate = Some(DuplicateOf::Tab(pane_id));
+        ui.close();
+    }
+    item
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::egui_test_frames::{click_at, run_ui};
+
+    #[test]
+    fn a_tab_menus_duplicate_asks_for_that_tab() {
+        let ctx = egui::Context::default();
+        let mut actions = SessionListActions::default();
+        let mut item = egui::Pos2::ZERO;
+        let _ = run_ui(&ctx, Default::default(), |ui| {
+            item = duplicate_item(ui, 7, &mut actions).rect.center();
+        });
+        assert_eq!(actions.duplicate, None);
+        let _ = run_ui(&ctx, click_at(item), |ui| {
+            duplicate_item(ui, 7, &mut actions);
+        });
+        assert_eq!(actions.duplicate, Some(DuplicateOf::Tab(7)));
+    }
 }

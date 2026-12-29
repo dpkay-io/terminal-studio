@@ -3,9 +3,11 @@
 //! in use, and works while typing in it.
 
 use super::pane::PaneContent;
+use super::ui::find_bar::find_box_id;
 use super::ui::notes_header::note_is_markdown;
 use super::ui::preview_header::PreviewTips;
 use super::App;
+use crate::search::TextSearchState;
 use crate::shortcuts::AppAction;
 
 /// What the shortcut toggles.
@@ -33,6 +35,22 @@ fn preview_target(
     previewable_pane
         .map(PreviewTarget::Pane)
         .or(panel_can_preview.then_some(PreviewTarget::NotesPanel))
+}
+
+/// Turns a pane's preview, `shown` as saved. The pane find searches shows
+/// its text whatever was saved, so under find the toggle turns the preview
+/// on, which closes find.
+fn flip_preview(shown: &mut bool, find: &mut TextSearchState) {
+    *shown = find.active || !*shown;
+    if find.active {
+        find.clear();
+    }
+}
+
+/// Whether the keyboard, at `focus`, is in the find box of a file, note or
+/// diff: where it is while finding, so the shortcut works from there too.
+fn in_text_find_box(ctx: &egui::Context, focus: Option<egui::Id>, find: &TextSearchState) -> bool {
+    find.active && focus == Some(find_box_id(ctx))
 }
 
 impl App {
@@ -90,22 +108,24 @@ impl App {
         };
         match pane.content {
             PaneContent::FileEditor(ref mut ed) => {
-                ed.show_preview = !ed.show_preview;
+                flip_preview(&mut ed.show_preview, &mut self.text_search);
                 self.md_prefer_preview = ed.show_preview;
             }
-            PaneContent::NoteEditor(ref mut ne) => ne.show_preview = !ne.show_preview,
+            PaneContent::NoteEditor(ref mut ne) => {
+                flip_preview(&mut ne.show_preview, &mut self.text_search)
+            }
             _ => {}
         }
     }
 
     /// The keyboard is nowhere, in the active terminal, in the active
-    /// pane's text box or in the right panel's notes.
+    /// pane's text box or its find box, or in the right panel's notes.
     fn preview_keys_apply(&self, ctx: &egui::Context) -> bool {
         let focus = self.keyboard_focus(ctx);
         self.text_box_layout_keys_apply(ctx)
-            || (focus.is_some()
-                && focus == self.active_term_ui_id
-                && !super::floating_layer_open(ctx))
+            || (!super::floating_layer_open(ctx)
+                && ((focus.is_some() && focus == self.active_term_ui_id)
+                    || in_text_find_box(ctx, focus, &self.text_search)))
     }
 
     /// Toggles the preview of the note or file in use (the shortcut, the
@@ -162,8 +182,43 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::app::ui::find_bar::FindBar;
+    use crate::egui_test_frames::run_ui;
 
     const PANE: Option<u32> = Some(7);
+
+    /// The bug: under find the text showed, and the toggle turned the saved
+    /// preview off with nothing to see for it.
+    #[test]
+    fn under_find_the_toggle_shows_the_preview_and_closes_find() {
+        for saved in [true, false] {
+            let mut shown = saved;
+            let mut find = TextSearchState::new();
+            find.active = true;
+            flip_preview(&mut shown, &mut find);
+            assert!(shown && !find.active, "saved {saved}");
+            flip_preview(&mut shown, &mut find);
+            assert!(!shown, "find closed: it flips");
+        }
+    }
+
+    #[test]
+    fn the_shortcut_works_from_the_find_box_of_a_text() {
+        let ctx = egui::Context::default();
+        let mut find = TextSearchState::new();
+        find.active = true;
+        for _ in 0..2 {
+            let _ = run_ui(&ctx, Default::default(), |ui| {
+                let tab = ui.max_rect();
+                FindBar::show(ui, tab, &mut find.query, None, false);
+            });
+        }
+        let focus = ctx.memory(|m| m.focused());
+        assert!(in_text_find_box(&ctx, focus, &find));
+        assert!(!in_text_find_box(&ctx, None, &find));
+        find.active = false;
+        assert!(!in_text_find_box(&ctx, focus, &find), "the terminal's");
+    }
 
     #[test]
     fn the_notes_being_typed_in_come_first() {

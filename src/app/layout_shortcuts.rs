@@ -84,7 +84,7 @@ impl App {
     /// Layout chords `raw_input_hook` kept away from a focused text box
     /// (Ctrl+Tab), run like the editor's other layout shortcuts.
     pub(super) fn run_held_layout_keys(&mut self, requests: &mut LayoutRequests) {
-        for event in std::mem::take(&mut self.raw_intercepted_keys) {
+        for event in self.raw_intercepted_keys.take() {
             let egui::Event::Key {
                 key,
                 pressed: true,
@@ -134,6 +134,34 @@ impl App {
         seen_focus(self.parked_focus, ctx.memory(|m| m.focused()))
     }
 
+    /// End of a window's frame: notes what has the keyboard, if not the
+    /// terminal. egui takes it from a box at the start of the frame Escape is
+    /// pressed in, or as Enter ends the box, when the terminal's keys are yet
+    /// to be read.
+    ///
+    /// A widget not drawn this frame (a find bar just closed, the terminal
+    /// switched away from) doesn't count: it takes no more keys, and egui
+    /// forgets it right after this.
+    pub(super) fn remember_keyboard(&mut self, ctx: &egui::Context) {
+        // A minimized window draws none of its dialogs; they are still open.
+        if !ctx.input(|i| super::window_state::is_minimized(i.viewport())) {
+            let at = (self.pane_state.active_pane_id, self.times_tab_asked_for);
+            let of_tab = [self.active_term_ui_id, super::ui::active_text_box_id(ctx)];
+            crate::ui_kit::give_keyboard_back(ctx, egui::Id::unique(at), &of_tab);
+        }
+        let focused = ctx.memory(|m| m.focused());
+        let left_behind =
+            super::ui::tab_keyboard::is_left_behind(ctx, self.pane_state.tab_in_front());
+        self.widget_with_keyboard = focused
+            // The editor whose tab was left in this frame: what is typed next
+            // is not for it.
+            .filter(|_| !left_behind)
+            .filter(|_| super::key_capture::other_widget_focused(focused, self.active_term_ui_id))
+            .filter(|id| ctx.viewport(|v| v.this_pass.used_ids.contains_key(id)));
+        super::ui::focus_ring::show_focus_ring(ctx, self.active_term_ui_id);
+        super::settling_frame::draw_again_after_change(ctx);
+    }
+
     /// The active pane is a file or note editor, which keeps every key for
     /// typing unless a layout shortcut claims it.
     pub(super) fn active_pane_is_text_editor(&self) -> bool {
@@ -179,9 +207,12 @@ impl App {
         self.raw_intercepted_keys.clear();
         if self.active_pane_is_text_editor() || self.notes_has_focus(ctx) {
             let mut held = std::mem::take(&mut self.raw_intercepted_keys);
-            ctx.input_mut(|i| input::hold_ctrl_tab(&mut i.events, &mut held));
+            ctx.input_mut(|i| held.take_from(&mut i.events, input::is_ctrl_tab));
             if !held.is_empty() {
-                self.parked_focus = Some(ctx.memory(|m| m.focused()));
+                // Nobody has it where the tab that did was left.
+                let left =
+                    super::ui::tab_keyboard::is_left_behind(ctx, self.pane_state.tab_in_front());
+                self.parked_focus = Some(ctx.memory(|m| m.focused()).filter(|_| !left));
                 ctx.memory_mut(|m| m.request_focus(parked_focus_id()));
             }
             self.raw_intercepted_keys = held;
