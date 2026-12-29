@@ -59,11 +59,10 @@ pub(super) fn hand_over(ctx: &Context, active: Option<u32>, had: Option<Id>) {
 }
 
 /// Before `pane`, the tab in front, reads its input with `widget`: gives it the
-/// keyboard of the tab that was left, its own from another split it was in, or
-/// the one nobody has. Not that of a box which gave it up in this very frame:
-/// the Escape or Enter that did so is no typing.
+/// keyboard of the tab that was left, or the one nobody has. Not that of
+/// another box which gave it up in this very frame: the Escape or Enter that
+/// did so is no typing.
 pub(super) fn take_for_front(ctx: &Context, pane: u32, widget: Id, modal_open: bool) {
-    let before = front(ctx).filter(|front| front.pane == pane);
     let slot = front_slot(ctx);
     ctx.data_mut(|data| data.insert_temp(slot, Front { pane, widget }));
     if modal_open {
@@ -71,11 +70,10 @@ pub(super) fn take_for_front(ctx: &Context, pane: u32, widget: Id, modal_open: b
     }
     let slot = had_slot(ctx);
     let had: Option<Id> = ctx.data(|data| data.get_temp(slot)).flatten();
-    let is_own = |id: Id| id == widget || before.is_some_and(|before| before.widget == id);
     ctx.memory_mut(|m| {
         let is_free = match m.focused() {
-            Some(id) => id != widget && (id == handed_over() || is_own(id)),
-            None => had.is_none_or(is_own),
+            Some(id) => id == handed_over(),
+            None => had.is_none_or(|had| had == widget),
         };
         if is_free {
             m.request_focus(widget);
@@ -425,43 +423,32 @@ mod tests {
         assert_eq!(interrupts, [true, false, false, false, false, false]);
     }
 
-    /// Who has the keyboard after an editor is drawn, that `had` it and
-    /// `has` it now.
-    fn after_drawing_an_editor(had: Option<Id>, has: Option<Id>, modal_open: bool) -> Option<Id> {
-        let tabs = Tabs::new(EDITORS[0]);
-        tabs.ctx.memory_mut(|m| match has {
-            Some(id) => m.request_focus(id),
-            None => m.surrender_focus(box_of(EDITORS[0])),
-        });
-        let widget = Id::unique("its box in another split");
-        hand_over(&tabs.ctx, Some(EDITORS[0]), had);
-        take_for_front(&tabs.ctx, EDITORS[0], widget, modal_open);
-        let now = tabs.ctx.memory(|m| m.focused());
-        (now != Some(widget)).then_some(now).flatten()
-    }
-
     /// The bug: what was typed right after a diff, or after Escape in the
     /// file itself, went nowhere.
     #[test]
     fn the_tab_in_front_takes_the_keyboard_nobody_has() {
-        let own = Some(box_of(EDITORS[0]));
-        assert_eq!(after_drawing_an_editor(None, None, false), None);
-        assert_eq!(after_drawing_an_editor(own, None, false), None);
         let mut tabs = Tabs::new(DIFF);
         tabs.frame(EDITORS[0], vec![typed("a")]);
-        assert_eq!(tabs.texts, ["a", ""]);
+        tabs.frame(EDITORS[0], vec![key_pressed(egui::Key::Escape), typed("b")]);
+        assert_eq!(tabs.texts, ["ab", ""]);
     }
 
-    /// The bug: a tab moved to another split has another widget there, and
-    /// what was typed right after the move went nowhere.
+    /// Who has the keyboard once an editor's turn to take it came, when nobody
+    /// did and `had` was the last.
+    fn taken_from(had: Id, modal_open: bool) -> Option<Id> {
+        let tabs = Tabs::new(EDITORS[0]);
+        let (ctx, own) = (&tabs.ctx, box_of(EDITORS[0]));
+        ctx.memory_mut(|m| m.surrender_focus(own));
+        hand_over(ctx, Some(EDITORS[0]), Some(had));
+        take_for_front(ctx, EDITORS[0], own, modal_open);
+        ctx.memory(|m| m.focused())
+    }
+
     #[test]
-    fn a_tab_keeps_the_keyboard_in_another_split() {
-        let own = Some(box_of(EDITORS[0]));
-        assert_eq!(after_drawing_an_editor(own, own, false), None);
-        assert_eq!(
-            after_drawing_an_editor(own, own, true),
-            own,
-            "a dialog is open"
-        );
+    fn a_box_that_gave_the_keyboard_up_or_a_dialog_keeps_it_from_the_tab() {
+        let own = box_of(EDITORS[0]);
+        assert_eq!(taken_from(own, false), Some(own));
+        assert_eq!(taken_from(Id::unique("a rename field"), false), None);
+        assert_eq!(taken_from(own, true), None);
     }
 }
