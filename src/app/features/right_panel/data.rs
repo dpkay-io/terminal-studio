@@ -19,6 +19,8 @@ pub(in crate::app) struct RightPanelData {
     pub listing: Option<Listing>,
     /// The Markdown tabs of the workspace, by file name.
     pub md_tabs: Vec<PathBuf>,
+    /// The workspace of the window being drawn: whose notes are shown.
+    pub workspace: Option<u64>,
     pub has_tab: bool,
 }
 
@@ -51,6 +53,7 @@ impl RightPanelData {
             git_changes,
             listing,
             md_tabs,
+            workspace: app.active_group,
             has_tab: app.pane_state.active_pane_id.is_some(),
         }
     }

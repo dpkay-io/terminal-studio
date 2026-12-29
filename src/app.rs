@@ -148,11 +148,11 @@ mod zoomed_split;
 // ── Re-imports from submodules ───────────────────────────────────────────────
 
 use crate::terminal::selection::{self, GridPoint};
-use crate::ui_kit::{collapse_arrow, scroll_area, EmptyState, FillSize, PanelDivider, ScrollKind};
+use crate::ui_kit::{EmptyState, FillSize};
 use features::right_panel::actions::RightPanelAction;
 use features::right_panel::data::RightPanelData;
 use features::right_panel::directory_tab;
-use features::right_panel::notes_section::NOTES_PANEL_TITLE;
+use features::right_panel::notes_section;
 use features::right_panel::tabs;
 use features::right_panel::view::RightPanelParts;
 use features::right_panel::{markdown_tab, size};
@@ -162,8 +162,6 @@ use pane::{PaneContent, RightTab, TermSelection};
 use pane_state::PaneState;
 use session_state::SessionState;
 use settings::AppSettings;
-use ui::note_preview::render_note_preview;
-use ui::note_text_box::note_text_box;
 
 use watcher::WatchState;
 use worker_manager::WorkerManager;
@@ -465,6 +463,7 @@ macro_rules! right_panel_parts {
             window: $app.current_window_id.as_ref(),
             shortcuts: &$app.shortcut_registry,
             workspaces: &$app.workspace_store,
+            notes: &$app.note_store,
             drag: &mut $app.drag_state,
             file_search: &$app.workers.file_search_worker,
             next_frame: &mut $app.next_frame,
@@ -1382,8 +1381,6 @@ impl App {
         // Note edits made in other apps, and edits here due to be saved.
         self.note_store.sync(&self.workspace_store.workspaces);
 
-        let mut note_link_actions: Vec<ui::notes_header::NoteLinkAction> = Vec::new();
-
         // ── Right panel ──────────────────────────────────────────────────────
         {
             let panel = egui::Panel::right(self.vp_id("right_panel"))
@@ -1398,22 +1395,13 @@ impl App {
                 let panel_w = panel_rect.width();
                 let total_h = panel_rect.height();
 
-                const DIV_H: f32 = 8.0;
-                const COLLAPSED_H: f32 = theme::HEADER_H;
-
-                let (content_h, notes_h) = if self.right_panel.view.notes_collapsed {
-                    (total_h - COLLAPSED_H - DIV_H, COLLAPSED_H)
-                } else {
-                    let nh = (total_h * self.right_panel.view.notes_ratio).max(60.0);
-                    let ch = (total_h - nh - DIV_H).max(60.0);
-                    (ch, nh)
-                };
+                let heights = notes_section::Heights::of(&self.right_panel.view, total_h);
 
                 ui.allocate_rect(panel_rect, egui::Sense::hover());
 
                 // ── Top: directory / git / markdown tabs ─────────────────────
                 let content_rect =
-                    egui::Rect::from_min_size(panel_rect.min, egui::vec2(panel_w, content_h));
+                    egui::Rect::from_min_size(panel_rect.min, egui::vec2(panel_w, heights.tabs));
                 ui.scope_builder(egui::UiBuilder::new().max_rect(content_rect), |ui| {
                     tabs::show(ui, &data, &right_panel_parts!(self), &mut actions);
 
@@ -1458,135 +1446,22 @@ impl App {
                         });
                 });
 
-                // ── Draggable divider ────────────────────────────────────────
-                let div_top = panel_rect.min.y + content_h;
-                let div_rect = egui::Rect::from_min_size(
-                    egui::pos2(panel_rect.left(), div_top),
-                    egui::vec2(panel_w, DIV_H),
-                );
-                let div_resp =
-                    PanelDivider::new(self.vp_id("notes_panel_divider")).show(ui, div_rect);
-                if !self.right_panel.view.notes_collapsed && div_resp.dragged() {
-                    let delta = div_resp.drag_delta().y;
-                    // drag down → notes shrinks; drag up → notes grows
-                    let new_notes_h = notes_h - delta;
-                    if new_notes_h < 40.0 {
-                        self.right_panel.view.notes_collapsed = true;
-                    } else {
-                        self.right_panel.view.notes_ratio =
-                            new_notes_h.min(total_h - 60.0 - DIV_H) / total_h;
-                    }
-                } else if self.right_panel.view.notes_collapsed && div_resp.dragged() {
-                    let delta = div_resp.drag_delta().y;
-                    // drag up from collapsed → expand
-                    let new_notes_h = COLLAPSED_H - delta;
-                    if new_notes_h >= 40.0 {
-                        self.right_panel.view.notes_collapsed = false;
-                        self.right_panel.view.notes_ratio =
-                            new_notes_h.min(total_h - 60.0 - DIV_H) / total_h;
-                    }
-                }
-
-                // ── Notes section ────────────────────────────────────────────
-                let notes_top = div_top + DIV_H;
+                let parts = right_panel_parts!(self);
+                let view = &mut self.right_panel.view;
+                let notes_top = notes_section::divider(ui, &parts, view, panel_rect, heights);
                 let notes_rect = egui::Rect::from_min_size(
                     egui::pos2(panel_rect.left(), notes_top),
-                    egui::vec2(panel_w, notes_h),
+                    egui::vec2(panel_w, heights.notes),
                 );
                 ui.scope_builder(egui::UiBuilder::new().max_rect(notes_rect), |ui| {
-                    let header_rect = egui::Rect::from_min_size(
-                        notes_rect.min,
-                        egui::vec2(notes_rect.width(), theme::HEADER_H),
-                    );
-                    ui.painter()
-                        .rect_filled(header_rect, 0.0, theme::active().bg_workspace_fill);
-                    {
-                        let border_rect = egui::Rect::from_min_size(
-                            egui::pos2(notes_rect.min.x, header_rect.max.y - 1.0),
-                            egui::vec2(notes_rect.width(), 1.0),
-                        );
-                        ui.painter()
-                            .rect_filled(border_rect, 0.0, theme::active().border_subtle);
-                    }
-
-                    if !self.right_panel.view.notes_collapsed {
-                        let content_rect = egui::Rect::from_min_max(
-                            egui::pos2(notes_rect.left(), notes_rect.min.y + theme::HEADER_H),
-                            notes_rect.max,
-                        );
-                        ui.painter()
-                            .rect_filled(content_rect, 0.0, theme::active().bg_term);
-                    }
-
-                    let note_key = self.active_group;
-                    let notes_info = self.notes_header_info(note_key);
-                    let previewing =
-                        notes_info.is_markdown() && self.right_panel.view.notes_preview;
-                    let preview_tips = self.preview_tips();
-                    let toggle_tip = self.shortcut_tooltip("Toggle notes", AppAction::ToggleNotes);
-                    let collapsed = self.right_panel.view.notes_collapsed;
-                    let mut collapse_clicked = false;
-                    let header = ui::notes_header::NotesHeader {
-                        info: &notes_info,
-                        title: NOTES_PANEL_TITLE,
-                        title_size: theme::FONT_UI_MD,
-                        previewing: (!collapsed && notes_info.is_markdown()).then_some(previewing),
-                        preview_tips: &preview_tips,
-                    }
-                    .show(ui, &mut note_link_actions, |ui| {
-                        collapse_clicked = collapse_arrow(ui, collapsed, toggle_tip).clicked();
-                        if ui::preview_header::open_in_pane_button(ui).clicked() {
-                            actions.push(RightPanelAction::OpenNotesPane(self.active_group));
-                        }
-                    });
-                    if collapse_clicked {
-                        self.right_panel.view.notes_collapsed =
-                            !self.right_panel.view.notes_collapsed;
-                    }
-                    if header.preview_toggled() {
-                        self.right_panel.view.notes_preview = !self.right_panel.view.notes_preview;
-                    }
-
-                    if !self.right_panel.view.notes_collapsed {
-                        if previewing {
-                            self.notes_preview_takes_keyboard(ui);
-                            scroll_area(ui, self.vp_id("notes_preview_scroll"), ScrollKind::Page)
-                                .show(ui, |ui| {
-                                    render_note_preview(
-                                        ui,
-                                        self.note_store.get(note_key),
-                                        content_zoom::ZOOM_DEFAULT,
-                                    )
-                                });
-                        } else {
-                            let mut note_text = self.note_store.get(note_key).to_string();
-                            let typed =
-                                scroll_area(ui, self.vp_id("notes_scroll"), ScrollKind::Document)
-                                    .show(ui, |ui| {
-                                        let id = self.notes_text_id();
-                                        let text_box =
-                                            note_text_box(ui, id, note_key, &mut note_text, |b| b);
-                                        text_box.response.response.changed()
-                                    })
-                                    .inner;
-                            if typed {
-                                actions.push(RightPanelAction::EditNote {
-                                    key: note_key,
-                                    text: note_text,
-                                });
-                            }
-                        }
-                    }
+                    let mut parts = right_panel_parts!(self);
+                    let view = &mut self.right_panel.view;
+                    notes_section::show(ui, &data, &mut parts, view, &mut actions);
                 });
             });
             (self.right_panel.view.shown, self.right_panel.view.width) = (open, width);
         } // end right panel
 
-        actions.extend(
-            note_link_actions
-                .into_iter()
-                .map(RightPanelAction::NoteLink),
-        );
         let mut open_later = self.apply_right_panel(actions, ctx);
 
         // ── Editor text boxes' text: copied out as each one is drawn ─────

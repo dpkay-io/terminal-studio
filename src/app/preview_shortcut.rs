@@ -78,25 +78,6 @@ impl App {
         notes_preview_id(self.current_window_id.as_ref())
     }
 
-    /// Lets the right panel's preview hold the keyboard, as its text box
-    /// would, so the shortcut finds these notes after a click in them. Call
-    /// before drawing the preview: the area lies under it and senses no
-    /// clicks, so the preview's links still take theirs.
-    pub(super) fn notes_preview_takes_keyboard(&self, ui: &mut egui::Ui) {
-        let area = ui.interact(
-            ui.available_rect_before_wrap(),
-            self.notes_preview_id(),
-            egui::Sense::focusable_noninteractive(),
-        );
-        // egui gives a widget's focus up on a click over any other widget
-        // (a link here) as it draws it, so this comes after.
-        let clicked_inside =
-            ui.input(|i| i.pointer.any_click()) && ui.rect_contains_pointer(area.rect);
-        if clicked_inside {
-            area.request_focus();
-        }
-    }
-
     /// Runs the shortcut, unless a dialog, a menu or another text field
     /// (a rename, a filter) has the keyboard.
     pub(super) fn run_preview_shortcut(&mut self, ctx: &egui::Context) {
