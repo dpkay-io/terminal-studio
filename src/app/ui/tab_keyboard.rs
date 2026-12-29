@@ -17,11 +17,16 @@ struct Front {
 }
 
 const FRONT_SLOT: &str = "widget_of_the_tab_in_front";
+const HAD_SLOT: &str = "widget_with_the_keyboard_as_the_frame_began";
 const HANDED_OVER_SLOT: &str = "keyboard_handed_over";
 
 /// Asked for before `ctx.data`, whose lock `viewport_id` takes too.
 fn front_slot(ctx: &Context) -> Id {
     Id::unique(FRONT_SLOT).with(ctx.viewport_id())
+}
+
+fn had_slot(ctx: &Context) -> Id {
+    Id::unique(HAD_SLOT).with(ctx.viewport_id())
 }
 
 /// Has the keyboard between two tabs; no widget has this id.
@@ -43,8 +48,10 @@ pub(in crate::app) fn is_left_behind(ctx: &Context, active: Option<u32>) -> bool
 }
 
 /// Before the tabs are drawn: takes the keyboard from the tab that was left
-/// for `active`.
-pub(super) fn hand_over(ctx: &Context, active: Option<u32>) {
+/// for `active`. `had` is what had it when the frame began, if not a terminal.
+pub(super) fn hand_over(ctx: &Context, active: Option<u32>, had: Option<Id>) {
+    let slot = had_slot(ctx);
+    ctx.data_mut(|data| data.insert_temp(slot, had));
     if is_left_behind(ctx, active) {
         ctx.memory_mut(|m| m.request_focus(handed_over()));
     }
@@ -52,21 +59,17 @@ pub(super) fn hand_over(ctx: &Context, active: Option<u32>) {
 
 /// Before `pane`, the tab in front, reads its input with `widget`: gives it the
 /// keyboard of the tab that was left, its own from another split it was in, or
-/// the one nobody has. Not that of a box which gave it up in this very frame
-/// (`had`, what had it before): the Escape or Enter that did so is no typing.
-pub(super) fn take_for_front(
-    ctx: &Context,
-    pane: u32,
-    widget: Id,
-    had: Option<Id>,
-    modal_open: bool,
-) {
+/// the one nobody has. Not that of a box which gave it up in this very frame:
+/// the Escape or Enter that did so is no typing.
+pub(super) fn take_for_front(ctx: &Context, pane: u32, widget: Id, modal_open: bool) {
     let before = front(ctx).filter(|front| front.pane == pane);
     let slot = front_slot(ctx);
     ctx.data_mut(|data| data.insert_temp(slot, Front { pane, widget }));
     if modal_open {
         return;
     }
+    let slot = had_slot(ctx);
+    let had: Option<Id> = ctx.data(|data| data.get_temp(slot)).flatten();
     let is_own = |id: Id| id == widget || before.is_some_and(|before| before.widget == id);
     ctx.memory_mut(|m| {
         let is_free = match m.focused() {
@@ -141,11 +144,11 @@ mod tests {
             run_ui(ctx, input, |ui| {
                 let had = ui.memory(|m| m.focused());
                 let _ = ui.button("a button");
-                hand_over(ui.ctx(), Some(front));
+                hand_over(ui.ctx(), Some(front), had);
                 for (pane, text) in EDITORS.into_iter().zip(texts.iter_mut()) {
                     let is_front = pane == front;
                     if is_front {
-                        take_for_front(ui.ctx(), pane, box_of(pane), had, false);
+                        take_for_front(ui.ctx(), pane, box_of(pane), false);
                     }
                     let text_box = egui::TextEdit::multiline(text)
                         .id(box_of(pane))
@@ -156,7 +159,7 @@ mod tests {
                     }
                 }
                 if front == TERMINAL {
-                    take_for_front(ui.ctx(), front, terminal(), had, false);
+                    take_for_front(ui.ctx(), front, terminal(), false);
                     ui.ctx()
                         .check_for_id_clash(terminal(), ui.max_rect(), "terminal");
                     ui.memory_mut(|m| {
@@ -237,14 +240,8 @@ mod tests {
         let filter = Id::unique("filter");
         tabs.ctx.memory_mut(|m| m.request_focus(filter));
         assert!(!is_left_behind(&tabs.ctx, Some(EDITORS[0])));
-        hand_over(&tabs.ctx, Some(EDITORS[0]));
-        take_for_front(
-            &tabs.ctx,
-            EDITORS[0],
-            box_of(EDITORS[0]),
-            Some(filter),
-            false,
-        );
+        hand_over(&tabs.ctx, Some(EDITORS[0]), Some(filter));
+        take_for_front(&tabs.ctx, EDITORS[0], box_of(EDITORS[0]), false);
         assert_eq!(tabs.ctx.memory(|m| m.focused()), Some(filter));
     }
 
@@ -257,7 +254,8 @@ mod tests {
             None => m.surrender_focus(box_of(EDITORS[0])),
         });
         let widget = Id::unique("its box in another split");
-        take_for_front(&tabs.ctx, EDITORS[0], widget, had, modal_open);
+        hand_over(&tabs.ctx, Some(EDITORS[0]), had);
+        take_for_front(&tabs.ctx, EDITORS[0], widget, modal_open);
         let now = tabs.ctx.memory(|m| m.focused());
         (now != Some(widget)).then_some(now).flatten()
     }
