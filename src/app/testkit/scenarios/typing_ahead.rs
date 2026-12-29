@@ -24,19 +24,20 @@ pub(super) fn all() -> Vec<Scenario> {
     )
 }
 
-const LAST_TAB: (Modifiers, Key) = (Modifiers::CTRL, Key::Tab);
+pub(super) const LAST_TAB: (Modifiers, Key) = (Modifiers::CTRL, Key::Tab);
 
-fn text(h: &mut Harness, text: &str) {
+/// Gives the frame to come `text`, typed.
+pub(super) fn text(h: &mut Harness, text: &str) {
     h.send(Event::Text(text.into()));
 }
 
 /// Presses the chord for the tab used last, and draws one frame.
-fn switch(h: &mut Harness) {
+pub(super) fn switch(h: &mut Harness) {
     h.keys_at_once(&[LAST_TAB]);
 }
 
 /// Two terminals in one split, the second in front.
-fn two_terminals(h: &mut Harness) {
+pub(super) fn two_terminals(h: &mut Harness) {
     h.start_in_alpha();
     h.press_shortcut(AppAction::NewTerminalTab);
     h.settle("a second tab", |p| p.sessions.len() == 2);

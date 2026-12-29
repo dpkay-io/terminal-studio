@@ -57,6 +57,7 @@ mod terminal_more;
 mod themes;
 mod titlebar_more;
 mod typing_ahead;
+mod typing_and_shortcuts;
 mod unusual_text;
 mod window_more;
 mod windows;
@@ -76,6 +77,7 @@ pub(super) fn all() -> Vec<Scenario> {
         saved_by_hand::all(),
         same_frame::all(),
         typing_ahead::all(),
+        typing_and_shortcuts::all(),
         saving_more::all(),
         failures::all(),
         layout::all(),
