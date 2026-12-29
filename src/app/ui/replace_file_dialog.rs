@@ -1,7 +1,7 @@
 //! "Replace?": a save that would destroy text the editor never showed waits
-//! here for the user's answer (`save_guard`).
+//! here for the user's answer (`features/editor/save.rs`).
 
-use super::super::save_guard::Replaces;
+use super::super::features::editor::save::Replaces;
 use super::super::App;
 use super::pane_labels::file_name;
 use crate::ui_kit::{self, ButtonKind};

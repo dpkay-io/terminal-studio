@@ -8,8 +8,8 @@ use std::sync::Arc;
 
 use parking_lot::Mutex;
 
-use super::pane::{FileEditorState, PaneContent};
-use super::App;
+use crate::app::pane::{FileEditorState, PaneContent};
+use crate::app::App;
 use crate::util::StartThread as _;
 use crate::workspace::WindowId;
 
@@ -24,7 +24,7 @@ struct Answer {
 
 /// The files chosen and not written yet.
 #[derive(Clone, Default)]
-pub(super) struct SaveAsAnswers(Arc<Mutex<Vec<Answer>>>);
+pub(in crate::app) struct SaveAsAnswers(Arc<Mutex<Vec<Answer>>>);
 
 impl SaveAsAnswers {
     fn add(&self, answer: Answer) {
@@ -58,7 +58,7 @@ impl App {
     }
 
     /// Saves these file tabs, asking for a file where there is none yet.
-    pub(super) fn save_files(&mut self, pane_ids: &[u32], ctx: &egui::Context) {
+    pub(in crate::app) fn save_files(&mut self, pane_ids: &[u32], ctx: &egui::Context) {
         for &pane_id in pane_ids {
             let new = self.file_editor(pane_id).filter(|editor| editor.untitled);
             let Some(editor) = new else {
@@ -108,7 +108,7 @@ impl App {
     }
 
     /// Each window's frame: writes the new buffers a file was chosen for.
-    pub(super) fn finish_save_as(&mut self) {
+    pub(in crate::app) fn finish_save_as(&mut self) {
         let windows = &self.extra_windows;
         let is_open = |id: &WindowId| windows.iter().any(|w| w.id == *id);
         let answers = self

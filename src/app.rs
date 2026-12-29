@@ -93,12 +93,9 @@ mod pane_state;
 mod pending_open;
 mod persistence;
 mod preview_shortcut;
-mod pty_resize;
 mod quit;
 mod restart;
 mod run_again;
-mod save_as;
-mod save_guard;
 mod saved_output;
 pub(crate) mod scrollback_capture;
 pub(crate) mod scrollback_inject;
@@ -217,9 +214,9 @@ pub struct App {
     /// The restored sessions on screen that have not started, and why.
     not_started: not_started::NotStartedTabs,
     active_term_ui_id: Option<egui::Id>,
-    // PTY sizes waiting to settle (`pty_resize`): a terminal is resized once
+    // PTY sizes waiting to settle (`features/panes/pty_resize.rs`): a terminal is resized once
     // its pane keeps a new size for `pty_resize::SETTLE`.
-    resize_debounce: pty_resize::PendingResizes,
+    resize_debounce: features::panes::pty_resize::PendingResizes,
     // Background workers: foreground detection, git, search, sys monitor, update checker.
     workers: WorkerManager,
     // Used to detect when the window gains focus so we can flush stale GPU frames.
@@ -351,7 +348,7 @@ pub struct App {
     /// Run once the frame's typing is in the tabs (`run_asked_closes`).
     asked_closes: Vec<close_guard::AskedClose>,
     /// A save that would destroy text in the file, waiting for an answer.
-    pending_replace: Option<save_guard::PendingReplace>,
+    pending_replace: Option<features::editor::save::PendingReplace>,
     /// Which group of sessions to close when the close-all dialog is confirmed.
     close_all_target: CloseAllTarget,
     show_quit_confirm: bool,
@@ -368,7 +365,7 @@ pub struct App {
 
     /// What background reads of file tabs found, applied at the start of a frame.
     file_reads: file_text::FileReads,
-    save_as_answers: save_as::SaveAsAnswers,
+    save_as_answers: features::editor::save_as::SaveAsAnswers,
 
     // Flash feedback manager for subtle UI feedback
     flash: feedback::FlashManager,
@@ -1541,7 +1538,7 @@ impl App {
         }
 
         // 8. PTY resize (per pane): each terminal's grid follows its pane once
-        // the pane keeps a new size (`pty_resize`).
+        // the pane keeps a new size (`features/panes/pty_resize.rs`).
         self.drop_pane_rects.clear();
         self.drop_pane_rects.extend_from_slice(&pane_rects_snap);
         let now = crate::clock::now();
@@ -1558,7 +1555,7 @@ impl App {
                     resize_cell_w,
                     resize_cell_h,
                 );
-                let target = pty_resize::grid_size(c, r);
+                let target = features::panes::pty_resize::grid_size(c, r);
                 self.resize_debounce
                     .measure(sid, pane.last_size, target, now);
             }
@@ -1585,7 +1582,7 @@ impl App {
         }
         // Keep repainting while a resize waits, so it lands once it settles.
         if !self.resize_debounce.is_empty() {
-            ctx.request_repaint_after(pty_resize::REPAINT_AFTER);
+            ctx.request_repaint_after(features::panes::pty_resize::REPAINT_AFTER);
         }
 
         // 9. Files opened from the right panel, or Ctrl+Click in a terminal
