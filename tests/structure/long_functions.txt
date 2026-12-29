@@ -1,7 +1,7 @@
 # Functions allowed to be longer than 100 lines, with their lines from `fn` to the closing brace, without blank and `//` lines.
 # The list may only shrink: none may grow or join it.
 # Code that moves takes its entry to the new name, while the total does not rise. Only a merge from master may raise it.
-src/app.rs App::render_window_body 1137
+src/app.rs App::render_window_body 1036
 src/app.rs App::ui 391
 src/app/drag.rs resolve_group 177
 src/app/features/right_panel/directory_tab.rs render_dir_tree 160
@@ -9,9 +9,9 @@ src/app/git_diff.rs render_inline_diff_full 142
 src/app/git_diff.rs render_side_by_side_diff 116
 src/app/markdown.rs render_table 154
 src/app/state.rs App::execute_drag_action 256
-src/app/state.rs App::new 236
-src/app/state.rs App::restore_session 297
-src/app/state.rs App::save_session 189
+src/app/state.rs App::new 220
+src/app/state.rs App::restore_session 283
+src/app/state.rs App::save_session 179
 src/app/state.rs App::spawn_session_inner 141
 src/app/ui/command_palette.rs App::render_palette 256
 src/app/ui/conflict_resolver.rs render_conflict_resolver 122
@@ -24,7 +24,7 @@ src/app/ui/pane_renderer.rs render_file_editor_leaf 162
 src/app/ui/pane_renderer.rs render_group_node 323
 src/app/ui/pane_renderer/find_tests.rs Pane::draw 105
 src/app/ui/settings_overlay.rs App::render_settings_overlay 598
-src/app/ui/titlebar.rs App::render_titlebar 154
+src/app/ui/titlebar.rs App::render_titlebar 142
 src/pty/foreground.rs get_process_cmdline 109
 src/pty/mod.rs SessionManager::spawn 141
 src/renderer/terminal_pass.rs TerminalView::show 391

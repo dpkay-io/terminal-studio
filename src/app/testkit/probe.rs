@@ -133,8 +133,8 @@ impl Probe {
                 .collect(),
             dialogs: open_dialogs(app),
             left_panel: app.show_left_panel,
-            right_panel: app.show_right_panel,
-            right_tab: format!("{:?}", app.right_tab),
+            right_panel: app.right_panel.view.shown,
+            right_tab: format!("{:?}", app.right_panel.view.tab),
             workspaces: app
                 .workspace_store
                 .workspaces
@@ -308,7 +308,7 @@ fn markdown_files(app: &App) -> Vec<String> {
         let name = path.file_name().unwrap_or_default();
         name.to_string_lossy().into_owned()
     };
-    let mut names: Vec<_> = app.markdown_texts.paths().map(name).collect();
+    let mut names: Vec<_> = app.right_panel.markdown_texts.paths().map(name).collect();
     names.sort_unstable();
     names
 }

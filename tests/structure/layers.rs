@@ -153,6 +153,7 @@ const APP: &[&str] = &[
     "src/app/multi_window.rs",
     "src/app/nav_order_sync.rs",
     "src/app/new_pane_scope.rs",
+    "src/app/new_tab.rs",
     "src/app/next_frame.rs",
     "src/app/not_started.rs",
     "src/app/notes_link.rs",

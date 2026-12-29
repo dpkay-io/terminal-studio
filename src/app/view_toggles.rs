@@ -30,7 +30,7 @@ impl App {
     pub(super) fn view_is_open(&self, action: AppAction) -> Option<bool> {
         Some(match action {
             AppAction::ToggleLeftSidebar => self.show_left_panel,
-            AppAction::ToggleRightSidebar => self.show_right_panel,
+            AppAction::ToggleRightSidebar => self.right_panel.view.shown,
             AppAction::ToggleTabBar => self.settings.show_tab_bar,
             AppAction::OpenQuickSwitcher => self.show_quick_switcher,
             AppAction::ReopenClosedSession => self.show_closed_sessions,
@@ -45,7 +45,9 @@ impl App {
     pub(super) fn toggle_view(&mut self, action: AppAction) -> bool {
         match action {
             AppAction::ToggleLeftSidebar => self.show_left_panel = !self.show_left_panel,
-            AppAction::ToggleRightSidebar => self.show_right_panel = !self.show_right_panel,
+            AppAction::ToggleRightSidebar => {
+                self.right_panel.view.shown = !self.right_panel.view.shown
+            }
             AppAction::ToggleTabBar => {
                 self.settings.show_tab_bar = !self.settings.show_tab_bar;
                 self.settings.save();

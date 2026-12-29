@@ -1,5 +1,5 @@
 use super::super::back_navigation::HistoryStep;
-use super::super::pane::{PaneContent, RightTab};
+use super::super::pane::PaneContent;
 use super::super::window_state;
 use super::super::App;
 use super::titlebar_icons::{ButtonIcon, PanelSide};
@@ -418,21 +418,7 @@ impl App {
         // ── Track last active pane per group ───────────────────────────────
         self.track_active_pane_group();
 
-        // Validate current right_tab; fall back to Directory if stale
-        {
-            let keep = match &self.right_tab {
-                RightTab::Directory => true,
-                // Kept until the folder was read: after a restart, or a `cd`.
-                RightTab::GitDiff => self.is_in_repository() != Some(false),
-                RightTab::Markdown(p) => self
-                    .shown_md_tabs
-                    .get(&self.active_group)
-                    .is_some_and(|tabs| tabs.contains(p)),
-            };
-            if !keep {
-                self.right_tab = RightTab::Directory;
-            }
-        }
+        self.drop_stale_right_tab();
 
         // ── Update window title with active session + workspace ────────────
         let active_session_title: Option<String> = self

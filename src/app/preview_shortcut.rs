@@ -139,12 +139,12 @@ impl App {
         );
         match target {
             Some(PreviewTarget::NotesPanel) => {
-                self.notes_panel_preview = !self.notes_panel_preview;
+                self.right_panel.view.notes_preview = !self.right_panel.view.notes_preview;
                 if panel_has_keyboard {
                     // The keyboard goes to what shows now: back in the text
                     // the user goes on typing, and the next press finds
                     // these notes again either way.
-                    let shown = if self.notes_panel_preview {
+                    let shown = if self.right_panel.view.notes_preview {
                         self.notes_preview_id()
                     } else {
                         self.notes_text_id()
@@ -162,8 +162,8 @@ impl App {
 
     /// The right panel's notes show and are Markdown.
     fn notes_panel_can_preview(&self) -> bool {
-        self.show_right_panel
-            && !self.notes_panel_collapsed
+        self.right_panel.view.shown
+            && !self.right_panel.view.notes_collapsed
             && note_is_markdown(self.note_store.link(self.active_group))
     }
 

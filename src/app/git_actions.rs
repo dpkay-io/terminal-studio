@@ -38,7 +38,7 @@ impl App {
     /// The right panel's tab to draw: the files for as long as it is not
     /// known whether there are git changes to show.
     pub(super) fn drawn_right_tab(&self) -> RightTab {
-        match &self.right_tab {
+        match &self.right_panel.view.tab {
             RightTab::GitDiff if self.is_in_repository().is_none() => RightTab::Directory,
             tab => tab.clone(),
         }

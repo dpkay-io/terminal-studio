@@ -1,13 +1,12 @@
 use std::cell::Cell;
-use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
+use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 
 use crate::renderer::terminal_pass::TerminalGeometry;
 use crate::workspace::WindowId;
 
-use super::pane::RightTab;
+use super::features::right_panel::state::{RightPanelView, FURTHER_NOTES_RATIO};
 use super::workspace_ui::{WorkspaceDialog, WorkspaceEditDialog};
 
 pub(super) struct WindowView {
@@ -16,21 +15,14 @@ pub(super) struct WindowView {
     pub(super) active_id: Option<u32>,
     pub(super) last_pane_per_group: HashMap<Option<u64>, u32>,
     pub(super) last_focused_sid: Option<u32>,
-
-    pub(super) right_tab: RightTab,
-    pub(super) shown_md_tabs: HashMap<Option<u64>, HashSet<PathBuf>>,
+    pub(super) right_panel: RightPanelView,
 
     pub(super) workspace_panel_ratio: f32,
     pub(super) workspace_panel_collapsed: bool,
-    pub(super) notes_panel_ratio: f32,
-    pub(super) notes_panel_collapsed: bool,
-    pub(super) notes_panel_preview: bool,
 
     pub(super) left_panel_width: f32,
-    pub(super) right_panel_width: f32,
 
     pub(super) show_left_panel: bool,
-    pub(super) show_right_panel: bool,
     pub(super) show_settings: bool,
     pub(super) show_shortcut_help: bool,
     pub(super) show_quick_switcher: bool,
@@ -100,17 +92,11 @@ impl WindowView {
             active_id: None,
             last_pane_per_group: HashMap::new(),
             last_focused_sid: None,
-            right_tab: RightTab::Directory,
-            shown_md_tabs: HashMap::new(),
+            right_panel: RightPanelView::new(FURTHER_NOTES_RATIO),
             workspace_panel_ratio: 0.35,
             workspace_panel_collapsed: false,
-            notes_panel_ratio: 0.30,
-            notes_panel_collapsed: false,
-            notes_panel_preview: false,
             left_panel_width: crate::theme::LEFT_SIDEBAR_W,
-            right_panel_width: crate::theme::RIGHT_SIDEBAR_W,
             show_left_panel: true,
-            show_right_panel: true,
             show_settings: false,
             show_shortcut_help: false,
             show_quick_switcher: false,
