@@ -20,7 +20,7 @@ use super::info_bar::InfoBarAction;
 use super::note_text_box::note_text_box;
 use super::split_divider::SplitEdit;
 use super::tab_keyboard::{
-    self, active_text_box_id, hold_keyboard, route_text_focus, take_for_front,
+    self, active_text_box_id, hand_over, hold_keyboard, route_text_focus, take_for_front,
 };
 use crate::editor_group::{GroupId, GroupNode};
 use crate::notes::{NoteKey, NoteStore};
@@ -73,9 +73,6 @@ pub(in crate::app) struct RenderCtx<'a> {
     /// A dialog or overlay owns the keyboard (`App::any_modal_open`): no
     /// pane takes focus or keys meanwhile.
     pub modal_open: bool,
-    /// What had the keyboard when the frame began, if not the terminal
-    /// (`App::remember_keyboard`).
-    pub keyboard_was_with: Option<egui::Id>,
     pub font_size: f32,
     pub cursor_style: CursorStyle,
     pub flash: &'a crate::app::feedback::FlashManager,
@@ -194,8 +191,7 @@ fn render_terminal_leaf(
     if is_focused {
         let this_id = ui.scope_id();
         *rctx.active_term_ui_id = Some(this_id);
-        let had = rctx.keyboard_was_with;
-        take_for_front(ui.ctx(), pane_id, this_id, had, rctx.modal_open);
+        take_for_front(ui.ctx(), pane_id, this_id, rctx.modal_open);
         if !rctx.modal_open {
             hold_keyboard(ui, this_id);
         }
@@ -366,7 +362,7 @@ fn render_file_editor_leaf(
         let is_focused = rctx.focused_pane_id == Some(pane_id);
         // While a dialog is up its keys are its own: an Enter that confirms
         // "Save changes?" must not also add a line to the file it saves.
-        let (modal_open, had) = (rctx.modal_open, rctx.keyboard_was_with);
+        let modal_open = rctx.modal_open;
         let search_active = is_focused && rctx.text_search.active;
 
         if previewing {
@@ -420,7 +416,7 @@ fn render_file_editor_leaf(
 
                         let text_id = ui.make_persistent_id((FILE_EDITOR_TEXT_ID, pane_id));
                         if is_focused {
-                            take_for_front(ui.ctx(), pane_id, text_id, had, modal_open);
+                            take_for_front(ui.ctx(), pane_id, text_id, modal_open);
                         }
                         let text_box = egui::TextEdit::multiline(text)
                             .id(text_id)
@@ -550,7 +546,6 @@ fn render_note_editor_leaf(
     let is_focused = rctx.focused_pane_id == Some(pane_id);
     let search_active = is_focused && rctx.text_search.active;
 
-    let had = rctx.keyboard_was_with;
     let (panes, notes) = (rctx.panes, rctx.notes);
     if let Some(et) = rctx
         .editor_texts
@@ -576,7 +571,7 @@ fn render_note_editor_leaf(
                 scale_text_styles(ui.style_mut(), zoom);
                 let id = ui.make_persistent_id(NOTE_TEXT_ID);
                 if is_focused {
-                    take_for_front(ui.ctx(), pane_id, id, had, rctx.modal_open);
+                    take_for_front(ui.ctx(), pane_id, id, rctx.modal_open);
                 }
                 let text_box = note_text_box(ui, id, note, text, |text_box| {
                     text_box.lock_focus(true).interactive(!rctx.modal_open)
@@ -1184,7 +1179,6 @@ fn render_group_node(
                         term_selection: &app.terminal.selection.range,
                         term_selection_sid: app.terminal.selection.session,
                         modal_open,
-                        keyboard_was_with: app.widget_with_keyboard,
                         font_size: app.settings.font_size,
                         cursor_style: app.settings.cursor_style,
                         flash: &app.flash,
@@ -1391,7 +1385,8 @@ impl App {
         // Clear stale terminal geometry
         self.terminal.window.geo = None;
         self.terminal.drawn.clear();
-        tab_keyboard::hand_over(ui.ctx(), self.pane_state.tab_in_front());
+        let had = self.widget_with_keyboard;
+        hand_over(ui.ctx(), self.pane_state.tab_in_front(), had);
 
         self.pane_state.settle_zoomed_split();
         let mut layout = self.pane_state.drawn_layout();

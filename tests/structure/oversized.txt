@@ -7,14 +7,14 @@ src/app/git_diff.rs 640
 src/app/macos_menu.rs 703
 src/app/markdown.rs 1353
 src/app/scrollback_saver.rs 669
-src/app/state.rs 2493
+src/app/state.rs 2490
 src/app/ui/conflict_resolver.rs 654
 src/app/ui/dialogs.rs 1203
 src/app/ui/left_panel/session_list.rs 1849
-src/app/ui/pane_renderer.rs 1419
+src/app/ui/pane_renderer.rs 1420
 src/app/ui/settings_overlay.rs 749
 src/app/ui/titlebar.rs 909
 src/app/watcher.rs 695
 src/renderer/terminal_pass.rs 697
-src/shortcuts.rs 1212
+src/shortcuts.rs 1226
 src/theme.rs 1774

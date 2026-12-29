@@ -45,13 +45,10 @@ enum Step {
     Click,
 }
 
-/// Puts each window's input in order from now on, by the `shortcuts` it gives
-/// back.
-pub(super) fn keep_order(
-    ctx: &egui::Context,
-    shortcuts: ShortcutRegistry,
-) -> Arc<ShortcutRegistry> {
-    let shortcuts = Arc::new(shortcuts);
+/// Reads the shortcuts, and puts each window's input in order by them from now
+/// on.
+pub(super) fn keep_order(ctx: &egui::Context) -> Arc<ShortcutRegistry> {
+    let shortcuts = Arc::new(ShortcutRegistry::new());
     ctx.add_plugin(TypingOrder::new(Arc::clone(&shortcuts)));
     shortcuts
 }
