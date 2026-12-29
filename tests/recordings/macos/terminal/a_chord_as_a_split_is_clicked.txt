@@ -57,7 +57,6 @@ window 1 "two — alpha"
   within 0,120 180×401.81
     text 157.05,124.94 7.9×16.13 "+" #cdd6f4
   within 6,149 167×26
-    box 6,149 167×26 r6 #10111999
     box 6,149 3×26 r6,0,0,6 #89b4fa
   within 0,120 180×401.81
     box 149,149 24×26 r6 #11050814
@@ -169,7 +168,6 @@ window 1 "two — alpha"
     box 643,28 457×750 #1e1e2e
     text 647,30 25.43×16.31 "ts$" #cdd6f4
     box 680.71,30 8.43×16.31 edge #d0d0d0a0 1.5
-    box 899.86,291 8.43×16.31 #4154788c
   within 180,28 920×772
     line 640,28 to 640,800 #3b3c4f 1
 
@@ -500,7 +498,7 @@ new data/shell-integration/zsh/.zshrc
   }
   precmd_functions+=(_terminal_studio_osc7)
 -- window
-"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 600 ms
+"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 584 ms
   Title("alpha — alpha")
   SetTheme(Dark)
   Title("one — alpha")

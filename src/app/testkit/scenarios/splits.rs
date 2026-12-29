@@ -11,6 +11,10 @@ pub(super) fn all() -> Vec<Scenario> {
         &[
             ("splitting_and_moving_around", splitting_and_moving_around),
             ("resizing_and_flipping", resizing_and_flipping),
+            (
+                "a_divider_let_go_before_a_frame_is_drawn",
+                divider_let_go_at_once,
+            ),
             ("unsplitting", unsplitting),
             ("tab_bar_and_info_bar", tab_bar_and_info_bar),
             ("zooming", zooming),
@@ -32,7 +36,7 @@ fn side_by_side(h: &mut Harness) {
 }
 
 /// What `glyph`'s button is on the info bar of the split showing `pane`.
-fn on_bar(h: &mut Harness, pane: Rect, glyph: &str) -> Pos2 {
+pub(super) fn on_bar(h: &mut Harness, pane: Rect, glyph: &str) -> Pos2 {
     let found = h.texts(glyph);
     let button = found
         .iter()
@@ -42,7 +46,7 @@ fn on_bar(h: &mut Harness, pane: Rect, glyph: &str) -> Pos2 {
 }
 
 /// Where the pane with `session`'s terminal is.
-fn place_of(h: &mut Harness, session: u32) -> Rect {
+pub(super) fn place_of(h: &mut Harness, session: u32) -> Rect {
     let p = h.probe();
     let pane = p.panes.iter().find(|pane| pane.session == Some(session));
     pane.and_then(|pane| pane.rect).expect("it is on screen")
@@ -132,6 +136,33 @@ fn resizing_and_flipping(h: &mut Harness) {
     h.click_text("Switch to Side by Side");
     assert!(h.probe().layout.contains('|'));
     assert!(h.typed(1).is_empty() && h.typed(2).is_empty());
+}
+
+/// The bug: a divider pressed from the first column of the terminal beside it,
+/// moved and let go before one frame, selected that terminal's text.
+fn divider_let_go_at_once(h: &mut Harness) {
+    side_by_side(h);
+    let right = place_of(h, 2);
+    // Still the terminal's, and near enough to grab the divider.
+    let edge = Pos2::new(right.min.x + 5.0, right.center().y);
+    let far = edge + vec2(200.0, 100.0);
+    h.move_to(edge);
+    h.send_button(PointerButton::Primary, true);
+    h.send_move(far);
+    h.send_button(PointerButton::Primary, false);
+    h.record("let go in the terminal");
+    h.copy("as before");
+    h.key(Modifiers::COMMAND, Key::C);
+    assert_eq!(h.clipboard(), "as before", "nothing is selected");
+
+    // Away from the edge the same selects.
+    h.move_to(far);
+    h.send_button(PointerButton::Primary, true);
+    h.send_move(edge);
+    h.send_button(PointerButton::Primary, false);
+    h.frame();
+    h.key(Modifiers::COMMAND, Key::C);
+    assert_ne!(h.clipboard(), "as before", "blank, but selected");
 }
 
 /// Every way out of split mode: nothing closes.

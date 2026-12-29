@@ -30,20 +30,30 @@ impl Harness {
 
     /// Moves the pointer there and draws a frame.
     pub fn move_to(&mut self, to: Pos2) {
+        self.send_move(to);
+        self.frame();
+    }
+
+    /// The same without drawing.
+    pub fn send_move(&mut self, to: Pos2) {
         self.pointer = Some(to);
         let zoom = self.zoom();
         let window = self.windows().focused().rect.min;
         put_pointer_on_screen(Some(window + to.to_vec2() * zoom));
         self.send(Event::PointerMoved(to));
-        self.frame();
     }
 
     /// Takes the pointer out of the window, so nothing is hovered.
     pub fn leave(&mut self) {
+        self.send_leave();
+        self.frame();
+    }
+
+    /// The same without drawing: a finger lifted from a touch screen.
+    pub fn send_leave(&mut self) {
         self.pointer = None;
         put_pointer_on_screen(None);
         self.send(Event::PointerGone);
-        self.frame();
     }
 
     /// Presses or releases a button where the pointer is.
@@ -233,12 +243,24 @@ impl Harness {
     /// Presses several chords before one frame, so that it gets them all, and
     /// lets go of them. Like [`Harness::key_now`] it waits for nothing first.
     pub fn keys_at_once(&mut self, chords: &[(Modifiers, Key)]) {
+        self.send_keys(chords);
+        self.frame();
+    }
+
+    /// [`Harness::keys_at_once`] with the frame left to come, for what else
+    /// it is to bring.
+    pub fn send_keys(&mut self, chords: &[(Modifiers, Key)]) {
         for &(modifiers, key) in chords {
             let held = self.press_now(modifiers, key);
             self.release(key);
             self.hold(held);
         }
-        self.frame();
+    }
+
+    /// `key`, which is down, sends itself again, as a key held down does.
+    /// The frame is left to come.
+    pub fn repeat_key(&mut self, key: Key) {
+        self.press(key, None);
     }
 
     /// A press of `key` for the window `number` (1 is the main one), whichever
@@ -259,9 +281,15 @@ impl Harness {
     /// Minimizes the focused window, or brings it back.
     pub fn minimize(&mut self, minimized: bool) {
         self.rest();
+        self.minimize_now(minimized);
+        self.frame();
+    }
+
+    /// [`Harness::minimize`] before a frame has read what was sent. The frame
+    /// is left to come.
+    pub fn minimize_now(&mut self, minimized: bool) {
         self.windows().focused().info.minimized = Some(minimized);
         self.touch();
-        self.frame();
     }
 
     /// Types `text`, a key and a frame per character.

@@ -9,6 +9,7 @@
 
 use std::io;
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
 use super::conflict_parser::{
     parse_conflict_file, reconstruct_content, resolve_all, resolve_block, ConflictFile, Resolution,
@@ -30,16 +31,25 @@ const NO_MARKERS: &str = "It holds none of git's conflict markers: it was resolv
 const NOT_TEXT: &str = "It is not text. Put the version you want in its place, \
      then mark it as resolved with +.";
 
+/// A choice counts only this long after the file was shown again: before that
+/// it was aimed at what the pane showed until then, as the second click of a
+/// double click is.
+const TIME_TO_SEE: Duration = Duration::from_millis(500);
+
 #[derive(Clone, Debug)]
 pub(super) struct ConflictResolverState {
     pub(super) path: PathBuf,
     /// How long git's markers are in this file.
     pub(super) marker_len: usize,
     pub(super) content: ConflictFile,
+    /// Which reading of the file `content` is: another one numbers its
+    /// conflicts anew. Choices made here are no other reading.
+    pub(super) reading: u64,
     pub(super) resolved_count: usize,
     pub(super) side_by_side: bool,
-    /// The last choice was not written: the file had been changed.
-    pub(super) changed_outside: bool,
+    /// The last choice was not written, for the file had been changed: since
+    /// when the pane shows it as it is now.
+    pub(super) shown_again_at: Option<Instant>,
 }
 
 /// What became of a choice.
@@ -60,9 +70,10 @@ impl ConflictResolverState {
             content: parse_conflict_file(text, marker_len),
             path,
             marker_len,
+            reading: 0,
             resolved_count: 0,
             side_by_side: false,
-            changed_outside: false,
+            shown_again_at: None,
         }
     }
 
@@ -73,19 +84,23 @@ impl ConflictResolverState {
         let changed = now != reconstruct_content(&self.content.blocks);
         if changed {
             self.content = parse_conflict_file(&now, self.marker_len);
+            self.reading += 1;
             self.resolved_count = 0;
         }
         Ok(changed)
     }
 
-    fn choose(&mut self, action: ConflictAction) -> Chosen {
+    fn choose(&mut self, action: ConflictAction, now: Instant) -> Chosen {
         match self.refresh() {
-            Ok(changed) => self.changed_outside = changed,
+            Ok(true) => self.shown_again_at = Some(now),
+            Ok(false) => {}
             Err(e) => return self.failed("read", &e),
         }
-        if self.changed_outside {
+        let seen = |shown| now.saturating_duration_since(shown) >= TIME_TO_SEE;
+        if !self.shown_again_at.is_none_or(seen) {
             return Chosen::ShownAgain;
         }
+        self.shown_again_at = None;
         if self.content.total_conflicts == 0 {
             // Nothing to choose: writing would bring back a file that is gone.
             return Chosen::ShownAgain;
@@ -159,7 +174,7 @@ impl App {
         let Some(state) = self.conflict_resolver_mut(pane_id) else {
             return;
         };
-        let kind = match state.choose(action) {
+        let kind = match state.choose(action, crate::clock::now()) {
             Chosen::Written if state.all_resolved() => FlashKind::Success,
             Chosen::Written => return,
             Chosen::ShownAgain => FlashKind::Neutral,
@@ -181,7 +196,7 @@ impl App {
         if let Some((pane_id, state)) = open {
             state.marker_len = marker_len;
             match state.refresh() {
-                Ok(_) => state.changed_outside = false,
+                Ok(_) => state.shown_again_at = None,
                 Err(e) => {
                     state.failed("read", &e);
                 }
@@ -263,6 +278,17 @@ two of theirs
 >>>>>>> br
 ";
 
+    impl ConflictResolverState {
+        /// A choice made once the pane was seen.
+        fn choose_later(&mut self, action: ConflictAction) -> Chosen {
+            let shown = self.shown_again_at;
+            self.choose(
+                action,
+                shown.map_or_else(Instant::now, |at| at + TIME_TO_SEE),
+            )
+        }
+    }
+
     fn take(conflict_index: usize, resolution: Resolution) -> ConflictAction {
         ConflictAction::Single {
             conflict_index,
@@ -285,10 +311,16 @@ two of theirs
     #[test]
     fn each_choice_is_written_at_once() {
         let (_dir, mut state) = opened(TWO);
-        assert_eq!(state.choose(take(0, Resolution::Ours)), Chosen::Written);
+        assert_eq!(
+            state.choose_later(take(0, Resolution::Ours)),
+            Chosen::Written
+        );
         assert!(read(&state).starts_with("top\none of ours\nmiddle\n<<<<<<< HEAD\n"));
         assert!(!state.all_resolved());
-        assert_eq!(state.choose(ConflictAction::AllTheirs), Chosen::Written);
+        assert_eq!(
+            state.choose_later(ConflictAction::AllTheirs),
+            Chosen::Written
+        );
         assert_eq!(read(&state), "top\none of ours\nmiddle\ntwo of theirs\n");
         assert!(state.all_resolved());
     }
@@ -301,7 +333,7 @@ two of theirs
         let link = dir.path().join("link.txt");
         std::os::unix::fs::symlink(&state.path, &link).unwrap();
         let mut through_link = ConflictResolverState::showing(link.clone(), TWO, MARKER_LEN);
-        let chosen = through_link.choose(ConflictAction::AllOurs);
+        let chosen = through_link.choose_later(ConflictAction::AllOurs);
         assert_eq!(chosen, Chosen::Written);
         assert!(link.is_symlink());
         assert_eq!(read(&state), "top\none of ours\nmiddle\ntwo of ours\n");
@@ -320,30 +352,55 @@ two of theirs
         assert_eq!(to_resolve(&state.path, MARKER_LEN).unwrap_err(), NOT_TEXT);
     }
 
+    /// The bug: the second click of a double click on All Ours was made for
+    /// every conflict of a file that had only just come up.
+    #[test]
+    fn a_file_shown_again_is_seen_before_a_choice_in_it_counts() {
+        let (_dir, mut state) = opened(TWO);
+        let edited = TWO.replace("middle", "middle, edited elsewhere");
+        std::fs::write(&state.path, &edited).unwrap();
+        let shown = Instant::now();
+        let all = || ConflictAction::AllOurs;
+
+        assert_eq!(state.choose(all(), shown), Chosen::ShownAgain);
+        let second_click = shown + TIME_TO_SEE / 2;
+        assert_eq!(state.choose(all(), second_click), Chosen::ShownAgain);
+        assert_eq!(read(&state), edited);
+        assert!(state.shown_again_at.is_some(), "the pane still says so");
+
+        assert_eq!(state.choose(all(), shown + TIME_TO_SEE), Chosen::Written);
+        assert_eq!(state.conflicts(), state.resolved_count);
+    }
+
     #[test]
     fn a_file_changed_outside_is_shown_and_never_written_over() {
         let (_dir, mut state) = opened(TWO);
         let edited = TWO.replace("middle", "middle, edited elsewhere");
         std::fs::write(&state.path, &edited).unwrap();
 
-        let chosen = state.choose(take(0, Resolution::Ours));
+        let chosen = state.choose_later(take(0, Resolution::Ours));
         assert_eq!(chosen, Chosen::ShownAgain);
         assert_eq!(read(&state), edited);
-        assert!(state.changed_outside, "and the pane says so");
+        assert!(state.shown_again_at.is_some(), "and the pane says so");
+        assert_eq!(state.reading, 1);
 
         // Now that it is shown, the same choice counts.
-        assert_eq!(state.choose(take(0, Resolution::Ours)), Chosen::Written);
-        assert!(!state.changed_outside);
+        assert_eq!(
+            state.choose_later(take(0, Resolution::Ours)),
+            Chosen::Written
+        );
+        assert!(!state.shown_again_at.is_some());
+        assert_eq!(state.reading, 1, "a choice made here is no other reading");
         assert!(read(&state).starts_with("top\none of ours\nmiddle, edited elsewhere\n"));
     }
 
     #[test]
     fn an_aborted_merge_stays_aborted() {
         let (_dir, mut state) = opened(TWO);
-        state.choose(take(0, Resolution::Ours));
+        state.choose_later(take(0, Resolution::Ours));
         let restored = "top\none of ours\nmiddle\ntwo of ours\n";
         std::fs::write(&state.path, restored).unwrap();
-        let chosen = state.choose(take(1, Resolution::Theirs));
+        let chosen = state.choose_later(take(1, Resolution::Theirs));
         assert_eq!(chosen, Chosen::ShownAgain);
         assert_eq!(read(&state), restored);
         assert_eq!(state.content.total_conflicts, 0, "nothing left to choose");
@@ -353,10 +410,13 @@ two of theirs
     fn a_deleted_file_is_not_brought_back() {
         let (_dir, mut state) = opened(TWO);
         std::fs::remove_file(&state.path).unwrap();
-        assert_eq!(state.choose(ConflictAction::AllOurs), Chosen::ShownAgain);
+        assert_eq!(
+            state.choose_later(ConflictAction::AllOurs),
+            Chosen::ShownAgain
+        );
         assert!(!state.path.exists());
         assert_eq!(state.content.total_conflicts, 0);
-        state.choose(ConflictAction::AllOurs);
+        state.choose_later(ConflictAction::AllOurs);
         assert!(!state.path.exists(), "nor by choosing again");
     }
 
@@ -364,7 +424,7 @@ two of theirs
     fn a_conflict_it_cannot_resolve_is_never_done() {
         let unclear = "<<<<<<< HEAD\nInstall\n=======\na\n=======\nb\n>>>>>>> br\n";
         let (_dir, mut state) = opened(&format!("{TWO}{unclear}"));
-        assert_eq!(state.choose(ConflictAction::AllOurs), Chosen::Written);
+        assert_eq!(state.choose_later(ConflictAction::AllOurs), Chosen::Written);
         assert!(read(&state).ends_with(unclear));
         assert_eq!((state.resolved_count, state.conflicts()), (2, 3));
         assert!(!state.all_resolved());
@@ -376,7 +436,7 @@ two of theirs
         // A folder in the file's place can be neither read nor written.
         std::fs::remove_file(&state.path).unwrap();
         std::fs::create_dir(&state.path).unwrap();
-        assert_eq!(state.choose(ConflictAction::AllOurs), Chosen::Failed);
+        assert_eq!(state.choose_later(ConflictAction::AllOurs), Chosen::Failed);
         assert_eq!(state.resolved_count, 0);
         assert_eq!(state.content.total_conflicts, 2);
     }
@@ -384,7 +444,7 @@ two of theirs
     #[test]
     fn opening_it_again_shows_the_next_conflict() {
         let (_dir, mut state) = opened(TWO);
-        state.choose(ConflictAction::AllOurs);
+        state.choose_later(ConflictAction::AllOurs);
         assert!(!state.refresh().unwrap(), "its own writes are no change");
         assert!(state.all_resolved());
         std::fs::write(&state.path, TWO.replace("one", "three")).unwrap();

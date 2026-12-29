@@ -7,6 +7,7 @@ use super::input::ime::TerminalIme;
 use super::input::mouse_reports::MouseReports;
 use super::input::selection::{Clicks, SelectionState};
 use super::links::TerminalLinks;
+use crate::app::held_keys::HeldKeys;
 use crate::app::App;
 use crate::renderer::terminal_pass::TerminalGeometry;
 use crate::search::SearchState;
@@ -52,7 +53,7 @@ pub(in crate::app) struct TerminalState {
     pub menu_pos: Option<egui::Pos2>,
     /// Keys `raw_input_hook` kept from egui: the navigation keys, which the
     /// terminal still gets, or Ctrl+Tab held back from a text box.
-    pub held_keys: Vec<egui::Event>,
+    pub held_keys: HeldKeys,
 }
 
 impl TerminalState {
@@ -65,7 +66,7 @@ impl TerminalState {
             drawn: Vec::new(),
             links: TerminalLinks::default(),
             menu_pos: None,
-            held_keys: Vec::new(),
+            held_keys: HeldKeys::default(),
         }
     }
 }

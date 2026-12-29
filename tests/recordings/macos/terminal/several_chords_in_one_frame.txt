@@ -1,4 +1,4 @@
-== 1. three presses, two terminals
+== 1. three presses, three terminals
 -- drawn
 window 1 "alpha — alpha"
   within 0,0 1280×800
@@ -58,13 +58,16 @@ window 1 "alpha — alpha"
     box 6,149 3×26 r6,0,0,6 #89b4fa
     text 18,154.38 31.62×14.97 "alpha" #a6adc8
   within 6,178 167×26
-    box 6,178 167×26 r6 #313244
     box 6,178 3×26 r6,0,0,6 #89b4fa
+    text 18,183.38 31.62×14.97 "alpha" #a6adc8
+  within 6,207 167×26
+    box 6,207 167×26 r6 #313244
+    box 6,207 3×26 r6,0,0,6 #89b4fa
   within 0,120 180×401.81
-    box 149,178 24×26 r6 #11050814
-    text 157.05,182.94 7.9×16.13 "×" #e7a1be
-  within 6,178 167×26
-    text 18,183.38 31.62×14.97 "alpha" #cdd6f4
+    box 149,207 24×26 r6 #11050814
+    text 157.05,211.94 7.9×16.13 "×" #e7a1be
+  within 6,207 167×26
+    text 18,212.38 31.62×14.97 "alpha" #cdd6f4
   within 0,28 180×772
     line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
     box 6,529.8 167×270.2 #191927
@@ -159,15 +162,17 @@ new data/shell-integration/zsh/.zshrc
   Title("alpha — alpha")
   SetTheme(Dark)
 -- state
-focus: pane 2 in split 1
+focus: pane 3 in split 1
 splits: 1
-split 1: panes [0, 1, 2], shows 2
+split 1: panes [0, 1, 2, 3], shows 3
 pane 0: terminal "alpha", session 1, in alpha
 pane 1: terminal "alpha", session 2, in alpha
 pane 2: terminal "alpha", session 3, in alpha
+pane 3: terminal "alpha", session 4, in alpha
 session 1: zsh "Session 1" 94×41 in /private/tmp/ts-scenarios/several_chords_in_one_frame/work/alpha
 session 2: zsh "Session 2" 107×45 in /private/tmp/ts-scenarios/several_chords_in_one_frame/work/alpha
 session 3: zsh "Session 3" 107×45 in /private/tmp/ts-scenarios/several_chords_in_one_frame/work/alpha
+session 4: zsh "Session 4" 107×45 in /private/tmp/ts-scenarios/several_chords_in_one_frame/work/alpha
 panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha
 
@@ -232,13 +237,16 @@ window 1 "alpha — alpha"
     box 6,149 3×26 r6,0,0,6 #89b4fa
     text 18,154.38 31.62×14.97 "alpha" #a6adc8
   within 6,178 167×26
-    box 6,178 167×26 r6 #313244
     box 6,178 3×26 r6,0,0,6 #89b4fa
+    text 18,183.38 31.62×14.97 "alpha" #a6adc8
+  within 6,207 167×26
+    box 6,207 167×26 r6 #313244
+    box 6,207 3×26 r6,0,0,6 #89b4fa
   within 0,120 180×401.81
-    box 149,178 24×26 r6 #11050814
-    text 157.05,182.94 7.9×16.13 "×" #e7a1be
-  within 6,178 167×26
-    text 18,183.38 31.62×14.97 "alpha" #cdd6f4
+    box 149,207 24×26 r6 #11050814
+    text 157.05,211.94 7.9×16.13 "×" #e7a1be
+  within 6,207 167×26
+    text 18,212.38 31.62×14.97 "alpha" #cdd6f4
   within 0,28 180×772
     line 39.4,525.8 to 139.6,525.8 #3b3c4f 1
     box 6,529.8 167×270.2 #191927
@@ -456,6 +464,52 @@ window 1 "alpha — alpha"
     box 440,635 13×20 r0,3,3,0 #40a02b
   within 0,0 1280×800
     box 0,0 1280×800 #0000008c
+    box 15,7 1250×786 r8 #1e1e2e edge #3c3c3c 1 inside
+    text 32,24.94 92.24×16.13 "Quick Switcher" #cdd6f4
+    box 148.81,24 47.78×18 r3 #45475a
+    text 152.81,26.25 39.03×12.66 "⌃⇧Space" #c3c8da
+    box 1224,24 24×24 r6 #323232
+    text 1232.05,27.94 7.9×16.13 "×" #cdd6f4
+    fill 31,60.5 23×14 #333c56
+    text 34,61.25 18.51×12.66 "1-9 " #cdd6f4
+    text 60.53,61.25 83.03×12.66 "select workspace" #a6adc8
+    fill 163.22,60.5 11×14 #45475a
+    text 166.22,61.25 6.51×12.66 "/ " #cdd6f4
+    text 181.19,61.25 31.26×12.66 "search" #a6adc8
+    fill 231.97,60.5 34×14 #45475a
+    text 234.97,61.25 29.51×12.66 "Enter " #cdd6f4
+    text 272.75,61.25 52.26×12.66 "first match" #a6adc8
+    fill 344.75,60.5 23×14 #45475a
+    text 347.75,61.25 18.51×12.66 "Esc " #cdd6f4
+    text 374.63,61.25 25.03×12.66 "close" #a6adc8
+    line 32,87 to 1248,87 #3c3c3c 1
+  within 32,0 1216×800
+    box 32,101 65.16×26 r6 #58709e
+    fill 37,106.5 13×14 #00000028
+    text 40,107.25 8.51×12.66 "1 " #ffffff
+    text 57.22,105.94 33.13×16.13 "alpha" #ffffff
+    box 32,134 100.75×39 r6 #313244
+    fill 37,139.5 13×14 #969cb6
+    text 40,140.25 8.51×12.66 "a " #1e1e2e
+    text 56.63,137.88 53.33×14.97 "Session 1" #cdd6f4
+    text 56.63,155.75 69.6×12.66 "…/work/alpha" #969cb6
+    box 32,178 101.56×39 r6 #313244
+    fill 37,183.5 14×14 #969cb6
+    text 40,184.25 9.51×12.66 "b " #1e1e2e
+    text 57.44,181.88 53.33×14.97 "Session 2" #cdd6f4
+    text 57.44,199.75 69.6×12.66 "…/work/alpha" #969cb6
+    box 32,222 100.19×39 r6 #313244
+    fill 37,227.5 12×14 #969cb6
+    text 40,228.25 7.51×12.66 "c " #1e1e2e
+    text 56.06,225.88 53.33×14.97 "Session 3" #cdd6f4
+    text 56.06,243.75 69.6×12.66 "…/work/alpha" #969cb6
+    box 32,266 101.56×39 r6 #45475a
+    fill 37,271.5 14×14 #969cb6
+    text 40,272.25 9.51×12.66 "d " #1e1e2e
+    text 57.44,269.88 53.33×14.97 "Session 4" #cdd6f4
+    text 57.44,287.75 69.6×12.66 "…/work/alpha" #b9bdce
+  within 0,0 1280×800
+    box 0,0 1280×800 #0000008c
     box 279,114 722×577 r12 blur 12 #0b0b1396
     box 283,116 714×569 r8 #1e1e2e edge #585b70 1 inside
     text 300,133.94 121.99×16.13 "Keyboard Shortcuts" #ffffff
@@ -622,59 +676,20 @@ window 1 "alpha — alpha"
     text 951,527.25 9.9×12.66 "⌘" #c3c8da
     text 961,526.25 6.51×12.66 "P" #c3c8da
     text 640,525.38 104.12×14.97 "Command palette" #cdd6f4
-  within 0,0 1280×800
-    box 0,0 1280×800 #0000008c
-    box 15,7 1250×786 r8 #1e1e2e edge #3c3c3c 1 inside
-    text 32,24.94 92.24×16.13 "Quick Switcher" #cdd6f4
-    box 148.81,24 47.78×18 r3 #45475a
-    text 152.81,26.25 39.03×12.66 "⌃⇧Space" #c3c8da
-    box 1224,24 24×24 r6 #323232
-    text 1232.05,27.94 7.9×16.13 "×" #cdd6f4
-    fill 31,60.5 23×14 #333c56
-    text 34,61.25 18.51×12.66 "1-9 " #cdd6f4
-    text 60.53,61.25 83.03×12.66 "select workspace" #a6adc8
-    fill 163.22,60.5 11×14 #45475a
-    text 166.22,61.25 6.51×12.66 "/ " #cdd6f4
-    text 181.19,61.25 31.26×12.66 "search" #a6adc8
-    fill 231.97,60.5 34×14 #45475a
-    text 234.97,61.25 29.51×12.66 "Enter " #cdd6f4
-    text 272.75,61.25 52.26×12.66 "first match" #a6adc8
-    fill 344.75,60.5 23×14 #45475a
-    text 347.75,61.25 18.51×12.66 "Esc " #cdd6f4
-    text 374.63,61.25 25.03×12.66 "close" #a6adc8
-    line 32,87 to 1248,87 #3c3c3c 1
-  within 32,0 1216×800
-    box 32,101 65.16×26 r6 #58709e
-    fill 37,106.5 13×14 #00000028
-    text 40,107.25 8.51×12.66 "1 " #ffffff
-    text 57.22,105.94 33.13×16.13 "alpha" #ffffff
-    box 32,134 100.75×39 r6 #313244
-    fill 37,139.5 13×14 #969cb6
-    text 40,140.25 8.51×12.66 "a " #1e1e2e
-    text 56.63,137.88 53.33×14.97 "Session 1" #cdd6f4
-    text 56.63,155.75 69.6×12.66 "…/work/alpha" #969cb6
-    box 32,178 101.56×39 r6 #313244
-    fill 37,183.5 14×14 #969cb6
-    text 40,184.25 9.51×12.66 "b " #1e1e2e
-    text 57.44,181.88 53.33×14.97 "Session 2" #cdd6f4
-    text 57.44,199.75 69.6×12.66 "…/work/alpha" #969cb6
-    box 32,222 100.19×39 r6 #45475a
-    fill 37,227.5 12×14 #969cb6
-    text 40,228.25 7.51×12.66 "c " #1e1e2e
-    text 56.06,225.88 53.33×14.97 "Session 3" #cdd6f4
-    text 56.06,243.75 69.6×12.66 "…/work/alpha" #b9bdce
 -- window
 "alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 600 ms
 -- state
-focus: pane 2 in split 1
+focus: pane 3 in split 1
 splits: 1
-split 1: panes [0, 1, 2], shows 2
+split 1: panes [0, 1, 2, 3], shows 3
 pane 0: terminal "alpha", session 1, in alpha
 pane 1: terminal "alpha", session 2, in alpha
 pane 2: terminal "alpha", session 3, in alpha
+pane 3: terminal "alpha", session 4, in alpha
 session 1: zsh "Session 1" 94×41 in /private/tmp/ts-scenarios/several_chords_in_one_frame/work/alpha
 session 2: zsh "Session 2" 107×45 in /private/tmp/ts-scenarios/several_chords_in_one_frame/work/alpha
 session 3: zsh "Session 3" 107×45 in /private/tmp/ts-scenarios/several_chords_in_one_frame/work/alpha
+session 4: zsh "Session 4" 107×45 in /private/tmp/ts-scenarios/several_chords_in_one_frame/work/alpha
 panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha
 open: settings, shortcuts, switcher

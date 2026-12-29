@@ -144,8 +144,8 @@ window 1 "alpha — alpha"
     box 647,495 146×22 r6 #323232
     text 651,498.38 53.32×14.97 "Select All" #cdd6f4
 -- shell
-session 1 zsh received "\e[O\e[Iaftersame frame\e[O"
-session 2 zsh received "with the press"
+session 1 zsh received "\e[O\e[Iafter\e[O"
+session 2 zsh received "same frame"
 -- files
 new data/notes/
 new data/shell-integration/

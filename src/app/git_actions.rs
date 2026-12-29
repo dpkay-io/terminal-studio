@@ -1,20 +1,19 @@
 //! What the git panel's buttons do, and what comes back from the git threads.
 
-use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
+use std::path::Path;
+use std::time::Duration;
 
 use super::feedback::{FlashKind, FlashTarget};
 use super::git_change::{Change, Outcome};
 use super::git_dialogs::{FileQuestion, RevertQuestion};
 use super::git_worker::{Changed, GitPlace};
-use super::pane::{FileDiffState, PaneContent, PaneEntry, RightTab};
+use super::pane::{FileDiffState, PaneContent, RightTab};
 use super::ui::git_panel::{GitProblem, PanelAction};
 use super::App;
-use crate::pane_tree::PaneNode;
 use crate::theme;
 
 /// A second click within this opens the file instead of its diff.
-const DOUBLE_CLICK_WINDOW: Duration = Duration::from_millis(350);
+pub(in crate::app) const DOUBLE_CLICK_WINDOW: Duration = Duration::from_millis(350);
 
 impl App {
     /// The repository of the active tab, for what is asked in its panel.
@@ -173,7 +172,7 @@ impl App {
         self.git_problems.insert(root.to_path_buf(), problem);
     }
 
-    fn diffs_mut(&mut self) -> impl Iterator<Item = &mut FileDiffState> {
+    pub(in crate::app) fn diffs_mut(&mut self) -> impl Iterator<Item = &mut FileDiffState> {
         let panes = self.pane_state.panes.iter_mut();
         panes.filter_map(|pane| match &mut pane.content {
             PaneContent::FileDiff(state) => Some(state),
@@ -192,87 +191,6 @@ impl App {
                 diff.highlight_theme = theme;
                 state.to_read = true;
             }
-        }
-    }
-
-    /// Shows the diffs that were read, and has those on screen in this window
-    /// read that may be out of date. The others wait until they are shown.
-    pub(super) fn read_shown_diffs(&mut self) {
-        for pane in &mut self.pane_state.panes {
-            let PaneContent::FileDiff(state) = &mut pane.content else {
-                continue;
-            };
-            state.take_answer();
-            let mut splits = self.pane_state.groups.values();
-            if state.wants_to_be_read() && splits.any(|split| split.active_pane_id == Some(pane.id))
-            {
-                state.read_by(&self.workers.git_worker);
-            }
-        }
-    }
-
-    /// Opens the diff of a file clicked in the panel, once a second click
-    /// can't come any more.
-    pub(super) fn open_clicked_diff(&mut self, ctx: &egui::Context) {
-        let due = |(_, clicked): &mut (PathBuf, Instant)| {
-            crate::clock::elapsed(*clicked) >= DOUBLE_CLICK_WINDOW
-        };
-        let Some((file, _)) = self.next_frame.diff.take_if(due) else {
-            return;
-        };
-        let open = self.pane_state.panes.iter().find(
-            |pane| matches!(&pane.content, PaneContent::FileDiff(state) if state.path == file),
-        );
-        let pane_id = match open.map(|pane| pane.id) {
-            Some(pane_id) => {
-                // The file may have changed where nobody watches.
-                self.diffs_mut()
-                    .filter(|diff| diff.path == file)
-                    .for_each(|diff| diff.to_read = true);
-                pane_id
-            }
-            None => {
-                let pane_id = self.create_diff_pane(file);
-                self.pane_state.pane_trees.insert(
-                    pane_id,
-                    PaneNode::Leaf {
-                        pane_id,
-                        last_size: (0, 0),
-                    },
-                );
-                let split = self.pane_state.focused_group_id;
-                self.pane_state.add_pane_to_group(split, pane_id, None);
-                pane_id
-            }
-        };
-        self.activate_and_scroll_to_pane(pane_id);
-        ctx.request_repaint();
-    }
-
-    /// Adds a pane for the changes to `file`, in no split yet.
-    pub(super) fn create_diff_pane(&mut self, file: PathBuf) -> u32 {
-        let entry = self.new_diff_pane(file);
-        let pane_id = entry.id;
-        self.pane_state.panes.push(entry);
-        pane_id
-    }
-
-    /// A pane for the changes to `file`, which are read once it is shown.
-    pub(super) fn new_diff_pane(&mut self, file: PathBuf) -> PaneEntry {
-        let id = self.pane_state.next_pane_id;
-        self.pane_state.next_pane_id += 1;
-        PaneEntry {
-            id,
-            content: PaneContent::FileDiff(FileDiffState::loading(
-                file,
-                self.settings.diff_view_mode,
-                self.active_group,
-            )),
-            manual_width: None,
-            last_size: (0, 0),
-            labels: vec![],
-            last_active_at: crate::util::now_millis(),
-            workspace_id: self.active_group,
         }
     }
 }

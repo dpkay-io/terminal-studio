@@ -178,8 +178,16 @@ impl Harness {
 
     /// The chords of `actions`, all pressed before one frame.
     pub fn shortcuts_at_once(&mut self, actions: &[AppAction]) {
-        let chords: Vec<_> = actions.iter().map(|&action| chord_of(action)).collect();
-        self.keys_at_once(&chords);
+        for &action in actions {
+            self.send_shortcut(action);
+        }
+        self.frame();
+    }
+
+    /// Presses the chord of `action` and leaves the frame to come, for what
+    /// else it is to bring.
+    pub fn send_shortcut(&mut self, action: AppAction) {
+        self.send_keys(&[chord_of(action)]);
     }
 
     pub fn escape(&mut self) {

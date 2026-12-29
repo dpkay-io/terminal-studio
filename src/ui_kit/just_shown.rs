@@ -1,20 +1,41 @@
 //! Whether something drawn each frame while it is open has just opened: when
 //! its text box takes the keyboard.
 
-/// Whether `id` was not drawn in this window's previous frame. Called once in
-/// each frame it is drawn.
+/// Whether `id` was not drawn in this window's previous frame, not counting
+/// those it drew nothing in ([`nothing_drawn`]). Called once in each frame it
+/// is drawn.
 ///
 /// Kept per window: a dialog all windows draw takes the keyboard in each of
 /// them, not only in the one that drew it first.
 pub fn just_shown(ctx: &egui::Context, id: egui::Id) -> bool {
     let slot = id.with("last_shown").with(ctx.viewport_id());
-    let pass = ctx.cumulative_pass_nr();
+    let pass = drawn_pass_nr(ctx);
     let last = ctx.data_mut(|data| {
         let last = data.get_temp::<u64>(slot);
         data.insert_temp(slot, pass);
         last
     });
     last.is_none_or(|last| last + 1 < pass)
+}
+
+/// This window draws nothing in this frame, as it is minimized. What was open
+/// in it still is, and doesn't take the keyboard again once it is back.
+pub fn nothing_drawn(ctx: &egui::Context) {
+    let slot = not_drawn_slot(ctx);
+    ctx.data_mut(|data| *data.get_temp_mut_or_default::<u64>(slot) += 1);
+}
+
+/// The number of this pass among those the window drew something in. While it
+/// draws nothing, that of the last one.
+pub(super) fn drawn_pass_nr(ctx: &egui::Context) -> u64 {
+    let slot = not_drawn_slot(ctx);
+    let not_drawn = ctx.data(|data| data.get_temp::<u64>(slot));
+    ctx.cumulative_pass_nr() - not_drawn.unwrap_or_default()
+}
+
+/// How many frames this window drew nothing in.
+fn not_drawn_slot(ctx: &egui::Context) -> egui::Id {
+    egui::Id::unique("frames_not_drawn").with(ctx.viewport_id())
 }
 
 #[cfg(test)]
@@ -41,6 +62,25 @@ mod tests {
         let main = egui::ViewportId::ROOT;
         assert!(frame(&ctx, main, true));
         assert!(!frame(&ctx, main, true));
+        assert!(!frame(&ctx, main, false));
+        assert!(frame(&ctx, main, true), "opened again");
+    }
+
+    /// The bug: a find bar left open took the keyboard from the notes when a
+    /// minimized window was back.
+    #[test]
+    fn frames_that_draw_nothing_close_nothing() {
+        let ctx = egui::Context::default();
+        let main = egui::ViewportId::ROOT;
+        let away = || {
+            for _ in 0..3 {
+                run_pass(&ctx, egui::RawInput::default(), nothing_drawn);
+            }
+        };
+        frame(&ctx, main, true);
+        away();
+        assert!(!frame(&ctx, main, true), "still open");
+        away();
         assert!(!frame(&ctx, main, false));
         assert!(frame(&ctx, main, true), "opened again");
     }

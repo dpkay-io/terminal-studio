@@ -42,7 +42,7 @@ pub(super) struct FileEditorState {
     /// that text is known, and then any edit counts as unsaved.
     pub(super) saved_text_hash: Option<u64>,
     /// The file's text changed behind unsaved edits: the editor never showed
-    /// the version `saved_text_hash` stands for (`save_guard`).
+    /// the version `saved_text_hash` stands for (`features/editor/save.rs`).
     pub(super) unseen_file_text: bool,
     /// The user gave up the edits for the file's text (`use_file_text`).
     pub(super) drop_edits: bool,
@@ -59,7 +59,7 @@ pub(super) struct FileEditorState {
 /// Fingerprint of an editor's text, compared to tell whether the buffer
 /// still matches its file. Computed once per edit, never per frame. Also kept
 /// in the saved session: should Rust ever change the algorithm, edits
-/// restored then are asked about once when they are saved (`save_guard`).
+/// restored then are asked about once when they are saved (`features/editor/save.rs`).
 pub(super) fn text_hash(text: &str) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
@@ -195,7 +195,7 @@ impl FileEditorState {
         }
     }
 
-    /// Write the buffer to its file, whatever that holds (`save_guard` looks
+    /// Write the buffer to its file, whatever that holds (`features/editor/save.rs` looks
     /// first). An untitled buffer has none and needs a Save As instead, so it
     /// is left alone and reported as not saved.
     pub(super) fn write_to_disk(&mut self) -> bool {

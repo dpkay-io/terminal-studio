@@ -4,6 +4,7 @@
 use egui::PointerButton;
 
 use super::git_steps::{back_to, commit, open_git, read, record_the_flash};
+use super::same_frame::send_click;
 use crate::app::testkit::{Area, Harness, Scenario};
 use crate::shortcuts::AppAction;
 
@@ -19,6 +20,15 @@ pub(super) fn all() -> Vec<Scenario> {
             (
                 "a_file_changed_while_resolving",
                 a_file_changed_while_resolving,
+            ),
+            ("two_choices_before_a_frame_is_drawn", two_choices_at_once),
+            (
+                "a_double_click_on_all_ours_in_a_changed_file",
+                all_ours_double_clicked,
+            ),
+            (
+                "a_choice_made_twice_as_its_conflict_is_gone",
+                chosen_twice_as_it_is_gone,
             ),
             ("rebasing", rebasing),
             ("cherry_picking", cherry_picking),
@@ -270,6 +280,87 @@ fn a_file_changed_while_resolving(h: &mut Harness) {
     take(h, "Theirs");
     assert_eq!(read(h, STORY), restored);
     h.record("nothing left to resolve");
+}
+
+/// The bug: the second of two choices clicked before a frame was drawn was
+/// lost, inline as side by side.
+fn two_choices_at_once(h: &mut Harness) {
+    two_stories(h);
+    for side_by_side in [false, true] {
+        h.git_stops("alpha", &["merge", "feature"]);
+        if side_by_side {
+            pick(h, STORY);
+            h.settle("in conflict again", |p| p.shows("0/2 resolved"));
+            h.click_text("Side by Side");
+        } else {
+            open_git(h);
+            resolve(h, STORY);
+        }
+        let ours: Vec<_> = h.texts("Ours").iter().map(|r| r.center()).collect();
+        assert_eq!(ours.len(), 2, "one for each conflict");
+        for at in ours {
+            h.send_move(at);
+            send_click(h);
+        }
+        h.record(if side_by_side {
+            "both chosen, side by side"
+        } else {
+            "both chosen, inline"
+        });
+        assert_eq!(read(h, STORY), Some(story("one of main", "two of main")));
+        h.git("alpha", &["merge", "--abort"]);
+        h.settle("aborted", |p| !p.shows("Merging"));
+    }
+}
+
+/// Another program resolved the first conflict: the choice shows that, and
+/// the click after it, aimed at the pane as it was, is not made for the
+/// conflict that is the first one now.
+fn chosen_twice_as_it_is_gone(h: &mut Harness) {
+    two_stories(h);
+    h.git_stops("alpha", &["merge", "feature"]);
+    open_git(h);
+    resolve(h, STORY);
+    let ours = h.texts("Ours").first().expect("two of them").center();
+    let conflicts = read(h, STORY).expect("there");
+    let first = "<<<<<<< HEAD\none of main\n=======\none of feature\n>>>>>>> feature\n";
+    let edited = conflicts.replace(first, "one, elsewhere\n");
+    assert_ne!(edited, conflicts);
+    h.write_file("alpha/story.txt", &edited);
+    h.move_to(ours);
+    for _ in 0..2 {
+        send_click(h);
+        h.frame();
+    }
+    assert_eq!(read(h, STORY), Some(edited), "nothing is chosen");
+    h.record("the one conflict left, and the pane says why");
+
+    take(h, "Ours");
+    let chosen = story("one, elsewhere", "two of main");
+    assert_eq!(read(h, STORY), Some(chosen));
+}
+
+/// The bug: the first click showed what another program had written, the
+/// second one decided every conflict in it.
+fn all_ours_double_clicked(h: &mut Harness) {
+    two_stories(h);
+    h.git_stops("alpha", &["merge", "feature"]);
+    open_git(h);
+    resolve(h, STORY);
+    let edited = read(h, STORY).expect("there").replace("title", "edited");
+    let all_ours = h.find_text("All Ours").center();
+    h.write_file("alpha/story.txt", &edited);
+    h.click(all_ours, PointerButton::Primary);
+    // The file is drawn as it is now before the second click of the two.
+    h.frame();
+    h.button(PointerButton::Primary, true);
+    h.button(PointerButton::Primary, false);
+    assert_eq!(read(h, STORY), Some(edited), "nothing is chosen");
+    h.record("the file as it is now, nothing chosen in it");
+
+    take(h, "All Ours");
+    let chosen = story("one of main", "two of main").replace("title", "edited");
+    assert_eq!(read(h, STORY), Some(chosen), "it was seen by now");
 }
 
 /// `topic` changed the same line twice and is rebased onto a `main` that

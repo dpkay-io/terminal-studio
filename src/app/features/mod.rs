@@ -3,5 +3,8 @@
 //! parts of the app it uses for that, by name), and what comes of it
 //! (`actions`).
 
+pub(in crate::app) mod editor;
+mod git;
+pub(in crate::app) mod panes;
 pub(in crate::app) mod right_panel;
 pub(in crate::app) mod terminal;

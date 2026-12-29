@@ -2,19 +2,19 @@
 //! palette) Escape closes: the one opened last, which is the one on top.
 
 /// The open overlays of one window, the topmost last, each with the pass it
-/// was last drawn in.
+/// was last drawn in (`drawn_pass_nr`: they stay open in a minimized window).
 #[derive(Clone, Default)]
 struct OpenOverlays {
     open: Vec<(egui::Id, u64)>,
     /// The last pass any was drawn in, also one that closed in it.
-    last_drawn: u64,
+    last_drawn: Option<u64>,
 }
 
 impl OpenOverlays {
     /// `id` is drawn in `pass`: one that was not open goes on top, and those
     /// not drawn since the pass before are gone.
     fn seen(&mut self, id: egui::Id, pass: u64) {
-        self.last_drawn = pass;
+        self.last_drawn = Some(pass);
         self.open.retain(|(_, seen)| seen + 1 >= pass);
         match self.open.iter_mut().find(|(open, _)| *open == id) {
             Some((_, seen)) => *seen = pass,
@@ -35,13 +35,14 @@ fn slot(ctx: &egui::Context) -> egui::Id {
     egui::Id::unique("open_overlays").with(ctx.viewport_id())
 }
 
-/// Whether any overlay was drawn in this frame of the window.
-pub(super) fn any_overlay_drawn(ctx: &egui::Context) -> bool {
-    let (slot, pass) = (slot(ctx), ctx.cumulative_pass_nr());
+/// Whether any overlay was drawn in this frame of the window, or in the last
+/// one before it was minimized.
+pub fn any_overlay_drawn(ctx: &egui::Context) -> bool {
+    let (slot, pass) = (slot(ctx), super::just_shown::drawn_pass_nr(ctx));
     ctx.data_mut(|data| {
         data.get_temp_mut_or_default::<OpenOverlays>(slot)
             .last_drawn
-            == pass
+            == Some(pass)
     })
 }
 
@@ -57,7 +58,7 @@ pub fn is_top_overlay(ctx: &egui::Context, id: egui::Id) -> bool {
 /// each frame it is open.
 pub(super) fn escape_closes(ctx: &egui::Context, id: egui::Id) -> bool {
     let slot = slot(ctx);
-    let pass = ctx.cumulative_pass_nr();
+    let pass = super::just_shown::drawn_pass_nr(ctx);
     ctx.data_mut(|data| {
         data.get_temp_mut_or_default::<OpenOverlays>(slot)
             .seen(id, pass)
@@ -115,6 +116,31 @@ mod tests {
         assert!(frame(&ctx, &["palette"], false).is_empty());
         assert!(frame(&ctx, &["settings", "palette"], false).is_empty());
         assert_eq!(frame(&ctx, &["settings", "palette"], true), ["settings"]);
+    }
+
+    /// The bug: both were taken for new once a minimized window was back, and
+    /// the one drawn last was on top.
+    #[test]
+    fn the_one_on_top_stays_there_while_the_window_draws_nothing() {
+        let ctx = egui::Context::default();
+        frame(&ctx, &["palette"], false);
+        frame(&ctx, &["settings", "palette"], false);
+        for _ in 0..3 {
+            run_pass(&ctx, egui::RawInput::default(), super::super::nothing_drawn);
+        }
+        frame(&ctx, &["settings", "palette"], false);
+        assert_eq!(frame(&ctx, &["settings", "palette"], true), ["settings"]);
+    }
+
+    #[test]
+    fn none_is_drawn_before_the_first() {
+        let ctx = egui::Context::default();
+        for (open, drawn) in [(None, false), (Some("settings"), true), (None, false)] {
+            run_pass(&ctx, egui::RawInput::default(), |ctx| {
+                open.map(|name| escape_closes(ctx, egui::Id::unique(name)));
+                assert_eq!(any_overlay_drawn(ctx), drawn);
+            });
+        }
     }
 
     #[test]

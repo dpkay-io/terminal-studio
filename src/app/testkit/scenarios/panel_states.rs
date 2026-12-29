@@ -262,6 +262,7 @@ fn note_beside_its_pane(h: &mut Harness) {
     h.settle("a notes pane", |p| p.panes.len() == 2);
     let notes = h.in_panel_starting(&NOTES_PLACEHOLDER[..9]);
     h.click(notes, PointerButton::Primary);
+    h.probe();
     let key = h.press_char('x').expect("a key");
     h.record_frame("the frame that took the letter");
     h.release(key);

@@ -12,6 +12,7 @@ mod editor;
 mod failures;
 mod files;
 mod finder_more;
+mod frame_order;
 mod git;
 mod git_history;
 mod git_menus;
@@ -56,6 +57,9 @@ mod terminal_input;
 mod terminal_more;
 mod themes;
 mod titlebar_more;
+mod typing_after_an_answer;
+mod typing_ahead;
+mod typing_and_shortcuts;
 mod unusual_text;
 mod window_more;
 mod windows;
@@ -74,6 +78,10 @@ pub(super) fn all() -> Vec<Scenario> {
         restore_more::all(),
         saved_by_hand::all(),
         same_frame::all(),
+        frame_order::all(),
+        typing_ahead::all(),
+        typing_after_an_answer::all(),
+        typing_and_shortcuts::all(),
         saving_more::all(),
         failures::all(),
         layout::all(),

@@ -512,7 +512,11 @@ impl App {
                                             })
                                             .response;
 
-                                        let hdr_click = hdr_resp.interact(egui::Sense::click());
+                                        let hdr_click = ui.interact(
+                                            hdr_resp.rect,
+                                            self.vp_id("switcher_workspace").with(group.ws_id),
+                                            egui::Sense::click(),
+                                        );
                                         if hdr_click.hovered() {
                                             ui.ctx()
                                                 .set_cursor_icon(egui::CursorIcon::PointingHand);
@@ -587,7 +591,11 @@ impl App {
                                                 })
                                                 .response;
 
-                                            let entry_click = resp.interact(egui::Sense::click());
+                                            let entry_click = ui.interact(
+                                                resp.rect,
+                                                self.vp_id("switcher_tab").with(entry.pane_id),
+                                                egui::Sense::click(),
+                                            );
                                             if entry_click.hovered() {
                                                 ui.ctx().set_cursor_icon(
                                                     egui::CursorIcon::PointingHand,

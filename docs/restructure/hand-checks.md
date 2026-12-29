@@ -119,6 +119,9 @@ Found with `scripts/coverage.sh` in the files over 600 lines. Named by function;
 | `src/app/ui/info_bar.rs` | `info_bar_data` (a split that shows no tab, or a tab that is not found) | a split with no tab is removed, and the tab it shows is one of the panes |
 | `src/app/ui/tab_bar.rs` | `hit_test_tab_bar_drop` (a drag with the pointer nowhere) | the system keeps the pointer in the window a drag started in, and the harness has no event for a pointer that leaves |
 | `src/app/ui/tab_bar.rs` | `hit_test_tab_bar_drop` (an active drag without what is dragged) | a drag is active only while it holds something (`DragState::is_active`) |
+| `src/app/features/panes/layout_actions.rs` | `apply_split_edits`, the resize of a split inside one tab | no code makes such a tree (`PaneNode::split_pane` has no caller outside tests) |
+| `src/app/features/editor/{save,save_as}.rs` | `save_file_pane` and `file_editor` for a pane that is not a file tab; `ask_for_file` when no thread can be started | only file tabs ask to be saved, and a thread is refused only by a system out of them |
+| `src/app/preview_shortcut.rs` | `toggle_pane_preview` for a pane that is gone or has no preview | only panes drawn with a preview button, or a preview target, ask |
 
 ## Dead code found
 
@@ -130,7 +133,6 @@ Nothing in the app reaches these. Left as they are; removing them is a change of
 | `src/app/drag.rs` | `DropTarget::TabBar` and `PaneArea`, and `DragPayload::Session`, are made only by tests; their arms in `resolve` and `resolve_group` |
 | `src/app/drag.rs` | the three fallbacks of `resolve_group` and `resolve`: a tab not found in the split that holds it, a `(None, _)` payload that is neither a session nor a file, and the final `_` arm |
 | `src/app/state.rs` | the arms of `execute_drag_action` for those (`ReorderTab`, `ExtractFromSplitAndInsert`, the `Insert…Pane` ones outside a split), `insert_pane_entry`, the `InsertTerminalInGroup` arm, `create_terminal_pane_for_session`, the session and workspace arms of `create_pane_for_payload` |
-| `src/app.rs` | `PaneContextAction::Close`, `MoveToTab`, `SplitHorizontal`, `SplitVertical` in `render_window_body` (never made); the loop over the always empty `divider_drags`; the `MergeOperation::None` arms |
 | `src/app/pane_state.rs` | `focused_group_mut` (no caller) |
 | `src/app/markdown.rs` | the definition list arms of `start` and `end`: the parser is not asked for definition lists |
 | `src/app/ui/dialogs.rs` | `CloseAllTarget::ActiveGroup` (only the default value; nothing asks for it), so its arms in `close_all_pane_ids` and `render_close_all_confirm`, and the pruning of a partly closed pane tree in `close_panes` |

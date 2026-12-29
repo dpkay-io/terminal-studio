@@ -207,10 +207,8 @@ fn presses_on_an_edge(h: &mut Harness) {
     h.button(PointerButton::Primary, false);
     h.record("the wheel turned during a panel drag");
 
-    // With no program taking the mouse the press on the edge begins a
-    // selection, which the frame of the first move gives up to the panel. A
-    // wheel turn in that very frame still scrolls: whether a widget drags was
-    // asked before.
+    // Nor does it scroll with no program taking the mouse, also in the very
+    // frame of the first move.
     h.shell_prints(1, b"\x1b[?1003l\x1b[?1002l\x1b[?1006l");
     h.shell_prints(1, numbered(100).as_bytes());
     let edge = at_the_panel_edge(h);
@@ -227,10 +225,10 @@ fn presses_on_an_edge(h: &mut Harness) {
         modifiers: Modifiers::NONE,
     });
     h.frame();
-    assert!(h.probe().sessions[0].scrolled_back > 0);
+    assert_eq!(h.probe().sessions[0].scrolled_back, 0);
     h.move_to(inside);
     h.button(PointerButton::Primary, false);
-    h.record("scrolled in the frame the panel took the drag");
+    h.record("the wheel turned in the frame the panel took the drag");
 }
 
 /// The underline of a link whose first row is scrolled out of view.
@@ -257,8 +255,8 @@ fn link_above_the_view(h: &mut Harness) {
 }
 
 /// What one frame brings is acted on in the order the frame has: the focus
-/// report first, then the events. A chord that switches tabs takes effect once
-/// they are read, and a menu opened by one of them does not silence the rest.
+/// report first, then the events. What is typed after a chord that switches
+/// tabs, or after a press, waits for the next.
 fn one_frame(h: &mut Harness) {
     h.start_in_alpha();
     h.shell_prints(1, b"\x1b[?1004h");
@@ -266,18 +264,15 @@ fn one_frame(h: &mut Harness) {
     new_terminal(h);
     h.typed(1);
 
-    // Back to the first terminal. The chord's frame puts it in front, and in
-    // the one after it the keyboard is still on the way there (bugs.md): the
-    // next brings the report and then what is typed.
+    // Back to the first terminal: the frame after the chord brings the report
+    // and then what is typed.
     let held = h.press_down_now(Modifiers::CTRL, Key::Tab);
-    h.frame();
     h.send(Event::Text("after".into()));
     h.frame();
     h.release_key(held, Key::Tab);
     assert_eq!(h.typed(1), b"\x1b[Iafter");
 
-    // A chord and text in one frame: the text goes where the chord was
-    // pressed.
+    // A chord and text in one frame: the text goes where the chord leads.
     h.send(Event::Key {
         key: Key::Tab,
         physical_key: Some(Key::Tab),
@@ -287,23 +282,24 @@ fn one_frame(h: &mut Harness) {
     });
     h.send(Event::Text("same frame".into()));
     h.frame();
-    assert_eq!(h.typed(1), b"same frame\x1b[O");
-    assert_eq!(h.typed(2), b"");
+    h.frame();
+    assert_eq!(h.typed(1), b"\x1b[O");
+    assert_eq!(h.typed(2), b"same frame");
 
-    // A right press opens the menu; what the same frame types still arrives.
+    // A right press opens the menu, which has the keyboard from then on.
     let shown = h.probe().panes.iter().find_map(|pane| pane.rect);
     h.move_to(shown.expect("one of the two is on screen").center());
     h.send_button(PointerButton::Secondary, true);
     h.send(Event::Text("with the press".into()));
     h.frame();
-    assert_eq!(h.typed(2), b"with the press");
+    h.frame();
+    assert_eq!(h.typed(2), b"");
     h.button(PointerButton::Secondary, false);
     h.record("the menu is open");
 }
 
-/// The focused terminal is read once per frame: Alt and an arrow move the
-/// focus to the other split at once, and what the same frame holds still goes
-/// to the terminal left behind.
+/// Alt and an arrow move the focus to the other split at once, and what the
+/// same frame holds after them goes there.
 fn focus_moved_in_a_frame(h: &mut Harness) {
     h.start_in_alpha();
     h.press_shortcut(AppAction::SplitHorizontal);
@@ -314,9 +310,8 @@ fn focus_moved_in_a_frame(h: &mut Harness) {
         (Modifiers::ALT, Key::ArrowLeft),
         (Modifiers::NONE, Key::Escape),
     ]);
-    assert_eq!(h.typed(2), b"\x1b");
-    assert_eq!(h.typed(1), b"");
-    h.record("the focus on the left, the Escape typed on the right");
-    h.key(Modifiers::NONE, Key::Escape);
+    h.frame();
+    assert_eq!(h.typed(2), b"");
     assert_eq!(h.typed(1), b"\x1b");
+    h.record("the focus and the Escape on the left");
 }

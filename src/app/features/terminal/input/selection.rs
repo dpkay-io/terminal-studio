@@ -13,6 +13,7 @@ use alacritty_terminal::term::Term;
 
 use crate::app::pane::TermSelection;
 use crate::app::App;
+use crate::renderer::terminal_pass::TerminalGeometry;
 use crate::terminal::selection::{line_at, word_at, GridPoint, SelectionAutoscroll};
 
 /// Presses further apart than this are each a single click.
@@ -94,14 +95,21 @@ fn selection_of_press<T>(
 }
 
 impl App {
-    /// A primary press on `cell` of terminal `sid`.
-    pub(super) fn select_by_press(&mut self, sid: u32, cell: (u16, u16)) {
+    /// A primary press on `cell` of terminal `sid`. A drag from there selects,
+    /// but not where the terminal meets a divider or the edge of a panel,
+    /// which can be grabbed a little beside them: that drag is theirs, also
+    /// one that is over before egui sees it begin.
+    pub(super) fn select_by_press(&mut self, ctx: &egui::Context, sid: u32, cell: (u16, u16)) {
         let clicks = self.terminal.clicks.press(cell, crate::clock::now());
         let Some(entry) = self.session_state.find(sid) else {
             return;
         };
         let selected = selection_of_press(&entry.session.read().term, clicks, cell);
         if let Some((range, dragging)) = selected {
+            if dragging && a_widget_would_be_dragged(ctx) {
+                self.cancel_terminal_selection();
+                return;
+            }
             self.terminal.selection.range = Some(range);
             self.terminal.selection.dragging = dragging;
             self.terminal.selection.session = Some(sid);
@@ -145,12 +153,6 @@ impl App {
             self.terminal.selection.autoscroll.stop();
             return;
         }
-        // A press where a terminal meets a resize handle or a divider starts
-        // a selection, but the drag is that widget's.
-        if ctx.dragged_id().is_some() {
-            self.cancel_terminal_selection();
-            return;
-        }
         let Some((geo, sid)) = self
             .terminal
             .selection
@@ -161,16 +163,25 @@ impl App {
             // frame follows its pointer.
             return;
         };
-        let (pointer, primary_down, dt) = ctx.input(|i| {
+        let (pointer, primary_down, let_go_at, dt) = ctx.input(|i| {
+            let pointer = &i.pointer;
+            // A finger lifted is gone from the screen at once: `latest_pos`
+            // no longer knows where it was.
+            let let_go_at = pointer.primary_released().then(|| pointer.interact_pos());
             (
-                i.pointer.latest_pos(),
-                i.pointer.primary_down(),
+                pointer.latest_pos(),
+                pointer.primary_down(),
+                let_go_at.flatten(),
                 i.stable_dt,
             )
         });
         if !primary_down {
             // Let go, possibly outside the terminal (where its own release
-            // handling never sees it).
+            // handling never sees it). A quick drag can have come here in
+            // this frame only.
+            if let Some(let_go_at) = let_go_at {
+                self.end_selection_at(&geo, sid, let_go_at);
+            }
             self.terminal.selection.dragging = false;
             self.terminal.selection.autoscroll.stop();
             return;
@@ -189,23 +200,28 @@ impl App {
             geo.cell_h,
             dt,
         );
-        let display_offset = if lines == 0 {
-            entry.session.read().term.grid().display_offset()
-        } else {
+        if lines != 0 {
             let mut session = entry.session.write();
             session.term.scroll_display(Scroll::Delta(lines));
-            session.term.grid().display_offset()
-        };
-        if let (Some((col, row)), Some(sel)) = (
-            geo.nearest_cell(pointer),
-            self.terminal.selection.range.as_mut(),
-        ) {
-            sel.head = GridPoint::from_screen(col, row, display_offset);
         }
+        self.end_selection_at(&geo, sid, pointer);
         let past_an_edge = pointer.y < geo.rect.min.y || pointer.y > geo.rect.max.y;
         if past_an_edge {
             // Keeps scrolling while the pointer holds still.
             ctx.request_repaint();
+        }
+    }
+
+    /// Has the selection in terminal `sid`, drawn as `geo`, reach to the cell
+    /// at `pointer`, or to the one nearest to it.
+    fn end_selection_at(&mut self, geo: &TerminalGeometry, sid: u32, pointer: egui::Pos2) {
+        let Some(entry) = self.session_state.find(sid) else {
+            return;
+        };
+        let display_offset = entry.session.read().term.grid().display_offset();
+        let range = self.terminal.selection.range.as_mut();
+        if let (Some((col, row)), Some(range)) = (geo.nearest_cell(pointer), range) {
+            range.head = GridPoint::from_screen(col, row, display_offset);
         }
     }
 
@@ -215,6 +231,15 @@ impl App {
         self.terminal.selection.clear_range();
         self.terminal.selection.autoscroll.stop();
     }
+}
+
+/// Whether a drag from where the pointer is would drag a widget.
+fn a_widget_would_be_dragged(ctx: &egui::Context) -> bool {
+    let under_pointer = ctx.interaction_snapshot(|seen| seen.hovered.clone());
+    under_pointer.into_iter().any(|widget| {
+        let widget = ctx.read_response(widget);
+        widget.is_some_and(|widget| widget.sense.senses_drag())
+    })
 }
 
 #[cfg(test)]
