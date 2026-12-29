@@ -182,7 +182,7 @@ session 1: zsh "Session 1" 107×45 in /tmp/ts-scenarios/the_menu_over_a_tab_with
 panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha
 
-== 2. nothing was selected
+== 2. nothing was pasted
 -- drawn
 window 1 "Untitled-1 — alpha"
   within 0,0 1280×800
@@ -318,7 +318,7 @@ window 1 "Untitled-1 — alpha"
     text 186.84,30.88 7.22×13.97 "1" #969cb6
     box 198.06,28 1×59.88 #45475a
 -- window
-"Untitled-1 — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 172 ms
+"Untitled-1 — alpha" 1280×800 at 100,60, focused, pointer Text, drawn again after 172 ms
 -- state
 focus: pane 1 in split 1
 splits: 1
