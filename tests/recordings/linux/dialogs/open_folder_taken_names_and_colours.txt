@@ -790,10 +790,10 @@ window 1 "beta — beta"
     text 360,259.94 77.24×16.13 "Open Folder" #cdd6f4
     text 360,286.78 78.62×12.81 "…/work/gamma" #89b4fa
     text 360,310.88 49.32×14.97 "Terminal" #a6adc8
-    box 360,331 37.78×28 r6 #45475a edge #3b3c4f 1 inside
-    text 365,337.38 27.4×14.97 "Bash" #cdd6f4
-    box 403.78,331 26.25×28 r6 #89b4fa
-    text 406.78,337.38 19.4×14.97 "Zsh" #000000
+    box 360,331 33.78×28 r6 #89b4fa
+    text 363,337.38 27.4×14.97 "Bash" #000000
+    box 399.78,331 30.25×28 r6 #45475a edge #3b3c4f 1 inside
+    text 404.78,337.38 19.4×14.97 "Zsh" #cdd6f4
     box 436.03,331 32.81×28 r6 #45475a edge #3b3c4f 1 inside
     text 441.03,337.38 22.4×14.97 "Fish" #cdd6f4
     box 474.84,331 24.13×28 r6 #45475a edge #3b3c4f 1 inside
