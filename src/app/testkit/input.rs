@@ -271,9 +271,15 @@ impl Harness {
     /// Minimizes the focused window, or brings it back.
     pub fn minimize(&mut self, minimized: bool) {
         self.rest();
+        self.minimize_now(minimized);
+        self.frame();
+    }
+
+    /// [`Harness::minimize`] before a frame has read what was sent. The frame
+    /// is left to come.
+    pub fn minimize_now(&mut self, minimized: bool) {
         self.windows().focused().info.minimized = Some(minimized);
         self.touch();
-        self.frame();
     }
 
     /// Types `text`, a key and a frame per character.

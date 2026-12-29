@@ -158,6 +158,7 @@ The restructure must not change how the app behaves. Bugs found along the way ar
 | In the quick switcher, `/` and letters within one frame: the search starts, the letters are lost. To see it: open the switcher, give one frame `/`, `z`, `s` | every text of the frame that has the `/` is dropped, `src/app/ui/dialogs.rs` | 17 | Open |
 | Tab, the arrows and Escape typed right before the main window is covered or minimized are lost, if no frame was drawn in between (`terminal/typed_as_the_window_was_hidden`) | eframe brings unread input back, the keys taken out of it were dropped, `raw_input_hook` | 17 | Fixed: `fix/typing-in-order` (PR #127) |
 | In the command palette, Enter and letters within one frame: the letters seem to be lost, not to reach what was opened (read in the code, not tried) | Enter counts as typing, the palette has the keyboard | 17 | Open |
+| Input still waiting when a window is minimized is lost if egui goes on drawing for it: the main window while a second one is visible, or a second window itself (read in the code, not tried) | `render_window_body` returns at once for a minimized window, the frame's input is gone | 17 | Open |
 
 ## Found while fixing those
 
