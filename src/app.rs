@@ -148,14 +148,10 @@ mod zoomed_split;
 // ── Re-imports from submodules ───────────────────────────────────────────────
 
 use crate::terminal::selection::{self, GridPoint};
-use crate::ui_kit::{
-    collapse_arrow, scroll_area, EmptyState, FillSize, PanelDivider, ScrollKind, SearchField,
-};
+use crate::ui_kit::{collapse_arrow, scroll_area, EmptyState, FillSize, PanelDivider, ScrollKind};
 use features::right_panel::actions::RightPanelAction;
 use features::right_panel::data::RightPanelData;
-use features::right_panel::directory_tab::{
-    no_folder_text, render_dir_tree, render_flat_file_list, RevealState, SEARCHING_SHOWN_AFTER,
-};
+use features::right_panel::directory_tab;
 use features::right_panel::notes_section::NOTES_PANEL_TITLE;
 use features::right_panel::tabs;
 use features::right_panel::view::RightPanelParts;
@@ -468,6 +464,10 @@ macro_rules! right_panel_parts {
         RightPanelParts {
             window: $app.current_window_id.as_ref(),
             shortcuts: &$app.shortcut_registry,
+            workspaces: &$app.workspace_store,
+            drag: &mut $app.drag_state,
+            file_search: &$app.workers.file_search_worker,
+            next_frame: &mut $app.next_frame,
         }
     };
 }
@@ -1420,7 +1420,6 @@ impl App {
                     ui.separator();
 
                     let right_content_w = ui.available_width();
-                    let (mut open_editor, mut open_terminal_at) = (None, None);
                     egui::ScrollArea::both()
                         .id_salt(self.vp_id("right_content"))
                         .show(ui, |ui| {
@@ -1430,168 +1429,13 @@ impl App {
                                 ui.set_min_width(0.0);
                                 ui.set_max_width(w);
                                 match &data.tab {
-                                    RightTab::Directory => {
-                                        if let Some(cwd) = data.cwd.as_ref() {
-                                            // ── Workspace name + path ────────────────
-                                            ui.horizontal(|ui| {
-                                                let already_saved = self
-                                                    .workspace_store
-                                                    .find_for_path(cwd)
-                                                    .is_some();
-                                                let save_btn_reserve =
-                                                    if already_saved { 0.0 } else { 24.0 };
-                                                if let Some(ws) =
-                                                    self.workspace_store.find_for_cwd(cwd)
-                                                {
-                                                    let c = ws.color;
-                                                    let panel_bg = theme::active().mantle_rgb;
-                                                    ui.add(
-                                                        egui::Label::new(
-                                                            egui::RichText::new(&ws.name)
-                                                                .strong()
-                                                                .size(theme::FONT_UI_SM)
-                                                                .color(theme::ensure_readable(
-                                                                    c, panel_bg,
-                                                                )),
-                                                        )
-                                                        .truncate(),
-                                                    )
-                                                    .on_hover_text(&ws.name);
-                                                    ui.label(
-                                                        egui::RichText::new("›")
-                                                            .size(theme::FONT_UI_SM)
-                                                            .color(theme::active().overlay0),
-                                                    );
-                                                }
-                                                let path_max = (ui.available_width()
-                                                    - save_btn_reserve)
-                                                    .max(20.0);
-                                                ui.allocate_ui(
-                                                    egui::vec2(
-                                                        path_max,
-                                                        ui.spacing().interact_size.y,
-                                                    ),
-                                                    |ui| {
-                                                        ui.add(
-                                                            egui::Label::new(
-                                                                egui::RichText::new(
-                                                                    theme::short_path(cwd),
-                                                                )
-                                                                .monospace()
-                                                                .size(theme::FONT_UI_SM)
-                                                                .color(theme::active().fg_path),
-                                                            )
-                                                            .truncate(),
-                                                        )
-                                                        .on_hover_text(cwd.display().to_string());
-                                                    },
-                                                );
-                                                if !already_saved
-                                                    && crate::ui_kit::SmallAccentButton::new("+")
-                                                        .show(ui)
-                                                        .on_hover_text("Save as workspace")
-                                                        .clicked()
-                                                {
-                                                    actions.push(
-                                                        RightPanelAction::SaveAsWorkspace(
-                                                            cwd.clone(),
-                                                        ),
-                                                    );
-                                                }
-                                            });
-                                            // ── Directory search bar (always visible) ──
-                                            {
-                                                let focus =
-                                                    self.next_frame.search_box_takes_keyboard(
-                                                        next_frame::SearchBox::Files,
-                                                    );
-                                                let dir_search_id = self.vp_id("dir_search_input");
-                                                let sb = SearchField::new(
-                                                    dir_search_id,
-                                                    &mut self.right_panel.search_query,
-                                                )
-                                                .hint("Search files\u{2026}")
-                                                .take_keyboard(focus)
-                                                .show(ui);
-                                                if sb.escaped {
-                                                    self.right_panel.search_query.clear();
-                                                    self.right_panel.search_debouncer.reset();
-                                                    self.workers.file_search_worker.cancel();
-                                                }
-                                                self.right_panel
-                                                    .search_debouncer
-                                                    .update(&self.right_panel.search_query);
-                                            }
-
-                                            ui.add_space(theme::SP_2);
-
-                                            // ── Dispatch to file search worker ─────────
-                                            if !self.right_panel.search_query.is_empty() {
-                                                if self.right_panel.search_debouncer.ready()
-                                                    || !self.right_panel.search_debouncer.pending()
-                                                {
-                                                    self.workers.file_search_worker.search(
-                                                        &self.right_panel.search_query,
-                                                        cwd,
-                                                    );
-                                                } else {
-                                                    self.right_panel.search_changed_at =
-                                                        crate::clock::now();
-                                                    ctx.request_repaint_after(
-                                                        std::time::Duration::from_millis(160),
-                                                    );
-                                                }
-                                                let found =
-                                                    self.workers.file_search_worker.found(cwd);
-                                                let shown_for = crate::clock::elapsed(
-                                                    self.right_panel.search_changed_at,
-                                                );
-                                                if found.completed
-                                                    || shown_for <= SEARCHING_SHOWN_AFTER
-                                                {
-                                                    if !found.completed {
-                                                        ctx.request_repaint_after(
-                                                            SEARCHING_SHOWN_AFTER,
-                                                        );
-                                                    }
-                                                    render_flat_file_list(
-                                                        ui,
-                                                        &found,
-                                                        cwd,
-                                                        &mut open_editor,
-                                                        &mut self.drag_state,
-                                                    );
-                                                } else {
-                                                    EmptyState::new("Searching…").show(ui);
-                                                }
-                                            } else {
-                                                let mut reveal = RevealState {
-                                                    path: self.next_frame.reveal_file.take(),
-                                                    highlight: self
-                                                        .right_panel
-                                                        .reveal_highlight
-                                                        .take(),
-                                                };
-                                                render_dir_tree(
-                                                    ui,
-                                                    data.listing.as_ref(),
-                                                    &mut open_editor,
-                                                    &mut open_terminal_at,
-                                                    &mut self.right_panel.folder_listings,
-                                                    &mut self.drag_state,
-                                                    &mut reveal,
-                                                );
-                                                self.next_frame.reveal_file = reveal.path;
-                                                self.right_panel.reveal_highlight =
-                                                    reveal.highlight;
-                                            }
-                                        } else {
-                                            EmptyState::new(no_folder_text(
-                                                self.pane_state.active_pane_id.is_some(),
-                                            ))
-                                            .show(ui);
-                                        }
-                                    }
+                                    RightTab::Directory => directory_tab::show(
+                                        ui,
+                                        &data,
+                                        &mut right_panel_parts!(self),
+                                        &mut self.right_panel,
+                                        &mut actions,
+                                    ),
                                     RightTab::GitDiff => {
                                         if let Some(place) = &data.git_place {
                                             let asked = self.show_git_panel(ui, place);
@@ -1612,8 +1456,6 @@ impl App {
                                 }
                             });
                         });
-                    actions.extend(open_editor.map(RightPanelAction::OpenFile));
-                    actions.extend(open_terminal_at.map(RightPanelAction::OpenTerminalAt));
                 });
 
                 // ── Draggable divider ────────────────────────────────────────
