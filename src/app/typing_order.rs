@@ -16,6 +16,7 @@ use std::sync::Arc;
 
 use egui::{Event, Key, ViewportId};
 
+use super::held_keys::HeldKeys;
 use super::key_capture;
 use crate::shortcuts::{Shortcut, ShortcutRegistry};
 
@@ -69,22 +70,20 @@ pub(super) fn keep_order(ctx: &egui::Context) -> Arc<ShortcutRegistry> {
     shortcuts
 }
 
-/// Puts a window's input in order before anything is taken out of it.
-pub(super) fn order_now(ctx: &egui::Context, input: &mut egui::RawInput) {
+/// Puts a window's input in order before keys are taken out of it. `taken` is
+/// left empty: the keys taken out before belong to a frame that is over, or go
+/// back to where they were if none has read the rest.
+pub(super) fn order_now(ctx: &egui::Context, input: &mut egui::RawInput, taken: &mut HeldKeys) {
+    let pass = ctx.cumulative_pass_nr_for(input.viewport_id);
     ctx.with_plugin(|order: &mut TypingOrder| {
+        let waiting = order.windows.get(&input.viewport_id);
+        if waiting.is_some_and(|waiting| waiting.given.pass == pass) {
+            input.events = taken.put_back(std::mem::take(&mut input.events));
+        }
+        taken.clear();
         order.prepare(ctx, input);
         order.ordered.insert(input.viewport_id);
     });
-}
-
-/// Whether no frame has read the input `window` was given last.
-pub(super) fn is_unread(ctx: &egui::Context, window: ViewportId) -> bool {
-    let pass = ctx.cumulative_pass_nr_for(window);
-    ctx.with_plugin(|order: &mut TypingOrder| {
-        let waiting = order.windows.get(&window);
-        waiting.is_some_and(|waiting| waiting.given.pass == pass)
-    })
-    .unwrap_or(false)
 }
 
 /// The kind of step a frame begins with, and where in `events` the next step
@@ -458,7 +457,7 @@ mod tests {
             events: vec![typed("a"), button(true), button(false)],
             ..Default::default()
         };
-        order_now(&ctx, &mut input);
+        order_now(&ctx, &mut input, &mut HeldKeys::default());
         assert_eq!(input.events, vec![typed("a")]);
         input.events.clear();
         let seen = |input| {
@@ -480,14 +479,18 @@ mod tests {
     struct Window {
         ctx: egui::Context,
         kept: egui::RawInput,
+        taken: HeldKeys,
     }
 
     impl Window {
         fn new() -> Self {
             let ctx = egui::Context::default();
             ctx.add_plugin(order());
-            let kept = egui::RawInput::default();
-            Self { ctx, kept }
+            Self {
+                ctx,
+                kept: egui::RawInput::default(),
+                taken: HeldKeys::default(),
+            }
         }
 
         fn take_in(&mut self, events: Vec<Event>) -> egui::RawInput {
@@ -496,7 +499,8 @@ mod tests {
                 events,
                 ..Default::default()
             });
-            order_now(&self.ctx, &mut input);
+            order_now(&self.ctx, &mut input, &mut self.taken);
+            self.taken.take_from(&mut input.events, is_arrow);
             input
         }
 
@@ -507,15 +511,19 @@ mod tests {
             self.ctx.has_requested_repaint_for(&WINDOW)
         }
 
-        /// The input its frame reads.
+        /// The input its frame reads, with the arrows taken out of it.
         fn shown(&mut self) -> Vec<Event> {
             let input = self.take_in(vec![]);
             let mut seen = Vec::new();
             crate::egui_test_frames::run_ui(&self.ctx, input, |ui| {
                 seen = ui.input(|i| i.events.clone());
             });
-            seen
+            self.taken.put_back(seen)
         }
+    }
+
+    fn is_arrow(event: &Event) -> bool {
+        matches!(event, Event::Key { key, .. } if *key == Key::ArrowLeft)
     }
 
     /// The bug: while the window was hidden, what waited changed places with
@@ -539,6 +547,23 @@ mod tests {
             assert_eq!(window.shown(), []);
             assert_eq!(window.shown(), [typed("make"), typed("s")]);
         }
+    }
+
+    /// The bug: the keys taken out for a terminal were lost with every frame
+    /// that was not drawn.
+    #[test]
+    fn a_hidden_window_keeps_the_keys_taken_out() {
+        let events = vec![
+            typed("a"),
+            press(Modifiers::NONE, Key::ArrowLeft),
+            typed("b"),
+        ];
+        let mut window = Window::new();
+        window.shown();
+        window.hidden(events.clone());
+        window.hidden(vec![]);
+        assert_eq!(window.shown(), events);
+        assert_eq!(window.shown(), []);
     }
 
     /// Nor does it ask for frame after frame, none of which is drawn.
