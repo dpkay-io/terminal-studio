@@ -102,7 +102,7 @@ mod tests {
     fn a_row_pressed_is_the_one_clicked_though_one_above_it_goes() {
         let ctx = egui::Context::default();
         let size = egui::vec2(100.0, 20.0);
-        let mut frame = |rows: &[&'static str], pressed: Option<bool>| {
+        let frame = |rows: &[&'static str], pressed: Option<bool>| {
             let pos = egui::pos2(50.0, 30.0);
             let button = pressed.map(|pressed| egui::Event::PointerButton {
                 pos,
