@@ -23,7 +23,7 @@ pub use keyboard_return::give_keyboard_back;
 pub use layout::*;
 pub use lists::*;
 pub use overlay::*;
-pub use overlay_keys::is_top_overlay;
+pub use overlay_keys::{any_overlay_drawn, is_top_overlay};
 pub use panel_tab::*;
 pub use section_title::title_and_actions;
 pub use text::*;

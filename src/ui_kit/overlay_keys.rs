@@ -7,14 +7,14 @@
 struct OpenOverlays {
     open: Vec<(egui::Id, u64)>,
     /// The last pass any was drawn in, also one that closed in it.
-    last_drawn: u64,
+    last_drawn: Option<u64>,
 }
 
 impl OpenOverlays {
     /// `id` is drawn in `pass`: one that was not open goes on top, and those
     /// not drawn since the pass before are gone.
     fn seen(&mut self, id: egui::Id, pass: u64) {
-        self.last_drawn = pass;
+        self.last_drawn = Some(pass);
         self.open.retain(|(_, seen)| seen + 1 >= pass);
         match self.open.iter_mut().find(|(open, _)| *open == id) {
             Some((_, seen)) => *seen = pass,
@@ -36,12 +36,12 @@ fn slot(ctx: &egui::Context) -> egui::Id {
 }
 
 /// Whether any overlay was drawn in this frame of the window.
-pub(super) fn any_overlay_drawn(ctx: &egui::Context) -> bool {
+pub fn any_overlay_drawn(ctx: &egui::Context) -> bool {
     let (slot, pass) = (slot(ctx), ctx.cumulative_pass_nr());
     ctx.data_mut(|data| {
         data.get_temp_mut_or_default::<OpenOverlays>(slot)
             .last_drawn
-            == pass
+            == Some(pass)
     })
 }
 
@@ -115,6 +115,17 @@ mod tests {
         assert!(frame(&ctx, &["palette"], false).is_empty());
         assert!(frame(&ctx, &["settings", "palette"], false).is_empty());
         assert_eq!(frame(&ctx, &["settings", "palette"], true), ["settings"]);
+    }
+
+    #[test]
+    fn none_is_drawn_before_the_first() {
+        let ctx = egui::Context::default();
+        for (open, drawn) in [(None, false), (Some("settings"), true), (None, false)] {
+            run_pass(&ctx, egui::RawInput::default(), |ctx| {
+                open.map(|name| escape_closes(ctx, egui::Id::unique(name)));
+                assert_eq!(any_overlay_drawn(ctx), drawn);
+            });
+        }
     }
 
     #[test]

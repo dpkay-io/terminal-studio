@@ -47,6 +47,11 @@ pub(in crate::app) fn is_left_behind(ctx: &Context, active: Option<u32>) -> bool
     })
 }
 
+/// Whether `widget` is that of the tab in front.
+pub(in crate::app) fn is_of_the_tab_in_front(ctx: &Context, widget: Id) -> bool {
+    front(ctx).is_some_and(|front| front.widget == widget)
+}
+
 /// Before the tabs are drawn: takes the keyboard from the tab that was left
 /// for `active`. `had` is what had it when the frame began, if not a terminal.
 pub(super) fn hand_over(ctx: &Context, active: Option<u32>, had: Option<Id>) {
