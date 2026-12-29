@@ -46,6 +46,7 @@ struct BeforePanes {
 
 /// What the panel asked to open or run, which waits until the panes are drawn.
 #[derive(Default)]
+#[must_use = "what was asked for is lost unless it is applied after the panes"]
 pub(in crate::app) struct OpenFromRightPanel {
     file: Option<PathBuf>,
     /// A link clicked in a terminal asks for its file the same way.

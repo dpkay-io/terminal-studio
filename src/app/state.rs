@@ -2253,15 +2253,7 @@ impl App {
                 at_index,
             } => {
                 let ws_id = Some(workspace_id);
-                let existing = self
-                    .pane_state
-                    .panes
-                    .iter()
-                    .find(|p| {
-                        matches!(&p.content, PaneContent::NoteEditor(ne) if ne.workspace_id == ws_id)
-                    })
-                    .map(|p| p.id);
-                if let Some(pid) = existing {
+                if let Some(pid) = self.pane_state.find_note_pane(ws_id) {
                     self.activate_pane(pid);
                 } else {
                     let pane_id = self.pane_state.next_pane_id;

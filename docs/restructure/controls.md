@@ -94,7 +94,7 @@ These do not show in `raw_controls.txt`.
 | `session_list.rs:1730` | "Labels" (`SubMenuButton`), stays open on a tick | egui's | hand | `MenuItem` submenu |
 | `notes_header.rs:371, 382` | file choices (`radio`) | egui's | hand while it would change something | left as `radio`: a checked `MenuItem` is a filled entry, which looks otherwise, and these show the hand only when picking would change something |
 | `new_label_dialog.rs:43` | icon grid (`selectable_label`) | 18 pt, the chosen one filled | hand | an icon choice grid, or `Chip` with an icon |
-| `app.rs:1687` | Markdown tabs' menu entries (`selectable_label`) | 11 pt | hand | moved: `MenuItem`, `small`, `checked` (`md_files_tab.rs`) |
+| `app.rs:1687` | Markdown tabs' menu entries (`selectable_label`) | 11 pt | hand | moved: `MenuItem`, `small`, `checked` (`features/right_panel/markdown_tab.rs`) |
 | `app.rs:1707` | "Close All (n)" in the same menu (`selectable_label`, never selected) | 11 pt, `error` | hand | moved: `MenuItem`, `small`, `checked(false)`, `Danger::Strong` |
 | `session_list.rs:596, 677, 693` | filter drop-down entries (`selectable_label`), labels in their colour | 13 pt | hand | `MenuItem` checked |
 | `settings_overlay.rs:406` | cursor style (`selectable_label` row) | egui's | hand | `Chip` differs in look: a segmented choice |

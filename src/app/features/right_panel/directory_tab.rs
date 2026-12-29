@@ -20,6 +20,15 @@ use crate::workspace::WorkspaceStore;
 /// for the words before stays.
 const SEARCHING_SHOWN_AFTER: Duration = Duration::from_millis(200);
 
+/// How soon the panel is drawn again while the search words still change.
+const SEARCH_WAIT: Duration = Duration::from_millis(160);
+/// The room the save button takes beside the path, and the least the path is
+/// given.
+const SAVE_BUTTON_W: f32 = 24.0;
+const PATH_MIN_W: f32 = 20.0;
+
+const REVEAL_HIGHLIGHT_DURATION: Duration = Duration::from_millis(1500);
+
 /// What the Directory tab says without a folder to list.
 fn no_folder_text(has_tab: bool) -> &'static str {
     if has_tab {
@@ -28,15 +37,6 @@ fn no_folder_text(has_tab: bool) -> &'static str {
         "(no active session)"
     }
 }
-
-/// How soon the panel is drawn again while the search words still change.
-const SEARCH_WAIT: Duration = Duration::from_millis(160);
-/// The room the save button takes beside the path, and the least the path is
-/// given.
-const SAVE_BUTTON_W: f32 = 24.0;
-const PATH_MIN_W: f32 = 20.0;
-
-const REVEAL_HIGHLIGHT_DURATION: std::time::Duration = std::time::Duration::from_millis(1500);
 
 /// The file to reveal in the tree, and the one just revealed.
 struct RevealState {

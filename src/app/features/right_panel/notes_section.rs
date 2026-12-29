@@ -50,12 +50,7 @@ impl Heights {
 /// Resizes the notes by a drag of the line, `down` being positive; far enough
 /// down folds them away, and up from folded opens them.
 fn drag_line(view: &mut RightPanelView, heights: Heights, down: f32) {
-    let from = if view.notes_collapsed {
-        COLLAPSED_H
-    } else {
-        heights.notes
-    };
-    let notes = from - down;
+    let notes = heights.notes - down;
     if notes < FOLD_BELOW_H {
         view.notes_collapsed = true;
         return;
@@ -88,7 +83,7 @@ pub(super) fn divider(
 pub(super) fn show(
     ui: &mut egui::Ui,
     data: &RightPanelData,
-    parts: &mut RightPanelParts<'_>,
+    parts: &RightPanelParts<'_>,
     view: &mut RightPanelView,
     actions: &mut Vec<RightPanelAction>,
 ) {

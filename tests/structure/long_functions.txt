@@ -7,7 +7,7 @@ src/app/drag.rs resolve_group 177
 src/app/git_diff.rs render_inline_diff_full 142
 src/app/git_diff.rs render_side_by_side_diff 116
 src/app/markdown.rs render_table 154
-src/app/state.rs App::execute_drag_action 256
+src/app/state.rs App::execute_drag_action 248
 src/app/state.rs App::new 220
 src/app/state.rs App::restore_session 283
 src/app/state.rs App::save_session 179
