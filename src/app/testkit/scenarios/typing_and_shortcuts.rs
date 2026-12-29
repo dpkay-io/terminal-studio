@@ -94,6 +94,8 @@ fn into_what_opened(h: &mut Harness) {
     for (opens, first, more) in [
         (AppAction::OpenQuickSwitcher, '/', "zs"),
         (AppAction::CommandPalette, 'z', "s"),
+        (AppAction::SearchTerminal, 'z', "s"),
+        (AppAction::FocusSessionSearch, 'z', "s"),
     ] {
         h.send_shortcut(opens);
         let key = h.press_char(first).expect("a key");
@@ -102,7 +104,7 @@ fn into_what_opened(h: &mut Harness) {
         h.type_text(more);
         h.settle("typed into its box", |p| p.shows("zs"));
         h.record("looked for");
-        while !h.probe().dialogs.is_empty() {
+        while h.probe().shows("zs") || !h.probe().dialogs.is_empty() {
             h.escape();
         }
     }
