@@ -68,9 +68,11 @@ impl Step {
     fn waits_after(self, before: Self) -> bool {
         match before {
             Self::Typing => false,
-            Self::Shortcut => true,
-            // One that waits would make double clicks and drags lag.
-            Self::Click => self != Self::Click,
+            // egui looks for a click in what the frame before drew. After a
+            // shortcut that must be what was on screen: a tab it closed would
+            // let others move up under the pointer. After a click, one that
+            // waits would make double clicks and drags lag.
+            Self::Shortcut | Self::Click => self != Self::Click,
         }
     }
 }
@@ -343,6 +345,15 @@ mod tests {
         assert_eq!(next, []);
         order.order(WINDOW, &mut next, 2);
         assert_eq!(next, [switcher]);
+    }
+
+    /// Waiting, a click on a tab would hit the one that moved into its place
+    /// as the shortcut closed another.
+    #[test]
+    fn a_click_does_not_wait_after_a_shortcut() {
+        let (close, click) = (command(Key::W), [button(true), button(false)]);
+        let all = [std::slice::from_ref(&close), &click[..]].concat();
+        assert_eq!(frames(all), [vec![close], click.to_vec()]);
     }
 
     /// The bugs: typed after the shortcut that closed a tab, it went to that
