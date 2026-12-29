@@ -197,6 +197,21 @@ mod tests {
     const COLS: u16 = 20;
     const ROWS: u16 = 4;
 
+    #[test]
+    fn a_file_shown_is_remembered_until_there_are_too_many() {
+        let mut links = TerminalLinks::default();
+        let file = |n: usize| PathBuf::from(format!("{n}.md"));
+        for n in 0..=MAX_REMEMBERED_FILES {
+            links.remember_opened(file(n));
+        }
+        assert!(links.was_opened(&file(0)));
+        links.remember_opened(file(MAX_REMEMBERED_FILES + 1));
+        assert!(!links.was_opened(&file(0)));
+        assert!(links.was_opened(&file(MAX_REMEMBERED_FILES + 1)));
+        links.forget_opened();
+        assert!(!links.was_opened(&file(MAX_REMEMBERED_FILES + 1)));
+    }
+
     fn write(session: &mut Session, text: &str) {
         let mut processor: Processor<StdSyncHandler> = Processor::new();
         processor.advance(&mut session.term, text.as_bytes());
