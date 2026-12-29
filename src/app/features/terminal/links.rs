@@ -1,5 +1,5 @@
-//! Links in the terminals: web addresses and Markdown files, underlined
-//! while the link key (⌘ / Ctrl) is held over them and opened by a click.
+//! The links in the terminals: web addresses and Markdown files, read again
+//! only when a terminal shows something else.
 
 use std::collections::{HashMap, HashSet};
 use std::hash::{Hash, Hasher};
@@ -8,43 +8,40 @@ use std::sync::atomic::Ordering;
 
 use alacritty_terminal::grid::Dimensions;
 
-use crate::app::{input, App};
-use crate::renderer::terminal_pass::TerminalGeometry;
 use crate::terminal::written_lines::{first_row, CellRun, TextCells};
 use crate::terminal::Session;
-use crate::theme;
 
-const UNDERLINE_WIDTH: f32 = 1.5;
+pub(super) const UNDERLINE_WIDTH: f32 = 1.5;
 /// A Markdown file named in new output is shown in the side panel when it was
 /// written this recently.
 const JUST_WRITTEN_SECS: u64 = 10;
 /// The most files remembered as shown by themselves already.
-const MAX_REMEMBERED_FILES: usize = 256;
+pub(super) const MAX_REMEMBERED_FILES: usize = 256;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-enum Target {
+pub(super) enum Target {
     Url(String),
     Markdown(PathBuf),
 }
 
-struct Link {
-    run: CellRun,
-    target: Target,
+pub(super) struct Link {
+    pub(super) run: CellRun,
+    pub(super) target: Target,
 }
 
 /// What a terminal's links were read from.
 #[derive(PartialEq)]
-struct View {
+pub(super) struct View {
     generation: u64,
     scrolled_by: usize,
     rows: usize,
-    cols: usize,
+    pub(super) cols: usize,
     cwd: PathBuf,
 }
 
 impl View {
     /// The first row shown, and the one after the last.
-    fn lines(&self) -> std::ops::Range<i32> {
+    pub(super) fn lines(&self) -> std::ops::Range<i32> {
         let first = -(self.scrolled_by as i32);
         first..first + self.rows as i32
     }
@@ -72,13 +69,13 @@ impl TerminalLinks {
     }
 
     /// Whether `path` was shown by itself already.
-    fn was_opened(&self, path: &PathBuf) -> bool {
+    pub(super) fn was_opened(&self, path: &PathBuf) -> bool {
         self.auto_opened.contains(path)
     }
 
     /// Notes that `path` was shown by itself. Past `MAX_REMEMBERED_FILES`
     /// the earlier ones are forgotten.
-    fn remember_opened(&mut self, path: PathBuf) {
+    pub(super) fn remember_opened(&mut self, path: PathBuf) {
         if self.auto_opened.len() > MAX_REMEMBERED_FILES {
             self.auto_opened.clear();
         }
@@ -87,7 +84,7 @@ impl TerminalLinks {
 
     /// Reads the links again if the terminal shows something else than
     /// before. Whether it does; not for one seen for the first time.
-    fn read(&mut self, sid: u32, session: &Session, rows: usize) -> bool {
+    pub(super) fn read(&mut self, sid: u32, session: &Session, rows: usize) -> bool {
         let term = &session.term;
         let view = View {
             generation: session.content_generation().load(Ordering::Acquire),
@@ -134,7 +131,17 @@ impl TerminalLinks {
         self.by_terminal.insert(sid, seen).is_some()
     }
 
-    fn at(&self, sid: u32, line: i32, col: usize) -> Option<(&Link, &View)> {
+    /// The lines terminal `sid` was scrolled by when its links were read.
+    pub(super) fn scrolled_by(&self, sid: u32) -> Option<usize> {
+        Some(self.by_terminal.get(&sid)?.view.scrolled_by)
+    }
+
+    /// Forgets the links of terminals `open` says are gone.
+    pub(super) fn retain(&mut self, open: impl Fn(u32) -> bool) {
+        self.by_terminal.retain(|sid, _| open(*sid));
+    }
+
+    pub(super) fn at(&self, sid: u32, line: i32, col: usize) -> Option<(&Link, &View)> {
         let seen = self.by_terminal.get(&sid)?;
         let link = seen
             .links
@@ -143,7 +150,7 @@ impl TerminalLinks {
         Some((link, &seen.view))
     }
 
-    fn markdown_files(&self, sid: u32) -> impl Iterator<Item = &PathBuf> {
+    pub(super) fn markdown_files(&self, sid: u32) -> impl Iterator<Item = &PathBuf> {
         let links = self.by_terminal.get(&sid).map(|seen| seen.links.iter());
         links
             .into_iter()
@@ -173,105 +180,7 @@ fn links_in(first: i32, line: &TextCells, view: &View) -> Vec<Link> {
         .collect()
 }
 
-impl App {
-    /// Finds the links the terminals show, underlines the one under the
-    /// pointer and opens it on a click. Returns the Markdown file to open in
-    /// an editor.
-    pub(in crate::app) fn show_terminal_links(&mut self, ui: &egui::Ui) -> Option<PathBuf> {
-        self.open_markdown_just_written(ui.ctx());
-
-        if !ui.input(|i| input::is_link_modifier(&i.modifiers)) {
-            return None;
-        }
-        // The terminal under the pointer, which need not be the active one.
-        let pos = ui.input(|i| i.pointer.hover_pos())?;
-        let geo = self.terminal.drawn.iter().find(|g| g.rect.contains(pos))?;
-        // Not through a dialog or menu over it.
-        if !ui.rect_contains_pointer(geo.rect) {
-            return None;
-        }
-        let (geo, sid) = (geo.clone(), geo.session_id?);
-        self.read_terminal_links(sid, &geo);
-        let (col, row) = geo.to_cell(pos)?;
-        let scrolled_by = self.terminal.links.by_terminal.get(&sid)?.view.scrolled_by;
-        let line = crate::terminal::selection::grid_line(row, scrolled_by);
-        let (link, view) = self.terminal.links.at(sid, line, usize::from(col))?;
-
-        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-        let t = theme::active();
-        let colour = match link.target {
-            Target::Url(_) => t.blue,
-            Target::Markdown(_) => t.green,
-        };
-        let shown = view.lines();
-        for (line, cols) in link.run.rows(view.cols) {
-            if !shown.contains(&line) {
-                continue;
-            }
-            let row = (line - shown.start) as f32;
-            let y = geo.rect.min.y + (row + 1.0) * geo.cell_h - UNDERLINE_WIDTH;
-            let x = |col: usize| geo.rect.min.x + col as f32 * geo.cell_w;
-            ui.painter().line_segment(
-                [egui::pos2(x(cols.start), y), egui::pos2(x(cols.end), y)],
-                egui::Stroke::new(UNDERLINE_WIDTH, colour),
-            );
-        }
-
-        if !ui.input(|i| i.pointer.button_clicked(egui::PointerButton::Primary)) {
-            return None;
-        }
-        match &link.target {
-            Target::Url(url) => {
-                if let Err(e) = crate::desktop::desktop().open(url.as_ref()) {
-                    log::warn!("could not open a link: {e}");
-                }
-                None
-            }
-            Target::Markdown(path) => Some(path.clone()),
-        }
-    }
-
-    /// Reads the links of terminal `sid`. Whether it shows something new.
-    fn read_terminal_links(&mut self, sid: u32, geo: &TerminalGeometry) -> bool {
-        let sessions = &self.session_state;
-        self.terminal
-            .links
-            .by_terminal
-            .retain(|seen, _| sessions.find(*seen).is_some());
-        let Some(session) = sessions.find(sid).and_then(|e| e.session.try_read()) else {
-            return false;
-        };
-        let rows = (geo.rect.height() / geo.cell_h) as usize;
-        self.terminal.links.read(sid, &session, rows)
-    }
-
-    /// Opens a Markdown file that was just written, and that new output of
-    /// the active terminal names, in the side panel by itself, once.
-    fn open_markdown_just_written(&mut self, ctx: &egui::Context) {
-        let Some(sid) = self.session_state.active_id else {
-            return;
-        };
-        let Some(geo) = self.drawn_terminal(sid).cloned() else {
-            return;
-        };
-        if !self.read_terminal_links(sid, &geo) {
-            return;
-        }
-
-        let tabs = self.right_panel.view.md_tabs.get(&self.active_group);
-        let just_written = self.terminal.links.markdown_files(sid).find(|path| {
-            !self.terminal.links.was_opened(path)
-                && !tabs.is_some_and(|tabs| tabs.contains(*path))
-                && was_just_written(path)
-        });
-        if let Some(path) = just_written.cloned() {
-            self.terminal.links.remember_opened(path.clone());
-            self.load_named_markdown(path, ctx);
-        }
-    }
-}
-
-fn was_just_written(path: &std::path::Path) -> bool {
+pub(super) fn was_just_written(path: &std::path::Path) -> bool {
     std::fs::metadata(path)
         .and_then(|file| file.modified())
         .ok()

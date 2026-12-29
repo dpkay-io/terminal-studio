@@ -108,7 +108,7 @@ const TERMINAL: &[&str] = &[
 ];
 
 /// Theme, components, syntax highlighting.
-const UI: &[&str] = &["src/syntax.rs", "src/theme.rs", "src/ui_kit/"];
+const UI: &[&str] = &["src/syntax.rs", "src/theme.rs", "src/theme/", "src/ui_kit/"];
 
 /// Everything else: windows, frame order, features, platform glue, the
 /// renderer, settings, saved session types, panes and splits, shortcuts.

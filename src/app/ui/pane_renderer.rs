@@ -315,13 +315,12 @@ fn show_matches(
         current.filter(|_| reveal),
         |i, rect| {
             let rect = rect.translate(origin);
-            let color = if Some(i) == current {
+            let is_current = Some(i) == current;
+            if is_current {
                 // Its first row, where a match goes over a wrap.
                 shown.get_or_insert(rect);
-                crate::theme::rgba_unmultiplied(255, 165, 0, 100)
-            } else {
-                crate::theme::rgba_unmultiplied(255, 255, 0, 50)
-            };
+            }
+            let color = crate::theme::find_mark(is_current);
             if clip.intersects(rect) {
                 ui.painter().rect_filled(rect, 0.0, color);
             }
