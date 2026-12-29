@@ -34,16 +34,22 @@ impl App {
             // frame follows its pointer.
             return;
         };
-        let (pointer, primary_down, dt) = ctx.input(|i| {
+        let (pointer, primary_down, let_go, dt) = ctx.input(|i| {
+            let pointer = &i.pointer;
             (
-                i.pointer.latest_pos(),
-                i.pointer.primary_down(),
+                pointer.latest_pos(),
+                pointer.primary_down(),
+                pointer.primary_released(),
                 i.stable_dt,
             )
         });
         if !primary_down {
             // Let go, possibly outside the terminal (where its own release
-            // handling never sees it).
+            // handling never sees it). A quick drag can have come here in
+            // this frame only.
+            if let Some(pointer) = pointer.filter(|_| let_go) {
+                self.end_selection_at(&geo, sid, pointer);
+            }
             self.term_selecting = false;
             self.selection_autoscroll.stop();
             return;
@@ -62,22 +68,29 @@ impl App {
             geo.cell_h,
             dt,
         );
-        let display_offset = if lines == 0 {
-            entry.session.read().term.grid().display_offset()
-        } else {
+        if lines != 0 {
             let mut session = entry.session.write();
             session.term.scroll_display(Scroll::Delta(lines));
-            session.term.grid().display_offset()
-        };
-        if let (Some((col, row)), Some(sel)) =
-            (geo.nearest_cell(pointer), self.term_selection.as_mut())
-        {
-            sel.head = GridPoint::from_screen(col, row, display_offset);
         }
+        self.end_selection_at(&geo, sid, pointer);
         let past_an_edge = pointer.y < geo.rect.min.y || pointer.y > geo.rect.max.y;
         if past_an_edge {
             // Keeps scrolling while the pointer holds still.
             ctx.request_repaint();
+        }
+    }
+
+    /// Has the selection in terminal `sid`, drawn as `geo`, reach to the cell
+    /// at `pointer`, or to the one nearest to it.
+    fn end_selection_at(&mut self, geo: &TerminalGeometry, sid: u32, pointer: egui::Pos2) {
+        let Some(entry) = self.session_state.find(sid) else {
+            return;
+        };
+        let display_offset = entry.session.read().term.grid().display_offset();
+        if let (Some((col, row)), Some(sel)) =
+            (geo.nearest_cell(pointer), self.term_selection.as_mut())
+        {
+            sel.head = GridPoint::from_screen(col, row, display_offset);
         }
     }
 

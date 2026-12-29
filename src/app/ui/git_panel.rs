@@ -140,15 +140,21 @@ impl GitPanel<'_> {
             actions: &mut actions,
         };
         if !lists.conflicts.is_empty() {
-            let title = format!("Conflicts ({})", lists.conflicts.len());
-            section_header(ui, &title, Some(theme::active().warning), |_| {});
+            let count = lists.conflicts.len();
+            section_header(
+                ui,
+                "Conflicts",
+                count,
+                Some(theme::active().warning),
+                |_| {},
+            );
             rows.show(ui, List::Conflicts, &lists.conflicts);
             section_end(ui);
         }
         self.unpushed_section(ui, width, rows.actions);
         if !lists.staged.is_empty() {
-            let title = format!("Staged ({})", lists.staged.len());
-            section_header(ui, &title, Some(theme::active().git_added), |ui| {
+            let count = lists.staged.len();
+            section_header(ui, "Staged", count, Some(theme::active().git_added), |ui| {
                 let colour = theme::active().git_removed;
                 if row_button(ui, UNSTAGE_ICON, colour, "Unstage All") {
                     rows.actions.push(PanelAction::Change(Change::UnstageAll));
@@ -161,8 +167,8 @@ impl GitPanel<'_> {
             section_end(ui);
         }
         if !lists.changes.is_empty() {
-            let title = format!("Changes ({})", lists.changes.len());
-            section_header(ui, &title, None, |ui| {
+            let count = lists.changes.len();
+            section_header(ui, "Changes", count, None, |ui| {
                 let colour = theme::active().git_added;
                 if row_button(ui, STAGE_ICON, colour, "Stage All") {
                     rows.actions.push(PanelAction::Change(Change::StageAll));
@@ -280,17 +286,19 @@ impl GitPanel<'_> {
             return;
         }
         let t = theme::active();
-        let title = match self.unpushed.len() {
-            0 => "Committed".to_string(),
-            commits => format!("Committed ({commits})"),
-        };
-        section_header(ui, &title, Some(t.fg_path), |ui| {
-            if pushing {
-                busy(ui, "Pushing\u{2026}");
-            } else if text_button(ui, "Push", "Push to remote") {
-                actions.push(PanelAction::Push);
-            }
-        });
+        section_header(
+            ui,
+            "Committed",
+            self.unpushed.len(),
+            Some(t.fg_path),
+            |ui| {
+                if pushing {
+                    busy(ui, "Pushing\u{2026}");
+                } else if text_button(ui, "Push", "Push to remote") {
+                    actions.push(PanelAction::Push);
+                }
+            },
+        );
         for (id, message) in self.unpushed {
             ui.horizontal(|ui| {
                 ui.set_max_width(width);
@@ -503,19 +511,26 @@ fn badge(ui: &mut egui::Ui, kind: FileChangeKind) {
     );
 }
 
-/// A list's title, with its buttons at the right edge.
+/// A list's name and how much is in it, with its buttons at the right edge.
+/// They stay its own as the lists above come and go.
 fn section_header(
     ui: &mut egui::Ui,
-    title: &str,
+    name: &str,
+    count: usize,
     colour: Option<egui::Color32>,
     buttons: impl FnOnce(&mut egui::Ui),
 ) {
-    ui.horizontal(|ui| {
-        crate::ui_kit::title_and_actions(ui, title, colour, |ui| {
+    let title = match count {
+        0 => name.to_string(),
+        count => format!("{name} ({count})"),
+    };
+    let row = |ui: &mut egui::Ui| {
+        crate::ui_kit::title_and_actions(ui, &title, colour, |ui| {
             ui.add_space(theme::SP_4);
             buttons(ui);
         });
-    });
+    };
+    crate::ui_kit::known_row(ui, ("heading", name), |ui| ui.horizontal(row));
     ui.add_space(theme::SP_2);
 }
 
