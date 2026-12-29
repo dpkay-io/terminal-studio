@@ -75,7 +75,7 @@ fn send_click(h: &mut Harness) {
 }
 
 /// Alpha with `name`, holding "kept", in an editor that has the keyboard.
-fn editing(h: &mut Harness, name: &str) {
+pub(super) fn editing(h: &mut Harness, name: &str) {
     h.write_file(&format!("alpha/{name}"), "kept\n");
     h.start_in_alpha();
     let entry = h.in_panel(&format!("\u{2261} {name}"));

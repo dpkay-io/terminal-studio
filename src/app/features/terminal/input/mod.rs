@@ -21,7 +21,7 @@ pub(super) use clipboard::read_clipboard_text;
 use events::FrameStart;
 
 use crate::app::layout_shortcuts::LayoutRequests;
-use crate::app::{floating_layer_open, key_capture, App};
+use crate::app::{floating_layer_open, key_capture, typing_order, App};
 
 impl App {
     /// The frame's keys and pointer: the app's shortcuts first, then the
@@ -83,9 +83,19 @@ impl App {
             widget_dragging,
         };
         let events = self.take_terminal_events(ctx);
-        for index in 0..events.len() {
+        let typed_into = self.pane_state.active_pane_id;
+        let mut typed_later = Vec::new();
+        for (index, event) in events.iter().enumerate() {
+            // An event before this one led to another tab: what is typed after
+            // it is for that tab, in front next frame.
+            let led_away = layout.any() || self.pane_state.active_pane_id != typed_into;
+            if led_away && key_capture::is_typed(event) {
+                typed_later.push(event.clone());
+                continue;
+            }
             self.terminal_event(ctx, &start, &events, index, layout);
         }
+        typing_order::keep_for_next_frame(ctx, typed_later);
 
         if let Some(sid) = session {
             self.show_terminal_ime(ui, sid);

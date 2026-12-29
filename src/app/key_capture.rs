@@ -78,25 +78,11 @@ pub(super) fn is_escape(event: &egui::Event) -> bool {
     )
 }
 
-/// Moves the navigation key events from `events` into `taken`, in order.
-/// While a tab or file is dragged (`dragging`) Escape stays: it ends the drag.
-pub(super) fn take_navigation_keys(
-    events: &mut Vec<egui::Event>,
-    taken: &mut Vec<egui::Event>,
-    dragging: bool,
-) {
-    events.retain(|event| {
-        if dragging && is_escape(event) {
-            return true;
-        }
-        if let egui::Event::Key { key, .. } = event {
-            if is_navigation_key(*key) {
-                taken.push(event.clone());
-                return false;
-            }
-        }
-        true
-    });
+/// Whether `event` is a key a terminal takes before egui sees it. While a tab
+/// or file is dragged (`dragging`) Escape stays: it ends the drag.
+pub(super) fn is_terminals_key(event: &egui::Event, dragging: bool) -> bool {
+    matches!(event, egui::Event::Key { key, .. } if is_navigation_key(*key))
+        && !(dragging && is_escape(event))
 }
 
 #[cfg(test)]
@@ -254,23 +240,15 @@ mod tests {
     fn only_navigation_keys_are_taken() {
         use egui::Key::*;
         let nav = [Tab, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Escape];
-        let mut events: Vec<egui::Event> = nav.iter().map(|&k| key(k)).collect();
-        events.push(key(A));
-        events.push(egui::Event::Text("a".into()));
-        let mut taken = Vec::new();
-        take_navigation_keys(&mut events, &mut taken, false);
-        assert_eq!(taken, nav.iter().map(|&k| key(k)).collect::<Vec<_>>());
-        assert_eq!(events, vec![key(A), egui::Event::Text("a".into())]);
+        assert!(nav.iter().all(|&k| is_terminals_key(&key(k), false)));
+        let typed = [key(A), egui::Event::Text("a".into())];
+        assert!(!typed.iter().any(|event| is_terminals_key(event, false)));
     }
 
     #[test]
     fn escape_is_left_to_a_drag() {
-        let mut events = vec![key(egui::Key::Escape), key(egui::Key::Tab)];
-        let mut taken = Vec::new();
-        take_navigation_keys(&mut events, &mut taken, true);
-        assert_eq!(events, vec![key(egui::Key::Escape)]);
-        assert_eq!(taken, vec![key(egui::Key::Tab)]);
-        assert!(is_escape(&events[0]) && !is_escape(&taken[0]));
+        assert!(!is_terminals_key(&key(egui::Key::Escape), true));
+        assert!(is_terminals_key(&key(egui::Key::Tab), true));
     }
 
     #[test]

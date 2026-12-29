@@ -1,0 +1,205 @@
+//! The keyboard's move from the tab in front to the one that takes its place.
+//!
+//! A terminal or an editor has egui's focus while its tab is in front. egui
+//! leaves it there for one more frame after another tab came to the front, so
+//! what is typed in that frame reached neither. So before the tabs are drawn
+//! the tab that was left gives the keyboard up (`hand_over`), and the one now
+//! in front takes it (`take_handed_over`) before it reads the frame's input.
+
+use egui::{Context, FocusDirection, Id};
+
+/// The widget of the tab in front that the keyboard belongs to: its terminal
+/// or its text box, as last drawn.
+#[derive(Clone, Copy)]
+struct Front {
+    pane: u32,
+    widget: Id,
+}
+
+const FRONT_SLOT: &str = "widget_of_the_tab_in_front";
+const HANDED_OVER_SLOT: &str = "keyboard_handed_over";
+
+/// Asked for before `ctx.data`, whose lock `viewport_id` takes too.
+fn front_slot(ctx: &Context) -> Id {
+    Id::unique(FRONT_SLOT).with(ctx.viewport_id())
+}
+
+/// Has the keyboard between two tabs; no widget has this id.
+fn handed_over() -> Id {
+    Id::unique(HANDED_OVER_SLOT)
+}
+
+/// `pane`, the tab in front, is drawn with `widget` for its keyboard.
+pub(super) fn remember_front(ctx: &Context, pane: u32, widget: Id) {
+    let slot = front_slot(ctx);
+    ctx.data_mut(|data| data.insert_temp(slot, Front { pane, widget }));
+}
+
+/// Whether the keyboard is still with a tab that is no longer the one in
+/// front, `active`.
+pub(in crate::app) fn is_left_behind(ctx: &Context, active: Option<u32>) -> bool {
+    let slot = front_slot(ctx);
+    let front = ctx.data(|data| data.get_temp::<Front>(slot));
+    front.is_some_and(|front| {
+        Some(front.pane) != active && ctx.memory(|m| m.focused()) == Some(front.widget)
+    })
+}
+
+/// Before the tabs are drawn: takes the keyboard from the tab that was left
+/// for `active`.
+pub(super) fn hand_over(ctx: &Context, active: Option<u32>) {
+    if is_left_behind(ctx, active) {
+        ctx.memory_mut(|m| m.request_focus(handed_over()));
+    }
+}
+
+/// Before the tab in front reads its input: gives its `widget` the keyboard
+/// of the tab that was left.
+pub(super) fn take_handed_over(ctx: &Context, widget: Id) {
+    ctx.memory_mut(|m| {
+        if m.focused() == Some(handed_over()) {
+            m.request_focus(widget);
+            // A Tab or an arrow of this frame is the tab's, not egui's to
+            // move the keyboard on with.
+            m.move_focus(FocusDirection::None);
+        }
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::egui_test_frames::{key_pressed, run_ui};
+
+    const EDITORS: [u32; 2] = [1, 2];
+    const TERMINAL: u32 = 3;
+
+    /// A button, two editors side by side and a terminal, drawn as the panes
+    /// are: the tab in front has the keyboard.
+    struct Tabs {
+        ctx: Context,
+        texts: [String; 2],
+        terminal_has_keyboard: bool,
+    }
+
+    fn box_of(pane: u32) -> Id {
+        Id::unique(("box", pane))
+    }
+
+    fn terminal() -> Id {
+        Id::unique("terminal")
+    }
+
+    impl Tabs {
+        fn new(front: u32) -> Self {
+            let mut tabs = Self {
+                ctx: Context::default(),
+                texts: Default::default(),
+                terminal_has_keyboard: false,
+            };
+            for _ in 0..3 {
+                tabs.frame(front, Vec::new());
+            }
+            tabs
+        }
+
+        fn frame(&mut self, front: u32, events: Vec<egui::Event>) {
+            let Self {
+                ctx,
+                texts,
+                terminal_has_keyboard,
+            } = self;
+            let input = egui::RawInput {
+                events,
+                ..Default::default()
+            };
+            run_ui(ctx, input, |ui| {
+                let _ = ui.button("a button");
+                hand_over(ui.ctx(), Some(front));
+                for (pane, text) in EDITORS.into_iter().zip(texts.iter_mut()) {
+                    let is_front = pane == front;
+                    if is_front {
+                        take_handed_over(ui.ctx(), box_of(pane));
+                    }
+                    let text_box = egui::TextEdit::multiline(text)
+                        .id(box_of(pane))
+                        .lock_focus(true)
+                        .show(ui);
+                    if is_front {
+                        remember_front(ui.ctx(), pane, box_of(pane));
+                        if ui.memory(|m| m.focused().is_none()) {
+                            text_box.response.response.request_focus();
+                        }
+                    }
+                }
+                if front == TERMINAL {
+                    take_handed_over(ui.ctx(), terminal());
+                    remember_front(ui.ctx(), front, terminal());
+                    ui.ctx()
+                        .check_for_id_clash(terminal(), ui.max_rect(), "terminal");
+                    ui.memory_mut(|m| {
+                        if m.focused().is_none() {
+                            m.request_focus(terminal());
+                        }
+                    });
+                }
+                *terminal_has_keyboard = ui.memory(|m| m.focused()) == Some(terminal());
+            });
+        }
+    }
+
+    fn typed(text: &str) -> egui::Event {
+        egui::Event::Text(text.to_owned())
+    }
+
+    /// The bug: what was typed in the frame after a switch went nowhere, or
+    /// into the file that was left.
+    #[test]
+    fn an_editor_reads_what_is_typed_as_soon_as_it_is_in_front() {
+        for left in [EDITORS[0], TERMINAL] {
+            let mut tabs = Tabs::new(left);
+            tabs.frame(EDITORS[1], vec![typed("a")]);
+            tabs.frame(EDITORS[1], vec![typed("b")]);
+            assert_eq!(tabs.texts, ["", "ab"], "from {left}");
+        }
+        // The other way round: the box in front is drawn before the one left.
+        let mut tabs = Tabs::new(EDITORS[1]);
+        tabs.frame(EDITORS[0], vec![typed("a")]);
+        assert_eq!(tabs.texts, ["a", ""]);
+    }
+
+    #[test]
+    fn a_terminal_has_the_keyboard_as_soon_as_it_is_in_front() {
+        let mut tabs = Tabs::new(EDITORS[0]);
+        tabs.frame(TERMINAL, vec![typed("a")]);
+        assert!(tabs.terminal_has_keyboard);
+        assert_eq!(tabs.texts, ["", ""]);
+    }
+
+    #[test]
+    fn tab_and_arrows_of_that_frame_do_not_move_the_keyboard_on() {
+        for key in [egui::Key::Tab, egui::Key::ArrowUp, egui::Key::ArrowDown] {
+            let mut tabs = Tabs::new(TERMINAL);
+            tabs.frame(EDITORS[0], vec![key_pressed(key)]);
+            tabs.frame(EDITORS[0], vec![typed("x")]);
+            let focused = tabs.ctx.memory(|m| m.focused());
+            assert_eq!(focused, Some(box_of(EDITORS[0])), "{key:?}");
+        }
+    }
+
+    #[test]
+    fn the_keyboard_is_left_behind_only_by_the_tab_that_had_it() {
+        let tabs = Tabs::new(TERMINAL);
+        assert!(!is_left_behind(&tabs.ctx, Some(TERMINAL)));
+        assert!(is_left_behind(&tabs.ctx, Some(EDITORS[0])));
+        assert!(is_left_behind(&tabs.ctx, None));
+
+        // A box of a panel keeps the keyboard whatever tab is in front.
+        let filter = Id::unique("filter");
+        tabs.ctx.memory_mut(|m| m.request_focus(filter));
+        assert!(!is_left_behind(&tabs.ctx, Some(EDITORS[0])));
+        hand_over(&tabs.ctx, Some(EDITORS[0]));
+        take_handed_over(&tabs.ctx, box_of(EDITORS[0]));
+        assert_eq!(tabs.ctx.memory(|m| m.focused()), Some(filter));
+    }
+}

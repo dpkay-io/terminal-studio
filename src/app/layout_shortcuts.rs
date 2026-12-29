@@ -30,6 +30,19 @@ pub(super) fn notes_text_id(window: Option<&WindowId>) -> egui::Id {
     window_id(window, "notes_textedit")
 }
 
+impl LayoutRequests {
+    /// Whether another tab may be in front once these are done.
+    pub(super) fn any(&self) -> bool {
+        let Self {
+            split,
+            unsplit,
+            close_pane,
+            activate_pane,
+        } = self;
+        split.is_some() || unsplit.is_some() || *close_pane || activate_pane.is_some()
+    }
+}
+
 impl App {
     /// Run one shortcut for which [`AppAction::arranges_layout`] holds.
     pub(super) fn apply_layout_shortcut(
@@ -118,7 +131,7 @@ impl App {
     /// Layout chords `raw_input_hook` kept away from a focused text box
     /// (Ctrl+Tab), run like the editor's other layout shortcuts.
     pub(super) fn run_held_layout_keys(&mut self, requests: &mut LayoutRequests) {
-        for event in std::mem::take(&mut self.terminal.held_keys) {
+        for event in self.terminal.held_keys.take() {
             let egui::Event::Key {
                 key,
                 pressed: true,
@@ -184,7 +197,12 @@ impl App {
             crate::ui_kit::give_keyboard_back(ctx, egui::Id::unique(at), &of_tab);
         }
         let focused = ctx.memory(|m| m.focused());
+        let left_behind =
+            super::ui::tab_keyboard::is_left_behind(ctx, self.pane_state.tab_in_front());
         self.widget_with_keyboard = focused
+            // The editor whose tab was left in this frame: what is typed next
+            // is not for it.
+            .filter(|_| !left_behind)
             .filter(|_| super::key_capture::other_widget_focused(focused, self.active_term_ui_id))
             .filter(|id| ctx.viewport(|v| v.this_pass.used_ids.contains_key(id)));
         super::ui::focus_ring::show_focus_ring(ctx, self.active_term_ui_id);
@@ -236,7 +254,7 @@ impl App {
         self.terminal.held_keys.clear();
         if self.active_pane_is_text_editor() || self.notes_has_focus(ctx) {
             let mut held = std::mem::take(&mut self.terminal.held_keys);
-            ctx.input_mut(|i| input::hold_ctrl_tab(&mut i.events, &mut held));
+            ctx.input_mut(|i| held.take_from(&mut i.events, input::is_ctrl_tab));
             if !held.is_empty() {
                 self.parked_focus = Some(ctx.memory(|m| m.focused()));
                 ctx.memory_mut(|m| m.request_focus(parked_focus_id()));

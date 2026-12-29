@@ -66,6 +66,7 @@ mod git_worker;
 mod gitignore_file;
 mod global_search;
 mod global_shortcuts;
+mod held_keys;
 mod input;
 mod labels;
 mod layout_shortcuts;
@@ -440,7 +441,9 @@ impl eframe::App for App {
             // widget; it is kept for the layout shortcuts instead
             // (`run_held_layout_keys`), so "Switch to last session" works
             // from a text box too.
-            input::hold_ctrl_tab(&mut raw_input.events, &mut self.terminal.held_keys);
+            self.terminal
+                .held_keys
+                .take_from(&mut raw_input.events, input::is_ctrl_tab);
         }
         let owners = key_capture::KeyOwners {
             editor_active: active_is_editor,
@@ -450,11 +453,12 @@ impl eframe::App for App {
             other_widget_focused,
         };
         if key_capture::terminal_takes_navigation_keys(&owners) {
-            key_capture::take_navigation_keys(
-                &mut raw_input.events,
-                &mut self.terminal.held_keys,
-                self.drag_state.payload.is_some(),
-            );
+            let dragging = self.drag_state.payload.is_some();
+            self.terminal
+                .held_keys
+                .take_from(&mut raw_input.events, |event| {
+                    key_capture::is_terminals_key(event, dragging)
+                });
         }
     }
 

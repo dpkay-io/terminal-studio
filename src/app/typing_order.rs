@@ -1,15 +1,18 @@
-//! What was typed before a click stays where it was typed.
+//! What was typed goes where the keyboard was at that moment, also when a
+//! frame's input holds more than one step.
 //!
 //! egui takes the keyboard from a text box as soon as a frame's input holds
 //! a click elsewhere, before the box has read what was typed ahead of that
-//! click in the same frame. So a click that follows typing, and everything
-//! after it, waits for the next frame.
+//! click in the same frame. And a tab that was clicked, or that a shortcut
+//! led to, is in front in the next frame only. So a click that follows
+//! typing, typing that follows a click, and what the terminals keep back
+//! (`keep_for_next_frame`) wait for the next frame, as does all after them.
 
 use std::collections::{HashMap, HashSet};
 
 use egui::{Event, ViewportId};
 
-/// Splits each window's input at a click that follows typing.
+/// Splits each window's input between typing and a click.
 #[derive(Default)]
 pub(super) struct TypingOrder {
     /// The input held back for each window's next frame.
@@ -26,13 +29,30 @@ pub(super) fn order_now(ctx: &egui::Context, input: &mut egui::RawInput) {
     });
 }
 
-/// Where to split `events`: at the first button press with typing before it.
+/// Has `typed`, taken from the frame being drawn, come first in the next.
+pub(super) fn keep_for_next_frame(ctx: &egui::Context, typed: Vec<Event>) {
+    if typed.is_empty() {
+        return;
+    }
+    let window = ctx.viewport_id();
+    ctx.with_plugin(|order: &mut TypingOrder| order.keep(window, typed));
+    ctx.request_repaint();
+}
+
+/// Where to split `events`: at the first button press with typing before it,
+/// or the first typing with a press before it.
 fn split_at(events: &[Event]) -> Option<usize> {
-    let typed = events.iter().position(is_typing)?;
-    let press = events[typed..]
-        .iter()
-        .position(|e| matches!(e, Event::PointerButton { pressed: true, .. }))?;
-    Some(typed + press)
+    let is_press = |event: &Event| matches!(event, Event::PointerButton { pressed: true, .. });
+    let first = events.iter().position(|e| is_press(e) || is_typing(e))?;
+    let is_other = |event: &Event| {
+        if is_press(&events[first]) {
+            is_typing(event)
+        } else {
+            is_press(event)
+        }
+    };
+    let other = events[first..].iter().position(is_other)?;
+    Some(first + other)
 }
 
 fn is_typing(event: &Event) -> bool {
@@ -40,6 +60,13 @@ fn is_typing(event: &Event) -> bool {
 }
 
 impl TypingOrder {
+    /// Puts `typed` before what `window` has waiting already.
+    fn keep(&mut self, window: ViewportId, mut typed: Vec<Event>) {
+        let waiting = self.held.entry(window).or_default();
+        typed.append(waiting);
+        *waiting = typed;
+    }
+
     /// The events `window` gets this frame out of `events`, after those held
     /// back last time. Returns whether some wait for the next one.
     fn order(&mut self, window: ViewportId, events: &mut Vec<Event>) -> bool {
@@ -105,20 +132,65 @@ mod tests {
         assert!(order.order(WINDOW, &mut events));
         assert_eq!(events, vec![typed("a")]);
 
+        // Those typed after the click wait for one more, in order.
         let mut events = vec![typed("c")];
+        assert!(order.order(WINDOW, &mut events));
+        assert_eq!(events, vec![button(true), button(false)]);
+        let mut events = vec![];
         assert!(!order.order(WINDOW, &mut events));
-        assert_eq!(
-            events,
-            vec![button(true), button(false), typed("b"), typed("c")]
-        );
+        assert_eq!(events, vec![typed("b"), typed("c")]);
         assert!(order.held.is_empty());
     }
 
+    /// The bug: typed right after a click on another tab, it went to the tab
+    /// that was in front before.
     #[test]
-    fn typing_after_a_click_and_clicks_alone_are_left_as_they_are() {
+    fn typing_after_a_click_waits_for_the_next_frame() {
+        let mut order = TypingOrder::default();
+        let mut events = vec![button(true), button(false), typed("a"), typed("b")];
+        assert!(order.order(WINDOW, &mut events));
+        assert_eq!(events, vec![button(true), button(false)]);
+        let mut events = vec![];
+        assert!(!order.order(WINDOW, &mut events));
+        assert_eq!(events, vec![typed("a"), typed("b")]);
+    }
+
+    #[test]
+    fn typing_kept_back_comes_first_in_its_windows_next_frame() {
+        let ctx = egui::Context::default();
+        ctx.add_plugin(TypingOrder::default());
+        let mut seen = Vec::new();
+        let mut frame = |events: Vec<Event>, kept: Vec<Event>| {
+            let input = egui::RawInput {
+                events,
+                ..Default::default()
+            };
+            crate::egui_test_frames::run_ui(&ctx, input, |ui| {
+                seen.push(ui.input(|i| i.events.clone()));
+                keep_for_next_frame(ui.ctx(), kept.clone());
+            });
+        };
+        // A click waits behind the typing already.
+        frame(vec![typed("a"), typed("b"), button(true)], vec![typed("b")]);
+        frame(vec![typed("c")], vec![]);
+        frame(vec![], vec![]);
+        frame(vec![], vec![]);
+        assert_eq!(
+            seen,
+            vec![
+                vec![typed("a"), typed("b")],
+                vec![typed("b")],
+                vec![button(true)],
+                vec![typed("c")],
+            ]
+        );
+    }
+
+    #[test]
+    fn typing_alone_and_clicks_alone_are_left_as_they_are() {
         let mut order = TypingOrder::default();
         for events in [
-            vec![button(true), button(false), typed("a")],
+            vec![typed("a"), typed("b")],
             vec![button(true), button(false)],
             vec![typed("a"), button(false)],
             vec![],
