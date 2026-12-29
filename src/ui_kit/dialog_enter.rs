@@ -12,7 +12,8 @@ pub fn enter_answers(ctx: &egui::Context, id: egui::Id) -> bool {
         && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter))
 }
 
-/// The passes a dialog was drawn in without a break.
+/// The passes a dialog was drawn in without a break: the one it opened in,
+/// and the last one, among those the window drew anything in.
 #[derive(Clone, Copy)]
 struct Shown {
     since: u64,
@@ -22,11 +23,14 @@ struct Shown {
 /// The pass of this window the dialog `id`, drawn now, opened in.
 fn shown_since(ctx: &egui::Context, id: egui::Id) -> u64 {
     let slot = id.with("enter").with(ctx.viewport_id());
-    let last = ctx.cumulative_pass_nr();
+    let (now, last) = (
+        ctx.cumulative_pass_nr(),
+        super::just_shown::drawn_pass_nr(ctx),
+    );
     ctx.data_mut(|data| {
         let before = data.get_temp::<Shown>(slot);
         let still_open = before.filter(|before| before.last + 1 >= last);
-        let since = still_open.map_or(last, |before| before.since);
+        let since = still_open.map_or(now, |before| before.since);
         data.insert_temp(slot, Shown { since, last });
         since
     })
@@ -104,6 +108,20 @@ mod tests {
         super::super::note_when_input_came(&ctx, window, ctx.cumulative_pass_nr());
         assert_eq!(frame(&ctx, &["quit"], true, false), None);
         super::super::note_when_input_came(&ctx, window, ctx.cumulative_pass_nr());
+        assert_eq!(frame(&ctx, &["quit"], true, false), Some("quit"));
+    }
+
+    /// Pressed with the dialog open, and kept while the window was minimized.
+    #[test]
+    fn an_enter_kept_while_the_window_drew_nothing_answers() {
+        let ctx = egui::Context::default();
+        frame(&ctx, &["quit"], false, false);
+        frame(&ctx, &["quit"], false, false);
+        let pressed = ctx.cumulative_pass_nr();
+        for _ in 0..3 {
+            run_pass(&ctx, egui::RawInput::default(), super::super::nothing_drawn);
+        }
+        super::super::note_when_input_came(&ctx, ctx.viewport_id(), pressed);
         assert_eq!(frame(&ctx, &["quit"], true, false), Some("quit"));
     }
 

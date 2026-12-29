@@ -129,8 +129,8 @@ window 1 "alpha — alpha"
     text 1081.19,783.19 5.64×11.47 "−" #000000
   within 180,28 920×750
     box 180,28 920×750 #1e1e2e
-    text 184,30 25.43×16.31 "ts$" #cdd6f4
-    box 217.71,30 8.43×16.31 #cececec8
+    text 184,30 101.43×16.31 "all received" #cdd6f4
+    box 184,46.31 8.43×16.31 #cececec8
 -- shell
 session 1 zsh received "old"
 session 2 zsh received "new"

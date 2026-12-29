@@ -29,6 +29,7 @@ pub(super) fn all() -> Vec<Scenario> {
                 "minimized_with_a_find_bar_open",
                 beside_a_find_bar_as_it_was_minimized,
             ),
+            ("minimized_as_the_preview_was_left", as_the_preview_was_left),
             (
                 "minimized_as_the_notes_were_folded",
                 as_the_notes_were_folded,
@@ -64,8 +65,9 @@ fn after_a_command(h: &mut Harness) {
     keys(h, "ls");
     h.frame();
     h.settle("a second tab", |p| p.sessions.len() == 2);
-    h.record("typed into the new one");
     assert_eq!(h.typed(2), b"ls");
+    h.wipe_early_echo(2);
+    h.record("typed into the new one");
     assert_eq!(h.typed(1), b"");
 }
 
@@ -114,8 +116,9 @@ fn after_a_restored_tab(h: &mut Harness) {
     keys(h, "1als");
     h.frame();
     h.settle("the other one too", |p| p.sessions.len() == 2);
-    h.record("typed into it");
     assert_eq!(h.typed(2), b"ls");
+    h.wipe_early_echo(2);
+    h.record("typed into it");
     assert_eq!(h.typed(1), b"");
 }
 
@@ -189,4 +192,25 @@ fn as_the_notes_were_folded(h: &mut Harness) {
     away_and_back(h);
     h.record("in the terminal");
     assert_eq!(h.typed(1), b"ls");
+}
+
+/// The chord gives the keyboard to the notes' box, which is drawn from the
+/// next frame on.
+fn as_the_preview_was_left(h: &mut Harness) {
+    two_windows(h);
+    h.focus_window(1);
+    h.typed(1);
+    in_the_notes(h);
+    h.press_shortcut(AppAction::ToggleMarkdownPreview);
+    h.send_shortcut(AppAction::ToggleMarkdownPreview);
+    keys(h, "plan");
+    h.send_keys(&[ENTER]);
+    h.frame();
+    away_and_back(h);
+    h.record("in the notes");
+    assert_eq!(h.typed(1), b"", "run by the shell");
+    assert!(
+        h.probe().shows("my plan") || h.probe().shows("planmy"),
+        "not in the notes"
+    );
 }

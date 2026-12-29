@@ -2,7 +2,7 @@
 //! palette) Escape closes: the one opened last, which is the one on top.
 
 /// The open overlays of one window, the topmost last, each with the pass it
-/// was last drawn in.
+/// was last drawn in (`drawn_pass_nr`: they stay open in a minimized window).
 #[derive(Clone, Default)]
 struct OpenOverlays {
     open: Vec<(egui::Id, u64)>,
@@ -35,9 +35,10 @@ fn slot(ctx: &egui::Context) -> egui::Id {
     egui::Id::unique("open_overlays").with(ctx.viewport_id())
 }
 
-/// Whether any overlay was drawn in this frame of the window.
+/// Whether any overlay was drawn in this frame of the window, or in the last
+/// one before it was minimized.
 pub fn any_overlay_drawn(ctx: &egui::Context) -> bool {
-    let (slot, pass) = (slot(ctx), ctx.cumulative_pass_nr());
+    let (slot, pass) = (slot(ctx), super::just_shown::drawn_pass_nr(ctx));
     ctx.data_mut(|data| {
         data.get_temp_mut_or_default::<OpenOverlays>(slot)
             .last_drawn
@@ -57,7 +58,7 @@ pub fn is_top_overlay(ctx: &egui::Context, id: egui::Id) -> bool {
 /// each frame it is open.
 pub(super) fn escape_closes(ctx: &egui::Context, id: egui::Id) -> bool {
     let slot = slot(ctx);
-    let pass = ctx.cumulative_pass_nr();
+    let pass = super::just_shown::drawn_pass_nr(ctx);
     ctx.data_mut(|data| {
         data.get_temp_mut_or_default::<OpenOverlays>(slot)
             .seen(id, pass)
@@ -114,6 +115,20 @@ mod tests {
         // Opened the other way round, drawn in the same order.
         assert!(frame(&ctx, &["palette"], false).is_empty());
         assert!(frame(&ctx, &["settings", "palette"], false).is_empty());
+        assert_eq!(frame(&ctx, &["settings", "palette"], true), ["settings"]);
+    }
+
+    /// The bug: both were taken for new once a minimized window was back, and
+    /// the one drawn last was on top.
+    #[test]
+    fn the_one_on_top_stays_there_while_the_window_draws_nothing() {
+        let ctx = egui::Context::default();
+        frame(&ctx, &["palette"], false);
+        frame(&ctx, &["settings", "palette"], false);
+        for _ in 0..3 {
+            run_pass(&ctx, egui::RawInput::default(), super::super::nothing_drawn);
+        }
+        frame(&ctx, &["settings", "palette"], false);
         assert_eq!(frame(&ctx, &["settings", "palette"], true), ["settings"]);
     }
 
