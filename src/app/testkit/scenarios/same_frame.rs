@@ -68,6 +68,16 @@ fn click_unseen(h: &mut Harness, at: egui::Pos2) {
     send_click(h);
 }
 
+/// Closes the focused tab and clicks at `at` before the next frame, which
+/// does the one, and the frame after it the other.
+fn close_and_click(h: &mut Harness, at: egui::Pos2) {
+    h.move_to(at);
+    let held = h.press_key(CHORD, Key::W);
+    send_click(h);
+    h.frame();
+    h.release_key(held, Key::W);
+}
+
 /// The press and release of a click where the pointer is.
 fn send_click(h: &mut Harness) {
     h.send_button(PointerButton::Primary, true);
@@ -220,12 +230,15 @@ fn clicked_away(h: &mut Harness) {
     h.record("asked by a click in the list");
 }
 
-/// The conflict clicked opens, though the tab beside it has closed.
+/// The conflict clicked opens, though the only tab there was closes with its
+/// shell.
 fn clicked_as_the_last_closes(h: &mut Harness) {
     stopped_merge(h);
     let listed = h.in_panel(PROBLEM_FILE);
     click_unseen(h, listed);
-    close_at_once(h);
+    h.shell_exits(1);
+    h.frame();
+    h.settle("its shell's tab gone", |p| p.sessions.is_empty());
     let p = h.probe();
     assert_eq!(p.panes.len(), 1);
     assert_eq!(p.panes[0].kind, "conflicts");
@@ -233,7 +246,7 @@ fn clicked_as_the_last_closes(h: &mut Harness) {
 }
 
 /// A diff opens only once a second click can no longer come: also when the
-/// last tab has closed by then.
+/// last tab closes just then.
 fn change_clicked_as_the_last_closes(h: &mut Harness) {
     h.repository("alpha", &[("story.txt", "once\n")]);
     h.write_file("alpha/story.txt", "twice\n");
@@ -289,8 +302,7 @@ fn closed_twice(h: &mut Harness) {
     h.setting("show_tab_bar", true);
     three_tabs(h);
     let cross = tab_cross(h, "three");
-    click_unseen(h, cross);
-    close_at_once(h);
+    close_and_click(h, cross);
     let left = (
         vec!["one".to_string(), "two".to_string()],
         "two".to_string(),

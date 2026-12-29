@@ -138,8 +138,8 @@ fn several_in_one_frame(h: &mut Harness) {
     h.record("each is done, as if pressed one after the other");
 }
 
-/// A chord and a press in the other split reach one frame: it goes by the
-/// chord; the split pressed takes the keyboard in the frame after.
+/// A chord and a press in the other split come before one frame: it does the
+/// chord, and the split pressed takes the keyboard in those after it.
 fn chord_and_click(h: &mut Harness) {
     h.start_in_alpha();
     let first = h.name_of(1);
@@ -154,11 +154,13 @@ fn chord_and_click(h: &mut Harness) {
     let left = h.probe().focused_split;
     assert_eq!(h.probe().focused_pane, Some(0));
     h.move_to(egui::pos2(900.0, 300.0));
+    let held = h.press_key(CHORD, Key::CloseBracket);
     h.send_button(PointerButton::Primary, true);
-    h.keys_at_once(&[(CHORD, Key::CloseBracket)]);
+    h.frame();
     let p = h.now();
     assert_eq!((p.focused_split, p.focused_pane), (left, Some(1)));
     h.record_frame("the next tab, though the other split was pressed");
+    h.release_key(held, Key::CloseBracket);
     h.button(PointerButton::Primary, false);
     assert_ne!(h.probe().focused_split, left);
     h.record("then the split pressed");

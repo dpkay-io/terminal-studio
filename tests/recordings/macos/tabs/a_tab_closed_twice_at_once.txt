@@ -161,7 +161,7 @@ new data/closed_sessions/manifest.json
     "records": [
       {
         "id": 1,
-        "closed_at": 4102444826,
+        "closed_at": 4102444827,
         "title": "three",
         "title_pinned": true,
         "cwd": "/private/tmp/ts-scenarios/a_tab_closed_twice_at_once/work/alpha",
@@ -239,7 +239,7 @@ new data/session.json
           }
         },
         "labels": [],
-        "last_active_at": 4102444826644,
+        "last_active_at": 4102444827844,
         "manual_width": null,
         "workspace_id": 1
       }
@@ -480,7 +480,7 @@ window 1 "two — alpha"
     text 375,143.25 256.6×12.66 "...scenarios/a_tab_closed_twice_at_once/work/alpha" #c3c8da
     text 640.06,143.25 57.71×12.66 "zsh  44 lines" #c3c8da
 -- window
-"two — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 84 ms
+"two — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 284 ms
 -- state
 focus: pane 1 in split 1
 splits: 1
