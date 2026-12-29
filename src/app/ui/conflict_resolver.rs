@@ -74,7 +74,7 @@ pub(in crate::app) fn render_conflict_resolver(
     let mut view_toggle: Option<bool> = None;
 
     title_row(ui, state, t);
-    ui.horizontal_wrapped(|ui| {
+    let mut toolbar = |ui: &mut egui::Ui| {
         let modes = [(false, "Inline"), (true, "Side by Side")];
         for (side_by_side, label) in modes {
             let active = state.side_by_side == side_by_side;
@@ -92,9 +92,13 @@ pub(in crate::app) fn render_conflict_resolver(
                 action = Some(ConflictAction::AllTheirs);
             }
         }
+    };
+    // What was pressed for the file as it was is not for the one read again.
+    ui_kit::known_row(ui, ("toolbar", state.reading), |ui| {
+        ui.horizontal_wrapped(&mut toolbar);
     });
     let notices = [
-        (state.changed_outside, CHANGED_OUTSIDE),
+        (state.shown_again_at.is_some(), CHANGED_OUTSIDE),
         (state.content.unclear > 0, UNCLEAR),
     ];
     for (_, notice) in notices.iter().filter(|(applies, _)| *applies) {
@@ -780,24 +784,23 @@ mod tests {
 
     const WIDTH: f32 = 900.0;
 
-    /// What a click on Ours of `file`'s second conflict chooses, if `change`
-    /// comes after the frame it was aimed at.
-    fn second_ours_clicked_after(
+    /// What a click on the last button reading `label` chooses in a file of two
+    /// conflicts, if `change` comes after the frame it was aimed at.
+    fn clicked_after(
         change: impl Fn(&mut ConflictResolverState),
-        file: &str,
+        label: &str,
         side_by_side: bool,
     ) -> Option<ConflictAction> {
         let path = std::path::PathBuf::from("/repo/conflicted.txt");
         let mut state = ConflictResolverState {
             side_by_side,
-            ..ConflictResolverState::showing(path, file, MARKER_LEN)
+            ..ConflictResolverState::showing(path, &CONFLICTED.repeat(2), MARKER_LEN)
         };
-        let ours = texts_at(WIDTH, &state)
+        let button = texts_at(WIDTH, &state)
             .into_iter()
-            .filter(|(text, _)| text == "Ours")
-            .nth(1)
+            .rfind(|(text, _)| text == label)
             .map(|(_, rect)| rect.center())
-            .expect("the second conflict's");
+            .expect("it is in view");
         let ctx = egui::Context::default();
         let draw = |state: &ConflictResolverState, events| {
             let size = egui::vec2(WIDTH, 600.0);
@@ -814,7 +817,7 @@ mod tests {
         };
         assert_eq!(draw(&state, Vec::new()), None);
         change(&mut state);
-        draw(&state, click_at(ours).events)
+        draw(&state, click_at(button).events)
     }
 
     /// The bug: a resolved conflict takes less room, so the buttons below it
@@ -830,8 +833,7 @@ mod tests {
             resolution: Resolution::Ours,
         };
         for side_by_side in [false, true] {
-            let chosen =
-                second_ours_clicked_after(resolve_first, &CONFLICTED.repeat(2), side_by_side);
+            let chosen = clicked_after(resolve_first, "Ours", side_by_side);
             assert_eq!(chosen, Some(second.clone()), "side by side {side_by_side}");
         }
     }
@@ -845,8 +847,10 @@ mod tests {
             state.reading += 1;
         };
         for side_by_side in [false, true] {
-            let chosen = second_ours_clicked_after(read_again, &CONFLICTED.repeat(2), side_by_side);
-            assert_eq!(chosen, None, "side by side {side_by_side}");
+            for label in ["Ours", "Theirs", "Both", "All Ours", "All Theirs"] {
+                let chosen = clicked_after(read_again, label, side_by_side);
+                assert_eq!(chosen, None, "{label}, side by side {side_by_side}");
+            }
         }
     }
 
