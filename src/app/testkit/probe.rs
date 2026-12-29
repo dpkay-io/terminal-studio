@@ -393,7 +393,7 @@ pub(super) fn open_dialogs(app: &App) -> Vec<&'static str> {
         app.show_closed_sessions,
         app.palette_open,
         app.show_global_search,
-        app.term_search.active,
+        app.terminal.window.search.active,
         app.text_search.active,
         app.show_close_all_confirm,
         app.pending_tab_close.is_some(),

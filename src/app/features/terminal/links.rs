@@ -1,7 +1,7 @@
 //! Links in the terminals: web addresses and Markdown files, underlined
 //! while the link key (⌘ / Ctrl) is held over them and opened by a click.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::hash::{Hash, Hasher};
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
@@ -60,9 +60,31 @@ struct Seen {
 #[derive(Default)]
 pub(in crate::app) struct TerminalLinks {
     by_terminal: HashMap<u32, Seen>,
+    /// The Markdown files already shown by themselves.
+    auto_opened: HashSet<PathBuf>,
 }
 
 impl TerminalLinks {
+    /// Forgets which files were shown by themselves: one named again is shown
+    /// again.
+    pub(in crate::app) fn forget_opened(&mut self) {
+        self.auto_opened.clear();
+    }
+
+    /// Whether `path` was shown by itself already.
+    fn was_opened(&self, path: &PathBuf) -> bool {
+        self.auto_opened.contains(path)
+    }
+
+    /// Notes that `path` was shown by itself. Past `MAX_REMEMBERED_FILES`
+    /// the earlier ones are forgotten.
+    fn remember_opened(&mut self, path: PathBuf) {
+        if self.auto_opened.len() > MAX_REMEMBERED_FILES {
+            self.auto_opened.clear();
+        }
+        self.auto_opened.insert(path);
+    }
+
     /// Reads the links again if the terminal shows something else than
     /// before. Whether it does; not for one seen for the first time.
     fn read(&mut self, sid: u32, session: &Session, rows: usize) -> bool {
@@ -163,7 +185,7 @@ impl App {
         }
         // The terminal under the pointer, which need not be the active one.
         let pos = ui.input(|i| i.pointer.hover_pos())?;
-        let geo = self.drawn_terminals.iter().find(|g| g.rect.contains(pos))?;
+        let geo = self.terminal.drawn.iter().find(|g| g.rect.contains(pos))?;
         // Not through a dialog or menu over it.
         if !ui.rect_contains_pointer(geo.rect) {
             return None;
@@ -171,9 +193,9 @@ impl App {
         let (geo, sid) = (geo.clone(), geo.session_id?);
         self.read_terminal_links(sid, &geo);
         let (col, row) = geo.to_cell(pos)?;
-        let scrolled_by = self.terminal_links.by_terminal.get(&sid)?.view.scrolled_by;
+        let scrolled_by = self.terminal.links.by_terminal.get(&sid)?.view.scrolled_by;
         let line = crate::terminal::selection::grid_line(row, scrolled_by);
-        let (link, view) = self.terminal_links.at(sid, line, usize::from(col))?;
+        let (link, view) = self.terminal.links.at(sid, line, usize::from(col))?;
 
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
         let t = theme::active();
@@ -212,14 +234,15 @@ impl App {
     /// Reads the links of terminal `sid`. Whether it shows something new.
     fn read_terminal_links(&mut self, sid: u32, geo: &TerminalGeometry) -> bool {
         let sessions = &self.session_state;
-        self.terminal_links
+        self.terminal
+            .links
             .by_terminal
             .retain(|seen, _| sessions.find(*seen).is_some());
         let Some(session) = sessions.find(sid).and_then(|e| e.session.try_read()) else {
             return false;
         };
         let rows = (geo.rect.height() / geo.cell_h) as usize;
-        self.terminal_links.read(sid, &session, rows)
+        self.terminal.links.read(sid, &session, rows)
     }
 
     /// Opens a Markdown file that was just written, and that new output of
@@ -236,16 +259,13 @@ impl App {
         }
 
         let tabs = self.right_panel.view.md_tabs.get(&self.active_group);
-        let just_written = self.terminal_links.markdown_files(sid).find(|path| {
-            !self.auto_opened_md.contains(*path)
+        let just_written = self.terminal.links.markdown_files(sid).find(|path| {
+            !self.terminal.links.was_opened(path)
                 && !tabs.is_some_and(|tabs| tabs.contains(*path))
                 && was_just_written(path)
         });
         if let Some(path) = just_written.cloned() {
-            if self.auto_opened_md.len() > MAX_REMEMBERED_FILES {
-                self.auto_opened_md.clear();
-            }
-            self.auto_opened_md.insert(path.clone());
+            self.terminal.links.remember_opened(path.clone());
             self.load_named_markdown(path, ctx);
         }
     }

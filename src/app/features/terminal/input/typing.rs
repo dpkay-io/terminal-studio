@@ -16,7 +16,7 @@ impl App {
     /// screen, and Enter starts the clock of a command (`command_start_times`)
     /// that runs until the shell's next prompt.
     pub(in crate::app) fn type_into_terminal(&mut self, sid: u32, bytes: Vec<u8>) {
-        self.scroll_accum.remove(&sid);
+        self.terminal.wheel_left_over.remove(&sid);
         let Some(entry) = self
             .session_state
             .sessions

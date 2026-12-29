@@ -210,8 +210,19 @@ impl App {
         if modifiers.shift || modifiers.command || !modes.takes_clicks() {
             return false;
         }
-        if let Some(cell) = self.active_term_geo.as_ref().and_then(|g| g.to_cell(pos)) {
-            if let Some(report) = self.mouse_reports.press(sid, code, cell, modifiers, modes) {
+        if let Some(cell) = self
+            .terminal
+            .window
+            .geo
+            .as_ref()
+            .and_then(|g| g.to_cell(pos))
+        {
+            if let Some(report) = self
+                .terminal
+                .window
+                .mouse_reports
+                .press(sid, code, cell, modifiers, modes)
+            {
                 self.send_mouse_report(sid, report);
             }
         }
@@ -226,10 +237,12 @@ impl App {
         pos: egui::Pos2,
         modifiers: &egui::Modifiers,
     ) -> bool {
-        let Some(sid) = self.mouse_reports.holder(code) else {
+        let Some(sid) = self.terminal.window.mouse_reports.holder(code) else {
             return false;
         };
         let last_cell = self
+            .terminal
+            .window
             .mouse_reports
             .last_cell
             .filter(|(last_sid, _)| *last_sid == sid)
@@ -240,7 +253,12 @@ impl App {
             .or(last_cell)
             .unwrap_or_default();
         let modes = self.mouse_modes(sid);
-        if let Some(report) = self.mouse_reports.release(code, cell, modifiers, modes) {
+        if let Some(report) = self
+            .terminal
+            .window
+            .mouse_reports
+            .release(code, cell, modifiers, modes)
+        {
             self.send_mouse_report(sid, report);
         }
         true
@@ -255,7 +273,7 @@ impl App {
         hovered: Option<u32>,
     ) {
         let (modifiers, any_down) = ctx.input(|i| (i.modifiers, i.pointer.any_down()));
-        let holding = self.mouse_reports.holding();
+        let holding = self.terminal.window.mouse_reports.holding();
         let (sid, cell) = if let Some(sid) = holding {
             if ctx.dragged_id().is_some() {
                 // The press also took hold of a divider or a side panel's
@@ -275,14 +293,23 @@ impl App {
             };
             (
                 sid,
-                self.active_term_geo.as_ref().and_then(|g| g.to_cell(pos)),
+                self.terminal
+                    .window
+                    .geo
+                    .as_ref()
+                    .and_then(|g| g.to_cell(pos)),
             )
         };
         let Some(cell) = cell else {
             return;
         };
         let modes = self.mouse_modes(sid);
-        if let Some(report) = self.mouse_reports.moved(sid, cell, &modifiers, modes) {
+        if let Some(report) = self
+            .terminal
+            .window
+            .mouse_reports
+            .moved(sid, cell, &modifiers, modes)
+        {
             self.send_mouse_report(sid, report);
         }
     }
@@ -291,7 +318,7 @@ impl App {
     /// stood down (a dialog or menu opened meanwhile), so a program never
     /// goes on believing one is held.
     pub(in crate::app) fn settle_mouse_reports(&mut self, ctx: &egui::Context) {
-        if self.mouse_reports.holding().is_none() {
+        if self.terminal.window.mouse_reports.holding().is_none() {
             return;
         }
         for (code, button) in BUTTONS.iter().enumerate() {

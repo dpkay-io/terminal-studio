@@ -91,7 +91,7 @@ impl App {
     /// Layout chords `raw_input_hook` kept away from a focused text box
     /// (Ctrl+Tab), run like the editor's other layout shortcuts.
     pub(super) fn run_held_layout_keys(&mut self, requests: &mut LayoutRequests) {
-        for event in std::mem::take(&mut self.raw_intercepted_keys) {
+        for event in std::mem::take(&mut self.terminal.held_keys) {
             let egui::Event::Key {
                 key,
                 pressed: true,
@@ -206,15 +206,15 @@ impl App {
         if self.current_window_id.is_none() {
             return;
         }
-        self.raw_intercepted_keys.clear();
+        self.terminal.held_keys.clear();
         if self.active_pane_is_text_editor() || self.notes_has_focus(ctx) {
-            let mut held = std::mem::take(&mut self.raw_intercepted_keys);
+            let mut held = std::mem::take(&mut self.terminal.held_keys);
             ctx.input_mut(|i| input::hold_ctrl_tab(&mut i.events, &mut held));
             if !held.is_empty() {
                 self.parked_focus = Some(ctx.memory(|m| m.focused()));
                 ctx.memory_mut(|m| m.request_focus(parked_focus_id()));
             }
-            self.raw_intercepted_keys = held;
+            self.terminal.held_keys = held;
         }
     }
 

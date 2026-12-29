@@ -100,7 +100,7 @@ impl App {
         ctx: &egui::Context,
         pos: egui::Pos2,
     ) {
-        self.context_menu_pos = Some(pos);
+        self.terminal.menu_pos = Some(pos);
         let popup_id = self.term_menu_popup_id();
         egui::Popup::open_id(ctx, popup_id);
     }
@@ -114,10 +114,10 @@ impl App {
     ) {
         let popup_id = self.term_menu_popup_id();
         if !egui::Popup::is_id_open(ui.ctx(), popup_id) {
-            self.context_menu_pos = None;
+            self.terminal.menu_pos = None;
             return;
         }
-        let Some(pos) = self.context_menu_pos else {
+        let Some(pos) = self.terminal.menu_pos else {
             return;
         };
         let has_selection = active_session_id.is_some_and(|sid| self.has_selection_in(sid));
@@ -135,13 +135,13 @@ impl App {
                 }
             }
             (TermMenuAction::Search, _) => {
-                open_terminal_find(&mut self.term_search, &mut self.text_search)
+                open_terminal_find(&mut self.terminal.window.search, &mut self.text_search)
             }
             (TermMenuAction::SelectAll, Some(sid)) => self.select_all_visible(sid),
             (_, None) => {}
         }
         egui::Popup::close_id(ui.ctx(), popup_id);
-        self.context_menu_pos = None;
+        self.terminal.menu_pos = None;
     }
 
     /// Whether `sid` has a terminal selection.
@@ -151,8 +151,10 @@ impl App {
 
     /// The terminal holding the selection, if there is one.
     pub(in crate::app) fn selection_session(&self) -> Option<u32> {
-        self.term_selection_sid
-            .filter(|_| self.term_selection.is_some())
+        self.terminal
+            .selection
+            .session
+            .filter(|_| self.terminal.selection.range.is_some())
     }
 
     /// Copies `sid`'s selection to the clipboard, flashes the pane and
@@ -173,15 +175,15 @@ impl App {
                 self.flash_terminal_pane(sid);
             }
         }
-        self.term_selection = None;
-        self.term_selection_sid = None;
+        self.terminal.selection.range = None;
+        self.terminal.selection.session = None;
         true
     }
 
     /// Pastes `text` into `sid` (bracketed when the program asked for it),
     /// scrolled to the bottom, and flashes the pane.
     pub(in crate::app) fn paste_into_terminal(&mut self, sid: u32, text: &str) {
-        self.scroll_accum.remove(&sid);
+        self.terminal.wheel_left_over.remove(&sid);
         let Some(entry) = self.session_state.find(sid) else {
             return;
         };
@@ -211,7 +213,7 @@ impl App {
 
     /// Selects every visible line of `sid`.
     fn select_all_visible(&mut self, sid: u32) {
-        let Some(geo) = &self.active_term_geo else {
+        let Some(geo) = &self.terminal.window.geo else {
             return;
         };
         let Some(entry) = self.session_state.find(sid) else {
@@ -225,7 +227,7 @@ impl App {
                 session.term.grid().display_offset(),
             )
         };
-        self.term_selection = Some(TermSelection::new(
+        self.terminal.selection.range = Some(TermSelection::new(
             GridPoint::from_screen(0, 0, display_offset),
             GridPoint::from_screen(
                 cols.saturating_sub(1),
@@ -233,7 +235,7 @@ impl App {
                 display_offset,
             ),
         ));
-        self.term_selection_sid = Some(sid);
+        self.terminal.selection.session = Some(sid);
     }
 }
 

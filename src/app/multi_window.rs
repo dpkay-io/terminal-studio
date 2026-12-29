@@ -3,7 +3,6 @@ use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::renderer::terminal_pass::TerminalGeometry;
 use crate::workspace::WindowId;
 
 use super::features::right_panel::state::{RightPanelView, FURTHER_NOTES_RATIO};
@@ -14,7 +13,6 @@ pub(super) struct WindowView {
     pub(super) active_pane_id: Option<u32>,
     pub(super) active_id: Option<u32>,
     pub(super) last_pane_per_group: HashMap<Option<u64>, u32>,
-    pub(super) last_focused_sid: Option<u32>,
     pub(super) right_panel: RightPanelView,
 
     pub(super) workspace_panel_ratio: f32,
@@ -34,7 +32,6 @@ pub(super) struct WindowView {
     pub(super) workspace_edit_dialog: Option<WorkspaceEditDialog>,
     pub(super) git_dialogs: crate::app::git_dialogs::GitDialogs,
 
-    pub(super) active_term_geo: Option<TerminalGeometry>,
     pub(super) active_term_ui_id: Option<egui::Id>,
     pub(super) was_focused: bool,
     pub(super) next_frame: super::next_frame::NextFrame,
@@ -63,19 +60,16 @@ pub(super) struct WindowView {
     /// each find the other's here, send their own again in every frame, and
     /// with it ask for the next frame.
     pub(super) last_title_sent: Option<String>,
-    /// Per window, as its own pointer holds the buttons.
-    pub(super) mouse_reports: super::features::terminal::input::mouse_reports::MouseReports,
-    /// Per window, as its own terminal has the keyboard.
-    pub(super) terminal_ime: super::features::terminal::input::ime::TerminalIme,
-    /// Per window: the find bar of a terminal, and that of a file or note.
-    pub(super) term_search: crate::search::SearchState,
+    /// Per window: what its terminals keep, among it their find bar.
+    pub(super) terminal: super::features::terminal::state::TerminalWindow,
+    /// Per window: the find bar of a file or note.
     pub(super) text_search: crate::search::TextSearchState,
 }
 
 impl WindowView {
     /// A find bar or a dialog of this window's own is up.
     fn is_busy(&self) -> bool {
-        self.term_search.active
+        self.terminal.search.active
             || self.text_search.active
             || self.workspace_dialog.is_some()
             || self.workspace_edit_dialog.is_some()
@@ -91,7 +85,6 @@ impl WindowView {
             active_pane_id: None,
             active_id: None,
             last_pane_per_group: HashMap::new(),
-            last_focused_sid: None,
             right_panel: RightPanelView::new(FURTHER_NOTES_RATIO),
             workspace_panel_ratio: 0.35,
             workspace_panel_collapsed: false,
@@ -106,7 +99,6 @@ impl WindowView {
             workspace_dialog: None,
             workspace_edit_dialog: None,
             git_dialogs: Default::default(),
-            active_term_geo: None,
             active_term_ui_id: None,
             was_focused: true,
             next_frame: Default::default(),
@@ -124,9 +116,7 @@ impl WindowView {
             focus_history: Default::default(),
             not_started: Default::default(),
             last_title_sent: None,
-            mouse_reports: Default::default(),
-            terminal_ime: Default::default(),
-            term_search: crate::search::SearchState::new(),
+            terminal: super::features::terminal::state::TerminalWindow::new(),
             text_search: crate::search::TextSearchState::new(),
         }
     }
@@ -293,7 +283,7 @@ mod tests {
     #[test]
     fn each_window_has_its_own_find() {
         let view = WindowView::new_for_workspace(1);
-        assert!(!view.term_search.active && !view.text_search.active);
+        assert!(!view.terminal.search.active && !view.text_search.active);
     }
 
     /// What a window's view holds is only the window's while `swap_view`
@@ -334,7 +324,7 @@ mod tests {
             any_window_is_busy(&windows)
         };
         assert!(!busy(|_| {}));
-        assert!(busy(|view| view.term_search.active = true));
+        assert!(busy(|view| view.terminal.search.active = true));
         assert!(busy(|view| view.text_search.active = true));
         assert!(busy(|view| view.show_settings = true));
         assert!(busy(|view| view.show_quick_switcher = true));

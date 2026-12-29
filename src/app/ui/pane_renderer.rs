@@ -1236,15 +1236,15 @@ fn render_group_node(
                         notes: &app.note_store,
                         cursor_alpha: app.cursor_alpha,
                         focused_pane_id,
-                        active_term_geo: &mut app.active_term_geo,
-                        drawn_terminals: &mut app.drawn_terminals,
+                        active_term_geo: &mut app.terminal.window.geo,
+                        drawn_terminals: &mut app.terminal.drawn,
                         active_term_ui_id: &mut app.active_term_ui_id,
                         editor_saves,
                         editor_preview_toggles,
                         pane_rects_snap,
                         pane_context_actions,
-                        term_selection: &app.term_selection,
-                        term_selection_sid: app.term_selection_sid,
+                        term_selection: &app.terminal.selection.range,
+                        term_selection_sid: app.terminal.selection.session,
                         modal_open,
                         font_size: app.settings.font_size,
                         cursor_style: app.settings.cursor_style,
@@ -1450,8 +1450,8 @@ impl App {
         pane_context_actions: &mut Vec<PaneContextAction>,
     ) {
         // Clear stale terminal geometry
-        self.active_term_geo = None;
-        self.drawn_terminals.clear();
+        self.terminal.window.geo = None;
+        self.terminal.drawn.clear();
 
         self.pane_state.settle_zoomed_split();
         let mut layout = self.pane_state.drawn_layout();

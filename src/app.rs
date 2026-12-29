@@ -10,7 +10,6 @@ use crate::editor_group::NavigationDir;
 use crate::notes::NoteStore;
 use crate::pane_tree::SplitDir;
 use crate::pty::{SessionManager, ShellKind};
-use crate::renderer::terminal_pass::TerminalGeometry;
 use crate::shortcuts::{AppAction, ShortcutRegistry};
 use crate::theme;
 use crate::workspace::{WindowId, WorkspaceStore};
@@ -219,15 +218,6 @@ pub struct App {
     shortcut_registry: ShortcutRegistry,
     settings: AppSettings,
 
-    /// Per window: the buttons held in a terminal whose program follows the
-    /// mouse.
-    mouse_reports: features::terminal::input::mouse_reports::MouseReports,
-    /// Per window: text being composed with an input method in a terminal.
-    terminal_ime: features::terminal::input::ime::TerminalIme,
-    // Per-frame terminal geometry for mouse coordinate conversion
-    active_term_geo: Option<TerminalGeometry>,
-    // Last focused session, for sending focus-in/focus-out events
-    last_focused_sid: Option<u32>,
     /// The tabs this window focused, for Back / Forward (swapped per window).
     focus_history: focus_history::FocusHistory,
     /// The restored sessions on screen that have not started, and why.
@@ -236,8 +226,6 @@ pub struct App {
     // PTY sizes waiting to settle (`pty_resize`): a terminal is resized once
     // its pane keeps a new size for `pty_resize::SETTLE`.
     resize_debounce: pty_resize::PendingResizes,
-    // Fractional scroll accumulator — carries sub-line scrolls across frames.
-    scroll_accum: HashMap<u32, f32>,
     // Background workers: foreground detection, git, search, sys monitor, update checker.
     workers: WorkerManager,
     // Used to detect when the window gains focus so we can flush stale GPU frames.
@@ -259,18 +247,6 @@ pub struct App {
     // Timer for periodic egui memory GC to evict stale widget state from dead pane/session IDs.
     last_egui_gc: Instant,
 
-    // Terminal text selection state (per-session)
-    term_selection: Option<TermSelection>,
-    term_selecting: bool,
-    term_selection_sid: Option<u32>,
-    /// Where this frame drew each terminal of this window (`drawn_terminal`).
-    drawn_terminals: Vec<TerminalGeometry>,
-    // Scrolls the view while a selection is dragged above or below it.
-    selection_autoscroll: crate::terminal::selection::SelectionAutoscroll,
-
-    // Key events stripped from raw_input by raw_input_hook (Tab, arrows, Escape).
-    // Stored here so the terminal input routing can still send them to the PTY.
-    raw_intercepted_keys: Vec<egui::Event>,
     /// This frame's shortcuts kept from the panels' text boxes
     /// (`text_box_chords`).
     held_text_changing_keys: Vec<egui::Event>,
@@ -300,8 +276,6 @@ pub struct App {
     // ── Search state ────────────────────────────────────────────────────
     session_search_query: String,
 
-    // Terminal content search (Ctrl+F)
-    term_search: crate::search::SearchState,
     // Text content search for file editors, notes, diffs (Ctrl+F)
     text_search: crate::search::TextSearchState,
 
@@ -354,9 +328,8 @@ pub struct App {
     list_matcher: fuzzy_matcher::skim::SkimMatcherV2,
 
     /// Links in the terminals, as each was last seen.
-    terminal_links: features::terminal::links::TerminalLinks,
-    // Tracks which md paths were already auto-opened in the right panel to avoid re-triggering
-    auto_opened_md: HashSet<PathBuf>,
+    /// What the terminals keep.
+    terminal: features::terminal::state::TerminalState,
 
     // Drag-and-drop state (tab reorder, session/file/diff/note/workspace drag)
     drag_state: drag::DragState,
@@ -409,11 +382,6 @@ pub struct App {
     // Last set of open editor file paths synced to the watcher thread.
     last_synced_open_files: std::collections::HashSet<PathBuf>,
 
-    // Multi-click tracking for double/triple-click selection
-    last_click_time: Instant,
-    last_click_cell: (u16, u16),
-    click_count: u8,
-
     // Process completion tracking: session_id → time command started (prompt went non-ready)
     command_start_times: HashMap<u32, Instant>,
     // Sessions with completed long-running commands (badge shown on tab)
@@ -430,9 +398,6 @@ pub struct App {
     /// Files just staged (true) or unstaged, by repository and name:
     /// shown as such at once, until git's answer is there.
     files_being_staged: HashMap<PathBuf, HashMap<String, bool>>,
-
-    // Position where the terminal context menu was opened (captured on right-click)
-    context_menu_pos: Option<egui::Pos2>,
 
     // Runaway-spawn protection (rate limit plus circuit breaker).
     spawn_guard: spawn_guard::SpawnGuard,
@@ -463,13 +428,13 @@ impl eframe::App for App {
     /// Shift+Tab, arrows and Escape from RawInput to move focus between
     /// widgets. A focused text box keeps them for its cursor.
     fn raw_input_hook(&mut self, _ctx: &egui::Context, raw_input: &mut egui::RawInput) {
-        self.raw_intercepted_keys.clear();
+        self.terminal.held_keys.clear();
         // Before the navigation keys are taken out, or a click after an arrow
         // would look like a click with nothing typed ahead of it.
         typing_order::order_now(_ctx, raw_input);
         let active_is_editor = self.active_pane_is_text_editor();
         let any_overlay = self.any_modal_open()
-            || self.term_search.active
+            || self.terminal.window.search.active
             || self.text_search.active
             || self.show_global_search
             || self.next_frame.search_box.is_some();
@@ -482,7 +447,7 @@ impl eframe::App for App {
             // widget; it is kept for the layout shortcuts instead
             // (`run_held_layout_keys`), so "Switch to last session" works
             // from a text box too.
-            input::hold_ctrl_tab(&mut raw_input.events, &mut self.raw_intercepted_keys);
+            input::hold_ctrl_tab(&mut raw_input.events, &mut self.terminal.held_keys);
         }
         let owners = key_capture::KeyOwners {
             editor_active: active_is_editor,
@@ -494,7 +459,7 @@ impl eframe::App for App {
         if key_capture::terminal_takes_navigation_keys(&owners) {
             key_capture::take_navigation_keys(
                 &mut raw_input.events,
-                &mut self.raw_intercepted_keys,
+                &mut self.terminal.held_keys,
                 self.drag_state.payload.is_some(),
             );
         }
@@ -1050,7 +1015,7 @@ impl App {
         self.command_start_times.remove(&sid);
         self.completed_badges.remove(&sid);
         self.resize_debounce.remove(sid);
-        self.scroll_accum.remove(&sid);
+        self.terminal.wheel_left_over.remove(&sid);
     }
 
     /// Close one tab and its session (if a terminal): a split's ✖, ⇧⌘W,
@@ -1439,18 +1404,18 @@ impl App {
             if let Some((sid, geo)) = active_terminal.and_then(|sid| Some((sid, self.drawn_terminal(sid)?.clone()))) {
                 if let Some(entry) = self.session_state.find(sid) {
                     // Before the marks are drawn: they are this terminal's.
-                    if self.term_search.active {
-                        self.term_search.keep_up_with(sid, &entry.session);
+                    if self.terminal.window.search.active {
+                        self.terminal.window.search.keep_up_with(sid, &entry.session);
                     }
-                    if self.term_search.active && !self.term_search.matches.is_empty() {
+                    if self.terminal.window.search.active && !self.terminal.window.search.matches.is_empty() {
                         let session = entry.session.read();
                         let display_offset = session.term.grid().display_offset();
                         let visible_rows = (geo.rect.height() / geo.cell_h) as usize;
                         let cols = session.term.columns();
                         drop(session);
                         let painter = ui.painter();
-                        for (i, m) in self.term_search.matches.iter().enumerate() {
-                            let color = if Some(i) == self.term_search.current_index {
+                        for (i, m) in self.terminal.window.search.matches.iter().enumerate() {
+                            let color = if Some(i) == self.terminal.window.search.current_index {
                                 crate::theme::rgba_unmultiplied(255, 165, 0, 100)
                             } else {
                                 crate::theme::rgba_unmultiplied(255, 255, 0, 50)
@@ -1472,10 +1437,10 @@ impl App {
                         }
                     }
 
-                    if self.term_search.active {
+                    if self.terminal.window.search.active {
                         use crate::app::ui::find_bar::{FindBar, FindStep};
                         let modal_open = self.any_modal_open();
-                        let search = &mut self.term_search;
+                        let search = &mut self.terminal.window.search;
                         let bar = FindBar::show(ui, geo.rect, &mut search.query, None, modal_open);
                         if bar.changed {
                             search.search(&entry.session);
@@ -1486,7 +1451,7 @@ impl App {
                             None => {}
                         }
                         if bar.changed || bar.step.is_some() {
-                            if let Some(m) = self.term_search.current_match() {
+                            if let Some(m) = self.terminal.window.search.current_match() {
                                 let match_line = m.line;
                                 let mut session = entry.session.write();
                                 let screen_lines = session.term.screen_lines() as i32;
@@ -1503,9 +1468,9 @@ impl App {
 
                         bar.show_count(
                             ui,
-                            &self.term_search.query,
-                            self.term_search.current_index,
-                            self.term_search.matches.len(),
+                            &self.terminal.window.search.query,
+                            self.terminal.window.search.current_index,
+                            self.terminal.window.search.matches.len(),
                         );
                     }
                 }
@@ -1553,9 +1518,9 @@ impl App {
             {
 
                 // Focus-in / focus-out events (?1004h)
-                if active_session_id != self.last_focused_sid {
+                if active_session_id != self.terminal.window.last_focused_sid {
                     // Send focus-out to the session we just left
-                    if let Some(old_sid) = self.last_focused_sid {
+                    if let Some(old_sid) = self.terminal.window.last_focused_sid {
                         if let Some(idx) = self.session_state.sessions.iter().position(|e| e.id == old_sid) {
                             let tracking = self.session_state.sessions[idx].session.read().term.mode().contains(TermMode::FOCUS_IN_OUT);
                             if tracking {
@@ -1572,7 +1537,7 @@ impl App {
                             }
                         }
                     }
-                    self.last_focused_sid = active_session_id;
+                    self.terminal.window.last_focused_sid = active_session_id;
                 }
 
                 // When a non-terminal widget (e.g. panel resize handle) captures
@@ -1580,9 +1545,9 @@ impl App {
                 // don't leak into the terminal during a panel resize drag.
                 let widget_dragging = ctx.input(|inp|
                     inp.pointer.any_down() && inp.pointer.is_decidedly_dragging()
-                ) && !self.term_selecting
-                  && self.mouse_reports.holding().is_none()
-                  && self.active_term_geo.as_ref()
+                ) && !self.terminal.selection.dragging
+                  && self.terminal.window.mouse_reports.holding().is_none()
+                  && self.terminal.window.geo.as_ref()
                         .map(|g| g.scrollbar_drag_offset.is_none() && !g.scrollbar_hovered)
                         .unwrap_or(true);
 
@@ -1591,9 +1556,9 @@ impl App {
                 self.drag_terminal_selection(ctx);
                 self.settle_mouse_reports(ctx);
 
-                let context_menu_open = self.context_menu_pos.is_some();
+                let context_menu_open = self.terminal.menu_pos.is_some();
                 let mut events = ctx.input(|inp| inp.events.clone());
-                events.append(&mut self.raw_intercepted_keys);
+                events.append(&mut self.terminal.held_keys);
                 if self.widget_with_keyboard.is_some() {
                     // Typed into the box that gave the keyboard up on it:
                     // the Escape that left a filter, the Enter that ended a
@@ -1608,8 +1573,8 @@ impl App {
                     match event {
                         egui::Event::Text(text) if !context_menu_open && !input::follows_translated_alt_key(&events, event_index) => {
                             if let Some(sid) = active_session_id {
-                                self.term_selection = None;
-                                self.term_selection_sid = None;
+                                self.terminal.selection.range = None;
+                                self.terminal.selection.session = None;
                                 self.type_into_terminal(sid, text.as_bytes().to_vec());
                             }
                         }
@@ -1679,11 +1644,11 @@ impl App {
                         }
                         // Mouse events forwarded when the application has enabled mouse reporting.
                         egui::Event::PointerButton { pos, button, pressed, modifiers, .. } if !context_menu_open => {
-                            let sb_active = self.active_term_geo.as_ref()
+                            let sb_active = self.terminal.window.geo.as_ref()
                                 .map(|g| g.scrollbar_hovered || g.scrollbar_drag_offset.is_some())
                                 .unwrap_or(false);
                             if !sb_active && !widget_dragging {
-                            let hovered_sid = self.active_term_geo.as_ref().and_then(|g| g.session_id);
+                            let hovered_sid = self.terminal.window.geo.as_ref().and_then(|g| g.session_id);
                             if let Some(sid) = hovered_sid.or(active_session_id) {
                                 if let Some(idx) = self.session_state.sessions.iter().position(|e| e.id == sid) {
                                     // Shift keeps the mouse for selecting text, the
@@ -1691,13 +1656,13 @@ impl App {
                                     if self.report_mouse_button(sid, *pos, *button, *pressed, modifiers) {
                                         // The program running there took it.
                                     } else if *button == egui::PointerButton::Secondary && *pressed {
-                                        if let Some(geo) = &self.active_term_geo {
+                                        if let Some(geo) = &self.terminal.window.geo {
                                             if geo.rect.contains(*pos) {
                                                 self.open_terminal_context_menu(ctx, *pos);
                                             }
                                         }
                                     } else if *button == egui::PointerButton::Primary {
-                                        if let Some(geo) = &self.active_term_geo {
+                                        if let Some(geo) = &self.terminal.window.geo {
                                             if geo.rect.contains(*pos) {
                                             let clamped = egui::pos2(
                                                 pos.x.clamp(geo.rect.min.x, geo.rect.max.x - 1.0),
@@ -1705,18 +1670,7 @@ impl App {
                                             );
                                             if let Some((col, row)) = geo.to_cell(clamped) {
                                                 if *pressed {
-                                                    let now = crate::clock::now();
-                                                    let same_cell = self.last_click_cell == (col, row);
-                                                    let quick = now.duration_since(self.last_click_time) < Duration::from_millis(400);
-                                                    if same_cell && quick {
-                                                        self.click_count = (self.click_count + 1).min(3);
-                                                    } else {
-                                                        self.click_count = 1;
-                                                    }
-                                                    self.last_click_time = now;
-                                                    self.last_click_cell = (col, row);
-
-                                                    match self.click_count {
+                                                    match self.terminal.clicks.press((col, row), crate::clock::now()) {
                                                         2 => {
                                                             // Double-click: select word
                                                             let word = {
@@ -1725,9 +1679,9 @@ impl App {
                                                                 selection::word_at(&session.term, GridPoint::from_screen(col, row, offset))
                                                             };
                                                             if word.is_some() {
-                                                                self.term_selection = word;
-                                                                self.term_selecting = false;
-                                                                self.term_selection_sid = Some(sid);
+                                                                self.terminal.selection.range = word;
+                                                                self.terminal.selection.dragging = false;
+                                                                self.terminal.selection.session = Some(sid);
                                                             }
                                                         }
                                                         3 => {
@@ -1737,27 +1691,27 @@ impl App {
                                                                 let offset = session.term.grid().display_offset();
                                                                 selection::line_at(&session.term, GridPoint::from_screen(col, row, offset))
                                                             };
-                                                            self.term_selection = Some(line);
-                                                            self.term_selecting = false;
-                                                            self.term_selection_sid = Some(sid);
+                                                            self.terminal.selection.range = Some(line);
+                                                            self.terminal.selection.dragging = false;
+                                                            self.terminal.selection.session = Some(sid);
                                                         }
                                                         _ => {
                                                             // Single-click: start selection
                                                             let sel_offset = self.session_state.sessions[idx].session.read().term.grid().display_offset();
-                                                            self.term_selection = Some(TermSelection::at(
+                                                            self.terminal.selection.range = Some(TermSelection::at(
                                                                 GridPoint::from_screen(col, row, sel_offset),
                                                             ));
-                                                            self.term_selecting = true;
-                                                            self.term_selection_sid = Some(sid);
+                                                            self.terminal.selection.dragging = true;
+                                                            self.terminal.selection.session = Some(sid);
                                                         }
                                                     }
                                                 } else {
-                                                    self.term_selecting = false;
-                                                    if self.click_count <= 1 {
-                                                        if let Some(sel) = &self.term_selection {
+                                                    self.terminal.selection.dragging = false;
+                                                    if self.terminal.clicks.count() <= 1 {
+                                                        if let Some(sel) = &self.terminal.selection.range {
                                                             if sel.is_single_cell() {
-                                                                self.term_selection = None;
-                                                                self.term_selection_sid = None;
+                                                                self.terminal.selection.range = None;
+                                                                self.terminal.selection.session = None;
                                                             }
                                                         }
                                                     }
@@ -1770,17 +1724,17 @@ impl App {
                             }
                             } // !sb_active
                         }
-                        egui::Event::PointerMoved(pos) if !self.term_selecting && !widget_dragging && !context_menu_open => {
-                            let hovered_sid = self.active_term_geo.as_ref().and_then(|g| g.session_id);
+                        egui::Event::PointerMoved(pos) if !self.terminal.selection.dragging && !widget_dragging && !context_menu_open => {
+                            let hovered_sid = self.terminal.window.geo.as_ref().and_then(|g| g.session_id);
                             self.report_mouse_move(ctx, *pos, hovered_sid.or(active_session_id));
                         }
                         egui::Event::MouseWheel { unit, delta, modifiers, .. } if !widget_dragging && !context_menu_open => {
                             let mouse_pos = ctx.input(|inp| inp.pointer.latest_pos());
                             let over_term = mouse_pos
-                                .zip(self.active_term_geo.as_ref())
+                                .zip(self.terminal.window.geo.as_ref())
                                 .map(|(pos, geo)| geo.rect.contains(pos))
                                 .unwrap_or(false);
-                            let hovered_sid = self.active_term_geo.as_ref().and_then(|g| g.session_id);
+                            let hovered_sid = self.terminal.window.geo.as_ref().and_then(|g| g.session_id);
                             if over_term {
                                 if let Some(sid) = hovered_sid.or(active_session_id) {
                                     if let Some(idx) = self.session_state.sessions.iter().position(|e| e.id == sid) {
@@ -1789,12 +1743,12 @@ impl App {
                                             // App has mouse mode — forward scroll to PTY
                                             // Send proportional events (one per line) like native terminals
                                             if let Some(pos) = mouse_pos {
-                                                if let Some(geo) = &self.active_term_geo {
+                                                if let Some(geo) = &self.terminal.window.geo {
                                                     if let Some((col, row)) = geo.to_cell(pos) {
                                                         let cell_h = geo.cell_h.max(1.0);
                                                         let visible_rows = (geo.rect.height() / cell_h).max(1.0);
                                                         let delta_lines = features::terminal::input::wheel::wheel_lines(delta.y, *unit, cell_h, visible_rows, self.settings.scroll_lines);
-                                                        let accum = self.scroll_accum.entry(sid).or_insert(0.0);
+                                                        let accum = self.terminal.wheel_left_over.entry(sid).or_insert(0.0);
                                                         *accum += delta_lines;
                                                         let count = (accum.abs() as usize).min(255);
                                                         if count > 0 {
@@ -1815,13 +1769,13 @@ impl App {
                                             // Accumulate in fractional lines. Convert delta.y based on
                                             // its unit: Point=pixels (divide by cell height), Line=already
                                             // in lines, Page=multiply by visible rows.
-                                            let geo = self.active_term_geo.as_ref();
+                                            let geo = self.terminal.window.geo.as_ref();
                                             let cell_h = geo.map(|g| g.cell_h).unwrap_or(18.0);
                                             let visible_rows = geo
                                                 .map(|g| g.rect.height() / g.cell_h)
                                                 .unwrap_or(24.0);
                                             let delta_lines = features::terminal::input::wheel::wheel_lines(delta.y, *unit, cell_h, visible_rows, self.settings.scroll_lines);
-                                            let accum = self.scroll_accum.entry(sid).or_insert(0.0);
+                                            let accum = self.terminal.wheel_left_over.entry(sid).or_insert(0.0);
                                             *accum += delta_lines;
                                             let lines = accum.abs() as usize;
                                             if lines > 0 {
@@ -1856,7 +1810,7 @@ impl App {
 
         // ── Post-closure mutations ─────────────────────────────────────────
 
-        self.terminal_ime.end_frame();
+        self.terminal.window.ime.end_frame();
 
         // Phase D-0: Apply divider drags and layout flips
         self.apply_split_edits(split_edits);
@@ -2017,7 +1971,7 @@ impl App {
             ctx.request_repaint();
         }
         for (sid, (cols, rows)) in settled {
-            self.scroll_accum.remove(&sid);
+            self.terminal.wheel_left_over.remove(&sid);
             if let Some(pane) = self
                 .pane_state
                 .panes

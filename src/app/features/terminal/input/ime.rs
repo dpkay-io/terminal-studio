@@ -57,9 +57,9 @@ impl App {
     /// An input method's event for terminal `sid`.
     pub(in crate::app) fn terminal_ime_event(&mut self, sid: u32, event: &egui::ImeEvent) {
         match event {
-            egui::ImeEvent::Preedit { text, .. } => self.terminal_ime.compose(sid, text),
+            egui::ImeEvent::Preedit { text, .. } => self.terminal.window.ime.compose(sid, text),
             egui::ImeEvent::Commit(text) => {
-                self.terminal_ime.compose(sid, "");
+                self.terminal.window.ime.compose(sid, "");
                 if !text.is_empty() {
                     self.cancel_terminal_selection();
                     self.type_into_terminal(sid, text.as_bytes().to_vec());
@@ -76,8 +76,8 @@ impl App {
             return;
         };
         let caret = geo.caret_rect().unwrap_or_else(|| below_the_output(geo));
-        let moved_on = self.terminal_ime.is_elsewhere(sid);
-        let text = self.terminal_ime.text_in(sid);
+        let moved_on = self.terminal.window.ime.is_elsewhere(sid);
+        let text = self.terminal.window.ime.text_in(sid);
         let modifiers = ui.input(|i| i.modifiers);
         let listening = takes_composed_text(&modifiers, text.is_some());
         if listening {
@@ -94,9 +94,9 @@ impl App {
             paint_composing(ui, geo, caret, text, self.settings.font_size);
         }
         if moved_on {
-            self.terminal_ime = TerminalIme::default();
+            self.terminal.window.ime = TerminalIme::default();
         }
-        self.terminal_ime.listening = listening;
+        self.terminal.window.ime.listening = listening;
     }
 }
 

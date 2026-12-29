@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use std::time::Duration;
@@ -225,15 +225,10 @@ impl App {
             closed_sessions_cache: None,
             shortcut_registry: ShortcutRegistry::new(),
             settings: loaded_settings,
-            mouse_reports: Default::default(),
-            terminal_ime: Default::default(),
-            active_term_geo: None,
-            last_focused_sid: None,
             focus_history: Default::default(),
             not_started: Default::default(),
             active_term_ui_id: None,
             resize_debounce: Default::default(),
-            scroll_accum: HashMap::new(),
             workers: super::worker_manager::WorkerManager {
                 foreground_worker: ForegroundWorker::spawn(ctx.clone()),
                 git_worker: super::git_worker::GitWorker::spawn(ctx.clone()),
@@ -262,12 +257,6 @@ impl App {
             cursor_alpha: super::cursor_blink::CURSOR_SHOWN,
             cursor_blink: super::cursor_blink::CursorBlink::new(crate::clock::now()),
             last_egui_gc: crate::clock::now(),
-            term_selection: None,
-            term_selecting: false,
-            drawn_terminals: Vec::new(),
-            selection_autoscroll: Default::default(),
-            term_selection_sid: None,
-            raw_intercepted_keys: Vec::new(),
             held_text_changing_keys: Vec::new(),
             parked_focus: None,
             extra_windows: Vec::new(),
@@ -278,7 +267,6 @@ impl App {
             last_title_sent: None,
             session_search_query: String::new(),
             md_prefer_preview: false,
-            term_search: crate::search::SearchState::new(),
             text_search: crate::search::TextSearchState::new(),
             show_global_search: false,
             global_search_query: String::new(),
@@ -301,8 +289,7 @@ impl App {
             workspace_list_bufs: Default::default(),
             shown_panes_buf: Vec::new(),
             list_matcher: fuzzy_matcher::skim::SkimMatcherV2::default().ignore_case(),
-            terminal_links: Default::default(),
-            auto_opened_md: HashSet::new(),
+            terminal: super::features::terminal::state::TerminalState::new(),
             drag_state: drag::DragState::new(),
             next_frame: Default::default(),
             rename_pane_id: None,
@@ -325,16 +312,12 @@ impl App {
             save_as_answers: Default::default(),
             flash: super::feedback::FlashManager::new(),
             last_synced_open_files: std::collections::HashSet::new(),
-            last_click_time: crate::clock::now(),
-            last_click_cell: (0, 0),
-            click_count: 0,
             command_start_times: HashMap::new(),
             completed_badges: std::collections::HashSet::new(),
             git_dialogs: Default::default(),
             failed_commits: Default::default(),
             git_problems: HashMap::new(),
             files_being_staged: HashMap::new(),
-            context_menu_pos: None,
             spawn_guard: super::spawn_guard::SpawnGuard::default(),
             restart_attempted: false,
             restart_requested: false,
@@ -920,12 +903,9 @@ impl App {
         );
         swap(&mut self.session_state.active_id, &mut view.active_id);
         swap(&mut self.last_pane_per_group, &mut view.last_pane_per_group);
-        swap(&mut self.last_focused_sid, &mut view.last_focused_sid);
         swap(&mut self.focus_history, &mut view.focus_history);
         swap(&mut self.not_started, &mut view.not_started);
         swap(&mut self.last_title_sent, &mut view.last_title_sent);
-        swap(&mut self.mouse_reports, &mut view.mouse_reports);
-        swap(&mut self.terminal_ime, &mut view.terminal_ime);
         swap(&mut self.right_panel.view, &mut view.right_panel);
         swap(
             &mut self.workspace_panel_ratio,
@@ -957,7 +937,6 @@ impl App {
             &mut self.workspace_edit_dialog,
             &mut view.workspace_edit_dialog,
         );
-        swap(&mut self.active_term_geo, &mut view.active_term_geo);
         swap(&mut self.active_term_ui_id, &mut view.active_term_ui_id);
         swap(&mut self.was_focused, &mut view.was_focused);
         swap(&mut self.next_frame, &mut view.next_frame);
@@ -984,7 +963,7 @@ impl App {
             &mut self.workspace_list_hovered,
             &mut view.workspace_list_hovered,
         );
-        swap(&mut self.term_search, &mut view.term_search);
+        swap(&mut self.terminal.window, &mut view.terminal);
         swap(&mut self.text_search, &mut view.text_search);
         self.pane_state.swap_splits(&mut view.splits);
     }
@@ -1124,7 +1103,7 @@ impl App {
     /// Makes `group` the active workspace, whichever of its tabs is next.
     fn enter_group(&mut self, group: Option<u64>) {
         self.active_group = group;
-        self.auto_opened_md.clear();
+        self.terminal.links.forget_opened();
 
         if let Some(ws_id) = group {
             let now = crate::clock::system_now()
@@ -1961,7 +1940,7 @@ impl App {
 
     pub(super) fn extract_selected_text(&self, session_idx: usize) -> String {
         match (
-            &self.term_selection,
+            &self.terminal.selection.range,
             self.session_state.sessions.get(session_idx),
         ) {
             (Some(sel), Some(entry)) => {
