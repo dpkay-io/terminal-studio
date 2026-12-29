@@ -435,15 +435,14 @@ impl eframe::App for App {
         let notes_has_focus = self.notes_has_focus(_ctx);
         let other_widget_focused =
             key_capture::other_widget_focused(self.keyboard_focus(_ctx), self.active_term_ui_id);
+        let held = &mut self.terminal.held_keys;
         if active_is_editor || notes_has_focus || other_widget_focused {
             // Text boxes keep Tab for indenting. Ctrl+Tab must not reach
             // egui, which would type a tab or move the keyboard to the next
             // widget; it is kept for the layout shortcuts instead
             // (`run_held_layout_keys`), so "Switch to last session" works
             // from a text box too.
-            self.terminal
-                .held_keys
-                .take_from(&mut raw_input.events, input::is_ctrl_tab);
+            held.take_from(&mut raw_input.events, input::is_ctrl_tab);
         }
         let owners = key_capture::KeyOwners {
             editor_active: active_is_editor,
@@ -453,12 +452,9 @@ impl eframe::App for App {
             other_widget_focused,
         };
         if key_capture::terminal_takes_navigation_keys(&owners) {
-            let dragging = self.drag_state.payload.is_some();
-            self.terminal
-                .held_keys
-                .take_from(&mut raw_input.events, |event| {
-                    key_capture::is_terminals_key(event, dragging)
-                });
+            held.take_from(&mut raw_input.events, |event| {
+                key_capture::is_terminals_key(event, self.drag_state.payload.is_some())
+            });
         }
     }
 

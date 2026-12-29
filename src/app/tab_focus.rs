@@ -23,6 +23,13 @@ use super::App;
 use crate::editor_group::GroupId;
 
 impl PaneState {
+    /// The tab the focused split shows.
+    pub(super) fn tab_in_front(&self) -> Option<u32> {
+        self.groups
+            .get(&self.focused_group_id)
+            .and_then(|group| group.active_pane_id)
+    }
+
     /// The tab of `candidates` used last, preferring those in `allowed`
     /// (an empty `allowed` prefers none); ties as the module docs say.
     pub(super) fn most_recent_of(&self, candidates: &[u32], allowed: &[u32]) -> Option<u32> {

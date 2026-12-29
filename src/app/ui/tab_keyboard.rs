@@ -1,4 +1,5 @@
-//! The keyboard's move from the tab in front to the one that takes its place.
+//! Which tab has the keyboard: the one in front, whenever nothing else has it,
+//! and how it gets it from the tab that was in front before.
 //!
 //! A terminal or an editor has egui's focus while its tab is in front. egui
 //! leaves it there for one more frame after another tab came to the front, so
@@ -30,7 +31,7 @@ fn handed_over() -> Id {
 }
 
 /// `pane`, the tab in front, is drawn with `widget` for its keyboard.
-pub(super) fn remember_front(ctx: &Context, pane: u32, widget: Id) {
+fn remember_front(ctx: &Context, pane: u32, widget: Id) {
     let slot = front_slot(ctx);
     ctx.data_mut(|data| data.insert_temp(slot, Front { pane, widget }));
 }
@@ -55,7 +56,7 @@ pub(super) fn hand_over(ctx: &Context, active: Option<u32>) {
 
 /// Before the tab in front reads its input: gives its `widget` the keyboard
 /// of the tab that was left.
-pub(super) fn take_handed_over(ctx: &Context, widget: Id) {
+fn take_handed_over(ctx: &Context, widget: Id) {
     ctx.memory_mut(|m| {
         if m.focused() == Some(handed_over()) {
             m.request_focus(widget);
@@ -72,10 +73,99 @@ pub(super) fn end_hand_over(ctx: &Context) {
     ctx.memory_mut(|m| m.surrender_focus(handed_over()));
 }
 
+/// Frame memory slot holding the active pane's text box id, one per viewport.
+const ACTIVE_TEXT_BOX_SLOT: &str = "active_text_box";
+
+/// Where this viewport's active pane's text box id is kept for the frame.
+/// Take it before `ctx.data` / `ctx.data_mut`: those hold the context's
+/// lock while their closure runs, and `viewport_id()` takes it again (a
+/// deadlock at once under `data_mut`, and under `data` whenever another
+/// thread is waiting to write, as a PTY reader asking for a repaint does).
+fn active_text_box_key(ctx: &Context) -> Id {
+    Id::unique(ACTIVE_TEXT_BOX_SLOT).with(ctx.viewport_id())
+}
+
+/// The text box of the active pane (file or note editor) in this viewport,
+/// as last drawn. Layout shortcuts typed into it belong to the layout.
+pub(in crate::app) fn active_text_box_id(ctx: &Context) -> Option<Id> {
+    let key = active_text_box_key(ctx);
+    ctx.data(|d| d.get_temp(key))
+}
+
+/// Note `id` as this viewport's active pane's text box for the frame.
+fn remember_active_text_box(ctx: &Context, id: Id) {
+    let key = active_text_box_key(ctx);
+    ctx.data_mut(|d| d.insert_temp(key, id));
+}
+
+/// Before the text box `id` of `pane_id`, the tab in front, is drawn: gives it
+/// the keyboard of the tab in front before it.
+pub(super) fn ready_for_typing(ui: &egui::Ui, pane_id: u32, id: Id, modal_open: bool) {
+    remember_front(ui.ctx(), pane_id, id);
+    if !modal_open {
+        take_handed_over(ui.ctx(), id);
+    }
+}
+
+/// Keyboard rule for a pane's text box. The active pane's box takes the
+/// keyboard whenever nothing else holds it, like a terminal, so a new or
+/// just-opened file is ready for typing. Any other pane's box gives it up:
+/// a box in a split the user has left (by the session list, a drag or a
+/// shortcut) must not keep taking their keys.
+pub(super) fn route_text_focus(
+    ui: &egui::Ui,
+    text_box: &egui::Response,
+    is_active: bool,
+    modal_open: bool,
+) {
+    if is_active {
+        remember_active_text_box(ui.ctx(), text_box.id);
+    }
+    if !is_active {
+        if text_box.has_focus() {
+            text_box.surrender_focus();
+        }
+        return;
+    }
+    if !modal_open && ui.memory(|m| m.focused().is_none()) {
+        text_box.request_focus();
+        // This frame drew it without its cursor, and nothing else may ask
+        // for the next one: the tab before it can have closed by itself.
+        ui.ctx().request_repaint();
+    }
+}
+
+/// Gives the terminal drawn in `ui` egui's keyboard focus: at a press in it,
+/// and whenever nothing else has it.
+///
+/// Asked for only when the terminal lacks it, as each request ends the
+/// composition of an input method. And egui drops the focus of what it did
+/// not see drawn, so the terminal, which is no widget, says that it is.
+pub(super) fn hold_keyboard(ui: &egui::Ui, id: Id) {
+    let area = ui.max_rect();
+    ui.ctx().check_for_id_clash(id, area, "terminal");
+    let pressed_here = ui.input(|i| {
+        i.pointer.any_pressed() && i.pointer.latest_pos().is_some_and(|p| area.contains(p))
+    });
+    ui.memory_mut(|m| {
+        let focused = m.focused();
+        if focused != Some(id) && (pressed_here || focused.is_none()) {
+            m.request_focus(id);
+        }
+    });
+}
+
 #[cfg(test)]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "tests build what they draw with egui directly"
+)]
 mod tests {
     use super::*;
     use crate::egui_test_frames::{key_pressed, run_ui};
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::{mpsc, Arc};
+    use std::time::{Duration, Instant};
 
     const EDITORS: [u32; 2] = [1, 2];
     const TERMINAL: u32 = 3;
@@ -221,5 +311,104 @@ mod tests {
         hand_over(&tabs.ctx, Some(EDITORS[0]));
         take_handed_over(&tabs.ctx, box_of(EDITORS[0]));
         assert_eq!(tabs.ctx.memory(|m| m.focused()), Some(filter));
+    }
+
+    /// Longer than any of these calls takes; still running then means the
+    /// call deadlocked on egui's context lock.
+    const DEADLOCK_LIMIT: Duration = Duration::from_secs(5);
+    /// How long the context-lock race below runs.
+    const RACE_FOR: Duration = Duration::from_millis(500);
+
+    /// Runs `f` on its own thread; false if it hasn't returned within
+    /// `DEADLOCK_LIMIT`.
+    fn returns(f: impl FnOnce() + Send + 'static) -> bool {
+        let (done_tx, done_rx) = mpsc::channel();
+        #[expect(clippy::disallowed_methods, reason = "a test's own thread")]
+        std::thread::spawn(move || {
+            f();
+            let _ = done_tx.send(());
+        });
+        done_rx.recv_timeout(DEADLOCK_LIMIT).is_ok()
+    }
+
+    #[test]
+    fn active_text_box_round_trip_never_locks_the_context_twice() {
+        assert!(returns(|| {
+            let ctx = egui::Context::default();
+            let id = egui::Id::unique("text box");
+            remember_active_text_box(&ctx, id);
+            assert_eq!(active_text_box_id(&ctx), Some(id));
+        }));
+    }
+
+    #[test]
+    fn reading_the_active_text_box_survives_a_thread_asking_for_repaints() {
+        // A PTY reader asks for a repaint (the context's write lock) after
+        // every read of shell output, while the UI reads the text box id.
+        assert!(returns(|| {
+            let ctx = egui::Context::default();
+            let stop = Arc::new(AtomicBool::new(false));
+            let repainter = {
+                let (ctx, stop) = (ctx.clone(), Arc::clone(&stop));
+                #[expect(clippy::disallowed_methods, reason = "a test's own thread")]
+                std::thread::spawn(move || {
+                    while !stop.load(Ordering::Relaxed) {
+                        ctx.request_repaint();
+                    }
+                })
+            };
+            let end = Instant::now() + RACE_FOR;
+            while Instant::now() < end {
+                let _ = active_text_box_id(&ctx);
+            }
+            stop.store(true, Ordering::Relaxed);
+            repainter.join().unwrap();
+        }));
+    }
+
+    #[test]
+    fn a_text_box_that_takes_the_keyboard_shows_its_cursor_at_once() {
+        let ctx = egui::Context::default();
+        let mut text = String::from("new");
+        let mut frame = |is_active: bool| {
+            crate::egui_test_frames::run_ui(&ctx, Default::default(), |ui| {
+                let text_box = ui.add(egui::TextEdit::multiline(&mut text));
+                route_text_focus(ui, &text_box, is_active, false);
+            })
+            .viewport_output[&egui::ViewportId::ROOT]
+                .repaint_delay
+                .is_zero()
+        };
+        while frame(false) {}
+        assert!(frame(true), "the cursor is only drawn by the next frame");
+        let another_ten = (0..10).filter(|_| frame(true)).count();
+        assert!(another_ten < 10, "and then it is at rest");
+    }
+
+    /// The bug: the terminal asked for the keyboard in every frame, and each
+    /// request ends what an input method is composing.
+    #[test]
+    fn a_terminal_with_the_keyboard_never_ends_a_composition() {
+        let ctx = egui::Context::default();
+        let terminal = egui::Id::unique("terminal");
+        let interrupts: Vec<bool> = (0..6)
+            .map(|_| {
+                let drawn = crate::egui_test_frames::run_ui(&ctx, Default::default(), |ui| {
+                    hold_keyboard(ui, terminal);
+                    ui.output_mut(|out| {
+                        out.ime = Some(egui::output::IMEOutput {
+                            purpose: egui::IMEPurpose::Terminal,
+                            rect: ui.max_rect(),
+                            cursor_rect: egui::Rect::ZERO,
+                            should_interrupt_composition: false,
+                        });
+                    });
+                });
+                assert_eq!(ctx.memory(|m| m.focused()), Some(terminal));
+                let ime = drawn.platform_output.ime.expect("the terminal listens");
+                ime.should_interrupt_composition
+            })
+            .collect();
+        assert_eq!(interrupts, [true, false, false, false, false, false]);
     }
 }

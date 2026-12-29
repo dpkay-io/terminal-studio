@@ -114,13 +114,6 @@ impl PaneState {
         self.groups.get(&self.focused_group_id)
     }
 
-    /// The tab the focused split shows.
-    pub(super) fn tab_in_front(&self) -> Option<u32> {
-        self.groups
-            .get(&self.focused_group_id)
-            .and_then(|group| group.active_pane_id)
-    }
-
     pub(super) fn root_of(&self, pane_id: u32) -> Option<u32> {
         if self.pane_trees.contains_key(&pane_id) {
             return Some(pane_id);
