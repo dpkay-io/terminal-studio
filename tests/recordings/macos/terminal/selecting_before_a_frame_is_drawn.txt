@@ -1,4 +1,4 @@
-== 1. dragged from one line into the next
+== 1. by mouse
 -- drawn
 window 1 "alpha — alpha"
   within 0,0 1280×800
@@ -153,6 +153,21 @@ new data/shell-integration/zsh/.zshrc
 "alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 584 ms
   Title("alpha — alpha")
   SetTheme(Dark)
+-- state
+focus: pane 0 in split 1
+splits: 1
+split 1: panes [0], shows 0
+pane 0: terminal "alpha", session 1, in alpha
+session 1: zsh "Session 1" 107×45 in /private/tmp/ts-scenarios/selecting_before_a_frame_is_drawn/work/alpha
+panels: left shown, right shown with Directory
+workspaces: alpha; active: alpha
+
+== 2. by finger
+-- drawn
+window 1 "alpha — alpha"
+  as in the last step
+-- window
+"alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 536 ms
 -- state
 focus: pane 0 in split 1
 splits: 1

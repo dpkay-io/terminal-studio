@@ -45,10 +45,15 @@ impl Harness {
 
     /// Takes the pointer out of the window, so nothing is hovered.
     pub fn leave(&mut self) {
+        self.send_leave();
+        self.frame();
+    }
+
+    /// The same without drawing: a finger lifted from a touch screen.
+    pub fn send_leave(&mut self) {
         self.pointer = None;
         put_pointer_on_screen(None);
         self.send(Event::PointerGone);
-        self.frame();
     }
 
     /// Presses or releases a button where the pointer is.

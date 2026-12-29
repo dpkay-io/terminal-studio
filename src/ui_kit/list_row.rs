@@ -29,7 +29,8 @@ pub struct ListRow<'a> {
 }
 
 impl<'a> ListRow<'a> {
-    /// `id` keeps the row's fades: the same row has the same one.
+    /// `id` keeps the row's fades and a press on it: the same row has the
+    /// same one, and no other row of the window.
     pub fn new(id: egui::Id) -> Self {
         Self {
             id,

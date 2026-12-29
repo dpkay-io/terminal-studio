@@ -162,12 +162,15 @@ impl App {
             // frame follows its pointer.
             return;
         };
-        let (pointer, primary_down, let_go, dt) = ctx.input(|i| {
+        let (pointer, primary_down, let_go_at, dt) = ctx.input(|i| {
             let pointer = &i.pointer;
+            // A finger lifted is gone from the screen at once: `latest_pos`
+            // no longer knows where it was.
+            let let_go_at = pointer.primary_released().then(|| pointer.interact_pos());
             (
                 pointer.latest_pos(),
                 pointer.primary_down(),
-                pointer.primary_released(),
+                let_go_at.flatten(),
                 i.stable_dt,
             )
         });
@@ -175,8 +178,8 @@ impl App {
             // Let go, possibly outside the terminal (where its own release
             // handling never sees it). A quick drag can have come here in
             // this frame only.
-            if let Some(pointer) = pointer.filter(|_| let_go) {
-                self.end_selection_at(&geo, sid, pointer);
+            if let Some(let_go_at) = let_go_at {
+                self.end_selection_at(&geo, sid, let_go_at);
             }
             self.terminal.selection.dragging = false;
             self.terminal.selection.autoscroll.stop();
