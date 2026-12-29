@@ -1,11 +1,12 @@
-//! Several things asked for before one frame: the order in which what the
+//! Inputs that come together: a press and a key, or two keys. Each is done
+//! after the one before it (`typing_order`), and where one of them asks for
+//! the next frame, that meets the key read there: the order in which what the
 //! panes ask for is done, once they are drawn.
 
 use egui::PointerButton;
 
-use super::same_frame::editing;
 use super::splits::{on_bar, place_of};
-use super::tabs::{in_bar, tabs};
+use super::tabs::in_bar;
 use crate::app::features::panes::pty_resize::SETTLE;
 use crate::app::testkit::{Area, Harness, Scenario};
 use crate::shortcuts::AppAction;
@@ -14,13 +15,21 @@ pub(super) fn all() -> Vec<Scenario> {
     Scenario::list(
         Area::Splits,
         &[
-            ("split_and_closed_at_once", split_and_closed),
-            ("split_and_unsplit_at_once", split_and_unsplit),
-            ("unsplit_and_closed_at_once", unsplit_and_closed),
-            ("a_tab_clicked_as_its_split_is_split", tab_clicked_as_split),
             (
-                "a_numbered_tab_asked_as_another_split_is_clicked",
-                numbered_as_clicked,
+                "a_split_by_the_bars_button_is_closed_by_the_next_key",
+                split_then_closed,
+            ),
+            (
+                "an_unsplit_by_the_bars_button_comes_before_the_next_keys_close",
+                unsplit_then_closed,
+            ),
+            (
+                "a_split_asked_after_a_tab_is_clicked_is_beside_that_tab",
+                split_after_a_tab_click,
+            ),
+            (
+                "a_numbered_tab_asked_after_a_click_is_of_the_split_clicked",
+                numbered_after_a_click,
             ),
             ("split_by_key_after_the_bars_button", key_after_the_bar),
             (
@@ -32,9 +41,9 @@ pub(super) fn all() -> Vec<Scenario> {
     )
 }
 
-/// Holds the button down at `at`, and lets it go before the frame that gets
-/// the keys of `actions` too. A click is what the release makes of it, and
-/// typed input never shares a frame with a press (`typing_order`).
+/// Lets go of the button held at `at` and presses the keys of `actions`, both
+/// before one frame. A click is what the release makes of it, and the keys
+/// wait for the frame after it.
 fn click_as_keys_arrive(h: &mut Harness, at: egui::Pos2, actions: &[AppAction]) {
     h.move_to(at);
     h.probe();
@@ -53,52 +62,34 @@ fn sessions_in_splits(h: &mut Harness) -> Vec<Vec<u32>> {
         .collect()
 }
 
-/// Alpha with a file in an editor that has the keyboard. Only an editor
-/// hands a frame several layout keys at once: a terminal keeps what follows
-/// the first for the next frame.
-fn layout_keys_at_once(h: &mut Harness, actions: &[AppAction]) {
-    editing(h, "story.txt");
-    h.shortcuts_at_once(actions);
-}
-
-/// A split and ⇧⌘W before one frame: the split is made first, so the new
-/// terminal is the one closed.
-fn split_and_closed(h: &mut Harness) {
-    layout_keys_at_once(
-        h,
-        &[AppAction::SplitHorizontal, AppAction::CloseCurrentPane],
-    );
+/// The bar's split button asks for the next frame's split, and ⇧⌘W is read
+/// in that frame: the split is made first, so the new terminal is the one
+/// closed.
+fn split_then_closed(h: &mut Harness) {
+    h.start_in_alpha();
+    let pane = place_of(h, 1);
+    let to_the_right = on_bar(h, pane, "\u{229e}");
+    click_as_keys_arrive(h, to_the_right, &[AppAction::CloseCurrentPane]);
     assert_eq!(sessions_in_splits(h), [vec![1]]);
-    assert_eq!(h.probe().panes.len(), 2, "the editor is still there");
     h.record("the new terminal closed again");
 }
 
-/// A split and Unsplit before one frame: the split is made first, and the
-/// split that was focused then joins it.
-fn split_and_unsplit(h: &mut Harness) {
-    layout_keys_at_once(h, &[AppAction::SplitHorizontal, AppAction::Unsplit]);
-    let p = h.probe();
-    assert_eq!((p.splits.len(), p.panes.len()), (1, 3));
-    h.record("one split with all three");
-}
-
-/// Unsplit and ⇧⌘W before one frame: the split is left first, so the tab
-/// shown where its tabs went is the one closed.
-fn unsplit_and_closed(h: &mut Harness) {
-    editing(h, "story.txt");
+/// The bar's unsplit button and ⇧⌘W likewise: the split is left first, so the
+/// tab shown where its tabs went is the one closed.
+fn unsplit_then_closed(h: &mut Harness) {
+    h.start_in_alpha();
     h.press_shortcut(AppAction::SplitHorizontal);
-    h.settle("two splits", |p| p.splits.len() == 2);
-    h.press_shortcut(AppAction::FocusPrevGroup);
-    h.shortcuts_at_once(&[AppAction::Unsplit, AppAction::CloseCurrentPane]);
-    assert_eq!(sessions_in_splits(h), [vec![1]]);
-    assert_eq!(h.probe().panes.len(), 2, "the editor is still there");
+    h.settle("two splits", |p| p.sessions.len() == 2);
+    let pane = place_of(h, 2);
+    let unsplit = on_bar(h, pane, "\u{22a1}");
+    click_as_keys_arrive(h, unsplit, &[AppAction::CloseCurrentPane]);
+    assert_eq!(sessions_in_splits(h), [vec![2]]);
     h.record("the tab kept in front closed");
 }
 
-/// A tab clicked in the tab bar in the frame that splits: the split is made
-/// first, beside the tab that was in front, so the new terminal starts in its
-/// folder; the click then brings its own split back into focus.
-fn tab_clicked_as_split(h: &mut Harness) {
+/// A tab clicked in the tab bar, then a split asked by key: the new terminal
+/// is beside the tab clicked and starts in its folder.
+fn split_after_a_tab_click(h: &mut Harness) {
     h.setting("show_tab_bar", true);
     h.start_in_alpha();
     let first = h.name_of(1);
@@ -109,27 +100,29 @@ fn tab_clicked_as_split(h: &mut Harness) {
     h.shell_goes_to(1, &elsewhere);
     let tab = in_bar(h, "one");
     click_as_keys_arrive(h, tab, &[AppAction::SplitHorizontal]);
+    h.settle("two splits", |p| p.sessions.len() == 3);
+    assert_eq!(sessions_in_splits(h), [vec![1, 2], vec![3]]);
     let p = h.probe();
-    assert_eq!(p.splits.len(), 2);
-    assert!(!p.sessions[2].cwd.ends_with("elsewhere"), "{p:?}");
-    assert_eq!(tabs(h).1, "one");
-    h.record("split, then gone to the tab clicked");
+    assert!(p.sessions[2].cwd.ends_with("elsewhere"), "{p:?}");
+    let shown = p.splits[0].shows.and_then(|id| p.pane(id)?.session);
+    assert_eq!(shown, Some(1));
+    h.record("the tab clicked, then split beside it");
 }
 
-/// A numbered tab asked for by key in the frame that clicks another split's
-/// bar: the key wins over the click.
-fn numbered_as_clicked(h: &mut Harness) {
+/// Another split's bar clicked, then a numbered tab asked by key: the number
+/// is of the split clicked.
+fn numbered_after_a_click(h: &mut Harness) {
     h.start_in_alpha();
-    h.press_shortcut(AppAction::SplitHorizontal);
-    h.settle("two splits", |p| p.splits.len() == 2);
     h.open_terminal();
-    let left = place_of(h, 1);
+    h.press_shortcut(AppAction::SplitHorizontal);
+    h.settle("two splits", |p| p.sessions.len() == 3);
+    let left = place_of(h, 2);
     let bar = egui::Pos2::new(left.min.x + 20.0, left.max.y + 10.0);
     click_as_keys_arrive(h, bar, &[AppAction::SwitchToTab1]);
     let p = h.probe();
     let front = p.focused_pane.and_then(|id| p.pane(id)?.session);
-    assert_eq!(front, Some(2));
-    h.record("the key's tab, in its split");
+    assert_eq!(front, Some(1), "the right split's first tab is session 3");
+    h.record("the first tab of the split clicked");
 }
 
 /// The bar's split button asks for the next frame's split; a split key in
