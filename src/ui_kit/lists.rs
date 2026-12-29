@@ -10,10 +10,9 @@ pub fn list_item(
     add_contents: impl FnOnce(&egui::Painter, egui::Rect),
 ) -> egui::Response {
     let t = theme::active();
-    let (rect, resp) = ui.allocate_exact_size(
-        egui::vec2(width, theme::DIALOG_ITEM_H),
-        egui::Sense::click(),
-    );
+    let size = egui::vec2(width, theme::DIALOG_ITEM_H);
+    let (resp, _) = allocate_row(ui, id, size, egui::Sense::click());
+    let rect = resp.rect;
     if resp.hovered() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
     }
@@ -44,6 +43,19 @@ pub fn allocate_row(
 ) -> (egui::Response, egui::Painter) {
     let (_, rect) = ui.allocate_space(size);
     (ui.interact(rect, id, sense), ui.painter_at(rect))
+}
+
+/// Draws a row of such a list out of widgets that number themselves: they
+/// count from `stands_for`, not from the row's place. A pushed id would not
+/// do, egui mixes the place into it.
+pub fn known_row<R>(
+    ui: &mut egui::Ui,
+    stands_for: impl egui::AsIdSalt,
+    add_contents: impl FnOnce(&mut egui::Ui) -> R,
+) -> R {
+    let id = ui.make_persistent_id(stands_for);
+    let row = egui::UiBuilder::new().scope_id(id);
+    ui.scope_builder(row, add_contents).inner
 }
 
 /// Moves the selection of a list of `count` rows, not empty, by the arrow
@@ -100,10 +112,38 @@ mod tests {
     /// another made the click choose the one below that.
     #[test]
     fn a_row_pressed_is_the_one_clicked_though_one_above_it_goes() {
-        let ctx = egui::Context::default();
         let size = egui::vec2(100.0, 20.0);
+        let click = egui::Sense::click();
+        assert_eq!(
+            clicked_as_one_above_goes(|ui, row| {
+                allocate_row(ui, egui::Id::unique(row), size, click).0
+            }),
+            Some("b")
+        );
+        assert_eq!(
+            clicked_as_one_above_goes(|ui, row| {
+                known_row(ui, row, |ui| ui.allocate_response(size, click))
+            }),
+            Some("b")
+        );
+        assert_eq!(
+            clicked_as_one_above_goes(|ui, row| {
+                list_item(ui, egui::Id::unique(row), size.x, false, |_, _| {})
+            }),
+            Some("b")
+        );
+    }
+
+    /// Presses the second of three rows, takes the first away, lets go.
+    fn clicked_as_one_above_goes(
+        draw: impl Fn(&mut egui::Ui, &'static str) -> egui::Response,
+    ) -> Option<&'static str> {
+        let ctx = egui::Context::default();
+        // Where the second row is at first; the mouse then rests there.
+        let at = std::cell::OnceCell::new();
+        let screen = egui::vec2(500.0, 500.0);
         let frame = |rows: &[&'static str], pressed: Option<bool>| {
-            let pos = egui::pos2(50.0, 30.0);
+            let pos = at.get().copied().unwrap_or_default();
             let button = pressed.map(|pressed| egui::Event::PointerButton {
                 pos,
                 button: egui::PointerButton::Primary,
@@ -111,7 +151,7 @@ mod tests {
                 modifiers: egui::Modifiers::NONE,
             });
             let input = egui::RawInput {
-                screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size * 5.0)),
+                screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, screen)),
                 events: [Some(egui::Event::PointerMoved(pos)), button]
                     .into_iter()
                     .flatten()
@@ -122,8 +162,10 @@ mod tests {
             run_ui(&ctx, input, |ui| {
                 ui.spacing_mut().item_spacing = egui::Vec2::ZERO;
                 for &row in rows {
-                    let id = egui::Id::unique(row);
-                    let (response, _) = allocate_row(ui, id, size, egui::Sense::click());
+                    let response = draw(ui, row);
+                    if row == "b" {
+                        at.get_or_init(|| response.rect.center());
+                    }
                     if response.clicked() {
                         clicked = Some(row);
                     }
@@ -134,7 +176,7 @@ mod tests {
         frame(&["a", "b", "c"], None);
         frame(&["a", "b", "c"], Some(true));
         frame(&["b", "c"], None);
-        assert_eq!(frame(&["b", "c"], Some(false)), Some("b"));
+        frame(&["b", "c"], Some(false))
     }
 
     /// The bug: with the mouse resting on the palette's list, the row under

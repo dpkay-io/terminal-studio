@@ -1566,7 +1566,7 @@ impl App {
                                                                     for path in &md_tabs {
                                                                         let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
                                                                         let is_active = active_tab == RightTab::Markdown(path.clone());
-                                                                        ui.horizontal(|ui| {
+                                                                        crate::ui_kit::known_row(ui, path, |ui| ui.horizontal(|ui| {
                                                                             let item_resp = ui.selectable_label(
                                                                                 is_active,
                                                                                 egui::RichText::new(&name).size(theme::FONT_UI_SM),
@@ -1583,7 +1583,7 @@ impl App {
                                                                                     close_tab = Some(path.clone());
                                                                                 }
                                                                             });
-                                                                        });
+                                                                        }));
                                                                     }
                                                                 });
                                                                 ui.separator();

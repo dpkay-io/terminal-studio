@@ -87,7 +87,7 @@ pub(in crate::app) struct GitPanel<'a> {
     pub(in crate::app) root: &'a Path,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 enum List {
     Conflicts,
     Staged,
@@ -330,16 +330,20 @@ struct Rows<'a> {
 impl Rows<'_> {
     fn show(&mut self, ui: &mut egui::Ui, list: List, files: &[&GitFileStatus]) {
         for file in files {
-            ui.horizontal(|ui| {
-                ui.set_max_width(self.width);
-                badge(ui, file.kind);
-                self.name(ui, list, file);
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.add_space(theme::SP_4);
-                    self.buttons(ui, list, file);
-                });
+            crate::ui_kit::known_row(ui, (list, &file.path), |ui| {
+                ui.horizontal(|ui| self.row(ui, list, file));
             });
         }
+    }
+
+    fn row(&mut self, ui: &mut egui::Ui, list: List, file: &GitFileStatus) {
+        ui.set_max_width(self.width);
+        badge(ui, file.kind);
+        self.name(ui, list, file);
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            ui.add_space(theme::SP_4);
+            self.buttons(ui, list, file);
+        });
     }
 
     fn name(&mut self, ui: &mut egui::Ui, list: List, file: &GitFileStatus) {

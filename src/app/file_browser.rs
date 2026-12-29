@@ -152,16 +152,14 @@ pub(super) fn render_dir_tree(
                 state.set_open(true);
             }
             let chevron = if state.is_open() { "▼" } else { "▶" };
-            let resp = ui
-                .add(
-                    egui::Label::new(
-                        egui::RichText::new(format!("{} {}", chevron, entry.name))
-                            .color(theme::active().fg_dir_entry)
-                            .size(theme::FONT_UI_MD),
-                    )
-                    .truncate()
-                    .sense(egui::Sense::click()),
-                )
+            let name = egui::Label::new(
+                egui::RichText::new(format!("{} {}", chevron, entry.name))
+                    .color(theme::active().fg_dir_entry)
+                    .size(theme::FONT_UI_MD),
+            )
+            .truncate()
+            .sense(egui::Sense::click());
+            let resp = crate::ui_kit::known_row(ui, ("name", &entry.path), |ui| ui.add(name))
                 .on_hover_text("Double-click to open terminal here");
             if resp.hovered() {
                 ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
@@ -211,12 +209,10 @@ pub(super) fn render_dir_tree(
                 label = label.strong();
             }
 
-            let resp = ui
-                .add(
-                    egui::Label::new(label)
-                        .truncate()
-                        .sense(egui::Sense::click_and_drag()),
-                )
+            let name = egui::Label::new(label)
+                .truncate()
+                .sense(egui::Sense::click_and_drag());
+            let resp = crate::ui_kit::known_row(ui, ("name", &entry.path), |ui| ui.add(name))
                 .on_hover_text(&entry.name);
 
             if is_highlighted {
@@ -303,16 +299,14 @@ pub(super) fn render_flat_file_list(
         };
         let rel = entry.path.strip_prefix(root).unwrap_or(&entry.path);
         let display = rel.display().to_string();
-        let resp = ui
-            .add(
-                egui::Label::new(
-                    egui::RichText::new(format!("{} {}", file_icon(ext), display))
-                        .color(color)
-                        .size(theme::FONT_UI_MD),
-                )
-                .truncate()
-                .sense(egui::Sense::click_and_drag()),
-            )
+        let name = egui::Label::new(
+            egui::RichText::new(format!("{} {}", file_icon(ext), display))
+                .color(color)
+                .size(theme::FONT_UI_MD),
+        )
+        .truncate()
+        .sense(egui::Sense::click_and_drag());
+        let resp = crate::ui_kit::known_row(ui, ("name", &entry.path), |ui| ui.add(name))
             .on_hover_text(entry.path.display().to_string());
         if resp.hovered() {
             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
