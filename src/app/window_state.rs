@@ -15,6 +15,16 @@ pub(super) fn is_minimized(info: &ViewportInfo) -> bool {
     minimized_on(info, IS_MAC)
 }
 
+/// Whether this window is minimized and so draws nothing in this frame. What
+/// is open in it stays open.
+pub fn skips_frame(ctx: &egui::Context) -> bool {
+    let minimized = ctx.input(|i| is_minimized(i.viewport()));
+    if minimized {
+        crate::ui_kit::nothing_drawn(ctx);
+    }
+    minimized
+}
+
 fn minimized_on(info: &ViewportInfo, is_mac: bool) -> bool {
     if is_mac {
         info.inner_rect.is_none()

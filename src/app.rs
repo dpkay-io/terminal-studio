@@ -1345,8 +1345,7 @@ impl App {
         let ctx = &ui.ctx().clone();
         // Also while it is minimized: the text is to be on disk.
         self.finish_save_as();
-        if ctx.input(|i| window_state::is_minimized(i.viewport())) {
-            crate::ui_kit::nothing_drawn(ctx);
+        if window_state::skips_frame(ctx) {
             return;
         }
 
