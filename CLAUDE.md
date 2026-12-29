@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (2129 on macOS)
+cargo test               # all unit tests (2135 on macOS)
 cargo test --features testkit --test scenarios   # the whole app in recorded scenarios
 cargo test --features testkit --lib testkit      # the scenario harness's own tests
 cargo run --example gallery --features testkit   # every component in each state and theme
@@ -878,7 +878,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/testkit/` | 86 (feature `testkit`) | every specimen of the gallery reads at AA in every theme (disabled ones aside, the icons ‹ › ⚙ 👁 at 3:1), a pressed one unlike a hovered one, a focused one ringed or with its cursor, every component that takes the keyboard is shown with it, the gallery's window rings what Tab reaches, the default theme is back after a failed drawing, a recording made by the runner has a time limit; refuses to start outside its scratch folder (also through a link), deletes only its own; the same shapes give the same text, one point / colour / letter / slant / vertical place more gives another; what has no words is refused (images, callbacks); a terminal's mesh reads back as text, any other point by point; a rest ends with the cursor shown, a text box's caret found; unasked changes on screen, whatever else asks; threads take turns, one at a time; what a window is opened with, only the main one refuses to close; restored text the Windows console doesn't have, also more than fits, wrapped, cleared or drawn anew, and a screen from before the last print or resize never counts; input and output marks wherever the bytes are cut; printing never waits for the shell to read; file and folder changes per step, only unordered lists sorted; differences explained; the command line, nothing chosen / recorded / finished fails; recordings without a scenario; fixtures name no place of their own, their `@WORK@` mark; a feature no scenario has is named, an unreachable one that occurs too |
 | `src/app/testkit/bench/` | 19 (feature `testkit`) | frame benchmark: only `--bench` measures, a case chosen by part of its name, the number of frames crosses to its process; a result line written and read, unusable figures refused, the mean and each figure's median; the judge: median of the runs, the larger of 5 % and the variation, the floor, slower twice (in the same thing), more allocations, warnings for the mean and p95, missing and new cases, another number of results, the variation file, nothing not finite or below nought |
 | `src/app/testkit/meter.rs` | 1 (feature `testkit`) | a measured span's cost, costs added up |
-| `tests/scenarios.rs` | 412 scenarios (feature `testkit`): the areas below and | `smoke/start_type_split_save` (start, type, split, second window, quit), `smoke/mouse_files_and_restart` (scroll, select, copy, paste, dropped files, edit and save, divider, restart, a shell that ends), `smoke/restored_output` (more output than fits, restored, pushed out by new; a split whose shell prints at once) |
+| `tests/scenarios.rs` | 419 scenarios (feature `testkit`): the areas below and | `smoke/start_type_split_save` (start, type, split, second window, quit), `smoke/mouse_files_and_restart` (scroll, select, copy, paste, dropped files, edit and save, divider, restart, a shell that ends), `smoke/restored_output` (more output than fits, restored, pushed out by new; a split whose shell prints at once) |
 | `testkit/gallery.rs` | 28 scenarios | each component's specimens as drawn (`components/`), then their colours in the 14 other themes |
 | `scenarios/terminal.rs`, `terminal_heavy.rs` | 12 scenarios | keys and modifiers as bytes, mouse reporting, word / line / drag selection and autoscroll, copy, paste and bracketed paste, wheel, trackpad and scrollbar, links, a clear while scrolled back, exited shells, 10,000 lines while typing and splitting, composed and wide characters |
 | `scenarios/terminal_input.rs` | 10 scenarios | what a program is sent beyond plain keys and clicks: drags it asked for, keys in the form it asked for, control characters, composed text; following its output |
@@ -893,6 +893,7 @@ Color32::from_rgb(30, 30, 46)
 | `scenarios/typing_ahead.rs` | 7 scenarios | typing right after and in the very frame of a switch: between terminals, files, a file and a terminal, after a click, in a second window; arrows between letters |
 | `scenarios/same_frame.rs` | 15 scenarios | two things in one frame: a tab closed, or a workspace deleted, as it is used |
 | `scenarios/splits.rs` | 6 scenarios | splitting and moving the keyboard, divider drag and flip, every unsplit, tab bar and info bar places, window zoom, a split header's menu and tabs moved by key |
+| `scenarios/frame_order.rs` | 7 scenarios | the order of what a frame asks of the splits: split with close or unsplit, a tab or bar click let go as a key arrives, the split button and a split key, a restored tab picked by key |
 | `scenarios/drag.rs` | 11 scenarios | tab, file, changed file, note and workspace dropped on panes, edges, bars, headers and rows; files and folders from the system; Escape from a file editor; a tab and a workspace let go outside the window |
 | `scenarios/windows.rs` | 8 scenarios | a workspace in a second window, working there, taking it back, restoring both, size and full screen, quitting |
 | `scenarios/across_windows.rs` | 15 scenarios | going to a tab or workspace another window shows, and one that is gone |
@@ -923,7 +924,7 @@ Color32::from_rgb(30, 30, 46)
 | `scenarios/limits.rs` | 8 scenarios | too many terminals at once or in all, a shell that cannot be run, which shell is started |
 | `scenarios/layout.rs` | 4 scenarios | the same work at 427 to 2560 points wide |
 | `tests/structure.rs` | 48 (not in the total) | the rules on the real tree; on made-up input: uses in place, in macros and through re-exports, `egui` in core, test code and undeclared test files, files without a layer, rows without a file, list messages, allowances of unused code and long functions, function lengths, raw controls under other names, plain threads, crate lints |
-| **Total** | **2129 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **2135 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 
