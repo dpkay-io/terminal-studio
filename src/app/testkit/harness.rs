@@ -244,6 +244,23 @@ impl Harness {
         Some(cost)
     }
 
+    /// What eframe does in a frame's place while the main window is hidden:
+    /// the app's work goes on, its input is kept for when it is drawn.
+    pub fn hidden_frame(&mut self) {
+        self.let_pass(FRAME);
+        self.at_rest = None;
+        let (Some(app), Some(windows)) = (&mut self.app, &self.windows) else {
+            return;
+        };
+        let (ctx, frame) = (&self.ctx, &mut self.frame);
+        let mut windows = windows.borrow_mut();
+        let mut input = windows.take_input(ViewportId::ROOT, ctx.zoom_factor());
+        app.raw_input_hook(ctx, &mut input);
+        let output = ctx.run_logic(&input, |ctx| app.logic(ctx, frame));
+        assert!(output.viewport_commands.is_empty(), "not carried out here");
+        windows.bring_back(input);
+    }
+
     /// Draws one frame, at this moment, and looks at what it shows.
     pub(super) fn draw(&mut self) {
         if self.app_frame().is_none() {

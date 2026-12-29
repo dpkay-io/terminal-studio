@@ -233,12 +233,24 @@ impl Harness {
     /// Presses several chords before one frame, so that it gets them all, and
     /// lets go of them. Like [`Harness::key_now`] it waits for nothing first.
     pub fn keys_at_once(&mut self, chords: &[(Modifiers, Key)]) {
+        self.send_keys(chords);
+        self.frame();
+    }
+
+    /// [`Harness::keys_at_once`] with the frame left to come, for what else
+    /// it is to bring.
+    pub fn send_keys(&mut self, chords: &[(Modifiers, Key)]) {
         for &(modifiers, key) in chords {
             let held = self.press_now(modifiers, key);
             self.release(key);
             self.hold(held);
         }
-        self.frame();
+    }
+
+    /// `key`, which is down, sends itself again, as a key held down does.
+    /// The frame is left to come.
+    pub fn repeat_key(&mut self, key: Key) {
+        self.press(key, None);
     }
 
     /// A press of `key` for the window `number` (1 is the main one), whichever
@@ -259,9 +271,15 @@ impl Harness {
     /// Minimizes the focused window, or brings it back.
     pub fn minimize(&mut self, minimized: bool) {
         self.rest();
+        self.minimize_now(minimized);
+        self.frame();
+    }
+
+    /// [`Harness::minimize`] before a frame has read what was sent. The frame
+    /// is left to come.
+    pub fn minimize_now(&mut self, minimized: bool) {
         self.windows().focused().info.minimized = Some(minimized);
         self.touch();
-        self.frame();
     }
 
     /// Types `text`, a key and a frame per character.

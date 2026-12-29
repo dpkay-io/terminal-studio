@@ -18,6 +18,7 @@ struct Front {
 }
 
 const FRONT_SLOT: &str = "widget_of_the_tab_in_front";
+const HAD_SLOT: &str = "widget_with_the_keyboard_as_the_frame_began";
 const HANDED_OVER_SLOT: &str = "keyboard_handed_over";
 
 /// Asked for before `ctx.data`, whose lock `viewport_id` takes too.
@@ -25,43 +26,66 @@ fn front_slot(ctx: &Context) -> Id {
     Id::unique(FRONT_SLOT).with(ctx.viewport_id())
 }
 
+fn had_slot(ctx: &Context) -> Id {
+    Id::unique(HAD_SLOT).with(ctx.viewport_id())
+}
+
 /// Has the keyboard between two tabs; no widget has this id.
 fn handed_over() -> Id {
     Id::unique(HANDED_OVER_SLOT)
 }
 
-/// `pane`, the tab in front, is drawn with `widget` for its keyboard.
-fn remember_front(ctx: &Context, pane: u32, widget: Id) {
+fn front(ctx: &Context) -> Option<Front> {
     let slot = front_slot(ctx);
-    ctx.data_mut(|data| data.insert_temp(slot, Front { pane, widget }));
+    ctx.data(|data| data.get_temp(slot))
 }
 
 /// Whether the keyboard is still with a tab that is no longer the one in
 /// front, `active`.
 pub(in crate::app) fn is_left_behind(ctx: &Context, active: Option<u32>) -> bool {
-    let slot = front_slot(ctx);
-    let front = ctx.data(|data| data.get_temp::<Front>(slot));
-    front.is_some_and(|front| {
+    front(ctx).is_some_and(|front| {
         Some(front.pane) != active && ctx.memory(|m| m.focused()) == Some(front.widget)
     })
 }
 
+/// Whether `widget` is that of the tab in front.
+pub(in crate::app) fn is_of_the_tab_in_front(ctx: &Context, widget: Id) -> bool {
+    front(ctx).is_some_and(|front| front.widget == widget)
+}
+
 /// Before the tabs are drawn: takes the keyboard from the tab that was left
-/// for `active`.
-pub(super) fn hand_over(ctx: &Context, active: Option<u32>) {
+/// for `active`. `had` is what had it when the frame began, if not a terminal.
+pub(super) fn hand_over(ctx: &Context, active: Option<u32>, had: Option<Id>) {
+    let slot = had_slot(ctx);
+    ctx.data_mut(|data| data.insert_temp(slot, had));
     if is_left_behind(ctx, active) {
         ctx.memory_mut(|m| m.request_focus(handed_over()));
     }
 }
 
-/// Before the tab in front reads its input: gives its `widget` the keyboard
-/// of the tab that was left.
-fn take_handed_over(ctx: &Context, widget: Id) {
+/// Before `pane`, the tab in front, reads its input with `widget`: gives it the
+/// keyboard of the tab that was left, or the one nobody has. Not that of
+/// another box which gave it up in this very frame: the Escape or Enter that
+/// did so is no typing.
+pub(super) fn take_for_front(ctx: &Context, pane: u32, widget: Id, modal_open: bool) {
+    let slot = front_slot(ctx);
+    ctx.data_mut(|data| data.insert_temp(slot, Front { pane, widget }));
+    if modal_open {
+        return;
+    }
+    let slot = had_slot(ctx);
+    let had: Option<Id> = ctx.data(|data| data.get_temp(slot)).flatten();
     ctx.memory_mut(|m| {
-        if m.focused() == Some(handed_over()) {
+        let is_free = match m.focused() {
+            Some(id) => id == handed_over(),
+            None => had.is_none_or(|had| had == widget),
+        };
+        if is_free {
             m.request_focus(widget);
-            // A Tab or an arrow of this frame is the tab's, not egui's to
-            // move the keyboard on with.
+        }
+        if m.focused() == Some(widget) {
+            // A Tab or an arrow is the tab's, not egui's to move the keyboard
+            // on with, as it does until a text box has had it for a frame.
             m.move_focus(FocusDirection::None);
         }
     });
@@ -96,15 +120,6 @@ pub(in crate::app) fn active_text_box_id(ctx: &Context) -> Option<Id> {
 fn remember_active_text_box(ctx: &Context, id: Id) {
     let key = active_text_box_key(ctx);
     ctx.data_mut(|d| d.insert_temp(key, id));
-}
-
-/// Before the text box `id` of `pane_id`, the tab in front, is drawn: gives it
-/// the keyboard of the tab in front before it.
-pub(super) fn ready_for_typing(ui: &egui::Ui, pane_id: u32, id: Id, modal_open: bool) {
-    remember_front(ui.ctx(), pane_id, id);
-    if !modal_open {
-        take_handed_over(ui.ctx(), id);
-    }
 }
 
 /// Keyboard rule for a pane's text box. The active pane's box takes the
@@ -211,27 +226,24 @@ mod tests {
                 ..Default::default()
             };
             run_ui(ctx, input, |ui| {
+                let had = ui.memory(|m| m.focused());
                 let _ = ui.button("a button");
-                hand_over(ui.ctx(), Some(front));
+                hand_over(ui.ctx(), Some(front), had);
                 for (pane, text) in EDITORS.into_iter().zip(texts.iter_mut()) {
                     let is_front = pane == front;
                     if is_front {
-                        take_handed_over(ui.ctx(), box_of(pane));
+                        take_for_front(ui.ctx(), pane, box_of(pane), false);
                     }
                     let text_box = egui::TextEdit::multiline(text)
                         .id(box_of(pane))
                         .lock_focus(true)
                         .show(ui);
-                    if is_front {
-                        remember_front(ui.ctx(), pane, box_of(pane));
-                        if ui.memory(|m| m.focused().is_none()) {
-                            text_box.response.response.request_focus();
-                        }
+                    if is_front && ui.memory(|m| m.focused().is_none()) {
+                        text_box.response.response.request_focus();
                     }
                 }
                 if front == TERMINAL {
-                    take_handed_over(ui.ctx(), terminal());
-                    remember_front(ui.ctx(), front, terminal());
+                    take_for_front(ui.ctx(), front, terminal(), false);
                     ui.ctx()
                         .check_for_id_clash(terminal(), ui.max_rect(), "terminal");
                     ui.memory_mut(|m| {
@@ -287,13 +299,17 @@ mod tests {
     }
 
     #[test]
-    fn tab_and_arrows_of_that_frame_do_not_move_the_keyboard_on() {
+    fn tab_and_arrows_of_the_first_frames_do_not_move_the_keyboard_on() {
         for key in [egui::Key::Tab, egui::Key::ArrowUp, egui::Key::ArrowDown] {
-            let mut tabs = Tabs::new(TERMINAL);
-            tabs.frame(EDITORS[0], vec![key_pressed(key)]);
-            tabs.frame(EDITORS[0], vec![typed("x")]);
-            let focused = tabs.ctx.memory(|m| m.focused());
-            assert_eq!(focused, Some(box_of(EDITORS[0])), "{key:?}");
+            for frames_before in 0..3 {
+                let mut tabs = Tabs::new(TERMINAL);
+                (0..frames_before).for_each(|_| tabs.frame(EDITORS[0], Vec::new()));
+                tabs.frame(EDITORS[0], vec![key_pressed(key)]);
+                tabs.frame(EDITORS[0], vec![typed("x")]);
+                let focused = tabs.ctx.memory(|m| m.focused());
+                let front = Some(box_of(EDITORS[0]));
+                assert_eq!(focused, front, "{key:?} after {frames_before}");
+            }
         }
     }
 
@@ -308,8 +324,8 @@ mod tests {
         let filter = Id::unique("filter");
         tabs.ctx.memory_mut(|m| m.request_focus(filter));
         assert!(!is_left_behind(&tabs.ctx, Some(EDITORS[0])));
-        hand_over(&tabs.ctx, Some(EDITORS[0]));
-        take_handed_over(&tabs.ctx, box_of(EDITORS[0]));
+        hand_over(&tabs.ctx, Some(EDITORS[0]), Some(filter));
+        take_for_front(&tabs.ctx, EDITORS[0], box_of(EDITORS[0]), false);
         assert_eq!(tabs.ctx.memory(|m| m.focused()), Some(filter));
     }
 
@@ -410,5 +426,34 @@ mod tests {
             })
             .collect();
         assert_eq!(interrupts, [true, false, false, false, false, false]);
+    }
+
+    /// The bug: what was typed right after a diff, or after Escape in the
+    /// file itself, went nowhere.
+    #[test]
+    fn the_tab_in_front_takes_the_keyboard_nobody_has() {
+        let mut tabs = Tabs::new(DIFF);
+        tabs.frame(EDITORS[0], vec![typed("a")]);
+        tabs.frame(EDITORS[0], vec![key_pressed(egui::Key::Escape), typed("b")]);
+        assert_eq!(tabs.texts, ["ab", ""]);
+    }
+
+    /// Who has the keyboard once an editor's turn to take it came, when nobody
+    /// did and `had` was the last.
+    fn taken_from(had: Id, modal_open: bool) -> Option<Id> {
+        let tabs = Tabs::new(EDITORS[0]);
+        let (ctx, own) = (&tabs.ctx, box_of(EDITORS[0]));
+        ctx.memory_mut(|m| m.surrender_focus(own));
+        hand_over(ctx, Some(EDITORS[0]), Some(had));
+        take_for_front(ctx, EDITORS[0], own, modal_open);
+        ctx.memory(|m| m.focused())
+    }
+
+    #[test]
+    fn a_box_that_gave_the_keyboard_up_or_a_dialog_keeps_it_from_the_tab() {
+        let own = box_of(EDITORS[0]);
+        assert_eq!(taken_from(own, false), Some(own));
+        assert_eq!(taken_from(Id::unique("a rename field"), false), None);
+        assert_eq!(taken_from(own, true), None);
     }
 }

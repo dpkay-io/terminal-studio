@@ -60,11 +60,33 @@ impl HeldKeys {
             if held {
                 all.push(event);
             } else {
-                all.extend(left.next_if_eq(&event));
+                all.extend(left.next_if(|next| is_same(next, &event)));
             }
         }
         all.extend(left);
         all
+    }
+}
+
+/// Whether `seen`, of the frame's events as egui has them, is `came`: egui
+/// notes which keys repeat.
+fn is_same(seen: &Event, came: &Event) -> bool {
+    match (seen, came) {
+        (
+            Event::Key {
+                key,
+                pressed,
+                modifiers,
+                ..
+            },
+            Event::Key {
+                key: came_key,
+                pressed: came_pressed,
+                modifiers: came_modifiers,
+                ..
+            },
+        ) => (key, pressed, modifiers) == (came_key, came_pressed, came_modifiers),
+        _ => seen == came,
     }
 }
 
@@ -99,6 +121,30 @@ mod tests {
         assert_eq!(events, [text("a"), text("b")], "egui sees no arrow");
         assert_eq!(held.put_back(events), typed);
         assert!(held.is_empty());
+    }
+
+    /// The bug: egui marks a key held down as repeating, which made it another
+    /// key, and those taken out came before it.
+    #[test]
+    fn a_key_held_down_keeps_its_place() {
+        let ctx = egui::Context::default();
+        let frame = |mut events: Vec<Event>| {
+            let mut held = HeldKeys::default();
+            held.take_from(&mut events, is_arrow);
+            let input = egui::RawInput {
+                events,
+                ..Default::default()
+            };
+            let mut all = Vec::new();
+            crate::egui_test_frames::run_ui(&ctx, input, |ui| {
+                all = held.put_back(ui.input(|i| i.events.clone()));
+            });
+            all.iter().map(is_arrow).collect::<Vec<_>>()
+        };
+        let down = key_pressed(Key::Backspace);
+        frame(vec![down.clone()]);
+        let came = vec![down, key_pressed(Key::ArrowLeft)];
+        assert_eq!(frame(came), [false, true]);
     }
 
     #[test]

@@ -120,10 +120,10 @@ fn several_in_one_frame(h: &mut Harness) {
     h.start_in_alpha();
     let new = (CHORD, Key::N);
     h.keys_at_once(&[new, new, new]);
-    h.settle("two more terminals", |p| p.sessions.len() == 3);
-    assert_eq!(h.probe().panes.len(), 3, "one for each of two presses");
+    h.settle("three more terminals", |p| p.sessions.len() == 4);
+    assert_eq!(h.probe().panes.len(), 4, "one for each press");
     assert_eq!(all_typed(h), b"", "none of them was typed into a shell");
-    h.record("three presses, two terminals");
+    h.record("three presses, three terminals");
 
     h.shortcuts_at_once(&[
         AppAction::OpenSettings,
