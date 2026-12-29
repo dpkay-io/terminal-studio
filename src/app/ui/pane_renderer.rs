@@ -1532,6 +1532,7 @@ impl App {
             split_edits,
             pane_context_actions,
         );
+        tab_keyboard::end_hand_over(ui.ctx());
 
         // Global flash overlay (rare — PTY spawn errors)
         self.flash

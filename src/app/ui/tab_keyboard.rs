@@ -66,6 +66,12 @@ pub(super) fn take_handed_over(ctx: &Context, widget: Id) {
     });
 }
 
+/// Once the tabs are drawn: a tab in front that has no use for the keyboard (a
+/// diff, a preview) left it with nobody, so the app's shortcuts still work.
+pub(super) fn end_hand_over(ctx: &Context) {
+    ctx.memory_mut(|m| m.surrender_focus(handed_over()));
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -73,6 +79,7 @@ mod tests {
 
     const EDITORS: [u32; 2] = [1, 2];
     const TERMINAL: u32 = 3;
+    const DIFF: u32 = 4;
 
     /// A button, two editors side by side and a terminal, drawn as the panes
     /// are: the tab in front has the keyboard.
@@ -143,6 +150,7 @@ mod tests {
                         }
                     });
                 }
+                end_hand_over(ui.ctx());
                 *terminal_has_keyboard = ui.memory(|m| m.focused()) == Some(terminal());
             });
         }
@@ -174,6 +182,18 @@ mod tests {
         tabs.frame(TERMINAL, vec![typed("a")]);
         assert!(tabs.terminal_has_keyboard);
         assert_eq!(tabs.texts, ["", ""]);
+    }
+
+    /// Whatever has the keyboard then would keep the app's shortcuts from
+    /// working in that frame.
+    #[test]
+    fn nobody_has_the_keyboard_when_the_tab_in_front_takes_none() {
+        for left in [EDITORS[0], TERMINAL] {
+            let mut tabs = Tabs::new(left);
+            tabs.frame(DIFF, vec![typed("a")]);
+            assert_eq!(tabs.ctx.memory(|m| m.focused()), None);
+            assert_eq!(tabs.texts, ["", ""]);
+        }
     }
 
     #[test]
