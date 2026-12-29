@@ -26,7 +26,7 @@ within 0,0 480×320
   box 7,105 466×110 r8 #1e1e2e edge #585b70 1 inside
   text 24,122.94 50.99×16.13 "Settings" #ffffff
   box 432,122 24×24 r6 #323232
-  text 440.05,125.94 7.9×16.13 "×" #969cb6
+  text 440.05,125.94 7.9×16.13 "×" #a7aec9
   box 24,149 432×1 #3b3c4f
   text 24,152.88 115.2×14.97 "Words in the dialog." #cdd6f4
   box 24,179 36.69×19 r6 #364a6926 edge #3f547832 1 inside
@@ -76,7 +76,7 @@ within 0,0 480×320
 #181825 → #252632 on 4, first: box 0,0 480×320 #
 #1e1e2e → #282a36 on 8, first: box 8,8 58.16×35 #
 #3b3c4f → #3d4051 on 9, first: box 16,16 42.16×19 r6 edge # 1 inside
-#969cb6 → #9aa4c1 on 9, first: text 21,17.88 31.4×14.97 "Open" #
+#969cb6 → #9aa4c1 on 8, first: text 21,17.88 31.4×14.97 "Open" #
 #0b0b1396 → #15161e96 on 4, first: box 49,105 382×114 r12 blur 12 #
 #585b70 → #53556c on 4, first: box 53,107 374×106 r8 # edge # 1 inside
 #cdd6f4 → #f8f8f2 on 10, first: text 70,123.94 88.32×16.13 "Save changes?" #
@@ -86,11 +86,12 @@ within 0,0 480×320
 #66374426 → #6b313026 on 4, first: box 114.69,177 103.31×19 r6 # edge # 1 inside
 #74404e32 → #79383832 on 4, first: box 114.69,177 103.31×19 r6 # edge # 1 inside
 #fbdce5 → #fde5e4 on 4, first: text 119.69,178.88 92.56×14.97 "Discard changes" #
+#a7aec9 → #a5aec7 on 1, first: text 440.05,125.94 7.9×16.13 "×" #
 == colours in Nord
 #181825 → #282c37 on 4, first: box 0,0 480×320 #
 #1e1e2e → #2e3440 on 8, first: box 8,8 58.16×35 #
 #3b3c4f → #3f4758 on 9, first: box 16,16 42.16×19 r6 edge # 1 inside
-#969cb6 → #acb4c2 on 9, first: text 21,17.88 31.4×14.97 "Open" #
+#969cb6 → #acb4c2 on 8, first: text 21,17.88 31.4×14.97 "Open" #
 #0b0b1396 → #1a1d2596 on 4, first: box 49,105 382×114 r12 blur 12 #
 #585b70 → #4c566a on 4, first: box 53,107 374×106 r8 # edge # 1 inside
 #cdd6f4 → #d8dee9 on 10, first: text 70,123.94 88.32×16.13 "Save changes?" #
@@ -100,6 +101,7 @@ within 0,0 480×320
 #66374426 → #55444826 on 4, first: box 114.69,177 103.31×19 r6 # edge # 1 inside
 #74404e32 → #614e5332 on 4, first: box 114.69,177 103.31×19 r6 # edge # 1 inside
 #fbdce5 → #fcfbfb on 4, first: text 119.69,178.88 92.56×14.97 "Discard changes" #
+#a7aec9 → #acb4c2 on 1, first: text 440.05,125.94 7.9×16.13 "×" #
 == colours in Solarized Dark
 #181825 → #002630 on 4, first: box 0,0 480×320 #
 #1e1e2e → #002b36 on 8, first: box 8,8 58.16×35 #
@@ -114,12 +116,12 @@ within 0,0 480×320
 #66374426 → #5f332e26 on 4, first: box 114.69,177 103.31×19 r6 # edge # 1 inside
 #74404e32 → #6c3b3532 on 4, first: box 114.69,177 103.31×19 r6 # edge # 1 inside
 #fbdce5 → #f2c7c2 on 4, first: text 119.69,178.88 92.56×14.97 "Discard changes" #
-#969cb6 → #b5bcbb on 1, first: text 440.05,125.94 7.9×16.13 "×" #
+#a7aec9 → #a7aea8 on 1, first: text 440.05,125.94 7.9×16.13 "×" #
 == colours in Gruvbox Dark
 #181825 → #1d2021 on 4, first: box 0,0 480×320 #
 #1e1e2e → #282828 on 8, first: box 8,8 58.16×35 #
 #3b3c4f → #46403d on 9, first: box 16,16 42.16×19 r6 edge # 1 inside
-#969cb6 → #b3a58b on 9, first: text 21,17.88 31.4×14.97 "Open" #
+#969cb6 → #b3a58b on 8, first: text 21,17.88 31.4×14.97 "Open" #
 #0b0b1396 → #10101096 on 4, first: box 49,105 382×114 r12 blur 12 #
 #585b70 → #665c54 on 4, first: box 53,107 374×106 r8 # edge # 1 inside
 #cdd6f4 → #ebdbb2 on 10, first: text 70,123.94 88.32×16.13 "Save changes?" #
@@ -129,11 +131,12 @@ within 0,0 480×320
 #66374426 → #67362926 on 4, first: box 114.69,177 103.31×19 r6 # edge # 1 inside
 #74404e32 → #753e2f32 on 4, first: box 114.69,177 103.31×19 r6 # edge # 1 inside
 #fbdce5 → #fbdbd3 on 4, first: text 119.69,178.88 92.56×14.97 "Discard changes" #
+#a7aec9 → #baab8f on 1, first: text 440.05,125.94 7.9×16.13 "×" #
 == colours in Tokyo Night
 #181825 → #1a1b26 on 4, first: box 0,0 480×320 #
 #1e1e2e → #24283b on 8, first: box 8,8 58.16×35 #
 #3b3c4f → #3a405b on 9, first: box 16,16 42.16×19 r6 edge # 1 inside
-#969cb6 → #97a1c8 on 9, first: text 21,17.88 31.4×14.97 "Open" #
+#969cb6 → #97a1c8 on 8, first: text 21,17.88 31.4×14.97 "Open" #
 #0b0b1396 → #0f0f1596 on 4, first: box 49,105 382×114 r12 blur 12 #
 #585b70 → #565f89 on 4, first: box 53,107 374×106 r8 # edge # 1 inside
 #cdd6f4 → #c0caf5 on 10, first: text 70,123.94 88.32×16.13 "Save changes?" #
@@ -143,6 +146,7 @@ within 0,0 480×320
 #66374426 → #65323e26 on 4, first: box 114.69,177 103.31×19 r6 # edge # 1 inside
 #74404e32 → #733a4732 on 4, first: box 114.69,177 103.31×19 r6 # edge # 1 inside
 #fbdce5 → #fad9e0 on 4, first: text 119.69,178.88 92.56×14.97 "Discard changes" #
+#a7aec9 → #a1abd3 on 1, first: text 440.05,125.94 7.9×16.13 "×" #
 == colours in Rosé Pine
 #181825 → #191724 on 4, first: box 0,0 480×320 #
 #1e1e2e → #232136 on 8, first: box 8,8 58.16×35 #
@@ -157,12 +161,12 @@ within 0,0 480×320
 #66374426 → #632b3a26 on 4, first: box 114.69,177 103.31×19 r6 # edge # 1 inside
 #74404e32 → #70314332 on 4, first: box 114.69,177 103.31×19 r6 # edge # 1 inside
 #fbdce5 → #f8d4de on 4, first: text 119.69,178.88 92.56×14.97 "Discard changes" #
-#969cb6 → #b5b3c5 on 1, first: text 440.05,125.94 7.9×16.13 "×" #
+#a7aec9 → #aeacc4 on 1, first: text 440.05,125.94 7.9×16.13 "×" #
 == colours in One Dark
 #181825 → #21252b on 4, first: box 0,0 480×320 #
 #1e1e2e → #282c34 on 8, first: box 8,8 58.16×35 #
 #3b3c4f → #393e49 on 9, first: box 16,16 42.16×19 r6 edge # 1 inside
-#969cb6 → #9ca3b0 on 9, first: text 21,17.88 31.4×14.97 "Open" #
+#969cb6 → #9ca3b0 on 8, first: text 21,17.88 31.4×14.97 "Open" #
 #0b0b1396 → #13141896 on 4, first: box 49,105 382×114 r12 blur 12 #
 #585b70 → #4e5462 on 4, first: box 53,107 374×106 r8 # edge # 1 inside
 #cdd6f4 → #abb2bf on 10, first: text 70,123.94 88.32×16.13 "Save changes?" #
@@ -172,11 +176,12 @@ within 0,0 480×320
 #66374426 → #4d3f4426 on 4, first: box 114.69,177 103.31×19 r6 # edge # 1 inside
 #74404e32 → #58484e32 on 4, first: box 114.69,177 103.31×19 r6 # edge # 1 inside
 #fbdce5 → #f1ebed on 4, first: text 119.69,178.88 92.56×14.97 "Discard changes" #
+#a7aec9 → #a5acb9 on 1, first: text 440.05,125.94 7.9×16.13 "×" #
 == colours in Everforest Dark
 #181825 → #2a302b on 4, first: box 0,0 480×320 #
 #1e1e2e → #2f352f on 8, first: box 8,8 58.16×35 #
 #3b3c4f → #464c46 on 9, first: box 16,16 42.16×19 r6 edge # 1 inside
-#969cb6 → #bab29b on 9, first: text 21,17.88 31.4×14.97 "Open" #
+#969cb6 → #bab29b on 8, first: text 21,17.88 31.4×14.97 "Open" #
 #0b0b1396 → #1b201c96 on 4, first: box 49,105 382×114 r12 blur 12 #
 #585b70 → #5d645d on 4, first: box 53,107 374×106 r8 # edge # 1 inside
 #cdd6f4 → #d3c6aa on 10, first: text 70,123.94 88.32×16.13 "Save changes?" #
@@ -186,11 +191,12 @@ within 0,0 480×320
 #66374426 → #5c423c26 on 4, first: box 114.69,177 103.31×19 r6 # edge # 1 inside
 #74404e32 → #694b4532 on 4, first: box 114.69,177 103.31×19 r6 # edge # 1 inside
 #fbdce5 → #fcf9f8 on 4, first: text 119.69,178.88 92.56×14.97 "Discard changes" #
+#a7aec9 → #bab29b on 1, first: text 440.05,125.94 7.9×16.13 "×" #
 == colours in Monokai
 #181825 → #20201c on 4, first: box 0,0 480×320 #
 #1e1e2e → #272822 on 8, first: box 8,8 58.16×35 #
 #3b3c4f → #40413a on 9, first: box 16,16 42.16×19 r6 edge # 1 inside
-#969cb6 → #a6a395 on 9, first: text 21,17.88 31.4×14.97 "Open" #
+#969cb6 → #a6a395 on 8, first: text 21,17.88 31.4×14.97 "Open" #
 #0b0b1396 → #11110f96 on 4, first: box 49,105 382×114 r12 blur 12 #
 #585b70 → #5a5b52 on 4, first: box 53,107 374×106 r8 # edge # 1 inside
 #cdd6f4 → #f8f8f2 on 10, first: text 70,123.94 88.32×16.13 "Save changes?" #
@@ -200,11 +206,12 @@ within 0,0 480×320
 #66374426 → #69334526 on 4, first: box 114.69,177 103.31×19 r6 # edge # 1 inside
 #74404e32 → #773b4f32 on 4, first: box 114.69,177 103.31×19 r6 # edge # 1 inside
 #fbdce5 → #fcd9e5 on 4, first: text 119.69,178.88 92.56×14.97 "Discard changes" #
+#a7aec9 → #b0ada0 on 1, first: text 440.05,125.94 7.9×16.13 "×" #
 == colours in GitHub Dark
 #181825 → #161b22 on 4, first: box 0,0 480×320 #
 #1e1e2e → #24292f on 8, first: box 8,8 58.16×35 #
 #3b3c4f → #343a42 on 9, first: box 16,16 42.16×19 r6 edge # 1 inside
-#969cb6 → #9ba2ab on 9, first: text 21,17.88 31.4×14.97 "Open" #
+#969cb6 → #9ba2ab on 8, first: text 21,17.88 31.4×14.97 "Open" #
 #0b0b1396 → #080b1096 on 4, first: box 49,105 382×114 r12 blur 12 #
 #585b70 → #484f58 on 4, first: box 53,107 374×106 r8 # edge # 1 inside
 #cdd6f4 → #e6edf3 on 10, first: text 70,123.94 88.32×16.13 "Save changes?" #
@@ -214,6 +221,7 @@ within 0,0 480×320
 #66374426 → #662f2c26 on 4, first: box 114.69,177 103.31×19 r6 # edge # 1 inside
 #74404e32 → #74363332 on 4, first: box 114.69,177 103.31×19 r6 # edge # 1 inside
 #fbdce5 → #fbd7d5 on 4, first: text 119.69,178.88 92.56×14.97 "Discard changes" #
+#a7aec9 → #a9b0b8 on 1, first: text 440.05,125.94 7.9×16.13 "×" #
 == colours in Ayu Dark
 #181825 → #0d121a on 4, first: box 0,0 480×320 #
 #1e1e2e → #0f141e on 8, first: box 8,8 58.16×35 #
@@ -228,12 +236,12 @@ within 0,0 480×320
 #66374426 → #652b2f26 on 4, first: box 114.69,177 103.31×19 r6 # edge # 1 inside
 #74404e32 → #73323632 on 4, first: box 114.69,177 103.31×19 r6 # edge # 1 inside
 #fbdce5 → #f8bfc3 on 4, first: text 119.69,178.88 92.56×14.97 "Discard changes" #
-#969cb6 → #adb1b7 on 1, first: text 440.05,125.94 7.9×16.13 "×" #
+#a7aec9 → #abafb0 on 1, first: text 440.05,125.94 7.9×16.13 "×" #
 == colours in Material Darker
 #181825 → #1e1e1e on 4, first: box 0,0 480×320 #
 #1e1e2e → #212121 on 8, first: box 8,8 58.16×35 #
 #3b3c4f → #363636 on 9, first: box 16,16 42.16×19 r6 edge # 1 inside
-#969cb6 → #979e9e on 9, first: text 21,17.88 31.4×14.97 "Open" #
+#969cb6 → #979e9e on 8, first: text 21,17.88 31.4×14.97 "Open" #
 #0b0b1396 → #11111196 on 4, first: box 49,105 382×114 r12 blur 12 #
 #585b70 → #4a4a4a on 4, first: box 53,107 374×106 r8 # edge # 1 inside
 #cdd6f4 → #eeffff on 10, first: text 70,123.94 88.32×16.13 "Save changes?" #
@@ -243,11 +251,12 @@ within 0,0 480×320
 #66374426 → #652b2f26 on 4, first: box 114.69,177 103.31×19 r6 # edge # 1 inside
 #74404e32 → #73323632 on 4, first: box 114.69,177 103.31×19 r6 # edge # 1 inside
 #fbdce5 → #f8bfc3 on 4, first: text 119.69,178.88 92.56×14.97 "Discard changes" #
+#a7aec9 → #a7b0b0 on 1, first: text 440.05,125.94 7.9×16.13 "×" #
 == colours in Solarized Light
 #181825 → #f3edda on 4, first: box 0,0 480×320 #
 #1e1e2e → #fdf6e3 on 8, first: box 8,8 58.16×35 #
 #3b3c4f → #e5dfce on 9, first: box 16,16 42.16×19 r6 edge # 1 inside
-#969cb6 → #4d6b71 on 9, first: text 21,17.88 31.4×14.97 "Open" #
+#969cb6 → #4d6b71 on 8, first: text 21,17.88 31.4×14.97 "Open" #
 #0b0b1396 → #bcb7a896 on 4, first: box 49,105 382×114 r12 blur 12 #
 #585b70 → #c8c3b4 on 4, first: box 53,107 374×106 r8 # edge # 1 inside
 #cdd6f4 → #073642 on 10, first: text 70,123.94 88.32×16.13 "Save changes?" #
@@ -259,11 +268,12 @@ within 0,0 480×320
 #fbdce5 → #812221 on 4, first: text 119.69,178.88 92.56×14.97 "Discard changes" #
 #ffffff → #000000 on 1, first: text 24,122.94 50.99×16.13 "Settings" #
 #323232 → #e6e6e6 on 1, first: box 432,122 24×24 r6 #
+#a7aec9 → #44646b on 1, first: text 440.05,125.94 7.9×16.13 "×" #
 == colours in Catppuccin Latte
 #181825 → #e6e9ef on 4, first: box 0,0 480×320 #
 #1e1e2e → #eff1f5 on 8, first: box 8,8 58.16×35 #
 #3b3c4f → #c4c8d3 on 9, first: box 16,16 42.16×19 r6 edge # 1 inside
-#969cb6 → #545770 on 9, first: text 21,17.88 31.4×14.97 "Open" #
+#969cb6 → #545770 on 8, first: text 21,17.88 31.4×14.97 "Open" #
 #0b0b1396 → #aeb1b796 on 4, first: box 49,105 382×114 r12 blur 12 #
 #585b70 → #acb0be on 4, first: box 53,107 374×106 r8 # edge # 1 inside
 #cdd6f4 → #4c4f69 on 10, first: text 70,123.94 88.32×16.13 "Save changes?" #
@@ -275,3 +285,4 @@ within 0,0 480×320
 #fbdce5 → #a82348 on 4, first: text 119.69,178.88 92.56×14.97 "Discard changes" #
 #ffffff → #000000 on 1, first: text 24,122.94 50.99×16.13 "Settings" #
 #323232 → #e6e6e6 on 1, first: box 432,122 24×24 r6 #
+#a7aec9 → #545770 on 1, first: text 440.05,125.94 7.9×16.13 "×" #
