@@ -8,7 +8,7 @@ use alacritty_terminal::{
     term::{cell::Flags, TermMode},
     vte::ansi::{Color, NamedColor, Rgb},
 };
-use egui::{vec2, FontId, Pos2, Rect, Sense};
+use egui::{vec2, Pos2, Rect, Sense};
 use parking_lot::{Mutex, RwLock};
 
 use crate::app::settings::CursorStyle;
@@ -190,7 +190,7 @@ impl<'a> TerminalView<'a> {
         let t = theme::active();
         painter.rect_filled(outer_rect, 0.0, t.bg_term);
 
-        let font_id = FontId::monospace(font_size);
+        let font_id = crate::ui_kit::terminal_font(font_size);
         let cell_height = ui.fonts_mut(|f| f.row_height(&font_id));
         let cell_width = ui.fonts_mut(|f| f.glyph_width(&font_id, 'M'));
 
@@ -701,6 +701,7 @@ fn ansi_indexed(index: u8, t: &Theme) -> (u8, u8, u8) {
 )]
 mod tests {
     use super::*;
+    use egui::FontId;
     use egui::{pos2, vec2, Rect};
 
     // ── Drawing, kept meshes and a busy session lock ──────────────────────

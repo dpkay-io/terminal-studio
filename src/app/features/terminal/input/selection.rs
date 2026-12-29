@@ -1,9 +1,10 @@
-//! Dragging a terminal selection: every frame while the primary button is
-//! held, the selection's end follows the pointer, and past the terminal's
-//! top or bottom edge the view scrolls (`SelectionAutoscroll`) so the
-//! selection can take in more than the visible rows. The drag is measured
-//! against the selecting terminal's own geometry (`drawn_terminal`),
-//! wherever the pointer is.
+//! Selecting text in a terminal with the mouse: what presses in a row select
+//! (`Clicks`, `selection_of_press`), which terminal holds the selection, and
+//! dragging it. Every frame while the primary button is held, the selection's
+//! end follows the pointer, and past the terminal's top or bottom edge the
+//! view scrolls (`SelectionAutoscroll`) so the selection can take in more than
+//! the visible rows. The drag is measured against the selecting terminal's own
+//! geometry (`drawn_terminal`), wherever the pointer is.
 
 use std::time::{Duration, Instant};
 
@@ -50,7 +51,7 @@ impl Clicks {
     }
 
     /// A press on `cell` at `now`: how many in a row it is.
-    pub(in crate::app) fn press(&mut self, cell: (u16, u16), now: Instant) -> u8 {
+    pub(super) fn press(&mut self, cell: (u16, u16), now: Instant) -> u8 {
         let again = self.last_cell == cell && now.duration_since(self.last_at) < MULTI_CLICK_WITHIN;
         self.count = if again {
             (self.count + 1).min(LINE_CLICKS)
@@ -63,14 +64,14 @@ impl Clicks {
     }
 
     /// Of the last press.
-    pub(in crate::app) fn count(&self) -> u8 {
+    pub(super) fn count(&self) -> u8 {
         self.count
     }
 }
 
 impl SelectionState {
     /// Drops what is selected. A drag going on stays one.
-    pub(in crate::app) fn clear_range(&mut self) {
+    pub(super) fn clear_range(&mut self) {
         self.range = None;
         self.session = None;
     }
@@ -139,7 +140,7 @@ impl App {
     /// Follows the pointer with the selection being dragged, if any.
     /// Before the frame's pointer events, so a press this frame starts a
     /// new drag only from the next frame on.
-    pub(in crate::app) fn drag_terminal_selection(&mut self, ctx: &egui::Context) {
+    pub(super) fn drag_terminal_selection(&mut self, ctx: &egui::Context) {
         if !self.terminal.selection.dragging {
             self.terminal.selection.autoscroll.stop();
             return;
@@ -209,10 +210,9 @@ impl App {
     }
 
     /// Drops the terminal selection and any drag of it.
-    pub(in crate::app) fn cancel_terminal_selection(&mut self) {
+    pub(super) fn cancel_terminal_selection(&mut self) {
         self.terminal.selection.dragging = false;
-        self.terminal.selection.range = None;
-        self.terminal.selection.session = None;
+        self.terminal.selection.clear_range();
         self.terminal.selection.autoscroll.stop();
     }
 }

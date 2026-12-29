@@ -11,12 +11,11 @@ use alacritty_terminal::grid::Dimensions;
 use crate::terminal::written_lines::{first_row, CellRun, TextCells};
 use crate::terminal::Session;
 
-pub(super) const UNDERLINE_WIDTH: f32 = 1.5;
 /// A Markdown file named in new output is shown in the side panel when it was
 /// written this recently.
 const JUST_WRITTEN_SECS: u64 = 10;
 /// The most files remembered as shown by themselves already.
-pub(super) const MAX_REMEMBERED_FILES: usize = 256;
+const MAX_REMEMBERED_FILES: usize = 256;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum Target {

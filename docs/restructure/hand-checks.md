@@ -64,7 +64,7 @@ Found with `scripts/coverage.sh` in the files over 600 lines. Named by function;
 | `src/app/state.rs` | `ensure_active_pane_visible` (a split that shows no tab) | a split is made with a tab and removed with its last one, and always shows one |
 | `src/app/state.rs` | `restore_closed_session`, `restore_session` (the session just spawned not found) | `spawn_session_inner` has pushed it |
 | `src/app/state.rs` | `restore_session` (no active session though one was spawned ahead) | the spawn makes it the active one when there is none |
-| `src/app/state.rs` | `extract_selected_text` (no selection) | its one caller asks `has_selection_in` first |
+| `src/app/features/terminal/input/clipboard.rs` | `selected_text` (no selection) | its one caller asks `has_selection_in` first |
 | `src/app/state.rs` | `resolve_drag_in_window` (a window index past the end) | a drop is resolved in the frame it was found in. Windows close afterwards; one is removed in between only from a further window's own frame (deleting another window's workspace, or its Open Here), and that crashes before the drop is resolved (bugs.md) |
 | `src/app/scrollback_saver.rs` | `Worker::handle` (`Msg::Shutdown`) | `run` leaves its loop on it before `handle` |
 | `src/app/scrollback_saver.rs` | `Worker::pass` (a session gone, or no longer tracked, between being found due and captured) | `observe_all` drops dead ones first; only the UI dropping one in that instant |
