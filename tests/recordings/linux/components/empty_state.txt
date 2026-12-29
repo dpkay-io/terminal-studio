@@ -1,0 +1,79 @@
+== 1. inline
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 116.66×31 #181825
+  text 16,15.88 100.03×14.97 "(empty directory)" #969cb6 italic
+== 2. fill, notice
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 436×176 #181825
+  text 191.02,87.09 70.77×18.38 "Binary file" #969cb6
+== 3. fill, terminal
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 436×176 #181825
+  text 190,87.94 71.99×16.13 "No sessions" #969cb6
+== 4. fill, body
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 436×176 #181825
+  text 192,88.38 68.56×14.97 "No matches" #969cb6
+== 5. with a hint
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 436×56 #181825
+  text 179.02,23.94 93.16×16.13 "Nothing closed" #969cb6 italic
+  text 152.02,42.75 148.03×12.66 "Closed sessions are listed here" #969cb6
+== 6. narrow
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 133.97×46 #181825
+  text 16,15.88 117.96×14.97 "No files match what " #969cb6 italic
+  text 16,30.88 58.58×14.97 "was typed" #969cb6 italic
+== 7. CJK and emoji
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 77.84×31 #181825
+  text 16,15.88 61.37×14.97 "何もありません 🌱" #969cb6 italic
+== colours in Dracula
+#181825 → #252632 on 14, first: box 0,0 480×320 #
+#969cb6 → #9aa4c1 on 9, first: text 16,15.88 100.03×14.97 "(empty directory)" # italic
+== colours in Nord
+#181825 → #282c37 on 14, first: box 0,0 480×320 #
+#969cb6 → #acb4c2 on 9, first: text 16,15.88 100.03×14.97 "(empty directory)" # italic
+== colours in Solarized Dark
+#181825 → #002630 on 14, first: box 0,0 480×320 #
+#969cb6 → #909b99 on 9, first: text 16,15.88 100.03×14.97 "(empty directory)" # italic
+== colours in Gruvbox Dark
+#181825 → #1d2021 on 14, first: box 0,0 480×320 #
+#969cb6 → #b3a58b on 9, first: text 16,15.88 100.03×14.97 "(empty directory)" # italic
+== colours in Tokyo Night
+#181825 → #1a1b26 on 14, first: box 0,0 480×320 #
+#969cb6 → #97a1c8 on 9, first: text 16,15.88 100.03×14.97 "(empty directory)" # italic
+== colours in Rosé Pine
+#181825 → #191724 on 14, first: box 0,0 480×320 #
+#969cb6 → #918ea8 on 9, first: text 16,15.88 100.03×14.97 "(empty directory)" # italic
+== colours in One Dark
+#181825 → #21252b on 14, first: box 0,0 480×320 #
+#969cb6 → #9ca3b0 on 9, first: text 16,15.88 100.03×14.97 "(empty directory)" # italic
+== colours in Everforest Dark
+#181825 → #2a302b on 14, first: box 0,0 480×320 #
+#969cb6 → #bab29b on 9, first: text 16,15.88 100.03×14.97 "(empty directory)" # italic
+== colours in Monokai
+#181825 → #20201c on 14, first: box 0,0 480×320 #
+#969cb6 → #a6a395 on 9, first: text 16,15.88 100.03×14.97 "(empty directory)" # italic
+== colours in GitHub Dark
+#181825 → #161b22 on 14, first: box 0,0 480×320 #
+#969cb6 → #9ba2ab on 9, first: text 16,15.88 100.03×14.97 "(empty directory)" # italic
+== colours in Ayu Dark
+#181825 → #0d121a on 14, first: box 0,0 480×320 #
+#969cb6 → #848b94 on 9, first: text 16,15.88 100.03×14.97 "(empty directory)" # italic
+== colours in Material Darker
+#181825 → #1e1e1e on 14, first: box 0,0 480×320 #
+#969cb6 → #979e9e on 9, first: text 16,15.88 100.03×14.97 "(empty directory)" # italic
+== colours in Solarized Light
+#181825 → #f3edda on 14, first: box 0,0 480×320 #
+#969cb6 → #4d6b71 on 9, first: text 16,15.88 100.03×14.97 "(empty directory)" # italic
+== colours in Catppuccin Latte
+#181825 → #e6e9ef on 14, first: box 0,0 480×320 #
+#969cb6 → #545770 on 9, first: text 16,15.88 100.03×14.97 "(empty directory)" # italic

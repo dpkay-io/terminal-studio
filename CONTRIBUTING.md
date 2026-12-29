@@ -44,6 +44,7 @@ cargo build          # dev build (opt-level 1)
 cargo build --release
 cargo test           # all unit tests
 cargo clippy         # lints
+cargo run --example gallery --features testkit   # which components there are
 scripts/check.sh     # everything GitHub checks, before a push
 scripts/compare-bench.sh origin/restructure   # is a frame slower? before each pull request
 RUST_LOG=debug cargo run   # with debug logging (Linux/macOS)
@@ -51,6 +52,14 @@ $env:RUST_LOG="debug"; cargo run   # Windows PowerShell
 ```
 
 See [README.md](README.md) for platform-specific prerequisites.
+
+Before building a button, a list row or a dialog, look in the gallery: it shows every component of `src/ui_kit/` in each of its states and in any theme, with the call that makes it. A new component takes these steps:
+
+1. a page in `src/ui_kit/gallery/pages/`, a small file named after the component's, listed in `pages/mod.rs`;
+2. `cargo test --features testkit --test scenarios -- components/<name> --record`, which writes its recording for your system (read it, then commit it);
+3. the Linux recording: `bash scripts/check.sh linux`, then copy `target/check/recorded/linux/components/<name>.txt` into `tests/recordings/linux/components/`; the Windows one comes from CI (the `scenarios-windows` artifact).
+
+Only new files appear, so no pull request label is needed.
 
 `scripts/compare-bench.sh <ref>` times whole frames of this checkout and of `<ref>`, counts their allocations, and fails when a case got slower or allocates more. A step of the restructure is compared with `origin/restructure`; at the end of each phase it is also compared with the tag `restructure-bench-baseline`, which shows what small steps added up to. Run it on a quiet machine; CI only checks that the cases work, as shared runners are too noisy to time. `<ref>` must have the benchmark (`tests/frame_bench.rs`), which `master` does not have yet.
 

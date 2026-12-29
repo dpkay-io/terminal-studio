@@ -7,6 +7,7 @@ use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::mpsc::{self, RecvTimeoutError};
 use std::time::{Duration, Instant};
 
 use parking_lot::Mutex;
@@ -14,7 +15,7 @@ use parking_lot::Mutex;
 use super::child::{FEATURES, RECORDING_VAR, SCENARIO_VAR, THE_END};
 use super::scenarios::coverage_of_features;
 use super::scratch::Scratch;
-use super::{diff, scenarios, Scenario};
+use super::{diff, scenarios, Play, Scenario};
 
 const EXTENSION: &str = "txt";
 const HOW_TO_RECORD: &str = "cargo test --features testkit --test scenarios -- <name> --record";
@@ -227,6 +228,12 @@ impl Runner<'_> {
     fn play_once(&self, scenario: &Scenario, file: &str) -> Result<String, String> {
         let actual = self.actual.join(file);
         write(&actual, "")?;
+        if let Play::Alone(record) = scenario.run {
+            static LEFT_BEHIND: Mutex<bool> = Mutex::new(false);
+            let recording = play_alone(scenario.name, record, HANG_LIMIT, &LEFT_BEHIND)?;
+            write(&actual, &recording)?;
+            return Ok(recording);
+        }
         let said = actual.with_extension("log");
 
         let vars = [
@@ -242,6 +249,31 @@ impl Runner<'_> {
         write(&actual, recording)?;
         Ok(recording.to_owned())
     }
+}
+
+/// What `record` gives, made by the runner itself: it starts no app. One at a
+/// time, as the theme is one for the whole process. It is given `limit`, after
+/// which its thread is `left_behind` for the runner's end to take: it may go on
+/// changing the theme, so nothing is played after it.
+fn play_alone(
+    name: &'static str,
+    record: fn(&'static str) -> String,
+    limit: Duration,
+    left_behind: &Mutex<bool>,
+) -> Result<String, String> {
+    let mut left_behind = left_behind.lock();
+    if *left_behind {
+        return Err("not played, as one before it hung".to_owned());
+    }
+    let (done, recording) = mpsc::channel();
+    std::thread::spawn(move || done.send(record(name)));
+    recording.recv_timeout(limit).map_err(|e| match e {
+        RecvTimeoutError::Timeout => {
+            *left_behind = true;
+            "it hung".to_owned()
+        }
+        RecvTimeoutError::Disconnected => "it failed".to_owned(),
+    })
 }
 
 /// Runs this program again, in an empty scratch folder called `name`, with
@@ -358,7 +390,7 @@ mod tests {
         Scenario {
             name,
             area: Area::Smoke,
-            run: |_| {},
+            run: Play::App(|_| {}),
         }
     }
 
@@ -398,5 +430,23 @@ mod tests {
         assert_eq!(found.len(), 1);
         assert!(found[0].ends_with("gone.txt"), "{found:?}");
         assert!(orphans(&temp.path().join("none"), &[]).is_empty());
+    }
+
+    #[test]
+    fn a_recording_made_by_the_runner_is_given_a_limit() {
+        let left = Mutex::new(false);
+        let play = |record, limit| play_alone("a", record, limit, &left);
+        let made = |name: &'static str| name.to_owned();
+        assert_eq!(play(made, HANG_LIMIT), Ok("a".to_owned()));
+        let panics = |_: &'static str| -> String { panic!("as it must") };
+        assert_eq!(play(panics, HANG_LIMIT), Err("it failed".to_owned()));
+        assert_eq!(play(made, HANG_LIMIT), Ok("a".to_owned()));
+        let hung = |_: &'static str| loop {
+            std::thread::park();
+        };
+        let soon = Duration::from_millis(200);
+        assert_eq!(play(hung, soon), Err("it hung".to_owned()));
+        // The one left behind may still change the theme.
+        assert!(play(made, HANG_LIMIT).unwrap_err().contains("not played"));
     }
 }

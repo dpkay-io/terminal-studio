@@ -10,7 +10,7 @@ use std::time::{Duration, SystemTime};
 
 use super::fake_desktop::FakeDesktop;
 use super::harness::Harness;
-use super::{panics, scenarios, scratch, Scenario, RUNNING};
+use super::{panics, scenarios, scratch, Play, Scenario, RUNNING};
 use crate::clock;
 
 /// Which scenario to run, and where to write its recording. Only the parent
@@ -85,9 +85,12 @@ pub(super) fn run_to_the_end<T>(
 }
 
 fn play(scenario: &Scenario) -> Result<(), String> {
+    let Play::App(steps) = scenario.run else {
+        return Err("it is played without the app, by the runner".into());
+    };
     let recording = std::env::var_os(RECORDING_VAR).ok_or("no place for the recording")?;
     let harness = set_up_app()?;
-    let (result, mut text) = run_to_the_end(harness, scenario.run);
+    let (result, mut text) = run_to_the_end(harness, steps);
     if result.is_ok() {
         text.push_str(THE_END);
     }

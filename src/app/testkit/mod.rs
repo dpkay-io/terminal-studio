@@ -27,6 +27,7 @@ mod faults;
 pub(in crate::app) mod features;
 mod file_reports;
 mod files;
+mod gallery;
 mod gestures;
 mod harness;
 mod input;
@@ -58,6 +59,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 pub(crate) use background::updater_asked;
 pub use bench::main as frame_bench;
 pub use colours::{Readability, Shown};
+pub use gallery::gallery;
 pub use harness::Harness;
 pub use meter::{AllocationCounter, Allocations};
 pub use probe::{Fold, PaneInfo, Panels, Probe, SessionInfo, SplitInfo};
@@ -95,6 +97,8 @@ pub enum Area {
     Restore,
     Failures,
     Layout,
+    /// The components of `ui_kit`, each alone, without the app.
+    Components,
 }
 
 impl Area {
@@ -121,19 +125,30 @@ impl Area {
             Area::Restore => "restore",
             Area::Failures => "failures",
             Area::Layout => "layout",
+            Area::Components => "components",
         }
     }
+}
+
+/// What a scenario plays.
+#[derive(Clone, Copy)]
+pub enum Play {
+    /// The whole app, in a process of its own.
+    App(fn(&mut Harness)),
+    /// Something drawn without the app, which makes its own recording from
+    /// the scenario's name.
+    Alone(fn(&'static str) -> String),
 }
 
 /// A scenario's name and what it does.
 pub(super) type Run = (&'static str, fn(&mut Harness));
 
-/// One recorded run of the app.
+/// One recording.
 #[derive(Clone, Copy)]
 pub struct Scenario {
     pub name: &'static str,
     pub area: Area,
-    pub run: fn(&mut Harness),
+    pub run: Play,
 }
 
 impl Scenario {
@@ -145,7 +160,11 @@ impl Scenario {
 
     /// The scenarios of one area.
     pub(super) fn list(area: Area, runs: &[Run]) -> Vec<Scenario> {
-        let scenario = |&(name, run)| Scenario { name, area, run };
+        let scenario = |&(name, run)| Scenario {
+            name,
+            area,
+            run: Play::App(run),
+        };
         runs.iter().map(scenario).collect()
     }
 }

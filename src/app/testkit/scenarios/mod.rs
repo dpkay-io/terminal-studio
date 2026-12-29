@@ -122,6 +122,7 @@ pub(super) fn all() -> Vec<Scenario> {
         dialogs_more::all(),
         menus::all(),
         menus_by_keyboard::all(),
+        super::gallery::scenarios(),
     ]
     .concat()
 }

@@ -14,6 +14,11 @@ rust-version = "1.95"
 [lib]
 name = "terminal_studio_app"
 
+# A window with every component in each state.
+[[example]]
+name = "gallery"
+required-features = ["testkit"]
+
 # Starts the whole app once per scenario, as its own test program.
 [[test]]
 name = "scenarios"

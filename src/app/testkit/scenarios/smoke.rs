@@ -3,24 +3,24 @@
 use egui::{vec2, Key, Modifiers, MouseWheelUnit, PointerButton};
 
 use crate::app::pty_resize;
-use crate::app::testkit::{Area, Harness, Probe, Scenario};
+use crate::app::testkit::{Area, Harness, Play, Probe, Scenario};
 
 pub(super) fn all() -> Vec<Scenario> {
     vec![
         Scenario {
             name: "start_type_split_save",
             area: Area::Smoke,
-            run: start_type_split_save,
+            run: Play::App(start_type_split_save),
         },
         Scenario {
             name: "mouse_files_and_restart",
             area: Area::Smoke,
-            run: mouse_files_and_restart,
+            run: Play::App(mouse_files_and_restart),
         },
         Scenario {
             name: "restored_output",
             area: Area::Smoke,
-            run: restored_output,
+            run: Play::App(restored_output),
         },
     ]
 }

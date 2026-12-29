@@ -6,6 +6,9 @@ mod confirm_dialog;
 mod dialog;
 mod dialog_enter;
 mod empty_state;
+/// Every component in each of its states, for `cargo run --example gallery`.
+#[cfg(any(test, feature = "testkit"))]
+pub(crate) mod gallery;
 mod icon_button;
 mod just_shown;
 mod keyboard_return;
