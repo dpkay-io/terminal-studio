@@ -146,11 +146,11 @@ mod zoomed_split;
 
 use crate::terminal::selection::{self, GridPoint};
 use crate::ui_kit::{
-    collapse_arrow, scroll_area, EmptyState, FillSize, ScrollKind, Tab, TabStrip, TabTrailing,
+    collapse_arrow, scroll_area, EmptyState, FillSize, PanelDivider, ScrollKind, SearchField, Tab,
+    TabStrip, TabTrailing,
 };
 use file_browser::{render_dir_tree, render_flat_file_list, RevealState};
 use labels::LabelRegistry;
-use markdown::render_markdown;
 use multi_window::{ExtraWindow, PendingWindowFocus};
 use pane::{NoteEditorState, PaneContent, PaneEntry, RightTab, TermSelection};
 use pane_state::PaneState;
@@ -1470,127 +1470,86 @@ impl App {
                 let content_rect =
                     egui::Rect::from_min_size(panel_rect.min, egui::vec2(panel_w, content_h));
                 ui.scope_builder(egui::UiBuilder::new().max_rect(content_rect), |ui| {
-                        let md_popup_id = self.vp_id("md_tabs_popup");
-                        let md_menu_open =
-                            md_tabs.len() > 1 && egui::Popup::is_id_open(ui.ctx(), md_popup_id);
-                        let shown_md = match &active_tab {
-                            RightTab::Markdown(path) => Some(path),
-                            _ => None,
-                        };
-                        // The one tab for Markdown files names the one shown,
-                        // else the first, and how many there are.
-                        let md_label = shown_md.or(md_tabs.first()).filter(|_| !md_tabs.is_empty()).map(|path| {
-                            let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-                            match md_tabs.len() {
-                                1 => name,
-                                count => format!("{name} ({count})"),
-                            }
-                        });
-                        let git_label = match git_changes {
-                            0 => std::borrow::Cow::Borrowed("Git Diff"),
-                            changes => format!("Git Diff ({changes})").into(),
-                        };
-                        let hover_id = self.vp_id("right_tab_hover");
-                        let tabs = [
-                            Some(Tab::new(hover_id.with(DIRECTORY_TAB), "Directory").tip(
+                    let md_popup_id = self.vp_id("md_tabs_popup");
+                    let md_menu_open =
+                        md_tabs.len() > 1 && egui::Popup::is_id_open(ui.ctx(), md_popup_id);
+                    let shown_md = match &active_tab {
+                        RightTab::Markdown(path) => Some(path),
+                        _ => None,
+                    };
+                    let md_label = ui::md_tab_label(shown_md, &md_tabs);
+                    let git_label = match git_changes {
+                        0 => std::borrow::Cow::Borrowed("Git Diff"),
+                        changes => format!("Git Diff ({changes})").into(),
+                    };
+                    let hover_id = self.vp_id("right_tab_hover");
+                    let tabs = [
+                        Some(
+                            Tab::new(hover_id.with(DIRECTORY_TAB), "Directory").tip(
                                 self.shortcut_tooltip("Directory", AppAction::RightTabDirectory),
-                            )),
-                            is_git.then(|| {
-                                Tab::new(hover_id.with(GIT_TAB), &git_label).tip(
-                                    self.shortcut_tooltip("Git changes", AppAction::RightTabGitDiff),
-                                )
-                            }),
-                            md_label.as_deref().map(|label| {
-                                let trailing = if md_tabs.len() == 1 {
-                                    TabTrailing::Close {
-                                        tip: self.shortcut_tooltip("Close tab", AppAction::CloseCurrentPane),
-                                    }
-                                } else {
-                                    TabTrailing::Menu { open: md_menu_open }
-                                };
-                                Tab::new(hover_id.with(MARKDOWN_TAB), label).trailing(trailing)
-                            }),
-                        ];
-                        let strip = TabStrip::new(self.vp_id("right_tab_bar"), tabs)
-                            .active(Some(match active_tab {
-                                RightTab::Directory => DIRECTORY_TAB,
-                                RightTab::GitDiff => GIT_TAB,
-                                RightTab::Markdown(_) => MARKDOWN_TAB,
-                            }))
-                            .show(ui);
-                        match strip.selected() {
-                            Some(DIRECTORY_TAB) => new_tab = Some(RightTab::Directory),
-                            Some(GIT_TAB) => new_tab = Some(RightTab::GitDiff),
-                            Some(MARKDOWN_TAB) if md_tabs.len() == 1 => {
-                                new_tab = Some(RightTab::Markdown(md_tabs[0].clone()));
-                            }
-                            _ => {}
+                            ),
+                        ),
+                        is_git.then(|| {
+                            Tab::new(hover_id.with(GIT_TAB), &git_label).tip(
+                                self.shortcut_tooltip("Git changes", AppAction::RightTabGitDiff),
+                            )
+                        }),
+                        md_label.as_deref().map(|label| {
+                            let trailing = if md_tabs.len() == 1 {
+                                TabTrailing::Close {
+                                    tip: self
+                                        .shortcut_tooltip("Close tab", AppAction::CloseCurrentPane),
+                                }
+                            } else {
+                                TabTrailing::Menu { open: md_menu_open }
+                            };
+                            Tab::new(hover_id.with(MARKDOWN_TAB), label).trailing(trailing)
+                        }),
+                    ];
+                    let strip = TabStrip::new(self.vp_id("right_tab_bar"), tabs)
+                        .active(Some(match active_tab {
+                            RightTab::Directory => DIRECTORY_TAB,
+                            RightTab::GitDiff => GIT_TAB,
+                            RightTab::Markdown(_) => MARKDOWN_TAB,
+                        }))
+                        .show(ui);
+                    match strip.selected() {
+                        Some(DIRECTORY_TAB) => new_tab = Some(RightTab::Directory),
+                        Some(GIT_TAB) => new_tab = Some(RightTab::GitDiff),
+                        Some(MARKDOWN_TAB) if md_tabs.len() == 1 => {
+                            new_tab = Some(RightTab::Markdown(md_tabs[0].clone()));
                         }
-                        if strip.closed() == Some(MARKDOWN_TAB) {
-                            close_tab = Some(md_tabs[0].clone());
+                        _ => {}
+                    }
+                    if strip.closed() == Some(MARKDOWN_TAB) {
+                        close_tab = Some(md_tabs[0].clone());
+                    }
+
+                    if let Some(resp) = strip.tabs[MARKDOWN_TAB]
+                        .as_ref()
+                        .filter(|_| md_tabs.len() > 1)
+                    {
+                        let choice = ui::md_files_menu(resp, md_popup_id, &md_tabs, shown_md);
+                        if let Some(path) = choice.show {
+                            new_tab = Some(RightTab::Markdown(path));
                         }
-
-                        if let Some(resp) = strip.tabs[MARKDOWN_TAB].as_ref().filter(|_| md_tabs.len() > 1) {
-                            let t = theme::active();
-                            let screen_h = ui.ctx().content_rect().height();
-                            let popup_max_h = (screen_h * 0.5).max(120.0);
-                            crate::ui_kit::popup_below(
-                                resp,
-                                md_popup_id,
-                                resp.clicked().then_some(egui::SetOpenCommand::Toggle),
-                                egui::PopupCloseBehavior::CloseOnClickOutside,
-                                |ui: &mut egui::Ui| {
-                                    ui.set_min_width(200.0);
-                                    egui::ScrollArea::vertical()
-                                        .max_height(popup_max_h)
-                                        .show(ui, |ui| {
-                                        for path in &md_tabs {
-                                            let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-                                            let is_active = active_tab == RightTab::Markdown(path.clone());
-                                            ui.horizontal(|ui| {
-                                                let item_resp = ui.selectable_label(
-                                                    is_active,
-                                                    egui::RichText::new(&name).size(theme::FONT_UI_SM),
-                                                );
-                                                if item_resp.clicked() {
-                                                    new_tab = Some(RightTab::Markdown(path.clone()));
-                                                }
-                                                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                                    if ui.add(
-                                                        egui::Button::new(
-                                                            egui::RichText::new("×").size(theme::FONT_UI_SM).color(t.overlay1),
-                                                        ).frame(false),
-                                                    ).on_hover_text("Close").clicked() {
-                                                        close_tab = Some(path.clone());
-                                                    }
-                                                });
-                                            });
-                                        }
-                                    });
-                                    ui.separator();
-                                    if ui.selectable_label(
-                                        false,
-                                        egui::RichText::new(format!("Close All ({})", md_tabs.len()))
-                                            .size(theme::FONT_UI_SM)
-                                            .color(t.error),
-                                    ).clicked() {
-                                        close_all_md = true;
-                                    }
-                                },
-                            );
+                        if choice.close.is_some() {
+                            close_tab = choice.close;
                         }
+                        close_all_md |= choice.close_all;
+                    }
 
-                        ui.separator();
+                    ui.separator();
 
-                        let right_content_w = ui.available_width();
-                        egui::ScrollArea::both()
-                            .id_salt(self.vp_id("right_content"))
-                            .show(ui, |ui| {
-                                let margin = theme::margin_xy(theme::SP_3, 0.0);
-                                egui::Frame::NONE.inner_margin(margin).show(ui, |ui| {
-                                    let w = (right_content_w - margin.sum().x).max(0.0);
-                                    ui.set_min_width(0.0);
-                                    ui.set_max_width(w);
+                    let right_content_w = ui.available_width();
+                    egui::ScrollArea::both()
+                        .id_salt(self.vp_id("right_content"))
+                        .show(ui, |ui| {
+                            let margin = theme::margin_xy(theme::SP_3, 0.0);
+                            egui::Frame::NONE.inner_margin(margin).show(ui, |ui| {
+                                let w = (right_content_w - margin.sum().x).max(0.0);
+                                ui.set_min_width(0.0);
+                                ui.set_max_width(w);
                                 match &active_tab {
                                     RightTab::Directory => {
                                         if let Some(cwd) = active_cwd.as_ref() {
@@ -1600,7 +1559,8 @@ impl App {
                                                     .workspace_store
                                                     .find_for_path(cwd)
                                                     .is_some();
-                                                let save_btn_reserve = if already_saved { 0.0 } else { 24.0 };
+                                                let save_btn_reserve =
+                                                    if already_saved { 0.0 } else { 24.0 };
                                                 if let Some(ws) =
                                                     self.workspace_store.find_for_cwd(cwd)
                                                 {
@@ -1624,71 +1584,104 @@ impl App {
                                                             .color(theme::active().overlay0),
                                                     );
                                                 }
-                                                let path_max = (ui.available_width() - save_btn_reserve).max(20.0);
-                                                ui.allocate_ui(egui::vec2(path_max, ui.spacing().interact_size.y), |ui| {
-                                                    ui.add(
-                                                        egui::Label::new(
-                                                            egui::RichText::new(theme::short_path(cwd))
+                                                let path_max = (ui.available_width()
+                                                    - save_btn_reserve)
+                                                    .max(20.0);
+                                                ui.allocate_ui(
+                                                    egui::vec2(
+                                                        path_max,
+                                                        ui.spacing().interact_size.y,
+                                                    ),
+                                                    |ui| {
+                                                        ui.add(
+                                                            egui::Label::new(
+                                                                egui::RichText::new(
+                                                                    theme::short_path(cwd),
+                                                                )
                                                                 .monospace()
                                                                 .size(theme::FONT_UI_SM)
                                                                 .color(theme::active().fg_path),
+                                                            )
+                                                            .truncate(),
                                                         )
-                                                        .truncate(),
-                                                    )
-                                                    .on_hover_text(cwd.display().to_string());
-                                                });
+                                                        .on_hover_text(cwd.display().to_string());
+                                                    },
+                                                );
                                                 if !already_saved {
                                                     let save_btn = ui.add(
                                                         egui::Button::new(
                                                             egui::RichText::new("+")
                                                                 .size(theme::FONT_UI_SM)
-                                                                .color(crate::ui_kit::on_plain_button(ui, theme::active().accent_strong)),
+                                                                .color(
+                                                                    crate::ui_kit::on_plain_button(
+                                                                        ui,
+                                                                        theme::active()
+                                                                            .accent_strong,
+                                                                    ),
+                                                                ),
                                                         )
                                                         .corner_radius(theme::R_MD),
                                                     );
-                                                    if save_btn.on_hover_text("Save as workspace").clicked() {
+                                                    if save_btn
+                                                        .on_hover_text("Save as workspace")
+                                                        .clicked()
+                                                    {
                                                         open_ws_dialog = Some(cwd.clone());
                                                     }
                                                 }
                                             });
                                             // ── Directory search bar (always visible) ──
                                             {
-                                                let focus = self.next_frame.search_box_takes_keyboard(next_frame::SearchBox::Files);
+                                                let focus =
+                                                    self.next_frame.search_box_takes_keyboard(
+                                                        next_frame::SearchBox::Files,
+                                                    );
                                                 let dir_search_id = self.vp_id("dir_search_input");
-                                                let sb = crate::app::ui::search_bar::search_bar_persistent(
-                                                    ui,
-                                                    &mut self.dir_search_query,
-                                                    "\u{1f50d}",
-                                                    "Search files\u{2026}",
+                                                let sb = SearchField::new(
                                                     dir_search_id,
-                                                    focus,
-                                                );
+                                                    &mut self.dir_search_query,
+                                                )
+                                                .hint("Search files\u{2026}")
+                                                .take_keyboard(focus)
+                                                .show(ui);
                                                 if sb.escaped {
                                                     self.dir_search_query.clear();
                                                     self.dir_search_debouncer.reset();
                                                     self.workers.file_search_worker.cancel();
                                                 }
-                                                self.dir_search_debouncer.update(&self.dir_search_query);
+                                                self.dir_search_debouncer
+                                                    .update(&self.dir_search_query);
                                             }
 
                                             ui.add_space(theme::SP_2);
 
                                             // ── Dispatch to file search worker ─────────
-                                            if !self.dir_search_query.is_empty()
-                                            {
-                                                if self.dir_search_debouncer.ready() || !self.dir_search_debouncer.pending() {
-                                                    self.workers.file_search_worker.search(&self.dir_search_query, cwd);
+                                            if !self.dir_search_query.is_empty() {
+                                                if self.dir_search_debouncer.ready()
+                                                    || !self.dir_search_debouncer.pending()
+                                                {
+                                                    self.workers
+                                                        .file_search_worker
+                                                        .search(&self.dir_search_query, cwd);
                                                 } else {
-                                                    self.dir_search_changed_at = crate::clock::now();
+                                                    self.dir_search_changed_at =
+                                                        crate::clock::now();
                                                     ctx.request_repaint_after(
                                                         std::time::Duration::from_millis(160),
                                                     );
                                                 }
-                                                let found = self.workers.file_search_worker.found(cwd);
-                                                let shown_for = crate::clock::elapsed(self.dir_search_changed_at);
-                                                if found.completed || shown_for <= SEARCHING_SHOWN_AFTER {
+                                                let found =
+                                                    self.workers.file_search_worker.found(cwd);
+                                                let shown_for = crate::clock::elapsed(
+                                                    self.dir_search_changed_at,
+                                                );
+                                                if found.completed
+                                                    || shown_for <= SEARCHING_SHOWN_AFTER
+                                                {
                                                     if !found.completed {
-                                                        ctx.request_repaint_after(SEARCHING_SHOWN_AFTER);
+                                                        ctx.request_repaint_after(
+                                                            SEARCHING_SHOWN_AFTER,
+                                                        );
                                                     }
                                                     render_flat_file_list(
                                                         ui,
@@ -1718,7 +1711,10 @@ impl App {
                                                 self.reveal_highlight = reveal.highlight;
                                             }
                                         } else {
-                                            EmptyState::new(no_folder_text(self.pane_state.active_pane_id.is_some())).show(ui);
+                                            EmptyState::new(no_folder_text(
+                                                self.pane_state.active_pane_id.is_some(),
+                                            ))
+                                            .show(ui);
                                         }
                                     }
                                     RightTab::GitDiff => {
@@ -1727,45 +1723,15 @@ impl App {
                                         }
                                     }
                                     RightTab::Markdown(md_path) => {
-                                        // The notes header's row: name, then the
-                                        // same ⬜ that opens it in a pane. Always a
-                                        // preview here, so no 👁.
-                                        let name = ui::file_name(md_path);
-                                        ui.allocate_ui_with_layout(
-                                            egui::vec2(ui.available_width(), theme::HEADER_H),
-                                            egui::Layout::right_to_left(egui::Align::Center),
-                                            |ui| {
-                                                ui.spacing_mut().item_spacing.x =
-                                                    ui::preview_header::ICON_GAP;
-                                                if ui::preview_header::open_in_pane_button(ui).clicked() {
-                                                    open_md_in_editor = Some(md_path.clone());
-                                                }
-                                                ui::preview_header::TitleRow {
-                                                    title: &name,
-                                                    title_size: theme::FONT_UI_MD,
-                                                    toggle: None,
-                                                }
-                                                .show(ui, None);
-                                            },
-                                        );
-                                        ui.separator();
                                         let text = self.markdown_texts.get(md_path, ctx);
-                                        let content = match &text {
-                                            Some(Ok(text)) => text.as_str(),
-                                            Some(Err(why)) => why,
-                                            None => "",
-                                        };
-                                        let md_w = ui.available_width().max(0.0);
-                                        ui.push_id("right_panel_md", |ui| {
-                                            ui.set_max_width(md_w);
-                                            ui.set_min_width(0.0);
-                                            render_markdown(ui, content);
-                                        });
+                                        if ui::md_file_view(ui, md_path, text.as_ref()) {
+                                            open_md_in_editor = Some(md_path.clone());
+                                        }
                                     }
                                 }
-                                });
                             });
-                    });
+                        });
+                });
 
                 // ── Draggable divider ────────────────────────────────────────
                 let div_top = panel_rect.min.y + content_h;
@@ -1773,35 +1739,8 @@ impl App {
                     egui::pos2(panel_rect.left(), div_top),
                     egui::vec2(panel_w, DIV_H),
                 );
-                let div_resp = ui.interact(
-                    div_rect,
-                    self.vp_id("notes_panel_divider"),
-                    egui::Sense::DRAG,
-                );
-                if div_resp.hovered() || div_resp.dragged() {
-                    ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeVertical);
-                }
-                {
-                    let t = theme::active();
-                    let div_hovered = div_resp.hovered();
-                    let div_dragged = div_resp.dragged();
-                    let line_w = div_rect.width() * 0.6;
-                    let line_x = div_rect.center().x - line_w * 0.5;
-                    let line_y = div_rect.center().y;
-                    let anim_t = ui.ctx().animate_bool_with_time(
-                        self.vp_id("right_div_anim"),
-                        div_hovered || div_dragged,
-                        theme::ANIM_FAST,
-                    );
-                    let color = theme::lerp_color(t.border_subtle, t.border_focus, anim_t);
-                    ui.painter().line_segment(
-                        [
-                            egui::pos2(line_x, line_y),
-                            egui::pos2(line_x + line_w, line_y),
-                        ],
-                        egui::Stroke::new(theme::STROKE_THIN, color),
-                    );
-                }
+                let div_resp =
+                    PanelDivider::new(self.vp_id("notes_panel_divider")).show(ui, div_rect);
                 if !self.notes_panel_collapsed && div_resp.dragged() {
                     let delta = div_resp.drag_delta().y;
                     // drag down → notes shrinks; drag up → notes grows

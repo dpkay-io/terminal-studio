@@ -180,13 +180,8 @@ impl App {
                     egui::pos2(panel_rect.left(), div_top),
                     egui::vec2(panel_w, theme::PANEL_DIV_H),
                 );
-                let delta = ui_kit::drag_divider(
-                    ui,
-                    self.vp_id("ws_panel_divider"),
-                    div_rect,
-                    theme::active().border_subtle,
-                    theme::active().border_focus,
-                );
+                let divider = ui_kit::PanelDivider::new(self.vp_id("ws_panel_divider"));
+                let delta = divider.show(ui, div_rect).drag_delta().y;
                 if !self.workspace_panel_collapsed && delta != 0.0 {
                     let new_ws_h = (ws_h - delta).clamp(60.0, total_h - 60.0 - theme::PANEL_DIV_H);
                     self.workspace_panel_ratio = new_ws_h / total_h;

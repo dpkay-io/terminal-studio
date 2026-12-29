@@ -1,9 +1,10 @@
 use super::super::super::App;
 use super::{list_sort, sort_menu, WorkspaceSectionActions};
-use crate::app::ui::search_bar::search_bar_persistent;
 use crate::shortcuts::AppAction;
 use crate::theme;
-use crate::ui_kit::{self, scroll_area, ScrollKind, SectionHeader};
+use crate::ui_kit::{self, scroll_area, Danger, MenuItem, ScrollKind, SearchField, SectionHeader};
+
+const CLOSE_ALL_SESSIONS: &str = "Close all sessions";
 
 /// How far a card's gear steps back while the pointer is elsewhere.
 const IDLE_GEAR_FADE: f32 = 0.6;
@@ -91,14 +92,9 @@ impl App {
 
         // Search bar
         let search_id = self.vp_id("workspace_search_input");
-        let sb = search_bar_persistent(
-            ui,
-            &mut self.workspace_search_query,
-            "\u{1f50d}",
-            "Filter workspaces\u{2026}",
-            search_id,
-            false,
-        );
+        let sb = SearchField::new(search_id, &mut self.workspace_search_query)
+            .hint("Filter workspaces\u{2026}")
+            .show(ui);
         if sb.escaped {
             self.workspace_search_query.clear();
         }
@@ -448,11 +444,9 @@ impl App {
                 ui.close();
             }
             if data.has_active_session
-                && ui
-                    .add(egui::Button::new(
-                        egui::RichText::new("Close all sessions").color(theme::active().danger_fg),
-                    ))
-                    .clicked()
+                && MenuItem::new(CLOSE_ALL_SESSIONS)
+                    .danger(Danger::Soft)
+                    .clicked(ui)
             {
                 actions.close_all_workspace_id = Some(Some(data.id));
                 ui.close();
@@ -545,11 +539,9 @@ impl App {
         }
         if has_active_session {
             other_resp.context_menu(|ui| {
-                if ui
-                    .add(egui::Button::new(
-                        egui::RichText::new("Close all sessions").color(theme::active().danger_fg),
-                    ))
-                    .clicked()
+                if MenuItem::new(CLOSE_ALL_SESSIONS)
+                    .danger(Danger::Soft)
+                    .clicked(ui)
                 {
                     actions.close_all_workspace_id = Some(None);
                     ui.close();

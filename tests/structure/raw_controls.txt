@@ -1,36 +1,33 @@
 # How many raw egui controls and RGB colours each file builds outside its tests (the calls clippy.toml names).
 # The list may only shrink: build them with ui_kit and the theme.
 # Code that moves takes its entry to the new name, while the total does not rise. Only a merge from master may raise it.
-src/app.rs 3
+src/app.rs 2
 src/app/drag.rs 1
-src/app/file_browser.rs 2
 src/app/git_diff.rs 7
 src/app/markdown.rs 4
 src/app/os_drop.rs 2
 src/app/state.rs 1
-src/app/term_context_menu.rs 1
 src/app/term_ime.rs 1
 src/app/testkit/gestures.rs 2
 src/app/testkit/input.rs 6
 src/app/testkit/terminal_drawing.rs 1
 src/app/ui/app_files_notice.rs 1
-src/app/ui/closed_sessions_picker.rs 10
+src/app/ui/closed_sessions_picker.rs 8
 src/app/ui/command_palette.rs 3
 src/app/ui/dialogs.rs 3
 src/app/ui/failure_box.rs 3
 src/app/ui/find_bar.rs 3
-src/app/ui/git_panel.rs 14
-src/app/ui/info_bar.rs 6
+src/app/ui/git_panel.rs 5
+src/app/ui/info_bar.rs 3
 src/app/ui/left_panel/session_list.rs 28
-src/app/ui/left_panel/workspace_section.rs 13
+src/app/ui/left_panel/workspace_section.rs 11
+src/app/ui/md_files_tab.rs 1
 src/app/ui/note_text_box.rs 1
 src/app/ui/notes_header.rs 4
 src/app/ui/open_folders_dialog.rs 2
 src/app/ui/pane_renderer.rs 2
 src/app/ui/preview_header.rs 2
-src/app/ui/search_bar.rs 2
 src/app/ui/settings_overlay.rs 7
-src/app/ui/split_divider.rs 1
 src/app/ui/tab_bar.rs 1
 src/app/ui/titlebar.rs 8
 src/app/ui/titlebar_icons.rs 1
@@ -41,9 +38,11 @@ src/renderer/terminal_pass.rs 4
 src/syntax.rs 1
 src/theme.rs 8
 src/ui_kit/button.rs 1
-src/ui_kit/containers.rs 1
+src/ui_kit/dialog.rs 1
 src/ui_kit/icon_button.rs 1
 src/ui_kit/list_row.rs 2
+src/ui_kit/menu.rs 1
+src/ui_kit/search_field.rs 2
 src/ui_kit/section_header.rs 1
 src/ui_kit/swatch.rs 2
 src/ui_kit/tab_strip.rs 2

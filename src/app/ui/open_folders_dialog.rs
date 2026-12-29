@@ -240,17 +240,15 @@ impl App {
         let mut open_it = false;
         let mut cancel_clicked = false;
         let mut open_parent = None;
-        let config = ui_kit::DialogConfig {
-            width: ui_kit::DialogWidth::Responsive {
+        let title = title(&dialog);
+        let frame = ui_kit::Dialog::new(self.vp_id("open_folder"), &title)
+            .width(ui_kit::DialogWidth::Responsive {
                 pct: 0.45,
                 min: 360.0,
                 max: 560.0,
-            },
-            max_height: DIALOG_MAX_HEIGHT,
-            ..Default::default()
-        };
-        let resp = ui_kit::dialog(ctx, self.vp_id("open_folder"), config, |ui| {
-            ui_kit::dialog_header(ui, &title(&dialog));
+            })
+            .max_height(DIALOG_MAX_HEIGHT);
+        let resp = frame.show(ctx, |ui| {
             if many {
                 ui.label(
                     egui::RichText::new(MANY_HINT)

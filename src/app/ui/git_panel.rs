@@ -12,7 +12,7 @@ use crate::app::git_commits::CommitLine;
 use crate::app::git_state::{GitState, Operation};
 use crate::git::parser::{FileChangeKind, GitFileStatus};
 use crate::theme;
-use crate::ui_kit::{EmptyState, SectionHeader};
+use crate::ui_kit::{Danger, EmptyState, MenuItem, SectionHeader};
 
 const BADGE_SIZE: egui::Vec2 = egui::vec2(16.0, 14.0);
 /// How strong a badge's colour is behind its letter.
@@ -412,28 +412,24 @@ impl Rows<'_> {
         }
     }
 
-    #[expect(clippy::disallowed_methods, reason = "restructure: Task 28")]
     fn menu(&mut self, ui: &mut egui::Ui, list: List, file: &GitFileStatus) {
         let full = self.root.join(&file.path);
         let untracked = file.kind == FileChangeKind::Untracked;
         if list == List::Conflicts {
-            if ui.button("Resolve conflicts").clicked() {
+            if MenuItem::new("Resolve conflicts").clicked(ui) {
                 self.actions
                     .push(PanelAction::ResolveConflicts(full.clone()));
             }
-        } else if !untracked && ui.button("View diff").clicked() {
+        } else if !untracked && MenuItem::new("View diff").clicked(ui) {
             self.actions.push(PanelAction::ShowDiff(full.clone()));
         }
-        if ui.button("Open file").clicked() {
+        if MenuItem::new("Open file").clicked(ui) {
             self.actions.push(PanelAction::OpenFile(full.clone()));
         }
-        if ui.button("Copy path").clicked() {
+        if MenuItem::new("Copy path").clicked(ui) {
             ui.ctx().copy_text(full.display().to_string());
         }
-        if ui
-            .button(crate::util::REVEAL_IN_FILE_MANAGER_LABEL)
-            .clicked()
-        {
+        if MenuItem::new(crate::util::REVEAL_IN_FILE_MANAGER_LABEL).clicked(ui) {
             crate::desktop::desktop().reveal(&full);
         }
         ui.separator();
@@ -442,24 +438,24 @@ impl Rows<'_> {
             List::Staged => ("Unstage", unstage),
             List::Changes => ("Stage", stage),
         };
-        if ui.button(label).clicked() {
+        if MenuItem::new(label).clicked(ui) {
             self.actions.push(action(file));
         }
-        let red = |text: &str| egui::RichText::new(text).color(theme::active().error);
+        let red = |label| MenuItem::new(label).danger(Danger::Strong);
         if untracked || list == List::Conflicts {
             ui.separator();
-            if ui.button(red("Delete file")).clicked() {
+            if red("Delete file").clicked(ui) {
                 self.actions.push(PanelAction::Delete(file.path.clone()));
             }
         } else if can_revert(file) {
             ui.separator();
-            if ui.button(red("Revert changes")).clicked() {
+            if red("Revert changes").clicked(ui) {
                 self.actions.push(revert(file));
             }
         }
         if list != List::Conflicts {
             ui.separator();
-            if ui.button("Add to .gitignore").clicked() {
+            if MenuItem::new("Add to .gitignore").clicked(ui) {
                 let ignore = Change::Ignore(file.path.clone());
                 self.actions.push(PanelAction::Change(ignore));
             }

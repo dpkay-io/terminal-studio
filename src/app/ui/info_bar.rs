@@ -5,7 +5,7 @@ use crate::editor_group::GroupId;
 use crate::pane_tree::SplitDir;
 use crate::shortcuts::AppAction;
 use crate::theme;
-use crate::ui_kit::{IconButton, IconButtonStyle};
+use crate::ui_kit::{IconButton, IconButtonStyle, MenuItem};
 
 const BTN_SIZE: f32 = 16.0;
 const TOGGLE_ICON_SIZE: f32 = 14.0;
@@ -367,11 +367,11 @@ impl App {
                 action = InfoBarAction::Unsplit(Unsplit::Split(group_id));
             }
             unsplit.context_menu(|ui| {
-                if ui.button(UNSPLIT_LABEL).clicked() {
+                if MenuItem::new(UNSPLIT_LABEL).clicked(ui) {
                     action = InfoBarAction::Unsplit(Unsplit::Split(group_id));
                     ui.close();
                 }
-                if ui.button(UNSPLIT_ALL_LABEL).clicked() {
+                if MenuItem::new(UNSPLIT_ALL_LABEL).clicked(ui) {
                     action = InfoBarAction::Unsplit(Unsplit::All);
                     ui.close();
                 }
@@ -390,7 +390,7 @@ impl App {
                 }
             }
             close.context_menu(|ui| {
-                if ui.button(CLOSE_ALL_LABEL).clicked() {
+                if MenuItem::new(CLOSE_ALL_LABEL).clicked(ui) {
                     action = InfoBarAction::CloseAllInGroup(group_id);
                     ui.close();
                 }

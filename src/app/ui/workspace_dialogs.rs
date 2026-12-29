@@ -49,8 +49,6 @@ fn save_fields(
     store: &WorkspaceStore,
     answer: &mut Answer,
 ) {
-    ui_kit::dialog_header(ui, "Save Workspace");
-
     name_field(ui, &mut dlg.name, "e.g. My Project", store, None);
     ui.add_space(theme::SP_4);
 
@@ -82,8 +80,6 @@ fn edit_fields(
     store: &WorkspaceStore,
     answer: &mut Answer,
 ) {
-    ui_kit::dialog_header(ui, "Workspace Settings");
-
     name_field(
         ui,
         &mut dlg.name,
@@ -145,6 +141,17 @@ fn edit_fields(
     }
 }
 
+/// The frame both workspace dialogs share.
+fn workspace_dialog(id: egui::Id, title: &str) -> ui_kit::Dialog<'_> {
+    ui_kit::Dialog::new(id, title)
+        .width(ui_kit::DialogWidth::Responsive {
+            pct: 0.4,
+            min: 300.0,
+            max: 480.0,
+        })
+        .max_height(280.0)
+}
+
 impl App {
     pub(in crate::app) fn render_workspace_save_dialog(&mut self, ctx: &egui::Context) {
         if self.workspace_dialog.is_none() {
@@ -152,17 +159,8 @@ impl App {
         }
 
         let mut answer = Answer::default();
-        let config = ui_kit::DialogConfig {
-            width: ui_kit::DialogWidth::Responsive {
-                pct: 0.4,
-                min: 300.0,
-                max: 480.0,
-            },
-            max_height: 280.0,
-            ..Default::default()
-        };
-
-        let resp = ui_kit::dialog(ctx, self.vp_id("ws_dialog"), config, |ui| {
+        let frame = workspace_dialog(self.vp_id("ws_dialog"), "Save Workspace");
+        let resp = frame.show(ctx, |ui| {
             if let Some(dlg) = &mut self.workspace_dialog {
                 save_fields(ui, dlg, &self.workspace_store, &mut answer);
             }
@@ -204,17 +202,8 @@ impl App {
         }
 
         let mut answer = Answer::default();
-        let config = ui_kit::DialogConfig {
-            width: ui_kit::DialogWidth::Responsive {
-                pct: 0.4,
-                min: 300.0,
-                max: 480.0,
-            },
-            max_height: 280.0,
-            ..Default::default()
-        };
-
-        let resp = ui_kit::dialog(ctx, self.vp_id("ws_edit"), config, |ui| {
+        let frame = workspace_dialog(self.vp_id("ws_edit"), "Workspace Settings");
+        let resp = frame.show(ctx, |ui| {
             if let Some(dlg) = &mut self.workspace_edit_dialog {
                 edit_fields(ui, dlg, &self.workspace_store, &mut answer);
             }
@@ -300,7 +289,7 @@ mod tests {
                 ..Default::default()
             };
             run_pass(&ctx, input, |ctx| {
-                ui_kit::dialog(ctx, id, Default::default(), &mut fields);
+                ui_kit::Dialog::new(id, "Workspace").show(ctx, &mut fields);
                 ui_kit::enter_answers(ctx, id);
             });
         };

@@ -1,7 +1,7 @@
 //! Workspaces: switching between their cards, collapsing, sorting and
 //! filtering them, editing, deleting and saving folders as workspaces.
 
-use egui::{Key, Modifiers, PointerButton, Pos2};
+use egui::{vec2, Key, Modifiers, PointerButton, Pos2};
 
 use crate::app::testkit::{Area, Harness, Scenario};
 use crate::app::workspace_colors::PRESET_COLORS;
@@ -13,6 +13,7 @@ pub(super) fn all() -> Vec<Scenario> {
         &[
             ("switching_between_workspaces", switching_between_workspaces),
             ("collapsing_the_cards", collapsing_the_cards),
+            ("the_line_over_the_cards", the_line_over_the_cards),
             ("cards_that_move_up", cards_that_move_up),
             ("sorting_and_filtering_cards", sorting_and_filtering_cards),
             ("editing_a_workspace", editing_a_workspace),
@@ -31,6 +32,9 @@ pub(super) fn all() -> Vec<Scenario> {
 
 /// The button of the menu of sorts.
 const SORT: &str = "\u{21c5}";
+
+/// How far the line over the cards is dragged.
+const DRAGGED: f32 = 60.0;
 
 const CHORD: Modifiers = Modifiers::COMMAND.plus(Modifiers::SHIFT);
 
@@ -92,6 +96,24 @@ fn collapsing_the_cards(h: &mut Harness) {
     let arrow = h.find_text("\u{25b6}").center();
     h.click(arrow, PointerButton::Primary);
     assert_eq!(h.cards_of(&["alpha", "beta"]), ["alpha", "beta"]);
+}
+
+/// The line between the sessions and the cards: down for more sessions, up
+/// for more cards.
+fn the_line_over_the_cards(h: &mut Harness) {
+    h.start_in_alpha_beside(&["beta", "gamma"]);
+    let header = h.on_screen_starting("Workspaces");
+    let line = header - vec2(0.0, (theme::HEADER_H + theme::PANEL_DIV_H) / 2.0);
+    let before = h.probe().panels[0].workspaces.ratio;
+    h.drag(line, line + vec2(0.0, DRAGGED));
+    let shorter = h.probe().panels[0].workspaces.ratio;
+    assert!(shorter < before, "{before} to {shorter}");
+    h.record("dragged down, fewer cards' room");
+    let line = line + vec2(0.0, DRAGGED);
+    h.drag(line, line - vec2(0.0, 2.0 * DRAGGED));
+    let taller = h.probe().panels[0].workspaces.ratio;
+    assert!(taller > before, "{before} to {taller}");
+    h.record("dragged up, more room for cards");
 }
 
 /// With one row kept in place, a card switched to from below moves up, once

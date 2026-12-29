@@ -131,11 +131,7 @@ impl<'a> IconButton<'a> {
         let resp = ui.interact(rect, id, egui::Sense::click());
         hand_on_hover(&resp);
         let t = theme::active();
-        let hover_t = ui.ctx().animate_bool_with_time(
-            id.with("hover_anim"),
-            resp.hovered(),
-            theme::ANIM_FAST,
-        );
+        let hover_t = super::animated_hover(ui.ctx(), id, resp.hovered());
 
         let bg = match self.style {
             IconButtonStyle::Default => {
