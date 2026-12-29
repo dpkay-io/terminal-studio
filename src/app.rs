@@ -2046,7 +2046,7 @@ impl App {
         // 9. Files opened from the right panel, or Ctrl+Click in a terminal
         self.open_files_from_right_panel(&mut open_later, ctx);
 
-        // 9b. File opened from palette
+        // 9a. File opened from palette
         if let Some(path) = self.next_frame.open_file.take() {
             let preview = self.default_editor_preview(&path);
             self.open_file_in_editor(path, preview, ctx);
