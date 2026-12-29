@@ -7,12 +7,12 @@
 //! the panels are drawn and some after. And a tab that was clicked, or that a
 //! shortcut led to, has the keyboard in the next frame only. So a frame gets
 //! typing, one shortcut or clicks: where one follows another, it waits for the
-//! next frame, as does all after it. Typing waits one more: a tab, a dialog or
-//! a box that a shortcut or a click opened has to be drawn before it can take
-//! the keyboard. The same goes for a key that answers or closes what has the
-//! keyboard, such as Enter in a picker: it is no typing there. A shortcut
-//! after a click or an answer waits too: some buttons and commands, such as a
-//! split's, ask the next frame to do their work.
+//! next frame, as does all after it. What follows a shortcut or a click waits
+//! one more: a tab, a dialog or a box that one opened has to be drawn before it
+//! can take the keyboard, and some, such as New File or a split's button, ask
+//! the next frame to do their work. The same goes for a key that answers or
+//! closes what has the keyboard, such as Enter in a picker: it is no typing
+//! there.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -123,8 +123,9 @@ impl Step {
     fn waits_after(self, before: Self) -> bool {
         match before {
             Self::Typing => false,
-            Self::Shortcut => matches!(self, Self::Typing | Self::Answer),
-            Self::Answer | Self::Click => self != Self::Click,
+            Self::Shortcut | Self::Answer => true,
+            // One that waits would make double clicks and drags lag.
+            Self::Click => self != Self::Click,
         }
     }
 }
@@ -258,8 +259,8 @@ impl TypingOrder {
         let (begun, next) = first_step(events, &self.shortcuts, waiting.keys);
         let waits = |begun: &&Begun| after.is_some_and(|after| begun.step.waits_after(after));
         let (split, step) = match begun.as_ref().filter(waits) {
-            // The keyboard may move as the window is drawn again, as it may
-            // after a shortcut.
+            // What the frame before asked for is still to be done once the
+            // window is drawn again, and the keyboard may move then.
             _ if !drawn => (Some(0), Some(Step::Shortcut)),
             Some(begun) => (Some(begun.at), None),
             None => (next, begun.map(|begun| begun.step)),
@@ -447,7 +448,8 @@ mod tests {
     }
 
     /// The bug: a split's button asks the next frame for the split. A shortcut
-    /// for another split was read there too, and only one was made.
+    /// for another split was read there too, and only one was made. New File
+    /// does the same, so a shortcut for a terminal came before it.
     #[test]
     fn a_shortcut_waits_until_a_click_has_done_its_work() {
         let click = [button(true), button(false)];
@@ -455,7 +457,13 @@ mod tests {
         let all = [&click[..], &[switcher.clone(), close.clone()]].concat();
         assert_eq!(
             frames(all),
-            [click.to_vec(), vec![], vec![switcher.clone()], vec![close]]
+            [
+                click.to_vec(),
+                vec![],
+                vec![switcher.clone()],
+                vec![],
+                vec![close]
+            ]
         );
         // Also one that came only in the frame after the click's.
         let mut order = order();
@@ -469,7 +477,7 @@ mod tests {
 
     /// The same for a command picked in the palette, such as one for a split.
     #[test]
-    fn a_shortcut_waits_until_an_answer_has_done_its_work() {
+    fn what_follows_waits_until_an_answer_has_done_its_work() {
         let enter = press(Modifiers::NONE, Key::Enter);
         let close = command(Key::W);
         let click = [button(true), button(false)];
@@ -477,12 +485,28 @@ mod tests {
             frames_with(Keys::TypeAndAnswer, vec![enter.clone(), close.clone()]),
             [vec![enter.clone()], vec![], vec![close]]
         );
-        // The pointer is where it is: a click needs no keyboard.
+        // The bug: a tab clicked right after "Close current pane" was closed
+        // in place of the one in front.
         let all = [std::slice::from_ref(&enter), &click[..]].concat();
         assert_eq!(
             frames_with(Keys::TypeAndAnswer, all),
-            [vec![enter], click.to_vec()]
+            [vec![enter], vec![], click.to_vec()]
         );
+    }
+
+    /// A minimized window has not done yet what the click before asked for.
+    #[test]
+    fn a_shortcut_waits_for_a_click_from_before_the_window_was_minimized() {
+        let mut order = order();
+        let switcher = command(Key::K);
+        order.order(WINDOW, &mut vec![button(true), button(false)], 0, true);
+        let mut next = vec![switcher.clone()];
+        for (pass, drawn) in [(1, false), (2, false), (3, true)] {
+            order.order(WINDOW, &mut next, pass, drawn);
+            assert_eq!(next, [], "pass {pass}");
+        }
+        order.order(WINDOW, &mut next, 4, true);
+        assert_eq!(next, [switcher]);
     }
 
     /// The bugs: typed after the shortcut that closed a tab, it went to that
@@ -502,6 +526,7 @@ mod tests {
             [
                 vec![typed("a")],
                 vec![switcher],
+                vec![],
                 vec![close],
                 vec![],
                 vec![typed("b"), press(Modifiers::NONE, Key::Enter)],
@@ -754,7 +779,10 @@ mod tests {
     fn a_shortcut_pressed_twice_is_done_twice() {
         let both = [command(Key::K), let_go(Key::K), command(Key::K)];
         let [first, up, second] = both.clone();
-        assert_eq!(frames(both.to_vec()), [vec![first, up], vec![second]]);
+        assert_eq!(
+            frames(both.to_vec()),
+            [vec![first, up], vec![], vec![second]]
+        );
     }
 
     /// Or a slow frame would fall ever further behind the key.
