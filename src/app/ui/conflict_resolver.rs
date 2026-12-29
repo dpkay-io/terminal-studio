@@ -1,7 +1,7 @@
 use crate::app::conflict_pane::ConflictResolverState;
 use crate::app::conflict_parser::{ConflictBlock, Line, Resolution};
 use crate::theme;
-use crate::ui_kit::{scroll_area, ScrollKind, Tone, ToolbarButton};
+use crate::ui_kit::{known_row, scroll_area, ScrollKind, Tone, ToolbarButton};
 
 /// Said when a choice was not written because the file is another by now.
 pub(in crate::app) const CHANGED_OUTSIDE: &str =
@@ -11,7 +11,7 @@ pub(in crate::app) const CHANGED_OUTSIDE: &str =
 const UNCLEAR: &str = "A conflict here holds a line that looks like one of git's markers, \
      so its two sides can't be told apart. Resolve it in an editor.";
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub(in crate::app) enum ConflictAction {
     Single {
         conflict_index: usize,
@@ -151,34 +151,27 @@ pub(in crate::app) fn render_conflict_resolver(
                                 t,
                             );
                         }
-                    } else if side_by_side {
-                        let block_action = render_conflict_block_sbs(
-                            ui,
-                            *index,
-                            ours_lines,
-                            theirs_lines,
-                            ours_label,
-                            theirs_label,
-                            total_conflicts,
-                            t,
-                        );
-                        if action.is_none() {
-                            action = block_action;
-                        }
                     } else {
-                        let block_action = render_conflict_block(
-                            ui,
-                            *index,
-                            ours_lines,
-                            theirs_lines,
-                            ours_label,
-                            theirs_label,
-                            total_conflicts,
-                            t,
-                        );
-                        if action.is_none() {
-                            action = block_action;
-                        }
+                        let draw = if side_by_side {
+                            render_conflict_block_sbs
+                        } else {
+                            render_conflict_block
+                        };
+                        // A conflict takes less room once it is resolved:
+                        // the next one's buttons must stay the same.
+                        let chosen = known_row(ui, ("conflict", index), |ui| {
+                            draw(
+                                ui,
+                                *index,
+                                ours_lines,
+                                theirs_lines,
+                                ours_label,
+                                theirs_label,
+                                total_conflicts,
+                                t,
+                            )
+                        });
+                        action = action.take().or(chosen);
                     }
                 }
             }
@@ -655,8 +648,9 @@ fn render_conflict_block(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::app::conflict_parser::resolve_block;
     use crate::app::content_zoom::ZOOM_DEFAULT;
-    use crate::egui_test_frames::run_ui;
+    use crate::egui_test_frames::{click_at, run_ui};
 
     const CONFLICTED: &str =
         "a\n<<<<<<< HEAD\nours line\n=======\ntheirs line\n>>>>>>> branch\nb\n";
@@ -781,6 +775,53 @@ mod tests {
                 _ => None,
             });
         texts.filter(|(_, rect)| rect.is_positive()).collect()
+    }
+
+    /// The bug: a resolved conflict takes less room, so the buttons below it
+    /// became others, and a click on one of them before the next frame was
+    /// lost.
+    #[test]
+    fn a_choice_clicked_as_the_conflict_above_is_resolved_is_made() {
+        const WIDTH: f32 = 900.0;
+        let two = CONFLICTED.repeat(2);
+        for side_by_side in [false, true] {
+            let mut state = ConflictResolverState {
+                side_by_side,
+                ..ConflictResolverState::showing(
+                    std::path::PathBuf::from("/repo/conflicted.txt"),
+                    &two,
+                    crate::app::conflict_parser::MARKER_LEN,
+                )
+            };
+            let ours = texts_at(WIDTH, &state)
+                .into_iter()
+                .filter(|(text, _)| text == "Ours")
+                .nth(1)
+                .map(|(_, rect)| rect.center())
+                .expect("the second conflict's");
+            let ctx = egui::Context::default();
+            let draw = |state: &ConflictResolverState, events| {
+                let size = egui::vec2(WIDTH, 600.0);
+                let input = egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)),
+                    events,
+                    ..Default::default()
+                };
+                let mut action = None;
+                run_ui(&ctx, input, |ui| {
+                    action = render_conflict_resolver(ui, state, ZOOM_DEFAULT).action;
+                });
+                action
+            };
+            assert_eq!(draw(&state, Vec::new()), None);
+            resolve_block(&mut state.content, 0, Resolution::Ours);
+            let chosen = draw(&state, click_at(ours).events);
+            let second = ConflictAction::Single {
+                conflict_index: 1,
+                resolution: Resolution::Ours,
+            };
+            assert_eq!(chosen, Some(second), "side by side {side_by_side}");
+        }
     }
 
     /// The bug: in a narrow pane, or beside a long line, the choices were out

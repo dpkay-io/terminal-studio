@@ -4,6 +4,7 @@
 use egui::PointerButton;
 
 use super::git_steps::{back_to, commit, open_git, read, record_the_flash};
+use super::same_frame::send_click;
 use crate::app::testkit::{Area, Harness, Scenario};
 use crate::shortcuts::AppAction;
 
@@ -20,6 +21,7 @@ pub(super) fn all() -> Vec<Scenario> {
                 "a_file_changed_while_resolving",
                 a_file_changed_while_resolving,
             ),
+            ("two_choices_before_a_frame_is_drawn", two_choices_at_once),
             ("rebasing", rebasing),
             ("cherry_picking", cherry_picking),
             ("files_renamed_on_both_sides", files_renamed_on_both_sides),
@@ -270,6 +272,37 @@ fn a_file_changed_while_resolving(h: &mut Harness) {
     take(h, "Theirs");
     assert_eq!(read(h, STORY), restored);
     h.record("nothing left to resolve");
+}
+
+/// The bug: the second of two choices clicked before a frame was drawn was
+/// lost, inline as side by side.
+fn two_choices_at_once(h: &mut Harness) {
+    two_stories(h);
+    for side_by_side in [false, true] {
+        h.git_stops("alpha", &["merge", "feature"]);
+        if side_by_side {
+            pick(h, STORY);
+            h.settle("in conflict again", |p| p.shows("0/2 resolved"));
+            h.click_text("Side by Side");
+        } else {
+            open_git(h);
+            resolve(h, STORY);
+        }
+        let ours: Vec<_> = h.texts("Ours").iter().map(|r| r.center()).collect();
+        assert_eq!(ours.len(), 2, "one for each conflict");
+        for at in ours {
+            h.send_move(at);
+            send_click(h);
+        }
+        h.record(if side_by_side {
+            "both chosen, side by side"
+        } else {
+            "both chosen, inline"
+        });
+        assert_eq!(read(h, STORY), Some(story("one of main", "two of main")));
+        h.git("alpha", &["merge", "--abort"]);
+        h.settle("aborted", |p| !p.shows("Merging"));
+    }
 }
 
 /// `topic` changed the same line twice and is rebased onto a `main` that
