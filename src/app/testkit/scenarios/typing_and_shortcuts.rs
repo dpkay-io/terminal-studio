@@ -19,6 +19,7 @@ pub(super) fn all() -> Vec<Scenario> {
             ("typed_after_the_tab_was_closed", after_a_close),
             ("typed_around_a_new_terminal", around_a_new_terminal),
             ("typed_around_a_new_file", around_a_new_file),
+            ("a_terminal_opened_after_a_new_file", file_then_terminal),
             ("typed_after_a_search_was_opened", into_what_opened),
             ("typed_as_a_file_is_left", as_a_file_is_left),
             ("typed_after_a_tab_without_a_box", from_a_diff),
@@ -75,6 +76,20 @@ fn around_a_new_terminal(h: &mut Harness) {
     h.wipe_early_echo(2);
     h.record("both");
     assert_eq!(h.typed(1), b"old");
+}
+
+/// The one opened last is in front, and has what is typed next.
+fn file_then_terminal(h: &mut Harness) {
+    h.start_in_alpha();
+    h.typed(1);
+    h.send_shortcut(AppAction::NewFile);
+    h.send_shortcut(AppAction::NewTerminalTab);
+    text(h, "ls");
+    h.frame();
+    h.settle("a file and a terminal", |p| p.panes.len() == 3);
+    assert_eq!(h.typed(2), b"ls");
+    h.wipe_early_echo(2);
+    h.record("the terminal in front");
 }
 
 fn around_a_new_file(h: &mut Harness) {

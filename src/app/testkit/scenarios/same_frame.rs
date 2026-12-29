@@ -79,7 +79,7 @@ fn close_and_click(h: &mut Harness, at: egui::Pos2) {
 }
 
 /// The press and release of a click where the pointer is.
-fn send_click(h: &mut Harness) {
+pub(super) fn send_click(h: &mut Harness) {
     h.send_button(PointerButton::Primary, true);
     h.send_button(PointerButton::Primary, false);
 }
@@ -256,10 +256,14 @@ fn change_clicked_as_the_last_closes(h: &mut Harness) {
     let listed = h.in_panel("story.txt");
     click_unseen(h, listed);
     close_at_once(h);
+    // The key waits until the click has done its work; no time passes.
+    h.frame();
+    h.frame();
     h.advance(DOUBLE_CLICK);
     let p = h.probe();
     assert_eq!(p.panes.len(), 1);
     assert_eq!(p.panes[0].kind, "diff");
+    h.advance(DOUBLE_CLICK);
     h.record("the diff alone");
 }
 
