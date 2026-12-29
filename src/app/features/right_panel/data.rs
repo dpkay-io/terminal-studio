@@ -21,6 +21,7 @@ pub(in crate::app) struct RightPanelData {
     pub md_tabs: Vec<PathBuf>,
     /// The workspace of the window being drawn: whose notes are shown.
     pub workspace: Option<u64>,
+    /// Whether any tab is in front, with a folder or not.
     pub has_tab: bool,
 }
 

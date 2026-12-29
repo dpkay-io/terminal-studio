@@ -45,6 +45,17 @@ impl App {
         view::show(ui, data, &mut parts, &mut self.right_panel)
     }
 
+    /// Asks for the git state of a folder as soon as the panel goes to it.
+    pub(in crate::app) fn read_git_of_followed_folder(&mut self) {
+        let cwd = self.active_pane_cwd();
+        if cwd != self.right_panel.followed_cwd {
+            if let Some(new) = &cwd {
+                self.workers.git_worker.read(new);
+            }
+            self.right_panel.followed_cwd = cwd;
+        }
+    }
+
     /// Goes back to the files when the panel's tab has nothing to show.
     pub(in crate::app) fn drop_stale_right_tab(&mut self) {
         let keep = match &self.right_panel.view.tab {

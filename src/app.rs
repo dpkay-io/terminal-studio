@@ -886,16 +886,7 @@ impl eframe::App for App {
 
         self.read_stale_files(ctx);
 
-        // The git state of the folder the right panel goes to.
-        {
-            let current_cwd = self.active_pane_cwd();
-            if current_cwd != self.right_panel.followed_cwd {
-                self.right_panel.followed_cwd = current_cwd.clone();
-                if let Some(ref new_cwd) = current_cwd {
-                    self.workers.git_worker.read(new_cwd);
-                }
-            }
-        }
+        self.read_git_of_followed_folder();
 
         // ── Git worker: enqueue pending refreshes, drain completed results ─
         {
