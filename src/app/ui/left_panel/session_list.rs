@@ -748,6 +748,8 @@ impl App {
             .show(ui, |ui| {
                 let t = theme::active();
                 let mut current_session: Option<u32> = None;
+                // The same line can be found several times in a terminal.
+                let mut same_lines = std::collections::HashMap::new();
                 for (i, m) in matches.iter().enumerate() {
                     if current_session != Some(m.session_id) {
                         current_session = Some(m.session_id);
@@ -770,7 +772,12 @@ impl App {
                         egui::Color32::TRANSPARENT
                     };
 
-                    let (resp, painter) = ui.allocate_painter(
+                    let line = (m.session_id, m.line_text.as_str());
+                    let nth = same_lines.entry(line).or_insert(0u32);
+                    *nth += 1;
+                    let (resp, painter) = ui_kit::allocate_row(
+                        ui,
+                        self.vp_id("search_match").with((line, *nth)),
                         egui::vec2(ui.available_width(), 20.0),
                         egui::Sense::click(),
                     );
@@ -807,11 +814,7 @@ impl App {
                     if resp.clicked() {
                         actions.clicked_sidebar_pane_id =
                             self.pane_state.terminal_pane_of(m.session_id);
-                        self.show_global_search = false;
-                        self.global_search_query.clear();
-                        self.global_search_debouncer.reset();
-                        self.global_search_selected = 0;
-                        self.workers.search_worker.cancel();
+                        self.close_global_search();
                     }
                 }
             });
@@ -979,8 +982,12 @@ impl App {
         } else {
             egui::Sense::hover()
         };
-        let (resp, painter) =
-            ui.allocate_painter(egui::vec2(ui.available_width(), theme::HEADER_H), sense);
+        let (resp, painter) = ui_kit::allocate_row(
+            ui,
+            self.vp_id("split_header").with(group_id),
+            egui::vec2(ui.available_width(), theme::HEADER_H),
+            sense,
+        );
         let rect = resp.rect;
 
         // Dropping on a header moves the payload into that split. Resolves

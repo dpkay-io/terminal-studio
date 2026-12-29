@@ -15,6 +15,7 @@ use super::panics;
 use super::probe::{self, Probe, Questions};
 use super::turns::{self, Done};
 use crate::app::cursor_blink::BLINK_PHASE;
+use crate::app::typing_order;
 use crate::clock;
 
 /// How long anything may take, in real time, before the scenario fails.
@@ -235,17 +236,13 @@ impl Harness {
             let seen = self.look();
             let is_same = last.as_ref().is_some_and(|last| last.same(&seen));
             let goes_on = seen.next_frames.iter().any(Duration::is_zero);
-            let has_read_all = !(goes_on && typing_order::holds_input(&self.ctx));
+            let has_read_all = !(goes_on && typing_order::holds_input(self.ctx()));
             same_in_a_row = if is_same && has_read_all {
                 same_in_a_row + 1
             } else {
                 0
             };
-            let enough = if goes_on {
-                SAME_IF_IT_GOES_ON
-            } else {
-                SAME
-            };
+            let enough = if goes_on { SAME_IF_IT_GOES_ON } else { SAME };
             if same_in_a_row >= enough {
                 return seen;
             }
