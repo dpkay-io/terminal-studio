@@ -4,12 +4,14 @@
 use super::NO_FOLDER;
 use std::time::Duration;
 
-use egui::{Key, Modifiers};
+use egui::{Key, Modifiers, PointerButton, Pos2};
 use serde_json::{json, Value};
 
 use super::git_steps::{open_diff, open_git};
 use super::panel_more::{names_in, tab_shows};
+use super::saving_more::OPEN_IN_PANE;
 use crate::app::testkit::{Area, Harness, Scenario};
+use crate::app::ui::note_preview::NOTES_PLACEHOLDER;
 use crate::shortcuts::AppAction;
 use crate::theme::ThemeId;
 
@@ -39,6 +41,9 @@ pub(super) fn all() -> Vec<Scenario> {
                 "a_folder_change_while_a_terminal_reports_none",
                 change_beside_none,
             ),
+            ("a_note_typed_beside_its_pane", note_beside_its_pane),
+            ("a_folder_double_clicked_seen_at_once", folder_at_once),
+            ("a_found_markdown_file_dragged", found_file_dragged),
         ],
     )
 }
@@ -246,4 +251,50 @@ fn change_beside_none(h: &mut Harness) {
     assert!(p.session(1).expect("there").cwd.is_empty());
     assert!(p.shows("(empty directory)"));
     h.record("the new folder shown");
+}
+
+/// What is typed into the side panel's notes is in their pane in the same
+/// frame: it is taken in before the panes are drawn.
+fn note_beside_its_pane(h: &mut Harness) {
+    h.start_in_alpha();
+    let pane = h.in_panel(OPEN_IN_PANE);
+    h.click(pane, PointerButton::Primary);
+    h.settle("a notes pane", |p| p.panes.len() == 2);
+    let notes = h.in_panel_starting(&NOTES_PLACEHOLDER[..9]);
+    h.click(notes, PointerButton::Primary);
+    let key = h.press_char('x').expect("a key");
+    h.record_frame("the frame that took the letter");
+    h.release(key);
+}
+
+/// A terminal asked for in the files is added after the panes are drawn, so
+/// the frame of the second click shows none yet.
+fn folder_at_once(h: &mut Harness) {
+    h.write_file("alpha/src/main.txt", "main\n");
+    h.start_in_alpha();
+    let folder = h.in_panel("\u{25b6} src");
+    h.click(folder, PointerButton::Primary);
+    h.button(PointerButton::Primary, true);
+    h.send_button(PointerButton::Primary, false);
+    h.record_frame("the frame of the second click");
+    h.settle("a terminal there", |p| p.sessions.len() == 2);
+    h.record("the terminal there");
+}
+
+/// A file the search found can be dragged to a pane, and has the menu the
+/// tree's files have.
+fn found_file_dragged(h: &mut Harness) {
+    h.write_file("alpha/plan.md", "# a plan\n");
+    h.start_in_alpha();
+    h.click_text("Search files\u{2026}");
+    h.type_text("plan");
+    h.settle("found", |p| p.shows("\u{1f4dd} plan.md"));
+    let found = h.in_panel("\u{1f4dd} plan.md");
+    h.click(found, PointerButton::Secondary);
+    h.record("the menu of a found file");
+    h.key(Modifiers::NONE, Key::Escape);
+    let found = h.in_panel("\u{1f4dd} plan.md");
+    h.drag(found, Pos2::new(500.0, 400.0));
+    h.settle("it in an editor", |p| p.panes.len() == 2);
+    h.record("dragged onto the terminal");
 }
