@@ -6,6 +6,7 @@ use egui::PointerButton;
 use super::same_frame::editing;
 use super::splits::{on_bar, place_of};
 use super::tabs::{in_bar, tabs};
+use crate::app::features::panes::pty_resize::SETTLE;
 use crate::app::testkit::{Area, Harness, Scenario};
 use crate::shortcuts::AppAction;
 
@@ -26,6 +27,7 @@ pub(super) fn all() -> Vec<Scenario> {
                 "a_restored_tab_picked_by_key_starts_in_that_frame",
                 restored_by_key,
             ),
+            ("try_again_starts_the_terminal_in_that_frame", tried_again),
         ],
     )
 }
@@ -150,11 +152,39 @@ fn key_after_the_bar(h: &mut Harness) {
 /// After a restart the tab behind has not started. A key that goes to it
 /// starts it in that frame, so the next one draws its terminal.
 fn restored_by_key(h: &mut Harness) {
+    restarted_with_a_tab_behind(h);
+    h.shortcuts_at_once(&[AppAction::SwitchToTab1]);
+    h.record_frame("the frame after the switch");
+    h.settle("started", |p| p.sessions.len() == 2);
+}
+
+/// Alpha's two terminals after a restart: the tab in front has started.
+fn restarted_with_a_tab_behind(h: &mut Harness) {
     h.start_in_alpha();
     h.open_terminal();
     h.restart();
     h.settle("the tab in front", |p| p.sessions.len() == 1);
-    h.shortcuts_at_once(&[AppAction::SwitchToTab1]);
-    h.record_frame("the frame after the switch");
-    h.settle("started", |p| p.sessions.len() == 2);
+}
+
+/// "Try Again" on a terminal that could not be started is heeded before the
+/// restored terminals on screen are started, so it runs in that frame; and
+/// those are started before the panes are measured, so the size it is given
+/// has settled `SETTLE` after that frame.
+fn tried_again(h: &mut Harness) {
+    h.start_in_alpha();
+    h.break_shells();
+    h.restart();
+    h.settle("said so", |p| p.shows("could not be started"));
+    h.bring_back_shells();
+    let again = h.find_text("Try Again").center();
+    h.move_to(again);
+    h.probe();
+    h.button(PointerButton::Primary, true);
+    h.button(PointerButton::Primary, false);
+    let p = h.now();
+    assert_eq!(p.sessions.len(), 1, "started as it was asked");
+    let started_at = p.sessions[0].size;
+    h.advance(SETTLE);
+    assert_ne!(h.now().sessions[0].size, started_at, "resized by now");
+    h.record("at its pane's size");
 }

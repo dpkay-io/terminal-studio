@@ -133,7 +133,6 @@ Nothing in the app reaches these. Left as they are; removing them is a change of
 | `src/app/drag.rs` | `DropTarget::TabBar` and `PaneArea`, and `DragPayload::Session`, are made only by tests; their arms in `resolve` and `resolve_group` |
 | `src/app/drag.rs` | the three fallbacks of `resolve_group` and `resolve`: a tab not found in the split that holds it, a `(None, _)` payload that is neither a session nor a file, and the final `_` arm |
 | `src/app/state.rs` | the arms of `execute_drag_action` for those (`ReorderTab`, `ExtractFromSplitAndInsert`, the `Insert…Pane` ones outside a split), `insert_pane_entry`, the `InsertTerminalInGroup` arm, `create_terminal_pane_for_session`, the session and workspace arms of `create_pane_for_payload` |
-| `src/app.rs` | `PaneContextAction::Close`, `MoveToTab`, `SplitHorizontal`, `SplitVertical` in `render_window_body` (never made); the `MergeOperation::None` arms |
 | `src/app/pane_state.rs` | `focused_group_mut` (no caller) |
 | `src/app/markdown.rs` | the definition list arms of `start` and `end`: the parser is not asked for definition lists |
 | `src/app/ui/dialogs.rs` | `CloseAllTarget::ActiveGroup` (only the default value; nothing asks for it), so its arms in `close_all_pane_ids` and `render_close_all_confirm`, and the pruning of a partly closed pane tree in `close_panes` |

@@ -14,19 +14,19 @@ impl App {
     /// and resizes the terminals whose size has settled.
     pub(super) fn resize_terminals(
         &mut self,
-        rects: Vec<(u32, egui::Rect)>,
+        rects: &[(u32, egui::Rect)],
         cell: egui::Vec2,
         ctx: &egui::Context,
     ) {
         self.drop_pane_rects.clear();
-        self.drop_pane_rects.extend_from_slice(&rects);
+        self.drop_pane_rects.extend_from_slice(rects);
         let now = crate::clock::now();
         self.measure_terminals(rects, cell, now);
         self.apply_settled_sizes(now, ctx);
     }
 
-    fn measure_terminals(&mut self, rects: Vec<(u32, egui::Rect)>, cell: egui::Vec2, now: Instant) {
-        for (pane_id, content_rect) in rects {
+    fn measure_terminals(&mut self, rects: &[(u32, egui::Rect)], cell: egui::Vec2, now: Instant) {
+        for &(pane_id, content_rect) in rects {
             let Some(pane) = self.pane_state.find(pane_id) else {
                 continue;
             };

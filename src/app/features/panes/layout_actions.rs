@@ -6,21 +6,9 @@ use crate::app::ui::SplitEdit;
 use crate::app::App;
 use crate::editor_group::GroupNode;
 
-impl LayoutRequests {
-    /// These, over what was asked for `earlier`: what a frame's keys ask wins.
-    pub(super) fn over(self, earlier: Self) -> Self {
-        Self {
-            split: self.split.or(earlier.split),
-            unsplit: self.unsplit.or(earlier.unsplit),
-            close_pane: self.close_pane || earlier.close_pane,
-            activate_pane: self.activate_pane.or(earlier.activate_pane),
-        }
-    }
-}
-
 /// Apply `edit` to `layout`; whether its split was there. One for a split
 /// no longer in `layout` (closed while its menu was open) changes nothing.
-pub(in crate::app) fn apply_to_layout(layout: &mut GroupNode, edit: SplitEdit) -> bool {
+fn apply_to_layout(layout: &mut GroupNode, edit: SplitEdit) -> bool {
     match edit {
         SplitEdit::Resize { split_id, ratio } => match layout.find_split_ratio_mut(split_id) {
             Some(r) => {
@@ -37,9 +25,9 @@ impl App {
     /// Apply this frame's divider edits, once every split is drawn. A flip
     /// is saved at once (the layout is part of the session); the terminals
     /// follow their panes' new sizes as on any resize.
-    pub(in crate::app) fn apply_split_edits(&mut self, edits: Vec<SplitEdit>) {
+    pub(super) fn apply_split_edits(&mut self, edits: &[SplitEdit]) {
         let mut flipped = false;
-        for edit in edits {
+        for &edit in edits {
             if apply_to_layout(&mut self.pane_state.group_layout, edit) {
                 flipped |= matches!(edit, SplitEdit::Flip { .. });
                 continue;
@@ -87,35 +75,7 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::app::unsplit::Unsplit;
     use crate::pane_tree::SplitDir;
-
-    #[test]
-    fn a_frames_keys_win_over_what_was_asked_before_it() {
-        let earlier = || LayoutRequests {
-            split: Some(SplitDir::Horizontal),
-            unsplit: Some(Unsplit::All),
-            close_pane: true,
-            activate_pane: Some(1),
-        };
-        let kept = LayoutRequests::default().over(earlier());
-        assert_eq!(kept.split, Some(SplitDir::Horizontal));
-        assert_eq!(kept.unsplit, Some(Unsplit::All));
-        assert!(kept.close_pane);
-        assert_eq!(kept.activate_pane, Some(1));
-
-        let keys = LayoutRequests {
-            split: Some(SplitDir::Vertical),
-            unsplit: Some(Unsplit::Split(4)),
-            close_pane: false,
-            activate_pane: Some(2),
-        };
-        let won = keys.over(earlier());
-        assert_eq!(won.split, Some(SplitDir::Vertical));
-        assert_eq!(won.unsplit, Some(Unsplit::Split(4)));
-        assert!(won.close_pane, "a close asked for is never taken back");
-        assert_eq!(won.activate_pane, Some(2));
-    }
 
     fn pair() -> GroupNode {
         GroupNode::Split {

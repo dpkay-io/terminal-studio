@@ -41,6 +41,16 @@ impl LayoutRequests {
         } = self;
         split.is_some() || unsplit.is_some() || *close_pane || activate_pane.is_some()
     }
+
+    /// These, over what was asked for `earlier`: what a frame's keys ask wins.
+    pub(super) fn over(self, earlier: Self) -> Self {
+        Self {
+            split: self.split.or(earlier.split),
+            unsplit: self.unsplit.or(earlier.unsplit),
+            close_pane: self.close_pane || earlier.close_pane,
+            activate_pane: self.activate_pane.or(earlier.activate_pane),
+        }
+    }
 }
 
 impl App {
@@ -339,6 +349,33 @@ mod tests {
     /// The right panel's notes: text box and preview.
     fn notes() -> [egui::Id; 2] {
         [id("notes"), id("notes_preview")]
+    }
+
+    #[test]
+    fn a_frames_keys_win_over_what_was_asked_before_it() {
+        let earlier = || LayoutRequests {
+            split: Some(SplitDir::Horizontal),
+            unsplit: Some(Unsplit::All),
+            close_pane: true,
+            activate_pane: Some(1),
+        };
+        let kept = LayoutRequests::default().over(earlier());
+        assert_eq!(kept.split, Some(SplitDir::Horizontal));
+        assert_eq!(kept.unsplit, Some(Unsplit::All));
+        assert!(kept.close_pane);
+        assert_eq!(kept.activate_pane, Some(1));
+
+        let keys = LayoutRequests {
+            split: Some(SplitDir::Vertical),
+            unsplit: Some(Unsplit::Split(4)),
+            close_pane: false,
+            activate_pane: Some(2),
+        };
+        let won = keys.over(earlier());
+        assert_eq!(won.split, Some(SplitDir::Vertical));
+        assert_eq!(won.unsplit, Some(Unsplit::Split(4)));
+        assert!(won.close_pane, "a close asked for is never taken back");
+        assert_eq!(won.activate_pane, Some(2));
     }
 
     #[test]

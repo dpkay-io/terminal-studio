@@ -68,15 +68,15 @@ impl PanesDrawn {
 
 impl App {
     /// Does what drawing the panes collected. The order matters: the layout
-    /// first; what was typed before it is saved, and saved before a tab asked
-    /// to close goes; then the focus, so that a restored terminal it brings
-    /// on screen starts in this frame; the terminals' sizes last.
+    /// first; then typed text, saves and closes, in that order, so a closing
+    /// tab loses nothing; then the focus, so that a restored terminal it
+    /// brings on screen starts in this frame; the terminals' sizes last.
     pub(in crate::app) fn apply_panes_drawn(&mut self, drawn: PanesDrawn, ctx: &egui::Context) {
         let asked = drawn.keys.over(drawn.asked_before);
         let asked_pane = asked.activate_pane;
 
         self.terminal.window.ime.end_frame();
-        self.apply_split_edits(drawn.split_edits);
+        self.apply_split_edits(&drawn.split_edits);
         self.apply_layout_requests(asked, ctx);
         self.apply_tab_bar_actions();
         self.apply_pane_context_actions(drawn.context_actions);
@@ -88,7 +88,7 @@ impl App {
         self.focus_after_click(drawn.clicked_split, asked_pane);
         self.start_shown_restored_sessions(ctx);
         self.take_claude_ids();
-        self.toggle_previews(drawn.preview_toggles);
-        self.resize_terminals(drawn.rects, drawn.cell, ctx);
+        self.toggle_previews(&drawn.preview_toggles);
+        self.resize_terminals(&drawn.rects, drawn.cell, ctx);
     }
 }

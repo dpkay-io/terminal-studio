@@ -160,7 +160,7 @@ Left out of the plan's signatures: `TabStripResponse` has no context menu (the t
 
 Left for later tasks:
 
-- Tabs that run no shell are still built by hand (`PaneEntry { .. }`) in `open_paths.rs`, `conflict_pane.rs`, `git_actions.rs` (`new_diff_pane`), `split_terminal.rs`, `new_pane_scope.rs`, `state.rs`, `ui/dialogs.rs` and `ui/left_panel/context_menu.rs`; `PaneState::add_tab` (`new_tab.rs`) is the one way they can move to.
+- Tabs that run no shell are still built by hand (`PaneEntry { .. }`) in `open_paths.rs`, `conflict_pane.rs`, `features/git/open_files.rs` (`new_diff_pane`), `split_terminal.rs`, `new_pane_scope.rs`, `state.rs`, `ui/dialogs.rs` and `ui/left_panel/context_menu.rs`; `PaneState::add_tab` (`new_tab.rs`) is the one way they can move to.
 - `md_prefer_preview` and `auto_opened_md` are not the panel's alone: the editor and the terminal's links use them (Task 17).
 
 ## Tasks 16 and 17: the terminal's folder
