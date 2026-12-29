@@ -7,10 +7,10 @@
 //! the panels are drawn and some after. And a tab that was clicked, or that a
 //! shortcut led to, has the keyboard in the next frame only. So a frame gets
 //! typing, one shortcut or clicks: where one follows another, it waits for the
-//! next frame, as does all after it. Typing waits one more: a tab, a dialog or
-//! a box that a shortcut or a click opened has to be drawn before it can take
-//! the keyboard. So does a shortcut after a click: some buttons, such as a
-//! split's, ask the next frame to do their work.
+//! next frame, as does all after it. What follows a shortcut or a click waits
+//! one more: a tab, a dialog or a box that one opened has to be drawn before it
+//! can take the keyboard, and some, such as New File or a split's button, ask
+//! the next frame to do their work.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -68,7 +68,8 @@ impl Step {
     fn waits_after(self, before: Self) -> bool {
         match before {
             Self::Typing => false,
-            Self::Shortcut => self == Self::Typing,
+            Self::Shortcut => true,
+            // One that waits would make double clicks and drags lag.
             Self::Click => self != Self::Click,
         }
     }
@@ -317,7 +318,8 @@ mod tests {
     }
 
     /// The bug: a split's button asks the next frame for the split. A shortcut
-    /// for another split was read there too, and only one was made.
+    /// for another split was read there too, and only one was made. New File
+    /// does the same, so a shortcut for a terminal came before it.
     #[test]
     fn a_shortcut_waits_until_a_click_has_done_its_work() {
         let click = [button(true), button(false)];
@@ -325,7 +327,13 @@ mod tests {
         let all = [&click[..], &[switcher.clone(), close.clone()]].concat();
         assert_eq!(
             frames(all),
-            [click.to_vec(), vec![], vec![switcher.clone()], vec![close]]
+            [
+                click.to_vec(),
+                vec![],
+                vec![switcher.clone()],
+                vec![],
+                vec![close]
+            ]
         );
         // Also one that came only in the frame after the click's.
         let mut order = order();
@@ -354,6 +362,7 @@ mod tests {
             [
                 vec![typed("a")],
                 vec![switcher],
+                vec![],
                 vec![close],
                 vec![],
                 vec![typed("b"), press(Modifiers::NONE, Key::Enter)],
@@ -450,7 +459,10 @@ mod tests {
     fn a_shortcut_pressed_twice_is_done_twice() {
         let both = [command(Key::K), let_go(Key::K), command(Key::K)];
         let [first, up, second] = both.clone();
-        assert_eq!(frames(both.to_vec()), [vec![first, up], vec![second]]);
+        assert_eq!(
+            frames(both.to_vec()),
+            [vec![first, up], vec![], vec![second]]
+        );
     }
 
     /// Or a slow frame would fall ever further behind the key.
