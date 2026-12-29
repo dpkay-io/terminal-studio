@@ -76,8 +76,10 @@ pub(super) fn take_for_front(
         };
         if is_free {
             m.request_focus(widget);
-            // A Tab or an arrow of this frame is the tab's, not egui's to
-            // move the keyboard on with.
+        }
+        if m.focused() == Some(widget) {
+            // A Tab or an arrow is the tab's, not egui's to move the keyboard
+            // on with, as it does until a text box has had it for a frame.
             m.move_focus(FocusDirection::None);
         }
     });
@@ -291,13 +293,17 @@ mod tests {
     }
 
     #[test]
-    fn tab_and_arrows_of_that_frame_do_not_move_the_keyboard_on() {
+    fn tab_and_arrows_of_the_first_frames_do_not_move_the_keyboard_on() {
         for key in [egui::Key::Tab, egui::Key::ArrowUp, egui::Key::ArrowDown] {
-            let mut tabs = Tabs::new(TERMINAL);
-            tabs.frame(EDITORS[0], vec![key_pressed(key)]);
-            tabs.frame(EDITORS[0], vec![typed("x")]);
-            let focused = tabs.ctx.memory(|m| m.focused());
-            assert_eq!(focused, Some(box_of(EDITORS[0])), "{key:?}");
+            for frames_before in 0..3 {
+                let mut tabs = Tabs::new(TERMINAL);
+                (0..frames_before).for_each(|_| tabs.frame(EDITORS[0], Vec::new()));
+                tabs.frame(EDITORS[0], vec![key_pressed(key)]);
+                tabs.frame(EDITORS[0], vec![typed("x")]);
+                let focused = tabs.ctx.memory(|m| m.focused());
+                let front = Some(box_of(EDITORS[0]));
+                assert_eq!(focused, front, "{key:?} after {frames_before}");
+            }
         }
     }
 

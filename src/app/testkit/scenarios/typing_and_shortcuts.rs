@@ -88,15 +88,18 @@ fn around_a_new_file(h: &mut Harness) {
     assert_eq!(h.typed(1), b"old");
 }
 
+/// The switcher's box is there once a slash asked for it.
 fn into_what_opened(h: &mut Harness) {
     two_terminals(h);
-    for (opens, typed) in [
-        (AppAction::OpenQuickSwitcher, "/zs"),
-        (AppAction::CommandPalette, "zs"),
+    for (opens, first, more) in [
+        (AppAction::OpenQuickSwitcher, '/', "zs"),
+        (AppAction::CommandPalette, 'z', "s"),
     ] {
         h.send_shortcut(opens);
-        text(h, typed);
+        let key = h.press_char(first).expect("a key");
         h.frame();
+        h.release(key);
+        h.type_text(more);
         h.settle("typed into its box", |p| p.shows("zs"));
         h.record("looked for");
         h.escape();

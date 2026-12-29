@@ -165,8 +165,8 @@ fn enter_as_it_closes(h: &mut Harness) {
     assert!(on_disk(h, "story.txt").starts_with("kept and typed\n"));
 }
 
-/// The file was changed by another program: one question, and the tab closes
-/// once it is answered.
+/// The file was changed by another program: one question, about the save. It
+/// is on screen before the tab is to close, so the tab stays.
 fn asked_as_it_closes(h: &mut Harness) {
     editing(h, "story.txt");
     h.type_text(" and typed");
@@ -176,8 +176,10 @@ fn asked_as_it_closes(h: &mut Harness) {
     assert_eq!((p.panes.len(), p.dialogs.len()), (2, 1), "{:?}", p.dialogs);
     h.record("asked once");
     h.click_text("Replace File");
-    assert_eq!(h.probe().panes.len(), 1, "closed");
     assert_eq!(on_disk(h, "story.txt"), "kept and typed\n");
+    assert_eq!(h.probe().panes.len(), 2, "still open");
+    close_at_once(h);
+    assert_eq!(h.probe().panes.len(), 1, "saved, so it closes unasked");
 }
 
 fn settled_as_it_closes(h: &mut Harness) {
