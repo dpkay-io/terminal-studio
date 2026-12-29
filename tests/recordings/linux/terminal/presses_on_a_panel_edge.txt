@@ -484,7 +484,7 @@ session 1: zsh "Session 1" 81×45 in /tmp/ts-scenarios/presses_on_a_panel_edge/w
 panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha
 
-== 5. scrolled in the frame the panel took the drag
+== 5. the wheel turned in the frame the panel took the drag
 -- drawn
 window 1 "alpha — alpha"
   within 0,0 1280×800
@@ -610,52 +610,52 @@ window 1 "alpha — alpha"
     text 1081.19,783.19 5.64×11.47 "−" #000000
   within 400,28 700×750
     box 400,28 700×750 #1e1e2e
-    text 404,30 50.43×16.31 "old 48" #cdd6f4
-    text 404,46 50.43×16.31 "old 49" #cdd6f4
-    text 404,63 50.43×16.31 "old 50" #cdd6f4
-    text 404,79 50.43×16.31 "old 51" #cdd6f4
-    text 404,95 50.43×16.31 "old 52" #cdd6f4
-    text 404,112 50.43×16.31 "old 53" #cdd6f4
-    text 404,128 50.43×16.31 "old 54" #cdd6f4
-    text 404,144 50.43×16.31 "old 55" #cdd6f4
-    text 404,161 50.43×16.31 "old 56" #cdd6f4
-    text 404,177 50.43×16.31 "old 57" #cdd6f4
-    text 404,193 50.43×16.31 "old 58" #cdd6f4
-    text 404,209 50.43×16.31 "old 59" #cdd6f4
-    text 404,226 50.43×16.31 "old 60" #cdd6f4
-    text 404,242 50.43×16.31 "old 61" #cdd6f4
-    text 404,258 50.43×16.31 "old 62" #cdd6f4
-    text 404,275 50.43×16.31 "old 63" #cdd6f4
-    text 404,291 50.43×16.31 "old 64" #cdd6f4
-    text 404,307 50.43×16.31 "old 65" #cdd6f4
-    text 404,324 50.43×16.31 "old 66" #cdd6f4
-    text 404,340 50.43×16.31 "old 67" #cdd6f4
-    text 404,356 50.43×16.31 "old 68" #cdd6f4
-    text 404,373 50.43×16.31 "old 69" #cdd6f4
-    text 404,389 50.43×16.31 "old 70" #cdd6f4
-    text 404,405 50.43×16.31 "old 71" #cdd6f4
-    text 404,422 50.43×16.31 "old 72" #cdd6f4
-    text 404,438 50.43×16.31 "old 73" #cdd6f4
-    text 404,454 50.43×16.31 "old 74" #cdd6f4
-    text 404,470 50.43×16.31 "old 75" #cdd6f4
-    text 404,487 50.43×16.31 "old 76" #cdd6f4
-    text 404,503 50.43×16.31 "old 77" #cdd6f4
-    text 404,519 50.43×16.31 "old 78" #cdd6f4
-    text 404,536 50.43×16.31 "old 79" #cdd6f4
-    text 404,552 50.43×16.31 "old 80" #cdd6f4
-    text 404,568 50.43×16.31 "old 81" #cdd6f4
-    text 404,585 50.43×16.31 "old 82" #cdd6f4
-    text 404,601 50.43×16.31 "old 83" #cdd6f4
-    text 404,617 50.43×16.31 "old 84" #cdd6f4
-    text 404,634 50.43×16.31 "old 85" #cdd6f4
-    text 404,650 50.43×16.31 "old 86" #cdd6f4
-    text 404,666 50.43×16.31 "old 87" #cdd6f4
-    text 404,683 50.43×16.31 "old 88" #cdd6f4
-    text 404,699 50.43×16.31 "old 89" #cdd6f4
-    text 404,715 50.43×16.31 "old 90" #cdd6f4
-    text 404,731 50.43×16.31 "old 91" #cdd6f4
-    text 404,748 50.43×16.31 "old 92" #cdd6f4
-    box 1096,413.14 4×304.05 r2 #767676a0
+    text 404,30 50.43×16.31 "old 57" #cdd6f4
+    text 404,46 50.43×16.31 "old 58" #cdd6f4
+    text 404,63 50.43×16.31 "old 59" #cdd6f4
+    text 404,79 50.43×16.31 "old 60" #cdd6f4
+    text 404,95 50.43×16.31 "old 61" #cdd6f4
+    text 404,112 50.43×16.31 "old 62" #cdd6f4
+    text 404,128 50.43×16.31 "old 63" #cdd6f4
+    text 404,144 50.43×16.31 "old 64" #cdd6f4
+    text 404,161 50.43×16.31 "old 65" #cdd6f4
+    text 404,177 50.43×16.31 "old 66" #cdd6f4
+    text 404,193 50.43×16.31 "old 67" #cdd6f4
+    text 404,209 50.43×16.31 "old 68" #cdd6f4
+    text 404,226 50.43×16.31 "old 69" #cdd6f4
+    text 404,242 50.43×16.31 "old 70" #cdd6f4
+    text 404,258 50.43×16.31 "old 71" #cdd6f4
+    text 404,275 50.43×16.31 "old 72" #cdd6f4
+    text 404,291 50.43×16.31 "old 73" #cdd6f4
+    text 404,307 50.43×16.31 "old 74" #cdd6f4
+    text 404,324 50.43×16.31 "old 75" #cdd6f4
+    text 404,340 50.43×16.31 "old 76" #cdd6f4
+    text 404,356 50.43×16.31 "old 77" #cdd6f4
+    text 404,373 50.43×16.31 "old 78" #cdd6f4
+    text 404,389 50.43×16.31 "old 79" #cdd6f4
+    text 404,405 50.43×16.31 "old 80" #cdd6f4
+    text 404,422 50.43×16.31 "old 81" #cdd6f4
+    text 404,438 50.43×16.31 "old 82" #cdd6f4
+    text 404,454 50.43×16.31 "old 83" #cdd6f4
+    text 404,470 50.43×16.31 "old 84" #cdd6f4
+    text 404,487 50.43×16.31 "old 85" #cdd6f4
+    text 404,503 50.43×16.31 "old 86" #cdd6f4
+    text 404,519 50.43×16.31 "old 87" #cdd6f4
+    text 404,536 50.43×16.31 "old 88" #cdd6f4
+    text 404,552 50.43×16.31 "old 89" #cdd6f4
+    text 404,568 50.43×16.31 "old 90" #cdd6f4
+    text 404,585 50.43×16.31 "old 91" #cdd6f4
+    text 404,601 50.43×16.31 "old 92" #cdd6f4
+    text 404,617 50.43×16.31 "old 93" #cdd6f4
+    text 404,634 50.43×16.31 "old 94" #cdd6f4
+    text 404,650 50.43×16.31 "old 95" #cdd6f4
+    text 404,666 50.43×16.31 "old 96" #cdd6f4
+    text 404,683 50.43×16.31 "old 97" #cdd6f4
+    text 404,699 50.43×16.31 "old 98" #cdd6f4
+    text 404,715 50.43×16.31 "old 99" #cdd6f4
+    text 404,731 59.43×16.31 "old 100" #cdd6f4
+    box 404,747.75 8.43×16.31 #cececec8
+    box 1096,473.95 4×304.05 r2 #767676a0
 -- window
 "alpha — alpha" 1280×800 at 100,60, focused, pointer Default, not drawn again by itself
 -- state
@@ -663,6 +663,6 @@ focus: pane 0 in split 1
 splits: 1
 split 1: panes [0], shows 0
 pane 0: terminal "alpha", session 1, in alpha
-session 1: zsh "Session 1" 81×45 in /tmp/ts-scenarios/presses_on_a_panel_edge/work/alpha, 66 lines of history, scrolled back 9
+session 1: zsh "Session 1" 81×45 in /tmp/ts-scenarios/presses_on_a_panel_edge/work/alpha, 66 lines of history
 panels: left shown, right shown with Directory
 workspaces: alpha; active: alpha

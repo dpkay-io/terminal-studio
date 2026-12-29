@@ -207,10 +207,8 @@ fn presses_on_an_edge(h: &mut Harness) {
     h.button(PointerButton::Primary, false);
     h.record("the wheel turned during a panel drag");
 
-    // With no program taking the mouse the press on the edge begins a
-    // selection, which the frame of the first move gives up to the panel. A
-    // wheel turn in that very frame still scrolls: whether a widget drags was
-    // asked before.
+    // Nor does it scroll with no program taking the mouse, also in the very
+    // frame of the first move.
     h.shell_prints(1, b"\x1b[?1003l\x1b[?1002l\x1b[?1006l");
     h.shell_prints(1, numbered(100).as_bytes());
     let edge = at_the_panel_edge(h);
@@ -227,10 +225,10 @@ fn presses_on_an_edge(h: &mut Harness) {
         modifiers: Modifiers::NONE,
     });
     h.frame();
-    assert!(h.probe().sessions[0].scrolled_back > 0);
+    assert_eq!(h.probe().sessions[0].scrolled_back, 0);
     h.move_to(inside);
     h.button(PointerButton::Primary, false);
-    h.record("scrolled in the frame the panel took the drag");
+    h.record("the wheel turned in the frame the panel took the drag");
 }
 
 /// The underline of a link whose first row is scrolled out of view.
