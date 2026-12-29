@@ -3,6 +3,7 @@
 
 use egui::{Key, Modifiers, PointerButton};
 
+use super::same_frame::send_click;
 use super::typing_ahead::two_terminals;
 use super::windows::two_windows;
 use crate::app::testkit::{Area, Harness, Scenario};
@@ -13,6 +14,10 @@ pub(super) fn all() -> Vec<Scenario> {
         Area::Terminal,
         &[
             ("typed_after_a_command_was_picked", after_a_command),
+            (
+                "a_tab_clicked_after_a_command_closed_one",
+                clicked_after_a_command,
+            ),
             ("typed_after_the_slash_of_a_search", after_a_slash),
             ("typed_after_a_new_name", after_a_new_name),
             ("typed_after_a_picker_was_closed", after_escape),
@@ -69,6 +74,29 @@ fn after_a_command(h: &mut Harness) {
     h.wipe_early_echo(2);
     h.record("typed into the new one");
     assert_eq!(h.typed(1), b"");
+}
+
+/// The tab in front closes, and the click on another counts: it was lost.
+fn clicked_after_a_command(h: &mut Harness) {
+    two_terminals(h);
+    h.open_terminal();
+    let first = h.name_of(1);
+    let one = h.in_list(&first);
+    h.rename_row(one, "one");
+    let one = h.in_list("one");
+    h.press_shortcut(AppAction::CommandPalette);
+    h.type_text("Close current pane");
+    h.move_to(one);
+    h.send_keys(&[ENTER]);
+    send_click(h);
+    h.frame();
+    h.settle("two tabs", |p| p.sessions.len() == 2);
+    let p = h.probe();
+    let left: Vec<_> = p.sessions.iter().map(|session| session.id).collect();
+    assert_eq!(left, [1, 2], "the one in front closed");
+    let front = p.focused_pane.and_then(|id| p.pane(id)?.session);
+    assert_eq!(front, Some(1), "the click was not lost");
+    h.record("the one clicked in front");
 }
 
 fn after_a_slash(h: &mut Harness) {
