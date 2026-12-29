@@ -12,6 +12,7 @@ mod editor;
 mod failures;
 mod files;
 mod finder_more;
+mod frame_order;
 mod git;
 mod git_history;
 mod git_menus;
@@ -75,6 +76,7 @@ pub(super) fn all() -> Vec<Scenario> {
         restore_more::all(),
         saved_by_hand::all(),
         same_frame::all(),
+        frame_order::all(),
         typing_ahead::all(),
         saving_more::all(),
         failures::all(),

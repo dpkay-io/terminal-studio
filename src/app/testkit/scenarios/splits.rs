@@ -32,7 +32,7 @@ fn side_by_side(h: &mut Harness) {
 }
 
 /// What `glyph`'s button is on the info bar of the split showing `pane`.
-fn on_bar(h: &mut Harness, pane: Rect, glyph: &str) -> Pos2 {
+pub(super) fn on_bar(h: &mut Harness, pane: Rect, glyph: &str) -> Pos2 {
     let found = h.texts(glyph);
     let button = found
         .iter()
@@ -42,7 +42,7 @@ fn on_bar(h: &mut Harness, pane: Rect, glyph: &str) -> Pos2 {
 }
 
 /// Where the pane with `session`'s terminal is.
-fn place_of(h: &mut Harness, session: u32) -> Rect {
+pub(super) fn place_of(h: &mut Harness, session: u32) -> Rect {
     let p = h.probe();
     let pane = p.panes.iter().find(|pane| pane.session == Some(session));
     pane.and_then(|pane| pane.rect).expect("it is on screen")
