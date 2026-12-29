@@ -171,27 +171,59 @@ mod tests {
     /// The width of the ring of `focus_ring.rs`.
     const RING_W: f32 = 1.5;
 
-    /// Faint today (bugs.md): the error colour picked for the plain button's
-    /// fill at rest, on the fill it has while hovered or focused.
-    const KNOWN: [(&str, f32); 8] = [
-        ("CatppuccinMocha", 4.48),
-        ("Dracula", 4.15),
-        ("SolarizedDark", 3.79),
-        ("GruvboxDark", 4.24),
-        ("TokyoNight", 4.08),
-        ("OneDark", 4.16),
-        ("Monokai", 4.30),
-        ("GitHubDark", 3.82),
+    /// Faint today (bugs.md): a colour picked for the plain button's fill at
+    /// rest, on the fill it has while hovered or focused. By page, the state
+    /// its specimens' names start with and the word; then each theme's ratio.
+    type Faint = (
+        &'static str,
+        &'static str,
+        &'static str,
+        &'static [(&'static str, f32)],
+    );
+    const KNOWN: [Faint; 2] = [
+        (
+            "accent_button",
+            "small",
+            "+",
+            &[
+                ("SolarizedDark", 3.90),
+                ("OneDark", 4.44),
+                ("SolarizedLight", 4.10),
+            ],
+        ),
+        (
+            "plain_buttons",
+            "danger outline",
+            "Delete",
+            &[
+                ("CatppuccinMocha", 4.48),
+                ("Dracula", 4.15),
+                ("SolarizedDark", 3.79),
+                ("GruvboxDark", 4.24),
+                ("TokyoNight", 4.08),
+                ("OneDark", 4.16),
+                ("Monokai", 4.30),
+                ("GitHubDark", 3.82),
+            ],
+        ),
     ];
 
+    /// `KNOWN` as the lines the test writes, in the order it meets them.
     fn known() -> Vec<String> {
-        let states = ["hovered", "focused"];
-        let faint = |&(theme, ratio): &(&str, f32)| {
-            states.map(|state| {
-                format!("{theme} plain_buttons, danger outline {state}: Delete {ratio:.2}")
-            })
-        };
-        KNOWN.iter().flat_map(faint).collect()
+        let mut lines = Vec::new();
+        for &id in ThemeId::ALL {
+            let name = format!("{id:?}");
+            for (page, start, word, themes) in KNOWN {
+                for (_, ratio) in themes.iter().filter(|(theme, _)| *theme == name) {
+                    lines.extend(
+                        ["hovered", "focused"].map(|state| {
+                            format!("{name} {page}, {start} {state}: {word} {ratio:.2}")
+                        }),
+                    );
+                }
+            }
+        }
+        lines
     }
 
     #[test]

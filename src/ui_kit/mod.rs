@@ -1,3 +1,4 @@
+mod accent_button;
 mod animation;
 mod badge;
 mod button;
@@ -38,6 +39,7 @@ mod text_field;
 mod toggle;
 mod tooltip;
 
+pub use accent_button::*;
 pub use animation::*;
 pub use badge::*;
 pub use button::*;

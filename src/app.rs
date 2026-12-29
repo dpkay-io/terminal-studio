@@ -1549,31 +1549,17 @@ impl App {
                                                         .on_hover_text(cwd.display().to_string());
                                                     },
                                                 );
-                                                if !already_saved {
-                                                    let save_btn = ui.add(
-                                                        egui::Button::new(
-                                                            egui::RichText::new("+")
-                                                                .size(theme::FONT_UI_SM)
-                                                                .color(
-                                                                    crate::ui_kit::on_plain_button(
-                                                                        ui,
-                                                                        theme::active()
-                                                                            .accent_strong,
-                                                                    ),
-                                                                ),
-                                                        )
-                                                        .corner_radius(theme::R_MD),
-                                                    );
-                                                    if save_btn
+                                                if !already_saved
+                                                    && crate::ui_kit::SmallAccentButton::new("+")
+                                                        .show(ui)
                                                         .on_hover_text("Save as workspace")
                                                         .clicked()
-                                                    {
-                                                        actions.push(
-                                                            RightPanelAction::SaveAsWorkspace(
-                                                                cwd.clone(),
-                                                            ),
-                                                        );
-                                                    }
+                                                {
+                                                    actions.push(
+                                                        RightPanelAction::SaveAsWorkspace(
+                                                            cwd.clone(),
+                                                        ),
+                                                    );
                                                 }
                                             });
                                             // ── Directory search bar (always visible) ──

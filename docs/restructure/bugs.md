@@ -149,6 +149,7 @@ The restructure must not change how the app behaves. Bugs found along the way ar
 | What Tab reaches is filled as if held down, and its words keep the colour picked for rest: a tab not shown reads 4.28 : 1 on Ayu Dark, 2.87 on Catppuccin Latte and 2.33 on Solarized Light, a menu entry and a drop-down's choice 3.24 on Catppuccin Latte (`components/tab_strip` "focused", `components/menu` "focused") | egui fills a focused widget as an active one (`ui_kit/tab_strip.rs`, `ui_kit/menu.rs`, `ui_kit/choices.rs`) | 13 | Fixed in PR #123 |
 | The words of the zoom badge ("125%") are 4.39:1 on their fill in Catppuccin Latte, under WCAG AA | the theme's text on `surface1` as it is, `zoom_badge` (now `ui_kit::PillButton`) | 14 | Fixed in PR #123 |
 | Workspace Settings' "Delete" is under WCAG AA while hovered or focused in eight themes (3.8 to 4.5:1) | the error colour is made readable on the button's fill at rest only (`on_plain_button`, now `ui_kit::DangerOutlineButton`; the gallery's test lists the themes) | 14 | Not fixed |
+| The file panel's "+" (save as workspace) is under WCAG AA while hovered or focused in three themes (Solarized Dark 3.9, Solarized Light 4.1, One Dark 4.4 : 1) | the accent is made readable on the button's fill at rest only (`on_plain_button`, now `ui_kit::SmallAccentButton`; the gallery's test lists the themes) | 15 | Not fixed |
 
 ## Found while fixing those
 

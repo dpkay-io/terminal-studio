@@ -3,6 +3,7 @@
 
 #![allow(unused_braces, reason = "rustfmt puts a long specimen's call in them")]
 
+mod accent_button;
 mod badge;
 mod button;
 mod choices;
@@ -32,6 +33,7 @@ mod toggle;
 mod tooltip;
 
 pub(crate) const PAGES: &[&super::Page] = &[
+    &accent_button::PAGE,
     &badge::PAGE,
     &button::PAGE,
     &choices::PAGE,
