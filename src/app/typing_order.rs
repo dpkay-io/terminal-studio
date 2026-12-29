@@ -9,7 +9,8 @@
 //! typing, one shortcut or clicks: where one follows another, it waits for the
 //! next frame, as does all after it. Typing waits one more: a tab, a dialog or
 //! a box that a shortcut or a click opened has to be drawn before it can take
-//! the keyboard.
+//! the keyboard. So does a shortcut after a click: some buttons, such as a
+//! split's, ask the next frame to do their work.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -47,11 +48,10 @@ struct Given {
     count: usize,
     /// The pass the first of them came in.
     came: u64,
-    /// Whether the frame before got a shortcut or a click, which may have
-    /// moved the keyboard.
-    after_a_move: bool,
-    /// Whether this one did.
-    moves: bool,
+    /// The step the frame before got.
+    after: Option<Step>,
+    /// The one this frame got.
+    step: Option<Step>,
 }
 
 /// What a frame has one kind of.
@@ -60,6 +60,18 @@ enum Step {
     Typing,
     Shortcut,
     Click,
+}
+
+impl Step {
+    /// Whether it can't be read in the frame right after `before`: what that
+    /// asked for, or who has the keyboard then, takes a frame to settle.
+    fn waits_after(self, before: Self) -> bool {
+        match before {
+            Self::Typing => false,
+            Self::Shortcut => self == Self::Typing,
+            Self::Click => self != Self::Click,
+        }
+    }
 }
 
 /// Reads the shortcuts, and puts each window's input in order by them from now
@@ -172,16 +184,12 @@ impl TypingOrder {
         events.append(held);
         events.extend(new);
 
-        let after_a_move = if is_unread {
-            given.after_a_move
-        } else {
-            given.moves
-        };
+        let after = if is_unread { given.after } else { given.step };
         let (begun, next) = first_step(events, &self.shortcuts);
-        let types = begun.as_ref().is_some_and(|b| b.step == Step::Typing);
-        let split = match &begun {
-            Some(begun) if types && after_a_move => Some(begun.at),
-            _ => next,
+        let waits = |begun: &&Begun| after.is_some_and(|after| begun.step.waits_after(after));
+        let (split, step) = match begun.as_ref().filter(waits) {
+            Some(begun) => (Some(begun.at), None),
+            None => (next, begun.map(|begun| begun.step)),
         };
         if let Some(split) = split {
             *held = events.split_off(split);
@@ -190,8 +198,8 @@ impl TypingOrder {
             pass: now,
             count: events.len(),
             came,
-            after_a_move,
-            moves: begun.is_some() && !types,
+            after,
+            step,
         };
         came
     }
@@ -306,6 +314,27 @@ mod tests {
                 vec![typed("b"), typed("c")]
             ]
         );
+    }
+
+    /// The bug: a split's button asks the next frame for the split. A shortcut
+    /// for another split was read there too, and only one was made.
+    #[test]
+    fn a_shortcut_waits_until_a_click_has_done_its_work() {
+        let click = [button(true), button(false)];
+        let (switcher, close) = (command(Key::K), command(Key::W));
+        let all = [&click[..], &[switcher.clone(), close.clone()]].concat();
+        assert_eq!(
+            frames(all),
+            [click.to_vec(), vec![], vec![switcher.clone()], vec![close]]
+        );
+        // Also one that came only in the frame after the click's.
+        let mut order = order();
+        order.order(WINDOW, &mut click.to_vec(), 0);
+        let mut next = vec![switcher.clone()];
+        order.order(WINDOW, &mut next, 1);
+        assert_eq!(next, []);
+        order.order(WINDOW, &mut next, 2);
+        assert_eq!(next, [switcher]);
     }
 
     /// The bugs: typed after the shortcut that closed a tab, it went to that
