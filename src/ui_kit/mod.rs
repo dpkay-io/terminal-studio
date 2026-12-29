@@ -60,7 +60,7 @@ pub use lists::*;
 pub use marks::*;
 pub use menu::*;
 pub use overlay::*;
-pub use overlay_keys::is_top_overlay;
+pub use overlay_keys::{any_overlay_drawn, is_top_overlay};
 pub use path_line::*;
 pub use plain_buttons::*;
 pub use popup::*;
