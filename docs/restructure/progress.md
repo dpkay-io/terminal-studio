@@ -162,3 +162,14 @@ Left for later tasks:
 
 - Tabs that run no shell are still built by hand (`PaneEntry { .. }`) in `open_paths.rs`, `conflict_pane.rs`, `git_actions.rs` (`new_diff_pane`), `split_terminal.rs`, `new_pane_scope.rs`, `state.rs`, `ui/dialogs.rs` and `ui/left_panel/context_menu.rs`; `PaneState::add_tab` (`new_tab.rs`) is the one way they can move to.
 - `md_prefer_preview` and `auto_opened_md` are not the panel's alone: the editor and the terminal's links use them (Task 17).
+
+## Tasks 16 and 17: the terminal's folder
+
+`src/app/features/terminal/` (CLAUDE.md, "Features") has no `view`, `Data` or actions: the renderer draws a terminal and its input acts at once, in the events' order, so its parts are `App` methods over `TerminalState`. `input/mod.rs` holds the order of a frame.
+
+What is pinned of that order, by scenarios: the focus report before the text typed in the same frame, the terminal a frame's events go to read once per frame, and text in the frame whose right press opens the menu (`terminal/several_events_in_one_frame`). Not pinned: that the drag over a widget is read before the selection drag and the mouse reports change what it goes by, and that the selection drag runs before the mouse reports are settled; no input was found that tells the orders apart.
+
+Left for later tasks:
+
+- `app/input.rs` (key bytes, paste bytes) stays: the file drop and the layout keys use it too.
+- `render_window_body` still picks the active terminal and builds `TerminalGeometry` through the pane renderer (Task 20).
