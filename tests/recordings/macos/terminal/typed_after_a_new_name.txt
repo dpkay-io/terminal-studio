@@ -131,7 +131,7 @@ window 1 "alpha — alpha"
     text 184,30 25.43×16.31 "ts$" #cdd6f4
     box 217.71,30 8.43×16.31 #cececec8
 -- shell
-session 2 zsh received "ls"
+session 2 zsh received "\rls"
 -- files
 new data/notes/
 new data/shell-integration/
