@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (2158 on macOS)
+cargo test               # all unit tests (2159 on macOS)
 cargo test --features testkit --test scenarios   # the whole app in recorded scenarios
 cargo test --features testkit --lib testkit      # the scenario harness's own tests
 cargo run --example gallery --features testkit   # every component in each state and theme
@@ -348,7 +348,7 @@ What the check can't see. Layers: a type reached only through a value or method 
 | `src/ui_kit/split_divider.rs` | `Divider::new(id, Axis)` (between two splits: the whole line, grab dots, click for a menu of the caller's; `DividerResponse.dragged_to` keeps the grabbed spot under the pointer) and `PanelDivider` (a side panel's short line, read by `drag_delta()`). Neither knows what it resizes |
 | `src/ui_kit/marks.rs` | `active_bar()` (down the edge of a card with something open), `gradient_separator()` |
 | `src/ui_kit/list_row.rs` | `ListRow::new(id).width().selected().title().kind().subtitle().keys().whole().show(ui)`: a picked row of a dialog's list (the palette): kind chip, title, quiet text or a shortcut chip at the right edge; what doesn't fit ends in … (a subtitle starts with it) and is shown whole on hover; selection and hover fade; hand |
-| `src/ui_kit/lists.rs` | `step_selection()` (arrow keys) and `select_row()` (the row the mouse is moved to; one that only rests there selects nothing), for the palette's lists |
+| `src/ui_kit/lists.rs` | `allocate_row()`: room for a row that is known by what it stands for, so that a press or an open menu stays with it as rows above come and go; `step_selection()` (arrow keys) and `select_row()` (the row the mouse is moved to; one that only rests there selects nothing), for the palette's lists |
 | `src/ui_kit/overlay.rs` | `overlay()`: what every dialog, picker and the palette is drawn on — the window behind dimmed and out of reach (clicks, scrolling, Tab, arrows; a text box behind gives the keyboard up), the one opened last on top. On egui's `Foreground`, so menus and drop-downs opened from a dialog are drawn over it. A click outside closes only where the caller lets it. A centred one goes back to the middle when its size changes by more than a pixel's rounding |
 | `src/ui_kit/keyboard_return.rs` | `give_keyboard_back()`: once the last overlay is closed, the text box it took the keyboard from has it again, unless it led to a tab (`times_tab_asked_for`: also to the active one, as Focus terminal does) or another text box. Last in each window's frame |
 | `src/ui_kit/overlay_keys.rs` | Which open overlay is on top: Escape (`escape_closes()`, asked by `overlay()`) closes the one opened last, `is_top_overlay()` |
@@ -801,7 +801,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/ui_kit/search_field.rs` | 5 | draws as the function it replaced (empty, typed, with the keyboard, room after), takes the keyboard when asked and Escape ends the search, text pointer unless disabled, one Tab stop, magnifier AA in every theme |
 | `src/ui_kit/split_divider.rs` | 4 | both dividers draw as what they replaced (rest, hover, drag, menu open), where a dragged line is to go, disabled keeps the arrow |
 | `src/app/features/right_panel/markdown_tab.rs` | 2 | the tab's name and count, a click on a file, its × and Close All answer for themselves |
-| `src/ui_kit/lists.rs` | 2 | the arrow keys stay in the list; only a moving mouse selects, the keys move on under a resting one and scroll |
+| `src/ui_kit/lists.rs` | 3 | a row pressed is the one clicked though one above it goes; the arrow keys stay in the list; only a moving mouse selects, the keys move on under a resting one and scroll |
 | `src/ui_kit/text.rs` | 6 | each text style as before, text too long ends in an ellipsis and fits, secondary and muted text AA on a dialog in every theme; a sized text cut to one line at its width and whole when it fits, an unwrapped one on one line however long, a wrapped one broken at its width, each in the size and colour asked for |
 | `src/ui_kit/plain_buttons.rs` | 3 | both draw as the egui they replaced, hand unless disabled |
 | `src/ui_kit/gallery/pages/tab_strip.rs` | 1 | the tabs written out in the first specimen draw as the shared ones, hover texts included |
@@ -901,7 +901,7 @@ Color32::from_rgb(30, 30, 46)
 | `scenarios/limits.rs` | 8 scenarios | too many terminals at once or in all, a shell that cannot be run, which shell is started |
 | `scenarios/layout.rs` | 4 scenarios | the same work at 427 to 2560 points wide |
 | `tests/structure.rs` | 48 (not in the total) | the rules on the real tree; on made-up input: uses in place, in macros and through re-exports, `egui` in core, test code and undeclared test files, files without a layer, rows without a file, list messages, allowances of unused code and long functions, function lengths, raw controls under other names, plain threads, crate lints |
-| **Total** | **2158 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **2159 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 

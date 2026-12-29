@@ -1189,7 +1189,9 @@ impl App {
         // A row listed twice (under two labels) is renamed in the copy whose
         // menu asked (`renaming`, worked out by the caller).
 
-        let (resp, painter) = ui.allocate_painter(
+        let (resp, painter) = ui_kit::allocate_row(
+            ui,
+            self.vp_id("session_row").with((pane_id, copy)),
             egui::vec2(ui.available_width(), theme::SESSION_ROW_H),
             egui::Sense::click_and_drag(),
         );
