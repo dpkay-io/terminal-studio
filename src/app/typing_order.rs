@@ -6,7 +6,7 @@
 //! click in the same frame. Shortcuts are read apart from typing, some before
 //! the panels are drawn and some after. And a tab that was clicked, or that a
 //! shortcut led to, has the keyboard in the next frame only. So a frame gets
-//! typing, shortcuts or clicks: where one follows another, it waits for the
+//! typing, one shortcut or clicks: where one follows another, it waits for the
 //! next frame, as does all after it. Typing waits one more: a tab, a dialog or
 //! a box that a shortcut or a click opened has to be drawn before it can take
 //! the keyboard.
@@ -14,13 +14,13 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use egui::{Event, ViewportId};
+use egui::{Event, Key, ViewportId};
 
 use super::key_capture;
 use crate::shortcuts::{Shortcut, ShortcutRegistry};
 
 /// Splits each window's input between typing, shortcuts and clicks.
-pub(super) struct TypingOrder {
+struct TypingOrder {
     shortcuts: Arc<ShortcutRegistry>,
     held: HashMap<ViewportId, Held>,
     /// The windows whose last frame got a shortcut or a click, which may have
@@ -45,6 +45,17 @@ enum Step {
     Click,
 }
 
+/// Puts each window's input in order from now on, by the `shortcuts` it gives
+/// back.
+pub(super) fn keep_order(
+    ctx: &egui::Context,
+    shortcuts: ShortcutRegistry,
+) -> Arc<ShortcutRegistry> {
+    let shortcuts = Arc::new(shortcuts);
+    ctx.add_plugin(TypingOrder::new(Arc::clone(&shortcuts)));
+    shortcuts
+}
+
 /// Puts a window's input in order before anything is taken out of it.
 pub(super) fn order_now(ctx: &egui::Context, input: &mut egui::RawInput) {
     ctx.with_plugin(|order: &mut TypingOrder| {
@@ -53,43 +64,69 @@ pub(super) fn order_now(ctx: &egui::Context, input: &mut egui::RawInput) {
     });
 }
 
-/// The kind of step a frame begins with, and where in `events` another kind
-/// does. Shortcuts pressed one after another stay together: one held down
-/// sends itself again and again, and a slow frame would fall ever further
-/// behind it.
-fn first_step(
-    events: &[Event],
-    shortcuts: &ShortcutRegistry,
-) -> (Option<(usize, Step)>, Option<usize>) {
+/// The kind of step a frame begins with, and where in `events` the next step
+/// begins: another kind, or another shortcut. A frame has room for one, such
+/// as the tab to switch to. A key held down, which sends itself again and
+/// again, stays one shortcut: a slow frame would fall ever further behind it.
+fn first_step(events: &[Event], shortcuts: &ShortcutRegistry) -> (Option<Begun>, Option<usize>) {
     let mut typing = None;
-    let mut first: Option<(usize, Step)> = None;
-    let other = events.iter().enumerate().position(|(at, event)| {
+    let mut begun: Option<Begun> = None;
+    let next = events.iter().enumerate().position(|(at, event)| {
+        let key = match event {
+            Event::Key { key, .. } => Some(*key),
+            _ => None,
+        };
+        if let Event::Key { pressed: false, .. } = event {
+            if let Some(begun) = begun.as_mut().filter(|begun| begun.down == key) {
+                begun.down = None;
+            }
+            return false;
+        }
         let shortcut = shortcuts.chord_of(event, &mut typing);
-        step(event, shortcut).is_some_and(|step| first.get_or_insert((at, step)).1 != step)
+        let Some(step) = step(event, shortcut) else {
+            return false;
+        };
+        let Some(begun) = &begun else {
+            begun = Some(Begun {
+                at,
+                step,
+                down: key,
+            });
+            return false;
+        };
+        let pressed_anew = key.is_some() && key != begun.down;
+        begun.step != step || (step == Step::Shortcut && pressed_anew)
     });
-    (first, other)
+    (begun, next)
 }
 
-/// The kind of step `event` is, `shortcut` being the one it belongs to.
+/// The step a frame begins with.
+struct Begun {
+    /// Where among the frame's events.
+    at: usize,
+    step: Step,
+    /// The key that began it, while it is down.
+    down: Option<Key>,
+}
+
+/// The kind of step `event`, no key let go, is, `shortcut` being the one it belongs to.
 fn step(event: &Event, shortcut: Option<&Shortcut>) -> Option<Step> {
     match event {
         // Also when it is let go: that is when it clicks.
         Event::PointerButton { .. } => Some(Step::Click),
         _ if shortcut.is_some() || moves_between_splits(event) => Some(Step::Shortcut),
-        // Letting a key go changes nothing.
-        Event::Key { pressed: false, .. } => None,
         _ if key_capture::is_typed(event) => Some(Step::Typing),
         _ => None,
     }
 }
 
 fn moves_between_splits(event: &Event) -> bool {
-    matches!(event, Event::Key { key, modifiers, pressed: true, .. }
+    matches!(event, Event::Key { key, modifiers, .. }
         if key_capture::split_direction(*key, *modifiers).is_some())
 }
 
 impl TypingOrder {
-    pub(super) fn new(shortcuts: Arc<ShortcutRegistry>) -> Self {
+    fn new(shortcuts: Arc<ShortcutRegistry>) -> Self {
         Self {
             shortcuts,
             held: HashMap::new(),
@@ -106,11 +143,11 @@ impl TypingOrder {
             *events = held.events;
             held.since
         });
-        let (first, mut split) = first_step(events, &self.shortcuts);
+        let (begun, mut split) = first_step(events, &self.shortcuts);
         let moved = self.moved.remove(&window);
-        match first {
-            Some((at, Step::Typing)) if moved => split = Some(at),
-            Some((_, Step::Shortcut | Step::Click)) => _ = self.moved.insert(window),
+        match begun {
+            Some(begun) if begun.step != Step::Typing => _ = self.moved.insert(window),
+            Some(begun) if moved => split = Some(begun.at),
             _ => {}
         }
         if let Some(split) = split {
@@ -246,7 +283,8 @@ mod tests {
             frames(all),
             [
                 vec![typed("a")],
-                vec![switcher, close],
+                vec![switcher],
+                vec![close],
                 vec![],
                 vec![typed("b"), press(Modifiers::NONE, Key::Enter)],
             ]
@@ -315,20 +353,38 @@ mod tests {
         for events in [
             vec![typed("a"), typed("b")],
             vec![button(true), button(false)],
-            vec![command(Key::W), command(Key::W)],
             vec![],
         ] {
             assert_eq!(frames(events.clone()), [events]);
         }
     }
 
-    #[test]
-    fn letting_a_key_go_is_not_typing() {
-        let mut released = press(Modifiers::NONE, Key::A);
-        if let Event::Key { pressed, .. } = &mut released {
+    fn let_go(key: Key) -> Event {
+        let mut event = press(Modifiers::NONE, key);
+        if let Event::Key { pressed, .. } = &mut event {
             *pressed = false;
         }
-        let events = vec![released, button(true)];
+        event
+    }
+
+    /// The bug: Ctrl+Tab twice in one frame switched once.
+    #[test]
+    fn a_shortcut_pressed_twice_is_done_twice() {
+        let both = [command(Key::K), let_go(Key::K), command(Key::K)];
+        let [first, up, second] = both.clone();
+        assert_eq!(frames(both.to_vec()), [vec![first, up], vec![second]]);
+    }
+
+    /// Or a slow frame would fall ever further behind the key.
+    #[test]
+    fn a_shortcut_held_down_stays_one() {
+        let held = vec![command(Key::K); 3];
+        assert_eq!(frames(held.clone()), [held]);
+    }
+
+    #[test]
+    fn letting_a_key_go_is_not_typing() {
+        let events = vec![let_go(Key::A), button(true)];
         assert_eq!(frames(events.clone()), [events]);
     }
 
