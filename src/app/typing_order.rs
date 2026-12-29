@@ -7,7 +7,9 @@
 //! the panels are drawn and some after. And a tab that was clicked, or that a
 //! shortcut led to, has the keyboard in the next frame only. So a frame gets
 //! typing, shortcuts or clicks: where one follows another, it waits for the
-//! next frame, as does all after it.
+//! next frame, as does all after it. Typing waits one more: a tab, a dialog or
+//! a box that a shortcut or a click opened has to be drawn before it can take
+//! the keyboard.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -21,6 +23,9 @@ use crate::shortcuts::{Shortcut, ShortcutRegistry};
 pub(super) struct TypingOrder {
     shortcuts: Arc<ShortcutRegistry>,
     held: HashMap<ViewportId, Held>,
+    /// The windows whose last frame got a shortcut or a click, which may have
+    /// moved the keyboard.
+    moved: HashSet<ViewportId>,
     /// The windows whose coming frame's input is in order already.
     ordered: HashSet<ViewportId>,
 }
@@ -37,7 +42,7 @@ struct Held {
 enum Step {
     Typing,
     Shortcut,
-    Press,
+    Click,
 }
 
 /// Puts a window's input in order before anything is taken out of it.
@@ -48,22 +53,28 @@ pub(super) fn order_now(ctx: &egui::Context, input: &mut egui::RawInput) {
     });
 }
 
-/// Where in `events` another kind of step begins. Shortcuts pressed one after
-/// another stay together: one held down sends itself again and again, and a
-/// slow frame would fall ever further behind it.
-fn split_at(events: &[Event], shortcuts: &ShortcutRegistry) -> Option<usize> {
-    let mut first = None;
+/// The kind of step a frame begins with, and where in `events` another kind
+/// does. Shortcuts pressed one after another stay together: one held down
+/// sends itself again and again, and a slow frame would fall ever further
+/// behind it.
+fn first_step(
+    events: &[Event],
+    shortcuts: &ShortcutRegistry,
+) -> (Option<(usize, Step)>, Option<usize>) {
     let mut typing = None;
-    events.iter().position(|event| {
+    let mut first: Option<(usize, Step)> = None;
+    let other = events.iter().enumerate().position(|(at, event)| {
         let shortcut = shortcuts.chord_of(event, &mut typing);
-        step(event, shortcut).is_some_and(|step| *first.get_or_insert(step) != step)
-    })
+        step(event, shortcut).is_some_and(|step| first.get_or_insert((at, step)).1 != step)
+    });
+    (first, other)
 }
 
 /// The kind of step `event` is, `shortcut` being the one it belongs to.
 fn step(event: &Event, shortcut: Option<&Shortcut>) -> Option<Step> {
     match event {
-        Event::PointerButton { pressed: true, .. } => Some(Step::Press),
+        // Also when it is let go: that is when it clicks.
+        Event::PointerButton { .. } => Some(Step::Click),
         _ if shortcut.is_some() || moves_between_splits(event) => Some(Step::Shortcut),
         // Letting a key go changes nothing.
         Event::Key { pressed: false, .. } => None,
@@ -82,6 +93,7 @@ impl TypingOrder {
         Self {
             shortcuts,
             held: HashMap::new(),
+            moved: HashSet::new(),
             ordered: HashSet::new(),
         }
     }
@@ -94,7 +106,14 @@ impl TypingOrder {
             *events = held.events;
             held.since
         });
-        if let Some(split) = split_at(events, &self.shortcuts) {
+        let (first, mut split) = first_step(events, &self.shortcuts);
+        let moved = self.moved.remove(&window);
+        match first {
+            Some((at, Step::Typing)) if moved => split = Some(at),
+            Some((_, Step::Shortcut | Step::Click)) => _ = self.moved.insert(window),
+            _ => {}
+        }
+        if let Some(split) = split {
             let held = Held {
                 events: events.split_off(split),
                 since: waited.unwrap_or(now),
@@ -113,6 +132,7 @@ impl TypingOrder {
             ctx.request_repaint_of(window);
         }
         self.held.retain(|id, _| input.viewports.contains_key(id));
+        self.moved.retain(|id| input.viewports.contains_key(id));
     }
 }
 
@@ -204,6 +224,7 @@ mod tests {
             [
                 vec![typed("a")],
                 click.to_vec(),
+                vec![],
                 vec![typed("b"), typed("c")]
             ]
         );
@@ -226,6 +247,7 @@ mod tests {
             [
                 vec![typed("a")],
                 vec![switcher, close],
+                vec![],
                 vec![typed("b"), press(Modifiers::NONE, Key::Enter)],
             ]
         );
@@ -237,7 +259,7 @@ mod tests {
         let all = [&[typed("a")], &both[..], &[typed("b")]].concat();
         assert_eq!(
             frames(all),
-            [vec![typed("a")], both.to_vec(), vec![typed("b")]]
+            [vec![typed("a")], both.to_vec(), vec![], vec![typed("b")]]
         );
     }
 
@@ -249,7 +271,8 @@ mod tests {
             press(Modifiers::ALT, Key::ArrowLeft),
             typed("b"),
         ];
-        assert_eq!(frames(all.to_vec()), all.map(|event| vec![event]));
+        let [before, arrow, after] = all.clone().map(|event| vec![event]);
+        assert_eq!(frames(all.to_vec()), [before, arrow, vec![], after]);
     }
 
     #[test]
@@ -263,8 +286,28 @@ mod tests {
         assert_eq!(events, [button(true)]);
         let mut events = vec![];
         assert_eq!(order.order(WINDOW, &mut events, 9), Some(7));
+        assert_eq!(events, []);
+        assert_eq!(order.order(WINDOW, &mut events, 10), Some(7));
         assert_eq!(events, [typed("b"), typed("c")]);
-        assert_eq!(order.order(WINDOW, &mut vec![], 10), None);
+        assert_eq!(order.order(WINDOW, &mut vec![], 11), None);
+    }
+
+    /// The bug: the first letters typed after the shortcut that opened the
+    /// switcher were lost, its box not having the keyboard yet.
+    #[test]
+    fn typing_waits_until_what_was_opened_is_drawn() {
+        let mut order = order();
+        for opened in [command(Key::K), button(false)] {
+            order.order(WINDOW, &mut vec![opened], 0);
+            let mut events = vec![typed("a")];
+            assert_eq!(order.order(WINDOW, &mut events, 1), None);
+            assert_eq!(events, [], "one frame later");
+            assert_eq!(order.order(WINDOW, &mut events, 2), Some(1));
+            assert_eq!(events, [typed("a")]);
+            let mut events = vec![typed("b")];
+            assert_eq!(order.order(WINDOW, &mut events, 3), None);
+            assert_eq!(events, [typed("b")], "and no later than that");
+        }
     }
 
     #[test]
@@ -272,7 +315,6 @@ mod tests {
         for events in [
             vec![typed("a"), typed("b")],
             vec![button(true), button(false)],
-            vec![typed("a"), button(false)],
             vec![command(Key::W), command(Key::W)],
             vec![],
         ] {

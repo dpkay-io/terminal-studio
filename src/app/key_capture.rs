@@ -285,4 +285,26 @@ mod tests {
         assert!(!is_typed(&egui::Event::PointerMoved(egui::Pos2::ZERO)));
         assert!(!is_typed(&egui::Event::PointerGone));
     }
+
+    #[test]
+    fn alt_and_an_arrow_alone_move_between_splits() {
+        use egui::{Key, Modifiers};
+        let alt = Modifiers::ALT;
+        for (key, dir) in [
+            (Key::ArrowLeft, NavigationDir::Left),
+            (Key::ArrowRight, NavigationDir::Right),
+            (Key::ArrowUp, NavigationDir::Up),
+            (Key::ArrowDown, NavigationDir::Down),
+        ] {
+            assert_eq!(split_direction(key, alt), Some(dir));
+            for others in [
+                Modifiers::NONE,
+                alt | Modifiers::SHIFT,
+                alt | Modifiers::CTRL,
+            ] {
+                assert_eq!(split_direction(key, others), None);
+            }
+        }
+        assert_eq!(split_direction(Key::A, alt), None);
+    }
 }
