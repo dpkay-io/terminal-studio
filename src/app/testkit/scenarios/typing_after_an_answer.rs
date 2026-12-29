@@ -25,6 +25,14 @@ pub(super) fn all() -> Vec<Scenario> {
                 "typed_elsewhere_as_the_window_was_minimized",
                 elsewhere_as_it_was_minimized,
             ),
+            (
+                "minimized_with_a_find_bar_open",
+                beside_a_find_bar_as_it_was_minimized,
+            ),
+            (
+                "minimized_as_the_notes_were_folded",
+                as_the_notes_were_folded,
+            ),
         ],
     )
 }
@@ -155,4 +163,30 @@ fn elsewhere_as_it_was_minimized(h: &mut Harness) {
     h.record("in the command palette");
     assert!(h.probe().shows(">zs"), "not looked for");
     assert_eq!(h.typed(1), b"");
+}
+
+/// The find bar takes the keyboard as it opens, not as its window is back.
+fn beside_a_find_bar_as_it_was_minimized(h: &mut Harness) {
+    two_windows(h);
+    h.focus_window(1);
+    h.press_shortcut(AppAction::SearchTerminal);
+    in_the_notes(h);
+    keys(h, "plan");
+    away_and_back(h);
+    h.record("in the notes");
+    assert!(h.probe().shows("my plan"), "not in the notes");
+}
+
+/// The notes had the keyboard last, and are gone as the window is back.
+fn as_the_notes_were_folded(h: &mut Harness) {
+    two_windows(h);
+    h.focus_window(1);
+    h.typed(1);
+    in_the_notes(h);
+    h.send_shortcut(AppAction::ToggleNotes);
+    keys(h, "ls");
+    h.frame();
+    away_and_back(h);
+    h.record("in the terminal");
+    assert_eq!(h.typed(1), b"ls");
 }
