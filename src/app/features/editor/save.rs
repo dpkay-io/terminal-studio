@@ -12,14 +12,14 @@
 
 use std::path::Path;
 
-use super::close_guard::TabClose;
-use super::file_text::shown_text;
-use super::pane::{text_hash, FileEditorState};
-use super::App;
+use crate::app::close_guard::TabClose;
+use crate::app::file_text::shown_text;
+use crate::app::pane::{text_hash, FileEditorState};
+use crate::app::App;
 
 /// Why saving would destroy something in the file.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Replaces {
+pub(in crate::app) enum Replaces {
     /// The file is not the version these edits were made to.
     AnotherVersion,
     /// The version these edits were made to, with bytes that are not text
@@ -31,11 +31,11 @@ pub(super) enum Replaces {
 
 /// A save waiting for the user's answer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct PendingReplace {
-    pub(super) pane_id: u32,
-    pub(super) replaces: Replaces,
+pub(in crate::app) struct PendingReplace {
+    pub(in crate::app) pane_id: u32,
+    pub(in crate::app) replaces: Replaces,
     /// The tab was being closed: close it once saved.
-    pub(super) then_close: Option<TabClose>,
+    pub(in crate::app) then_close: Option<TabClose>,
 }
 
 /// What a tab's file holds when it is about to be saved.
@@ -104,7 +104,7 @@ impl FileEditorState {
 impl App {
     /// Save a file tab, first asking when that would destroy text the editor
     /// never showed. `then_close`: the tab was being closed.
-    pub(super) fn save_file_pane(&mut self, pane_id: u32, then_close: Option<TabClose>) {
+    pub(in crate::app) fn save_file_pane(&mut self, pane_id: u32, then_close: Option<TabClose>) {
         let Some(save) = self.file_editor_mut(pane_id).map(FileEditorState::save) else {
             return;
         };
@@ -123,7 +123,7 @@ impl App {
 
     /// Whether a save of this tab waits for an answer; it closes the tab too
     /// then.
-    pub(super) fn close_once_replaced(&mut self, pane_id: u32, via: TabClose) -> bool {
+    pub(in crate::app) fn close_once_replaced(&mut self, pane_id: u32, via: TabClose) -> bool {
         let waiting = self.pending_replace.as_mut();
         let Some(replace) = waiting.filter(|replace| replace.pane_id == pane_id) else {
             return false;
@@ -134,7 +134,11 @@ impl App {
 
     /// Write a file tab over its file, whatever that holds. A failed save
     /// keeps the tab open with its edits; the editor shows the error.
-    pub(super) fn replace_file_of_pane(&mut self, pane_id: u32, then_close: Option<TabClose>) {
+    pub(in crate::app) fn replace_file_of_pane(
+        &mut self,
+        pane_id: u32,
+        then_close: Option<TabClose>,
+    ) {
         let written = self
             .file_editor_mut(pane_id)
             .is_some_and(FileEditorState::write_to_disk);

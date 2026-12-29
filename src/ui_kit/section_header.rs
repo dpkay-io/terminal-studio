@@ -10,8 +10,13 @@ const OPEN_GLYPH: &str = "\u{25bc}";
 
 enum Look {
     Caption,
-    List { colour: Option<egui::Color32> },
-    Panel { collapse: Option<(bool, String)> },
+    List {
+        colour: Option<egui::Color32>,
+        count: usize,
+    },
+    Panel {
+        collapse: Option<(bool, String)>,
+    },
 }
 
 pub struct SectionHeader {
@@ -40,8 +45,14 @@ impl SectionHeader {
     }
 
     /// The title of a list inside a panel, its actions at the right edge.
+    /// They are known by the title and stay its own as lists above come and
+    /// go: no two lists of a panel can have the same one.
     pub fn new(title: impl Into<String>) -> Self {
-        Self::with(title, Look::List { colour: None })
+        let look = Look::List {
+            colour: None,
+            count: 0,
+        };
+        Self::with(title, look)
     }
 
     /// The header row of one of a side panel's parts.
@@ -59,8 +70,17 @@ impl SectionHeader {
     /// What a list's title stands for, such as a kind of change. Only a list
     /// takes a colour.
     pub fn colour(mut self, of: egui::Color32) -> Self {
-        if let Look::List { colour } = &mut self.look {
+        if let Look::List { colour, .. } = &mut self.look {
             *colour = Some(of);
+        }
+        self
+    }
+
+    /// How much is in a list, told after its title unless it is nothing.
+    /// Only a list takes a count.
+    pub fn count(mut self, entries: usize) -> Self {
+        if let Look::List { count, .. } = &mut self.look {
+            *count = entries;
         }
         self
     }
@@ -84,7 +104,7 @@ impl SectionHeader {
     ) -> SectionHeaderResponse {
         match self.look {
             Look::Caption => caption(ui, self.title),
-            Look::List { colour } => list(ui, self.title, colour, actions),
+            Look::List { colour, count } => list(ui, self.title, count, colour, actions),
             Look::Panel { collapse } => panel(ui, self.title, collapse, actions),
         }
     }
@@ -168,17 +188,24 @@ impl Fit {
 
 fn list(
     ui: &mut egui::Ui,
-    title: String,
+    name: String,
+    count: usize,
     colour: Option<egui::Color32>,
     actions: impl FnOnce(&mut egui::Ui),
 ) -> SectionHeaderResponse {
-    let _row = ui.horizontal(|ui| {
+    let id = ("list_title", name.clone());
+    let title = match count {
+        0 => name,
+        count => format!("{name} ({count})"),
+    };
+    let row = |ui: &mut egui::Ui| {
         let (title, ()) = title_and_actions(ui, title, colour, |ui| {
             ui.add_space(theme::SP_4);
             actions(ui);
         });
         title
-    });
+    };
+    let _row = super::known_row(ui, id, |ui| ui.horizontal(row));
     ui.add_space(theme::SP_2);
     SectionHeaderResponse {
         #[cfg(any(test, feature = "testkit"))]
@@ -269,7 +296,7 @@ mod tests {
         want_action: bool,
     ) -> egui::Response {
         let (mut label, mut button) = (None, None);
-        ui.horizontal(|ui| {
+        let row = |ui: &mut egui::Ui| {
             let mut title = egui::RichText::new(TITLE).strong().size(theme::FONT_UI_MD);
             if let Some(colour) = colour {
                 title = title.color(colour);
@@ -279,7 +306,8 @@ mod tests {
                 ui.add_space(theme::SP_4);
                 button = Some(action(ui));
             });
-        });
+        };
+        crate::ui_kit::known_row(ui, ("list_title", TITLE), |ui| ui.horizontal(row));
         ui.add_space(theme::SP_2);
         if want_action { button } else { label }.expect("drawn")
     }
@@ -316,6 +344,26 @@ mod tests {
             |ui| component(ui, SectionHeader::caption(TITLE), false),
             caption_by_hand,
         );
+    }
+
+    /// The bug: Unstage All, pressed as the list went, became Stage All.
+    #[test]
+    fn a_lists_actions_are_its_own_whatever_is_above_and_in_it() {
+        let ctx = app_context();
+        let action_of = |above: &[&str], count: usize| {
+            let mut id = None;
+            run_ui(&ctx, egui::RawInput::default(), |ui| {
+                for title in above {
+                    component(ui, SectionHeader::new(*title), true);
+                }
+                let header = SectionHeader::new("Changes").count(count);
+                id = Some(component(ui, header, true).id);
+            });
+            id.expect("drawn")
+        };
+        let alone = action_of(&[], 2);
+        assert_eq!(action_of(&["Committed", "Staged"], 2), alone);
+        assert_eq!(action_of(&[], 3), alone, "one more is in it");
     }
 
     #[test]

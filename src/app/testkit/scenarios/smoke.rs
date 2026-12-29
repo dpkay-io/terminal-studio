@@ -2,7 +2,7 @@
 
 use egui::{vec2, Key, Modifiers, MouseWheelUnit, PointerButton};
 
-use crate::app::pty_resize;
+use crate::app::features::panes::pty_resize;
 use crate::app::testkit::{Area, Harness, Play, Probe, Scenario};
 
 pub(super) fn all() -> Vec<Scenario> {

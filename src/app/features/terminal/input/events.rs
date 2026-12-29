@@ -2,6 +2,7 @@
 
 use egui::Event;
 
+use crate::app::held_keys::HeldKeys;
 use crate::app::layout_shortcuts::LayoutRequests;
 use crate::app::{input, key_capture, App};
 
@@ -15,14 +16,14 @@ pub(super) struct FrameStart {
 }
 
 /// What of `frame`, the frame's events, and `held`, the keys kept from egui,
-/// is the terminals': the held keys come after all others.
+/// is the terminals', in the order it came.
 fn terminal_events(
-    mut frame: Vec<Event>,
-    held: &mut Vec<Event>,
+    frame: Vec<Event>,
+    held: &mut HeldKeys,
     keyboard_was_elsewhere: bool,
     dragging_something: bool,
 ) -> Vec<Event> {
-    frame.append(held);
+    let mut frame = held.put_back(frame);
     if keyboard_was_elsewhere {
         // Typed into the box that gave the keyboard up on it: the Escape that
         // left a filter, the Enter that ended a rename.
@@ -132,27 +133,43 @@ mod tests {
         Event::Text(text.to_owned())
     }
 
-    /// Today's order, also where keys were typed between letters (bugs.md).
+    /// What egui sees of a frame's `events`, and the keys held from it.
+    fn held_from(mut events: Vec<Event>) -> (Vec<Event>, HeldKeys) {
+        let mut held = HeldKeys::default();
+        held.take_from(&mut events, |event| {
+            key_capture::is_terminals_key(event, false)
+        });
+        (events, held)
+    }
+
     #[test]
-    fn held_keys_come_after_the_frames_events_and_are_taken() {
-        let mut held = vec![press(egui::Key::ArrowLeft)];
-        let events = terminal_events(vec![text("a"), text("b")], &mut held, false, false);
-        assert_eq!(events, [text("a"), text("b"), press(egui::Key::ArrowLeft)]);
+    fn held_keys_come_back_where_they_were_typed_and_are_taken() {
+        let typed = vec![text("a"), press(egui::Key::ArrowLeft), text("b")];
+        let (frame, mut held) = held_from(typed.clone());
+        assert_eq!(terminal_events(frame, &mut held, false, false), typed);
         assert!(held.is_empty());
     }
 
     #[test]
     fn what_was_typed_into_a_box_that_had_the_keyboard_stays_there() {
-        let mut held = vec![press(egui::Key::Escape)];
-        let frame = vec![text("a"), Event::Copy, Event::PointerGone];
+        let (frame, mut held) = held_from(vec![
+            text("a"),
+            press(egui::Key::Escape),
+            Event::Copy,
+            Event::PointerGone,
+        ]);
         let events = terminal_events(frame, &mut held, true, false);
         assert_eq!(events, [Event::PointerGone]);
     }
 
     #[test]
     fn escape_ends_a_drag_and_is_not_the_shells() {
-        let mut held = vec![press(egui::Key::Escape), press(egui::Key::Tab)];
-        let events = terminal_events(vec![text("a")], &mut held, false, true);
+        let (frame, mut held) = held_from(vec![
+            press(egui::Key::Escape),
+            text("a"),
+            press(egui::Key::Tab),
+        ]);
+        let events = terminal_events(frame, &mut held, false, true);
         assert_eq!(events, [text("a"), press(egui::Key::Tab)]);
     }
 }

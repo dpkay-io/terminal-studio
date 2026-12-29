@@ -238,6 +238,13 @@ impl Windows {
         }
     }
 
+    /// Puts the input of a frame that was not drawn back, ahead of what comes.
+    pub(super) fn bring_back(&mut self, input: RawInput) {
+        let window = self.find(input.viewport_id).expect("the window is open");
+        window.events.splice(0..0, input.events);
+        window.dropped_files.splice(0..0, input.dropped_files);
+    }
+
     /// At the end of a window's frame, while it is still being drawn.
     pub(super) fn note_text_box_cursor(&mut self, ctx: &egui::Context) {
         let id = ctx.viewport_id();

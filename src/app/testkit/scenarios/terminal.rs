@@ -17,6 +17,7 @@ pub(super) fn all() -> Vec<Scenario> {
             ("mouse_reporting", mouse_reporting),
             ("selecting_and_copying", selecting_and_copying),
             ("selecting_past_the_edges", selecting_past_the_edges),
+            ("selecting_before_a_frame_is_drawn", selecting_at_once),
             ("pasting", pasting),
             ("wheel_trackpad_and_scrollbar", wheel_trackpad_and_scrollbar),
             ("links_in_output", links_in_output),
@@ -319,6 +320,26 @@ fn selecting_past_the_edges(h: &mut Harness) {
     let copied = copy(h);
     assert!(copied.starts_with("d 2\n"), "{copied:?}");
     assert!(copied.contains("old 100"), "{copied:?}");
+}
+
+/// The bug: a selection dragged and let go before one frame ended where the
+/// pointer had been in the frame before, by mouse and by finger.
+fn selecting_at_once(h: &mut Harness) {
+    h.start_showing(&format!("{WORDS}\r\n{SECOND}\r\n"));
+    let from = h.at_char(WORDS, 16);
+    let to = h.at_char(SECOND, 5);
+    for finger in [false, true] {
+        h.copy("");
+        h.move_to(from);
+        h.send_button(PointerButton::Primary, true);
+        h.send_move(to);
+        h.send_button(PointerButton::Primary, false);
+        if finger {
+            h.send_leave();
+        }
+        h.record(["by mouse", "by finger"][usize::from(finger)]);
+        assert_eq!(copy(h), "amma_1\nsecond");
+    }
 }
 
 /// Six seconds, in the steps a screen would be drawn in.

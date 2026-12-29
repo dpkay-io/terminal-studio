@@ -1,4 +1,4 @@
-== 1. the focus on the left, the Escape typed on the right
+== 1. the focus and the Escape on the left
 -- drawn
 window 1 "alpha — alpha"
   within 0,0 1280×800
@@ -165,7 +165,7 @@ window 1 "alpha — alpha"
   within 180,28 920×772
     line 640,28 to 640,800 #3b3c4f 1
 -- shell
-session 2 zsh received "\e"
+session 1 zsh received "\e"
 -- files
 new data/notes/
 new data/session.json

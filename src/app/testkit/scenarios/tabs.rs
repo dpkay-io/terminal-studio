@@ -316,7 +316,7 @@ fn numbered_and_neighbouring_tabs(h: &mut Harness) {
 }
 
 /// The tab named `name` in the tab bar of a window that is one split wide.
-fn in_bar(h: &mut Harness, name: &str) -> Pos2 {
+pub(super) fn in_bar(h: &mut Harness, name: &str) -> Pos2 {
     let found = h.texts(name);
     let tab = found.iter().find(|r| BAR.contains(&r.center().y));
     tab.expect("a tab").center()

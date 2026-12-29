@@ -160,7 +160,7 @@ Left out of the plan's signatures: `TabStripResponse` has no context menu (the t
 
 Left for later tasks:
 
-- Tabs that run no shell are still built by hand (`PaneEntry { .. }`) in `open_paths.rs`, `conflict_pane.rs`, `git_actions.rs` (`new_diff_pane`), `split_terminal.rs`, `new_pane_scope.rs`, `state.rs`, `ui/dialogs.rs` and `ui/left_panel/context_menu.rs`; `PaneState::add_tab` (`new_tab.rs`) is the one way they can move to.
+- Tabs that run no shell are still built by hand (`PaneEntry { .. }`) in `open_paths.rs`, `conflict_pane.rs`, `features/git/open_files.rs` (`new_diff_pane`), `split_terminal.rs`, `new_pane_scope.rs`, `state.rs`, `ui/dialogs.rs` and `ui/left_panel/context_menu.rs`; `PaneState::add_tab` (`new_tab.rs`) is the one way they can move to.
 - `md_prefer_preview` and `auto_opened_md` are not the panel's alone: the editor and the terminal's links use them (Task 17).
 
 ## Tasks 16 and 17: the terminal's folder
@@ -173,3 +173,15 @@ Left for later tasks:
 
 - `app/input.rs` (key bytes, paste bytes) stays: the file drop and the layout keys use it too.
 - `render_window_body` still picks the active terminal and builds `TerminalGeometry` through the pane renderer (Task 20).
+
+## Task 18: after the panes are drawn
+
+`features/panes/` (`PanesDrawn` and `apply_panes_drawn()`), `features/editor/` and `features/git/open_files.rs` (CLAUDE.md, "Features"). `render_window_body` is 110 lines: what is left is before the panes and the dialogs (Task 20).
+
+A frame takes one step of the waiting input (`typing_order.rs`): typing, one shortcut, an answer, or clicks. After a shortcut or a click everything but a click waits a frame; after an answer everything waits. So the split, unsplit and close requests of `apply_layout_requests` come from one key or one button at a time: no input was found that gives it two, and none that brings a button's request and a key into one `apply_panes_drawn`. Their order among themselves, keys winning over a put-off request, and a key's tab winning over a clicked split's rest on the code and the unit tests alone: no scenario of splits/ fails when splitting, unsplitting and closing are swapped. Divider edits against layout requests are not pinned either. Of saving, typed text and closing, only saving after the typed text is pinned (`tabs/a_save_asked_as_its_tab_closes`): the editor's ⌘S is no shortcut to `typing_order`, so it shares a frame with what was typed. Closing after the typed text and after saving is not: swapping either fails no scenario of tabs/ or terminal/, and no input reaches it, as a close is asked by a shortcut, a click or an answer, none of which `typing_order` puts into a frame with typing or ⌘S. The code keeps that order. A button's put-off split and a tab clicked before the next frame do still meet (`splits/a_tab_clicked_right_after_the_split_button_is_gone_to_after_the_split`).
+
+Left for later tasks:
+
+- `render_group_node` still takes its seven outputs one by one; `render_group_content` hands them over from `PanesDrawn` (Task 26).
+- The sequence after the panes for the right panel (files, palette, notes and git, diffs, terminal) stays in `render_window_body` (Task 20).
+- `apply_split_edits` keeps a fallback for split trees inside one tab, which nothing makes (hand-checks.md).

@@ -3,9 +3,9 @@
 //! the pair side by side ↔ top and bottom (`SplitEdit::Flip`).
 //!
 //! Drawing only reports what was asked (`SplitEdit`); the frame applies the
-//! edits once every split is drawn (`App::apply_split_edits`).
+//! edits once every split is drawn (`App::apply_split_edits`, in
+//! `features/panes/layout_actions.rs`).
 
-use crate::editor_group::GroupNode;
 use crate::pane_tree::SplitDir;
 use crate::theme;
 use crate::ui_kit::{Axis, Divider, MenuItem};
@@ -88,139 +88,15 @@ pub(in crate::app) fn split_divider(
     }
 }
 
-/// Apply `edit` to `layout`; whether its split was there. One for a split
-/// no longer in `layout` (closed while its menu was open) changes nothing.
-pub(in crate::app) fn apply_to_layout(layout: &mut GroupNode, edit: SplitEdit) -> bool {
-    match edit {
-        SplitEdit::Resize { split_id, ratio } => match layout.find_split_ratio_mut(split_id) {
-            Some(r) => {
-                *r = ratio;
-                true
-            }
-            None => false,
-        },
-        SplitEdit::Flip { split_id } => layout.flip_split(split_id),
-    }
-}
-
-impl crate::app::App {
-    /// Apply this frame's divider edits, once every split is drawn. A flip
-    /// is saved at once (the layout is part of the session); the terminals
-    /// follow their panes' new sizes as on any resize.
-    pub(in crate::app) fn apply_split_edits(&mut self, edits: Vec<SplitEdit>) {
-        let mut flipped = false;
-        for edit in edits {
-            if apply_to_layout(&mut self.pane_state.group_layout, edit) {
-                flipped |= matches!(edit, SplitEdit::Flip { .. });
-                continue;
-            }
-            // A split inside one tab (the older layout) can still be dragged.
-            if let SplitEdit::Resize { split_id, ratio } = edit {
-                if let Some(r) = self
-                    .pane_state
-                    .pane_trees
-                    .values_mut()
-                    .find_map(|tree| tree.find_split_ratio_mut(split_id))
-                {
-                    *r = ratio;
-                }
-            }
-        }
-        if flipped {
-            log::debug!("split layout flipped");
-            self.save_session();
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn pair() -> GroupNode {
-        GroupNode::Split {
-            split_id: 7,
-            dir: SplitDir::Horizontal,
-            ratio: 0.3,
-            a: Box::new(GroupNode::Leaf { group_id: 1 }),
-            b: Box::new(GroupNode::Leaf { group_id: 2 }),
-        }
-    }
 
     /// The menu names what the split becomes, never what it is.
     #[test]
     fn the_menu_entry_names_the_other_layout() {
         assert_eq!(flip_label(SplitDir::Horizontal), "Switch to Top and Bottom");
         assert_eq!(flip_label(SplitDir::Vertical), "Switch to Side by Side");
-    }
-
-    /// A flip turns side by side into top and bottom and back, keeping
-    /// both sides, their order and the size the first one had.
-    #[test]
-    fn a_flip_switches_the_layout_and_keeps_tabs_and_sizes() {
-        let mut layout = pair();
-        assert!(apply_to_layout(
-            &mut layout,
-            SplitEdit::Flip { split_id: 7 }
-        ));
-        let GroupNode::Split {
-            dir, ratio, a, b, ..
-        } = &layout
-        else {
-            panic!("still a split");
-        };
-        assert_eq!(*dir, SplitDir::Vertical);
-        assert_eq!(*ratio, 0.3);
-        assert_eq!((a.first_group_id(), b.first_group_id()), (1, 2));
-        assert!(apply_to_layout(
-            &mut layout,
-            SplitEdit::Flip { split_id: 7 }
-        ));
-        assert!(matches!(
-            layout,
-            GroupNode::Split {
-                dir: SplitDir::Horizontal,
-                ..
-            }
-        ));
-    }
-
-    #[test]
-    fn a_resize_sets_the_ratio() {
-        let mut layout = pair();
-        assert!(apply_to_layout(
-            &mut layout,
-            SplitEdit::Resize {
-                split_id: 7,
-                ratio: 0.6
-            }
-        ));
-        assert!(matches!(layout, GroupNode::Split { ratio, .. } if ratio == 0.6));
-    }
-
-    /// A split closed while its menu was open: nothing changes.
-    #[test]
-    fn an_edit_for_a_split_that_is_gone_does_nothing() {
-        let mut layout = pair();
-        for edit in [
-            SplitEdit::Flip { split_id: 99 },
-            SplitEdit::Resize {
-                split_id: 99,
-                ratio: 0.9,
-            },
-        ] {
-            assert!(!apply_to_layout(&mut layout, edit));
-        }
-        assert!(matches!(
-            layout,
-            GroupNode::Split {
-                dir: SplitDir::Horizontal,
-                ratio,
-                ..
-            } if ratio == 0.3
-        ));
-        let mut leaf = GroupNode::Leaf { group_id: 1 };
-        assert!(!apply_to_layout(&mut leaf, SplitEdit::Flip { split_id: 7 }));
     }
 
     /// The ratio puts the divider where asked, along its own axis only,

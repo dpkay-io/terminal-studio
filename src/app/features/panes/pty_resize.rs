@@ -13,14 +13,14 @@ use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
 /// How long a pane must keep a new size before its terminal is resized.
-pub(super) const SETTLE: Duration = Duration::from_millis(150);
+pub(in crate::app) const SETTLE: Duration = Duration::from_millis(150);
 
 /// When to look again while a size waits: just past `SETTLE`, so that
 /// frame finds the wait over.
-pub(super) const REPAINT_AFTER: Duration = SETTLE.saturating_add(Duration::from_millis(10));
+pub(in crate::app) const REPAINT_AFTER: Duration = SETTLE.saturating_add(Duration::from_millis(10));
 
 /// A grid size: (columns, rows).
-pub(super) type GridSize = (u16, u16);
+pub(in crate::app) type GridSize = (u16, u16);
 
 /// The fewest columns of a grid: a wide character takes two, and the
 /// emulator never finishes wrapping one in fewer.
@@ -29,14 +29,14 @@ const MIN_ROWS: u16 = 1;
 
 /// The measured columns and rows as the PTY takes them: never too few, and
 /// `u16::MAX` rather than wrapping for an absurdly large pane.
-pub(super) fn grid_size(cols: usize, rows: usize) -> GridSize {
+pub(in crate::app) fn grid_size(cols: usize, rows: usize) -> GridSize {
     let dim = |cells: usize| u16::try_from(cells).unwrap_or(u16::MAX);
     (dim(cols).max(MIN_COLS), dim(rows).max(MIN_ROWS))
 }
 
 /// The sizes waiting to be applied, by session id.
 #[derive(Default)]
-pub(super) struct PendingResizes {
+pub(in crate::app) struct PendingResizes {
     pending: HashMap<u32, (GridSize, Instant)>,
 }
 
@@ -44,7 +44,13 @@ impl PendingResizes {
     /// Session `sid`'s pane measured `target` this frame; its grid is
     /// `applied`. A size equal to the grid cancels any wait; a new size
     /// starts one; the size already waiting keeps its start time.
-    pub(super) fn measure(&mut self, sid: u32, applied: GridSize, target: GridSize, now: Instant) {
+    pub(in crate::app) fn measure(
+        &mut self,
+        sid: u32,
+        applied: GridSize,
+        target: GridSize,
+        now: Instant,
+    ) {
         if target == applied {
             self.pending.remove(&sid);
             return;
@@ -58,7 +64,7 @@ impl PendingResizes {
     }
 
     /// The sizes kept for at least `SETTLE`, removed from the wait.
-    pub(super) fn take_settled(&mut self, now: Instant) -> Vec<(u32, GridSize)> {
+    pub(in crate::app) fn take_settled(&mut self, now: Instant) -> Vec<(u32, GridSize)> {
         let settled: Vec<(u32, GridSize)> = self
             .pending
             .iter()
@@ -72,12 +78,12 @@ impl PendingResizes {
     }
 
     /// Forget a closed session.
-    pub(super) fn remove(&mut self, sid: u32) {
+    pub(in crate::app) fn remove(&mut self, sid: u32) {
         self.pending.remove(&sid);
     }
 
     /// Whether any size is still waiting (the frame keeps repainting then).
-    pub(super) fn is_empty(&self) -> bool {
+    pub(in crate::app) fn is_empty(&self) -> bool {
         self.pending.is_empty()
     }
 }

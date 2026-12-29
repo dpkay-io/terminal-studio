@@ -23,7 +23,7 @@ pub(super) fn all() -> Vec<Scenario> {
     )
 }
 
-const STAGE: &str = "+";
+pub(super) const STAGE: &str = "+";
 const UNSTAGE: &str = "\u{2212}";
 const REVERT: &str = "\u{21ba}";
 const DELETE: &str = "\u{2715}";
