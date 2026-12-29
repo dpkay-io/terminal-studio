@@ -2,7 +2,7 @@
 //! whose terminal goes out of sight or ends, a composition left behind, a key
 //! the clipboard stands for, and several things in one frame.
 
-use egui::{pos2, Event, Key, Modifiers, MouseWheelUnit, PointerButton};
+use egui::{pos2, vec2, Event, Key, Modifiers, MouseWheelUnit, PointerButton};
 
 use crate::app::testkit::{Area, Harness, Scenario};
 use crate::shortcuts::AppAction;
@@ -83,17 +83,22 @@ fn menu_without_a_terminal(h: &mut Harness) {
     h.record("nothing was pasted");
 }
 
-/// Past column 95 a number of the old form takes two bytes (`?1005h`).
+/// Past column 95 a number of the old form takes two bytes (`?1005h`). Those
+/// up to column 127 are control characters, which the Windows console keeps
+/// from the program; so further right, in a window wide enough.
 fn utf8_reports(h: &mut Harness) {
+    const PAST_CONTROL_CHARACTERS: usize = 128;
     h.start_showing("\x1b[?1000h\x1b[?1005h");
-    let area = h.probe().panes[0].rect.expect("one window");
-    let cols = h.probe().sessions[0].size.0;
-    assert!(cols > 96, "wide enough to matter: {cols}");
+    h.tile_window(vec2(1800.0, 800.0));
+    let p = h.probe();
+    let area = p.panes[0].rect.expect("one window");
+    let cols = p.sessions[0].size.0;
+    assert!(cols > PAST_CONTROL_CHARACTERS + 10, "wide enough: {cols}");
     h.click(pos2(area.right() - 40.0, 38.0), PointerButton::Primary);
     let sent = h.typed(1);
     let text = String::from_utf8(sent).expect("UTF-8");
     let column = text.chars().nth(4).expect("a column");
-    assert!(u32::from(column) > 127, "{text:?}");
+    assert!(column >= '\u{a0}', "{text:?}");
     h.record("reported in UTF-8");
 }
 
