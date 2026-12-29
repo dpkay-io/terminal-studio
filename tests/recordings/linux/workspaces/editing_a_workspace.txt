@@ -157,7 +157,7 @@ window 1 "alpha — alpha"
     box 444.69,469 48.34×19 r6 edge #3b3c4f 1 inside
     text 449.69,470.88 38.32×14.97 "Cancel" #969cb6
     box 831.16,469 48.84×19 r6 #323232 edge #f38ba8 1 inside
-    text 836.16,470.88 38.12×14.97 "Delete" #f38ba8
+    text 836.16,470.88 38.12×14.97 "Delete" #f08fac
 -- files
 new data/shell-integration/
 new data/shell-integration/zsh/
@@ -352,7 +352,7 @@ window 1 "alpha — alpha"
     box 444.69,477 48.34×19 r6 edge #3b3c4f 1 inside
     text 449.69,478.88 38.32×14.97 "Cancel" #969cb6
     box 831.16,477 48.84×19 r6 #323232 edge #f38ba8 1 inside
-    text 836.16,478.88 38.12×14.97 "Delete" #f38ba8
+    text 836.16,478.88 38.12×14.97 "Delete" #f08fac
 -- window
 "alpha — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 284 ms
 -- state
@@ -524,7 +524,7 @@ window 1 "alpha — alpha"
     box 444.69,469 48.34×19 r6 edge #3b3c4f 1 inside
     text 449.69,470.88 38.32×14.97 "Cancel" #969cb6
     box 831.16,469 48.84×19 r6 #323232 edge #f38ba8 1 inside
-    text 836.16,470.88 38.12×14.97 "Delete" #f38ba8
+    text 836.16,470.88 38.12×14.97 "Delete" #f08fac
 -- files
 new data/active_scrollback/
 new data/active_scrollback/4102444811692-1.zst

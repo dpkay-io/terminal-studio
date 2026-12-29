@@ -133,7 +133,7 @@ window 1 "powershell.exe — alpha"
     box 380,138 520.41×525 r8 #1e1e2e edge #585b70 1 inside
     text 397,155.94 50.99×16.13 "Settings" #ffffff
     box 859.41,155 24×24 r6 #323232
-    text 867.45,158.94 7.9×16.13 "×" #969cb6
+    text 867.45,158.94 7.9×16.13 "×" #a7aec9
     box 397,182 486.41×1 #3b3c4f
   within 0,186 1264×61
     box 397,155 60×41 r6 #313244
@@ -404,7 +404,7 @@ window 1 "powershell.exe — alpha"
     box 380,130 520.41×541 r8 #1e1e2e edge #585b70 1 inside
     text 397,147.94 50.99×16.13 "Settings" #ffffff
     box 859.41,147 24×24 r6 #323232
-    text 867.45,150.94 7.9×16.13 "×" #969cb6
+    text 867.45,150.94 7.9×16.13 "×" #a7aec9
     box 397,174 486.41×1 #3b3c4f
     text 397,177.75 36.41×12.66 "✓ Saved" #a6e3a1
   within 0,194 1264×61
@@ -778,7 +778,7 @@ window 1 "powershell.exe — alpha"
     box 380,138 520.41×525 r8 #1e1e2e edge #585b70 1 inside
     text 397,155.94 50.99×16.13 "Settings" #ffffff
     box 859.41,155 24×24 r6 #323232
-    text 867.45,158.94 7.9×16.13 "×" #969cb6
+    text 867.45,158.94 7.9×16.13 "×" #a7aec9
     box 397,182 486.41×1 #3b3c4f
   within 0,186 1264×61
     box 397,155 60×41 r6 #313244

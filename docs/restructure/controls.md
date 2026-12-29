@@ -18,7 +18,7 @@ None of the raw icon buttons fits `IconButton::show_at`: all flow in the layout.
 
 The dropped-files zone (`os_drop.rs`) and the find bar's own frame and lines are painted by their views; their texts are laid out by `ui_kit` (`wrapped_sized`, `unwrapped_code`).
 
-`FramedSearch`, `HeaderButton`, `IconToggle` and `TightButton` are types of their own, not forms of `SearchField`, `IconButton` or `Button`: as forms they would carry options only they use, and the drawing is shared through `button::draw`. For Task 25, `FramedSearch` fixes a 13 pt proportional font and takes the whole width: the palette types in monospace, the switcher in the body font and narrower.
+`FramedSearch`, `HeaderButton`, `IconToggle` and `TightButton` are types of their own, not forms of `SearchField`, `IconButton` or `Button`: as forms they would carry options only they use. `TightButton` is drawn by `button::draw` as `Button` is; the other three set up their own egui control, for its least size, its on state or its frame. For Task 25, `FramedSearch` fixes a 13 pt proportional font and takes the whole width: the palette types in monospace, the switcher in the body font and narrower.
 
 | Site | What | Size of the button | Font | Colour | Cursor | Disabled |
 |---|---|---|---|---|---|---|

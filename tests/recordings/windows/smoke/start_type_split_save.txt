@@ -1320,7 +1320,7 @@ window 1 "powershell.exe — alpha"
   within 0,0 1280×800
     box 30,629 139.91×83 r6 #1e1e2e edge #3c3c3c 1 inside
     text 39,637.38 96.12×14.97 "Open workspace" #cdd6f4
-    box 37,657 125.91×18 r6 #282828
+    box 37,657 125.91×18 r6 #404040
     text 39,658.38 121.07×14.97 "Open in new window" #cdd6f4
     line 37,681 to 162.91,681 #3c3c3c 1
     text 39,688.38 99.95×14.97 "Edit workspace…" #cdd6f4

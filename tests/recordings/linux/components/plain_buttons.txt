@@ -26,20 +26,20 @@ within 0,0 480×320
   box 0,0 480×320 #181825
   box 8,8 64.84×35 #1e1e2e
   box 16,16 48.84×19 r6 #323232 edge #f38ba8 1 inside
-  text 21,17.88 38.12×14.97 "Delete" #f38ba8
+  text 21,17.88 38.12×14.97 "Delete" #f08fac
 == 6. danger outline hovered
 pointer PointingHand
 within 0,0 480×320
   box 0,0 480×320 #181825
   box 8,8 62.84×34 #1e1e2e
   box 16,16 46.84×18 r6 #404040 edge #f38ba8 1 inside
-  text 20,17.38 38.12×14.97 "Delete" #f38ba8
+  text 20,17.38 38.12×14.97 "Delete" #f08fac
 == 7. danger outline focused
 within 0,0 480×320
   box 0,0 480×320 #181825
   box 8,8 62.84×34 #1e1e2e
   box 16,16 46.84×18 r6 #404040 edge #f38ba8 1 inside
-  text 20,17.38 38.12×14.97 "Delete" #f38ba8
+  text 20,17.38 38.12×14.97 "Delete" #f08fac
 within 14.5,14.5 49.84×21
   box 16,16 46.84×18 r3 edge #89b4fa 1.5 inside
 == colours in Dracula
@@ -48,35 +48,40 @@ within 14.5,14.5 49.84×21
 #cdd6f4 → #f8f8f2 on 3, first: text 16,17.38 84.86×14.97 "Show in Finder" #
 #89b4fa → #8be9fd on 2, first: box 16,16 84.97×18 r3 edge # 1.5 inside
 #a6adc8 → #aeb2c2 on 1, first: text 16,18.25 6.2×12.66 "×" #
-#f38ba8 → #fd7d7c on 6, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#f38ba8 → #fd7d7c on 3, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#f08fac → #fc8c8a on 3, first: text 21,17.88 38.12×14.97 "Delete" #
 == colours in Nord
 #181825 → #282c37 on 7, first: box 0,0 480×320 #
 #1e1e2e → #2e3440 on 7, first: box 8,8 100.97×34 #
 #cdd6f4 → #d8dee9 on 3, first: text 16,17.38 84.86×14.97 "Show in Finder" #
 #89b4fa → #88c0d0 on 2, first: box 16,16 84.97×18 r3 edge # 1.5 inside
 #a6adc8 → #a7b0bf on 1, first: text 16,18.25 6.2×12.66 "×" #
-#f38ba8 → #cda7b1 on 6, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#f38ba8 → #cda7b1 on 3, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#f08fac → #cda7b1 on 3, first: text 21,17.88 38.12×14.97 "Delete" #
 == colours in Solarized Dark
 #181825 → #002630 on 7, first: box 0,0 480×320 #
 #1e1e2e → #002b36 on 7, first: box 8,8 100.97×34 #
 #cdd6f4 → #eee8d5 on 3, first: text 16,17.38 84.86×14.97 "Show in Finder" #
 #89b4fa → #268bd2 on 2, first: box 16,16 84.97×18 r3 edge # 1.5 inside
 #a6adc8 → #909e9d on 1, first: text 16,18.25 6.2×12.66 "×" #
-#f38ba8 → #e38177 on 6, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#f38ba8 → #e38177 on 3, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#f08fac → #e59a8e on 3, first: text 21,17.88 38.12×14.97 "Delete" #
 == colours in Gruvbox Dark
 #181825 → #1d2021 on 7, first: box 0,0 480×320 #
 #1e1e2e → #282828 on 7, first: box 8,8 100.97×34 #
 #cdd6f4 → #ebdbb2 on 3, first: text 16,17.38 84.86×14.97 "Show in Finder" #
 #89b4fa → #83a598 on 2, first: box 16,16 84.97×18 r3 edge # 1.5 inside
 #a6adc8 → #b0a189 on 1, first: text 16,18.25 6.2×12.66 "×" #
-#f38ba8 → #f4886b on 6, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#f38ba8 → #f4886b on 3, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#f08fac → #f29273 on 3, first: text 21,17.88 38.12×14.97 "Delete" #
 == colours in Tokyo Night
 #181825 → #1a1b26 on 7, first: box 0,0 480×320 #
 #1e1e2e → #24283b on 7, first: box 8,8 100.97×34 #
 #cdd6f4 → #c0caf5 on 3, first: text 16,17.38 84.86×14.97 "Show in Finder" #
 #89b4fa → #7aa2f7 on 2, first: box 16,16 84.97×18 r3 edge # 1.5 inside
 #a6adc8 → #a0aac3 on 1, first: text 16,18.25 6.2×12.66 "×" #
-#f38ba8 → #f0809a on 6, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#f38ba8 → #f0809a on 3, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#f08fac → #e197b6 on 3, first: text 21,17.88 38.12×14.97 "Delete" #
 == colours in Rosé Pine
 #181825 → #191724 on 7, first: box 0,0 480×320 #
 #1e1e2e → #232136 on 7, first: box 8,8 100.97×34 #
@@ -84,35 +89,39 @@ within 14.5,14.5 49.84×21
 #89b4fa → #9ccfd8 on 2, first: box 16,16 84.97×18 r3 edge # 1.5 inside
 #a6adc8 → #a5a0be on 1, first: text 16,18.25 6.2×12.66 "×" #
 #f38ba8 → #eb6f92 on 3, first: box 16,16 48.84×19 r6 # edge # 1 inside
-#f38ba8 → #f19fb6 on 3, first: text 21,17.88 38.12×14.97 "Delete" #
+#f08fac → #e698b6 on 3, first: text 21,17.88 38.12×14.97 "Delete" #
 == colours in One Dark
 #181825 → #21252b on 7, first: box 0,0 480×320 #
 #1e1e2e → #282c34 on 7, first: box 8,8 100.97×34 #
 #cdd6f4 → #abb2bf on 3, first: text 16,17.38 84.86×14.97 "Show in Finder" #
 #89b4fa → #61afef on 2, first: box 16,16 84.97×18 r3 edge # 1.5 inside
 #a6adc8 → #9da3b0 on 1, first: text 16,18.25 6.2×12.66 "×" #
-#f38ba8 → #bb9ca7 on 6, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#f38ba8 → #bb9ca7 on 3, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#f08fac → #b2a8b4 on 3, first: text 21,17.88 38.12×14.97 "Delete" #
 == colours in Everforest Dark
 #181825 → #2a302b on 7, first: box 0,0 480×320 #
 #1e1e2e → #2f352f on 7, first: box 8,8 100.97×34 #
 #cdd6f4 → #d3c6aa on 3, first: text 16,17.38 84.86×14.97 "Show in Finder" #
 #89b4fa → #7fbbb3 on 2, first: box 16,16 84.97×18 r3 edge # 1.5 inside
 #a6adc8 → #b1b0a1 on 1, first: text 16,18.25 6.2×12.66 "×" #
-#f38ba8 → #dca295 on 6, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#f38ba8 → #dca295 on 3, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#f08fac → #dca295 on 3, first: text 21,17.88 38.12×14.97 "Delete" #
 == colours in Monokai
 #181825 → #20201c on 7, first: box 0,0 480×320 #
 #1e1e2e → #272822 on 7, first: box 8,8 100.97×34 #
 #cdd6f4 → #f8f8f2 on 3, first: text 16,17.38 84.86×14.97 "Show in Finder" #
 #89b4fa → #66d9ef on 2, first: box 16,16 84.97×18 r3 edge # 1.5 inside
 #a6adc8 → #a8a490 on 1, first: text 16,18.25 6.2×12.66 "×" #
-#f38ba8 → #f881aa on 6, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#f38ba8 → #f881aa on 3, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#f08fac → #f888ae on 3, first: text 21,17.88 38.12×14.97 "Delete" #
 == colours in GitHub Dark
 #181825 → #161b22 on 7, first: box 0,0 480×320 #
 #1e1e2e → #24292f on 7, first: box 8,8 100.97×34 #
 #cdd6f4 → #e6edf3 on 3, first: text 16,17.38 84.86×14.97 "Show in Finder" #
 #89b4fa → #58a6ff on 2, first: box 16,16 84.97×18 r3 edge # 1.5 inside
 #a6adc8 → #a3acb6 on 1, first: text 16,18.25 6.2×12.66 "×" #
-#f38ba8 → #f37873 on 6, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#f38ba8 → #f37873 on 3, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#f08fac → #ef9593 on 3, first: text 21,17.88 38.12×14.97 "Delete" #
 == colours in Ayu Dark
 #181825 → #0d121a on 7, first: box 0,0 480×320 #
 #1e1e2e → #0f141e on 7, first: box 8,8 100.97×34 #
@@ -120,7 +129,7 @@ within 14.5,14.5 49.84×21
 #89b4fa → #39bae6 on 2, first: box 16,16 84.97×18 r3 edge # 1.5 inside
 #a6adc8 → #8c96a5 on 1, first: text 16,18.25 6.2×12.66 "×" #
 #f38ba8 → #f07178 on 3, first: box 16,16 48.84×19 r6 # edge # 1 inside
-#f38ba8 → #f5a0a5 on 3, first: text 21,17.88 38.12×14.97 "Delete" #
+#f08fac → #dd9e9f on 3, first: text 21,17.88 38.12×14.97 "Delete" #
 == colours in Material Darker
 #181825 → #1e1e1e on 7, first: box 0,0 480×320 #
 #1e1e2e → #212121 on 7, first: box 8,8 100.97×34 #
@@ -128,7 +137,7 @@ within 14.5,14.5 49.84×21
 #89b4fa → #82aaff on 2, first: box 16,16 84.97×18 r3 edge # 1.5 inside
 #a6adc8 → #9e9e9e on 1, first: text 16,18.25 6.2×12.66 "×" #
 #f38ba8 → #f07178 on 3, first: box 16,16 48.84×19 r6 # edge # 1 inside
-#f38ba8 → #f5a0a5 on 3, first: text 21,17.88 38.12×14.97 "Delete" #
+#f08fac → #ef9499 on 3, first: text 21,17.88 38.12×14.97 "Delete" #
 == colours in Solarized Light
 #181825 → #f3edda on 7, first: box 0,0 480×320 #
 #1e1e2e → #fdf6e3 on 7, first: box 8,8 100.97×34 #
@@ -137,7 +146,7 @@ within 14.5,14.5 49.84×21
 #a6adc8 → #4d6972 on 1, first: text 16,18.25 6.2×12.66 "×" #
 #323232 → #e6e6e6 on 1, first: box 16,16 48.84×19 r6 # edge # 1 inside
 #f38ba8 → #c13231 on 3, first: box 16,16 48.84×19 r6 # edge # 1 inside
-#f38ba8 → #812221 on 3, first: text 21,17.88 38.12×14.97 "Delete" #
+#f08fac → #a93233 on 3, first: text 21,17.88 38.12×14.97 "Delete" #
 #404040 → #dcdcdc on 2, first: box 16,16 46.84×18 r6 # edge # 1 inside
 == colours in Catppuccin Latte
 #181825 → #e6e9ef on 7, first: box 0,0 480×320 #
@@ -146,5 +155,6 @@ within 14.5,14.5 49.84×21
 #89b4fa → #1e66f5 on 2, first: box 16,16 84.97×18 r3 edge # 1.5 inside
 #a6adc8 → #545770 on 1, first: text 16,18.25 6.2×12.66 "×" #
 #323232 → #e6e6e6 on 1, first: box 16,16 48.84×19 r6 # edge # 1 inside
-#f38ba8 → #a82348 on 6, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#f38ba8 → #a82348 on 3, first: box 16,16 48.84×19 r6 # edge # 1 inside
+#f08fac → #a82348 on 3, first: text 21,17.88 38.12×14.97 "Delete" #
 #404040 → #dcdcdc on 2, first: box 16,16 46.84×18 r6 # edge # 1 inside

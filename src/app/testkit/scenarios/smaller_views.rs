@@ -84,13 +84,16 @@ fn one_folder_taken(h: &mut Harness) {
     let taken = swatch(h, RED);
     h.click(taken, PointerButton::Primary);
     h.record("a colour another workspace has");
-    let shell = h.in_dialog("Zsh");
+    // The one shell of every system that is no system's default here.
+    let shell = h.in_dialog("Bash");
     h.click(shell, PointerButton::Primary);
     h.record("another shell chosen");
     let free = swatch(h, 1);
     h.click(free, PointerButton::Primary);
     h.enter();
     h.settle("opened by Enter", |p| p.workspaces.len() == 3);
+    let opened = h.probe().sessions.last().map(|s| s.shell.clone());
+    assert_eq!(opened.as_deref(), Some("bash"));
 }
 
 fn several_folders(h: &mut Harness) {

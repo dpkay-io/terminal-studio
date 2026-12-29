@@ -29,7 +29,7 @@ within 14.5,14.5 17.22×21
 #89b4fa → #88c0d0 on 1, first: box 16,16 14.22×18 r3 edge # 1.5 inside
 == colours in Solarized Dark
 #181825 → #002630 on 6, first: box 0,0 480×320 #
-#9dbef8 → #62a6d2 on 3, first: text 20,18.25 6.2×12.66 "+" #
+#9dbef8 → #7cb2d2 on 3, first: text 20,18.25 6.2×12.66 "+" #
 #89b4fa → #268bd2 on 1, first: box 16,16 14.22×18 r3 edge # 1.5 inside
 == colours in Gruvbox Dark
 #181825 → #1d2021 on 6, first: box 0,0 480×320 #
@@ -45,7 +45,7 @@ within 14.5,14.5 17.22×21
 #89b4fa → #9ccfd8 on 1, first: box 16,16 14.22×18 r3 edge # 1.5 inside
 == colours in One Dark
 #181825 → #21252b on 6, first: box 0,0 480×320 #
-#9dbef8 → #77afe0 on 3, first: text 20,18.25 6.2×12.66 "+" #
+#9dbef8 → #87afd5 on 3, first: text 20,18.25 6.2×12.66 "+" #
 #89b4fa → #61afef on 1, first: box 16,16 14.22×18 r3 edge # 1.5 inside
 == colours in Everforest Dark
 #181825 → #2a302b on 6, first: box 0,0 480×320 #
@@ -70,7 +70,7 @@ within 14.5,14.5 17.22×21
 == colours in Solarized Light
 #181825 → #f3edda on 6, first: box 0,0 480×320 #
 #323232 → #e6e6e6 on 1, first: box 16,16 14.22×18 r6 #
-#9dbef8 → #1a6d9f on 3, first: text 20,18.25 6.2×12.66 "+" #
+#9dbef8 → #176693 on 3, first: text 20,18.25 6.2×12.66 "+" #
 #404040 → #dcdcdc on 2, first: box 16,16 14.22×18 r6 # edge # 1 inside
 #969696 → #696969 on 1, first: box 16,16 14.22×18 r6 # edge # 1 inside
 #ffffff → #000000 on 1, first: box 16,16 14.22×18 r6 # edge # 1 inside

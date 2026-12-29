@@ -133,7 +133,7 @@ window 1 "powershell.exe — alpha"
     box 380,138 520.41×525 r8 #1e1e2e edge #585b70 1 inside
     text 397,155.94 50.99×16.13 "Settings" #ffffff
     box 859.41,155 24×24 r6 #323232
-    text 867.45,158.94 7.9×16.13 "×" #969cb6
+    text 867.45,158.94 7.9×16.13 "×" #a7aec9
     box 397,182 486.41×1 #3b3c4f
   within 0,186 1264×61
     box 397,155 60×41 r6 #313244
@@ -241,7 +241,7 @@ window 1 "powershell.exe — alpha"
     box 636,596 29.88×1 #3b3c4f
     text 397,607.75 36.03×12.66 "ABOUT" #a6adc8
     text 397,629.38 74.33×14.97 "Version 0.0.0" #cdd6f4
-    box 762,628 113×18 r6 #282828 edge #ffffff 1 inside
+    box 762,628 113×18 r6 #404040 edge #ffffff 1 inside
     text 766,629.38 104.56×14.97 "Check for updates" #cdd6f4
   within 0,0 1280×800
     box 879,186 4×460 r6 #060606a0
@@ -400,7 +400,7 @@ window 1 "powershell.exe — alpha"
     box 380,130 520.41×541 r8 #1e1e2e edge #585b70 1 inside
     text 397,147.94 50.99×16.13 "Settings" #ffffff
     box 859.41,147 24×24 r6 #323232
-    text 867.45,150.94 7.9×16.13 "×" #969cb6
+    text 867.45,150.94 7.9×16.13 "×" #a7aec9
     box 397,174 486.41×1 #3b3c4f
     text 397,177.75 36.41×12.66 "✓ Saved" #a6e3a1
   within 0,194 1264×61

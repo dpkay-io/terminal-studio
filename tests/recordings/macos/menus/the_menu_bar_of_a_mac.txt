@@ -406,7 +406,7 @@ window 1 "alpha — alpha"
     box 380,138 520.41×525 r8 #1e1e2e edge #585b70 1 inside
     text 397,155.94 50.99×16.13 "Settings" #ffffff
     box 859.41,155 24×24 r6 #323232
-    text 867.45,158.94 7.9×16.13 "×" #969cb6
+    text 867.45,158.94 7.9×16.13 "×" #a7aec9
     box 397,182 486.41×1 #3b3c4f
   within 0,186 1272×460
     text 415,195.38 172.4×14.97 "Restore last session on launch" #cdd6f4
