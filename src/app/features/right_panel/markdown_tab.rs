@@ -2,9 +2,9 @@
 //! and, for several of them, the menu under it (each file with a × to close
 //! it, then Close All).
 
-use super::preview_header;
 use crate::app::markdown::render_markdown;
 use crate::app::markdown_texts::MarkdownText;
+use crate::app::ui::{self, preview_header};
 use crate::theme;
 use crate::ui_kit::{self, BareButton, Danger, MenuItem};
 use std::path::{Path, PathBuf};
@@ -21,7 +21,7 @@ const LIST_MIN_MAX_H: f32 = 120.0;
 /// are; no tab without files.
 pub(in crate::app) fn md_tab_label(shown: Option<&PathBuf>, files: &[PathBuf]) -> Option<String> {
     let path = shown.or(files.first()).filter(|_| !files.is_empty())?;
-    let name = super::file_name(path);
+    let name = ui::file_name(path);
     Some(match files.len() {
         1 => name,
         count => format!("{name} ({count})"),
@@ -58,7 +58,7 @@ pub(in crate::app) fn md_files_menu(
                 .max_height(max_h)
                 .show(ui, |ui| {
                     for path in files {
-                        let name = super::file_name(path);
+                        let name = ui::file_name(path);
                         ui.horizontal(|ui| {
                             let entry = MenuItem::new(&name).small().checked(shown == Some(path));
                             if entry.clicked(ui) {
@@ -94,7 +94,7 @@ pub(in crate::app) fn md_file_view(
     path: &Path,
     text: Option<&MarkdownText>,
 ) -> bool {
-    let name = super::file_name(path);
+    let name = ui::file_name(path);
     let mut open = false;
     ui.allocate_ui_with_layout(
         egui::vec2(ui.available_width(), theme::HEADER_H),

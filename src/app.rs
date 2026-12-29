@@ -41,6 +41,7 @@ mod drag;
 mod duplicate_tab;
 mod editor_texts;
 mod empty_preedits;
+mod features;
 mod feedback;
 mod file_browser;
 mod file_text;
@@ -149,7 +150,12 @@ use crate::ui_kit::{
     collapse_arrow, scroll_area, EmptyState, FillSize, PanelDivider, ScrollKind, SearchField, Tab,
     TabStrip, TabTrailing,
 };
-use file_browser::{render_dir_tree, render_flat_file_list, RevealState};
+use features::right_panel::directory_tab::{
+    no_folder_text, render_dir_tree, render_flat_file_list, RevealState, SEARCHING_SHOWN_AFTER,
+};
+use features::right_panel::notes_section::NOTES_PANEL_TITLE;
+use features::right_panel::tabs::{DIRECTORY_TAB, GIT_TAB, MARKDOWN_TAB};
+use features::right_panel::{markdown_tab, size};
 use labels::LabelRegistry;
 use multi_window::{ExtraWindow, PendingWindowFocus};
 use pane::{NoteEditorState, PaneContent, PaneEntry, RightTab, TermSelection};
@@ -162,13 +168,6 @@ use ui::note_text_box::note_text_box;
 use watcher::WatchState;
 use worker_manager::WorkerManager;
 use workspace_ui::{OpenFolderDialog, WorkspaceDialog, WorkspaceEditDialog};
-
-/// The side panel's notes header title.
-const NOTES_PANEL_TITLE: &str = "Notes";
-
-/// A search that takes longer than this says so; until then, what was found
-/// for the words before stays.
-const SEARCHING_SHOWN_AFTER: Duration = Duration::from_millis(200);
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 enum CloseAllTarget {
@@ -480,15 +479,6 @@ pub struct App {
     restart_attempted: bool,
     /// The Restart pill was clicked; the main window's frame restarts.
     restart_requested: bool,
-}
-
-/// What the Directory tab says without a folder to list.
-fn no_folder_text(has_tab: bool) -> &'static str {
-    if has_tab {
-        "(this tab has no folder yet)"
-    } else {
-        "(no active session)"
-    }
 }
 
 /// Whether a menu, dropdown or popup is open (egui draws them, like the
@@ -1085,11 +1075,6 @@ impl eframe::App for App {
         }
     }
 }
-/// The places of the right panel's tabs in its tab strip.
-const DIRECTORY_TAB: usize = 0;
-const GIT_TAB: usize = 1;
-const MARKDOWN_TAB: usize = 2;
-
 impl App {
     pub(crate) fn vp_id(&self, base: &str) -> egui::Id {
         let id = egui::Id::unique(base);
@@ -1442,9 +1427,7 @@ impl App {
             let panel = egui::Panel::right(self.vp_id("right_panel"))
                 // Beside the left panel, so `available_width` is the space
                 // the right panel shares with the middle panes.
-                .size_range(ui::right_panel_size::right_panel_width_range(
-                    ui.available_width(),
-                ))
+                .size_range(size::right_panel_width_range(ui.available_width()))
                 .resizable(true)
                 .frame(egui::Frame::NONE.inner_margin(egui::Margin::ZERO));
             let (mut open, mut width) = (self.show_right_panel, self.right_panel_width);
@@ -1477,7 +1460,7 @@ impl App {
                         RightTab::Markdown(path) => Some(path),
                         _ => None,
                     };
-                    let md_label = ui::md_tab_label(shown_md, &md_tabs);
+                    let md_label = markdown_tab::md_tab_label(shown_md, &md_tabs);
                     let git_label = match git_changes {
                         0 => std::borrow::Cow::Borrowed("Git Diff"),
                         changes => format!("Git Diff ({changes})").into(),
@@ -1529,7 +1512,8 @@ impl App {
                         .as_ref()
                         .filter(|_| md_tabs.len() > 1)
                     {
-                        let choice = ui::md_files_menu(resp, md_popup_id, &md_tabs, shown_md);
+                        let choice =
+                            markdown_tab::md_files_menu(resp, md_popup_id, &md_tabs, shown_md);
                         if let Some(path) = choice.show {
                             new_tab = Some(RightTab::Markdown(path));
                         }
@@ -1724,7 +1708,7 @@ impl App {
                                     }
                                     RightTab::Markdown(md_path) => {
                                         let text = self.markdown_texts.get(md_path, ctx);
-                                        if ui::md_file_view(ui, md_path, text.as_ref()) {
+                                        if markdown_tab::md_file_view(ui, md_path, text.as_ref()) {
                                             open_md_in_editor = Some(md_path.clone());
                                         }
                                     }

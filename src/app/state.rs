@@ -18,6 +18,7 @@ use crate::util::JsonFile;
 use crate::workspace::{WindowId, Workspace, WorkspaceStore};
 
 use super::drag;
+use super::features::right_panel::size::restored_right_panel_width;
 use super::labels::LabelRegistry;
 use super::multi_window::{
     ExtraWindow, PendingWindowFocus, SaveKind, SavedExtraWindow, WindowView,
@@ -35,7 +36,6 @@ use super::session_state::SessionState;
 use super::settings::AppSettings;
 use super::ui::left_panel::nav_order::NavOrder;
 use super::ui::left_panel::LEFT_PANEL_WIDTH_RANGE;
-use super::ui::right_panel_size::restored_right_panel_width;
 use super::watcher::WatchState;
 use super::window_splits::WindowSplits;
 use super::workspace_order_sync::restored_workspace_order;

@@ -4,7 +4,6 @@
 src/app/closed_session_saves.rs -> src/app/testkit/mod.rs 1
 src/app/closed_session_saves.rs -> src/app/testkit/under_way.rs 1
 src/app/folder_listings.rs -> egui 2
-src/app/folder_listings.rs -> src/app/file_browser.rs 2
 src/app/git_commits.rs -> src/app/commit_dialog.rs 5
 src/app/git_file_diff.rs -> egui 1
 src/app/git_file_diff.rs -> src/syntax.rs 2
@@ -16,7 +15,6 @@ src/app/scrollback_saver.rs -> egui 3
 src/app/scrollback_saver.rs -> src/app/state.rs 1
 src/app/scrollback_saver.rs -> src/app/testkit/mod.rs 5
 src/app/watcher.rs -> egui 2
-src/app/watcher.rs -> src/app/file_browser.rs 1
 src/app/watcher.rs -> src/app/testkit/mod.rs 6
 src/app/workspace_git_worker.rs -> egui 1
 src/app/workspace_git_worker.rs -> src/app/testkit/mod.rs 1
