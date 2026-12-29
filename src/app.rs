@@ -5,7 +5,6 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use crate::notes::NoteStore;
-use crate::pane_tree::SplitDir;
 use crate::pty::{SessionManager, ShellKind};
 use crate::shortcuts::{AppAction, ShortcutRegistry};
 use crate::theme;
@@ -133,6 +132,7 @@ mod zoomed_split;
 // ── Re-imports from submodules ───────────────────────────────────────────────
 
 use crate::ui_kit::{terminal_font, EmptyState, FillSize};
+use features::panes::PanesDrawn;
 use features::right_panel::data::RightPanelData;
 use labels::LabelRegistry;
 use multi_window::{ExtraWindow, PendingWindowFocus};
@@ -1298,9 +1298,6 @@ impl App {
         let actions = self.show_right_panel(ui, &data);
         let mut open_later = self.apply_right_panel(actions, ctx);
 
-        // ── Editor text boxes' text: copied out as each one is drawn ─────
-        let mut editor_texts = editor_texts::EditorTexts::default();
-
         // ── Sync editor groups with actual panes (remove stale references) ──
         self.pane_state.sync_groups_with_panes();
 
@@ -1308,24 +1305,7 @@ impl App {
         self.pane_state.adopt_new_tabs();
         self.repair_focus();
 
-        // ── Output variables collected inside the central panel closure ─────
-        let mut clicked_pane_id: Option<u32> = None;
-        let mut clicked_group_id: Option<crate::editor_group::GroupId> = None;
-        let mut editor_saves: Vec<u32> = vec![];
-        let mut editor_preview_toggles: Vec<u32> = vec![];
-        let mut pane_rects_snap: Vec<(u32, egui::Rect)> = vec![];
-        let mut resize_cell_w: f32 = 0.0;
-        let mut resize_cell_h: f32 = 0.0;
-        // Phase D: split / close-split requests collected from key handler
-        let mut split_request: Option<SplitDir> = self.next_frame.split.take();
-        let mut close_split_pane: bool = std::mem::take(&mut self.next_frame.close_pane);
-        let unsplit_request = self.next_frame.unsplit.take();
-        // Tab and split shortcuts pressed this frame (`layout_shortcuts`).
-        let mut layout_requests = layout_shortcuts::LayoutRequests::default();
-        // Phase D: split divider ratio changes (split_id, new_ratio)
-        let mut split_edits: Vec<ui::SplitEdit> = vec![];
-        // Phase D: pane context menu actions (3-dot menu on split panes)
-        let mut pane_context_actions: Vec<ui::PaneContextAction> = vec![];
+        let mut drawn = PanesDrawn::new(&mut self.next_frame);
 
         // ── Central panel ──────────────────────────────────────────────────
         egui::CentralPanel::default()
@@ -1342,8 +1322,7 @@ impl App {
                         (w, h)
                     }
                 };
-                resize_cell_w = cw;
-                resize_cell_h = ch;
+                drawn.cell = egui::vec2(cw, ch);
 
                 let active_is_editor = self.active_pane_is_text_editor();
                 let active_session_id: Option<u32> = self
@@ -1369,17 +1348,7 @@ impl App {
                     self.run_global_shortcuts(ctx);
                     self.run_text_box_shortcuts(ctx);
                 } else {
-                    self.render_group_content(
-                        ui,
-                        panel_rect,
-                        &mut editor_texts,
-                        &mut clicked_group_id,
-                        &mut editor_saves,
-                        &mut editor_preview_toggles,
-                        &mut pane_rects_snap,
-                        &mut split_edits,
-                        &mut pane_context_actions,
-                    );
+                    self.render_group_content(ui, panel_rect, &mut drawn);
 
                     // ── Links and search overlay ───────────────────────────────
                     let clicked_file = self.show_terminal_links(ui);
@@ -1388,176 +1357,29 @@ impl App {
                     }
                     self.show_terminal_find(ui);
 
-                    self.route_input(
-                        ui,
-                        active_is_editor,
-                        active_session_id,
-                        &mut layout_requests,
-                    );
+                    self.route_input(ui, active_is_editor, active_session_id, &mut drawn.keys);
                 } // end else (nv > 0)
             });
 
-        // ── Post-closure mutations ─────────────────────────────────────────
+        self.apply_panes_drawn(drawn, ctx);
 
-        self.terminal.window.ime.end_frame();
-
-        // Phase D-0: Apply divider drags and layout flips
-        self.apply_split_edits(split_edits);
-
-        // Phase D-1: Handle split request (Ctrl+Shift+\ or Ctrl+Shift+-)
-        split_request = layout_requests.split.or(split_request);
-        close_split_pane |= layout_requests.close_pane;
-        if layout_requests.activate_pane.is_some() {
-            clicked_pane_id = layout_requests.activate_pane;
-        }
-        if let Some(dir) = split_request {
-            if let Some(beside) = self.pane_state.active_pane_id {
-                self.split_beside(beside, dir, ctx);
-            }
-        }
-
-        // Unsplit: a split's tabs join its neighbour, nothing is closed.
-        if let Some(request) = layout_requests.unsplit.or(unsplit_request) {
-            self.apply_unsplit(request);
-            ctx.request_repaint();
-        }
-
-        // Phase D-2: Handle Ctrl+Shift+W — close the focused pane
-        if close_split_pane {
-            if let Some(active_pid) = self.pane_state.active_pane_id {
-                self.request_close_tab(active_pid, close_guard::TabClose::Pane);
-            }
-        }
-
-        // What was done in the splits' tab bars: the same handling as a
-        // session-list row, except that closing a tab closes it as its
-        // split's ✖ does.
-        let mut tab_bar_actions = std::mem::take(&mut self.tab_bar_actions);
-        self.next_frame.duplicate = tab_bar_actions.duplicate.or(self.next_frame.duplicate);
-        self.process_tab_actions(&mut tab_bar_actions, close_guard::TabClose::Pane);
-
-        // Phase D-3: Handle pane context menu actions (3-dot menu on split panes)
-        for action in pane_context_actions {
-            use ui::PaneContextAction;
-            match action {
-                PaneContextAction::StartAgain(pid) => {
-                    self.not_started.forget(pid);
-                }
-                PaneContextAction::ConflictResolve { pane_id, action } => {
-                    self.resolve_conflict(pane_id, action);
-                }
-            }
-        }
-
-        // What was typed, saved and chosen in this frame first: a tab asked to
-        // close in the same one would drop it, without asking.
-        self.apply_edited_texts(editor_texts);
-        self.save_files(&editor_saves, ctx);
-        self.run_asked_closes();
-
-        // 5. Group + pane focus from click
-        // A split the click closed (✖ on its only tab) is gone: it takes no
-        // focus, and the close already moved it.
-        let clicked_split =
-            clicked_group_id.filter(|&gid| self.pane_state.focus_clicked_split(gid));
-        if let Some(gid) = clicked_split {
-            // If a specific pane was clicked within the group, activate it
-            if let Some(pid) = clicked_pane_id {
-                if let Some(g) = self.pane_state.groups.get_mut(&gid) {
-                    g.activate(pid);
-                }
-                self.activate_pane(pid);
-                self.sync_active_group_from_pane(pid);
-            } else {
-                // Clicked in group area but not on a specific tab — sync global active
-                if let Some(g) = self.pane_state.groups.get(&gid) {
-                    if let Some(pid) = g.active_pane_id {
-                        self.activate_pane(pid);
-                        self.sync_active_group_from_pane(pid);
-                    }
-                }
-            }
-        } else if let Some(pid) = clicked_pane_id {
-            self.activate_pane(pid);
-            self.sync_active_group_from_pane(pid);
-        }
-
-        // 5b. Start the restored sessions the splits now show. This runs after
-        // activate_pane() so a clicked one starts in the same update() as the
-        // click, and its terminal is ready by the next frame.
-        self.start_shown_restored_sessions(ctx);
-
-        self.take_claude_ids();
-
-        for toggle_id in editor_preview_toggles {
-            self.toggle_pane_preview(toggle_id);
-        }
-
-        // 8. PTY resize (per pane): each terminal's grid follows its pane once
-        // the pane keeps a new size (`features/panes/pty_resize.rs`).
-        self.drop_pane_rects.clear();
-        self.drop_pane_rects.extend_from_slice(&pane_rects_snap);
-        let now = crate::clock::now();
-        for (pane_id, content_rect) in pane_rects_snap {
-            let Some(pane) = self.pane_state.panes.iter().find(|p| p.id == pane_id) else {
-                continue;
-            };
-            if let PaneContent::Terminal(sid) = pane.content {
-                // Size the grid from the exact rect the renderer draws into,
-                // via the shared helper — keeps cols/rows in lockstep with
-                // visible_cols/visible_rows so no content is clipped.
-                let (c, r) = crate::renderer::terminal_pass::grid_size_for_rect(
-                    content_rect,
-                    resize_cell_w,
-                    resize_cell_h,
-                );
-                let target = features::panes::pty_resize::grid_size(c, r);
-                self.resize_debounce
-                    .measure(sid, pane.last_size, target, now);
-            }
-        }
-        let settled = self.resize_debounce.take_settled(now);
-        if !settled.is_empty() {
-            // They were drawn before they got their new size.
-            ctx.request_repaint();
-        }
-        for (sid, (cols, rows)) in settled {
-            self.terminal.wheel_left_over.remove(&sid);
-            if let Some(pane) = self
-                .pane_state
-                .panes
-                .iter_mut()
-                .find(|p| matches!(p.content, PaneContent::Terminal(s) if s == sid))
-            {
-                pane.last_size = (cols, rows);
-            }
-            if let Some(entry) = self.session_state.find(sid) {
-                SessionManager::resize(&entry.master, cols, rows);
-                entry.session.write().resize(cols, rows);
-            }
-        }
-        // Keep repainting while a resize waits, so it lands once it settles.
-        if !self.resize_debounce.is_empty() {
-            ctx.request_repaint_after(features::panes::pty_resize::REPAINT_AFTER);
-        }
-
-        // 9. Files opened from the right panel, or Ctrl+Click in a terminal
+        // Files opened from the right panel, or Ctrl+Click in a terminal
         self.open_files_from_right_panel(&mut open_later, ctx);
 
-        // 9a. File opened from palette
+        // File opened from palette
         if let Some(path) = self.next_frame.open_file.take() {
             let preview = self.default_editor_preview(&path);
             self.open_file_in_editor(path, preview, ctx);
         }
 
-        // 9b. Notes in a pane and the git panel's buttons, and the diff of a
+        // Notes in a pane and the git panel's buttons, and the diff of a
         // file clicked there a moment ago.
         let place = data.git_place.as_ref();
         self.open_notes_and_run_git_from_right_panel(&mut open_later, place, ctx);
         self.open_clicked_diff(ctx);
         self.read_shown_diffs();
 
-        // 9c. Folder double-clicked in directory → new terminal there
+        // Folder double-clicked in directory → new terminal there
         self.open_terminal_from_right_panel(open_later);
 
         // Drag-and-drop is *not* resolved here — this body runs once per

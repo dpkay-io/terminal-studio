@@ -1,7 +1,7 @@
 # Functions allowed to be longer than 100 lines, with their lines from `fn` to the closing brace, without blank and `//` lines.
 # The list may only shrink: none may grow or join it.
 # Code that moves takes its entry to the new name, while the total does not rise. Only a merge from master may raise it.
-src/app.rs App::render_window_body 242
+src/app.rs App::render_window_body 110
 src/app.rs App::ui 383
 src/app/drag.rs resolve_group 177
 src/app/git_diff.rs render_inline_diff_full 142

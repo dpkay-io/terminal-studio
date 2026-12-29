@@ -3,6 +3,7 @@ use std::sync::Arc;
 use super::super::content_zoom::{scale_text_styles, PaneZoom, ZoomRequest};
 use super::super::diff_scroll::DiffScroll;
 use super::super::editor_texts::{pane_text, EditorTexts};
+use super::super::features::panes::PanesDrawn;
 use super::super::feedback;
 use super::super::file_browser;
 use super::super::key_capture::other_widget_focused;
@@ -1369,18 +1370,11 @@ impl App {
     /// New entry point: renders the entire group layout.
     ///
     /// Walks the GroupNode tree, rendering per-group tab bars and content.
-    #[allow(clippy::too_many_arguments)]
     pub(in crate::app) fn render_group_content(
         &mut self,
         ui: &mut egui::Ui,
         content_rect: egui::Rect,
-        editor_texts: &mut EditorTexts,
-        clicked_group_id: &mut Option<GroupId>,
-        editor_saves: &mut Vec<u32>,
-        editor_preview_toggles: &mut Vec<u32>,
-        pane_rects_snap: &mut Vec<(u32, egui::Rect)>,
-        split_edits: &mut Vec<SplitEdit>,
-        pane_context_actions: &mut Vec<PaneContextAction>,
+        drawn: &mut PanesDrawn,
     ) {
         // Clear stale terminal geometry
         self.terminal.window.geo = None;
@@ -1400,13 +1394,13 @@ impl App {
             ui,
             &layout,
             content_rect,
-            editor_texts,
-            clicked_group_id,
-            editor_saves,
-            editor_preview_toggles,
-            pane_rects_snap,
-            split_edits,
-            pane_context_actions,
+            &mut drawn.texts,
+            &mut drawn.clicked_split,
+            &mut drawn.saves,
+            &mut drawn.preview_toggles,
+            &mut drawn.rects,
+            &mut drawn.split_edits,
+            &mut drawn.context_actions,
         );
         tab_keyboard::end_hand_over(ui.ctx());
 
