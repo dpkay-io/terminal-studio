@@ -26,6 +26,7 @@ pub(super) fn all() -> Vec<Scenario> {
             ("presses_on_a_panel_edge", presses_on_an_edge),
             ("a_wrapped_link_above_the_view", link_above_the_view),
             ("several_events_in_one_frame", one_frame),
+            ("the_focus_moved_within_a_frame", focus_moved_in_a_frame),
         ],
     )
 }
@@ -200,6 +201,31 @@ fn presses_on_an_edge(h: &mut Harness) {
     assert_eq!(h.typed(1), b"");
     h.button(PointerButton::Primary, false);
     h.record("the wheel turned during a panel drag");
+
+    // With no program taking the mouse the press on the edge begins a
+    // selection, which the frame of the first move gives up to the panel. A
+    // wheel turn in that very frame still scrolls: whether a widget drags was
+    // asked before.
+    h.shell_prints(1, b"\x1b[?1003l\x1b[?1002l\x1b[?1006l");
+    h.shell_prints(1, numbered(100).as_bytes());
+    let edge = at_the_panel_edge(h);
+    let area = h.probe().panes[0].rect.expect("one window");
+    let inside = pos2(area.right() - 40.0, edge.y);
+    h.move_to(edge);
+    h.button(PointerButton::Primary, true);
+    h.send(Event::PointerMoved(inside));
+    h.send(Event::MouseWheel {
+        unit: MouseWheelUnit::Line,
+        delta: egui::vec2(0.0, 3.0),
+        phase: egui::TouchPhase::Move,
+        source: egui::MouseWheelSource::Wheel,
+        modifiers: Modifiers::NONE,
+    });
+    h.frame();
+    assert!(h.probe().sessions[0].scrolled_back > 0);
+    h.move_to(inside);
+    h.button(PointerButton::Primary, false);
+    h.record("scrolled in the frame the panel took the drag");
 }
 
 /// The underline of a link whose first row is scrolled out of view.
@@ -226,8 +252,8 @@ fn link_above_the_view(h: &mut Harness) {
 }
 
 /// What one frame brings is acted on in the order the frame has: the focus
-/// report first, the events in the terminal that had the keyboard when the
-/// frame began, and a menu opened by one of them does not silence the rest.
+/// report first, then the events. A chord that switches tabs takes effect once
+/// they are read, and a menu opened by one of them does not silence the rest.
 fn one_frame(h: &mut Harness) {
     h.start_in_alpha();
     h.shell_prints(1, b"\x1b[?1004h");
@@ -268,4 +294,24 @@ fn one_frame(h: &mut Harness) {
     assert_eq!(h.typed(2), b"with the press");
     h.button(PointerButton::Secondary, false);
     h.record("the menu is open");
+}
+
+/// The focused terminal is read once per frame: Alt and an arrow move the
+/// focus to the other split at once, and what the same frame holds still goes
+/// to the terminal left behind.
+fn focus_moved_in_a_frame(h: &mut Harness) {
+    h.start_in_alpha();
+    h.press_shortcut(AppAction::SplitHorizontal);
+    h.settle("a second split", |p| p.sessions.len() == 2);
+    h.typed(1);
+    h.typed(2);
+    h.keys_at_once(&[
+        (Modifiers::ALT, Key::ArrowLeft),
+        (Modifiers::NONE, Key::Escape),
+    ]);
+    assert_eq!(h.typed(2), b"\x1b");
+    assert_eq!(h.typed(1), b"");
+    h.record("the focus on the left, the Escape typed on the right");
+    h.key(Modifiers::NONE, Key::Escape);
+    assert_eq!(h.typed(1), b"\x1b");
 }
