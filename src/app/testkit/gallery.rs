@@ -171,29 +171,6 @@ mod tests {
     /// The width of the ring of `focus_ring.rs`.
     const RING_W: f32 = 1.5;
 
-    /// Faint today (bugs.md): the error colour picked for the plain button's
-    /// fill at rest, on the fill it has while hovered or focused.
-    const KNOWN: [(&str, f32); 8] = [
-        ("CatppuccinMocha", 4.48),
-        ("Dracula", 4.15),
-        ("SolarizedDark", 3.79),
-        ("GruvboxDark", 4.24),
-        ("TokyoNight", 4.08),
-        ("OneDark", 4.16),
-        ("Monokai", 4.30),
-        ("GitHubDark", 3.82),
-    ];
-
-    fn known() -> Vec<String> {
-        let states = ["hovered", "focused"];
-        let faint = |&(theme, ratio): &(&str, f32)| {
-            states.map(|state| {
-                format!("{theme} plain_buttons, danger outline {state}: Delete {ratio:.2}")
-            })
-        };
-        KNOWN.iter().flat_map(faint).collect()
-    }
-
     #[test]
     fn every_text_of_a_specimen_reads_in_every_theme() {
         let mut faint = Vec::new();
@@ -220,7 +197,7 @@ mod tests {
                 }
             }
         }
-        assert_eq!(faint, known());
+        assert!(faint.is_empty(), "{}", faint.join("\n"));
     }
 
     /// A state called pressed has to look pressed: one drawn as hovered is
