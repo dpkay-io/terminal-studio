@@ -149,20 +149,13 @@ mod zoomed_split;
 
 use crate::terminal::selection::{self, GridPoint};
 use crate::ui_kit::{EmptyState, FillSize};
-use features::right_panel::actions::RightPanelAction;
 use features::right_panel::data::RightPanelData;
-use features::right_panel::directory_tab;
-use features::right_panel::notes_section;
-use features::right_panel::tabs;
-use features::right_panel::view::RightPanelParts;
-use features::right_panel::{markdown_tab, size};
 use labels::LabelRegistry;
 use multi_window::{ExtraWindow, PendingWindowFocus};
-use pane::{PaneContent, RightTab, TermSelection};
+use pane::{PaneContent, TermSelection};
 use pane_state::PaneState;
 use session_state::SessionState;
 use settings::AppSettings;
-
 use watcher::WatchState;
 use worker_manager::WorkerManager;
 use workspace_ui::{OpenFolderDialog, WorkspaceDialog, WorkspaceEditDialog};
@@ -455,20 +448,6 @@ pub struct App {
     restart_attempted: bool,
     /// The Restart pill was clicked; the main window's frame restarts.
     restart_requested: bool,
-}
-
-macro_rules! right_panel_parts {
-    ($app:ident) => {
-        RightPanelParts {
-            window: $app.current_window_id.as_ref(),
-            shortcuts: &$app.shortcut_registry,
-            workspaces: &$app.workspace_store,
-            notes: &$app.note_store,
-            drag: &mut $app.drag_state,
-            file_search: &$app.workers.file_search_worker,
-            next_frame: &mut $app.next_frame,
-        }
-    };
 }
 
 /// Whether a menu, dropdown or popup is open (egui draws them, like the
@@ -1376,92 +1355,11 @@ impl App {
         self.render_left_panel(ui);
 
         let data = RightPanelData::collect(self);
-        let mut actions: Vec<RightPanelAction> = Vec::new();
 
         // Note edits made in other apps, and edits here due to be saved.
         self.note_store.sync(&self.workspace_store.workspaces);
 
-        // ── Right panel ──────────────────────────────────────────────────────
-        {
-            let panel = egui::Panel::right(self.vp_id("right_panel"))
-                // Beside the left panel, so `available_width` is the space
-                // the right panel shares with the middle panes.
-                .size_range(size::right_panel_width_range(ui.available_width()))
-                .resizable(true)
-                .frame(egui::Frame::NONE.inner_margin(egui::Margin::ZERO));
-            let (mut open, mut width) = (self.right_panel.view.shown, self.right_panel.view.width);
-            ui::side_panel::show_snap_to_hide(ui, panel, &mut open, &mut width, |ui| {
-                let panel_rect = ui.max_rect();
-                let panel_w = panel_rect.width();
-                let total_h = panel_rect.height();
-
-                let heights = notes_section::Heights::of(&self.right_panel.view, total_h);
-
-                ui.allocate_rect(panel_rect, egui::Sense::hover());
-
-                // ── Top: directory / git / markdown tabs ─────────────────────
-                let content_rect =
-                    egui::Rect::from_min_size(panel_rect.min, egui::vec2(panel_w, heights.tabs));
-                ui.scope_builder(egui::UiBuilder::new().max_rect(content_rect), |ui| {
-                    tabs::show(ui, &data, &right_panel_parts!(self), &mut actions);
-
-                    ui.separator();
-
-                    let right_content_w = ui.available_width();
-                    egui::ScrollArea::both()
-                        .id_salt(self.vp_id("right_content"))
-                        .show(ui, |ui| {
-                            let margin = theme::margin_xy(theme::SP_3, 0.0);
-                            egui::Frame::NONE.inner_margin(margin).show(ui, |ui| {
-                                let w = (right_content_w - margin.sum().x).max(0.0);
-                                ui.set_min_width(0.0);
-                                ui.set_max_width(w);
-                                match &data.tab {
-                                    RightTab::Directory => directory_tab::show(
-                                        ui,
-                                        &data,
-                                        &mut right_panel_parts!(self),
-                                        &mut self.right_panel,
-                                        &mut actions,
-                                    ),
-                                    RightTab::GitDiff => {
-                                        if let Some(place) = &data.git_place {
-                                            let asked = self.show_git_panel(ui, place);
-                                            actions.extend(
-                                                asked.into_iter().map(RightPanelAction::Git),
-                                            );
-                                        }
-                                    }
-                                    RightTab::Markdown(md_path) => {
-                                        let text =
-                                            self.right_panel.markdown_texts.get(md_path, ctx);
-                                        if markdown_tab::md_file_view(ui, md_path, text.as_ref()) {
-                                            actions.push(RightPanelAction::OpenMarkdown(
-                                                md_path.clone(),
-                                            ));
-                                        }
-                                    }
-                                }
-                            });
-                        });
-                });
-
-                let parts = right_panel_parts!(self);
-                let view = &mut self.right_panel.view;
-                let notes_top = notes_section::divider(ui, &parts, view, panel_rect, heights);
-                let notes_rect = egui::Rect::from_min_size(
-                    egui::pos2(panel_rect.left(), notes_top),
-                    egui::vec2(panel_w, heights.notes),
-                );
-                ui.scope_builder(egui::UiBuilder::new().max_rect(notes_rect), |ui| {
-                    let mut parts = right_panel_parts!(self);
-                    let view = &mut self.right_panel.view;
-                    notes_section::show(ui, &data, &mut parts, view, &mut actions);
-                });
-            });
-            (self.right_panel.view.shown, self.right_panel.view.width) = (open, width);
-        } // end right panel
-
+        let actions = self.show_right_panel(ui, &data);
         let mut open_later = self.apply_right_panel(actions, ctx);
 
         // ── Editor text boxes' text: copied out as each one is drawn ─────

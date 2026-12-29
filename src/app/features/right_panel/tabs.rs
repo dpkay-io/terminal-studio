@@ -14,7 +14,7 @@ const DIRECTORY_TAB: usize = 0;
 const GIT_TAB: usize = 1;
 const MARKDOWN_TAB: usize = 2;
 
-pub(in crate::app) fn show(
+pub(super) fn show(
     ui: &mut egui::Ui,
     data: &RightPanelData,
     parts: &RightPanelParts<'_>,

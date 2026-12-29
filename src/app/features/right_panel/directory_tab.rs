@@ -52,7 +52,7 @@ struct Tree<'a> {
     reveal: RevealState,
 }
 
-pub(in crate::app) fn show(
+pub(super) fn show(
     ui: &mut egui::Ui,
     data: &RightPanelData,
     parts: &mut RightPanelParts<'_>,

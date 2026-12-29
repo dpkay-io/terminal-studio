@@ -29,14 +29,14 @@ const FOLD_BELOW_H: f32 = 40.0;
 
 /// How the panel's height is shared.
 #[derive(Clone, Copy)]
-pub(in crate::app) struct Heights {
-    pub(in crate::app) tabs: f32,
-    pub(in crate::app) notes: f32,
+pub(super) struct Heights {
+    pub tabs: f32,
+    pub notes: f32,
     total: f32,
 }
 
 impl Heights {
-    pub(in crate::app) fn of(view: &RightPanelView, total: f32) -> Self {
+    pub(super) fn of(view: &RightPanelView, total: f32) -> Self {
         let (tabs, notes) = if view.notes_collapsed {
             (total - COLLAPSED_H - DIVIDER_H, COLLAPSED_H)
         } else {
@@ -65,7 +65,7 @@ fn drag_line(view: &mut RightPanelView, heights: Heights, down: f32) {
 }
 
 /// The line under the tabs; where the notes begin.
-pub(in crate::app) fn divider(
+pub(super) fn divider(
     ui: &mut egui::Ui,
     parts: &RightPanelParts<'_>,
     view: &mut RightPanelView,
@@ -85,7 +85,7 @@ pub(in crate::app) fn divider(
 }
 
 /// The title row and, unless folded away, the note or its preview.
-pub(in crate::app) fn show(
+pub(super) fn show(
     ui: &mut egui::Ui,
     data: &RightPanelData,
     parts: &mut RightPanelParts<'_>,
