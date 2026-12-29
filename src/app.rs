@@ -209,7 +209,7 @@ pub struct App {
     closed_sessions_query: String,
     closed_sessions_selected: usize,
     closed_sessions_cache: Option<closed_sessions::ClosedSessionManifest>,
-    shortcut_registry: ShortcutRegistry,
+    shortcut_registry: Arc<ShortcutRegistry>,
     settings: AppSettings,
 
     /// The tabs this window focused, for Back / Forward (swapped per window).

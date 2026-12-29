@@ -30,18 +30,15 @@ fn handed_over() -> Id {
     Id::unique(HANDED_OVER_SLOT)
 }
 
-/// `pane`, the tab in front, is drawn with `widget` for its keyboard.
-fn remember_front(ctx: &Context, pane: u32, widget: Id) {
+fn front(ctx: &Context) -> Option<Front> {
     let slot = front_slot(ctx);
-    ctx.data_mut(|data| data.insert_temp(slot, Front { pane, widget }));
+    ctx.data(|data| data.get_temp(slot))
 }
 
 /// Whether the keyboard is still with a tab that is no longer the one in
 /// front, `active`.
 pub(in crate::app) fn is_left_behind(ctx: &Context, active: Option<u32>) -> bool {
-    let slot = front_slot(ctx);
-    let front = ctx.data(|data| data.get_temp::<Front>(slot));
-    front.is_some_and(|front| {
+    front(ctx).is_some_and(|front| {
         Some(front.pane) != active && ctx.memory(|m| m.focused()) == Some(front.widget)
     })
 }
@@ -54,11 +51,30 @@ pub(super) fn hand_over(ctx: &Context, active: Option<u32>) {
     }
 }
 
-/// Before the tab in front reads its input: gives its `widget` the keyboard
-/// of the tab that was left.
-fn take_handed_over(ctx: &Context, widget: Id) {
+/// Before `pane`, the tab in front, reads its input with `widget`: gives it the
+/// keyboard of the tab that was left, its own from another split it was in, or
+/// the one nobody has. Not that of a box which gave it up in this very frame
+/// (`had`, what had it before): the Escape or Enter that did so is no typing.
+pub(super) fn take_for_front(
+    ctx: &Context,
+    pane: u32,
+    widget: Id,
+    had: Option<Id>,
+    modal_open: bool,
+) {
+    let before = front(ctx).filter(|front| front.pane == pane);
+    let slot = front_slot(ctx);
+    ctx.data_mut(|data| data.insert_temp(slot, Front { pane, widget }));
+    if modal_open {
+        return;
+    }
+    let is_own = |id: Id| id == widget || before.is_some_and(|before| before.widget == id);
     ctx.memory_mut(|m| {
-        if m.focused() == Some(handed_over()) {
+        let is_free = match m.focused() {
+            Some(id) => id != widget && (id == handed_over() || is_own(id)),
+            None => had.is_none_or(is_own),
+        };
+        if is_free {
             m.request_focus(widget);
             // A Tab or an arrow of this frame is the tab's, not egui's to
             // move the keyboard on with.
@@ -96,15 +112,6 @@ pub(in crate::app) fn active_text_box_id(ctx: &Context) -> Option<Id> {
 fn remember_active_text_box(ctx: &Context, id: Id) {
     let key = active_text_box_key(ctx);
     ctx.data_mut(|d| d.insert_temp(key, id));
-}
-
-/// Before the text box `id` of `pane_id`, the tab in front, is drawn: gives it
-/// the keyboard of the tab in front before it.
-pub(super) fn ready_for_typing(ui: &egui::Ui, pane_id: u32, id: Id, modal_open: bool) {
-    remember_front(ui.ctx(), pane_id, id);
-    if !modal_open {
-        take_handed_over(ui.ctx(), id);
-    }
 }
 
 /// Keyboard rule for a pane's text box. The active pane's box takes the
@@ -211,27 +218,24 @@ mod tests {
                 ..Default::default()
             };
             run_ui(ctx, input, |ui| {
+                let had = ui.memory(|m| m.focused());
                 let _ = ui.button("a button");
                 hand_over(ui.ctx(), Some(front));
                 for (pane, text) in EDITORS.into_iter().zip(texts.iter_mut()) {
                     let is_front = pane == front;
                     if is_front {
-                        take_handed_over(ui.ctx(), box_of(pane));
+                        take_for_front(ui.ctx(), pane, box_of(pane), had, false);
                     }
                     let text_box = egui::TextEdit::multiline(text)
                         .id(box_of(pane))
                         .lock_focus(true)
                         .show(ui);
-                    if is_front {
-                        remember_front(ui.ctx(), pane, box_of(pane));
-                        if ui.memory(|m| m.focused().is_none()) {
-                            text_box.response.response.request_focus();
-                        }
+                    if is_front && ui.memory(|m| m.focused().is_none()) {
+                        text_box.response.response.request_focus();
                     }
                 }
                 if front == TERMINAL {
-                    take_handed_over(ui.ctx(), terminal());
-                    remember_front(ui.ctx(), front, terminal());
+                    take_for_front(ui.ctx(), front, terminal(), had, false);
                     ui.ctx()
                         .check_for_id_clash(terminal(), ui.max_rect(), "terminal");
                     ui.memory_mut(|m| {
@@ -309,7 +313,13 @@ mod tests {
         tabs.ctx.memory_mut(|m| m.request_focus(filter));
         assert!(!is_left_behind(&tabs.ctx, Some(EDITORS[0])));
         hand_over(&tabs.ctx, Some(EDITORS[0]));
-        take_handed_over(&tabs.ctx, box_of(EDITORS[0]));
+        take_for_front(
+            &tabs.ctx,
+            EDITORS[0],
+            box_of(EDITORS[0]),
+            Some(filter),
+            false,
+        );
         assert_eq!(tabs.ctx.memory(|m| m.focused()), Some(filter));
     }
 
@@ -410,5 +420,44 @@ mod tests {
             })
             .collect();
         assert_eq!(interrupts, [true, false, false, false, false, false]);
+    }
+
+    /// Who has the keyboard after an editor is drawn, that `had` it and
+    /// `has` it now.
+    fn after_drawing_an_editor(had: Option<Id>, has: Option<Id>, modal_open: bool) -> Option<Id> {
+        let tabs = Tabs::new(EDITORS[0]);
+        tabs.ctx.memory_mut(|m| match has {
+            Some(id) => m.request_focus(id),
+            None => m.surrender_focus(box_of(EDITORS[0])),
+        });
+        let widget = Id::unique("its box in another split");
+        take_for_front(&tabs.ctx, EDITORS[0], widget, had, modal_open);
+        let now = tabs.ctx.memory(|m| m.focused());
+        (now != Some(widget)).then_some(now).flatten()
+    }
+
+    /// The bug: what was typed right after a diff, or after Escape in the
+    /// file itself, went nowhere.
+    #[test]
+    fn the_tab_in_front_takes_the_keyboard_nobody_has() {
+        let own = Some(box_of(EDITORS[0]));
+        assert_eq!(after_drawing_an_editor(None, None, false), None);
+        assert_eq!(after_drawing_an_editor(own, None, false), None);
+        let mut tabs = Tabs::new(DIFF);
+        tabs.frame(EDITORS[0], vec![typed("a")]);
+        assert_eq!(tabs.texts, ["a", ""]);
+    }
+
+    /// The bug: a tab moved to another split has another widget there, and
+    /// what was typed right after the move went nowhere.
+    #[test]
+    fn a_tab_keeps_the_keyboard_in_another_split() {
+        let own = Some(box_of(EDITORS[0]));
+        assert_eq!(after_drawing_an_editor(own, own, false), None);
+        assert_eq!(
+            after_drawing_an_editor(own, own, true),
+            own,
+            "a dialog is open"
+        );
     }
 }

@@ -176,6 +176,7 @@ impl Pane {
             term_selection: &None,
             term_selection_sid: None,
             modal_open: false,
+            keyboard_was_with: None,
             font_size: 14.0,
             cursor_style: CursorStyle::Block,
             flash: &flash,
