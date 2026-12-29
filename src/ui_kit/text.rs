@@ -42,13 +42,47 @@ pub fn one_line_elided(
             ..Default::default()
         },
     );
-    job.wrap = egui::text::TextWrapping {
+    job.wrap = one_line_wrap(max_width);
+    ui.fonts_mut(|f| f.layout_job(job))
+}
+
+/// Like [`one_line_elided`], but cut at the start: of a path, the end tells
+/// the most. Also says whether it was cut.
+pub fn one_line_elided_at_start(
+    ui: &egui::Ui,
+    text: &str,
+    font_id: egui::FontId,
+    color: egui::Color32,
+    max_width: f32,
+) -> (Arc<egui::Galley>, bool) {
+    let one_line = |text: String| {
+        let format = egui::TextFormat::simple(font_id.clone(), color);
+        let mut job = egui::text::LayoutJob::single_section(text, format);
+        job.break_on_newline = false;
+        ui.fonts_mut(|f| f.layout_job(job))
+    };
+    let whole = one_line(text.to_owned());
+    if whole.size().x <= max_width {
+        return (whole, false);
+    }
+    let ellipsis_w = ui.fonts_mut(|f| f.glyph_width(&font_id, ELLIPSIS));
+    let from = whole.size().x - (max_width - ellipsis_w);
+    let glyphs = whole.rows.iter().flat_map(|row| &row.glyphs);
+    let kept = glyphs.skip_while(|glyph| glyph.pos.x < from);
+    let shown = std::iter::once(ELLIPSIS).chain(kept.map(|glyph| glyph.chr));
+    (one_line(shown.collect()), true)
+}
+
+const ELLIPSIS: char = '\u{2026}';
+
+/// One line no wider than `max_width`, ending in "…" when it is cut short.
+pub fn one_line_wrap(max_width: f32) -> egui::text::TextWrapping {
+    egui::text::TextWrapping {
         max_width: max_width.max(0.0),
         max_rows: 1,
         break_anywhere: true,
-        overflow_character: Some('\u{2026}'),
-    };
-    ui.fonts_mut(|f| f.layout_job(job))
+        overflow_character: Some(ELLIPSIS),
+    }
 }
 
 pub fn heading(text: impl Into<String>) -> egui::RichText {

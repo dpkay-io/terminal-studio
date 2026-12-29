@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use super::target::NoteKey;
+use crate::util::JsonFile;
 
 /// Name of the file links are kept in, inside the notes folder.
 pub const LINKS_FILENAME: &str = "links.json";
@@ -16,12 +17,13 @@ const GENERAL_KEY: &str = "general";
 pub struct NoteLinks(HashMap<NoteKey, PathBuf>);
 
 impl NoteLinks {
-    /// Links saved in `path`; none when it is missing or unreadable (logged).
+    /// Links saved in `path`; none when it is missing or unreadable (noted).
     /// Entries whose key is neither `general` nor a workspace id are skipped.
     pub fn load(path: &Path) -> Self {
-        crate::util::safe_json_load::<HashMap<String, PathBuf>>(path)
-            .map(Self::from_saved)
-            .unwrap_or_default()
+        match crate::app_files::load_from::<HashMap<String, PathBuf>>(path) {
+            JsonFile::Read(saved) => Self::from_saved(saved),
+            _ => Self::default(),
+        }
     }
 
     pub fn get(&self, key: NoteKey) -> Option<&Path> {
@@ -52,7 +54,8 @@ impl NoteLinks {
             saved
                 .into_iter()
                 .filter_map(|(k, p)| match saved_to_key(&k) {
-                    Some(key) => Some((key, p)),
+                    // Older versions saved some with `\\?\`.
+                    Some(key) => Some((key, crate::util::usual_form(p))),
                     None => {
                         log::warn!("note links: skipped unknown key {k:?}");
                         None
@@ -114,6 +117,14 @@ mod tests {
         assert_eq!(NoteLinks::load(&path), NoteLinks::default());
         std::fs::write(&path, "not json").unwrap();
         assert_eq!(NoteLinks::load(&path), NoteLinks::default());
+    }
+
+    /// The bug: Windows' `\\?\` was saved with the link and shown with it.
+    #[test]
+    fn a_link_saved_with_the_prefix_of_windows_loses_it() {
+        let saved = HashMap::from([("3".to_owned(), r"\\?\C:\vault\a.md".into())]);
+        let links = NoteLinks::from_saved(saved);
+        assert_eq!(links.get(Some(3)), Some(Path::new(r"C:\vault\a.md")));
     }
 
     #[test]

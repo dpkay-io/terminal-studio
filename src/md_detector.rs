@@ -1,3 +1,6 @@
+//! Markdown files named in a line of text.
+
+use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
@@ -11,48 +14,25 @@ fn md_path_regex() -> &'static Regex {
     })
 }
 
-pub struct DetectedMdPath {
-    pub line: i32,
-    pub start_col: usize,
-    pub end_col: usize,
-    pub path: PathBuf,
-}
-
-pub fn detect_md_paths(lines: &[(i32, String)], cwd: &Path) -> Vec<DetectedMdPath> {
-    let re = md_path_regex();
-    let mut paths = Vec::new();
-    for (line_idx, text) in lines {
-        for m in re.find_iter(text) {
-            if m.start() >= 3 && text[..m.start()].ends_with("://") {
-                continue;
-            }
-            let raw = m.as_str();
-            let candidate = Path::new(raw);
-            let resolved = if candidate.is_absolute() {
-                candidate.to_path_buf()
+/// The Markdown files named in `text` that exist, relative names from `cwd`,
+/// and where they stand, in bytes.
+pub fn detect_md_paths(text: &str, cwd: &Path) -> Vec<(Range<usize>, PathBuf)> {
+    let is_in_url = |start: usize| start >= 3 && text[..start].ends_with("://");
+    md_path_regex()
+        .find_iter(text)
+        .filter(|found| !is_in_url(found.start()))
+        .filter_map(|found| {
+            let named = Path::new(found.as_str());
+            let path = if named.is_absolute() {
+                named.to_path_buf()
             } else if !cwd.as_os_str().is_empty() {
-                cwd.join(candidate)
+                cwd.join(named)
             } else {
-                continue;
+                return None;
             };
-            if resolved.is_file() {
-                paths.push(DetectedMdPath {
-                    line: *line_idx,
-                    start_col: text[..m.start()].chars().count(),
-                    end_col: text[..m.end()].chars().count(),
-                    path: resolved,
-                });
-            }
-        }
-    }
-    paths
-}
-
-pub fn md_at_position(paths: &[DetectedMdPath], line: i32, col: usize) -> Option<&Path> {
-    paths
-        .iter()
-        .find(|p| p.line == line && col >= p.start_col && col < p.end_col)
-        .map(|p| p.path.as_path())
+            path.is_file().then(|| (found.range(), path))
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -78,17 +58,17 @@ mod tests {
             .unwrap();
 
         let abs = md_file.to_string_lossy().to_string();
-        let lines = vec![(0, format!("Created {abs}"))];
-        let results = detect_md_paths(&lines, Path::new(""));
+        let text = format!("Created {abs}");
+        let results = detect_md_paths(&text, Path::new(""));
         assert_eq!(results.len(), 1);
-        assert_eq!(results[0].path, md_file);
+        assert_eq!(results[0].1, md_file);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn relative_path_skipped_with_empty_cwd() {
-        let lines = vec![(0, "memory/plan.md".to_string())];
-        let results = detect_md_paths(&lines, Path::new(""));
+        let text = "memory/plan.md".to_string();
+        let results = detect_md_paths(&text, Path::new(""));
         assert!(results.is_empty());
     }
 
@@ -103,34 +83,18 @@ mod tests {
             .write_all(b"# plan")
             .unwrap();
 
-        let lines = vec![(0, "docs/plan.md".to_string())];
-        let results = detect_md_paths(&lines, &dir);
+        let text = "docs/plan.md".to_string();
+        let results = detect_md_paths(&text, &dir);
         assert_eq!(results.len(), 1);
-        assert_eq!(results[0].path, md_file);
+        assert_eq!(results[0].1, md_file);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn url_with_md_extension_is_skipped() {
-        let lines = vec![(0, "https://example.com/readme.md".to_string())];
-        let results = detect_md_paths(&lines, Path::new(""));
+        let text = "https://example.com/readme.md".to_string();
+        let results = detect_md_paths(&text, Path::new(""));
         assert!(results.is_empty());
-    }
-
-    #[test]
-    fn md_at_position_finds_correct_path() {
-        let p = PathBuf::from("C:\\tmp\\test.md");
-        let paths = vec![DetectedMdPath {
-            line: 0,
-            start_col: 5,
-            end_col: 15,
-            path: p.clone(),
-        }];
-        assert_eq!(md_at_position(&paths, 0, 5), Some(p.as_path()));
-        assert_eq!(md_at_position(&paths, 0, 14), Some(p.as_path()));
-        assert_eq!(md_at_position(&paths, 0, 4), None);
-        assert_eq!(md_at_position(&paths, 0, 15), None);
-        assert_eq!(md_at_position(&paths, 1, 5), None);
     }
 
     #[test]
@@ -141,8 +105,8 @@ mod tests {
         std::fs::File::create(&a).unwrap();
         std::fs::File::create(&b).unwrap();
 
-        let lines = vec![(0, "a.md and b.md".to_string())];
-        let results = detect_md_paths(&lines, &dir);
+        let text = "a.md and b.md".to_string();
+        let results = detect_md_paths(&text, &dir);
         assert_eq!(results.len(), 2);
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -150,8 +114,8 @@ mod tests {
     #[test]
     fn nonexistent_file_not_detected() {
         let dir = test_dir("nonexistent");
-        let lines = vec![(0, "ghost.md".to_string())];
-        let results = detect_md_paths(&lines, &dir);
+        let text = "ghost.md".to_string();
+        let results = detect_md_paths(&text, &dir);
         assert!(results.is_empty());
         let _ = std::fs::remove_dir_all(&dir);
     }

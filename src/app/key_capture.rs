@@ -5,6 +5,8 @@
 //! (and sent to the shell). Anything else holding the keyboard keeps them: a
 //! text box above all, whose cursor they move.
 
+use crate::editor_group::NavigationDir;
+
 /// What else may hold the keyboard this frame.
 #[derive(Debug, Default, Clone, Copy)]
 pub(super) struct KeyOwners {
@@ -47,6 +49,13 @@ pub(super) fn other_widget_focused(focused: Option<egui::Id>, terminal: Option<e
     focused.is_some_and(|id| Some(id) != terminal)
 }
 
+/// Whether `event` is something typed (as opposed to the mouse, a dropped
+/// file, …).
+pub(super) fn is_typed(event: &egui::Event) -> bool {
+    use egui::Event::*;
+    matches!(event, Text(_) | Key { .. } | Ime(_) | Copy | Cut | Paste(_))
+}
+
 /// The keys egui would move the keyboard with.
 fn is_navigation_key(key: egui::Key) -> bool {
     matches!(
@@ -60,17 +69,36 @@ fn is_navigation_key(key: egui::Key) -> bool {
     )
 }
 
-/// Moves the navigation key events from `events` into `taken`, in order.
-pub(super) fn take_navigation_keys(events: &mut Vec<egui::Event>, taken: &mut Vec<egui::Event>) {
-    events.retain(|event| {
-        if let egui::Event::Key { key, .. } = event {
-            if is_navigation_key(*key) {
-                taken.push(event.clone());
-                return false;
-            }
+/// Alt and an arrow move the focus to the split that way, if there is one.
+pub(super) fn split_direction(key: egui::Key, modifiers: egui::Modifiers) -> Option<NavigationDir> {
+    if !modifiers.alt || modifiers.ctrl || modifiers.shift {
+        return None;
+    }
+    match key {
+        egui::Key::ArrowLeft => Some(NavigationDir::Left),
+        egui::Key::ArrowRight => Some(NavigationDir::Right),
+        egui::Key::ArrowUp => Some(NavigationDir::Up),
+        egui::Key::ArrowDown => Some(NavigationDir::Down),
+        _ => None,
+    }
+}
+
+/// Whether `event` is the Escape key.
+pub(super) fn is_escape(event: &egui::Event) -> bool {
+    matches!(
+        event,
+        egui::Event::Key {
+            key: egui::Key::Escape,
+            ..
         }
-        true
-    });
+    )
+}
+
+/// Whether `event` is a key a terminal takes before egui sees it. While a tab
+/// or file is dragged (`dragging`) Escape stays: it ends the drag.
+pub(super) fn is_terminals_key(event: &egui::Event, dragging: bool) -> bool {
+    matches!(event, egui::Event::Key { key, .. } if is_navigation_key(*key))
+        && !(dragging && is_escape(event))
 }
 
 #[cfg(test)]
@@ -233,12 +261,50 @@ mod tests {
     fn only_navigation_keys_are_taken() {
         use egui::Key::*;
         let nav = [Tab, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Escape];
-        let mut events: Vec<egui::Event> = nav.iter().map(|&k| key(k)).collect();
-        events.push(key(A));
-        events.push(egui::Event::Text("a".into()));
-        let mut taken = Vec::new();
-        take_navigation_keys(&mut events, &mut taken);
-        assert_eq!(taken, nav.iter().map(|&k| key(k)).collect::<Vec<_>>());
-        assert_eq!(events, vec![key(A), egui::Event::Text("a".into())]);
+        assert!(nav.iter().all(|&k| is_terminals_key(&key(k), false)));
+        let typed = [key(A), egui::Event::Text("a".into())];
+        assert!(!typed.iter().any(|event| is_terminals_key(event, false)));
+    }
+
+    #[test]
+    fn escape_is_left_to_a_drag() {
+        assert!(!is_terminals_key(&key(egui::Key::Escape), true));
+        assert!(is_terminals_key(&key(egui::Key::Tab), true));
+    }
+
+    #[test]
+    fn typing_is_keys_text_and_the_clipboard_but_not_the_pointer() {
+        let typed = [
+            key(egui::Key::Escape),
+            egui::Event::Text("a".into()),
+            egui::Event::Paste("b".into()),
+            egui::Event::Copy,
+            egui::Event::Cut,
+        ];
+        assert!(typed.iter().all(is_typed));
+        assert!(!is_typed(&egui::Event::PointerMoved(egui::Pos2::ZERO)));
+        assert!(!is_typed(&egui::Event::PointerGone));
+    }
+
+    #[test]
+    fn alt_and_an_arrow_alone_move_between_splits() {
+        use egui::{Key, Modifiers};
+        let alt = Modifiers::ALT;
+        for (key, dir) in [
+            (Key::ArrowLeft, NavigationDir::Left),
+            (Key::ArrowRight, NavigationDir::Right),
+            (Key::ArrowUp, NavigationDir::Up),
+            (Key::ArrowDown, NavigationDir::Down),
+        ] {
+            assert_eq!(split_direction(key, alt), Some(dir));
+            for others in [
+                Modifiers::NONE,
+                alt | Modifiers::SHIFT,
+                alt | Modifiers::CTRL,
+            ] {
+                assert_eq!(split_direction(key, others), None);
+            }
+        }
+        assert_eq!(split_direction(Key::A, alt), None);
     }
 }

@@ -1,12 +1,8 @@
 use super::super::super::pane::{PaneContent, PaneEntry};
-use super::super::super::title::shell_escape_arg;
 use super::super::super::workspace_ui::WorkspaceEditDialog;
 use super::super::super::{App, CloseAllTarget};
 use super::{SessionListActions, WorkspaceSectionActions};
-use crate::app::claude_session::is_claude_process;
 use crate::pane_tree::{PaneNode, RemoveResult};
-use crate::pty::default_shell;
-use crate::pty::foreground::ForegroundProcess;
 impl App {
     /// Process all deferred actions collected during left-panel rendering:
     /// open/edit/new-window workspace, quit pane, sidebar click, spawn, duplicate.
@@ -15,7 +11,6 @@ impl App {
         ctx: &egui::Context,
         mut sess_actions: SessionListActions,
         ws_actions: WorkspaceSectionActions,
-        active_fg: Option<ForegroundProcess>,
     ) {
         self.process_workspace_actions(ctx, &ws_actions);
         self.process_tab_actions(
@@ -26,9 +21,11 @@ impl App {
         if let Some(group_id) = sess_actions.new_in_split.filter(|_| opens_a_tab) {
             self.aim_new_tab_at(group_id);
         }
-        self.process_spawn_session(&sess_actions, &active_fg);
-        self.process_duplicate_session(sess_actions.duplicate_session, &active_fg);
-        if sess_actions.new_file | std::mem::replace(&mut self.deferred_new_file, false) {
+        self.process_spawn_session(&sess_actions);
+        if let Some(of) = sess_actions.duplicate {
+            self.duplicate(of);
+        }
+        if sess_actions.new_file | std::mem::replace(&mut self.next_frame.new_file, false) {
             self.create_new_file_pane();
         }
     }
@@ -60,7 +57,7 @@ impl App {
         }
         self.process_label_toggle(actions.toggle_label);
         if let Some(pane_id) = actions.show_new_label_for_pane {
-            self.show_new_label_dialog = Some(pane_id);
+            self.new_label_dialog = Some(crate::app::ui::NewLabelDialog::for_pane(pane_id));
         }
         self.process_sidebar_click(actions.clicked_sidebar_pane_id);
         self.process_row_path_actions(actions);
@@ -166,13 +163,17 @@ impl App {
         let pane_id = self.pane_state.next_pane_id;
         self.pane_state.next_pane_id += 1;
         let name = self.next_untitled_name();
+        let scope = self.new_pane_scope();
         // Made in the folder the user is working in, so the file panel stays
-        // there and Save As starts there.
-        let path = match self.active_pane_cwd() {
+        // there and Save As starts there; for another workspace, in its own.
+        let working_in = self.active_pane_cwd().filter(|dir| {
+            let workspace = self.workspace_of_file(dir);
+            scope.workspace_id.is_none() || workspace == scope.workspace_id
+        });
+        let path = match working_in.or_else(|| self.workspace_path(scope.workspace_id)) {
             Some(dir) => dir.join(name),
             None => std::path::PathBuf::from(name),
         };
-        let scope = self.new_pane_scope();
         self.pane_state.panes.push(untitled_file_pane(
             pane_id,
             path,
@@ -220,14 +221,7 @@ impl App {
         actions: &WorkspaceSectionActions,
     ) {
         if let Some(ws_id) = actions.open_workspace_id {
-            let (cols, rows) = self
-                .pane_state
-                .panes
-                .first()
-                .map(|p| p.last_size)
-                .unwrap_or((80, 24));
-            let group = if ws_id == u64::MAX { None } else { Some(ws_id) };
-            self.switch_group(group, cols, rows);
+            self.navigate_to_workspace(ws_id);
         }
 
         if let Some(ws_id) = actions.edit_workspace_id {
@@ -246,19 +240,8 @@ impl App {
             self.open_workspace_in_new_window(ctx, ws_id);
         }
 
-        if let Some(vp) = actions.focus_extra_window_viewport {
-            ctx.send_viewport_cmd_to(vp, egui::ViewportCommand::Focus);
-        }
-
         if let Some(ws_id) = actions.reclaim_workspace_id {
-            self.close_extra_window_for_workspace(ws_id);
-            let (cols, rows) = self
-                .pane_state
-                .panes
-                .first()
-                .map(|p| p.last_size)
-                .unwrap_or((80, 24));
-            self.switch_group(Some(ws_id), cols, rows);
+            self.open_workspace_here(ws_id);
         }
 
         if let Some(group) = actions.close_all_workspace_id {
@@ -303,13 +286,6 @@ impl App {
             }
             vec![qpid]
         };
-
-        // Clear zoomed state if the zoomed pane is among those being closed (H8).
-        if let Some(zpid) = self.zoomed_pane_id {
-            if panes_to_close.contains(&zpid) {
-                self.zoomed_pane_id = None;
-            }
-        }
 
         for &pid in &panes_to_close {
             self.capture_closed_unstarted_session(pid);
@@ -370,12 +346,8 @@ impl App {
         self.save_session();
     }
 
-    /// Handle clicking a session row in the sidebar to activate or switch windows.
-    ///
-    /// Routing: find which window "owns" the pane's workspace.
-    ///  - If an extra window is dedicated to that workspace → switch to it.
-    ///  - Otherwise the main window is the home → switch to it.
-    ///  - If the owning window is already the current window → activate locally.
+    /// Goes to a tab picked in the session list, the quick switcher or a
+    /// search: in the window it is in, which comes forward.
     fn process_sidebar_click(&mut self, clicked_sidebar_pane_id: Option<u32>) {
         let Some(qpid) = clicked_sidebar_pane_id else {
             return;
@@ -388,63 +360,21 @@ impl App {
                 self.completed_badges.remove(&sid);
             }
         }
-        let group_opt = self
-            .pane_state
-            .panes
-            .iter()
-            .find(|p| p.id == qpid)
-            .map(|p| Self::pane_group(&self.session_state.sessions, &self.workspace_store, p));
-        let Some(group) = group_opt else { return };
-
-        // Find the extra window that owns this workspace (if any).
-        let owner_ew = group.and_then(|ws_id| {
-            self.extra_windows
-                .iter()
-                .enumerate()
-                .find(|(_, ew)| ew.workspace_id == ws_id)
-                .map(|(idx, ew)| (idx, ew.viewport_id, ew.id.clone()))
-        });
-
-        use super::super::super::multi_window::PendingWindowFocus;
-        let is_main_window = self.current_window_id.is_none();
-
-        match owner_ew {
-            Some((idx, viewport_id, ref ew_id))
-                if self.current_window_id.as_ref() != Some(ew_id) =>
-            {
-                // Pane lives in a different extra window → switch to it.
-                self.pending_window_focus = Some(PendingWindowFocus {
-                    target_viewport_id: viewport_id,
-                    target_window_idx: Some(idx),
-                    pane_id: qpid,
-                    group,
-                });
-            }
-            None if !is_main_window => {
-                // No extra window owns this workspace → it lives in the main
-                // window, but we're in an extra window → switch to main.
-                self.pending_window_focus = Some(PendingWindowFocus {
-                    target_viewport_id: egui::ViewportId::ROOT,
-                    target_window_idx: None,
-                    pane_id: qpid,
-                    group,
-                });
-            }
-            _ => {
-                // Pane is in the current window → activate locally.
-                self.active_group = group;
-                self.activate_pane(qpid);
-                self.last_pane_per_group.insert(group, qpid);
-            }
+        if self.focus_in_its_window(qpid) {
+            return;
         }
+        let Some(pane) = self.pane_state.find(qpid) else {
+            return;
+        };
+        let group = Self::pane_group(&self.session_state.sessions, &self.workspace_store, pane);
+        self.active_group = group;
+        self.let_filters_show(qpid);
+        self.activate_pane(qpid);
+        self.last_pane_per_group.insert(group, qpid);
     }
 
     /// Handle spawning a new session (from "+ New" or "Open Folder").
-    fn process_spawn_session(
-        &mut self,
-        sess_actions: &SessionListActions,
-        _active_fg: &Option<ForegroundProcess>,
-    ) {
+    fn process_spawn_session(&mut self, sess_actions: &SessionListActions) {
         let spawn_with_cwd = if let Some(ref new_shell) = sess_actions.spawn_new_session {
             let cwd = self.active_pane_cwd().or_else(|| {
                 self.new_pane_scope().workspace_id.and_then(|gid| {
@@ -497,25 +427,15 @@ impl App {
         if existing.is_some() {
             return existing;
         }
-        let pane_id = self.pane_state.next_pane_id;
-        self.pane_state.next_pane_id += 1;
         let scope = self.new_pane_scope();
-        self.pane_state.panes.push(PaneEntry {
-            id: pane_id,
-            content: PaneContent::Terminal(new_id),
-            manual_width: None,
-            last_size: (cols, rows),
-            labels: scope.labels,
-            last_active_at: crate::util::now_millis(),
-            workspace_id: scope.workspace_id,
-        });
-        self.pane_state.pane_trees.insert(
-            pane_id,
-            PaneNode::Leaf {
-                pane_id,
-                last_size: (cols, rows),
-            },
-        );
+        let pane_id = self.add_terminal_pane(new_id, (cols, rows), scope, None);
+        self.add_to_focused_split(pane_id, None);
+        Some(pane_id)
+    }
+
+    /// Puts the new tab `pane_id` in the focused split (making one when there
+    /// is none), after tab `after`, else last; focuses it and flashes its row.
+    pub(in crate::app) fn add_to_focused_split(&mut self, pane_id: u32, after: Option<u32>) {
         let gid = if self
             .pane_state
             .groups
@@ -529,14 +449,7 @@ impl App {
             self.pane_state.focused_group_id = new_gid;
             new_gid
         };
-        if self
-            .pane_state
-            .groups
-            .get(&gid)
-            .is_some_and(|g| !g.contains(pane_id))
-        {
-            self.pane_state.add_pane_to_group(gid, pane_id, None);
-        }
+        self.pane_state.join_group_after(gid, pane_id, after);
         if let Some(g) = self.pane_state.groups.get_mut(&gid) {
             g.activate(pane_id);
         }
@@ -545,127 +458,6 @@ impl App {
             crate::app::feedback::FlashTarget::Tab(pane_id),
             crate::app::feedback::FlashKind::Success,
         );
-        Some(pane_id)
-    }
-
-    /// Handle duplicating the active session.
-    fn process_duplicate_session(
-        &mut self,
-        duplicate: bool,
-        active_fg: &Option<ForegroundProcess>,
-    ) {
-        if !duplicate {
-            return;
-        }
-
-        let dup_shell = self
-            .session_state
-            .sessions
-            .iter()
-            .find(|e| Some(e.id) == self.session_state.active_id)
-            .map(|e| e.shell.clone())
-            .unwrap_or_else(default_shell);
-        let cwd = self.active_pane_cwd().or_else(|| {
-            self.active_group.and_then(|gid| {
-                self.workspace_store
-                    .workspaces
-                    .iter()
-                    .find(|w| w.id == gid)
-                    .map(|w| w.path.clone())
-            })
-        });
-        let (cols, rows) = self
-            .pane_state
-            .panes
-            .iter()
-            .find(|p| Some(p.id) == self.pane_state.active_pane_id)
-            .map(|p| p.last_size)
-            .unwrap_or_else(|| {
-                self.pane_state
-                    .panes
-                    .first()
-                    .map(|p| p.last_size)
-                    .unwrap_or((80, 24))
-            });
-        let cmd_to_run: Option<String> = active_fg.as_ref().map(|fp| {
-            if is_claude_process(&fp.name, &fp.cmdline) {
-                let name_lower = fp.name.to_lowercase();
-                if name_lower == "claude" || name_lower == "claude.exe" {
-                    return fp.name.clone();
-                }
-                return "claude".to_string();
-            }
-            let parts: Vec<String> = fp.cmdline.iter().map(|a| shell_escape_arg(a)).collect();
-            let joined = parts.join(" ");
-            #[cfg(target_os = "windows")]
-            {
-                format!("& {}", joined)
-            }
-            #[cfg(not(target_os = "windows"))]
-            {
-                joined
-            }
-        });
-        if let Some(new_id) = self.spawn_session(&dup_shell, cols, rows, cwd) {
-            self.session_state.active_id = Some(new_id);
-            if !self
-                .pane_state
-                .panes
-                .iter()
-                .any(|p| matches!(&p.content, PaneContent::Terminal(s) if *s == new_id))
-            {
-                let insert_at = self
-                    .pane_state
-                    .panes
-                    .iter()
-                    .position(|p| Some(p.id) == self.pane_state.active_pane_id)
-                    .map(|i| i + 1)
-                    .unwrap_or(self.pane_state.panes.len());
-                let pane_id = self.pane_state.next_pane_id;
-                self.pane_state.next_pane_id += 1;
-                let scope = self.new_pane_scope();
-                self.pane_state.panes.insert(
-                    insert_at,
-                    PaneEntry {
-                        id: pane_id,
-                        content: PaneContent::Terminal(new_id),
-                        manual_width: None,
-                        last_size: (cols, rows),
-                        labels: scope.labels,
-                        last_active_at: crate::util::now_millis(),
-                        workspace_id: scope.workspace_id,
-                    },
-                );
-                self.pane_state.pane_trees.insert(
-                    pane_id,
-                    PaneNode::Leaf {
-                        pane_id,
-                        last_size: (cols, rows),
-                    },
-                );
-                let gid = self.pane_state.focused_group_id;
-                let insert_in_group = self.pane_state.groups.get(&gid).and_then(|g| {
-                    g.active_pane_id
-                        .and_then(|apid| g.pane_ids.iter().position(|&id| id == apid))
-                        .map(|pos| pos + 1)
-                });
-                self.pane_state
-                    .add_pane_to_group(gid, pane_id, insert_in_group);
-                if let Some(g) = self.pane_state.groups.get_mut(&gid) {
-                    g.activate(pane_id);
-                }
-                self.activate_and_scroll_to_pane(pane_id);
-                self.flash.trigger(
-                    crate::app::feedback::FlashTarget::Tab(pane_id),
-                    crate::app::feedback::FlashKind::Success,
-                );
-            }
-            if let Some(cmd) = cmd_to_run {
-                if let Some(entry) = self.session_state.find_mut(new_id) {
-                    entry.pending_command = Some(cmd);
-                }
-            }
-        }
     }
 
     fn process_label_toggle(&mut self, toggle: Option<(u32, u32)>) {

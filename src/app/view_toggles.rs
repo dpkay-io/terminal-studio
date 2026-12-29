@@ -10,7 +10,9 @@ use super::App;
 use crate::shortcuts::AppAction;
 
 /// Every action [`App::toggle_view`] handles: the titlebar's, in titlebar
-/// order, then the tab bar (which has no titlebar button).
+/// order, then the tab bar (which has no titlebar button). The macOS menu bar
+/// lists them, and tests check the titlebar's against them.
+#[cfg(any(test, target_os = "macos"))]
 pub(super) const VIEW_TOGGLES: [AppAction; 7] = [
     AppAction::ToggleLeftSidebar,
     AppAction::OpenQuickSwitcher,
