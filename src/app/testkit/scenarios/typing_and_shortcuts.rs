@@ -19,7 +19,7 @@ pub(super) fn all() -> Vec<Scenario> {
             ("typed_after_the_tab_was_closed", after_a_close),
             ("typed_around_a_new_terminal", around_a_new_terminal),
             ("typed_around_a_new_file", around_a_new_file),
-            ("typed_after_the_switcher_was_opened", into_the_switcher),
+            ("typed_after_a_search_was_opened", into_what_opened),
             ("typed_as_a_file_is_left", as_a_file_is_left),
             ("typed_after_a_tab_without_a_box", from_a_diff),
             ("typed_as_the_tab_moves_to_a_split", as_the_tab_moves),
@@ -88,13 +88,21 @@ fn around_a_new_file(h: &mut Harness) {
     assert_eq!(h.typed(1), b"old");
 }
 
-fn into_the_switcher(h: &mut Harness) {
+fn into_what_opened(h: &mut Harness) {
     two_terminals(h);
-    h.send_shortcut(AppAction::OpenQuickSwitcher);
-    text(h, "zs");
-    h.frame();
-    h.record("looked for");
-    assert!(h.probe().shows("zs"), "in its box");
+    for (opens, typed) in [
+        (AppAction::OpenQuickSwitcher, "/zs"),
+        (AppAction::CommandPalette, "zs"),
+    ] {
+        h.send_shortcut(opens);
+        text(h, typed);
+        h.frame();
+        h.settle("typed into its box", |p| p.shows("zs"));
+        h.record("looked for");
+        h.escape();
+        h.escape();
+        assert!(h.probe().dialogs.is_empty());
+    }
     assert_eq!(h.typed(2), b"");
     assert_eq!(h.typed(1), b"");
 }
@@ -119,6 +127,8 @@ fn from_a_diff(h: &mut Harness) {
     h.write_file("alpha/story.txt", "two\n");
     editing(h, "words.txt");
     h.typed(1);
+    let git_tab = h.in_panel_starting("Git Diff");
+    h.click(git_tab, PointerButton::Primary);
     open_diff(h, "story.txt");
     switch(h);
     text(h, " more");
@@ -159,15 +169,17 @@ fn as_the_tab_moves(h: &mut Harness) {
 
 fn twice_in_a_second_window(h: &mut Harness) {
     two_windows(h);
-    let other = h.probe().focused_pane;
+    let front = |h: &mut Harness| h.probe().extra_windows[0].1;
+    let terminal = front(h);
     h.press_shortcut(AppAction::NewFile);
-    h.settle("a file in it", |p| p.focused_pane != other);
+    let first = front(h);
     h.press_shortcut(AppAction::NewFile);
-    let last = h.probe().focused_pane;
+    let second = front(h);
+    assert!(terminal != first && first != second, "three tabs");
     switch(h);
     switch(h);
     h.record("back in the last one");
-    assert_eq!(h.probe().focused_pane, last);
+    assert_eq!(front(h), second);
 }
 
 /// Pressed before the question was on screen, it is no answer to it, also
