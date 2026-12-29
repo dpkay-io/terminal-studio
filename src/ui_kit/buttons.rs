@@ -48,14 +48,18 @@ pub fn danger_icon_color() -> egui::Color32 {
 /// `colour` as the text of a plain button, which egui fills itself: readable
 /// at rest and under the pointer.
 pub fn on_plain_button(ui: &egui::Ui, colour: egui::Color32) -> egui::Color32 {
-    plain_button_text(ui.visuals(), colour)
+    plain_button_text(theme::active(), ui.visuals(), colour)
 }
 
-fn plain_button_text(visuals: &egui::Visuals, colour: egui::Color32) -> egui::Color32 {
-    let widgets = &visuals.widgets;
+fn plain_button_text(
+    t: &theme::Theme,
+    visuals: &egui::Visuals,
+    colour: egui::Color32,
+) -> egui::Color32 {
     // The fill under the pointer is the nearer one to the text: what reads on
     // it reads at rest too.
-    theme::readable_on(colour, widgets.hovered.weak_bg_fill)
+    let fill = visuals.widgets.hovered.weak_bg_fill;
+    theme::blended_until_readable(theme::rgb(colour), theme::rgb(t.text), theme::rgb(fill))
 }
 
 /// The text of a tab or toggle egui fills while hovered, `hover_t` of the
@@ -296,7 +300,7 @@ mod tests {
             };
             let widgets = &visuals.widgets;
             for colour in [t.error, t.accent_strong, t.fg_muted] {
-                let text = plain_button_text(&visuals, colour);
+                let text = plain_button_text(t, &visuals, colour);
                 for look in [&widgets.inactive, &widgets.hovered] {
                     let contrast = theme::contrast_between(text, theme::rgb(look.weak_bg_fill));
                     if contrast < theme::CONTRAST_AA {
@@ -306,6 +310,25 @@ mod tests {
             }
         }
         assert!(faint.is_empty(), "{}", faint.join("\n"));
+    }
+
+    /// "Delete" misses by 0.02 in Catppuccin Mocha: it is to look as it did.
+    #[test]
+    fn a_plain_buttons_text_changes_no_more_than_it_has_to() {
+        const NO_MORE_THAN: f32 = theme::CONTRAST_AA + 0.4;
+        for t in theme::all_themes().iter().filter(|t| !t.is_light) {
+            let visuals = egui::Visuals::dark();
+            let fill = theme::rgb(visuals.widgets.hovered.weak_bg_fill);
+            for colour in [t.error, t.accent_strong, t.fg_muted] {
+                let text = plain_button_text(t, &visuals, colour);
+                let contrast = theme::contrast_between(text, fill);
+                assert!(
+                    text == colour || contrast <= NO_MORE_THAN,
+                    "{:?} {colour:?} {contrast:.2}",
+                    t.id
+                );
+            }
+        }
     }
 
     /// Hovered, a default icon reads (AA) on the hover fill in every theme.

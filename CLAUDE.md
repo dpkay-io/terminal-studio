@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1944 on macOS)
+cargo test               # all unit tests (1945 on macOS)
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
 RUST_LOG=debug cargo run # enable debug logging
 ```
@@ -549,7 +549,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/focus_history.rs` | 13 | walks back and forward in focus order, going back isn't recorded, a new focus after Back drops forward, skips unusable tabs, nothing to go back to (alone, hidden), no repeats / no focus, bounded, closed tabs forgotten (cursor to the nearest earlier tab), neighbours merge, a failed step changes nothing, the focused tab is never a target, Forward only after going back |
 | `src/app/back_navigation.rs` | 4 | each history action has its step (nothing else does), a closed tab is skipped and forgotten, a hidden tab is skipped but kept, only hidden or closed tabs leave nowhere to go |
 | `src/ui_kit/animation.rs` | 1 | a fade in one window leaves the same thing in another alone |
-| `src/ui_kit/buttons.rs` | 7 | a plain button's coloured text reads (AA) at rest and under the pointer in every theme; an idle icon takes its caller's colour (default and danger), a hovered one reads on the hover fill in every theme, the red cross on its red tint too, an icon button clicks with a pointing hand; disabled, it never clicks or points; the chosen swatch's ✓ reads (AA) on every swatch colour |
+| `src/ui_kit/buttons.rs` | 8 | a plain button's coloured text reads (AA) at rest and under the pointer in every theme, changed no more than that takes; an idle icon takes its caller's colour (default and danger), a hovered one reads on the hover fill in every theme, the red cross on its red tint too, an icon button clicks with a pointing hand; disabled, it never clicks or points; the chosen swatch's ✓ reads (AA) on every swatch colour |
 | `src/main.rs` | 8 | civil dates for log names, the launcher's StartupWMClass is the window class, the .deb declares every library opened at start-up |
 | `src/app/watcher.rs` | 22 | file system watch, git refresh debounce, directory caching, a state is that of every folder of its repository, a folder watched or let go asks for a frame, a renamed file refreshes its folder; letting go of a folder keeps one below it and the one it is in watched, a folder asked for is known as such; a watched folder that goes is gone from the one it was in, one made again at once is still watched, a folder that is gone says so whenever it is asked for, what git said goes with the repository, one that became a repository among missed changes is one, a deleted folder is gone and read again once back, an open file's changes and removal, changes through a link (Unix), more changes than are kept (read again once a second, none left out) |
 | `src/app/folder_watches.rs` | 3 (+4 Unix) | letting go of one folder keeps those below, above, under another name and behind a link in it watched, a link that leads elsewhere now is followed, a change known under every name, a folder in the place of another is watched |
@@ -670,7 +670,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/macos_hotkeys.rs` | 5 | macOS's own shortcuts read (⇧⌘3, ⌃⌘Space), unknown key codes skipped, unique key codes, the live system list |
 | `src/macos_key_repeat.rs` | 1 | the accent menu is off once installed |
 | `src/app/macos_quit.rs` | 2 | a macOS quit request is cancelled and reported once, names NUL-terminated |
-| **Total** | **1944 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1945 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 
