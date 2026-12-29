@@ -159,6 +159,16 @@ pub(super) fn order_now(ctx: &egui::Context, input: &mut egui::RawInput, taken: 
     });
 }
 
+/// Whether a window that is drawn has input left for its next frame.
+#[cfg(feature = "testkit")]
+pub(super) fn holds_input(ctx: &egui::Context) -> bool {
+    ctx.with_plugin(|order: &mut TypingOrder| {
+        let mut windows = order.windows.values();
+        windows.any(|waiting| !waiting.is_away && !waiting.held.is_empty())
+    })
+    .unwrap_or_default()
+}
+
 /// The kind of step a frame begins with, and where in `events` the next step
 /// begins: another kind, or another shortcut. A frame has room for one, such
 /// as the tab to switch to. A key held down, which sends itself again and

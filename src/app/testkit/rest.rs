@@ -217,6 +217,8 @@ impl Harness {
     /// the first of them has been drawn by the second. One more if the app
     /// still wants a frame at once: the second can have begun something too
     /// (a text box that takes the keyboard shows its cursor a frame later).
+    /// And as many as it takes for the app to have read all its input: a key
+    /// among several may change nothing.
     fn until_unchanging(&mut self, what: &str, deadline: Instant) -> Seen {
         const SAME: u32 = 1;
         const SAME_IF_IT_GOES_ON: u32 = 2;
@@ -232,8 +234,14 @@ impl Harness {
             }
             let seen = self.look();
             let is_same = last.as_ref().is_some_and(|last| last.same(&seen));
-            same_in_a_row = if is_same { same_in_a_row + 1 } else { 0 };
-            let enough = if seen.next_frames.iter().any(Duration::is_zero) {
+            let goes_on = seen.next_frames.iter().any(Duration::is_zero);
+            let has_read_all = !(goes_on && typing_order::holds_input(&self.ctx));
+            same_in_a_row = if is_same && has_read_all {
+                same_in_a_row + 1
+            } else {
+                0
+            };
+            let enough = if goes_on {
                 SAME_IF_IT_GOES_ON
             } else {
                 SAME
