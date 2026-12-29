@@ -205,7 +205,24 @@ new data/session.json
     "active_group": 1,
     "active_pane_index": null,
     "active_session_index": null,
-    "group_layout": null,
+    "group_layout": {
+      "focused_group_id": 1,
+      "groups": [
+        {
+          "active_pane_index": null,
+          "id": 1,
+          "info_bar": null,
+          "pane_indices": []
+        }
+      ],
+      "layout": {
+        "Leaf": {
+          "group_id": 1
+        }
+      },
+      "next_group_id": 2,
+      "next_split_id": 1
+    },
     "last_pane_per_group": [],
     "left_panel_width": 180.0,
     "nav_order": [],
@@ -234,9 +251,9 @@ new data/session.json
   Title("powershell.exe — alpha")
   Title("conflict: story.txt — alpha")
 -- state
-focus: pane 1 in split 2
-splits: 2
-split 2: panes [1], shows 1
+focus: pane 1 in split 1
+splits: 1
+split 1: panes [1], shows 1
 pane 1: conflicts "⚠ story.txt", in alpha
 panels: left shown, right shown with GitDiff
 workspaces: alpha; active: alpha
