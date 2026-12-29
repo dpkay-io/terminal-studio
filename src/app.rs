@@ -1300,12 +1300,6 @@ impl App {
         // ── Editor text boxes' text: copied out as each one is drawn ─────
         let mut editor_texts = editor_texts::EditorTexts::default();
 
-        // ── Workspace colours per pane (before closure to avoid borrow conflict) ─
-        #[allow(unused_variables)]
-        let ws_colors: Vec<Option<[u8; 3]>> = (0..self.pane_state.panes.len())
-            .map(|i| self.ws_color_for_pane(i))
-            .collect();
-
         // ── Sync editor groups with actual panes (remove stale references) ──
         self.pane_state.sync_groups_with_panes();
 
@@ -1314,7 +1308,6 @@ impl App {
         self.repair_focus();
 
         // ── Output variables collected inside the central panel closure ─────
-        let divider_drags: Vec<(usize, usize, f32, f32, f32)> = vec![]; // retained for post-closure mutation compatibility
         let mut clicked_pane_id: Option<u32> = None;
         let mut clicked_group_id: Option<crate::editor_group::GroupId> = None;
         let mut editor_saves: Vec<u32> = vec![];
@@ -1460,14 +1453,6 @@ impl App {
         self.apply_edited_texts(editor_texts);
         self.save_files(&editor_saves, ctx);
         self.run_asked_closes();
-
-        // 1. Divider drags → freeze manual widths on both adjacent panes
-        for (left_idx, right_idx, delta_x, left_w, right_w) in divider_drags {
-            self.pane_state.panes[left_idx].manual_width =
-                Some((left_w + delta_x).max(theme::MIN_PANE_W));
-            self.pane_state.panes[right_idx].manual_width =
-                Some((right_w - delta_x).max(theme::MIN_PANE_W));
-        }
 
         // 5. Group + pane focus from click
         // A split the click closed (✖ on its only tab) is gone: it takes no
