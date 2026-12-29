@@ -536,7 +536,7 @@ window 1 "a terminal with a name far too long for any narrow window — alpha"
     box 991,88 578×525 r8 #1e1e2e edge #585b70 1 inside
     text 1008,105.94 50.99×16.13 "Settings" #ffffff
     box 1504,105 24×24 r6 #323232
-    text 1512.05,108.94 7.9×16.13 "×" #969cb6
+    text 1512.05,108.94 7.9×16.13 "×" #a7aec9
     box 1008,132 520×1 #3b3c4f
   within 0,136 2552×460
     text 1026,145.38 172.4×14.97 "Restore last session on launch" #cdd6f4
@@ -874,7 +874,7 @@ window 1 "a terminal with a name far too long for any narrow window — alpha"
     box 923,94 714×513 r8 #1e1e2e edge #585b70 1 inside
     text 940,111.94 121.99×16.13 "Keyboard Shortcuts" #ffffff
     box 1596,111 24×24 r6 #323232
-    text 1604.05,114.94 7.9×16.13 "×" #969cb6
+    text 1604.05,114.94 7.9×16.13 "×" #a7aec9
     box 940,138 680×1 #3b3c4f
   within 0,146 2552×444
     text 940,151.88 97.4×14.97 "Panel Navigation" #89b4fa
