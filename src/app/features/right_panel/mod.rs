@@ -10,6 +10,7 @@ pub(in crate::app) mod notes_section;
 pub(in crate::app) mod size;
 pub(in crate::app) mod state;
 pub(in crate::app) mod tabs;
+pub(in crate::app) mod view;
 
 use crate::app::pane::RightTab;
 use crate::app::App;

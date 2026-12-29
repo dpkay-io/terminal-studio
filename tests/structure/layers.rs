@@ -173,6 +173,7 @@ const APP: &[&str] = &[
     "src/app/session_state.rs",
     "src/app/settings.rs",
     "src/app/settling_frame.rs",
+    "src/app/shortcut_tips.rs",
     "src/app/spawn_guard.rs",
     "src/app/split_terminal.rs",
     "src/app/state.rs",

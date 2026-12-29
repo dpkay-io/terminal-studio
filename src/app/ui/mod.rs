@@ -23,6 +23,7 @@ pub(in crate::app) mod note_text_box;
 pub(in crate::app) mod notes_header;
 mod open_folders_dialog;
 mod pane_labels;
+pub(in crate::app) use pane_labels::title_of_note;
 pub(super) use pane_labels::{file_name, OTHER_GROUP_NAME};
 mod pane_renderer;
 pub(in crate::app) mod preview_header;

@@ -10,9 +10,11 @@ use parking_lot::Mutex;
 
 use super::feedback::{FlashKind, FlashTarget};
 use super::ui::notes_header::{NoteLinkAction, NotesHeaderInfo};
+use super::ui::title_of_note;
 use super::App;
 use crate::desktop::{desktop, FileFilter, PickRequest, SaveRequest};
-use crate::notes::NoteKey;
+use crate::notes::{NoteKey, NoteStore};
+use crate::workspace::WorkspaceStore;
 
 /// Name of the thread a note's file picker runs on (it blocks until closed).
 const PICKER_THREAD: &str = "note-file-picker";
@@ -53,16 +55,25 @@ impl NoteFilePicks {
     }
 }
 
+/// What the header of the notes of `key` says.
+pub(super) fn notes_header_info(
+    notes: &NoteStore,
+    workspaces: &WorkspaceStore,
+    key: NoteKey,
+) -> NotesHeaderInfo {
+    NotesHeaderInfo {
+        key,
+        title: title_of_note(workspaces, key),
+        link: notes.link(key).map(|p| p.to_path_buf()),
+        file: notes.file(key).map(|p| p.to_path_buf()),
+        status: notes.status(key),
+    }
+}
+
 impl App {
     /// What a notes header shows for `key`.
     pub(super) fn notes_header_info(&self, key: NoteKey) -> NotesHeaderInfo {
-        NotesHeaderInfo {
-            key,
-            title: self.note_title(key),
-            link: self.note_store.link(key).map(|p| p.to_path_buf()),
-            file: self.note_store.file(key).map(|p| p.to_path_buf()),
-            status: self.note_store.status(key),
-        }
+        notes_header_info(&self.note_store, &self.workspace_store, key)
     }
 
     /// Runs what the notes headers' link menus asked for this frame.

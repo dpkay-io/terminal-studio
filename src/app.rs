@@ -112,6 +112,7 @@ mod scrollback_saver;
 mod session_state;
 pub(crate) mod settings;
 mod settling_frame;
+mod shortcut_tips;
 mod spawn_guard;
 mod split_terminal;
 mod state;
@@ -148,16 +149,16 @@ mod zoomed_split;
 
 use crate::terminal::selection::{self, GridPoint};
 use crate::ui_kit::{
-    collapse_arrow, scroll_area, EmptyState, FillSize, PanelDivider, ScrollKind, SearchField, Tab,
-    TabStrip, TabTrailing,
+    collapse_arrow, scroll_area, EmptyState, FillSize, PanelDivider, ScrollKind, SearchField,
 };
-use features::right_panel::actions::{RightPanelAction, TabAction};
+use features::right_panel::actions::RightPanelAction;
 use features::right_panel::data::RightPanelData;
 use features::right_panel::directory_tab::{
     no_folder_text, render_dir_tree, render_flat_file_list, RevealState, SEARCHING_SHOWN_AFTER,
 };
 use features::right_panel::notes_section::NOTES_PANEL_TITLE;
-use features::right_panel::tabs::{DIRECTORY_TAB, GIT_TAB, MARKDOWN_TAB};
+use features::right_panel::tabs;
+use features::right_panel::view::RightPanelParts;
 use features::right_panel::{markdown_tab, size};
 use labels::LabelRegistry;
 use multi_window::{ExtraWindow, PendingWindowFocus};
@@ -462,12 +463,13 @@ pub struct App {
     restart_requested: bool,
 }
 
-fn choose(tab: RightTab) -> RightPanelAction {
-    RightPanelAction::Tab(TabAction::Choose(tab))
-}
-
-fn close(path: PathBuf) -> RightPanelAction {
-    RightPanelAction::Tab(TabAction::CloseMarkdown(path))
+macro_rules! right_panel_parts {
+    ($app:ident) => {
+        RightPanelParts {
+            window: $app.current_window_id.as_ref(),
+            shortcuts: &$app.shortcut_registry,
+        }
+    };
 }
 
 /// Whether a menu, dropdown or popup is open (egui draws them, like the
@@ -1064,13 +1066,18 @@ impl eframe::App for App {
         }
     }
 }
+/// The id of the widget `base` in the window `window` (`None` = the main one).
+pub(super) fn window_id(window: Option<&WindowId>, base: &str) -> egui::Id {
+    let id = egui::Id::unique(base);
+    match window {
+        Some(w) => id.with(w.0),
+        None => id,
+    }
+}
+
 impl App {
     pub(crate) fn vp_id(&self, base: &str) -> egui::Id {
-        let id = egui::Id::unique(base);
-        match &self.current_window_id {
-            Some(w) => id.with(w.0),
-            None => id,
-        }
+        window_id(self.current_window_id.as_ref(), base)
     }
 
     fn remove_session_and_cleanup(&mut self, sid: u32) {
@@ -1408,77 +1415,7 @@ impl App {
                 let content_rect =
                     egui::Rect::from_min_size(panel_rect.min, egui::vec2(panel_w, content_h));
                 ui.scope_builder(egui::UiBuilder::new().max_rect(content_rect), |ui| {
-                    let md_popup_id = self.vp_id("md_tabs_popup");
-                    let md_menu_open =
-                        data.md_tabs.len() > 1 && egui::Popup::is_id_open(ui.ctx(), md_popup_id);
-                    let shown_md = match &data.tab {
-                        RightTab::Markdown(path) => Some(path),
-                        _ => None,
-                    };
-                    let md_label = markdown_tab::md_tab_label(shown_md, &data.md_tabs);
-                    let git_label = match data.git_changes {
-                        0 => std::borrow::Cow::Borrowed("Git Diff"),
-                        changes => format!("Git Diff ({changes})").into(),
-                    };
-                    let hover_id = self.vp_id("right_tab_hover");
-                    let tabs = [
-                        Some(
-                            Tab::new(hover_id.with(DIRECTORY_TAB), "Directory").tip(
-                                self.shortcut_tooltip("Directory", AppAction::RightTabDirectory),
-                            ),
-                        ),
-                        data.is_git.then(|| {
-                            Tab::new(hover_id.with(GIT_TAB), &git_label).tip(
-                                self.shortcut_tooltip("Git changes", AppAction::RightTabGitDiff),
-                            )
-                        }),
-                        md_label.as_deref().map(|label| {
-                            let trailing = if data.md_tabs.len() == 1 {
-                                TabTrailing::Close {
-                                    tip: self
-                                        .shortcut_tooltip("Close tab", AppAction::CloseCurrentPane),
-                                }
-                            } else {
-                                TabTrailing::Menu { open: md_menu_open }
-                            };
-                            Tab::new(hover_id.with(MARKDOWN_TAB), label).trailing(trailing)
-                        }),
-                    ];
-                    let strip = TabStrip::new(self.vp_id("right_tab_bar"), tabs)
-                        .active(Some(match data.tab {
-                            RightTab::Directory => DIRECTORY_TAB,
-                            RightTab::GitDiff => GIT_TAB,
-                            RightTab::Markdown(_) => MARKDOWN_TAB,
-                        }))
-                        .show(ui);
-                    match strip.selected() {
-                        Some(DIRECTORY_TAB) => actions.push(choose(RightTab::Directory)),
-                        Some(GIT_TAB) => actions.push(choose(RightTab::GitDiff)),
-                        Some(MARKDOWN_TAB) if data.md_tabs.len() == 1 => {
-                            actions.push(choose(RightTab::Markdown(data.md_tabs[0].clone())));
-                        }
-                        _ => {}
-                    }
-                    if strip.closed() == Some(MARKDOWN_TAB) {
-                        actions.push(close(data.md_tabs[0].clone()));
-                    }
-
-                    if let Some(resp) = strip.tabs[MARKDOWN_TAB]
-                        .as_ref()
-                        .filter(|_| data.md_tabs.len() > 1)
-                    {
-                        let choice =
-                            markdown_tab::md_files_menu(resp, md_popup_id, &data.md_tabs, shown_md);
-                        if let Some(path) = choice.show {
-                            actions.push(choose(RightTab::Markdown(path)));
-                        }
-                        if let Some(path) = choice.close {
-                            actions.push(close(path));
-                        }
-                        if choice.close_all {
-                            actions.push(RightPanelAction::Tab(TabAction::CloseAllMarkdown));
-                        }
-                    }
+                    tabs::show(ui, &data, &right_panel_parts!(self), &mut actions);
 
                     ui.separator();
 

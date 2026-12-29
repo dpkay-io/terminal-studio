@@ -10,9 +10,11 @@ use super::back_navigation::HistoryStep;
 use super::input;
 use super::pane::PaneContent;
 use super::unsplit::Unsplit;
+use super::window_id;
 use super::App;
 use crate::pane_tree::SplitDir;
 use crate::shortcuts::AppAction;
+use crate::workspace::WindowId;
 
 /// What a layout shortcut leaves for the rest of the frame to do.
 #[derive(Default)]
@@ -21,6 +23,11 @@ pub(super) struct LayoutRequests {
     pub(super) unsplit: Option<Unsplit>,
     pub(super) close_pane: bool,
     pub(super) activate_pane: Option<u32>,
+}
+
+/// The text box of the right panel's notes in `window`.
+pub(super) fn notes_text_id(window: Option<&WindowId>) -> egui::Id {
+    window_id(window, "notes_textedit")
 }
 
 impl App {
@@ -106,7 +113,7 @@ impl App {
 
     /// The notes box in the right panel; one id per window.
     pub(super) fn notes_text_id(&self) -> egui::Id {
-        self.vp_id("notes_textedit")
+        notes_text_id(self.current_window_id.as_ref())
     }
 
     /// The right panel's notes have the keyboard: their text box, or their

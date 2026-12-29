@@ -3,12 +3,15 @@
 //! in use, and works while typing in it.
 
 use super::pane::PaneContent;
+use super::shortcut_tips::shortcut_tooltip;
 use super::ui::find_bar::find_box_id;
 use super::ui::notes_header::note_is_markdown;
 use super::ui::preview_header::PreviewTips;
+use super::window_id;
 use super::App;
 use crate::search::TextSearchState;
-use crate::shortcuts::AppAction;
+use crate::shortcuts::{AppAction, ShortcutRegistry};
+use crate::workspace::WindowId;
 
 /// What the shortcut toggles.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -53,16 +56,26 @@ fn in_text_find_box(ctx: &egui::Context, focus: Option<egui::Id>, find: &TextSea
     find.active && focus == Some(find_box_id(ctx))
 }
 
+/// The hover text of the preview toggles, with the chord.
+pub(super) fn preview_tips(shortcuts: &ShortcutRegistry) -> PreviewTips {
+    PreviewTips::new(|tip| shortcut_tooltip(shortcuts, tip, AppAction::ToggleMarkdownPreview))
+}
+
+/// The right panel's notes preview in `window`, which takes the keyboard when
+/// clicked (as their text box does), so the shortcut finds them there.
+pub(super) fn notes_preview_id(window: Option<&WindowId>) -> egui::Id {
+    window_id(window, "notes_preview")
+}
+
 impl App {
     /// The preview toggles' hover text, with the shortcut.
     pub(super) fn preview_tips(&self) -> PreviewTips {
-        PreviewTips::new(|tip| self.shortcut_tooltip(tip, AppAction::ToggleMarkdownPreview))
+        preview_tips(&self.shortcut_registry)
     }
 
-    /// The right panel's notes preview, which takes the keyboard when
-    /// clicked (as their text box does), so the shortcut finds them there.
+    /// The right panel's notes preview (`notes_preview_id`).
     pub(super) fn notes_preview_id(&self) -> egui::Id {
-        self.vp_id("notes_preview")
+        notes_preview_id(self.current_window_id.as_ref())
     }
 
     /// Lets the right panel's preview hold the keyboard, as its text box

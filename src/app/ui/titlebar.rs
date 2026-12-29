@@ -1,5 +1,6 @@
 use super::super::back_navigation::HistoryStep;
 use super::super::pane::PaneContent;
+use super::super::shortcut_tips::shortcut_tooltip;
 use super::super::window_state;
 use super::super::App;
 use super::titlebar_icons::{ButtonIcon, PanelSide};
@@ -9,8 +10,6 @@ use crate::shortcuts::AppAction;
 use crate::theme;
 use std::time::Duration;
 
-/// Shown wherever a binding is listed that the OS takes first.
-pub(in crate::app) const OS_RESERVED_NOTE: &str = "used by the system";
 /// Hover text explaining how to resolve an OS-reserved binding.
 pub(in crate::app) const OS_RESERVED_HELP: &str = "The operating system takes this shortcut before Terminal Studio sees it. Turn it off in the system's keyboard shortcut settings, or change it in keybindings.json.";
 
@@ -392,13 +391,7 @@ fn titlebar_tint(workspace_color: Option<[u8; 3]>, enabled: bool) -> Option<[u8;
 
 impl App {
     pub(in crate::app) fn shortcut_tooltip(&self, desc: &str, action: AppAction) -> String {
-        match self.shortcut_registry.label_for(action) {
-            Some(label) if self.shortcut_registry.is_os_reserved(action) => {
-                format!("{desc} ({label}, {OS_RESERVED_NOTE})")
-            }
-            Some(label) => format!("{desc} ({label})"),
-            None => desc.to_string(),
-        }
+        shortcut_tooltip(&self.shortcut_registry, desc, action)
     }
     #[expect(clippy::too_many_lines, reason = "restructure: Task 25")]
     pub(in crate::app) fn render_titlebar(&mut self, root_ui: &mut egui::Ui) {
