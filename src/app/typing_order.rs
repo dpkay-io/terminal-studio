@@ -108,13 +108,14 @@ struct Given {
 }
 
 /// What a frame has one kind of.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq)]
 enum Step {
     Typing,
     /// A key for the picker, the dialog or the box that has the keyboard.
     Answer,
     Shortcut,
-    Click,
+    /// A mouse button pressed or let go, and where.
+    Click(egui::Pos2),
 }
 
 impl Step {
@@ -123,9 +124,13 @@ impl Step {
     fn waits_after(self, before: Self) -> bool {
         match before {
             Self::Typing => false,
-            Self::Shortcut | Self::Answer => true,
-            // One that waits would make double clicks and drags lag.
-            Self::Click => self != Self::Click,
+            // egui looks for a click in what the frame before drew. That must
+            // be what was on screen: a tab that closed would let others move
+            // up under the pointer.
+            Self::Shortcut | Self::Click(_) => !matches!(self, Self::Click(_)),
+            // What a command does comes a frame late, after the lists were
+            // drawn as they were.
+            Self::Answer => true,
         }
     }
 }
@@ -168,6 +173,10 @@ fn first_step(
     let mut acted = false;
     let mut begun: Option<Begun> = None;
     let next = events.iter().enumerate().position(|(at, event)| {
+        if let (Some(begun), Event::PointerMoved(to)) = (&begun, event) {
+            // egui takes a click to be where the pointer is at the end.
+            return matches!(begun.step, Step::Click(at) if at != *to);
+        }
         let key = match event {
             Event::Key { key, .. } => Some(*key),
             _ => None,
@@ -215,7 +224,7 @@ struct Begun {
 fn step(event: &Event, is_shortcut: bool, answers: bool) -> Option<Step> {
     match event {
         // Also when it is let go: that is when it clicks.
-        Event::PointerButton { .. } => Some(Step::Click),
+        Event::PointerButton { pos, .. } => Some(Step::Click(*pos)),
         _ if is_shortcut || moves_between_splits(event) => Some(Step::Shortcut),
         _ if answers => Some(Step::Answer),
         _ if key_capture::is_typed(event) => Some(Step::Typing),
@@ -485,8 +494,8 @@ mod tests {
             frames_with(Keys::TypeAndAnswer, vec![enter.clone(), close.clone()]),
             [vec![enter.clone()], vec![], vec![close]]
         );
-        // The bug: a tab clicked right after "Close current pane" was closed
-        // in place of the one in front.
+        // The bug: a tab clicked right after a command was picked did not come
+        // to the front, the click was lost.
         let all = [std::slice::from_ref(&enter), &click[..]].concat();
         assert_eq!(
             frames_with(Keys::TypeAndAnswer, all),
@@ -559,7 +568,7 @@ mod tests {
     }
 
     #[test]
-    fn a_click_elsewhere_waits_and_a_double_click_does_not() {
+    fn a_click_elsewhere_has_a_frame_of_its_own_and_a_double_click_one() {
         let twice = vec![button(true), button(false), button(true), button(false)];
         assert_eq!(frames(twice.clone()), [twice]);
         let there = [button_at(90.0, true), button_at(90.0, false)];
@@ -568,10 +577,18 @@ mod tests {
             frames(all),
             [
                 vec![button(true), button(false)],
-                vec![moved_to(90.0)],
-                there.to_vec()
+                [&[moved_to(90.0)], &there[..]].concat()
             ]
         );
+    }
+
+    /// Waiting, a click on a tab would hit the one that moved into its place
+    /// as the shortcut closed another.
+    #[test]
+    fn a_click_does_not_wait_after_a_shortcut() {
+        let (close, click) = (command(Key::W), [button(true), button(false)]);
+        let all = [std::slice::from_ref(&close), &click[..]].concat();
+        assert_eq!(frames(all), [vec![close], click.to_vec()]);
     }
 
     /// The bugs: typed after the shortcut that closed a tab, it went to that
