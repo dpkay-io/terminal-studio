@@ -3,10 +3,10 @@
 # Code that moves takes its entry to the new name, while the total does not rise. Only a merge from master may raise it.
 src/app.rs 1
 src/app/drag.rs 1
+src/app/features/terminal/input/ime.rs 1
 src/app/git_diff.rs 7
 src/app/markdown.rs 4
 src/app/state.rs 1
-src/app/term_ime.rs 1
 src/app/testkit/gestures.rs 2
 src/app/testkit/input.rs 6
 src/app/testkit/terminal_drawing.rs 1

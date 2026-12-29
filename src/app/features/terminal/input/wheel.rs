@@ -9,7 +9,7 @@ const MIN_CELL_H: f32 = 1.0;
 /// height. "Lines per scroll tick" (`scroll_lines`, at least 1) is for wheel
 /// notches (`Line`) only; multiplying trackpad deltas by it made the text
 /// race ahead of the fingers. `Page` scrolls a screen per page.
-pub(super) fn wheel_lines(
+pub(in crate::app) fn wheel_lines(
     delta_y: f32,
     unit: egui::MouseWheelUnit,
     cell_h: f32,

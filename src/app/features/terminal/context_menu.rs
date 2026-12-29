@@ -13,9 +13,9 @@ use alacritty_terminal::{
     term::TermMode,
 };
 
-use super::find_in_tab::open_terminal_find;
-use super::term_typing::submits_a_command;
-use super::{feedback, input, App, TermSelection};
+use super::input::typing::submits_a_command;
+use crate::app::find_in_tab::open_terminal_find;
+use crate::app::{feedback, input, App, TermSelection};
 use crate::shortcuts::AppAction;
 use crate::terminal::selection::GridPoint;
 
@@ -30,7 +30,7 @@ const MENU_MIN_WIDTH: f32 = 140.0;
 
 /// What a click in the menu asks for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum TermMenuAction {
+pub(in crate::app) enum TermMenuAction {
     Copy,
     Paste,
     Search,
@@ -39,7 +39,7 @@ pub(super) enum TermMenuAction {
 
 /// Draws the menu's items and returns the one clicked. Copy is disabled
 /// when nothing is selected.
-pub(super) fn menu_items(
+pub(in crate::app) fn menu_items(
     ui: &mut egui::Ui,
     has_selection: bool,
     search_label: &str,
@@ -65,7 +65,7 @@ pub(super) fn menu_items(
 
 /// Shows the open menu below `pos` (a popup on egui's foreground layer)
 /// and returns the item clicked. Call it on every frame the popup is open.
-pub(super) fn show_menu_popup(
+pub(in crate::app) fn show_menu_popup(
     ui: &mut egui::Ui,
     popup_id: egui::Id,
     pos: egui::Pos2,
@@ -95,7 +95,11 @@ impl App {
     }
 
     /// Opens the menu at `pos` (a right-click on the terminal).
-    pub(super) fn open_terminal_context_menu(&mut self, ctx: &egui::Context, pos: egui::Pos2) {
+    pub(in crate::app) fn open_terminal_context_menu(
+        &mut self,
+        ctx: &egui::Context,
+        pos: egui::Pos2,
+    ) {
         self.context_menu_pos = Some(pos);
         let popup_id = self.term_menu_popup_id();
         egui::Popup::open_id(ctx, popup_id);
@@ -103,7 +107,7 @@ impl App {
 
     /// Draws the menu while it is open and runs what is clicked. Runs every
     /// frame, whatever has the keyboard (see the module notes).
-    pub(super) fn show_terminal_context_menu(
+    pub(in crate::app) fn show_terminal_context_menu(
         &mut self,
         ui: &mut egui::Ui,
         active_session_id: Option<u32>,
@@ -141,12 +145,12 @@ impl App {
     }
 
     /// Whether `sid` has a terminal selection.
-    pub(super) fn has_selection_in(&self, sid: u32) -> bool {
+    pub(in crate::app) fn has_selection_in(&self, sid: u32) -> bool {
         self.selection_session() == Some(sid)
     }
 
     /// The terminal holding the selection, if there is one.
-    pub(super) fn selection_session(&self) -> Option<u32> {
+    pub(in crate::app) fn selection_session(&self) -> Option<u32> {
         self.term_selection_sid
             .filter(|_| self.term_selection.is_some())
     }
@@ -154,7 +158,11 @@ impl App {
     /// Copies `sid`'s selection to the clipboard, flashes the pane and
     /// clears the selection. Returns false (and does nothing) when `sid` has
     /// no selection.
-    pub(super) fn copy_terminal_selection(&mut self, ctx: &egui::Context, sid: u32) -> bool {
+    pub(in crate::app) fn copy_terminal_selection(
+        &mut self,
+        ctx: &egui::Context,
+        sid: u32,
+    ) -> bool {
         if !self.has_selection_in(sid) {
             return false;
         }
@@ -172,7 +180,7 @@ impl App {
 
     /// Pastes `text` into `sid` (bracketed when the program asked for it),
     /// scrolled to the bottom, and flashes the pane.
-    pub(super) fn paste_into_terminal(&mut self, sid: u32, text: &str) {
+    pub(in crate::app) fn paste_into_terminal(&mut self, sid: u32, text: &str) {
         self.scroll_accum.remove(&sid);
         let Some(entry) = self.session_state.find(sid) else {
             return;
@@ -239,7 +247,7 @@ fn read_clipboard_text() -> Option<String> {
 
 /// Where ⌘C / Ctrl+C goes in the terminals.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum CopyKeyTarget {
+pub(in crate::app) enum CopyKeyTarget {
     /// Copy the selection, which is in this terminal.
     Selection(u32),
     /// No selection: the focused terminal gets the key.
@@ -249,7 +257,10 @@ pub(super) enum CopyKeyTarget {
 
 /// The selection's own terminal first (it may not be the focused one),
 /// else the focused terminal.
-pub(super) fn copy_key_target(selection: Option<u32>, focused: Option<u32>) -> CopyKeyTarget {
+pub(in crate::app) fn copy_key_target(
+    selection: Option<u32>,
+    focused: Option<u32>,
+) -> CopyKeyTarget {
     match (selection, focused) {
         (Some(sid), _) => CopyKeyTarget::Selection(sid),
         (None, Some(sid)) => CopyKeyTarget::Focused(sid),

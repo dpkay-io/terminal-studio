@@ -117,12 +117,6 @@ mod spawn_guard;
 mod split_terminal;
 mod state;
 mod tab_focus;
-mod term_context_menu;
-mod term_ime;
-mod term_links;
-mod term_mouse;
-mod term_selection_drag;
-mod term_typing;
 #[cfg(feature = "testkit")]
 #[expect(clippy::disallowed_methods, reason = "the scenario tests' own threads")]
 pub mod testkit;
@@ -133,7 +127,6 @@ mod ui;
 mod unsplit;
 mod view_toggles;
 mod watcher;
-mod wheel_scroll;
 mod window_splits;
 mod window_state;
 mod window_tabs;
@@ -228,9 +221,9 @@ pub struct App {
 
     /// Per window: the buttons held in a terminal whose program follows the
     /// mouse.
-    mouse_reports: term_mouse::MouseReports,
+    mouse_reports: features::terminal::input::mouse_reports::MouseReports,
     /// Per window: text being composed with an input method in a terminal.
-    terminal_ime: term_ime::TerminalIme,
+    terminal_ime: features::terminal::input::ime::TerminalIme,
     // Per-frame terminal geometry for mouse coordinate conversion
     active_term_geo: Option<TerminalGeometry>,
     // Last focused session, for sending focus-in/focus-out events
@@ -361,7 +354,7 @@ pub struct App {
     list_matcher: fuzzy_matcher::skim::SkimMatcherV2,
 
     /// Links in the terminals, as each was last seen.
-    terminal_links: term_links::TerminalLinks,
+    terminal_links: features::terminal::links::TerminalLinks,
     // Tracks which md paths were already auto-opened in the right panel to avoid re-triggering
     auto_opened_md: HashSet<PathBuf>,
 
@@ -1666,7 +1659,7 @@ impl App {
                         // The selection may be in a terminal other than the
                         // focused one (`copy_key_target`).
                         egui::Event::Copy => {
-                            use crate::app::term_context_menu::{copy_key_target, CopyKeyTarget};
+                            use features::terminal::context_menu::{copy_key_target, CopyKeyTarget};
                             match copy_key_target(self.selection_session(), active_session_id) {
                                 CopyKeyTarget::Selection(sid) => {
                                     self.copy_terminal_selection(ctx, sid);
@@ -1800,7 +1793,7 @@ impl App {
                                                     if let Some((col, row)) = geo.to_cell(pos) {
                                                         let cell_h = geo.cell_h.max(1.0);
                                                         let visible_rows = (geo.rect.height() / cell_h).max(1.0);
-                                                        let delta_lines = wheel_scroll::wheel_lines(delta.y, *unit, cell_h, visible_rows, self.settings.scroll_lines);
+                                                        let delta_lines = features::terminal::input::wheel::wheel_lines(delta.y, *unit, cell_h, visible_rows, self.settings.scroll_lines);
                                                         let accum = self.scroll_accum.entry(sid).or_insert(0.0);
                                                         *accum += delta_lines;
                                                         let count = (accum.abs() as usize).min(255);
@@ -1827,7 +1820,7 @@ impl App {
                                             let visible_rows = geo
                                                 .map(|g| g.rect.height() / g.cell_h)
                                                 .unwrap_or(24.0);
-                                            let delta_lines = wheel_scroll::wheel_lines(delta.y, *unit, cell_h, visible_rows, self.settings.scroll_lines);
+                                            let delta_lines = features::terminal::input::wheel::wheel_lines(delta.y, *unit, cell_h, visible_rows, self.settings.scroll_lines);
                                             let accum = self.scroll_accum.entry(sid).or_insert(0.0);
                                             *accum += delta_lines;
                                             let lines = accum.abs() as usize;

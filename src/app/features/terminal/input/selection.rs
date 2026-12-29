@@ -7,7 +7,7 @@
 
 use alacritty_terminal::grid::Scroll;
 
-use super::App;
+use crate::app::App;
 use crate::renderer::terminal_pass::TerminalGeometry;
 use crate::terminal::selection::GridPoint;
 
@@ -15,7 +15,7 @@ impl App {
     /// Follows the pointer with the selection being dragged, if any.
     /// Before the frame's pointer events, so a press this frame starts a
     /// new drag only from the next frame on.
-    pub(super) fn drag_terminal_selection(&mut self, ctx: &egui::Context) {
+    pub(in crate::app) fn drag_terminal_selection(&mut self, ctx: &egui::Context) {
         if !self.term_selecting {
             self.selection_autoscroll.stop();
             return;
@@ -82,14 +82,14 @@ impl App {
     }
 
     /// Where this window drew terminal `sid` this frame.
-    pub(super) fn drawn_terminal(&self, sid: u32) -> Option<&TerminalGeometry> {
+    pub(in crate::app) fn drawn_terminal(&self, sid: u32) -> Option<&TerminalGeometry> {
         self.drawn_terminals
             .iter()
             .find(|geo| geo.session_id == Some(sid))
     }
 
     /// Drops the terminal selection and any drag of it.
-    pub(super) fn cancel_terminal_selection(&mut self) {
+    pub(in crate::app) fn cancel_terminal_selection(&mut self) {
         self.term_selecting = false;
         self.term_selection = None;
         self.term_selection_sid = None;

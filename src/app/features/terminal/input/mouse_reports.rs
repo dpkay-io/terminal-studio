@@ -7,8 +7,8 @@
 
 use alacritty_terminal::term::TermMode;
 
-use super::input::{mouse_event_bytes, MouseEncoding};
-use super::App;
+use crate::app::input::{mouse_event_bytes, MouseEncoding};
+use crate::app::App;
 
 /// Added to a button's code while the pointer moves.
 const MOTION: u8 = 32;
@@ -30,7 +30,7 @@ type Cell = (u16, u16);
 
 /// What the program asked to be told about the mouse.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub(super) struct MouseModes {
+pub(in crate::app) struct MouseModes {
     clicks: bool,
     drags: bool,
     motion: bool,
@@ -38,7 +38,7 @@ pub(super) struct MouseModes {
 }
 
 impl MouseModes {
-    pub(super) fn of(mode: &TermMode) -> Self {
+    pub(in crate::app) fn of(mode: &TermMode) -> Self {
         Self {
             clicks: mode.contains(TermMode::MOUSE_REPORT_CLICK),
             drags: mode.contains(TermMode::MOUSE_DRAG),
@@ -54,7 +54,7 @@ impl MouseModes {
     }
 
     /// Whether the program takes clicks and the wheel.
-    pub(super) fn takes_clicks(self) -> bool {
+    pub(in crate::app) fn takes_clicks(self) -> bool {
         self.clicks || self.drags || self.motion
     }
 
@@ -65,7 +65,7 @@ impl MouseModes {
     }
 
     /// The bytes that report one notch of the wheel at `cell`.
-    pub(super) fn wheel_report(
+    pub(in crate::app) fn wheel_report(
         self,
         up: bool,
         cell: Cell,
@@ -95,7 +95,7 @@ fn button_code(button: egui::PointerButton) -> Option<u8> {
 /// The buttons terminals' programs were told are down, and the last cell
 /// reported.
 #[derive(Debug, Default)]
-pub(super) struct MouseReports {
+pub(in crate::app) struct MouseReports {
     /// The terminal each button (by code) was pressed in, while it is held.
     held_in: [Option<u32>; BUTTONS.len()],
     last_cell: Option<(u32, Cell)>,
@@ -104,7 +104,7 @@ pub(super) struct MouseReports {
 impl MouseReports {
     /// The terminal whose program has a button down: the one that hears of
     /// the pointer's movement.
-    pub(super) fn holding(&self) -> Option<u32> {
+    pub(in crate::app) fn holding(&self) -> Option<u32> {
         self.held_in.iter().find_map(|sid| *sid)
     }
 
@@ -174,7 +174,7 @@ impl MouseReports {
 
 impl App {
     /// What the program in terminal `sid` asked to be told about the mouse.
-    pub(super) fn mouse_modes(&self, sid: u32) -> MouseModes {
+    pub(in crate::app) fn mouse_modes(&self, sid: u32) -> MouseModes {
         self.session_state
             .find(sid)
             .map_or_else(MouseModes::default, |entry| {
@@ -192,7 +192,7 @@ impl App {
     /// there to the program. False when it is not the program's: it asked
     /// for no mouse, Shift or the link key is held, or the button went down
     /// elsewhere.
-    pub(super) fn report_mouse_button(
+    pub(in crate::app) fn report_mouse_button(
         &mut self,
         sid: u32,
         pos: egui::Pos2,
@@ -248,7 +248,7 @@ impl App {
 
     /// Reports the pointer at `pos` to the program that has a button down,
     /// else to the one in the terminal under it (`hovered`).
-    pub(super) fn report_mouse_move(
+    pub(in crate::app) fn report_mouse_move(
         &mut self,
         ctx: &egui::Context,
         pos: egui::Pos2,
@@ -290,7 +290,7 @@ impl App {
     /// Reports the release of buttons let go while the terminals' input
     /// stood down (a dialog or menu opened meanwhile), so a program never
     /// goes on believing one is held.
-    pub(super) fn settle_mouse_reports(&mut self, ctx: &egui::Context) {
+    pub(in crate::app) fn settle_mouse_reports(&mut self, ctx: &egui::Context) {
         if self.mouse_reports.holding().is_none() {
             return;
         }

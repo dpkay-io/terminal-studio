@@ -2,13 +2,13 @@
 //! by dead key, … The text being composed is drawn at the terminal's cursor
 //! and typed once it is chosen.
 
-use super::App;
+use crate::app::App;
 use crate::renderer::terminal_pass::TerminalGeometry;
 use crate::theme;
 
 /// The text being composed, and in which terminal.
 #[derive(Debug, Default)]
-pub(super) struct TerminalIme {
+pub(in crate::app) struct TerminalIme {
     composing: Option<(u32, String)>,
     /// Whether a terminal took part in the input method in this frame.
     listening: bool,
@@ -39,7 +39,7 @@ impl TerminalIme {
     /// At the end of a window's frame. With no terminal listening (a dialog,
     /// a menu or a text box took the keyboard) the system ends what was being
     /// composed, and says nothing.
-    pub(super) fn end_frame(&mut self) {
+    pub(in crate::app) fn end_frame(&mut self) {
         if !std::mem::take(&mut self.listening) {
             self.composing = None;
         }
@@ -55,7 +55,7 @@ fn takes_composed_text(modifiers: &egui::Modifiers, composing: bool) -> bool {
 
 impl App {
     /// An input method's event for terminal `sid`.
-    pub(super) fn terminal_ime_event(&mut self, sid: u32, event: &egui::ImeEvent) {
+    pub(in crate::app) fn terminal_ime_event(&mut self, sid: u32, event: &egui::ImeEvent) {
         match event {
             egui::ImeEvent::Preedit { text, .. } => self.terminal_ime.compose(sid, text),
             egui::ImeEvent::Commit(text) => {
@@ -71,7 +71,7 @@ impl App {
 
     /// While terminal `sid` has the keyboard: tells the input method where
     /// its cursor is and draws the text being composed there.
-    pub(super) fn show_terminal_ime(&mut self, ui: &egui::Ui, sid: u32) {
+    pub(in crate::app) fn show_terminal_ime(&mut self, ui: &egui::Ui, sid: u32) {
         let Some(geo) = self.drawn_terminal(sid) else {
             return;
         };

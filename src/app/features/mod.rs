@@ -4,3 +4,4 @@
 //! (`actions`).
 
 pub(in crate::app) mod right_panel;
+pub(in crate::app) mod terminal;

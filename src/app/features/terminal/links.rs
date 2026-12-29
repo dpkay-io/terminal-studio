@@ -8,7 +8,7 @@ use std::sync::atomic::Ordering;
 
 use alacritty_terminal::grid::Dimensions;
 
-use super::{input, App};
+use crate::app::{input, App};
 use crate::renderer::terminal_pass::TerminalGeometry;
 use crate::terminal::written_lines::{first_row, CellRun, TextCells};
 use crate::terminal::Session;
@@ -58,7 +58,7 @@ struct Seen {
 
 /// The links of each terminal, as it was last seen.
 #[derive(Default)]
-pub(super) struct TerminalLinks {
+pub(in crate::app) struct TerminalLinks {
     by_terminal: HashMap<u32, Seen>,
 }
 
@@ -155,7 +155,7 @@ impl App {
     /// Finds the links the terminals show, underlines the one under the
     /// pointer and opens it on a click. Returns the Markdown file to open in
     /// an editor.
-    pub(super) fn show_terminal_links(&mut self, ui: &egui::Ui) -> Option<PathBuf> {
+    pub(in crate::app) fn show_terminal_links(&mut self, ui: &egui::Ui) -> Option<PathBuf> {
         self.open_markdown_just_written(ui.ctx());
 
         if !ui.input(|i| input::is_link_modifier(&i.modifiers)) {

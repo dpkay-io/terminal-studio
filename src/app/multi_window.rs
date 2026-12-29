@@ -64,9 +64,9 @@ pub(super) struct WindowView {
     /// with it ask for the next frame.
     pub(super) last_title_sent: Option<String>,
     /// Per window, as its own pointer holds the buttons.
-    pub(super) mouse_reports: super::term_mouse::MouseReports,
+    pub(super) mouse_reports: super::features::terminal::input::mouse_reports::MouseReports,
     /// Per window, as its own terminal has the keyboard.
-    pub(super) terminal_ime: super::term_ime::TerminalIme,
+    pub(super) terminal_ime: super::features::terminal::input::ime::TerminalIme,
     /// Per window: the find bar of a terminal, and that of a file or note.
     pub(super) term_search: crate::search::SearchState,
     pub(super) text_search: crate::search::TextSearchState,
