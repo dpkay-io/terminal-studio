@@ -52,7 +52,8 @@ impl App {
 
     /// Splits, then unsplits, then closes the focused tab. The focus, which
     /// `activate_pane` asks for, comes after the panes' own requests
-    /// (`focus_click.rs`).
+    /// (`focus_click.rs`). `typing_order` normally gives a frame only one of
+    /// the three, so their order isn't tested.
     pub(super) fn apply_layout_requests(&mut self, asked: LayoutRequests, ctx: &egui::Context) {
         if let Some(dir) = asked.split {
             if let Some(beside) = self.pane_state.active_pane_id {
