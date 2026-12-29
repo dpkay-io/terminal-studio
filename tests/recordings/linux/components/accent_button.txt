@@ -1,0 +1,85 @@
+== 1. small
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 30.22×34 #181825
+  box 16,16 14.22×18 r6 #323232
+  text 20,18.25 6.2×12.66 "+" #9dbef8
+== 2. small hovered
+pointer PointingHand
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 30.22×34 #181825
+  box 16,16 14.22×18 r6 #404040 edge #969696 1 inside
+  text 20,18.25 6.2×12.66 "+" #9dbef8
+== 3. small focused
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 30.22×34 #181825
+  box 16,16 14.22×18 r6 #404040 edge #ffffff 1 inside
+  text 20,18.25 6.2×12.66 "+" #9dbef8
+within 14.5,14.5 17.22×21
+  box 16,16 14.22×18 r3 edge #89b4fa 1.5 inside
+== colours in Dracula
+#181825 → #252632 on 6, first: box 0,0 480×320 #
+#9dbef8 → #abedf9 on 3, first: text 20,18.25 6.2×12.66 "+" #
+#89b4fa → #8be9fd on 1, first: box 16,16 14.22×18 r3 edge # 1.5 inside
+== colours in Nord
+#181825 → #282c37 on 6, first: box 0,0 480×320 #
+#9dbef8 → #a0c9d7 on 3, first: text 20,18.25 6.2×12.66 "+" #
+#89b4fa → #88c0d0 on 1, first: box 16,16 14.22×18 r3 edge # 1.5 inside
+== colours in Solarized Dark
+#181825 → #002630 on 6, first: box 0,0 480×320 #
+#9dbef8 → #62a6d2 on 3, first: text 20,18.25 6.2×12.66 "+" #
+#89b4fa → #268bd2 on 1, first: box 16,16 14.22×18 r3 edge # 1.5 inside
+== colours in Gruvbox Dark
+#181825 → #1d2021 on 6, first: box 0,0 480×320 #
+#9dbef8 → #a2b59f on 3, first: text 20,18.25 6.2×12.66 "+" #
+#89b4fa → #83a598 on 1, first: box 16,16 14.22×18 r3 edge # 1.5 inside
+== colours in Tokyo Night
+#181825 → #1a1b26 on 6, first: box 0,0 480×320 #
+#9dbef8 → #8faef6 on 3, first: text 20,18.25 6.2×12.66 "+" #
+#89b4fa → #7aa2f7 on 1, first: box 16,16 14.22×18 r3 edge # 1.5 inside
+== colours in Rosé Pine
+#181825 → #191724 on 6, first: box 0,0 480×320 #
+#9dbef8 → #b0d3e0 on 3, first: text 20,18.25 6.2×12.66 "+" #
+#89b4fa → #9ccfd8 on 1, first: box 16,16 14.22×18 r3 edge # 1.5 inside
+== colours in One Dark
+#181825 → #21252b on 6, first: box 0,0 480×320 #
+#9dbef8 → #77afe0 on 3, first: text 20,18.25 6.2×12.66 "+" #
+#89b4fa → #61afef on 1, first: box 16,16 14.22×18 r3 edge # 1.5 inside
+== colours in Everforest Dark
+#181825 → #2a302b on 6, first: box 0,0 480×320 #
+#9dbef8 → #98beb0 on 3, first: text 20,18.25 6.2×12.66 "+" #
+#89b4fa → #7fbbb3 on 1, first: box 16,16 14.22×18 r3 edge # 1.5 inside
+== colours in Monokai
+#181825 → #20201c on 6, first: box 0,0 480×320 #
+#9dbef8 → #91e2ef on 3, first: text 20,18.25 6.2×12.66 "+" #
+#89b4fa → #66d9ef on 1, first: box 16,16 14.22×18 r3 edge # 1.5 inside
+== colours in GitHub Dark
+#181825 → #161b22 on 6, first: box 0,0 480×320 #
+#9dbef8 → #82bbfb on 3, first: text 20,18.25 6.2×12.66 "+" #
+#89b4fa → #58a6ff on 1, first: box 16,16 14.22×18 r3 edge # 1.5 inside
+== colours in Ayu Dark
+#181825 → #0d121a on 6, first: box 0,0 480×320 #
+#9dbef8 → #64bfdc on 3, first: text 20,18.25 6.2×12.66 "+" #
+#89b4fa → #39bae6 on 1, first: box 16,16 14.22×18 r3 edge # 1.5 inside
+== colours in Material Darker
+#181825 → #1e1e1e on 6, first: box 0,0 480×320 #
+#9dbef8 → #a2c3ff on 3, first: text 20,18.25 6.2×12.66 "+" #
+#89b4fa → #82aaff on 1, first: box 16,16 14.22×18 r3 edge # 1.5 inside
+== colours in Solarized Light
+#181825 → #f3edda on 6, first: box 0,0 480×320 #
+#323232 → #e6e6e6 on 1, first: box 16,16 14.22×18 r6 #
+#9dbef8 → #1a6d9f on 3, first: text 20,18.25 6.2×12.66 "+" #
+#404040 → #dcdcdc on 2, first: box 16,16 14.22×18 r6 # edge # 1 inside
+#969696 → #696969 on 1, first: box 16,16 14.22×18 r6 # edge # 1 inside
+#ffffff → #000000 on 1, first: box 16,16 14.22×18 r6 # edge # 1 inside
+#89b4fa → #268bd2 on 1, first: box 16,16 14.22×18 r3 edge # 1.5 inside
+== colours in Catppuccin Latte
+#181825 → #e6e9ef on 6, first: box 0,0 480×320 #
+#323232 → #e6e6e6 on 1, first: box 16,16 14.22×18 r6 #
+#9dbef8 → #3b579a on 3, first: text 20,18.25 6.2×12.66 "+" #
+#404040 → #dcdcdc on 2, first: box 16,16 14.22×18 r6 # edge # 1 inside
+#969696 → #696969 on 1, first: box 16,16 14.22×18 r6 # edge # 1 inside
+#ffffff → #000000 on 1, first: box 16,16 14.22×18 r6 # edge # 1 inside
+#89b4fa → #1e66f5 on 1, first: box 16,16 14.22×18 r3 edge # 1.5 inside
