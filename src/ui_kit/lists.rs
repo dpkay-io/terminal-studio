@@ -32,6 +32,20 @@ pub fn list_item(
     resp
 }
 
+/// Room for a row of a list whose rows come and go, and what paints it. `id`
+/// tells what the row stands for. egui would number it by its place, and
+/// remembers a press and an open menu by that: as a row above went, they
+/// were the next row's.
+pub fn allocate_row(
+    ui: &mut egui::Ui,
+    id: egui::Id,
+    size: egui::Vec2,
+    sense: egui::Sense,
+) -> (egui::Response, egui::Painter) {
+    let (_, rect) = ui.allocate_space(size);
+    (ui.interact(rect, id, sense), ui.painter_at(rect))
+}
+
 /// Moves the selection of a list of `count` rows, not empty, by the arrow
 /// keys, and into it when it got shorter.
 pub fn step_selection(selected: &mut usize, count: usize, up: bool, down: bool) {
@@ -80,6 +94,47 @@ mod tests {
         assert_eq!(step(1, 3, true, true), 1);
         assert_eq!(step(9, 3, false, false), 2, "it got shorter");
         assert_eq!(step(9, 3, true, false), 1);
+    }
+
+    /// The bug: a tab that closed by itself while the mouse was down on
+    /// another made the click choose the one below that.
+    #[test]
+    fn a_row_pressed_is_the_one_clicked_though_one_above_it_goes() {
+        let ctx = egui::Context::default();
+        let size = egui::vec2(100.0, 20.0);
+        let mut frame = |rows: &[&'static str], pressed: Option<bool>| {
+            let pos = egui::pos2(50.0, 30.0);
+            let button = pressed.map(|pressed| egui::Event::PointerButton {
+                pos,
+                button: egui::PointerButton::Primary,
+                pressed,
+                modifiers: egui::Modifiers::NONE,
+            });
+            let input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size * 5.0)),
+                events: [Some(egui::Event::PointerMoved(pos)), button]
+                    .into_iter()
+                    .flatten()
+                    .collect(),
+                ..Default::default()
+            };
+            let mut clicked = None;
+            run_ui(&ctx, input, |ui| {
+                ui.spacing_mut().item_spacing = egui::Vec2::ZERO;
+                for &row in rows {
+                    let id = egui::Id::unique(row);
+                    let (response, _) = allocate_row(ui, id, size, egui::Sense::click());
+                    if response.clicked() {
+                        clicked = Some(row);
+                    }
+                }
+            });
+            clicked
+        };
+        frame(&["a", "b", "c"], None);
+        frame(&["a", "b", "c"], Some(true));
+        frame(&["b", "c"], None);
+        assert_eq!(frame(&["b", "c"], Some(false)), Some("b"));
     }
 
     /// The bug: with the mouse resting on the palette's list, the row under
