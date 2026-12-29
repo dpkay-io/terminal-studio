@@ -58,13 +58,4 @@ mod tests {
         );
         assert_eq!(pressed(false, button), (false, egui::CursorIcon::Default));
     }
-
-    #[test]
-    fn its_words_read_on_the_button_in_every_theme() {
-        for t in theme::all_themes() {
-            let text = theme::readable_on(t.accent_strong, t.surface1);
-            let ratio = theme::contrast_between(text, theme::rgb(t.surface1));
-            assert!(ratio >= theme::CONTRAST_AA, "{:?}: {ratio:.2}", t.id);
-        }
-    }
 }

@@ -120,3 +120,34 @@ impl Default for RightPanelState {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_saved_panel_comes_back_with_its_tabs_in_the_window_s_workspace() {
+        let mut saved = AppSession {
+            shown_md_tabs: vec![PathBuf::from("a.md")],
+            right_tab: SavedRightTab::Markdown(PathBuf::from("a.md")),
+            notes_panel_ratio: f32::NAN,
+            notes_panel_collapsed: true,
+            notes_panel_preview: true,
+            ..Default::default()
+        };
+        let mut view = RightPanelView::new(FURTHER_NOTES_RATIO);
+        view.restore(&mut saved, Some(7));
+        assert_eq!(view.notes_ratio, MAIN_NOTES_RATIO, "not a number");
+        assert!(view.notes_collapsed && view.notes_preview);
+        assert!(matches!(view.saved_tab(), SavedRightTab::Markdown(_)));
+        assert_eq!(view.saved_md_tabs(), [PathBuf::from("a.md")]);
+        assert!(view.md_tabs.contains_key(&Some(7)));
+    }
+
+    #[test]
+    fn a_session_without_markdown_tabs_adds_no_empty_set() {
+        let mut view = RightPanelView::new(MAIN_NOTES_RATIO);
+        view.restore(&mut AppSession::default(), Some(7));
+        assert!(view.md_tabs.is_empty());
+    }
+}

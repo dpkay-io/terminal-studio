@@ -22,7 +22,7 @@ The dropped-files zone (`os_drop.rs`) and the find bar's own frame and lines are
 
 | Site | What | Size of the button | Font | Colour | Cursor | Disabled |
 |---|---|---|---|---|---|---|
-| `app.rs:1696` | close in the Markdown tabs' menu, hover text | none, frameless | 11 | `overlay1` | hand | moved: `BareButton`, small (`md_files_tab.rs`) |
+| `app.rs:1696` | close in the Markdown tabs' menu, hover text | none, frameless | 11 | `overlay1` | hand | moved: `BareButton`, small (`features/right_panel/markdown_tab.rs`) |
 | `git_diff.rs:30` | previous / next change | none, frameless | 13 | `text` | hand | `overlay0`, arrow, hover text still shown |
 | `git_panel.rs:223` | refresh, hover text | none, frameless | 13 proportional | `text` | hand | |
 | `git_panel.rs:538` | a row's button, hover text | none, frameless | 14 monospace | by caller | hand | |
@@ -34,7 +34,7 @@ The dropped-files zone (`os_drop.rs`) and the find bar's own frame and lines are
 
 | Site | What | Frame and size | Font | Colour | Cursor | Disabled | Component / variant to add |
 |---|---|---|---|---|---|---|---|
-| `app.rs:1814` | "+" save as workspace | egui's, `R_MD` | 11 | `accent_strong` on a plain button | hand | | `Button` plain, small text |
+| `app.rs:1814` | "+" save as workspace | egui's, `R_MD` | 11 | `accent_strong` on a plain button | hand | | moved: `SmallAccentButton` |
 | `dialogs.rs:228` | close the switcher "×" | egui's, `R_MD`, `BTN_W` square | 14 | default | hand | | `Button` plain, square |
 | `git_panel.rs:554` | text button, hover text | egui's, `R_SM` | 11 | `accent_strong` on a plain button | hand | | `Button` plain, tight corners |
 | `git_panel.rs:572` | `filled_button` | filled by caller, `R_SM` | 11 | `text_on` the fill | hand | filled `surface1`, text `text_on` it, then egui's fade | `ToolbarButton` with a disabled look (this one) |
@@ -128,7 +128,7 @@ What was drawn by hand when the task began. "Moved" rows are built by the compon
 | Site | Size, spacing, font, colours | Hover, selected, cut-off | Input | Component |
 |---|---|---|---|---|
 | `app.rs:1465-1645` right panel: Directory, Git Diff, one Markdown file | 26 high (`HEADER_H`), no space between tabs, egui's `selectable_label`, 13 pt; `surface0` strip; `text` when active, else `fg_muted`; 2 px `accent` underline, `SP_2` in from each side, corner 1 | egui's fill while hovered or active; the text brightens with it (`hovered_tab_text`); no focus ring beyond egui's; names never cut: the strip scrolls sideways, a 14 px dark fade with ‹ › at a cut end | click; hover text on Directory and Git Diff (made every frame); one Markdown file has a × (`SP_1` after it, 26 square, frameless, 13 pt `overlay1`, hand, hover text) | moved: `TabStrip`, `TabTrailing::Close` |
-| `app.rs:1646-1725` several Markdown files as one tab | the same tab, then ▴ / ▾ (11 pt `overlay1`); filled also while its menu is open, its text then `text`; underline only when a file is shown | as above | click opens or shuts a menu (`popup_below`): the files, scrolling past half the window (at least 120 high), each a 11 pt `selectable_label` with a frameless × (hover text "Close"), then "Close All (n)" in `error`; a click outside shuts it | moved: `TabStrip`, `TabTrailing::Menu`; the menu stays in `app.rs` (`MenuItem`, Task 12) |
+| `app.rs:1646-1725` several Markdown files as one tab | the same tab, then ▴ / ▾ (11 pt `overlay1`); filled also while its menu is open, its text then `text`; underline only when a file is shown | as above | click opens or shuts a menu (`popup_below`): the files, scrolling past half the window (at least 120 high), each a 11 pt `selectable_label` with a frameless × (hover text "Close"), then "Close All (n)" in `error`; a click outside shuts it | moved: `TabStrip`, `TabTrailing::Menu`; the menu is in `features/right_panel/markdown_tab.rs` (`MenuItem`, Task 12) |
 | `tab_bar.rs:43-332` pane tabs | painted, `TAB_W` / `TAB_W_ACTIVE`, the split's bar high, colour strip, top corners `R_MD` | hover fill fades in; ✕ on hover or active; name ends in …, whole name, folder and workspace on hover | click, double click renames, middle click closes, right click menu, drag | left: painted by `tab_bar.rs` in functions of their own; the name is `ui_kit::elided_sized`, ✕ `IconButton` |
 | `git_diff.rs:71` Inline / Side by Side; `settings_overlay.rs:396` cursor style | rows of choices | | click | a segmented choice (`Chip` / `ToolbarButton`), not a tab strip |
 
@@ -143,7 +143,7 @@ What was drawn by hand when the task began. "Moved" rows are built by the compon
 | `session_list.rs:990` split headers | painted, `HEADER_H`, 11 pt, a 2 px `accent` bar when focused, + at the right | name ends in …, whole on hover; accent fill under a drag that would move there | right click (splits only, not "Other"), +, drop target | a `SectionHeader` variant: painted, a focus bar, +, a drop target and a menu (Task 24) |
 | `workspace_section.rs:240, 496` workspace cards and "Other" | a card is `HEADER_H` high, `GIT_ROW_H` more only with a git branch or changes (then the second line), `R_MD`, tinted by the workspace, border when highlighted, 13 pt name, note mark, ⚙, active bar; "Other" is 28 high, 14 pt, `surface0` / `surface2` with a border, ▶ before the name when highlighted. Neither is painted when out of sight (`is_rect_visible`) | a card's tint fades in on hover and the ⚙ brightens; hand; name ends in … (`ui_kit::elided`), and hovering the name always shows it whole | a card: click, drag and right click on the name, click on the ⚙, drag on the note mark. "Other": click anywhere, right click while it has sessions | Task 24: a card form (two title lines, tint for a fill, trailing ⚙ with a response of its own) |
 | `git_panel.rs:332-400` changed files | a flowing row: status badge, name label (13 pt monospace), buttons at the right | name ends in … (egui shows it whole on hover) | click, double click, drag, right click, on the name only; a conflict: click and right click | Task 28: not one clickable rectangle, so it needs a flowing form, or stays labels and buttons |
-| `file_browser.rs:90-345` folders and files | labels, 13 pt, truncated; chevron or icon before | hand; hover text: "Double-click to open terminal here" on a folder, the name on a file in the tree, the full path on a found file; a revealed file is strong `accent` on a fading fill | folders: click toggles, double click opens a terminal, right click. Files: click, drag, right click | Task 15: the same flowing form, with an indent |
+| `file_browser.rs:90-345` folders and files | labels, 13 pt, truncated; chevron or icon before | hand; hover text: "Double-click to open terminal here" on a folder, the name on a file in the tree, the full path on a found file; a revealed file is strong `accent` on a fading fill | folders: click toggles, double click opens a terminal, right click. Files: click, drag, right click | stays drawn by `features/right_panel/directory_tab.rs`: no component draws a clickable label that is cut with …, and these rows have one user |
 | `closed_sessions_picker.rs:146-280` closed sessions; `dialogs.rs:530-600` switcher entries | a `Frame` as tall as its two lines; `R_SM` for closed sessions, `R_MD` for the switcher | the selected closed session is filled `surface1`; a switcher entry is `surface0`, `surface1` when active, its letter's chip `blue`, else `overlay0`; no hover fill | click; right click on closed sessions | closed sessions: left, drawn by `record_row` (a `ListRow` is one line high). Task 25: a two-line row sized by its contents |
 | `dialogs.rs:495-525` switcher column titles | a `Frame` tinted by the workspace (0.75 of its colour when chosen, else 0.55), `R_MD`, number chip and name | hand | click goes to the workspace | a clickable heading, one user: Task 25 |
 
@@ -180,6 +180,8 @@ What was drawn by hand when the task began. "Moved" rows are built by the compon
 | `app.rs:1474` | across, thin bar, fades at the ends | moved: inside `TabStrip` |
 | `tab_bar.rs:108` | across, bar always hidden | left: plain `egui::ScrollArea`, the only one of its kind |
 | `app.rs:1680` (the Markdown files menu), `app.rs:1758`, `settings_overlay.rs`, `closed_sessions_picker.rs:146`, `dialogs.rs:448`, `failure_box.rs:105`, `not_started_view.rs:33`, `open_folders_dialog.rs:162`, `markdown.rs` | each its own options (direction, max height, stick to bottom, no minimum height) | plain `egui::ScrollArea` |
+
+The line over the file tree (workspace name, ›, path) stays egui labels in `features/right_panel/directory_tab.rs`: `path_line` draws a path otherwise (not selectable, `full_hover_text`), and nothing else has this line.
 
 ## Painted badges
 
@@ -274,7 +276,7 @@ egui's `Response::context_menu` is already one call and nothing is added to it, 
 | `session_list.rs:1725` Labels ▸ | `SubMenuButton`, at least 160 wide | hover or click opens beside; stays open on a tick (`CloseOnClickOutside`); "+ New label…" closes all | egui's | Task 24 |
 | `notes_header.rs:265` notes file ⚙ | `Popup::menu` under the button: radios, items with hover text | click toggles; a pick, outside, Escape close | egui's | entries moved: `MenuItem`; the two choices stay `radio` |
 | `session_list.rs:594, 676` filter drop-downs | `popup_below` under a painted 22-high box, `selectable_label`s | a click on the box toggles; any click inside or outside closes | egui's | `popup_below` moved to `popup.rs`; entries Task 24 |
-| `app.rs:1537` Markdown files | `popup_below` under the tab, 200 wide at least, scrolls past half the window (120 at least) | a click on the tab toggles; `CloseOnClickOutside`, so it stays open on a pick and on a × | egui's | `popup_below`, entries `MenuItem` (`md_files_tab.rs`) |
+| `app.rs:1537` Markdown files | `popup_below` under the tab, 200 wide at least, scrolls past half the window (120 at least) | a click on the tab toggles; `CloseOnClickOutside`, so it stays open on a pick and on a × | egui's | `popup_below`, entries `MenuItem` (`features/right_panel/markdown_tab.rs`) |
 | `term_context_menu.rs:84` terminal menu | `popup_below` under a 160 × 1 line at the pointer, so at least 160 wide (the menu's own floor is 140), entries 22 high | right click on a terminal opens (`Popup::open_id`); a pick, outside, Escape close | the terminal's key loop stands down while any popup is open | entries moved |
 | `settings_overlay.rs:461, 498` | `ComboBox` (`drop_down()`), inside the Settings dialog | a click toggles; a pick or outside closes | egui's | entries moved: `MenuItem::checked` |
 
