@@ -71,9 +71,10 @@ fn around_a_new_terminal(h: &mut Harness) {
     text(h, "new");
     h.frame();
     h.settle("a second tab", |p| p.sessions.len() == 2);
+    assert_eq!(h.typed(2), b"new");
+    h.wipe_early_echo(2);
     h.record("both");
     assert_eq!(h.typed(1), b"old");
-    assert_eq!(h.typed(2), b"new");
 }
 
 fn around_a_new_file(h: &mut Harness) {

@@ -144,8 +144,6 @@ fn colours_and_a_beam(h: &mut Harness) {
 const EARLY: &str = "typed early";
 
 /// Keys typed into a new terminal before its shell has started all reach it.
-/// The screen is not recorded then: until the shell takes over, the terminal
-/// echoes by itself, and how much hangs on how fast the shell starts.
 fn keys_before_the_shell_runs(h: &mut Harness) {
     h.start_in_alpha();
     h.key_now(Modifiers::COMMAND | Modifiers::SHIFT, egui::Key::N);
@@ -154,7 +152,6 @@ fn keys_before_the_shell_runs(h: &mut Harness) {
     }
     h.wait_for_shell(2);
     assert_eq!(h.typed(2), EARLY.as_bytes());
-    // Whatever was echoed is wiped before the screen is looked at.
-    h.shell_prints(2, b"\x1b[H\x1b[2J\x1b[3Jall received\r\n");
+    h.wipe_early_echo(2);
     h.record("the new terminal once its shell runs");
 }

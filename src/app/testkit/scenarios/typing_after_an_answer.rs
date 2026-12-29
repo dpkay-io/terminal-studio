@@ -65,8 +65,9 @@ fn after_a_command(h: &mut Harness) {
     keys(h, "ls");
     h.frame();
     h.settle("a second tab", |p| p.sessions.len() == 2);
-    h.record("typed into the new one");
     assert_eq!(h.typed(2), b"ls");
+    h.wipe_early_echo(2);
+    h.record("typed into the new one");
     assert_eq!(h.typed(1), b"");
 }
 
@@ -115,8 +116,9 @@ fn after_a_restored_tab(h: &mut Harness) {
     keys(h, "1als");
     h.frame();
     h.settle("the other one too", |p| p.sessions.len() == 2);
-    h.record("typed into it");
     assert_eq!(h.typed(2), b"ls");
+    h.wipe_early_echo(2);
+    h.record("typed into it");
     assert_eq!(h.typed(1), b"");
 }
 
