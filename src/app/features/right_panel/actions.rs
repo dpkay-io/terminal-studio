@@ -91,7 +91,7 @@ impl App {
         self.run_note_link_actions(now.note_links, ctx);
         self.link_picked_note_files();
         for action in now.tabs {
-            self.apply_right_tab(action);
+            self.right_panel.view.apply_tab(action, self.active_group);
         }
         if let Some(path) = now.save_as_workspace {
             if self.workspace_dialog.is_none() {
@@ -99,30 +99,6 @@ impl App {
             }
         }
         later
-    }
-
-    fn apply_right_tab(&mut self, action: TabAction) {
-        let view = &mut self.right_panel.view;
-        match action {
-            TabAction::Choose(tab) => view.tab = tab,
-            TabAction::CloseMarkdown(path) => {
-                if let Some(tabs) = view.md_tabs.get_mut(&self.active_group) {
-                    tabs.remove(&path);
-                }
-                if view.tab == RightTab::Markdown(path) {
-                    // Another of the Markdown tabs, else the files.
-                    let next = view.md_tabs.get(&self.active_group);
-                    let next = next.and_then(|tabs| tabs.iter().next().cloned());
-                    view.tab = next.map_or(RightTab::Directory, RightTab::Markdown);
-                }
-            }
-            TabAction::CloseAllMarkdown => {
-                view.md_tabs.remove(&self.active_group);
-                if matches!(view.tab, RightTab::Markdown(_)) {
-                    view.tab = RightTab::Directory;
-                }
-            }
-        }
     }
 
     /// After the panes are drawn: the files asked for, in the editor.

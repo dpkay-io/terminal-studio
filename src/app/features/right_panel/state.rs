@@ -5,6 +5,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
+use super::actions::TabAction;
 use super::size::restored_right_panel_width;
 use crate::app::folder_listings::FolderListings;
 use crate::app::markdown_loads::MarkdownLoads;
@@ -68,6 +69,30 @@ impl RightPanelView {
             .collect();
         if !tabs.is_empty() {
             self.md_tabs.insert(group, tabs);
+        }
+    }
+
+    /// What the tab strip asked for, in the window of workspace `group`.
+    pub(super) fn apply_tab(&mut self, action: TabAction, group: Option<u64>) {
+        match action {
+            TabAction::Choose(tab) => self.tab = tab,
+            TabAction::CloseMarkdown(path) => {
+                if let Some(tabs) = self.md_tabs.get_mut(&group) {
+                    tabs.remove(&path);
+                }
+                if self.tab == RightTab::Markdown(path) {
+                    // Another of the Markdown tabs, else the files.
+                    let next = self.md_tabs.get(&group);
+                    let next = next.and_then(|tabs| tabs.iter().next().cloned());
+                    self.tab = next.map_or(RightTab::Directory, RightTab::Markdown);
+                }
+            }
+            TabAction::CloseAllMarkdown => {
+                self.md_tabs.remove(&group);
+                if matches!(self.tab, RightTab::Markdown(_)) {
+                    self.tab = RightTab::Directory;
+                }
+            }
         }
     }
 
@@ -149,5 +174,31 @@ mod tests {
         let mut view = RightPanelView::new(MAIN_NOTES_RATIO);
         view.restore(&mut AppSession::default(), Some(7));
         assert!(view.md_tabs.is_empty());
+    }
+
+    #[test]
+    fn closing_the_markdown_tab_in_front_shows_another_one_then_the_files() {
+        let mut view = RightPanelView::new(MAIN_NOTES_RATIO);
+        let [a, b] = ["a.md", "b.md"].map(PathBuf::from);
+        view.md_tabs
+            .insert(None, HashSet::from([a.clone(), b.clone()]));
+        view.apply_tab(TabAction::Choose(RightTab::Markdown(a.clone())), None);
+        view.apply_tab(TabAction::CloseMarkdown(a), None);
+        assert!(view.tab == RightTab::Markdown(b.clone()));
+        view.apply_tab(TabAction::CloseMarkdown(b), None);
+        assert!(view.tab == RightTab::Directory);
+    }
+
+    #[test]
+    fn closing_all_markdown_tabs_leaves_the_other_workspaces_and_the_git_tab() {
+        let mut view = RightPanelView::new(MAIN_NOTES_RATIO);
+        let a = PathBuf::from("a.md");
+        view.md_tabs.insert(None, HashSet::from([a.clone()]));
+        view.md_tabs.insert(Some(1), HashSet::from([a]));
+        view.tab = RightTab::GitDiff;
+        view.apply_tab(TabAction::CloseAllMarkdown, None);
+        assert!(view.tab == RightTab::GitDiff);
+        assert!(!view.md_tabs.contains_key(&None));
+        assert!(view.md_tabs.contains_key(&Some(1)));
     }
 }
