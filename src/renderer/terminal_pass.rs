@@ -173,7 +173,7 @@ impl<'a> TerminalView<'a> {
     /// Scroll position is read from the term's internal `display_offset`.
     #[expect(
         clippy::disallowed_methods,
-        reason = "the terminal draws the program's own colours, in the font from the settings"
+        reason = "the terminal draws the program's own colours"
     )]
     #[expect(clippy::too_many_lines, reason = "restructure: Task 29")]
     pub fn show(
@@ -620,7 +620,7 @@ impl<'a> TerminalView<'a> {
 
 #[expect(
     clippy::disallowed_methods,
-    reason = "the terminal draws the program's own colours, in the font from the settings"
+    reason = "the terminal draws the program's own colours"
 )]
 fn resolve_color(color: Color, is_fg: bool, t: &Theme) -> egui::Color32 {
     match color {
