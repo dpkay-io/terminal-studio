@@ -1,0 +1,231 @@
+== 1. loses
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 58.16×35 #1e1e2e
+  box 16,16 42.16×19 r6 edge #3b3c4f 1 inside
+  text 21,17.88 31.4×14.97 "Open" #969cb6
+  box 0,0 480×320 #0000008c
+  box 49,105 382×114 r12 blur 12 #0b0b1396
+  box 53,107 374×106 r8 #1e1e2e edge #585b70 1 inside
+  text 70,123.94 27.42×16.13 "Quit" #cdd6f4
+  text 70,150.88 118.94×14.97 "Quit with 3 sessions?" #cdd6f4
+  box 70,177 35.56×19 r6 #66374426 edge #74404e32 1 inside
+  text 75,178.88 25.03×14.97 "Quit" #fbdce5
+  box 113.56,177 48.34×19 r6 edge #3b3c4f 1 inside
+  text 118.56,178.88 38.32×14.97 "Cancel" #969cb6
+== 2. loses, with a note
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 58.16×35 #1e1e2e
+  box 16,16 42.16×19 r6 edge #3b3c4f 1 inside
+  text 21,17.88 31.4×14.97 "Open" #969cb6
+  box 0,0 480×320 #0000008c
+  box 49,96 382×132 r12 blur 12 #0b0b1396
+  box 53,98 374×124 r8 #1e1e2e edge #585b70 1 inside
+  text 70,114.94 52.57×16.13 "Close All" #cdd6f4
+  text 70,141.88 96.94×14.97 "Close 3 sessions?" #cdd6f4
+  text 70,159.88 169.2×14.97 "2 files have unsaved changes." #f9e2af
+  box 70,186 41.5×19 r6 #66374426 edge #74404e32 1 inside
+  text 75,187.88 31.12×14.97 "Close" #fbdce5
+  box 119.5,186 48.34×19 r6 edge #3b3c4f 1 inside
+  text 124.5,187.88 38.32×14.97 "Cancel" #969cb6
+== 3. for good
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 58.16×35 #1e1e2e
+  box 16,16 42.16×19 r6 edge #3b3c4f 1 inside
+  text 21,17.88 31.4×14.97 "Open" #969cb6
+  box 0,0 480×320 #0000008c
+  box 49,96 382×132 r12 blur 12 #0b0b1396
+  box 53,98 374×124 r8 #1e1e2e edge #585b70 1 inside
+  text 70,114.94 66.67×16.13 "Delete File" #cdd6f4
+  text 70,141.88 83.96×14.97 "Delete 設定.json " #cdd6f4
+  text 154,142.88 11.7×14.97 "🗑" #cdd6f4
+  text 166,141.88 4.94×14.97 "?" #cdd6f4
+  text 70,161.75 113.71×12.66 "This cannot be undone." #f38ba8
+  box 70,186 48.84×19 r6 #66374426 edge #74404e32 1 inside
+  text 75,187.88 38.12×14.97 "Delete" #fbdce5
+  box 126.84,186 39.47×19 r6 edge #3b3c4f 1 inside
+  text 131.84,187.88 29.58×14.97 "Keep" #969cb6
+== colours in Dracula
+#181825 → #252632 on 3, first: box 0,0 480×320 #
+#1e1e2e → #282a36 on 6, first: box 8,8 58.16×35 #
+#3b3c4f → #3d4051 on 6, first: box 16,16 42.16×19 r6 edge # 1 inside
+#969cb6 → #9aa4c1 on 6, first: text 21,17.88 31.4×14.97 "Open" #
+#0b0b1396 → #15161e96 on 3, first: box 49,105 382×114 r12 blur 12 #
+#585b70 → #53556c on 3, first: box 53,107 374×106 r8 # edge # 1 inside
+#cdd6f4 → #f8f8f2 on 8, first: text 70,123.94 27.42×16.13 "Quit" #
+#66374426 → #6b313026 on 3, first: box 70,177 35.56×19 r6 # edge # 1 inside
+#74404e32 → #79383832 on 3, first: box 70,177 35.56×19 r6 # edge # 1 inside
+#fbdce5 → #fde5e4 on 3, first: text 75,178.88 25.03×14.97 "Quit" #
+#f9e2af → #f1fa8c on 1, first: text 70,159.88 169.2×14.97 "2 files have unsaved changes." #
+#f38ba8 → #fd7d7c on 1, first: text 70,161.75 113.71×12.66 "This cannot be undone." #
+== colours in Nord
+#181825 → #282c37 on 3, first: box 0,0 480×320 #
+#1e1e2e → #2e3440 on 6, first: box 8,8 58.16×35 #
+#3b3c4f → #3f4758 on 6, first: box 16,16 42.16×19 r6 edge # 1 inside
+#969cb6 → #acb4c2 on 6, first: text 21,17.88 31.4×14.97 "Open" #
+#0b0b1396 → #1a1d2596 on 3, first: box 49,105 382×114 r12 blur 12 #
+#585b70 → #4c566a on 3, first: box 53,107 374×106 r8 # edge # 1 inside
+#cdd6f4 → #d8dee9 on 8, first: text 70,123.94 27.42×16.13 "Quit" #
+#66374426 → #55444826 on 3, first: box 70,177 35.56×19 r6 # edge # 1 inside
+#74404e32 → #614e5332 on 3, first: box 70,177 35.56×19 r6 # edge # 1 inside
+#fbdce5 → #fcfbfb on 3, first: text 75,178.88 25.03×14.97 "Quit" #
+#f9e2af → #ebcb8b on 1, first: text 70,159.88 169.2×14.97 "2 files have unsaved changes." #
+#f38ba8 → #cda7b1 on 1, first: text 70,161.75 113.71×12.66 "This cannot be undone." #
+== colours in Solarized Dark
+#181825 → #002630 on 3, first: box 0,0 480×320 #
+#1e1e2e → #002b36 on 6, first: box 8,8 58.16×35 #
+#3b3c4f → #0f3d48 on 6, first: box 16,16 42.16×19 r6 edge # 1 inside
+#969cb6 → #909b99 on 6, first: text 21,17.88 31.4×14.97 "Open" #
+#0b0b1396 → #00182096 on 3, first: box 49,105 382×114 r12 blur 12 #
+#585b70 → #2a545e on 3, first: box 53,107 374×106 r8 # edge # 1 inside
+#cdd6f4 → #eee8d5 on 8, first: text 70,123.94 27.42×16.13 "Quit" #
+#66374426 → #5f332e26 on 3, first: box 70,177 35.56×19 r6 # edge # 1 inside
+#74404e32 → #6c3b3532 on 3, first: box 70,177 35.56×19 r6 # edge # 1 inside
+#fbdce5 → #f2c7c2 on 3, first: text 75,178.88 25.03×14.97 "Quit" #
+#f9e2af → #bc941a on 1, first: text 70,159.88 169.2×14.97 "2 files have unsaved changes." #
+#f38ba8 → #e38177 on 1, first: text 70,161.75 113.71×12.66 "This cannot be undone." #
+== colours in Gruvbox Dark
+#181825 → #1d2021 on 3, first: box 0,0 480×320 #
+#1e1e2e → #282828 on 6, first: box 8,8 58.16×35 #
+#3b3c4f → #46403d on 6, first: box 16,16 42.16×19 r6 edge # 1 inside
+#969cb6 → #b3a58b on 6, first: text 21,17.88 31.4×14.97 "Open" #
+#0b0b1396 → #10101096 on 3, first: box 49,105 382×114 r12 blur 12 #
+#585b70 → #665c54 on 3, first: box 53,107 374×106 r8 # edge # 1 inside
+#cdd6f4 → #ebdbb2 on 8, first: text 70,123.94 27.42×16.13 "Quit" #
+#66374426 → #67362926 on 3, first: box 70,177 35.56×19 r6 # edge # 1 inside
+#74404e32 → #753e2f32 on 3, first: box 70,177 35.56×19 r6 # edge # 1 inside
+#fbdce5 → #fbdbd3 on 3, first: text 75,178.88 25.03×14.97 "Quit" #
+#f9e2af → #fabd2f on 1, first: text 70,159.88 169.2×14.97 "2 files have unsaved changes." #
+#f38ba8 → #f4886b on 1, first: text 70,161.75 113.71×12.66 "This cannot be undone." #
+== colours in Tokyo Night
+#181825 → #1a1b26 on 3, first: box 0,0 480×320 #
+#1e1e2e → #24283b on 6, first: box 8,8 58.16×35 #
+#3b3c4f → #3a405b on 6, first: box 16,16 42.16×19 r6 edge # 1 inside
+#969cb6 → #97a1c8 on 6, first: text 21,17.88 31.4×14.97 "Open" #
+#0b0b1396 → #0f0f1596 on 3, first: box 49,105 382×114 r12 blur 12 #
+#585b70 → #565f89 on 3, first: box 53,107 374×106 r8 # edge # 1 inside
+#cdd6f4 → #c0caf5 on 8, first: text 70,123.94 27.42×16.13 "Quit" #
+#66374426 → #65323e26 on 3, first: box 70,177 35.56×19 r6 # edge # 1 inside
+#74404e32 → #733a4732 on 3, first: box 70,177 35.56×19 r6 # edge # 1 inside
+#fbdce5 → #fad9e0 on 3, first: text 75,178.88 25.03×14.97 "Quit" #
+#f9e2af → #e0af68 on 1, first: text 70,159.88 169.2×14.97 "2 files have unsaved changes." #
+#f38ba8 → #f0809a on 1, first: text 70,161.75 113.71×12.66 "This cannot be undone." #
+== colours in Rosé Pine
+#181825 → #191724 on 3, first: box 0,0 480×320 #
+#1e1e2e → #232136 on 6, first: box 8,8 58.16×35 #
+#3b3c4f → #312e48 on 6, first: box 16,16 42.16×19 r6 edge # 1 inside
+#969cb6 → #918ea8 on 6, first: text 21,17.88 31.4×14.97 "Open" #
+#0b0b1396 → #0f0d1496 on 3, first: box 49,105 382×114 r12 blur 12 #
+#585b70 → #484464 on 3, first: box 53,107 374×106 r8 # edge # 1 inside
+#cdd6f4 → #e0def4 on 8, first: text 70,123.94 27.42×16.13 "Quit" #
+#66374426 → #632b3a26 on 3, first: box 70,177 35.56×19 r6 # edge # 1 inside
+#74404e32 → #70314332 on 3, first: box 70,177 35.56×19 r6 # edge # 1 inside
+#fbdce5 → #f8d4de on 3, first: text 75,178.88 25.03×14.97 "Quit" #
+#f9e2af → #f6c177 on 1, first: text 70,159.88 169.2×14.97 "2 files have unsaved changes." #
+#f38ba8 → #eb6f92 on 1, first: text 70,161.75 113.71×12.66 "This cannot be undone." #
+== colours in One Dark
+#181825 → #21252b on 3, first: box 0,0 480×320 #
+#1e1e2e → #282c34 on 6, first: box 8,8 58.16×35 #
+#3b3c4f → #393e49 on 6, first: box 16,16 42.16×19 r6 edge # 1 inside
+#969cb6 → #9ca3b0 on 6, first: text 21,17.88 31.4×14.97 "Open" #
+#0b0b1396 → #13141896 on 3, first: box 49,105 382×114 r12 blur 12 #
+#585b70 → #4e5462 on 3, first: box 53,107 374×106 r8 # edge # 1 inside
+#cdd6f4 → #abb2bf on 8, first: text 70,123.94 27.42×16.13 "Quit" #
+#66374426 → #4d3f4426 on 3, first: box 70,177 35.56×19 r6 # edge # 1 inside
+#74404e32 → #58484e32 on 3, first: box 70,177 35.56×19 r6 # edge # 1 inside
+#fbdce5 → #f1ebed on 3, first: text 75,178.88 25.03×14.97 "Quit" #
+#f9e2af → #e5c07b on 1, first: text 70,159.88 169.2×14.97 "2 files have unsaved changes." #
+#f38ba8 → #bb9ca7 on 1, first: text 70,161.75 113.71×12.66 "This cannot be undone." #
+== colours in Everforest Dark
+#181825 → #2a302b on 3, first: box 0,0 480×320 #
+#1e1e2e → #2f352f on 6, first: box 8,8 58.16×35 #
+#3b3c4f → #464c46 on 6, first: box 16,16 42.16×19 r6 edge # 1 inside
+#969cb6 → #bab29b on 6, first: text 21,17.88 31.4×14.97 "Open" #
+#0b0b1396 → #1b201c96 on 3, first: box 49,105 382×114 r12 blur 12 #
+#585b70 → #5d645d on 3, first: box 53,107 374×106 r8 # edge # 1 inside
+#cdd6f4 → #d3c6aa on 8, first: text 70,123.94 27.42×16.13 "Quit" #
+#66374426 → #5c423c26 on 3, first: box 70,177 35.56×19 r6 # edge # 1 inside
+#74404e32 → #694b4532 on 3, first: box 70,177 35.56×19 r6 # edge # 1 inside
+#fbdce5 → #fcf9f8 on 3, first: text 75,178.88 25.03×14.97 "Quit" #
+#f9e2af → #dbbc7f on 1, first: text 70,159.88 169.2×14.97 "2 files have unsaved changes." #
+#f38ba8 → #dca295 on 1, first: text 70,161.75 113.71×12.66 "This cannot be undone." #
+== colours in Monokai
+#181825 → #20201c on 3, first: box 0,0 480×320 #
+#1e1e2e → #272822 on 6, first: box 8,8 58.16×35 #
+#3b3c4f → #40413a on 6, first: box 16,16 42.16×19 r6 edge # 1 inside
+#969cb6 → #a6a395 on 6, first: text 21,17.88 31.4×14.97 "Open" #
+#0b0b1396 → #11110f96 on 3, first: box 49,105 382×114 r12 blur 12 #
+#585b70 → #5a5b52 on 3, first: box 53,107 374×106 r8 # edge # 1 inside
+#cdd6f4 → #f8f8f2 on 8, first: text 70,123.94 27.42×16.13 "Quit" #
+#66374426 → #69334526 on 3, first: box 70,177 35.56×19 r6 # edge # 1 inside
+#74404e32 → #773b4f32 on 3, first: box 70,177 35.56×19 r6 # edge # 1 inside
+#fbdce5 → #fcd9e5 on 3, first: text 75,178.88 25.03×14.97 "Quit" #
+#f9e2af → #e6db74 on 1, first: text 70,159.88 169.2×14.97 "2 files have unsaved changes." #
+#f38ba8 → #f881aa on 1, first: text 70,161.75 113.71×12.66 "This cannot be undone." #
+== colours in GitHub Dark
+#181825 → #161b22 on 3, first: box 0,0 480×320 #
+#1e1e2e → #24292f on 6, first: box 8,8 58.16×35 #
+#3b3c4f → #343a42 on 6, first: box 16,16 42.16×19 r6 edge # 1 inside
+#969cb6 → #9ba2ab on 6, first: text 21,17.88 31.4×14.97 "Open" #
+#0b0b1396 → #080b1096 on 3, first: box 49,105 382×114 r12 blur 12 #
+#585b70 → #484f58 on 3, first: box 53,107 374×106 r8 # edge # 1 inside
+#cdd6f4 → #e6edf3 on 8, first: text 70,123.94 27.42×16.13 "Quit" #
+#66374426 → #662f2c26 on 3, first: box 70,177 35.56×19 r6 # edge # 1 inside
+#74404e32 → #74363332 on 3, first: box 70,177 35.56×19 r6 # edge # 1 inside
+#fbdce5 → #fbd7d5 on 3, first: text 75,178.88 25.03×14.97 "Quit" #
+#f9e2af → #d29922 on 1, first: text 70,159.88 169.2×14.97 "2 files have unsaved changes." #
+#f38ba8 → #f37873 on 1, first: text 70,161.75 113.71×12.66 "This cannot be undone." #
+== colours in Ayu Dark
+#181825 → #0d121a on 3, first: box 0,0 480×320 #
+#1e1e2e → #0f141e on 6, first: box 8,8 58.16×35 #
+#3b3c4f → #222937 on 6, first: box 16,16 42.16×19 r6 edge # 1 inside
+#969cb6 → #848b94 on 6, first: text 21,17.88 31.4×14.97 "Open" #
+#0b0b1396 → #06090d96 on 3, first: box 49,105 382×114 r12 blur 12 #
+#585b70 → #374152 on 3, first: box 53,107 374×106 r8 # edge # 1 inside
+#cdd6f4 → #cbccc6 on 8, first: text 70,123.94 27.42×16.13 "Quit" #
+#66374426 → #652b2f26 on 3, first: box 70,177 35.56×19 r6 # edge # 1 inside
+#74404e32 → #73323632 on 3, first: box 70,177 35.56×19 r6 # edge # 1 inside
+#fbdce5 → #f8bfc3 on 3, first: text 75,178.88 25.03×14.97 "Quit" #
+#f9e2af → #ffb454 on 1, first: text 70,159.88 169.2×14.97 "2 files have unsaved changes." #
+#f38ba8 → #f07178 on 1, first: text 70,161.75 113.71×12.66 "This cannot be undone." #
+== colours in Material Darker
+#181825 → #1e1e1e on 3, first: box 0,0 480×320 #
+#1e1e2e → #212121 on 6, first: box 8,8 58.16×35 #
+#3b3c4f → #363636 on 6, first: box 16,16 42.16×19 r6 edge # 1 inside
+#969cb6 → #979e9e on 6, first: text 21,17.88 31.4×14.97 "Open" #
+#0b0b1396 → #11111196 on 3, first: box 49,105 382×114 r12 blur 12 #
+#585b70 → #4a4a4a on 3, first: box 53,107 374×106 r8 # edge # 1 inside
+#cdd6f4 → #eeffff on 8, first: text 70,123.94 27.42×16.13 "Quit" #
+#66374426 → #652b2f26 on 3, first: box 70,177 35.56×19 r6 # edge # 1 inside
+#74404e32 → #73323632 on 3, first: box 70,177 35.56×19 r6 # edge # 1 inside
+#fbdce5 → #f8bfc3 on 3, first: text 75,178.88 25.03×14.97 "Quit" #
+#f9e2af → #ffcb6b on 1, first: text 70,159.88 169.2×14.97 "2 files have unsaved changes." #
+#f38ba8 → #f07178 on 1, first: text 70,161.75 113.71×12.66 "This cannot be undone." #
+== colours in Solarized Light
+#181825 → #f3edda on 3, first: box 0,0 480×320 #
+#1e1e2e → #fdf6e3 on 6, first: box 8,8 58.16×35 #
+#3b3c4f → #e5dfce on 6, first: box 16,16 42.16×19 r6 edge # 1 inside
+#969cb6 → #4d6b71 on 6, first: text 21,17.88 31.4×14.97 "Open" #
+#0b0b1396 → #bcb7a896 on 3, first: box 49,105 382×114 r12 blur 12 #
+#585b70 → #c8c3b4 on 3, first: box 53,107 374×106 r8 # edge # 1 inside
+#cdd6f4 → #073642 on 8, first: text 70,123.94 27.42×16.13 "Quit" #
+#66374426 → #500f0e26 on 3, first: box 70,177 35.56×19 r6 # edge # 1 inside
+#74404e32 → #5b121232 on 3, first: box 70,177 35.56×19 r6 # edge # 1 inside
+#fbdce5 → #812221 on 3, first: text 75,178.88 25.03×14.97 "Quit" #
+#f9e2af → #736918 on 1, first: text 70,159.88 169.2×14.97 "2 files have unsaved changes." #
+#f38ba8 → #c13231 on 1, first: text 70,161.75 113.71×12.66 "This cannot be undone." #
+== colours in Catppuccin Latte
+#181825 → #e6e9ef on 3, first: box 0,0 480×320 #
+#1e1e2e → #eff1f5 on 6, first: box 8,8 58.16×35 #
+#3b3c4f → #c4c8d3 on 6, first: box 16,16 42.16×19 r6 edge # 1 inside
+#969cb6 → #545770 on 6, first: text 21,17.88 31.4×14.97 "Open" #
+#0b0b1396 → #aeb1b796 on 3, first: box 49,105 382×114 r12 blur 12 #
+#585b70 → #acb0be on 3, first: box 53,107 374×106 r8 # edge # 1 inside
+#cdd6f4 → #4c4f69 on 8, first: text 70,123.94 27.42×16.13 "Quit" #
+#66374426 → #44081926 on 3, first: box 70,177 35.56×19 r6 # edge # 1 inside
+#74404e32 → #4e0b1e32 on 3, first: box 70,177 35.56×19 r6 # edge # 1 inside
+#fbdce5 → #a82348 on 3, first: text 75,178.88 25.03×14.97 "Quit" #
+#f9e2af → #5e565f on 1, first: text 70,159.88 169.2×14.97 "2 files have unsaved changes." #
+#f38ba8 → #a82348 on 1, first: text 70,161.75 113.71×12.66 "This cannot be undone." #

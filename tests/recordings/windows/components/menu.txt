@@ -1,0 +1,211 @@
+== 1. at rest
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 81.5×48 #1e1e2e
+  box 16,16 65.5×32 r6 #1e1e2e edge #3c3c3c 1 inside
+  text 25,24.38 47.12×14.97 "Rename" #cdd6f4
+== 2. hovered
+pointer PointingHand
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 81.5×48 #1e1e2e
+  box 16,16 65.5×32 r6 #1e1e2e edge #3c3c3c 1 inside
+  box 23,23 51.5×18 r6 #404040
+  text 25,24.38 47.12×14.97 "Rename" #cdd6f4
+== 3. focused
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 81.5×48 #1e1e2e
+  box 16,16 65.5×32 r6 #1e1e2e edge #3c3c3c 1 inside
+  box 23,23 51.5×18 r6 #404040
+  text 25,24.38 47.12×14.97 "Rename" #cdd6f4
+within 21.5,21.5 54.5×21
+  box 23,23 51.5×18 r3 edge #89b4fa 1.5 inside
+== 4. checked
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 68.19×48 #1e1e2e
+  box 16,16 52.19×32 r6 #1e1e2e edge #3c3c3c 1 inside
+  box 23,23 38.19×18 r6 #29364f3b
+  text 25,24.38 34.12×14.97 "Name" #cdd6f4
+== 5. not checked
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 62.56×48 #1e1e2e
+  box 16,16 46.56×32 r6 #1e1e2e edge #3c3c3c 1 inside
+  text 25,24.38 28.12×14.97 "Time" #cdd6f4
+== 6. strong danger
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 122.91×48 #1e1e2e
+  box 16,16 106.91×32 r6 #1e1e2e edge #3c3c3c 1 inside
+  text 25,24.38 88.56×14.97 "Revert changes" #f38ba8
+== 7. soft danger
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 81.69×48 #1e1e2e
+  box 16,16 65.69×32 r6 #1e1e2e edge #3c3c3c 1 inside
+  text 25,24.38 47.32×14.97 "Close all" #e7a1be
+== 8. disabled
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 65.94×48 #1e1e2e
+  box 16,16 49.94×32 r6 #1e1e2e edge #3c3c3c 1 inside
+  text 25,24.38 31.12×14.97 "Paste" #676b7a80
+== 9. tall
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 63.22×52 #1e1e2e
+  box 16,16 47.22×36 r6 #1e1e2e edge #3c3c3c 1 inside
+  text 25,26.38 29.16×14.97 "Copy" #cdd6f4
+== 10. small
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 75.81×48 #1e1e2e
+  box 16,16 59.81×32 r6 #1e1e2e edge #3c3c3c 1 inside
+  text 25,25.25 41.81×12.66 "Close All" #cdd6f4
+== 11. CJK and emoji
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 82.84×48 #1e1e2e
+  box 16,16 66.84×32 r6 #1e1e2e edge #3c3c3c 1 inside
+  text 25,24.38 48.37×14.97 "名前を変更 ✏" #cdd6f4
+== 12. context menu
+pointer Text
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 75.09×31 #1e1e2e
+  text 16,15.88 58.43×14.97 "Right-click" #cdd6f4
+  box 46,24 65.5×53 r6 #1e1e2e edge #3c3c3c 1 inside
+  text 55,32.38 47.12×14.97 "Rename" #cdd6f4
+  text 55,53.38 31.12×14.97 "Close" #e7a1be
+== colours in Dracula
+#181825 → #252632 on 12, first: box 0,0 480×320 #
+#1e1e2e → #282a36 on 24, first: box 8,8 81.5×48 #
+#cdd6f4 → #f8f8f2 on 10, first: text 25,24.38 47.12×14.97 "Rename" #
+#89b4fa → #8be9fd on 1, first: box 23,23 51.5×18 r3 edge # 1.5 inside
+#29364f3b → #2e4b543e on 1, first: box 23,23 38.19×18 r6 #
+#f38ba8 → #fd7d7c on 1, first: text 25,24.38 88.56×14.97 "Revert changes" #
+#e7a1be → #fc8584 on 2, first: text 25,24.38 47.32×14.97 "Close all" #
+#676b7a80 → #7c7c7980 on 1, first: text 25,24.38 31.12×14.97 "Paste" #
+== colours in Nord
+#181825 → #282c37 on 12, first: box 0,0 480×320 #
+#1e1e2e → #2e3440 on 24, first: box 8,8 81.5×48 #
+#cdd6f4 → #d8dee9 on 10, first: text 25,24.38 47.12×14.97 "Rename" #
+#89b4fa → #88c0d0 on 1, first: box 23,23 51.5×18 r3 edge # 1.5 inside
+#29364f3b → #1c292f1a on 1, first: box 23,23 38.19×18 r6 #
+#f38ba8 → #cda7b1 on 1, first: text 25,24.38 88.56×14.97 "Revert changes" #
+#e7a1be → #cca7b1 on 2, first: text 25,24.38 47.32×14.97 "Close all" #
+#676b7a80 → #6c6f7580 on 1, first: text 25,24.38 31.12×14.97 "Paste" #
+== colours in Solarized Dark
+#181825 → #002630 on 12, first: box 0,0 480×320 #
+#1e1e2e → #002b36 on 24, first: box 8,8 81.5×48 #
+#cdd6f4 → #eee8d5 on 10, first: text 25,24.38 47.12×14.97 "Rename" #
+#89b4fa → #268bd2 on 1, first: box 23,23 51.5×18 r3 edge # 1.5 inside
+#29364f3b → #0c47698c on 1, first: box 23,23 38.19×18 r6 #
+#f38ba8 → #e38177 on 1, first: text 25,24.38 88.56×14.97 "Revert changes" #
+#e7a1be → #e38075 on 2, first: text 25,24.38 47.32×14.97 "Close all" #
+#676b7a80 → #77746b80 on 1, first: text 25,24.38 31.12×14.97 "Paste" #
+== colours in Gruvbox Dark
+#181825 → #1d2021 on 12, first: box 0,0 480×320 #
+#1e1e2e → #282828 on 24, first: box 8,8 81.5×48 #
+#cdd6f4 → #ebdbb2 on 10, first: text 25,24.38 47.12×14.97 "Rename" #
+#89b4fa → #83a598 on 1, first: box 23,23 51.5×18 r3 edge # 1.5 inside
+#29364f3b → #323d3950 on 1, first: box 23,23 38.19×18 r6 #
+#f38ba8 → #f4886b on 1, first: text 25,24.38 88.56×14.97 "Revert changes" #
+#e7a1be → #f38769 on 2, first: text 25,24.38 47.32×14.97 "Close all" #
+#676b7a80 → #766e5980 on 1, first: text 25,24.38 31.12×14.97 "Paste" #
+== colours in Tokyo Night
+#181825 → #1a1b26 on 12, first: box 0,0 480×320 #
+#1e1e2e → #24283b on 24, first: box 8,8 81.5×48 #
+#cdd6f4 → #c0caf5 on 10, first: text 25,24.38 47.12×14.97 "Rename" #
+#89b4fa → #7aa2f7 on 1, first: box 23,23 51.5×18 r3 edge # 1.5 inside
+#29364f3b → #1a243b1f on 1, first: box 23,23 38.19×18 r6 #
+#f38ba8 → #f0809a on 1, first: text 25,24.38 88.56×14.97 "Revert changes" #
+#e7a1be → #e68fac on 2, first: text 25,24.38 47.32×14.97 "Close all" #
+#676b7a80 → #60657b80 on 1, first: text 25,24.38 31.12×14.97 "Paste" #
+== colours in Rosé Pine
+#181825 → #191724 on 12, first: box 0,0 480×320 #
+#1e1e2e → #232136 on 24, first: box 8,8 81.5×48 #
+#cdd6f4 → #e0def4 on 10, first: text 25,24.38 47.12×14.97 "Rename" #
+#89b4fa → #9ccfd8 on 1, first: box 23,23 51.5×18 r3 edge # 1.5 inside
+#29364f3b → #3a4a5452 on 1, first: box 23,23 38.19×18 r6 #
+#f38ba8 → #eb6f92 on 1, first: text 25,24.38 88.56×14.97 "Revert changes" #
+#e7a1be → #e790af on 2, first: text 25,24.38 47.32×14.97 "Close all" #
+#676b7a80 → #706f7a80 on 1, first: text 25,24.38 31.12×14.97 "Paste" #
+== colours in One Dark
+#181825 → #21252b on 12, first: box 0,0 480×320 #
+#1e1e2e → #282c34 on 24, first: box 8,8 81.5×48 #
+#cdd6f4 → #abb2bf on 10, first: text 25,24.38 47.12×14.97 "Rename" #
+#89b4fa → #61afef on 1, first: box 23,23 51.5×18 r3 edge # 1.5 inside
+#29364f3b → #050d1506 on 1, first: box 23,23 38.19×18 r6 #
+#f38ba8 → #bb9ca7 on 1, first: text 25,24.38 88.56×14.97 "Revert changes" #
+#e7a1be → #bd99a5 on 2, first: text 25,24.38 47.32×14.97 "Close all" #
+#676b7a80 → #56596080 on 1, first: text 25,24.38 31.12×14.97 "Paste" #
+== colours in Everforest Dark
+#181825 → #2a302b on 12, first: box 0,0 480×320 #
+#1e1e2e → #2f352f on 24, first: box 8,8 81.5×48 #
+#cdd6f4 → #d3c6aa on 10, first: text 25,24.38 47.12×14.97 "Rename" #
+#89b4fa → #7fbbb3 on 1, first: box 23,23 51.5×18 r3 edge # 1.5 inside
+#29364f3b → #0c151309 on 1, first: box 23,23 38.19×18 r6 #
+#f38ba8 → #dca295 on 1, first: text 25,24.38 88.56×14.97 "Revert changes" #
+#e7a1be → #dba295 on 2, first: text 25,24.38 47.32×14.97 "Close all" #
+#676b7a80 → #6a635580 on 1, first: text 25,24.38 31.12×14.97 "Paste" #
+== colours in Monokai
+#181825 → #20201c on 12, first: box 0,0 480×320 #
+#1e1e2e → #272822 on 24, first: box 8,8 81.5×48 #
+#cdd6f4 → #f8f8f2 on 10, first: text 25,24.38 47.12×14.97 "Rename" #
+#89b4fa → #66d9ef on 1, first: box 23,23 51.5×18 r3 edge # 1.5 inside
+#29364f3b → #2b555b5d on 1, first: box 23,23 38.19×18 r6 #
+#f38ba8 → #f881aa on 1, first: text 25,24.38 88.56×14.97 "Revert changes" #
+#e7a1be → #f877a3 on 2, first: text 25,24.38 47.32×14.97 "Close all" #
+#676b7a80 → #7c7c7980 on 1, first: text 25,24.38 31.12×14.97 "Paste" #
+== colours in GitHub Dark
+#181825 → #161b22 on 12, first: box 0,0 480×320 #
+#1e1e2e → #24292f on 24, first: box 8,8 81.5×48 #
+#cdd6f4 → #e6edf3 on 10, first: text 25,24.38 47.12×14.97 "Rename" #
+#89b4fa → #58a6ff on 1, first: box 23,23 51.5×18 r3 edge # 1.5 inside
+#29364f3b → #2f527a8c on 1, first: box 23,23 38.19×18 r6 #
+#f38ba8 → #f37873 on 1, first: text 25,24.38 88.56×14.97 "Revert changes" #
+#e7a1be → #f27f7c on 2, first: text 25,24.38 47.32×14.97 "Close all" #
+#676b7a80 → #73777a80 on 1, first: text 25,24.38 31.12×14.97 "Paste" #
+== colours in Ayu Dark
+#181825 → #0d121a on 12, first: box 0,0 480×320 #
+#1e1e2e → #0f141e on 24, first: box 8,8 81.5×48 #
+#cdd6f4 → #cbccc6 on 10, first: text 25,24.38 47.12×14.97 "Rename" #
+#89b4fa → #39bae6 on 1, first: box 23,23 51.5×18 r3 edge # 1.5 inside
+#29364f3b → #16485c69 on 1, first: box 23,23 38.19×18 r6 #
+#f38ba8 → #f07178 on 1, first: text 25,24.38 88.56×14.97 "Revert changes" #
+#e7a1be → #e48c8f on 2, first: text 25,24.38 47.32×14.97 "Close all" #
+#676b7a80 → #66666380 on 1, first: text 25,24.38 31.12×14.97 "Paste" #
+== colours in Material Darker
+#181825 → #1e1e1e on 12, first: box 0,0 480×320 #
+#1e1e2e → #212121 on 24, first: box 8,8 81.5×48 #
+#cdd6f4 → #eeffff on 10, first: text 25,24.38 47.12×14.97 "Rename" #
+#89b4fa → #82aaff on 1, first: box 23,23 51.5×18 r3 edge # 1.5 inside
+#29364f3b → #4051768c on 1, first: box 23,23 38.19×18 r6 #
+#f38ba8 → #f07178 on 1, first: text 25,24.38 88.56×14.97 "Revert changes" #
+#e7a1be → #ef9ba0 on 2, first: text 25,24.38 47.32×14.97 "Close all" #
+#676b7a80 → #77808080 on 1, first: text 25,24.38 31.12×14.97 "Paste" #
+== colours in Solarized Light
+#181825 → #f3edda on 12, first: box 0,0 480×320 #
+#1e1e2e → #fdf6e3 on 24, first: box 8,8 81.5×48 #
+#3c3c3c → #bebebe on 12, first: box 16,16 65.5×32 r6 # edge # 1 inside
+#cdd6f4 → #073642 on 10, first: text 25,24.38 47.12×14.97 "Rename" #
+#404040 → #dcdcdc on 2, first: box 23,23 51.5×18 r6 #
+#89b4fa → #268bd2 on 1, first: box 23,23 51.5×18 r3 edge # 1.5 inside
+#29364f3b → #658fa68c on 1, first: box 23,23 38.19×18 r6 #
+#f38ba8 → #c13231 on 1, first: text 25,24.38 88.56×14.97 "Revert changes" #
+#e7a1be → #9c3334 on 2, first: text 25,24.38 47.32×14.97 "Close all" #
+#676b7a80 → #041b2180 on 1, first: text 25,24.38 31.12×14.97 "Paste" #
+== colours in Catppuccin Latte
+#181825 → #e6e9ef on 12, first: box 0,0 480×320 #
+#1e1e2e → #eff1f5 on 24, first: box 8,8 81.5×48 #
+#3c3c3c → #bebebe on 12, first: box 16,16 65.5×32 r6 # edge # 1 inside
+#cdd6f4 → #4c4f69 on 10, first: text 25,24.38 47.12×14.97 "Rename" #
+#404040 → #dcdcdc on 2, first: box 23,23 51.5×18 r6 #
+#89b4fa → #1e66f5 on 1, first: box 23,23 51.5×18 r3 edge # 1.5 inside
+#29364f3b → #5d7dbc8c on 1, first: box 23,23 38.19×18 r6 #
+#f38ba8 → #a82348 on 1, first: text 25,24.38 88.56×14.97 "Revert changes" #
+#e7a1be → #a92247 on 2, first: text 25,24.38 47.32×14.97 "Close all" #
+#676b7a80 → #26283580 on 1, first: text 25,24.38 31.12×14.97 "Paste" #
