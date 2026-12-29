@@ -28,6 +28,7 @@ pub(super) fn all() -> Vec<Scenario> {
                 twice_in_a_second_window,
             ),
             ("enter_after_an_unsaved_tab_was_closed", enter_after_a_close),
+            ("typed_as_the_window_was_hidden", as_it_was_hidden),
         ],
     )
 }
@@ -206,4 +207,21 @@ fn enter_after_a_close(h: &mut Harness) {
     assert_eq!(p.panes.len(), 2, "still open");
     h.enter();
     assert_eq!(h.probe().panes.len(), 1, "that one is an answer");
+}
+
+/// The window is covered before a frame has read any of it.
+fn as_it_was_hidden(h: &mut Harness) {
+    two_terminals(h);
+    text(h, "old");
+    h.send_keys(&[LEFT]);
+    text(h, "er");
+    h.send_keys(&[LAST_TAB]);
+    text(h, "new");
+    for _ in 0..4 {
+        h.hidden_frame();
+    }
+    h.frame();
+    h.record("the other tab");
+    assert_eq!(h.typed(2), b"old\x1b[Der");
+    assert_eq!(h.typed(1), b"new");
 }
