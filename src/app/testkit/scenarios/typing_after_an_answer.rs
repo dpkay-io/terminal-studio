@@ -3,7 +3,7 @@
 
 use egui::{Key, Modifiers, PointerButton};
 
-use super::typing_ahead::{text, two_terminals};
+use super::typing_ahead::two_terminals;
 use super::windows::two_windows;
 use crate::app::testkit::{Area, Harness, Scenario};
 use crate::shortcuts::AppAction;
@@ -15,13 +15,37 @@ pub(super) fn all() -> Vec<Scenario> {
             ("typed_after_a_command_was_picked", after_a_command),
             ("typed_after_the_slash_of_a_search", after_a_slash),
             ("typed_after_a_new_name", after_a_new_name),
+            ("typed_after_a_picker_was_closed", after_escape),
+            (
+                "typed_after_a_restored_tab_was_picked",
+                after_a_restored_tab,
+            ),
             ("typed_as_the_window_was_minimized", as_it_was_minimized),
+            (
+                "typed_elsewhere_as_the_window_was_minimized",
+                elsewhere_as_it_was_minimized,
+            ),
         ],
     )
 }
 
 const ENTER: (Modifiers, Key) = (Modifiers::NONE, Key::Enter);
-const SLASH: (Modifiers, Key) = (Modifiers::NONE, Key::Slash);
+const ESCAPE: (Modifiers, Key) = (Modifiers::NONE, Key::Escape);
+
+/// Types `text`, each key with its character, as a keyboard does. The frame
+/// is left to come.
+fn keys(h: &mut Harness, text: &str) {
+    for char in text.chars() {
+        let key = h.press_char(char).expect("a key");
+        h.release(key);
+    }
+}
+
+/// The side panel's notes have the keyboard, the terminal is in front.
+fn in_the_notes(h: &mut Harness) {
+    h.click_text("Notes for this");
+    h.type_text("my ");
+}
 
 fn after_a_command(h: &mut Harness) {
     h.start_in_alpha();
@@ -29,7 +53,7 @@ fn after_a_command(h: &mut Harness) {
     h.press_shortcut(AppAction::CommandPalette);
     h.type_text("new terminal");
     h.send_keys(&[ENTER]);
-    text(h, "ls");
+    keys(h, "ls");
     h.frame();
     h.settle("a second tab", |p| p.sessions.len() == 2);
     h.record("typed into the new one");
@@ -40,8 +64,7 @@ fn after_a_command(h: &mut Harness) {
 fn after_a_slash(h: &mut Harness) {
     two_terminals(h);
     h.press_shortcut(AppAction::OpenQuickSwitcher);
-    h.send_keys(&[SLASH]);
-    text(h, "zs");
+    keys(h, "/zs");
     h.frame();
     h.record("looked for");
     assert!(h.probe().shows("zs"), "lost");
@@ -54,11 +77,48 @@ fn after_a_new_name(h: &mut Harness) {
     h.click(row, PointerButton::Secondary);
     h.click_text("Rename");
     h.type_text("mine");
-    h.send_keys(&[ENTER]);
-    text(h, "ls");
+    h.send_keys(&[ENTER, ENTER]);
+    keys(h, "ls");
     h.frame();
     h.record("renamed, and typed into it");
+    assert_eq!(h.typed(2), b"\rls");
+}
+
+fn after_escape(h: &mut Harness) {
+    h.start_in_alpha();
+    h.typed(1);
+    in_the_notes(h);
+    h.press_shortcut(AppAction::CommandPalette);
+    h.send_keys(&[ESCAPE]);
+    keys(h, "plan");
+    h.frame();
+    h.record("back in the notes");
+    assert!(h.probe().shows("my plan"), "not all of it");
+    assert_eq!(h.typed(1), b"");
+}
+
+/// Its shell starts once the switcher showed it.
+fn after_a_restored_tab(h: &mut Harness) {
+    two_terminals(h);
+    h.restart();
+    h.settle("one shell started", |p| p.sessions.len() == 1);
+    h.press_shortcut(AppAction::OpenQuickSwitcher);
+    keys(h, "1als");
+    h.frame();
+    h.settle("the other one too", |p| p.sessions.len() == 2);
+    h.record("typed into it");
     assert_eq!(h.typed(2), b"ls");
+    assert_eq!(h.typed(1), b"");
+}
+
+/// Minimizes the window before a frame has read what was sent.
+fn away_and_back(h: &mut Harness) {
+    h.minimize_now(true);
+    for _ in 0..4 {
+        h.frame();
+    }
+    h.minimize_now(false);
+    h.frame();
 }
 
 /// egui goes on with a minimized window while another one is on screen.
@@ -67,16 +127,32 @@ fn as_it_was_minimized(h: &mut Harness) {
     h.typed(2);
     h.focus_window(1);
     h.typed(1);
-    text(h, "a");
+    keys(h, "a");
     h.send_shortcut(AppAction::ToggleLeftSidebar);
-    text(h, "b");
-    h.minimize_now(true);
-    for _ in 0..4 {
-        h.frame();
-    }
-    h.minimize_now(false);
-    h.frame();
+    keys(h, "b");
+    away_and_back(h);
     h.record("back, with all of it typed");
     assert_eq!(h.typed(1), b"ab");
     assert_eq!(h.typed(2), b"");
+}
+
+/// What waited for the notes, or a picker, never runs in the terminal in
+/// front.
+fn elsewhere_as_it_was_minimized(h: &mut Harness) {
+    two_windows(h);
+    h.typed(2);
+    h.focus_window(1);
+    h.typed(1);
+    in_the_notes(h);
+    keys(h, "clean");
+    h.send_keys(&[ENTER]);
+    away_and_back(h);
+    h.record("in the notes");
+    assert!(h.probe().shows("my clean"), "not in the notes");
+    h.press_shortcut(AppAction::CommandPalette);
+    keys(h, "zs");
+    away_and_back(h);
+    h.record("in the command palette");
+    assert!(h.probe().shows(">zs"), "not looked for");
+    assert_eq!(h.typed(1), b"");
 }
