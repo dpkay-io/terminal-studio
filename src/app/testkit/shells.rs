@@ -117,6 +117,13 @@ impl Harness {
         }
     }
 
+    /// Wipes the screen of a terminal that was typed into before its shell
+    /// ran, so that it can be recorded: until the shell takes over, the
+    /// terminal echoes by itself, and how much hangs on how fast it starts.
+    pub fn wipe_early_echo(&mut self, session: u32) {
+        self.shell_prints(session, b"\x1b[H\x1b[2J\x1b[3Jall received\r\n");
+    }
+
     /// Every byte the shell of `session` has received since the last call,
     /// once at rest. The recording is not affected.
     pub fn typed(&mut self, session: u32) -> Vec<u8> {

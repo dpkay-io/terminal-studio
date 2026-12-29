@@ -5,6 +5,8 @@
 use egui::{Event, Key, Modifiers, PointerButton};
 
 use super::drag::OUTSIDE;
+use super::files::file;
+use super::git::STAGE;
 use super::git_steps::{open_git, stopped_merge, DOUBLE_CLICK, PROBLEM_FILE};
 use super::saving_more::{click_into_note_pane, NEW_FILE, SAVED_AFTER};
 use super::tabs::{tab_cross, tabs, three_tabs};
@@ -43,6 +45,11 @@ pub(super) fn all() -> Vec<Scenario> {
                 picked_as_it_closes,
             ),
             ("a_tab_closed_twice_at_once", closed_twice),
+            ("a_tab_clicked_as_one_above_it_closes", clicked_below),
+            ("a_middle_tab_closed_twice_at_once", middle_closed_twice),
+            ("two_tabs_clicked_in_one_frame", two_clicked),
+            ("a_file_pressed_as_one_above_it_goes", file_pressed),
+            ("a_change_pressed_as_one_above_it_goes", change_pressed),
             (
                 "a_split_closed_as_it_gets_the_keyboard",
                 closed_as_it_gets_the_keyboard,
@@ -68,14 +75,24 @@ fn click_unseen(h: &mut Harness, at: egui::Pos2) {
     send_click(h);
 }
 
+/// Closes the focused tab and clicks at `at` before the next frame, which
+/// does the one, and the frame after it the other.
+fn close_and_click(h: &mut Harness, at: egui::Pos2) {
+    h.move_to(at);
+    let held = h.press_key(CHORD, Key::W);
+    send_click(h);
+    h.frame();
+    h.release_key(held, Key::W);
+}
+
 /// The press and release of a click where the pointer is.
-fn send_click(h: &mut Harness) {
+pub(super) fn send_click(h: &mut Harness) {
     h.send_button(PointerButton::Primary, true);
     h.send_button(PointerButton::Primary, false);
 }
 
 /// Alpha with `name`, holding "kept", in an editor that has the keyboard.
-fn editing(h: &mut Harness, name: &str) {
+pub(super) fn editing(h: &mut Harness, name: &str) {
     h.write_file(&format!("alpha/{name}"), "kept\n");
     h.start_in_alpha();
     let entry = h.in_panel(&format!("\u{2261} {name}"));
@@ -155,8 +172,8 @@ fn enter_as_it_closes(h: &mut Harness) {
     assert!(on_disk(h, "story.txt").starts_with("kept and typed\n"));
 }
 
-/// The file was changed by another program: one question, and the tab closes
-/// once it is answered.
+/// The file was changed by another program: one question, about the save. It
+/// is on screen before the tab is to close, so the tab stays.
 fn asked_as_it_closes(h: &mut Harness) {
     editing(h, "story.txt");
     h.type_text(" and typed");
@@ -166,8 +183,10 @@ fn asked_as_it_closes(h: &mut Harness) {
     assert_eq!((p.panes.len(), p.dialogs.len()), (2, 1), "{:?}", p.dialogs);
     h.record("asked once");
     h.click_text("Replace File");
-    assert_eq!(h.probe().panes.len(), 1, "closed");
     assert_eq!(on_disk(h, "story.txt"), "kept and typed\n");
+    assert_eq!(h.probe().panes.len(), 2, "still open");
+    close_at_once(h);
+    assert_eq!(h.probe().panes.len(), 1, "saved, so it closes unasked");
 }
 
 fn settled_as_it_closes(h: &mut Harness) {
@@ -220,12 +239,15 @@ fn clicked_away(h: &mut Harness) {
     h.record("asked by a click in the list");
 }
 
-/// The conflict clicked opens, though the tab beside it has closed.
+/// The conflict clicked opens, though the only tab there was closes with its
+/// shell.
 fn clicked_as_the_last_closes(h: &mut Harness) {
     stopped_merge(h);
     let listed = h.in_panel(PROBLEM_FILE);
     click_unseen(h, listed);
-    close_at_once(h);
+    h.shell_exits(1);
+    h.frame();
+    h.settle("its shell's tab gone", |p| p.sessions.is_empty());
     let p = h.probe();
     assert_eq!(p.panes.len(), 1);
     assert_eq!(p.panes[0].kind, "conflicts");
@@ -233,7 +255,7 @@ fn clicked_as_the_last_closes(h: &mut Harness) {
 }
 
 /// A diff opens only once a second click can no longer come: also when the
-/// last tab has closed by then.
+/// last tab closes just then.
 fn change_clicked_as_the_last_closes(h: &mut Harness) {
     h.repository("alpha", &[("story.txt", "once\n")]);
     h.write_file("alpha/story.txt", "twice\n");
@@ -241,10 +263,14 @@ fn change_clicked_as_the_last_closes(h: &mut Harness) {
     let listed = h.in_panel("story.txt");
     click_unseen(h, listed);
     close_at_once(h);
+    // The key waits until the click has done its work; no time passes.
+    h.frame();
+    h.frame();
     h.advance(DOUBLE_CLICK);
     let p = h.probe();
     assert_eq!(p.panes.len(), 1);
     assert_eq!(p.panes[0].kind, "diff");
+    h.advance(DOUBLE_CLICK);
     h.record("the diff alone");
 }
 
@@ -289,8 +315,7 @@ fn closed_twice(h: &mut Harness) {
     h.setting("show_tab_bar", true);
     three_tabs(h);
     let cross = tab_cross(h, "three");
-    click_unseen(h, cross);
-    close_at_once(h);
+    close_and_click(h, cross);
     let left = (
         vec!["one".to_string(), "two".to_string()],
         "two".to_string(),
@@ -299,6 +324,102 @@ fn closed_twice(h: &mut Harness) {
     h.record("one tab closed, not two");
     h.press_shortcut(AppAction::ReopenClosedSession);
     h.record("and it is in Recently Closed once");
+}
+
+fn click_rows(h: &mut Harness, names: &[&str]) {
+    for name in names {
+        let row = h.in_list(name);
+        h.click(row, PointerButton::Primary);
+    }
+}
+
+/// The rows below move up as "two" closes. The click is for the row that was
+/// on screen then.
+fn clicked_below(h: &mut Harness) {
+    three_tabs(h);
+    click_rows(h, &["one", "two"]);
+    let three = h.in_list("three");
+    close_and_click(h, three);
+    let (left, front) = tabs(h);
+    assert_eq!(left, ["one", "three"]);
+    assert_eq!(front, "three");
+    h.record("the one clicked in front");
+}
+
+/// The same for the \u{2715} of "two" in the tab bar: the tab that moves
+/// into its place, as wide and with its \u{2715} shown, stays open.
+fn middle_closed_twice(h: &mut Harness) {
+    const AS_WIDE_AS_TWO: &str = "owt";
+    h.setting("show_tab_bar", true);
+    three_tabs(h);
+    h.rename_tab("three", AS_WIDE_AS_TWO);
+    click_rows(h, &[AS_WIDE_AS_TWO, "two"]);
+    let cross = tab_cross(h, "two");
+    close_and_click(h, cross);
+    let (left, front) = tabs(h);
+    assert_eq!(left, ["one", AS_WIDE_AS_TWO]);
+    assert_eq!(front, AS_WIDE_AS_TWO);
+    h.record("one tab closed, not two");
+}
+
+/// The bug: egui takes a click to be where the pointer is as the frame ends,
+/// so the first click chose the tab of the second, and the first tab was
+/// never in front.
+fn two_clicked(h: &mut Harness) {
+    three_tabs(h);
+    let (one, two) = (h.in_list("one"), h.in_list("two"));
+    h.move_to(one);
+    send_click(h);
+    h.send_move(two);
+    send_click(h);
+    h.settle("both clicked", |p| p.focused_pane.is_some());
+    assert_eq!(tabs(h).1, "two");
+    h.press_shortcut(AppAction::GoBack);
+    assert_eq!(tabs(h).1, "one", "it was in front before");
+    h.record("the tab of the first click, gone back to");
+}
+
+/// Alpha with three new files.
+fn three_files(h: &mut Harness) {
+    for name in ["a.txt", "b.txt", "c.txt"] {
+        h.write_file(&format!("alpha/{name}"), name);
+    }
+}
+
+/// The bug: the click opened the file whose row had moved under the pointer,
+/// or none.
+fn file_pressed(h: &mut Harness) {
+    three_files(h);
+    h.start_in_alpha();
+    let pressed = h.in_panel(&file("b.txt"));
+    h.move_to(pressed);
+    h.button(PointerButton::Primary, true);
+    std::fs::remove_file(h.work().join("alpha/a.txt")).expect("removed");
+    h.wait_for("the row above to go", |p| !p.shows(&file("a.txt")));
+    h.button(PointerButton::Primary, false);
+    h.settle("a file", |p| p.panes.len() == 2);
+    assert_eq!(h.probe().panes[1].label, "b.txt");
+    h.record("the file pressed is open");
+}
+
+/// The same in the list of changes, pressed as the one above is staged.
+fn change_pressed(h: &mut Harness) {
+    h.repository("alpha", &[("kept.txt", "as committed\n")]);
+    three_files(h);
+    open_git(h);
+    let pressed = h.in_panel("b.txt");
+    let stage = h.on_line("a.txt", STAGE);
+    h.move_to(stage);
+    send_click(h);
+    h.send_move(pressed);
+    h.button(PointerButton::Primary, true);
+    h.wait_for("a.txt to be staged", |p| p.shows("Staged (1)"));
+    h.button(PointerButton::Primary, false);
+    h.advance(DOUBLE_CLICK);
+    h.settle("its changes", |p| p.panes.len() == 2);
+    let diff = &h.probe().panes[1];
+    assert_eq!((diff.kind, diff.label.contains("b.txt")), ("diff", true));
+    h.record("the changes of the file pressed");
 }
 
 /// A program that asks to be told of the focus and of the mouse.

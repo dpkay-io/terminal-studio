@@ -748,6 +748,8 @@ impl App {
             .show(ui, |ui| {
                 let t = theme::active();
                 let mut current_session: Option<u32> = None;
+                // The same line can be found several times in a terminal.
+                let mut same_lines = std::collections::HashMap::new();
                 for (i, m) in matches.iter().enumerate() {
                     if current_session != Some(m.session_id) {
                         current_session = Some(m.session_id);
@@ -770,7 +772,12 @@ impl App {
                         egui::Color32::TRANSPARENT
                     };
 
-                    let (resp, painter) = ui.allocate_painter(
+                    let line = (m.session_id, m.line_text.as_str());
+                    let nth = same_lines.entry(line).or_insert(0u32);
+                    *nth += 1;
+                    let (resp, painter) = ui_kit::allocate_row(
+                        ui,
+                        self.vp_id("search_match").with((line, *nth)),
                         egui::vec2(ui.available_width(), 20.0),
                         egui::Sense::click(),
                     );
@@ -807,11 +814,7 @@ impl App {
                     if resp.clicked() {
                         actions.clicked_sidebar_pane_id =
                             self.pane_state.terminal_pane_of(m.session_id);
-                        self.show_global_search = false;
-                        self.global_search_query.clear();
-                        self.global_search_debouncer.reset();
-                        self.global_search_selected = 0;
-                        self.workers.search_worker.cancel();
+                        self.close_global_search();
                     }
                 }
             });
@@ -915,11 +918,7 @@ impl App {
                         }
                         .header_name(header),
                     );
-                    let split = match header {
-                        GroupHeader::Split(gid) => Some(gid),
-                        _ => None,
-                    };
-                    self.render_section_header(ui, split, &bufs.heading, actions);
+                    self.render_section_header(ui, header, &bufs.heading, actions);
                 }
                 for entry in listed {
                     let (pane_idx, ref row) = bufs.visible[entry.row];
@@ -960,16 +959,20 @@ impl App {
         }
     }
 
-    /// Section header naming one split. `group_id` is `None` for the trailing
-    /// "Other" section, which has no group to compare against the focus.
+    /// A group's heading. Only a split's takes clicks and drops, ends in a +
+    /// and tells whether it has the focus.
     #[expect(clippy::disallowed_methods, reason = "restructure: Task 24")]
     fn render_section_header(
         &mut self,
         ui: &mut egui::Ui,
-        group_id: Option<GroupId>,
+        header: GroupHeader,
         label: &str,
         actions: &mut SessionListActions,
     ) {
+        let group_id = match header {
+            GroupHeader::Split(gid) => Some(gid),
+            _ => None,
+        };
         let t = theme::active();
         let is_focused = group_id == Some(self.pane_state.focused_group_id);
         // Clicks only for a split's own header, whose right-click menu
@@ -979,8 +982,12 @@ impl App {
         } else {
             egui::Sense::hover()
         };
-        let (resp, painter) =
-            ui.allocate_painter(egui::vec2(ui.available_width(), theme::HEADER_H), sense);
+        let (resp, painter) = ui_kit::allocate_row(
+            ui,
+            self.vp_id("group_heading").with(header),
+            egui::vec2(ui.available_width(), theme::HEADER_H),
+            sense,
+        );
         let rect = resp.rect;
 
         // Dropping on a header moves the payload into that split. Resolves
@@ -1189,7 +1196,9 @@ impl App {
         // A row listed twice (under two labels) is renamed in the copy whose
         // menu asked (`renaming`, worked out by the caller).
 
-        let (resp, painter) = ui.allocate_painter(
+        let (resp, painter) = ui_kit::allocate_row(
+            ui,
+            self.vp_id("session_row").with((pane_id, copy)),
             egui::vec2(ui.available_width(), theme::SESSION_ROW_H),
             egui::Sense::click_and_drag(),
         );

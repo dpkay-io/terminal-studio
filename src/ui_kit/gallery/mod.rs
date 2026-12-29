@@ -20,9 +20,10 @@ const STAGE: egui::Vec2 = egui::vec2(420.0, 160.0);
 
 /// The files of `ui_kit/` that are no component, and why.
 #[cfg(test)]
-const NOT_COMPONENTS: [(&str, &str); 9] = [
+const NOT_COMPONENTS: [(&str, &str); 10] = [
     ("animation", "the fades that components use"),
     ("dialog_enter", "Enter as a dialog's answer"),
+    ("input_age", "when a frame's input came"),
     ("just_shown", "whether something has just opened"),
     (
         "keyboard_return",

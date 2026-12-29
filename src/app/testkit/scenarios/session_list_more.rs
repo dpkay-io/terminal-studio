@@ -28,6 +28,7 @@ pub(super) fn all() -> Vec<Scenario> {
                 search_results_gone_through_by_key,
             ),
             ("a_heading_cut_off", a_heading_cut_off),
+            ("two_headings_cut_off", two_headings_cut_off),
             #[cfg(unix)]
             ("duplicating_what_runs", duplicating_what_runs),
             #[cfg(unix)]
@@ -265,6 +266,31 @@ fn a_heading_cut_off(h: &mut Harness) {
     h.button(PointerButton::Primary, false);
     assert_eq!(h.probe().splits.len(), 1);
     assert_eq!(h.probe().panes.len(), 2);
+}
+
+/// The bug: to egui the headings of this sort were one and the same, so the
+/// first told nothing and the last told both names.
+fn two_headings_cut_off(h: &mut Harness) {
+    let names = [LONG_NAME.to_owned(), LONG_NAME.replacen('a', "b", 1)];
+    h.start_in_alpha_beside(&[&names[0], &names[1]]);
+    for (start, sessions) in [("a-work", 2), ("b-work", 3)] {
+        let card = h.on_screen_starting(start);
+        h.click(card, PointerButton::Primary);
+        h.settle("a terminal for it", |p| p.sessions.len() == sessions);
+    }
+    let menu = h.in_list("\u{21c5}");
+    h.choose(menu, "Workspace");
+    let headings = ["a-work", "b-work"].map(|start| h.in_list_starting(start));
+    let told = |h: &mut Harness| [0, 1].map(|n| h.texts(&names[n]).len());
+    h.move_to(AWAY);
+    let at_rest = told(h);
+    for (n, heading) in headings.into_iter().enumerate() {
+        hover(h, heading);
+        let mut one_more = at_rest;
+        one_more[n] += 1;
+        assert_eq!(told(h), one_more, "the one pointed at");
+        h.record(["the first tells its name", "the second its own"][n]);
+    }
 }
 
 /// What runs in a terminal can be started again beside it.

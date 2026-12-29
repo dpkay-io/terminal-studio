@@ -16,7 +16,7 @@ src/app/ui/git_panel.rs 5
 src/app/ui/left_panel/session_list.rs 28
 src/app/ui/left_panel/workspace_section.rs 11
 src/app/ui/note_text_box.rs 1
-src/app/ui/pane_renderer.rs 2
+src/app/ui/pane_renderer.rs 1
 src/app/ui/settings_overlay.rs 7
 src/app/ui/titlebar.rs 8
 src/app/ui/titlebar_icons.rs 1

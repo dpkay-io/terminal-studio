@@ -19,6 +19,9 @@ use super::highlight_cache::highlighted_galley;
 use super::info_bar::InfoBarAction;
 use super::note_text_box::note_text_box;
 use super::split_divider::SplitEdit;
+use super::tab_keyboard::{
+    self, active_text_box_id, hand_over, hold_keyboard, route_text_focus, take_for_front,
+};
 use crate::editor_group::{GroupId, GroupNode};
 use crate::notes::{NoteKey, NoteStore};
 use crate::pane_tree::{split_rect, SplitDir};
@@ -131,58 +134,10 @@ fn document_zoom_badge(
 /// file's text.
 const FILE_EDITOR_TEXT_ID: &str = "file_editor_text";
 
-/// Frame memory slot holding the active pane's text box id, one per viewport.
-const ACTIVE_TEXT_BOX_SLOT: &str = "active_text_box";
-
-/// Where this viewport's active pane's text box id is kept for the frame.
-/// Take it before `ctx.data` / `ctx.data_mut`: those hold the context's
-/// lock while their closure runs, and `viewport_id()` takes it again (a
-/// deadlock at once under `data_mut`, and under `data` whenever another
-/// thread is waiting to write, as a PTY reader asking for a repaint does).
-fn active_text_box_key(ctx: &egui::Context) -> egui::Id {
-    egui::Id::unique(ACTIVE_TEXT_BOX_SLOT).with(ctx.viewport_id())
-}
-
-/// The text box of the active pane (file or note editor) in this viewport,
-/// as last drawn. Layout shortcuts typed into it belong to the layout.
-pub(in crate::app) fn active_text_box_id(ctx: &egui::Context) -> Option<egui::Id> {
-    let key = active_text_box_key(ctx);
-    ctx.data(|d| d.get_temp(key))
-}
-
-/// Note `id` as this viewport's active pane's text box for the frame.
-fn remember_active_text_box(ctx: &egui::Context, id: egui::Id) {
-    let key = active_text_box_key(ctx);
-    ctx.data_mut(|d| d.insert_temp(key, id));
-}
-
-/// Keyboard rule for a pane's text box. The active pane's box takes the
-/// keyboard whenever nothing else holds it, like a terminal, so a new or
-/// just-opened file is ready for typing. Any other pane's box gives it up:
-/// a box in a split the user has left (by the session list, a drag or a
-/// shortcut) must not keep taking their keys.
-fn route_text_focus(ui: &egui::Ui, text_box: &egui::Response, is_active: bool, modal_open: bool) {
-    if is_active {
-        remember_active_text_box(ui.ctx(), text_box.id);
-    }
-    if !is_active {
-        if text_box.has_focus() {
-            text_box.surrender_focus();
-        }
-        return;
-    }
-    if !modal_open && ui.memory(|m| m.focused().is_none()) {
-        text_box.request_focus();
-        // This frame drew it without its cursor, and nothing else may ask
-        // for the next one: the tab before it can have closed by itself.
-        ui.ctx().request_repaint();
-    }
-}
-
 fn render_terminal_leaf(
     ui: &mut egui::Ui,
     sid: u32,
-    _pane_id: u32,
+    pane_id: u32,
     is_focused: bool,
     rctx: &mut RenderCtx<'_>,
 ) {
@@ -236,30 +191,11 @@ fn render_terminal_leaf(
     if is_focused {
         let this_id = ui.scope_id();
         *rctx.active_term_ui_id = Some(this_id);
+        take_for_front(ui.ctx(), pane_id, this_id, rctx.modal_open);
         if !rctx.modal_open {
             hold_keyboard(ui, this_id);
         }
     }
-}
-
-/// Gives the terminal drawn in `ui` egui's keyboard focus: at a press in it,
-/// and whenever nothing else has it.
-///
-/// Asked for only when the terminal lacks it, as each request ends the
-/// composition of an input method. And egui drops the focus of what it did
-/// not see drawn, so the terminal, which is no widget, says that it is.
-fn hold_keyboard(ui: &egui::Ui, id: egui::Id) {
-    let area = ui.max_rect();
-    ui.ctx().check_for_id_clash(id, area, "terminal");
-    let pressed_here = ui.input(|i| {
-        i.pointer.any_pressed() && i.pointer.latest_pos().is_some_and(|p| area.contains(p))
-    });
-    ui.memory_mut(|m| {
-        let focused = m.focused();
-        if focused != Some(id) && (pressed_here || focused.is_none()) {
-            m.request_focus(id);
-        }
-    });
 }
 
 /// Whether this frame's pointer moves the keyboard to the split drawn in
@@ -478,6 +414,17 @@ fn render_file_editor_leaf(
                             .0;
                         ui.add_space(theme::SP_2);
 
+                        let text_id = ui.make_persistent_id((FILE_EDITOR_TEXT_ID, pane_id));
+                        if is_focused {
+                            take_for_front(ui.ctx(), pane_id, text_id, modal_open);
+                        }
+                        let text_box = egui::TextEdit::multiline(text)
+                            .id(text_id)
+                            .font(egui::TextStyle::Monospace)
+                            .desired_width(f32::INFINITY)
+                            .frame(crate::theme::frameless_text_edit())
+                            .lock_focus(true)
+                            .interactive(!modal_open);
                         let text_box = if let Some(syn) = maybe_syntax {
                             let cache_id = egui::Id::unique(("syn_galley_cache", pane_id));
                             let mut layouter =
@@ -487,15 +434,7 @@ fn render_file_editor_leaf(
                                         syntax::highlight_layout_job(ui, s, syn, wrap_width)
                                     })
                                 };
-                            egui::TextEdit::multiline(text)
-                                .id_salt((FILE_EDITOR_TEXT_ID, pane_id))
-                                .font(egui::TextStyle::Monospace)
-                                .desired_width(f32::INFINITY)
-                                .frame(crate::theme::frameless_text_edit())
-                                .lock_focus(true)
-                                .interactive(!modal_open)
-                                .layouter(&mut layouter)
-                                .show(ui)
+                            text_box.layouter(&mut layouter).show(ui)
                         } else {
                             let mut layouter =
                                 |ui: &egui::Ui, buf: &dyn egui::TextBuffer, wrap_width: f32| {
@@ -503,15 +442,7 @@ fn render_file_editor_leaf(
                                         syntax::plain_layout_job(ui, buf.as_str(), wrap_width);
                                     ui.fonts_mut(|f| f.layout_job(job))
                                 };
-                            egui::TextEdit::multiline(text)
-                                .id_salt((FILE_EDITOR_TEXT_ID, pane_id))
-                                .font(egui::TextStyle::Monospace)
-                                .desired_width(f32::INFINITY)
-                                .frame(crate::theme::frameless_text_edit())
-                                .lock_focus(true)
-                                .interactive(!modal_open)
-                                .layouter(&mut layouter)
-                                .show(ui)
+                            text_box.layouter(&mut layouter).show(ui)
                         };
                         let te_resp = &text_box.response.response;
                         route_text_focus(ui, te_resp, is_focused, modal_open);
@@ -639,6 +570,9 @@ fn render_note_editor_leaf(
             |ui| {
                 scale_text_styles(ui.style_mut(), zoom);
                 let id = ui.make_persistent_id(NOTE_TEXT_ID);
+                if is_focused {
+                    take_for_front(ui.ctx(), pane_id, id, rctx.modal_open);
+                }
                 let text_box = note_text_box(ui, id, note, text, |text_box| {
                     text_box.lock_focus(true).interactive(!rctx.modal_open)
                 });
@@ -1451,6 +1385,8 @@ impl App {
         // Clear stale terminal geometry
         self.terminal.window.geo = None;
         self.terminal.drawn.clear();
+        let had = self.widget_with_keyboard;
+        hand_over(ui.ctx(), self.pane_state.tab_in_front(), had);
 
         self.pane_state.settle_zoomed_split();
         let mut layout = self.pane_state.drawn_layout();
@@ -1473,6 +1409,7 @@ impl App {
             split_edits,
             pane_context_actions,
         );
+        tab_keyboard::end_hand_over(ui.ctx());
 
         // Global flash overlay (rare — PTY spawn errors)
         self.flash
@@ -1484,33 +1421,8 @@ impl App {
 mod find_tests;
 
 #[cfg(test)]
-#[expect(
-    clippy::disallowed_methods,
-    reason = "tests build what they draw with egui directly"
-)]
 mod tests {
     use super::*;
-    use std::sync::atomic::{AtomicBool, Ordering};
-    use std::sync::{mpsc, Arc};
-    use std::time::{Duration, Instant};
-
-    /// Longer than any of these calls takes; still running then means the
-    /// call deadlocked on egui's context lock.
-    const DEADLOCK_LIMIT: Duration = Duration::from_secs(5);
-    /// How long the context-lock race below runs.
-    const RACE_FOR: Duration = Duration::from_millis(500);
-
-    /// Runs `f` on its own thread; false if it hasn't returned within
-    /// `DEADLOCK_LIMIT`.
-    fn returns(f: impl FnOnce() + Send + 'static) -> bool {
-        let (done_tx, done_rx) = mpsc::channel();
-        #[expect(clippy::disallowed_methods, reason = "a test's own thread")]
-        std::thread::spawn(move || {
-            f();
-            let _ = done_tx.send(());
-        });
-        done_rx.recv_timeout(DEADLOCK_LIMIT).is_ok()
-    }
 
     const SPLIT: egui::Rect =
         egui::Rect::from_min_max(egui::pos2(100.0, 100.0), egui::pos2(400.0, 300.0));
@@ -1627,41 +1539,6 @@ mod tests {
         assert!(click_focuses_split_at(near_edge));
     }
 
-    #[test]
-    fn active_text_box_round_trip_never_locks_the_context_twice() {
-        assert!(returns(|| {
-            let ctx = egui::Context::default();
-            let id = egui::Id::unique("text box");
-            remember_active_text_box(&ctx, id);
-            assert_eq!(active_text_box_id(&ctx), Some(id));
-        }));
-    }
-
-    #[test]
-    fn reading_the_active_text_box_survives_a_thread_asking_for_repaints() {
-        // A PTY reader asks for a repaint (the context's write lock) after
-        // every read of shell output, while the UI reads the text box id.
-        assert!(returns(|| {
-            let ctx = egui::Context::default();
-            let stop = Arc::new(AtomicBool::new(false));
-            let repainter = {
-                let (ctx, stop) = (ctx.clone(), Arc::clone(&stop));
-                #[expect(clippy::disallowed_methods, reason = "a test's own thread")]
-                std::thread::spawn(move || {
-                    while !stop.load(Ordering::Relaxed) {
-                        ctx.request_repaint();
-                    }
-                })
-            };
-            let end = Instant::now() + RACE_FOR;
-            while Instant::now() < end {
-                let _ = active_text_box_id(&ctx);
-            }
-            stop.store(true, Ordering::Relaxed);
-            repainter.join().unwrap();
-        }));
-    }
-
     fn r() -> egui::Rect {
         egui::Rect::from_min_size(egui::pos2(10.0, 20.0), egui::vec2(200.0, 100.0))
     }
@@ -1713,51 +1590,5 @@ mod tests {
                 assert!(rect.contains_rect(half));
             }
         }
-    }
-
-    #[test]
-    fn a_text_box_that_takes_the_keyboard_shows_its_cursor_at_once() {
-        let ctx = egui::Context::default();
-        let mut text = String::from("new");
-        let mut frame = |is_active: bool| {
-            crate::egui_test_frames::run_ui(&ctx, Default::default(), |ui| {
-                let text_box = ui.add(egui::TextEdit::multiline(&mut text));
-                route_text_focus(ui, &text_box, is_active, false);
-            })
-            .viewport_output[&egui::ViewportId::ROOT]
-                .repaint_delay
-                .is_zero()
-        };
-        while frame(false) {}
-        assert!(frame(true), "the cursor is only drawn by the next frame");
-        let another_ten = (0..10).filter(|_| frame(true)).count();
-        assert!(another_ten < 10, "and then it is at rest");
-    }
-
-    /// The bug: the terminal asked for the keyboard in every frame, and each
-    /// request ends what an input method is composing.
-    #[test]
-    fn a_terminal_with_the_keyboard_never_ends_a_composition() {
-        let ctx = egui::Context::default();
-        let terminal = egui::Id::unique("terminal");
-        let interrupts: Vec<bool> = (0..6)
-            .map(|_| {
-                let drawn = crate::egui_test_frames::run_ui(&ctx, Default::default(), |ui| {
-                    hold_keyboard(ui, terminal);
-                    ui.output_mut(|out| {
-                        out.ime = Some(egui::output::IMEOutput {
-                            purpose: egui::IMEPurpose::Terminal,
-                            rect: ui.max_rect(),
-                            cursor_rect: egui::Rect::ZERO,
-                            should_interrupt_composition: false,
-                        });
-                    });
-                });
-                assert_eq!(ctx.memory(|m| m.focused()), Some(terminal));
-                let ime = drawn.platform_output.ime.expect("the terminal listens");
-                ime.should_interrupt_composition
-            })
-            .collect();
-        assert_eq!(interrupts, [true, false, false, false, false, false]);
     }
 }

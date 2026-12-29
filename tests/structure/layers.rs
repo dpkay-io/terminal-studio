@@ -140,6 +140,7 @@ const APP: &[&str] = &[
     "src/app/git_diff.rs",
     "src/app/global_search.rs",
     "src/app/global_shortcuts.rs",
+    "src/app/held_keys.rs",
     "src/app/input.rs",
     "src/app/key_capture.rs",
     "src/app/labels.rs",

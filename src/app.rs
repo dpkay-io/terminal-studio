@@ -66,6 +66,7 @@ mod git_worker;
 mod gitignore_file;
 mod global_search;
 mod global_shortcuts;
+mod held_keys;
 mod input;
 mod labels;
 mod layout_shortcuts;
@@ -208,7 +209,7 @@ pub struct App {
     closed_sessions_query: String,
     closed_sessions_selected: usize,
     closed_sessions_cache: Option<closed_sessions::ClosedSessionManifest>,
-    shortcut_registry: ShortcutRegistry,
+    shortcut_registry: Arc<ShortcutRegistry>,
     settings: AppSettings,
 
     /// The tabs this window focused, for Back / Forward (swapped per window).
@@ -421,10 +422,9 @@ impl eframe::App for App {
     /// Shift+Tab, arrows and Escape from RawInput to move focus between
     /// widgets. A focused text box keeps them for its cursor.
     fn raw_input_hook(&mut self, _ctx: &egui::Context, raw_input: &mut egui::RawInput) {
-        self.terminal.held_keys.clear();
         // Before the navigation keys are taken out, or a click after an arrow
         // would look like a click with nothing typed ahead of it.
-        typing_order::order_now(_ctx, raw_input);
+        typing_order::order_now(_ctx, raw_input, &mut self.terminal.held_keys);
         let active_is_editor = self.active_pane_is_text_editor();
         let any_overlay = self.any_modal_open()
             || self.terminal.window.search.active
@@ -434,13 +434,14 @@ impl eframe::App for App {
         let notes_has_focus = self.notes_has_focus(_ctx);
         let other_widget_focused =
             key_capture::other_widget_focused(self.keyboard_focus(_ctx), self.active_term_ui_id);
+        let held = &mut self.terminal.held_keys;
         if active_is_editor || notes_has_focus || other_widget_focused {
             // Text boxes keep Tab for indenting. Ctrl+Tab must not reach
             // egui, which would type a tab or move the keyboard to the next
             // widget; it is kept for the layout shortcuts instead
             // (`run_held_layout_keys`), so "Switch to last session" works
             // from a text box too.
-            input::hold_ctrl_tab(&mut raw_input.events, &mut self.terminal.held_keys);
+            held.take_from(&mut raw_input.events, input::is_ctrl_tab);
         }
         let owners = key_capture::KeyOwners {
             editor_active: active_is_editor,
@@ -450,11 +451,9 @@ impl eframe::App for App {
             other_widget_focused,
         };
         if key_capture::terminal_takes_navigation_keys(&owners) {
-            key_capture::take_navigation_keys(
-                &mut raw_input.events,
-                &mut self.terminal.held_keys,
-                self.drag_state.payload.is_some(),
-            );
+            held.take_from(&mut raw_input.events, |event| {
+                key_capture::is_terminals_key(event, self.drag_state.payload.is_some())
+            });
         }
     }
 
@@ -1255,7 +1254,7 @@ impl App {
         let ctx = &ui.ctx().clone();
         // Also while it is minimized: the text is to be on disk.
         self.finish_save_as();
-        if ctx.input(|i| window_state::is_minimized(i.viewport())) {
+        if window_state::skips_frame(ctx) {
             return;
         }
 

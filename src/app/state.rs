@@ -10,7 +10,6 @@ use crate::notes::NoteStore;
 use crate::pane_tree::{PaneNode, RemoveResult};
 use crate::pty::foreground_worker::ForegroundWorker;
 use crate::pty::{available_shells, default_shell, SessionManager, ShellKind};
-use crate::shortcuts::ShortcutRegistry;
 use crate::sys_monitor::SysMonitor;
 use crate::theme;
 use crate::updater::UpdateChecker;
@@ -164,8 +163,6 @@ impl App {
         app_files::show_in(&cc.egui_ctx);
         super::window_zoom::disable_builtin_shortcuts(&cc.egui_ctx);
         cc.egui_ctx
-            .add_plugin(super::typing_order::TypingOrder::default());
-        cc.egui_ctx
             .add_plugin(super::empty_preedits::EmptyPreedits::default());
         cc.egui_ctx.set_fonts(super::fonts::definitions());
 
@@ -223,7 +220,7 @@ impl App {
             closed_sessions_query: String::new(),
             closed_sessions_selected: 0,
             closed_sessions_cache: None,
-            shortcut_registry: ShortcutRegistry::new(),
+            shortcut_registry: super::typing_order::keep_order(&cc.egui_ctx),
             settings: loaded_settings,
             focus_history: Default::default(),
             not_started: Default::default(),

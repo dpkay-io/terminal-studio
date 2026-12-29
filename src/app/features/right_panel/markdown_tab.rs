@@ -60,7 +60,7 @@ pub(super) fn md_files_menu(
                 .show(ui, |ui| {
                     for path in files {
                         let name = ui::file_name(path);
-                        ui.horizontal(|ui| {
+                        let row = |ui: &mut egui::Ui| {
                             let entry = MenuItem::new(&name).small().checked(shown == Some(path));
                             if entry.clicked(ui) {
                                 choice.show = Some(path.clone());
@@ -72,7 +72,8 @@ pub(super) fn md_files_menu(
                                     choice.close = Some(path.clone());
                                 }
                             });
-                        });
+                        };
+                        ui_kit::known_row(ui, path, |ui| ui.horizontal(row));
                     }
                 });
             ui.separator();

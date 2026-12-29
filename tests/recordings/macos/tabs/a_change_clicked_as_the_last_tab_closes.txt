@@ -97,8 +97,7 @@ window 1 "diff: story.txt — alpha"
     box 1107,87 167×22 r3 edge #3b3c4f 1
     text 1113,91.25 11.31×12.66 "🔍" #969cb6
     text 1132.31,90.75 65.96×12.66 "Search files…" #cdd6f4
-    text 1107,115.88 58.03×14.97 "≡ story.txt" #89b4fa
-    box 1105,115 62.75×17 r3 #04050808
+    text 1107,115.88 58.03×14.97 "≡ story.txt" #b8c0e0
   within 1100,28 180×772
     line 1136.8,525.8 to 1244.2,525.8 #3b3c4f 1
     box 1101,529.8 179×26 #191927
@@ -229,7 +228,7 @@ new data/shell-integration/zsh/.zshrc
   }
   precmd_functions+=(_terminal_studio_osc7)
 -- window
-"diff: story.txt — alpha" 1280×800 at 100,60, focused, pointer PointingHand, drawn without pause
+"diff: story.txt — alpha" 1280×800 at 100,60, focused, pointer PointingHand, not drawn again by itself
   Title("alpha — alpha")
   SetTheme(Dark)
   Title("Terminal Studio — alpha")
