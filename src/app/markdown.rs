@@ -1045,14 +1045,7 @@ fn render_quote(
     tone: Tone,
 ) {
     let th = theme::active();
-    let (bar, title) = match kind {
-        None => (th.accent, None),
-        Some(BlockQuoteKind::Note) => (th.blue, Some("Note")),
-        Some(BlockQuoteKind::Tip) => (th.green, Some("Tip")),
-        Some(BlockQuoteKind::Important) => (th.mauve, Some("Important")),
-        Some(BlockQuoteKind::Warning) => (th.yellow, Some("Warning")),
-        Some(BlockQuoteKind::Caution) => (th.red, Some("Caution")),
-    };
+    let (bar, title) = callout(kind, th);
     let bar_w = theme::TAB_COLOR_STRIP_W;
     let inner_tone = Tone {
         color: th.md_blockquote,
@@ -1075,15 +1068,15 @@ fn render_quote(
         ))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
-            if let Some(title) = title {
+            if let Some((title, color)) = title {
                 let spans = vec![Span {
                     text: title.to_string(),
                     style: SpanStyle::default(),
                 }];
                 let style = InlineStyle {
                     tone: Tone {
-                        color: bar,
-                        strong: bar,
+                        color,
+                        strong: color,
                         italic: false,
                         bold: true,
                     },
@@ -1336,9 +1329,46 @@ fn render_table(
     }
 }
 
+/// The colour of a quote's bar, and a callout's title in that colour, as far
+/// as it reads there.
+fn callout(
+    kind: Option<BlockQuoteKind>,
+    th: &theme::Theme,
+) -> (egui::Color32, Option<(&'static str, egui::Color32)>) {
+    let (bar, title) = match kind {
+        None => return (th.accent, None),
+        Some(BlockQuoteKind::Note) => (th.blue, "Note"),
+        Some(BlockQuoteKind::Tip) => (th.green, "Tip"),
+        Some(BlockQuoteKind::Important) => (th.mauve, "Important"),
+        Some(BlockQuoteKind::Warning) => (th.yellow, "Warning"),
+        Some(BlockQuoteKind::Caution) => (th.red, "Caution"),
+    };
+    let color = theme::readable_on(bar, th.md_blockquote_bg);
+    (bar, Some((title, color)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The bug: a "Warning" was written in the theme's plain yellow, which
+    /// can't be read on a light one.
+    #[test]
+    fn a_callouts_title_reads_in_every_theme() {
+        use BlockQuoteKind::{Caution, Important, Note, Tip, Warning};
+        for th in theme::all_themes() {
+            for kind in [Note, Tip, Important, Warning, Caution] {
+                let (_, title) = callout(Some(kind), th);
+                let (title, color) = title.expect("a callout has one");
+                let contrast = theme::contrast_between(color, theme::rgb(th.md_blockquote_bg));
+                assert!(
+                    contrast >= theme::CONTRAST_AA,
+                    "{title} {:?}: {contrast}",
+                    th.id
+                );
+            }
+        }
+    }
 
     fn text(spans: &Inline) -> String {
         spans.iter().map(|s| s.text.as_str()).collect()

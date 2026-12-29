@@ -273,8 +273,8 @@ mod tests {
         }
     }
 
-    /// A file with no syntax lays out with the same spacing, so the gutter
-    /// and search highlights line up either way.
+    /// A file with no syntax lays out with the same spacing: a line of
+    /// text is the same height either way.
     #[test]
     fn plain_text_lines_match_highlighted_ones() {
         let rust = find_syntax_for_file(std::path::Path::new("a.rs")).unwrap();

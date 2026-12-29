@@ -10,6 +10,8 @@ mod workspace_section;
 pub(in crate::app) use workspace_section::WorkspaceListBufs;
 
 use super::super::App;
+use crate::app::duplicate_tab::DuplicateOf;
+use crate::app::pane::PaneContent;
 use crate::editor_group::GroupId;
 use crate::pty::foreground::ForegroundProcess;
 use crate::pty::ShellKind;
@@ -54,7 +56,7 @@ pub(in crate::app) struct SessionListActions {
     /// The split `spawn_new_session` or `new_file` opens in (a split
     /// header's + or menu); None = the focused split.
     pub new_in_split: Option<GroupId>,
-    pub duplicate_session: bool,
+    pub duplicate: Option<DuplicateOf>,
     pub quit_pane_id: Option<u32>,
     pub clicked_sidebar_pane_id: Option<u32>,
     pub toggle_label: Option<(u32, u32)>,
@@ -90,8 +92,7 @@ pub(in crate::app) struct WorkspaceSectionActions {
     pub open_workspace_id: Option<u64>,
     pub edit_workspace_id: Option<u64>,
     pub new_window_workspace_id: Option<u64>,
-    pub focus_extra_window_viewport: Option<egui::ViewportId>,
-    /// Close the extra window hosting this workspace, then open it in the current window.
+    /// Open this workspace in the current window, taking its tabs from the others.
     pub reclaim_workspace_id: Option<u64>,
     /// Close all sessions belonging to this workspace (with confirmation).
     pub close_all_workspace_id: Option<Option<u64>>,
@@ -116,25 +117,29 @@ impl App {
                 .collect();
             self.workers.foreground_worker.set_sessions(pids);
         }
-        let active_fg: Option<ForegroundProcess> = self
-            .session_state
-            .active_id
-            .and_then(|sid| self.workers.foreground_worker.get(sid));
+        // The program in the terminal in front: what Duplicate would start.
+        let front = self
+            .pane_state
+            .active_pane_id
+            .and_then(|id| self.pane_state.find(id));
+        let active_fg: Option<ForegroundProcess> = match front.map(|p| &p.content) {
+            Some(PaneContent::Terminal(sid)) => self.workers.foreground_worker.get(*sid),
+            _ => None,
+        };
 
         // ── Left panel: sessions (top) + workspaces (bottom) ───────────────
         let mut sess_actions = SessionListActions {
-            spawn_new_session: self.deferred_spawn.take(),
-            duplicate_session: std::mem::replace(&mut self.deferred_duplicate, false),
+            spawn_new_session: self.next_frame.spawn.take(),
+            duplicate: self.next_frame.duplicate.take(),
             ..Default::default()
         };
-        if let Some(ws_id) = self.deferred_open_workspace.take() {
+        if let Some(ws_id) = self.next_frame.open_workspace.take() {
             self.navigate_to_workspace(ws_id);
         }
         let mut ws_actions = WorkspaceSectionActions {
             open_workspace_id: None,
             edit_workspace_id: None,
             new_window_workspace_id: None,
-            focus_extra_window_viewport: None,
             reclaim_workspace_id: None,
             close_all_workspace_id: None,
         };
@@ -222,7 +227,7 @@ impl App {
         self.scroll_to_pane = None;
 
         // ── Process deferred actions ──────────────────────────────────────────
-        self.process_left_panel_actions(ctx, sess_actions, ws_actions, active_fg);
+        self.process_left_panel_actions(ctx, sess_actions, ws_actions);
     }
 }
 
