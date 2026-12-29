@@ -1073,7 +1073,7 @@ pub fn readable_on(fg: Color32, bg: Color32) -> Color32 {
 
 /// `fg` blended toward `text`, only as far as it takes to read at
 /// [`CONTRAST_AA`] on `bg`.
-fn blended_until_readable(fg: [u8; 3], text: [u8; 3], bg: [u8; 3]) -> Color32 {
+pub(crate) fn blended_until_readable(fg: [u8; 3], text: [u8; 3], bg: [u8; 3]) -> Color32 {
     let (fg, text) = (from_rgb(fg), from_rgb(text));
     (0..=FADE_STEPS)
         .map(|step| blend_colors(fg, text, f32::from(step) / f32::from(FADE_STEPS)))

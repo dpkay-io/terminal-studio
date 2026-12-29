@@ -2,11 +2,12 @@
 //! be read or can't be saved (`app_files`), so that nobody finds out at the
 //! next start.
 
-use egui::{Align, Button, Frame, Label, Layout, RichText};
+use egui::{Align, Frame, Label, Layout, RichText};
 
 use crate::app::App;
 use crate::app_files::{self, DroppedOutput, Lost, Problems, Unsaved};
 use crate::theme::{self, TextTiers};
+use crate::ui_kit::BareButton;
 use crate::util;
 
 const DISMISS_ICON: &str = "\u{2715}";
@@ -102,7 +103,6 @@ enum Answer {
     Dismiss,
 }
 
-#[expect(clippy::disallowed_methods, reason = "restructure: Task 14")]
 fn draw(ui: &mut egui::Ui, id: egui::Id, lines: &[String]) -> Option<Answer> {
     let t = theme::active();
     let bg = theme::tinted(
@@ -118,18 +118,13 @@ fn draw(ui: &mut egui::Ui, id: egui::Id, lines: &[String]) -> Option<Answer> {
         .frame(frame)
         .show(ui, |ui| {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                let button = |label| Button::new(RichText::new(label).color(text)).frame(false);
-                let dismiss = ui.add(button(DISMISS_ICON)).on_hover_text(DISMISS_TIP);
-                let folder = ui.add(button(util::REVEAL_IN_FILE_MANAGER_LABEL));
-                for (response, clicked) in
-                    [(dismiss, Answer::Dismiss), (folder, Answer::ShowFolder)]
-                {
-                    if response
-                        .on_hover_cursor(egui::CursorIcon::PointingHand)
-                        .clicked()
-                    {
-                        answer = Some(clicked);
-                    }
+                let button = |label| BareButton::new(label).colour(text);
+                let dismiss = button(DISMISS_ICON).show(ui);
+                if dismiss.on_hover_text(DISMISS_TIP).clicked() {
+                    answer = Some(Answer::Dismiss);
+                }
+                if button(util::REVEAL_IN_FILE_MANAGER_LABEL).clicked(ui) {
+                    answer = Some(Answer::ShowFolder);
                 }
                 ui.with_layout(Layout::top_down(Align::Min), |ui| {
                     for line in lines {

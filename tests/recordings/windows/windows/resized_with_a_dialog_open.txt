@@ -482,7 +482,7 @@ window 1 "powershell.exe — alpha"
     box 159,29 382×362 r8 #1e1e2e edge #585b70 1 inside
     text 176,46.94 50.99×16.13 "Settings" #ffffff
     box 472,46 24×24 r6 #323232
-    text 480.05,49.94 7.9×16.13 "×" #969cb6
+    text 480.05,49.94 7.9×16.13 "×" #a7aec9
     box 176,73 320×1 #3b3c4f
   within 0,77 692×297
     text 194,86.38 172.4×14.97 "Restore last session on launch" #cdd6f4
@@ -660,7 +660,7 @@ window 1 "powershell.exe — alpha"
     box 331,118 518×525 r8 #1e1e2e edge #585b70 1 inside
     text 348,135.94 50.99×16.13 "Settings" #ffffff
     box 772.41,135 24×24 r6 #323232
-    text 780.45,138.94 7.9×16.13 "×" #969cb6
+    text 780.45,138.94 7.9×16.13 "×" #a7aec9
     box 348,162 448.41×1 #3b3c4f
   within 0,166 1172×460
     text 366,175.38 172.4×14.97 "Restore last session on launch" #cdd6f4
@@ -944,7 +944,7 @@ window 1 "powershell.exe — alpha"
     box 133,54 434×311.41 r8 #1e1e2e edge #585b70 1 inside
     text 150,71.94 121.99×16.13 "Keyboard Shortcuts" #ffffff
     box 526,71 24×24 r6 #323232
-    text 534.05,74.94 7.9×16.13 "×" #969cb6
+    text 534.05,74.94 7.9×16.13 "×" #a7aec9
     box 150,98 400×1 #3b3c4f
   within 0,106 692×242.4
     text 150,111.88 97.4×14.97 "Panel Navigation" #89b4fa
@@ -1123,7 +1123,7 @@ window 1 "powershell.exe — alpha"
     box 249,102 683×556.19 r8 #1e1e2e edge #585b70 1 inside
     text 266,119.94 121.99×16.13 "Keyboard Shortcuts" #ffffff
     box 891,119 24×24 r6 #323232
-    text 899.05,122.94 7.9×16.13 "×" #969cb6
+    text 899.05,122.94 7.9×16.13 "×" #a7aec9
     box 266,146 649×1 #3b3c4f
   within 0,154 1172×487.2
     text 266,159.88 97.4×14.97 "Panel Navigation" #89b4fa

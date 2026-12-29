@@ -73,7 +73,6 @@ fn save_fields(
     });
 }
 
-#[expect(clippy::disallowed_methods, reason = "restructure: Task 14")]
 fn edit_fields(
     ui: &mut egui::Ui,
     dlg: &mut WorkspaceEditDialog,
@@ -123,17 +122,7 @@ fn edit_fields(
                 answer.cancel = true;
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let t = theme::active();
-                if ui
-                    .add(
-                        egui::Button::new(
-                            egui::RichText::new("Delete")
-                                .color(ui_kit::on_plain_button(ui, t.error)),
-                        )
-                        .stroke(egui::Stroke::new(1.0_f32, t.error)),
-                    )
-                    .clicked()
-                {
+                if ui_kit::DangerOutlineButton::new("Delete").clicked(ui) {
                     dlg.confirm_delete = true;
                 }
             });

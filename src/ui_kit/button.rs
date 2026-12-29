@@ -33,14 +33,19 @@ pub enum ButtonKind {
 }
 
 /// How a kind of button is drawn.
-struct Look {
-    text: egui::Color32,
-    fill: egui::Color32,
+pub(super) struct Look {
+    /// egui's own where `None`.
+    pub(super) text: Option<egui::Color32>,
+    /// egui's own where `None`.
+    pub(super) fill: Option<egui::Color32>,
     /// egui's own outline where `None`.
-    stroke: Option<egui::Color32>,
-    radius: u8,
+    pub(super) stroke: Option<egui::Color32>,
+    /// egui's own corners where `None`.
+    pub(super) radius: Option<u8>,
     /// egui's button text size where `None`.
-    size: Option<f32>,
+    pub(super) size: Option<f32>,
+    /// Whether it has a fill and an outline at all.
+    pub(super) framed: bool,
 }
 
 fn look(t: &theme::Theme, kind: ButtonKind) -> Look {
@@ -48,22 +53,24 @@ fn look(t: &theme::Theme, kind: ButtonKind) -> Look {
     let tinted = |text: egui::Color32, tint: egui::Color32| {
         let fill = theme::with_alpha(tint, theme::ALPHA_BTN_FILL);
         Look {
-            text: theme::readable_on(text, t.bg_term.blend(fill)),
-            fill,
+            text: Some(theme::readable_on(text, t.bg_term.blend(fill))),
+            fill: Some(fill),
             stroke: Some(theme::with_alpha(tint, theme::ALPHA_BTN_STROKE)),
-            radius: theme::R_MD,
+            radius: Some(theme::R_MD),
             size: None,
+            framed: true,
         }
     };
     match kind {
         ButtonKind::Primary => tinted(t.accent_strong, t.accent),
         ButtonKind::Danger => tinted(t.error, t.error),
         ButtonKind::Secondary => Look {
-            text: t.fg_muted,
-            fill: egui::Color32::TRANSPARENT,
+            text: Some(t.fg_muted),
+            fill: Some(egui::Color32::TRANSPARENT),
             stroke: Some(t.border_subtle),
-            radius: theme::R_MD,
+            radius: Some(theme::R_MD),
             size: None,
+            framed: true,
         },
     }
 }
@@ -71,11 +78,12 @@ fn look(t: &theme::Theme, kind: ButtonKind) -> Look {
 fn toolbar_look(t: &theme::Theme, tone: Tone, zoom: f32) -> Look {
     let fill = tone.fill(t);
     Look {
-        text: theme::text_on(theme::rgb(fill)),
-        fill,
+        text: Some(theme::text_on(theme::rgb(fill))),
+        fill: Some(fill),
         stroke: None,
-        radius: theme::R_SM,
+        radius: Some(theme::R_SM),
         size: Some(theme::FONT_UI_SM * zoom),
+        framed: true,
     }
 }
 
@@ -83,14 +91,24 @@ fn toolbar_look(t: &theme::Theme, tone: Tone, zoom: f32) -> Look {
     clippy::disallowed_methods,
     reason = "ui_kit is where the controls are built from egui"
 )]
-fn draw(ui: &mut egui::Ui, label: &str, look: Look, enabled: bool) -> egui::Response {
-    let mut text = egui::RichText::new(label).color(look.text);
+pub(super) fn draw(ui: &mut egui::Ui, label: &str, look: Look, enabled: bool) -> egui::Response {
+    let mut text = egui::RichText::new(label);
+    if let Some(colour) = look.text {
+        text = text.color(colour);
+    }
     if let Some(size) = look.size {
         text = text.size(size);
     }
-    let mut button = egui::Button::new(text)
-        .fill(look.fill)
-        .corner_radius(look.radius);
+    let mut button = egui::Button::new(text);
+    if !look.framed {
+        button = button.frame(false);
+    }
+    if let Some(radius) = look.radius {
+        button = button.corner_radius(radius);
+    }
+    if let Some(fill) = look.fill {
+        button = button.fill(fill);
+    }
     if let Some(stroke) = look.stroke {
         button = button.stroke(egui::Stroke::new(theme::STROKE_THIN, stroke));
     }
@@ -99,9 +117,21 @@ fn draw(ui: &mut egui::Ui, label: &str, look: Look, enabled: bool) -> egui::Resp
     resp
 }
 
-/// `colour` as the text of a plain button, which egui fills itself.
+/// `colour` as the text of a plain button, which egui fills itself: readable
+/// at rest and under the pointer.
 pub fn on_plain_button(ui: &egui::Ui, colour: egui::Color32) -> egui::Color32 {
-    theme::readable_on(colour, ui.visuals().widgets.inactive.weak_bg_fill)
+    plain_button_text(theme::active(), ui.visuals(), colour)
+}
+
+fn plain_button_text(
+    t: &theme::Theme,
+    visuals: &egui::Visuals,
+    colour: egui::Color32,
+) -> egui::Color32 {
+    // The fill under the pointer is the nearer one to the text: what reads on
+    // it reads at rest too.
+    let fill = visuals.widgets.hovered.weak_bg_fill;
+    theme::blended_until_readable(theme::rgb(colour), theme::rgb(t.text), theme::rgb(fill))
 }
 
 /// The text of a tab or toggle egui fills while hovered, `hover_t` of the
@@ -210,6 +240,50 @@ mod tests {
         ButtonKind::Danger,
     ];
     const TONES: [Tone; 4] = [Tone::Accent, Tone::Neutral, Tone::Success, Tone::Error];
+
+    /// Under the pointer "Delete" in Workspace Settings read at 3.8:1 in the
+    /// worst theme: its colour was picked for the fill at rest.
+    #[test]
+    fn a_plain_buttons_text_reads_at_rest_and_under_the_pointer() {
+        let mut faint = Vec::new();
+        for t in theme::all_themes() {
+            let visuals = if t.is_light {
+                egui::Visuals::light()
+            } else {
+                egui::Visuals::dark()
+            };
+            let widgets = &visuals.widgets;
+            for colour in [t.error, t.accent_strong, t.fg_muted] {
+                let text = plain_button_text(t, &visuals, colour);
+                for look in [&widgets.inactive, &widgets.hovered] {
+                    let contrast = theme::contrast_between(text, theme::rgb(look.weak_bg_fill));
+                    if contrast < theme::CONTRAST_AA {
+                        faint.push(format!("{:?} {colour:?} {contrast:.2}", t.id));
+                    }
+                }
+            }
+        }
+        assert!(faint.is_empty(), "{}", faint.join("\n"));
+    }
+
+    /// "Delete" misses by 0.02 in Catppuccin Mocha: it is to look as it did.
+    #[test]
+    fn a_plain_buttons_text_changes_no_more_than_it_has_to() {
+        const NO_MORE_THAN: f32 = theme::CONTRAST_AA + 0.4;
+        for t in theme::all_themes().iter().filter(|t| !t.is_light) {
+            let visuals = egui::Visuals::dark();
+            let fill = theme::rgb(visuals.widgets.hovered.weak_bg_fill);
+            for colour in [t.error, t.accent_strong, t.fg_muted] {
+                let text = plain_button_text(t, &visuals, colour);
+                let contrast = theme::contrast_between(text, fill);
+                assert!(
+                    text == colour || contrast <= NO_MORE_THAN,
+                    "{:?} {colour:?} {contrast:.2}",
+                    t.id
+                );
+            }
+        }
+    }
 
     /// What `action_button` added.
     fn action_by_hand(ui: &mut egui::Ui, kind: ButtonKind, enabled: bool) -> egui::Response {
@@ -327,8 +401,8 @@ mod tests {
             let dialog = ACTIONS.map(|kind| look(t, kind));
             let toolbar = TONES.map(|tone| toolbar_look(t, tone, 1.0));
             for (at, look) in dialog.into_iter().chain(toolbar).enumerate() {
-                let on = theme::rgb(t.bg_term.blend(look.fill));
-                let ratio = theme::contrast_between(look.text, on);
+                let on = theme::rgb(t.bg_term.blend(look.fill.expect("filled")));
+                let ratio = theme::contrast_between(look.text.expect("coloured"), on);
                 if ratio < theme::CONTRAST_AA {
                     unreadable.push(format!("{:?} look {at} {ratio:.2}:1", t.id));
                 }

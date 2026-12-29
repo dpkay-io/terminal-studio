@@ -14,16 +14,20 @@ A component must draw a site as it is drawn now. Where two sites differ, that is
 
 ## Icon buttons
 
-None of the raw icon buttons fits `IconButton::show_at`: all flow in the layout. It needs, with its first such user: `show(ui)`, a frameless style, a header square (`HEADER_H`), `enabled`, and a hover text shown also while disabled (`git_diff.rs:30`).
+None of the raw icon buttons fits `IconButton::show_at`: all flow in the layout. A header square (`HEADER_H`) is `HeaderButton`; what the others still need comes with their first user: `enabled` and a hover text shown also while disabled (`git_diff.rs:30`).
+
+The dropped-files zone (`os_drop.rs`) and the find bar's own frame and lines are painted by their views; their texts are laid out by `ui_kit` (`wrapped_sized`, `unwrapped_code`).
+
+`FramedSearch`, `HeaderButton`, `IconToggle` and `TightButton` are types of their own, not forms of `SearchField`, `IconButton` or `Button`: as forms they would carry options only they use. `TightButton` is drawn by `button::draw` as `Button` is; the other three set up their own egui control, for its least size, its on state or its frame. For Task 25, `FramedSearch` fixes a 13 pt proportional font and takes the whole width: the palette types in monospace, the switcher in the body font and narrower.
 
 | Site | What | Size of the button | Font | Colour | Cursor | Disabled |
 |---|---|---|---|---|---|---|
-| `app.rs:1696` | close in the Markdown tabs' menu, hover text | none, frameless | 11 | `overlay1` | hand | |
+| `app.rs:1696` | close in the Markdown tabs' menu, hover text | none, frameless | 11 | `overlay1` | hand | moved: `BareButton`, small (`md_files_tab.rs`) |
 | `git_diff.rs:30` | previous / next change | none, frameless | 13 | `text` | hand | `overlay0`, arrow, hover text still shown |
 | `git_panel.rs:223` | refresh, hover text | none, frameless | 13 proportional | `text` | hand | |
 | `git_panel.rs:538` | a row's button, hover text | none, frameless | 14 monospace | by caller | hand | |
-| `notes_header.rs:255` | notes file menu, whole hover text | `HEADER_H` square, frameless | 13 | by state: warning or error, `accent`, `fg_muted` | hand | |
-| `preview_header.rs:223` | `header_icon_button` (used by other headers too) | `HEADER_H` square, frameless | 13 | default | hand | |
+| `notes_header.rs:255` | notes file menu, whole hover text | `HEADER_H` square, frameless | 13 | by state: warning or error, `accent`, `fg_muted` | hand | moved: `HeaderButton`, coloured |
+| `preview_header.rs:223` | `header_icon_button` (used by other headers too) | `HEADER_H` square, frameless | 13 | default | hand | moved: `HeaderButton` |
 | `failure_box.rs:51` | dismiss, hover text | none, frameless | 11 | `text` | hand | |
 
 ## Text buttons
@@ -35,12 +39,12 @@ None of the raw icon buttons fits `IconButton::show_at`: all flow in the layout.
 | `git_panel.rs:554` | text button, hover text | egui's, `R_SM` | 11 | `accent_strong` on a plain button | hand | | `Button` plain, tight corners |
 | `git_panel.rs:572` | `filled_button` | filled by caller, `R_SM` | 11 | `text_on` the fill | hand | filled `surface1`, text `text_on` it, then egui's fade | `ToolbarButton` with a disabled look (this one) |
 | `failure_box.rs:62` | "anyway" | egui's, `R_SM` | 11 | `text` | hand | | `Button` plain, tight corners |
-| `open_folders_dialog.rs:124` | "Open … instead" | egui's, `R_SM` | 11 | default | hand | | `Button` plain, tight corners |
-| `workspace_dialogs.rs:133` | "Delete" | egui's, `R_MD`, 1 px `error` outline | 13 | `error` on a plain button | hand | | `Button` plain, danger outline |
+| `open_folders_dialog.rs:124` | "Open … instead" | egui's, `R_SM` | 11 | default | hand | | moved: `TightButton` |
+| `workspace_dialogs.rs:133` | "Delete" | egui's, `R_MD`, 1 px `error` outline | 13 | `error` on a plain button | hand | | moved: `DangerOutlineButton` |
 | `settings_overlay.rs:535, 574, 613` | open log folder, check again, retry | `small_button` | 13 | default | hand | | `Button` plain, small |
 | `settings_overlay.rs:582, 603, 626` | update, restart, check for updates | egui's | 13 | default | hand | | `Button` plain |
-| `zoom_badge.rs:61` | "125%" pill, hover text | `surface1`, `border_subtle` outline, `R_MD`, width by label | 11 | `text` | hand | | `Button` pill |
-| `app_files_notice.rs:121` | dismiss and show folder | frameless | 13 | the notice's own | hand | | `Button` frameless |
+| `zoom_badge.rs:61` | "125%" pill, hover text | `surface1`, `border_subtle` outline, `R_MD`, width by label | 11 | `text` | hand | | moved: `PillButton` |
+| `app_files_notice.rs:121` | dismiss and show folder | frameless | 13 | the notice's own | hand | | moved: `BareButton` |
 | `session_list.rs:416` | header extras, hover text | egui's | 13 | default | hand | | `Button` plain |
 
 ## Menu and drop-down entries
@@ -58,7 +62,7 @@ All are egui's default button or selectable row with the default look, 13 pt, ha
 | `session_list.rs:1790` | "Close" in `danger_fg` | `MenuItem`, danger |
 | `info_bar.rs:370, 374, 393` | | moved: `MenuItem` |
 | `closed_sessions_picker.rs:270, 274` | | moved: `MenuItem` |
-| `notes_header.rs:397` | hand, hover text | `MenuItem` |
+| `notes_header.rs:397` | hand, hover text | moved: `MenuItem` |
 | `split_divider.rs:146` | hover text | moved: `MenuItem` |
 | `file_browser.rs:368, 376` | | moved: `MenuItem` |
 | `term_context_menu.rs:49` | at least 22 high, menu 140 wide; disabled without a selection | moved: `MenuItem`, `tall`, `enabled` |
@@ -69,13 +73,13 @@ All are egui's default button or selectable row with the default look, 13 pt, ha
 | Site | Look | Component / variant |
 |---|---|---|
 | `search_bar.rs:56` | frameless, 11 pt, hint in the same font, icon before it; around both a painted box `SEARCH_BAR_H` (22) high: `bg_input`, `R_SM`, 1 px `border_focus` while focused, else `border_subtle` | moved: `SearchField` |
-| `find_bar.rs:116` | framed, 13 pt monospace, fixed rect | `SearchField` / `TextField` monospace |
+| `find_bar.rs:116` | framed, 13 pt monospace, fixed rect | its box: Task 25, which brings `FramedSearch` a monospace font, and a rectangle of its own for this one. ▲ ▼ are `IconButton`, the count `unwrapped_code` |
 | `command_palette.rs:75` | framed, 13 pt monospace, dialog width | `SearchField` |
-| `closed_sessions_picker.rs:71` | framed, 13 pt, `text`, full width | `SearchField` |
+| `closed_sessions_picker.rs:71` | framed, 13 pt, `text`, full width | moved: `FramedSearch` |
 | `dialogs.rs:245` | framed, body font, dialog width less 40 | `SearchField` |
 | `dialogs.rs:1093` | commit message: 2 rows, monospace, full width | `TextField` multiline, which must give Enter back its new line |
 | `session_list.rs:1640` | rename: own id, 13 pt, the row's text colour, the row's width | `TextField` with id, font, colour, width |
-| `note_text_box.rs:75`, `pane_renderer.rs:499, 515` | the notes and code editors | none: they need `TextEdit`'s own output |
+| `note_text_box.rs:75`, `pane_renderer.rs:499, 515` | the notes and code editors | stays egui's: the notes need `TextEdit`'s own output (cursor and undo history) |
 
 ## Controls the lint does not name
 
@@ -83,12 +87,12 @@ These do not show in `raw_controls.txt`.
 
 | Site | What | Look | Cursor | Component |
 |---|---|---|---|---|
-| `preview_header.rs:196` | 👁 preview toggle (`Button::selectable`) | frame only while on or hovered, 16 pt, `text` on / `fg_muted` off, fixed size, hover text | hand | `IconButton` toggle |
+| `preview_header.rs:196` | 👁 preview toggle (`Button::selectable`) | frame only while on or hovered, 16 pt, `text` on / `fg_muted` off, fixed size, hover text | hand | moved: `IconToggle` |
 | `session_list.rs:374` | "+ New" (`menu_button`) | egui's, 13 pt, hover text | hand | menu button (12) |
 | `session_list.rs:423` | "more" (`menu_button`) | egui's, 13 pt, hover text | hand | menu button |
-| `left_panel/sort_menu.rs:23` | ⇅ (`menu_button`) with radio entries at `:27` | egui's, 13 pt, hover text | hand | menu button, `MenuItem` checked |
+| `left_panel/sort_menu.rs:23` | ⇅ (`menu_button`) with radio entries at `:27` | egui's, 13 pt, hover text | hand | left: egui's menu button, entries `ui_kit::radio`; a checked `MenuItem` is drawn otherwise |
 | `session_list.rs:1730` | "Labels" (`SubMenuButton`), stays open on a tick | egui's | hand | `MenuItem` submenu |
-| `notes_header.rs:371, 382` | file choices (`radio`) | egui's | hand while it would change something | `MenuItem` checked |
+| `notes_header.rs:371, 382` | file choices (`radio`) | egui's | hand while it would change something | left as `radio`: a checked `MenuItem` is a filled entry, which looks otherwise, and these show the hand only when picking would change something |
 | `new_label_dialog.rs:43` | icon grid (`selectable_label`) | 18 pt, the chosen one filled | hand | an icon choice grid, or `Chip` with an icon |
 | `app.rs:1687` | Markdown tabs' menu entries (`selectable_label`) | 11 pt | hand | moved: `MenuItem`, `small`, `checked` (`md_files_tab.rs`) |
 | `app.rs:1707` | "Close All (n)" in the same menu (`selectable_label`, never selected) | 11 pt, `error` | hand | moved: `MenuItem`, `small`, `checked(false)`, `Danger::Strong` |
@@ -125,7 +129,7 @@ What was drawn by hand when the task began. "Moved" rows are built by the compon
 |---|---|---|---|---|
 | `app.rs:1465-1645` right panel: Directory, Git Diff, one Markdown file | 26 high (`HEADER_H`), no space between tabs, egui's `selectable_label`, 13 pt; `surface0` strip; `text` when active, else `fg_muted`; 2 px `accent` underline, `SP_2` in from each side, corner 1 | egui's fill while hovered or active; the text brightens with it (`hovered_tab_text`); no focus ring beyond egui's; names never cut: the strip scrolls sideways, a 14 px dark fade with ‹ › at a cut end | click; hover text on Directory and Git Diff (made every frame); one Markdown file has a × (`SP_1` after it, 26 square, frameless, 13 pt `overlay1`, hand, hover text) | moved: `TabStrip`, `TabTrailing::Close` |
 | `app.rs:1646-1725` several Markdown files as one tab | the same tab, then ▴ / ▾ (11 pt `overlay1`); filled also while its menu is open, its text then `text`; underline only when a file is shown | as above | click opens or shuts a menu (`popup_below`): the files, scrolling past half the window (at least 120 high), each a 11 pt `selectable_label` with a frameless × (hover text "Close"), then "Close All (n)" in `error`; a click outside shuts it | moved: `TabStrip`, `TabTrailing::Menu`; the menu stays in `app.rs` (`MenuItem`, Task 12) |
-| `tab_bar.rs:43-332` pane tabs | painted, `TAB_W` / `TAB_W_ACTIVE`, the split's bar high, colour strip, top corners `R_MD` | hover fill fades in; ✕ on hover or active; name ends in …, whole name, folder and workspace on hover | click, double click renames, middle click closes, right click menu, drag | another look altogether: its own task (14), not `TabStrip` |
+| `tab_bar.rs:43-332` pane tabs | painted, `TAB_W` / `TAB_W_ACTIVE`, the split's bar high, colour strip, top corners `R_MD` | hover fill fades in; ✕ on hover or active; name ends in …, whole name, folder and workspace on hover | click, double click renames, middle click closes, right click menu, drag | left: painted by `tab_bar.rs` in functions of their own; the name is `ui_kit::elided_sized`, ✕ `IconButton` |
 | `git_diff.rs:71` Inline / Side by Side; `settings_overlay.rs:396` cursor style | rows of choices | | click | a segmented choice (`Chip` / `ToolbarButton`), not a tab strip |
 
 ### List rows
@@ -140,7 +144,7 @@ What was drawn by hand when the task began. "Moved" rows are built by the compon
 | `workspace_section.rs:240, 496` workspace cards and "Other" | a card is `HEADER_H` high, `GIT_ROW_H` more only with a git branch or changes (then the second line), `R_MD`, tinted by the workspace, border when highlighted, 13 pt name, note mark, ⚙, active bar; "Other" is 28 high, 14 pt, `surface0` / `surface2` with a border, ▶ before the name when highlighted. Neither is painted when out of sight (`is_rect_visible`) | a card's tint fades in on hover and the ⚙ brightens; hand; name ends in … (`ui_kit::elided`), and hovering the name always shows it whole | a card: click, drag and right click on the name, click on the ⚙, drag on the note mark. "Other": click anywhere, right click while it has sessions | Task 24: a card form (two title lines, tint for a fill, trailing ⚙ with a response of its own) |
 | `git_panel.rs:332-400` changed files | a flowing row: status badge, name label (13 pt monospace), buttons at the right | name ends in … (egui shows it whole on hover) | click, double click, drag, right click, on the name only; a conflict: click and right click | Task 28: not one clickable rectangle, so it needs a flowing form, or stays labels and buttons |
 | `file_browser.rs:90-345` folders and files | labels, 13 pt, truncated; chevron or icon before | hand; hover text: "Double-click to open terminal here" on a folder, the name on a file in the tree, the full path on a found file; a revealed file is strong `accent` on a fading fill | folders: click toggles, double click opens a terminal, right click. Files: click, drag, right click | Task 15: the same flowing form, with an indent |
-| `closed_sessions_picker.rs:146-280` closed sessions; `dialogs.rs:530-600` switcher entries | a `Frame` as tall as its two lines; `R_SM` for closed sessions, `R_MD` for the switcher | the selected closed session is filled `surface1`; a switcher entry is `surface0`, `surface1` when active, its letter's chip `blue`, else `overlay0`; no hover fill | click; right click on closed sessions | Task 25: a two-line row sized by its contents |
+| `closed_sessions_picker.rs:146-280` closed sessions; `dialogs.rs:530-600` switcher entries | a `Frame` as tall as its two lines; `R_SM` for closed sessions, `R_MD` for the switcher | the selected closed session is filled `surface1`; a switcher entry is `surface0`, `surface1` when active, its letter's chip `blue`, else `overlay0`; no hover fill | click; right click on closed sessions | closed sessions: left, drawn by `record_row` (a `ListRow` is one line high). Task 25: a two-line row sized by its contents |
 | `dialogs.rs:495-525` switcher column titles | a `Frame` tinted by the workspace (0.75 of its colour when chosen, else 0.55), `R_MD`, number chip and name | hand | click goes to the workspace | a clickable heading, one user: Task 25 |
 
 ### Section headers
@@ -151,7 +155,7 @@ What was drawn by hand when the task began. "Moved" rows are built by the compon
 | `git_panel.rs:506` (Conflicts, Committed, Staged, Changes) | 13 pt strong, the list's colour; buttons at the right, `SP_4` in; `SP_2` under | the buttons | moved: `SectionHeader::new` |
 | `workspace_section.rs:60` | `HEADER_H`, 13 pt strong, never cut; ▶ / ▼ (26 square, frameless, hand, hover text), then ⇅ | collapse, sort | moved: `SectionHeader::panel` |
 | `session_list.rs:360` | `HEADER_H`, 13 pt strong, the title cut to the room the buttons leave | "+ New", Duplicate and Close All (in a "⋯" menu when narrow), ⇅ | Task 24: `panel` with the actions laid out first and the title cut |
-| `notes_header.rs:95` | its own title row and icons | ⚙, 👁, ▼, pane | stays `NotesHeader`; its ▼ is the panel header's `collapse_arrow` |
+| `notes_header.rs:95` | its own title row and icons | ⚙, 👁, ▼, pane | stays `NotesHeader`; its buttons are `HeaderButton` and `IconToggle`, its title row `TitleRow`; its ▼ is the panel header's `collapse_arrow` |
 | `settings_overlay.rs:709` shortcut groups; `command_palette.rs:173` "RECENT FILES" | 13 pt strong `fg_path`, `SP_1` under; 11 pt `fg_muted` | | two more captions, one user each: not made variants |
 
 ### Empty states
@@ -174,7 +178,7 @@ What was drawn by hand when the task began. "Moved" rows are built by the compon
 | `app.rs:2079`, `pane_renderer.rs:437, 616`, `command_palette.rs:124, 187, 254` | down, keeps its room (`auto_shrink` off) | moved: `ScrollKind::Page` |
 | `app.rs:2091`, `pane_renderer.rs:454, 642, 743`, `conflict_resolver.rs:113` | both ways, keeps its room; the panes' editors and diffs do not animate | moved: `ScrollKind::Document` |
 | `app.rs:1474` | across, thin bar, fades at the ends | moved: inside `TabStrip` |
-| `tab_bar.rs:108` | across, bar always hidden | Task 14 |
+| `tab_bar.rs:108` | across, bar always hidden | left: plain `egui::ScrollArea`, the only one of its kind |
 | `app.rs:1680` (the Markdown files menu), `app.rs:1758`, `settings_overlay.rs`, `closed_sessions_picker.rs:146`, `dialogs.rs:448`, `failure_box.rs:105`, `not_started_view.rs:33`, `open_folders_dialog.rs:162`, `markdown.rs` | each its own options (direction, max height, stick to bottom, no minimum height) | plain `egui::ScrollArea` |
 
 ## Painted badges
@@ -268,7 +272,7 @@ egui's `Response::context_menu` is already one call and nothing is added to it, 
 | `session_list.rs:375` "+ New", `:424` "more" | `menu_button`, 13 pt, hover text | a click on the button toggles; a pick, a click outside, Escape close | egui's | Task 24: entries `MenuItem` |
 | `sort_menu.rs:23` ⇅ (both lists) | `menu_button`, radio entries | as above | egui's | entries stay `ui_kit::radio` |
 | `session_list.rs:1725` Labels ▸ | `SubMenuButton`, at least 160 wide | hover or click opens beside; stays open on a tick (`CloseOnClickOutside`); "+ New label…" closes all | egui's | Task 24 |
-| `notes_header.rs:265` notes file ⚙ | `Popup::menu` under the button: radios, items with hover text | click toggles; a pick, outside, Escape close | egui's | entries: `MenuItem` when the header's task comes |
+| `notes_header.rs:265` notes file ⚙ | `Popup::menu` under the button: radios, items with hover text | click toggles; a pick, outside, Escape close | egui's | entries moved: `MenuItem`; the two choices stay `radio` |
 | `session_list.rs:594, 676` filter drop-downs | `popup_below` under a painted 22-high box, `selectable_label`s | a click on the box toggles; any click inside or outside closes | egui's | `popup_below` moved to `popup.rs`; entries Task 24 |
 | `app.rs:1537` Markdown files | `popup_below` under the tab, 200 wide at least, scrolls past half the window (120 at least) | a click on the tab toggles; `CloseOnClickOutside`, so it stays open on a pick and on a × | egui's | `popup_below`, entries `MenuItem` (`md_files_tab.rs`) |
 | `term_context_menu.rs:84` terminal menu | `popup_below` under a 160 × 1 line at the pointer, so at least 160 wide (the menu's own floor is 140), entries 22 high | right click on a terminal opens (`Popup::open_id`); a pick, outside, Escape close | the terminal's key loop stands down while any popup is open | entries moved |
@@ -302,7 +306,7 @@ Every one drew: `overlay()` centred, a click outside and Escape close it; frame 
 | `workspace_section.rs:94`, `session_list.rs:268` (filters) | the painted 22-high box of the table above; magnifier 11 pt `fg_muted` | Escape empties it and gives the keyboard up; typing filters at once | moved: `SearchField` |
 | `session_list.rs:286` search in all sessions | the same | Escape ends the search; Enter opens the picked result | moved: `SearchField` |
 | `app.rs:1658` search files | the same | Escape empties it and cancels the search | moved: `SearchField` |
-| `command_palette.rs:76`, `closed_sessions_picker.rs:71`, `dialogs.rs:246` | egui's framed box; 13 pt monospace, 13 pt `text`, body | keeps the keyboard while its overlay is on top | Task 25: a framed constructor of `SearchField` |
+| `command_palette.rs:76`, `closed_sessions_picker.rs:71`, `dialogs.rs:246` | egui's framed box; 13 pt monospace, 13 pt `text`, body | keeps the keyboard while its overlay is on top | closed sessions moved: `FramedSearch`. The others, with their own fonts: Task 25 |
 | `find_bar.rs:116` | egui's frame, 13 pt monospace, a fixed rectangle | its own | Task 25 |
 
 None is ever disabled; all show the text cursor.

@@ -165,8 +165,9 @@ mod tests {
     use std::cell::Cell;
 
     /// The one-sign marks, which are icons: 3:1 is what they are held to.
-    const MARKS: [&str; 2] = ["\u{2039}", "\u{203a}"];
+    const MARKS: [&str; 4] = ["\u{2039}", "\u{203a}", "\u{2699}", "\u{1f441}"];
     const CONTRAST_ICON: f32 = 3.0;
+
     /// The width of the ring of `focus_ring.rs`.
     const RING_W: f32 = 1.5;
 

@@ -25,11 +25,14 @@ use super::pending_open::OpenRequest;
 use super::App;
 use crate::editor_group::GroupId;
 use crate::theme;
+use crate::ui_kit;
 
 /// Files larger than this are not opened in the editor.
 pub(super) const MAX_OPEN_FILE_BYTES: u64 = crate::util::MAX_TEXT_FILE_BYTES;
+
 /// How much of a file is read to tell text from binary.
 const TEXT_SNIFF_BYTES: usize = 8 * 1024;
+
 /// How often the hover highlight follows the pointer: no mouse moves arrive
 /// while the OS drags, so the frame has to look.
 const HOVER_REFRESH: Duration = Duration::from_millis(16);
@@ -300,7 +303,6 @@ impl App {
 
 /// Dims and outlines the zone files would land in, with what a drop there
 /// does.
-#[expect(clippy::disallowed_methods, reason = "restructure: Task 14")]
 fn paint_drop_zone(ctx: &egui::Context, zone: &DropZone, count: usize) {
     let t = theme::active();
     let rect = zone.rect();
@@ -324,15 +326,12 @@ fn paint_drop_zone(ctx: &egui::Context, zone: &DropZone, count: usize) {
         DropZone::Open { .. } => (OPEN_TITLE.to_string(), OPEN_DETAIL),
     };
     let max_width = (rect.width() - 2.0 * theme::SP_6).max(0.0);
-    let title_galley = painter.layout(
-        title,
-        egui::FontId::proportional(theme::FONT_STATUS),
-        t.text,
-        max_width,
-    );
-    let detail_galley = painter.layout(
+    let title_galley =
+        ui_kit::wrapped_sized(&painter, title, theme::FONT_STATUS, t.text, max_width);
+    let detail_galley = ui_kit::wrapped_sized(
+        &painter,
         detail.to_string(),
-        egui::FontId::proportional(theme::FONT_UI_MD),
+        theme::FONT_UI_MD,
         t.subtext1,
         max_width,
     );

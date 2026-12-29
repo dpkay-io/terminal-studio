@@ -44,6 +44,7 @@ mod session_list_more;
 mod settings;
 mod settings_beyond;
 mod settings_more;
+mod smaller_views;
 mod smoke;
 mod splits;
 mod tabs;
@@ -95,6 +96,7 @@ pub(super) fn all() -> Vec<Scenario> {
         window_more::all(),
         tabs::all(),
         splits::all(),
+        smaller_views::all(),
         drag::all(),
         windows::all(),
         tabs_of_windows::all(),

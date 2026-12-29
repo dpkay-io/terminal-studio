@@ -2,6 +2,7 @@
 
 use super::animation::animated_hover;
 use super::button::hovered_tab_text;
+use super::HeaderButton;
 use crate::theme;
 
 const CLOSE_GLYPH: &str = "\u{00d7}";
@@ -9,11 +10,14 @@ const MENU_OPEN_GLYPH: &str = "\u{25b4}";
 const MENU_SHUT_GLYPH: &str = "\u{25be}";
 const MORE_LEFT_GLYPH: &str = "\u{2039}";
 const MORE_RIGHT_GLYPH: &str = "\u{203a}";
+
 /// The line under the tab shown.
 const UNDERLINE_H: f32 = 2.0;
 const UNDERLINE_R: u8 = 1;
+
 /// The shade over an end that has more tabs past it.
 const FADE_W: f32 = 14.0;
+
 /// Less than this out of view is rounding, not a hidden tab.
 const FADE_FROM: f32 = 1.0;
 const SCROLL_BAR_MARGIN: f32 = 1.0;
@@ -144,10 +148,6 @@ impl<'a, const N: usize> TabStrip<'a, N> {
 }
 
 /// One tab and what goes after it: the tab, and its close button.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "ui_kit is where the controls are built from egui"
-)]
 fn show_tab(
     ui: &mut egui::Ui,
     tab: Tab<'_>,
@@ -182,13 +182,8 @@ fn show_tab(
         TabTrailing::None => None,
         TabTrailing::Close { tip } => {
             ui.add_space(theme::SP_1);
-            let glyph = egui::RichText::new(CLOSE_GLYPH)
-                .size(theme::FONT_UI_MD)
-                .color(t.overlay1);
-            let button = egui::Button::new(glyph)
-                .frame(false)
-                .min_size(egui::vec2(theme::HEADER_H, theme::HEADER_H));
-            Some(ui.add(button).on_hover_text(tip))
+            let button = HeaderButton::new(CLOSE_GLYPH).colour(t.overlay1);
+            Some(button.show(ui).on_hover_text(tip))
         }
         TabTrailing::Menu { open } => {
             let arrow = if open {
@@ -264,6 +259,7 @@ mod tests {
     const NAMES: [&str; 3] = ["Directory", "Git Diff (2)", "notes.md"];
     const TIP: &str = "Directory (\u{2318}1)";
     const CLOSE_TIP: &str = "Close tab";
+
     /// Where the close button is among the widgets a test looks at.
     const CLOSE: usize = 3;
 

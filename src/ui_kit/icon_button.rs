@@ -77,10 +77,9 @@ pub fn danger_icon_color() -> egui::Color32 {
 }
 
 /// A clickable icon drawn in a rectangle the caller laid out, which is all
-/// `show_at` and the two styles are for. One that flows in the layout
-/// (frameless, a header's square, disabled with a tooltip) has no way to be
-/// drawn here yet: it comes with the first such button to move here
-/// (`docs/restructure/controls.md`).
+/// `show_at` and the two styles are for. A header's square that flows in the
+/// layout is a [`super::HeaderButton`]; one disabled with a tooltip has no way
+/// to be drawn yet (`docs/restructure/controls.md`).
 pub struct IconButton<'a> {
     icon: &'a str,
     size: IconSize,

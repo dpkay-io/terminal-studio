@@ -22,6 +22,7 @@ use crate::ui_kit;
 
 /// Width of the marker drawn in the gap a dragged tab would drop into.
 const DROP_MARKER_W: f32 = 3.0;
+
 /// Accent line under the focused split's tab bar, when there are splits.
 const FOCUS_LINE_H: f32 = 2.0;
 const CLOSE_ICON: &str = "\u{00d7}";
@@ -140,11 +141,6 @@ impl App {
     }
 
     /// Draw one tab and collect what is done to it. Returns its rect.
-    #[expect(
-        clippy::too_many_lines,
-        clippy::disallowed_methods,
-        reason = "restructure: Task 14"
-    )]
     fn render_tab(
         &mut self,
         ui: &mut egui::Ui,
@@ -153,7 +149,6 @@ impl App {
         tab_h: f32,
         actions: &mut SessionListActions,
     ) -> egui::Rect {
-        let t = theme::active();
         let pane_id = tab.pane_id;
         let tab_w = if is_active {
             theme::TAB_W_ACTIVE
@@ -180,63 +175,95 @@ impl App {
         );
 
         let painter = ui.painter_at(tab_rect);
-        let top_rounding = egui::CornerRadius {
-            nw: theme::R_MD,
-            ne: theme::R_MD,
-            sw: theme::R_NONE,
-            se: theme::R_NONE,
-        };
-        if is_active {
-            painter.rect_filled(tab_rect, top_rounding, t.bg_tab_active);
-            painter.rect_stroke(
-                tab_rect,
-                top_rounding,
-                egui::Stroke::new(theme::STROKE_THIN, t.border_subtle),
-                egui::StrokeKind::Middle,
-            );
-        } else if hover_t > 0.0 {
-            painter.rect_filled(
-                tab_rect,
-                top_rounding,
-                theme::lerp_color(egui::Color32::TRANSPARENT, t.bg_row_hover, hover_t),
-            );
-        }
+        paint_tab_fill(&painter, tab_rect, is_active, hover_t);
         // Copy path, a new session landing here, … — the same flash as the row.
         self.flash.render_on_rect(
             &painter,
             tab_rect,
             crate::app::feedback::FlashTarget::Tab(pane_id),
         );
-        if let Some(c) = tab.ws_color {
-            painter.rect_filled(
-                egui::Rect::from_min_size(
-                    tab_rect.min,
-                    egui::vec2(theme::TAB_COLOR_STRIP_W, tab_h),
-                ),
-                theme::R_NONE,
-                theme::from_rgb(c),
-            );
-        }
-        painter.vline(
-            tab_rect.max.x - theme::STROKE_THIN / 2.0,
-            tab_rect.y_range(),
-            egui::Stroke::new(theme::STROKE_THIN, t.border_subtle),
-        );
+        paint_tab_edges(&painter, tab_rect, tab.ws_color);
 
         let strip_w = tab.ws_color.map_or(0.0, |_| theme::TAB_COLOR_STRIP_W);
         // The tab the split shows is marked by its fill and outline alone: a
         // dot would double the one many shells already put in the title.
         let text_x = tab_rect.min.x + theme::TAB_PAD_X + strip_w;
 
-        // ✕: shown on the active tab and on hover, like the session row.
+        let (close_rect, close_resp) =
+            self.tab_close_button(ui, pane_id, tab_rect, is_active || resp.hovered());
+        let close_hovered = close_resp.as_ref().is_some_and(|r| r.hovered());
+        let close_clicked = close_resp.as_ref().is_some_and(|r| r.clicked());
+
+        let text_color = tab_text_colour(tab.dormant, is_active, hover_t);
+        let text_max_x = close_rect.min.x - theme::SP_1;
+        if renaming {
+            let edit_rect = egui::Rect::from_min_max(
+                egui::pos2(text_x, tab_rect.min.y + theme::SP_1),
+                egui::pos2(text_max_x.max(text_x), tab_rect.max.y - theme::SP_1),
+            );
+            self.render_rename_field(ui, edit_rect, text_color, pane_id, actions);
+        } else {
+            let galley = ui_kit::elided_sized(
+                ui,
+                &tab.label,
+                theme::FONT_UI_MD,
+                text_color,
+                text_max_x - text_x,
+            );
+            let y = tab_rect.center().y - galley.size().y / 2.0;
+            painter.galley(egui::pos2(text_x, y), galley, text_color);
+        }
+
+        // A command finished while the tab was in the background.
+        if let PaneContent::Terminal(sid) = &self.pane_state.panes[tab.pane_idx].content {
+            if self.completed_badges.contains(sid) {
+                let centre = egui::pos2(
+                    tab_rect.min.x + strip_w + theme::SP_1 + BADGE_R,
+                    tab_rect.center().y,
+                );
+                painter.circle_filled(centre, BADGE_R, theme::active().green);
+            }
+        }
+
+        // The full name (cut short on the tab), its folder and workspace.
+        // Built only while hovered: it takes a session read lock.
+        let resp = if resp.hovered() && !close_hovered && !renaming {
+            ui_kit::full_hover_text(resp, &self.tab_tooltip_text(tab.pane_idx))
+        } else {
+            resp
+        };
+
+        if !renaming {
+            self.tab_answers(&resp, tab, close_clicked, actions);
+        }
+        resp.context_menu(|ui| {
+            self.pane_menu(
+                ui,
+                tab.pane_idx,
+                crate::app::ui::left_panel::RenameSite::TabBar,
+                actions,
+            )
+        });
+        tab_rect
+    }
+
+    /// A tab's ✕: shown on the active tab and on hover, like the session row.
+    /// Where it sits, and it while drawn.
+    fn tab_close_button(
+        &self,
+        ui: &mut egui::Ui,
+        pane_id: u32,
+        tab_rect: egui::Rect,
+        shown: bool,
+    ) -> (egui::Rect, Option<egui::Response>) {
         let close_rect = egui::Rect::from_min_size(
             egui::pos2(tab_rect.max.x - theme::BTN_W, tab_rect.min.y),
-            egui::vec2(theme::BTN_W, tab_h),
+            egui::vec2(theme::BTN_W, tab_rect.height()),
         );
         let close_t = ui_kit::animated_hover(
             ui.ctx(),
             self.vp_id("tab_bar_close_anim").with(pane_id),
-            is_active || resp.hovered(),
+            shown,
         );
         let close_resp =
             (close_t > 0.0).then(|| {
@@ -250,84 +277,31 @@ impl App {
                         crate::shortcuts::AppAction::CloseCurrentPane,
                     ))
             });
-        let close_hovered = close_resp.as_ref().is_some_and(|r| r.hovered());
-        let close_clicked = close_resp.as_ref().is_some_and(|r| r.clicked());
+        (close_rect, close_resp)
+    }
 
-        let text_color = if tab.dormant {
-            t.overlay0
-        } else if is_active {
-            t.text
-        } else {
-            theme::lerp_color(t.subtext0, t.subtext1, hover_t)
-        };
-        let text_max_x = close_rect.min.x - theme::SP_1;
-        if renaming {
-            let edit_rect = egui::Rect::from_min_max(
-                egui::pos2(text_x, tab_rect.min.y + theme::SP_1),
-                egui::pos2(text_max_x.max(text_x), tab_rect.max.y - theme::SP_1),
-            );
-            self.render_rename_field(ui, edit_rect, text_color, pane_id, actions);
-        } else {
-            let galley = ui_kit::elided(
-                ui,
-                &tab.label,
-                egui::FontId::proportional(theme::FONT_UI_MD),
-                text_color,
-                text_max_x - text_x,
-            );
-            painter.galley(
-                egui::pos2(text_x, tab_rect.center().y - galley.size().y / 2.0),
-                galley,
-                text_color,
-            );
+    /// Clicks and the start of a drag, on a tab not being renamed.
+    fn tab_answers(
+        &mut self,
+        resp: &egui::Response,
+        tab: &Tab,
+        close_clicked: bool,
+        actions: &mut SessionListActions,
+    ) {
+        let pane_id = tab.pane_id;
+        if close_clicked || resp.clicked_by(egui::PointerButton::Middle) {
+            actions.quit_pane_id = Some(pane_id);
+        } else if resp.double_clicked() && self.can_rename_pane(tab.pane_idx) {
+            actions.start_rename_pane_id = Some(pane_id);
+            actions.rename_site = crate::app::ui::left_panel::RenameSite::TabBar;
+        } else if resp.clicked() {
+            actions.clicked_sidebar_pane_id = Some(pane_id);
         }
-
-        // A command finished while the tab was in the background.
-        if let PaneContent::Terminal(sid) = &self.pane_state.panes[tab.pane_idx].content {
-            if self.completed_badges.contains(sid) {
-                painter.circle_filled(
-                    egui::pos2(
-                        tab_rect.min.x + strip_w + theme::SP_1 + BADGE_R,
-                        tab_rect.center().y,
-                    ),
-                    BADGE_R,
-                    t.green,
-                );
-            }
+        if resp.drag_started() {
+            let origin = resp.interact_pointer_pos().unwrap_or(resp.rect.center());
+            self.drag_state
+                .set_payload(DragPayload::Tab(pane_id), origin, &tab.label);
         }
-
-        // The full name (cut short on the tab), its folder and workspace.
-        // Built only while hovered: it takes a session read lock.
-        let resp = if resp.hovered() && !close_hovered && !renaming {
-            ui_kit::full_hover_text(resp, &self.tab_tooltip_text(tab.pane_idx))
-        } else {
-            resp
-        };
-
-        if !renaming {
-            if close_clicked || resp.clicked_by(egui::PointerButton::Middle) {
-                actions.quit_pane_id = Some(pane_id);
-            } else if resp.double_clicked() && self.can_rename_pane(tab.pane_idx) {
-                actions.start_rename_pane_id = Some(pane_id);
-                actions.rename_site = crate::app::ui::left_panel::RenameSite::TabBar;
-            } else if resp.clicked() {
-                actions.clicked_sidebar_pane_id = Some(pane_id);
-            }
-            if resp.drag_started() {
-                let origin = resp.interact_pointer_pos().unwrap_or(tab_rect.center());
-                self.drag_state
-                    .set_payload(DragPayload::Tab(pane_id), origin, &tab.label);
-            }
-        }
-        resp.context_menu(|ui| {
-            self.pane_menu(
-                ui,
-                tab.pane_idx,
-                crate::app::ui::left_panel::RenameSite::TabBar,
-                actions,
-            )
-        });
-        tab_rect
     }
 
     /// While something is dragged over this tab bar, mark the gap it would
@@ -376,6 +350,61 @@ impl App {
             theme::active().blue,
         );
         self.drag_state.drop_target = Some(target);
+    }
+}
+
+/// A tab's background: filled and outlined while its split shows it, else
+/// filled as far as the hover has faded in.
+fn paint_tab_fill(painter: &egui::Painter, rect: egui::Rect, is_active: bool, hover_t: f32) {
+    let t = theme::active();
+    let top_rounding = egui::CornerRadius {
+        nw: theme::R_MD,
+        ne: theme::R_MD,
+        sw: theme::R_NONE,
+        se: theme::R_NONE,
+    };
+    if is_active {
+        painter.rect_filled(rect, top_rounding, t.bg_tab_active);
+        painter.rect_stroke(
+            rect,
+            top_rounding,
+            egui::Stroke::new(theme::STROKE_THIN, t.border_subtle),
+            egui::StrokeKind::Middle,
+        );
+    } else if hover_t > 0.0 {
+        painter.rect_filled(
+            rect,
+            top_rounding,
+            theme::lerp_color(egui::Color32::TRANSPARENT, t.bg_row_hover, hover_t),
+        );
+    }
+}
+
+/// The workspace's colour down a tab's left edge, and the line after it.
+fn paint_tab_edges(painter: &egui::Painter, rect: egui::Rect, ws_color: Option<[u8; 3]>) {
+    if let Some(c) = ws_color {
+        let strip = egui::Rect::from_min_size(
+            rect.min,
+            egui::vec2(theme::TAB_COLOR_STRIP_W, rect.height()),
+        );
+        painter.rect_filled(strip, theme::R_NONE, theme::from_rgb(c));
+    }
+    painter.vline(
+        rect.max.x - theme::STROKE_THIN / 2.0,
+        rect.y_range(),
+        egui::Stroke::new(theme::STROKE_THIN, theme::active().border_subtle),
+    );
+}
+
+/// The colour of a tab's name.
+fn tab_text_colour(dormant: bool, is_active: bool, hover_t: f32) -> egui::Color32 {
+    let t = theme::active();
+    if dormant {
+        t.overlay0
+    } else if is_active {
+        t.text
+    } else {
+        theme::lerp_color(t.subtext0, t.subtext1, hover_t)
     }
 }
 
@@ -436,5 +465,14 @@ mod tests {
     #[test]
     fn an_empty_bar_drops_at_the_end() {
         assert_eq!(drop_gap(&[], 50.0, 2, 10.0), (2, 10.0));
+    }
+
+    #[test]
+    fn a_tabs_name_is_dim_until_shown_or_hovered_and_dimmest_while_not_started() {
+        let t = theme::active();
+        assert_eq!(tab_text_colour(true, true, 1.0), t.overlay0);
+        assert_eq!(tab_text_colour(false, true, 0.0), t.text);
+        assert_eq!(tab_text_colour(false, false, 0.0), t.subtext0);
+        assert_eq!(tab_text_colour(false, false, 1.0), t.subtext1);
     }
 }

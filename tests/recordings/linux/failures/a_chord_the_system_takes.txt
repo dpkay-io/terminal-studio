@@ -298,7 +298,7 @@ window 1 "alpha — alpha"
     box 283,116 714×569 r8 #1e1e2e edge #585b70 1 inside
     text 300,133.94 121.99×16.13 "Keyboard Shortcuts" #ffffff
     box 956,133 24×24 r6 #323232
-    text 964.05,136.94 7.9×16.13 "×" #969cb6
+    text 964.05,136.94 7.9×16.13 "×" #a7aec9
     box 300,160 680×1 #3b3c4f
   within 0,168 1272×500
     text 300,173.88 97.4×14.97 "Panel Navigation" #89b4fa

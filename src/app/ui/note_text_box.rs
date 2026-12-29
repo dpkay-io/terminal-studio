@@ -17,6 +17,7 @@ use crate::ui_kit::TextEditFontHint as _;
 
 /// Where a box remembers, beside egui's own state, what it last showed.
 const SHOWN_SLOT: &str = "note_shown";
+
 /// Where a box keeps the history of a note it does not show now.
 const HISTORY_SLOT: &str = "note_history";
 
@@ -57,7 +58,10 @@ struct History {
 
 /// Draws the box `id` with `note`'s `text`; `finish` sets what only one of
 /// the boxes wants.
-#[expect(clippy::disallowed_methods, reason = "restructure: Task 14")]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a note's box needs TextEdit's own output, and ui_kit has no such box"
+)]
 pub(in crate::app) fn note_text_box(
     ui: &mut egui::Ui,
     id: egui::Id,
@@ -117,6 +121,7 @@ mod tests {
 
     const ALPHA: NoteKey = Some(1);
     const BETA: NoteKey = Some(2);
+
     /// Between two frames: longer than egui waits before it keeps an undo
     /// point (1 s without a change).
     const FRAME_GAP_SECS: f64 = 2.0;

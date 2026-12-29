@@ -6,15 +6,20 @@ use crate::ui_kit::{self, IconButton, IconSize, TextEditFontHint as _};
 
 const BAR_W: f32 = 320.0;
 const BAR_H: f32 = 30.0;
+
 /// In a narrow tab the bar gives way down to this: what the narrowest
 /// split has room for.
 const BAR_MIN_W: f32 = 56.0;
+
 /// Kept free beside the bar in a narrow tab, both sides together.
 const BAR_MARGINS: f32 = 24.0;
+
 /// From the tab's top right corner.
 const BAR_INSET: f32 = 8.0;
+
 /// Room for ▲ ▼ and the count.
 const CONTROLS_W: f32 = 110.0;
+
 /// First the count, then the buttons give way to a box narrower than this
 /// (Enter goes from match to match too).
 const INPUT_MIN_W: f32 = 60.0;
@@ -87,7 +92,7 @@ impl Controls {
 impl FindBar {
     /// Draws the bar at the top right of `tab`. `own_box` is the tab's own
     /// text box, which the bar takes the keyboard from while it is open.
-    #[expect(clippy::disallowed_methods, reason = "restructure: Task 14")]
+    #[expect(clippy::disallowed_methods, reason = "restructure: Task 25")]
     pub(in crate::app) fn show(
         ui: &mut egui::Ui,
         tab: egui::Rect,
@@ -166,7 +171,6 @@ impl FindBar {
 
     /// Draws "3/12" once the caller has searched: the `current` of `found`
     /// matches for `query`. Without room for it, a red edge says "none".
-    #[expect(clippy::disallowed_methods, reason = "restructure: Task 14")]
     pub(in crate::app) fn show_count(
         &self,
         ui: &egui::Ui,
@@ -186,13 +190,10 @@ impl FindBar {
             }
             return;
         };
-        ui.painter().text(
-            center,
-            egui::Align2::CENTER_CENTER,
-            count_text(current, found),
-            egui::FontId::monospace(theme::FONT_UI_SM),
-            theme::active().subtext0,
-        );
+        let colour = theme::active().subtext0;
+        let count = ui_kit::unwrapped_code(ui, count_text(current, found), colour);
+        let at = egui::Align2::CENTER_CENTER.anchor_size(center, count.size());
+        ui.painter().galley(at.min, count, colour);
     }
 }
 

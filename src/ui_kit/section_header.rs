@@ -1,7 +1,7 @@
 //! The title over a part of a panel or a dialog, with what can be done to
 //! that part.
 
-use super::pointer::hand_on_hover;
+use super::HeaderButton;
 use super::{elided, full_hover_text};
 use crate::theme;
 
@@ -213,21 +213,13 @@ fn panel(
 }
 
 /// The ▶ / ▼ that opens and shuts a part of a panel.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "ui_kit is where the controls are built from egui"
-)]
 pub fn collapse_arrow(ui: &mut egui::Ui, collapsed: bool, tip: String) -> egui::Response {
     let arrow = if collapsed {
         COLLAPSED_GLYPH
     } else {
         OPEN_GLYPH
     };
-    let square = egui::vec2(theme::HEADER_H, theme::HEADER_H);
-    let text = egui::RichText::new(arrow).size(theme::FONT_UI_MD);
-    let resp = ui.add(egui::Button::new(text).min_size(square).frame(false));
-    hand_on_hover(&resp);
-    resp.on_hover_text(tip)
+    HeaderButton::new(arrow).show(ui).on_hover_text(tip)
 }
 
 #[cfg(test)]

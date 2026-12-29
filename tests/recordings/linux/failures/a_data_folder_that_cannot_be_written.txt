@@ -589,7 +589,7 @@ window 1 "kept name — alpha"
     box 380,130 520.41×541 r8 #1e1e2e edge #585b70 1 inside
     text 397,147.94 50.99×16.13 "Settings" #ffffff
     box 859.41,147 24×24 r6 #323232
-    text 867.45,150.94 7.9×16.13 "×" #969cb6
+    text 867.45,150.94 7.9×16.13 "×" #a7aec9
     box 397,174 486.41×1 #3b3c4f
     text 397,177.75 62.41×12.66 "⚠ Not saved" #f38ba8
   within 0,194 1272×460

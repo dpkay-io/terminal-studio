@@ -1,0 +1,96 @@
+== 1. whole
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 121.97×29 #1e1e2e
+  text 16,15.78 105.62×12.81 "…/ui_kit/gallery" #89b4fa
+== 2. cut
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 100.63×29 #1e1e2e
+  text 16,15.78 84.62×12.81 "…/ui_kit/gal…" #89b4fa
+== 3. hovered
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 100.63×29 #1e1e2e
+  text 16,15.78 84.62×12.81 "…/ui_kit/gal…" #89b4fa
+  box 16,33 119.97×27 r6 #1e1e2e edge #3c3c3c 1 inside
+  text 23,39.78 105.62×12.81 "…/ui_kit/gallery" #89b4fa
+  box 16,64 336.56×29 r6 #1e1e2e edge #3c3c3c 1 inside
+  text 23,70.88 322.16×14.97 "/Users/someone/work/terminal-studio/src/ui_kit/gallery" #cdd6f4
+== 4. CJK and emoji
+within 0,0 480×320
+  box 0,0 480×320 #181825
+  box 8,8 73.66×29 #1e1e2e
+  text 16,15.78 57.31×12.81 "…/漢字かな/🚀" #89b4fa
+== colours in Dracula
+#181825 → #252632 on 4, first: box 0,0 480×320 #
+#1e1e2e → #282a36 on 6, first: box 8,8 121.97×29 #
+#89b4fa → #8be9fd on 5, first: text 16,15.78 105.62×12.81 "…/ui_kit/gallery" #
+#cdd6f4 → #f8f8f2 on 1, first: text 23,70.88 322.16×14.97 "/Users/someone/work/terminal-studio/src/ui_kit/gallery" #
+== colours in Nord
+#181825 → #282c37 on 4, first: box 0,0 480×320 #
+#1e1e2e → #2e3440 on 6, first: box 8,8 121.97×29 #
+#89b4fa → #88c0d0 on 5, first: text 16,15.78 105.62×12.81 "…/ui_kit/gallery" #
+#cdd6f4 → #d8dee9 on 1, first: text 23,70.88 322.16×14.97 "/Users/someone/work/terminal-studio/src/ui_kit/gallery" #
+== colours in Solarized Dark
+#181825 → #002630 on 4, first: box 0,0 480×320 #
+#1e1e2e → #002b36 on 6, first: box 8,8 121.97×29 #
+#89b4fa → #58a2d2 on 5, first: text 16,15.78 105.62×12.81 "…/ui_kit/gallery" #
+#cdd6f4 → #eee8d5 on 1, first: text 23,70.88 322.16×14.97 "/Users/someone/work/terminal-studio/src/ui_kit/gallery" #
+== colours in Gruvbox Dark
+#181825 → #1d2021 on 4, first: box 0,0 480×320 #
+#1e1e2e → #282828 on 6, first: box 8,8 121.97×29 #
+#89b4fa → #90ab9b on 5, first: text 16,15.78 105.62×12.81 "…/ui_kit/gallery" #
+#cdd6f4 → #ebdbb2 on 1, first: text 23,70.88 322.16×14.97 "/Users/someone/work/terminal-studio/src/ui_kit/gallery" #
+== colours in Tokyo Night
+#181825 → #1a1b26 on 4, first: box 0,0 480×320 #
+#1e1e2e → #24283b on 6, first: box 8,8 121.97×29 #
+#89b4fa → #7aa2f7 on 5, first: text 16,15.78 105.62×12.81 "…/ui_kit/gallery" #
+#cdd6f4 → #c0caf5 on 1, first: text 23,70.88 322.16×14.97 "/Users/someone/work/terminal-studio/src/ui_kit/gallery" #
+== colours in Rosé Pine
+#181825 → #191724 on 4, first: box 0,0 480×320 #
+#1e1e2e → #232136 on 6, first: box 8,8 121.97×29 #
+#89b4fa → #9ccfd8 on 5, first: text 16,15.78 105.62×12.81 "…/ui_kit/gallery" #
+#cdd6f4 → #e0def4 on 1, first: text 23,70.88 322.16×14.97 "/Users/someone/work/terminal-studio/src/ui_kit/gallery" #
+== colours in One Dark
+#181825 → #21252b on 4, first: box 0,0 480×320 #
+#1e1e2e → #282c34 on 6, first: box 8,8 121.97×29 #
+#89b4fa → #61afef on 5, first: text 16,15.78 105.62×12.81 "…/ui_kit/gallery" #
+#cdd6f4 → #abb2bf on 1, first: text 23,70.88 322.16×14.97 "/Users/someone/work/terminal-studio/src/ui_kit/gallery" #
+== colours in Everforest Dark
+#181825 → #2a302b on 4, first: box 0,0 480×320 #
+#1e1e2e → #2f352f on 6, first: box 8,8 121.97×29 #
+#89b4fa → #7fbbb3 on 5, first: text 16,15.78 105.62×12.81 "…/ui_kit/gallery" #
+#cdd6f4 → #d3c6aa on 1, first: text 23,70.88 322.16×14.97 "/Users/someone/work/terminal-studio/src/ui_kit/gallery" #
+== colours in Monokai
+#181825 → #20201c on 4, first: box 0,0 480×320 #
+#1e1e2e → #272822 on 6, first: box 8,8 121.97×29 #
+#89b4fa → #66d9ef on 5, first: text 16,15.78 105.62×12.81 "…/ui_kit/gallery" #
+#cdd6f4 → #f8f8f2 on 1, first: text 23,70.88 322.16×14.97 "/Users/someone/work/terminal-studio/src/ui_kit/gallery" #
+== colours in GitHub Dark
+#181825 → #161b22 on 4, first: box 0,0 480×320 #
+#1e1e2e → #24292f on 6, first: box 8,8 121.97×29 #
+#89b4fa → #58a6ff on 5, first: text 16,15.78 105.62×12.81 "…/ui_kit/gallery" #
+#cdd6f4 → #e6edf3 on 1, first: text 23,70.88 322.16×14.97 "/Users/someone/work/terminal-studio/src/ui_kit/gallery" #
+== colours in Ayu Dark
+#181825 → #0d121a on 4, first: box 0,0 480×320 #
+#1e1e2e → #0f141e on 6, first: box 8,8 121.97×29 #
+#89b4fa → #39bae6 on 5, first: text 16,15.78 105.62×12.81 "…/ui_kit/gallery" #
+#cdd6f4 → #cbccc6 on 1, first: text 23,70.88 322.16×14.97 "/Users/someone/work/terminal-studio/src/ui_kit/gallery" #
+== colours in Material Darker
+#181825 → #1e1e1e on 4, first: box 0,0 480×320 #
+#1e1e2e → #212121 on 6, first: box 8,8 121.97×29 #
+#89b4fa → #82aaff on 5, first: text 16,15.78 105.62×12.81 "…/ui_kit/gallery" #
+#cdd6f4 → #eeffff on 1, first: text 23,70.88 322.16×14.97 "/Users/someone/work/terminal-studio/src/ui_kit/gallery" #
+== colours in Solarized Light
+#181825 → #f3edda on 4, first: box 0,0 480×320 #
+#1e1e2e → #fdf6e3 on 6, first: box 8,8 121.97×29 #
+#89b4fa → #1a6b9c on 5, first: text 16,15.78 105.62×12.81 "…/ui_kit/gallery" #
+#3c3c3c → #bebebe on 2, first: box 16,33 119.97×27 r6 # edge # 1 inside
+#cdd6f4 → #073642 on 1, first: text 23,70.88 322.16×14.97 "/Users/someone/work/terminal-studio/src/ui_kit/gallery" #
+== colours in Catppuccin Latte
+#181825 → #e6e9ef on 4, first: box 0,0 480×320 #
+#1e1e2e → #eff1f5 on 6, first: box 8,8 121.97×29 #
+#89b4fa → #3d5694 on 5, first: text 16,15.78 105.62×12.81 "…/ui_kit/gallery" #
+#3c3c3c → #bebebe on 2, first: box 16,33 119.97×27 r6 # edge # 1 inside
+#cdd6f4 → #4c4f69 on 1, first: text 23,70.88 322.16×14.97 "/Users/someone/work/terminal-studio/src/ui_kit/gallery" #

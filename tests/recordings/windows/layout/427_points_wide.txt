@@ -711,7 +711,7 @@ window 1 "plan.txt — alpha"
     box 23,88 382×525 r8 #1e1e2e edge #585b70 1 inside
     text 40,105.94 50.99×16.13 "Settings" #ffffff
     box 336,105 24×24 r6 #323232
-    text 344.05,108.94 7.9×16.13 "×" #969cb6
+    text 344.05,108.94 7.9×16.13 "×" #a7aec9
     box 40,132 320×1 #3b3c4f
   within 0,136 419×460
     text 58,145.38 172.4×14.97 "Restore last session on launch" #cdd6f4
@@ -1023,7 +1023,7 @@ window 1 "plan.txt — alpha"
     box 7,94 413×513 r8 #1e1e2e edge #585b70 1 inside
     text 24,111.94 121.99×16.13 "Keyboard Shortcuts" #ffffff
     box 379,111 24×24 r6 #323232
-    text 387.05,114.94 7.9×16.13 "×" #969cb6
+    text 387.05,114.94 7.9×16.13 "×" #a7aec9
     box 24,138 379×1 #3b3c4f
   within 0,146 419×444
     text 24,151.88 97.4×14.97 "Panel Navigation" #89b4fa

@@ -172,7 +172,7 @@ window 1 "powershell.exe — alpha"
     box 444.69,552 48.34×19 r6 edge #3b3c4f 1 inside
     text 449.69,553.88 38.32×14.97 "Cancel" #969cb6
     box 831.16,552 48.84×19 r6 #323232 edge #f38ba8 1 inside
-    text 836.16,553.88 38.12×14.97 "Delete" #f38ba8
+    text 836.16,553.88 38.12×14.97 "Delete" #f08fac
 -- files
 new data/notes/
 -- window
@@ -365,7 +365,7 @@ window 1 "powershell.exe — alpha"
     box 444.69,552 48.34×19 r6 edge #3b3c4f 1 inside
     text 449.69,553.88 38.32×14.97 "Cancel" #969cb6
     box 831.16,552 48.84×19 r6 #323232 edge #f38ba8 1 inside
-    text 836.16,553.88 38.12×14.97 "Delete" #f38ba8
+    text 836.16,553.88 38.12×14.97 "Delete" #f08fac
 -- window
 "powershell.exe — alpha" 1280×800 at 100,60, focused, pointer Default, drawn again after 456 ms
 -- state
