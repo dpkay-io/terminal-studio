@@ -189,7 +189,7 @@ pub(in crate::app) struct SortInput<'a, S: ?Sized> {
 pub(in crate::app) type SectionName = std::borrow::Cow<'static, str>;
 
 /// A group's heading.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(in crate::app) enum GroupHeader {
     Split(GroupId),
     /// Rows in no split on screen.

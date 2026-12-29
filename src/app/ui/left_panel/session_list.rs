@@ -918,11 +918,7 @@ impl App {
                         }
                         .header_name(header),
                     );
-                    let split = match header {
-                        GroupHeader::Split(gid) => Some(gid),
-                        _ => None,
-                    };
-                    self.render_section_header(ui, split, &bufs.heading, actions);
+                    self.render_section_header(ui, header, &bufs.heading, actions);
                 }
                 for entry in listed {
                     let (pane_idx, ref row) = bufs.visible[entry.row];
@@ -963,16 +959,20 @@ impl App {
         }
     }
 
-    /// Section header naming one split. `group_id` is `None` for the trailing
-    /// "Other" section, which has no group to compare against the focus.
+    /// A group's heading. Only a split's takes clicks and drops, ends in a +
+    /// and tells whether it has the focus.
     #[expect(clippy::disallowed_methods, reason = "restructure: Task 24")]
     fn render_section_header(
         &mut self,
         ui: &mut egui::Ui,
-        group_id: Option<GroupId>,
+        header: GroupHeader,
         label: &str,
         actions: &mut SessionListActions,
     ) {
+        let group_id = match header {
+            GroupHeader::Split(gid) => Some(gid),
+            _ => None,
+        };
         let t = theme::active();
         let is_focused = group_id == Some(self.pane_state.focused_group_id);
         // Clicks only for a split's own header, whose right-click menu
@@ -984,7 +984,7 @@ impl App {
         };
         let (resp, painter) = ui_kit::allocate_row(
             ui,
-            self.vp_id("split_header").with(group_id),
+            self.vp_id("group_heading").with(header),
             egui::vec2(ui.available_width(), theme::HEADER_H),
             sense,
         );

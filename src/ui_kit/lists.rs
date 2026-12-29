@@ -96,6 +96,15 @@ mod tests {
         );
         assert_eq!(
             clicked_as_one_above_goes(|ui, row| {
+                known_row(ui, row, |ui| {
+                    ui.allocate_response(size, egui::Sense::click_and_drag())
+                })
+            }),
+            Some("b"),
+            "it can be dragged too"
+        );
+        assert_eq!(
+            clicked_as_one_above_goes(|ui, row| {
                 let id = egui::Id::unique(row);
                 crate::ui_kit::ListRow::new(id)
                     .width(size.x)
