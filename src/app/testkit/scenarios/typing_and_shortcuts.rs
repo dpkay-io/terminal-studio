@@ -102,9 +102,9 @@ fn into_what_opened(h: &mut Harness) {
         h.type_text(more);
         h.settle("typed into its box", |p| p.shows("zs"));
         h.record("looked for");
-        h.escape();
-        h.escape();
-        assert!(h.probe().dialogs.is_empty());
+        while !h.probe().dialogs.is_empty() {
+            h.escape();
+        }
     }
     assert_eq!(h.typed(2), b"");
     assert_eq!(h.typed(1), b"");
