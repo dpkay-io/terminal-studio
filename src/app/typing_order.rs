@@ -123,9 +123,14 @@ impl Step {
     fn waits_after(self, before: Self) -> bool {
         match before {
             Self::Typing => false,
-            Self::Shortcut | Self::Answer => true,
-            // One that waits would make double clicks and drags lag.
-            Self::Click => self != Self::Click,
+            // egui looks for a click in what the frame before drew. After a
+            // shortcut that must be what was on screen: a tab it closed would
+            // let others move up under the pointer. After a click, one that
+            // waits would make double clicks and drags lag.
+            Self::Shortcut | Self::Click => self != Self::Click,
+            // What a command does comes a frame late, after the lists were
+            // drawn as they were.
+            Self::Answer => true,
         }
     }
 }
@@ -489,8 +494,8 @@ mod tests {
             frames_with(Keys::TypeAndAnswer, vec![enter.clone(), close.clone()]),
             [vec![enter.clone()], vec![], vec![close]]
         );
-        // The bug: a tab clicked right after "Close current pane" was closed
-        // in place of the one in front.
+        // The bug: a tab clicked right after a command was picked did not come
+        // to the front, the click was lost.
         let all = [std::slice::from_ref(&enter), &click[..]].concat();
         assert_eq!(
             frames_with(Keys::TypeAndAnswer, all),
@@ -511,6 +516,15 @@ mod tests {
         }
         order.order(WINDOW, &mut next, 4, true);
         assert_eq!(next, [switcher]);
+    }
+
+    /// Waiting, a click on a tab would hit the one that moved into its place
+    /// as the shortcut closed another.
+    #[test]
+    fn a_click_does_not_wait_after_a_shortcut() {
+        let (close, click) = (command(Key::W), [button(true), button(false)]);
+        let all = [std::slice::from_ref(&close), &click[..]].concat();
+        assert_eq!(frames(all), [vec![close], click.to_vec()]);
     }
 
     /// The bugs: typed after the shortcut that closed a tab, it went to that

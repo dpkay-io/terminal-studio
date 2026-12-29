@@ -43,6 +43,8 @@ pub(super) fn all() -> Vec<Scenario> {
                 picked_as_it_closes,
             ),
             ("a_tab_closed_twice_at_once", closed_twice),
+            ("a_tab_clicked_as_one_above_it_closes", clicked_below),
+            ("a_middle_tab_closed_twice_at_once", middle_closed_twice),
             (
                 "a_split_closed_as_it_gets_the_keyboard",
                 closed_as_it_gets_the_keyboard,
@@ -317,6 +319,42 @@ fn closed_twice(h: &mut Harness) {
     h.record("one tab closed, not two");
     h.press_shortcut(AppAction::ReopenClosedSession);
     h.record("and it is in Recently Closed once");
+}
+
+fn click_rows(h: &mut Harness, names: &[&str]) {
+    for name in names {
+        let row = h.in_list(name);
+        h.click(row, PointerButton::Primary);
+    }
+}
+
+/// The rows below move up as "two" closes. The click is for the row that was
+/// on screen then.
+fn clicked_below(h: &mut Harness) {
+    three_tabs(h);
+    click_rows(h, &["one", "two"]);
+    let three = h.in_list("three");
+    close_and_click(h, three);
+    let (left, front) = tabs(h);
+    assert_eq!(left, ["one", "three"]);
+    assert_eq!(front, "three");
+    h.record("the one clicked in front");
+}
+
+/// The same for the \u{2715} of "two" in the tab bar: the tab that moves
+/// into its place, as wide and with its \u{2715} shown, stays open.
+fn middle_closed_twice(h: &mut Harness) {
+    const AS_WIDE_AS_TWO: &str = "owt";
+    h.setting("show_tab_bar", true);
+    three_tabs(h);
+    h.rename_tab("three", AS_WIDE_AS_TWO);
+    click_rows(h, &[AS_WIDE_AS_TWO, "two"]);
+    let cross = tab_cross(h, "two");
+    close_and_click(h, cross);
+    let (left, front) = tabs(h);
+    assert_eq!(left, ["one", AS_WIDE_AS_TWO]);
+    assert_eq!(front, AS_WIDE_AS_TWO);
+    h.record("one tab closed, not two");
 }
 
 /// A program that asks to be told of the focus and of the mouse.
