@@ -323,17 +323,23 @@ fn selecting_past_the_edges(h: &mut Harness) {
 }
 
 /// The bug: a selection dragged and let go before one frame ended where the
-/// pointer had been in the frame before.
+/// pointer had been in the frame before, by mouse and by finger.
 fn selecting_at_once(h: &mut Harness) {
     h.start_showing(&format!("{WORDS}\r\n{SECOND}\r\n"));
     let from = h.at_char(WORDS, 16);
     let to = h.at_char(SECOND, 5);
-    h.move_to(from);
-    h.send_button(PointerButton::Primary, true);
-    h.send_move(to);
-    h.send_button(PointerButton::Primary, false);
-    h.record("dragged from one line into the next");
-    assert_eq!(copy(h), "amma_1\nsecond");
+    for finger in [false, true] {
+        h.copy("");
+        h.move_to(from);
+        h.send_button(PointerButton::Primary, true);
+        h.send_move(to);
+        h.send_button(PointerButton::Primary, false);
+        if finger {
+            h.send_leave();
+        }
+        h.record(["by mouse", "by finger"][usize::from(finger)]);
+        assert_eq!(copy(h), "amma_1\nsecond");
+    }
 }
 
 /// Six seconds, in the steps a screen would be drawn in.
