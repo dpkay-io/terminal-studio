@@ -10,7 +10,9 @@
 //! next frame, as does all after it. Typing waits one more: a tab, a dialog or
 //! a box that a shortcut or a click opened has to be drawn before it can take
 //! the keyboard. The same goes for a key that answers or closes what has the
-//! keyboard, such as Enter in a picker: it is no typing there.
+//! keyboard, such as Enter in a picker: it is no typing there. A shortcut
+//! after a click or an answer waits too: some buttons and commands, such as a
+//! split's, ask the next frame to do their work.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -99,11 +101,10 @@ struct Given {
     count: usize,
     /// The pass the first of them came in.
     came: u64,
-    /// Whether the frame before got a shortcut or a click, which may have
-    /// moved the keyboard.
-    after_a_move: bool,
-    /// Whether this one did.
-    moves: bool,
+    /// The step the frame before got.
+    after: Option<Step>,
+    /// The one this frame got.
+    step: Option<Step>,
 }
 
 /// What a frame has one kind of.
@@ -117,10 +118,14 @@ enum Step {
 }
 
 impl Step {
-    /// Whether it goes where the keyboard is, and so waits until that is
-    /// settled.
-    fn needs_the_keyboard(self) -> bool {
-        matches!(self, Self::Typing | Self::Answer)
+    /// Whether it can't be read in the frame right after `before`: what that
+    /// asked for, or who has the keyboard then, takes a frame to settle.
+    fn waits_after(self, before: Self) -> bool {
+        match before {
+            Self::Typing => false,
+            Self::Shortcut => matches!(self, Self::Typing | Self::Answer),
+            Self::Answer | Self::Click => self != Self::Click,
+        }
     }
 }
 
@@ -249,18 +254,15 @@ impl TypingOrder {
         events.append(held);
         events.extend(new);
 
-        let after_a_move = if is_unread {
-            given.after_a_move
-        } else {
-            given.moves
-        };
+        let after = if is_unread { given.after } else { given.step };
         let (begun, next) = first_step(events, &self.shortcuts, waiting.keys);
-        let waits = |begun: &&Begun| after_a_move && begun.step.needs_the_keyboard();
-        let (split, moves) = match (&begun, begun.as_ref().filter(waits)) {
-            _ if !drawn => (Some(0), true),
-            (_, Some(begun)) => (Some(begun.at), false),
-            (Some(begun), None) => (next, begun.step != Step::Typing),
-            (None, None) => (None, false),
+        let waits = |begun: &&Begun| after.is_some_and(|after| begun.step.waits_after(after));
+        let (split, step) = match begun.as_ref().filter(waits) {
+            // The keyboard may move as the window is drawn again, as it may
+            // after a shortcut.
+            _ if !drawn => (Some(0), Some(Step::Shortcut)),
+            Some(begun) => (Some(begun.at), None),
+            None => (next, begun.map(|begun| begun.step)),
         };
         if let Some(split) = split {
             *held = events.split_off(split);
@@ -269,8 +271,8 @@ impl TypingOrder {
             pass: now,
             count: events.len(),
             came,
-            after_a_move,
-            moves,
+            after,
+            step,
         };
         came
     }
@@ -441,6 +443,45 @@ mod tests {
                 vec![],
                 vec![typed("b"), typed("c")]
             ]
+        );
+    }
+
+    /// The bug: a split's button asks the next frame for the split. A shortcut
+    /// for another split was read there too, and only one was made.
+    #[test]
+    fn a_shortcut_waits_until_a_click_has_done_its_work() {
+        let click = [button(true), button(false)];
+        let (switcher, close) = (command(Key::K), command(Key::W));
+        let all = [&click[..], &[switcher.clone(), close.clone()]].concat();
+        assert_eq!(
+            frames(all),
+            [click.to_vec(), vec![], vec![switcher.clone()], vec![close]]
+        );
+        // Also one that came only in the frame after the click's.
+        let mut order = order();
+        order.order(WINDOW, &mut click.to_vec(), 0, true);
+        let mut next = vec![switcher.clone()];
+        order.order(WINDOW, &mut next, 1, true);
+        assert_eq!(next, []);
+        order.order(WINDOW, &mut next, 2, true);
+        assert_eq!(next, [switcher]);
+    }
+
+    /// The same for a command picked in the palette, such as one for a split.
+    #[test]
+    fn a_shortcut_waits_until_an_answer_has_done_its_work() {
+        let enter = press(Modifiers::NONE, Key::Enter);
+        let close = command(Key::W);
+        let click = [button(true), button(false)];
+        assert_eq!(
+            frames_with(Keys::TypeAndAnswer, vec![enter.clone(), close.clone()]),
+            [vec![enter.clone()], vec![], vec![close]]
+        );
+        // The pointer is where it is: a click needs no keyboard.
+        let all = [std::slice::from_ref(&enter), &click[..]].concat();
+        assert_eq!(
+            frames_with(Keys::TypeAndAnswer, all),
+            [vec![enter], click.to_vec()]
         );
     }
 
