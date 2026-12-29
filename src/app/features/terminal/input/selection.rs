@@ -95,14 +95,21 @@ fn selection_of_press<T>(
 }
 
 impl App {
-    /// A primary press on `cell` of terminal `sid`.
-    pub(super) fn select_by_press(&mut self, sid: u32, cell: (u16, u16)) {
+    /// A primary press on `cell` of terminal `sid`. A drag from there selects,
+    /// but not where the terminal meets a divider or the edge of a panel,
+    /// which can be grabbed a little beside them: that drag is theirs, also
+    /// one that is over before egui sees it begin.
+    pub(super) fn select_by_press(&mut self, ctx: &egui::Context, sid: u32, cell: (u16, u16)) {
         let clicks = self.terminal.clicks.press(cell, crate::clock::now());
         let Some(entry) = self.session_state.find(sid) else {
             return;
         };
         let selected = selection_of_press(&entry.session.read().term, clicks, cell);
         if let Some((range, dragging)) = selected {
+            if dragging && a_widget_would_be_dragged(ctx) {
+                self.cancel_terminal_selection();
+                return;
+            }
             self.terminal.selection.range = Some(range);
             self.terminal.selection.dragging = dragging;
             self.terminal.selection.session = Some(sid);
@@ -144,12 +151,6 @@ impl App {
     pub(super) fn drag_terminal_selection(&mut self, ctx: &egui::Context) {
         if !self.terminal.selection.dragging {
             self.terminal.selection.autoscroll.stop();
-            return;
-        }
-        // A press where a terminal meets a resize handle or a divider starts
-        // a selection, but the drag is that widget's.
-        if ctx.dragged_id().is_some() {
-            self.cancel_terminal_selection();
             return;
         }
         let Some((geo, sid)) = self
@@ -230,6 +231,15 @@ impl App {
         self.terminal.selection.clear_range();
         self.terminal.selection.autoscroll.stop();
     }
+}
+
+/// Whether a drag from where the pointer is would drag a widget.
+fn a_widget_would_be_dragged(ctx: &egui::Context) -> bool {
+    let under_pointer = ctx.interaction_snapshot(|seen| seen.hovered.clone());
+    under_pointer.into_iter().any(|widget| {
+        let widget = ctx.read_response(widget);
+        widget.is_some_and(|widget| widget.sense.senses_drag())
+    })
 }
 
 #[cfg(test)]

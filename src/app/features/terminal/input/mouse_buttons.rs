@@ -73,7 +73,7 @@ impl App {
         };
         match (own, cell) {
             (Some(OwnUse::Menu), _) => self.open_terminal_context_menu(ctx, pos),
-            (Some(OwnUse::Select), Some(cell)) => self.select_by_press(sid, cell),
+            (Some(OwnUse::Select), Some(cell)) => self.select_by_press(ctx, sid, cell),
             (Some(OwnUse::EndSelection), Some(_)) => self.end_selection_press(),
             _ => {}
         }
