@@ -160,8 +160,11 @@ pub(in crate::app) fn render_conflict_resolver(
                                 render_conflict_block
                             };
                             // A conflict takes less room once it is resolved:
-                            // the next one's buttons must stay the same.
-                            let chosen = ui_kit::known_row(ui, ("conflict", index), |ui| {
+                            // the next one's buttons must stay the same. Not
+                            // once the file was read again: the same number may
+                            // be another conflict then.
+                            let known = ("conflict", state.reading, index);
+                            let chosen = ui_kit::known_row(ui, known, |ui| {
                                 draw(
                                     ui,
                                     *index,
@@ -650,7 +653,7 @@ fn render_conflict_block(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::app::conflict_parser::resolve_block;
+    use crate::app::conflict_parser::{parse_conflict_file, resolve_block, MARKER_LEN};
     use crate::app::content_zoom::ZOOM_DEFAULT;
     use crate::egui_test_frames::{click_at, run_ui};
 
@@ -661,11 +664,7 @@ mod tests {
         let path = std::path::PathBuf::from("/repo/conflicted.txt");
         ConflictResolverState {
             side_by_side,
-            ..ConflictResolverState::showing(
-                path,
-                CONFLICTED,
-                crate::app::conflict_parser::MARKER_LEN,
-            )
+            ..ConflictResolverState::showing(path, CONFLICTED, MARKER_LEN)
         }
     }
 
@@ -779,50 +778,75 @@ mod tests {
         texts.filter(|(_, rect)| rect.is_positive()).collect()
     }
 
+    const WIDTH: f32 = 900.0;
+
+    /// What a click on Ours of `file`'s second conflict chooses, if `change`
+    /// comes after the frame it was aimed at.
+    fn second_ours_clicked_after(
+        change: impl Fn(&mut ConflictResolverState),
+        file: &str,
+        side_by_side: bool,
+    ) -> Option<ConflictAction> {
+        let path = std::path::PathBuf::from("/repo/conflicted.txt");
+        let mut state = ConflictResolverState {
+            side_by_side,
+            ..ConflictResolverState::showing(path, file, MARKER_LEN)
+        };
+        let ours = texts_at(WIDTH, &state)
+            .into_iter()
+            .filter(|(text, _)| text == "Ours")
+            .nth(1)
+            .map(|(_, rect)| rect.center())
+            .expect("the second conflict's");
+        let ctx = egui::Context::default();
+        let draw = |state: &ConflictResolverState, events| {
+            let size = egui::vec2(WIDTH, 600.0);
+            let input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)),
+                events,
+                ..Default::default()
+            };
+            let mut action = None;
+            run_ui(&ctx, input, |ui| {
+                action = render_conflict_resolver(ui, state, ZOOM_DEFAULT).action;
+            });
+            action
+        };
+        assert_eq!(draw(&state, Vec::new()), None);
+        change(&mut state);
+        draw(&state, click_at(ours).events)
+    }
+
     /// The bug: a resolved conflict takes less room, so the buttons below it
     /// became others, and a click on one of them before the next frame was
     /// lost.
     #[test]
     fn a_choice_clicked_as_the_conflict_above_is_resolved_is_made() {
-        const WIDTH: f32 = 900.0;
-        let two = CONFLICTED.repeat(2);
-        for side_by_side in [false, true] {
-            let mut state = ConflictResolverState {
-                side_by_side,
-                ..ConflictResolverState::showing(
-                    std::path::PathBuf::from("/repo/conflicted.txt"),
-                    &two,
-                    crate::app::conflict_parser::MARKER_LEN,
-                )
-            };
-            let ours = texts_at(WIDTH, &state)
-                .into_iter()
-                .filter(|(text, _)| text == "Ours")
-                .nth(1)
-                .map(|(_, rect)| rect.center())
-                .expect("the second conflict's");
-            let ctx = egui::Context::default();
-            let draw = |state: &ConflictResolverState, events| {
-                let size = egui::vec2(WIDTH, 600.0);
-                let input = egui::RawInput {
-                    screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)),
-                    events,
-                    ..Default::default()
-                };
-                let mut action = None;
-                run_ui(&ctx, input, |ui| {
-                    action = render_conflict_resolver(ui, state, ZOOM_DEFAULT).action;
-                });
-                action
-            };
-            assert_eq!(draw(&state, Vec::new()), None);
+        let resolve_first = |state: &mut ConflictResolverState| {
             resolve_block(&mut state.content, 0, Resolution::Ours);
-            let chosen = draw(&state, click_at(ours).events);
-            let second = ConflictAction::Single {
-                conflict_index: 1,
-                resolution: Resolution::Ours,
-            };
-            assert_eq!(chosen, Some(second), "side by side {side_by_side}");
+        };
+        let second = ConflictAction::Single {
+            conflict_index: 1,
+            resolution: Resolution::Ours,
+        };
+        for side_by_side in [false, true] {
+            let chosen =
+                second_ours_clicked_after(resolve_first, &CONFLICTED.repeat(2), side_by_side);
+            assert_eq!(chosen, Some(second.clone()), "side by side {side_by_side}");
+        }
+    }
+
+    /// Once the file was read again the second conflict may be another one:
+    /// a choice aimed at the one before is made for neither.
+    #[test]
+    fn a_choice_clicked_as_the_file_is_read_again_is_not_made() {
+        let read_again = |state: &mut ConflictResolverState| {
+            state.content = parse_conflict_file(&CONFLICTED.repeat(3), MARKER_LEN);
+            state.reading += 1;
+        };
+        for side_by_side in [false, true] {
+            let chosen = second_ours_clicked_after(read_again, &CONFLICTED.repeat(2), side_by_side);
+            assert_eq!(chosen, None, "side by side {side_by_side}");
         }
     }
 
@@ -837,11 +861,7 @@ mod tests {
         for side_by_side in [false, true] {
             let state = ConflictResolverState {
                 side_by_side,
-                ..ConflictResolverState::showing(
-                    path.clone(),
-                    &text,
-                    crate::app::conflict_parser::MARKER_LEN,
-                )
+                ..ConflictResolverState::showing(path.clone(), &text, MARKER_LEN)
             };
             let texts = texts_at(NARROW, &state);
             for label in [
