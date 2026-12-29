@@ -2,9 +2,10 @@
 //! and, for several of them, the menu under it (each file with a × to close
 //! it, then Close All).
 
-use super::preview_header;
+use super::actions::RightPanelAction;
 use crate::app::markdown::render_markdown;
-use crate::app::markdown_texts::MarkdownText;
+use crate::app::markdown_texts::{MarkdownText, MarkdownTexts};
+use crate::app::ui::{self, preview_header};
 use crate::theme;
 use crate::ui_kit::{self, BareButton, Danger, MenuItem};
 use std::path::{Path, PathBuf};
@@ -19,9 +20,9 @@ const LIST_MIN_MAX_H: f32 = 120.0;
 
 /// The tab names the file `shown`, else the first, and says how many there
 /// are; no tab without files.
-pub(in crate::app) fn md_tab_label(shown: Option<&PathBuf>, files: &[PathBuf]) -> Option<String> {
+pub(super) fn md_tab_label(shown: Option<&PathBuf>, files: &[PathBuf]) -> Option<String> {
     let path = shown.or(files.first()).filter(|_| !files.is_empty())?;
-    let name = super::file_name(path);
+    let name = ui::file_name(path);
     Some(match files.len() {
         1 => name,
         count => format!("{name} ({count})"),
@@ -29,7 +30,7 @@ pub(in crate::app) fn md_tab_label(shown: Option<&PathBuf>, files: &[PathBuf]) -
 }
 
 #[derive(Default)]
-pub(in crate::app) struct MdFilesChoice {
+pub(super) struct MdFilesChoice {
     pub show: Option<PathBuf>,
     pub close: Option<PathBuf>,
     pub close_all: bool,
@@ -37,7 +38,7 @@ pub(in crate::app) struct MdFilesChoice {
 
 /// The menu of `files` under `tab`, which a click on it opens and shuts.
 /// `shown` is the file the panel shows.
-pub(in crate::app) fn md_files_menu(
+pub(super) fn md_files_menu(
     tab: &egui::Response,
     popup_id: egui::Id,
     files: &[PathBuf],
@@ -58,7 +59,7 @@ pub(in crate::app) fn md_files_menu(
                 .max_height(max_h)
                 .show(ui, |ui| {
                     for path in files {
-                        let name = super::file_name(path);
+                        let name = ui::file_name(path);
                         ui.horizontal(|ui| {
                             let entry = MenuItem::new(&name).small().checked(shown == Some(path));
                             if entry.clicked(ui) {
@@ -86,15 +87,24 @@ pub(in crate::app) fn md_files_menu(
     choice
 }
 
+/// The content of the Markdown tab showing `path`.
+pub(super) fn show(
+    ui: &mut egui::Ui,
+    path: &Path,
+    texts: &mut MarkdownTexts,
+    actions: &mut Vec<RightPanelAction>,
+) {
+    let text = texts.get(path, ui.ctx());
+    if md_file_view(ui, path, text.as_ref()) {
+        actions.push(RightPanelAction::OpenMarkdown(path.to_path_buf()));
+    }
+}
+
 /// The panel under the tab: the notes header's row, with the name and the
 /// same ⬜ that opens it in a pane (always a preview here, so no 👁), and the
 /// file. Whether the ⬜ was clicked.
-pub(in crate::app) fn md_file_view(
-    ui: &mut egui::Ui,
-    path: &Path,
-    text: Option<&MarkdownText>,
-) -> bool {
-    let name = super::file_name(path);
+fn md_file_view(ui: &mut egui::Ui, path: &Path, text: Option<&MarkdownText>) -> bool {
+    let name = ui::file_name(path);
     let mut open = false;
     ui.allocate_ui_with_layout(
         egui::vec2(ui.available_width(), theme::HEADER_H),

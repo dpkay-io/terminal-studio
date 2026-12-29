@@ -18,31 +18,31 @@ use crate::util::JsonFile;
 use crate::workspace::{WindowId, Workspace, WorkspaceStore};
 
 use super::drag;
+use super::features::right_panel::size::restored_right_panel_width;
 use super::labels::LabelRegistry;
 use super::multi_window::{
     ExtraWindow, PendingWindowFocus, SaveKind, SavedExtraWindow, WindowView,
 };
 use super::pane::{
-    FileDiffState, FileEditorState, NoteEditorState, PaneContent, PaneEntry, RightTab, SessionEntry,
+    FileDiffState, FileEditorState, NoteEditorState, PaneContent, PaneEntry, SessionEntry,
 };
 use super::pane_state::PaneState;
 use super::persistence::{
     load_session, saved_nav_indices, session_data_path, AppSession, RestoredPaneIds, SavedPane,
-    SavedPaneContent, SavedRightTab, SavedSession, SavedWindowNavOrder,
+    SavedPaneContent, SavedSession, SavedWindowNavOrder,
 };
 use super::run_again::command_to_run_again;
 use super::session_state::SessionState;
 use super::settings::AppSettings;
 use super::ui::left_panel::nav_order::NavOrder;
 use super::ui::left_panel::LEFT_PANEL_WIDTH_RANGE;
-use super::ui::right_panel_size::restored_right_panel_width;
 use super::watcher::WatchState;
 use super::window_splits::WindowSplits;
 use super::workspace_order_sync::restored_workspace_order;
 use super::{App, CloseAllTarget};
 
 /// Clamp a persisted panel ratio to a safe range, falling back to `default` for NaN/Infinity.
-fn safe_ratio(v: f32, default: f32) -> f32 {
+pub(in crate::app) fn safe_ratio(v: f32, default: f32) -> f32 {
     if v.is_finite() {
         v.clamp(0.05, 0.95)
     } else {
@@ -184,9 +184,8 @@ impl App {
             session_manager: mgr,
             session_state: SessionState::new(),
             pane_state: PaneState::new(),
-            right_tab: RightTab::Directory,
-            shown_md_tabs: HashMap::new(),
             watch_state: WatchState::new(ctx.clone()),
+            right_panel: Default::default(),
             workspace_store,
             active_group: None,
             last_pane_per_group: HashMap::new(),
@@ -201,13 +200,8 @@ impl App {
             workspace_search_query: String::new(),
             note_store,
             label_registry: LabelRegistry::load(),
-            notes_panel_ratio: 0.35,
-            notes_panel_collapsed: false,
-            notes_panel_preview: false,
             left_panel_width: theme::LEFT_SIDEBAR_W,
-            right_panel_width: theme::RIGHT_SIDEBAR_W,
             show_left_panel: true,
-            show_right_panel: true,
             show_settings: false,
             settings_saved: None,
             closed_session_saves: Default::default(),
@@ -281,14 +275,8 @@ impl App {
             current_window_id: None,
             deferred_saves: Default::default(),
             cached_cell_size: None,
-            folder_listings: Default::default(),
             last_title_sent: None,
             session_search_query: String::new(),
-            dir_search_query: String::new(),
-            dir_search_debouncer: crate::app::ui::debounce::Debouncer::new(Duration::from_millis(
-                150,
-            )),
-            dir_search_changed_at: crate::clock::now(),
             md_prefer_preview: false,
             term_search: crate::search::SearchState::new(),
             text_search: crate::search::TextSearchState::new(),
@@ -315,7 +303,6 @@ impl App {
             list_matcher: fuzzy_matcher::skim::SkimMatcherV2::default().ignore_case(),
             terminal_links: Default::default(),
             auto_opened_md: HashSet::new(),
-            markdown_texts: Default::default(),
             drag_state: drag::DragState::new(),
             next_frame: Default::default(),
             rename_pane_id: None,
@@ -323,7 +310,6 @@ impl App {
             rename_site: Default::default(),
             tab_bar_actions: Default::default(),
             scroll_to_pane: None,
-            reveal_highlight: None,
             show_close_all_confirm: false,
             pending_tab_close: None,
             asked_closes: Vec::new(),
@@ -336,7 +322,6 @@ impl App {
             new_label_dialog: None,
             pending_window_focus: None,
             file_reads: Default::default(),
-            markdown_loads: Default::default(),
             save_as_answers: Default::default(),
             flash: super::feedback::FlashManager::new(),
             last_synced_open_files: std::collections::HashSet::new(),
@@ -350,7 +335,6 @@ impl App {
             git_problems: HashMap::new(),
             files_being_staged: HashMap::new(),
             context_menu_pos: None,
-            last_right_panel_cwd: None,
             spawn_guard: super::spawn_guard::SpawnGuard::default(),
             restart_attempted: false,
             restart_requested: false,
@@ -942,8 +926,7 @@ impl App {
         swap(&mut self.last_title_sent, &mut view.last_title_sent);
         swap(&mut self.mouse_reports, &mut view.mouse_reports);
         swap(&mut self.terminal_ime, &mut view.terminal_ime);
-        swap(&mut self.right_tab, &mut view.right_tab);
-        swap(&mut self.shown_md_tabs, &mut view.shown_md_tabs);
+        swap(&mut self.right_panel.view, &mut view.right_panel);
         swap(
             &mut self.workspace_panel_ratio,
             &mut view.workspace_panel_ratio,
@@ -952,16 +935,8 @@ impl App {
             &mut self.workspace_panel_collapsed,
             &mut view.workspace_panel_collapsed,
         );
-        swap(&mut self.notes_panel_ratio, &mut view.notes_panel_ratio);
-        swap(
-            &mut self.notes_panel_collapsed,
-            &mut view.notes_panel_collapsed,
-        );
-        swap(&mut self.notes_panel_preview, &mut view.notes_panel_preview);
         swap(&mut self.left_panel_width, &mut view.left_panel_width);
-        swap(&mut self.right_panel_width, &mut view.right_panel_width);
         swap(&mut self.show_left_panel, &mut view.show_left_panel);
-        swap(&mut self.show_right_panel, &mut view.show_right_panel);
         swap(&mut self.show_settings, &mut view.show_settings);
         swap(&mut self.show_shortcut_help, &mut view.show_shortcut_help);
         swap(&mut self.show_quick_switcher, &mut view.show_quick_switcher);
@@ -1031,11 +1006,11 @@ impl App {
                 inner_size: w.inner_size,
                 workspace_panel_ratio: Some(w.view.workspace_panel_ratio),
                 workspace_panel_collapsed: Some(w.view.workspace_panel_collapsed),
-                notes_panel_ratio: Some(w.view.notes_panel_ratio),
-                notes_panel_collapsed: Some(w.view.notes_panel_collapsed),
-                notes_panel_preview: Some(w.view.notes_panel_preview),
+                notes_panel_ratio: Some(w.view.right_panel.notes_ratio),
+                notes_panel_collapsed: Some(w.view.right_panel.notes_collapsed),
+                notes_panel_preview: Some(w.view.right_panel.notes_preview),
                 left_panel_width: Some(w.view.left_panel_width),
-                right_panel_width: Some(w.view.right_panel_width),
+                right_panel_width: Some(w.view.right_panel.width),
             })
             .collect();
         app_files::save(WINDOWS_FILE, &saved);
@@ -1091,13 +1066,13 @@ impl App {
                 view.workspace_panel_collapsed = v;
             }
             if let Some(v) = s.notes_panel_ratio {
-                view.notes_panel_ratio = v;
+                view.right_panel.notes_ratio = v;
             }
             if let Some(v) = s.notes_panel_collapsed {
-                view.notes_panel_collapsed = v;
+                view.right_panel.notes_collapsed = v;
             }
             if let Some(v) = s.notes_panel_preview {
-                view.notes_panel_preview = v;
+                view.right_panel.notes_preview = v;
             }
             if let Some(v) = s.left_panel_width {
                 view.left_panel_width = v.clamp(
@@ -1106,7 +1081,7 @@ impl App {
                 );
             }
             if let Some(v) = s.right_panel_width {
-                view.right_panel_width = restored_right_panel_width(v);
+                view.right_panel.width = restored_right_panel_width(v);
             }
             let viewport_id = egui::ViewportId::from_hash_of(("extra_window", s.id.0));
             self.extra_windows.push(ExtraWindow {
@@ -1560,12 +1535,6 @@ impl App {
             .filter_map(|(&g, &pid)| pane_id_to_index.get(&pid).map(|&i| (g, i)))
             .collect();
 
-        let right_tab = match &self.right_tab {
-            RightTab::Directory => SavedRightTab::Directory,
-            RightTab::GitDiff => SavedRightTab::GitDiff,
-            RightTab::Markdown(p) => SavedRightTab::Markdown(p.clone()),
-        };
-
         // Build group layout for persistence
         let group_layout = (!self.pane_state.groups.is_empty())
             .then(|| self.pane_state.saved_layout(None, &pane_id_to_index));
@@ -1579,18 +1548,13 @@ impl App {
             last_pane_per_group,
             workspace_panel_ratio: self.workspace_panel_ratio,
             workspace_panel_collapsed: self.workspace_panel_collapsed,
-            notes_panel_ratio: self.notes_panel_ratio,
-            notes_panel_collapsed: self.notes_panel_collapsed,
-            notes_panel_preview: self.notes_panel_preview,
+            notes_panel_ratio: self.right_panel.view.notes_ratio,
+            notes_panel_collapsed: self.right_panel.view.notes_collapsed,
+            notes_panel_preview: self.right_panel.view.notes_preview,
             left_panel_width: self.left_panel_width,
-            right_panel_width: self.right_panel_width,
-            right_tab,
-            shown_md_tabs: self
-                .shown_md_tabs
-                .values()
-                .flat_map(|s| s.iter())
-                .cloned()
-                .collect(),
+            right_panel_width: self.right_panel.view.width,
+            right_tab: self.right_panel.view.saved_tab(),
+            shown_md_tabs: self.right_panel.view.saved_md_tabs(),
             group_layout,
             nav_order: saved_nav_indices(self.nav_order.order(), &pane_id_to_index),
             workspace_order: self.workspace_order.order().to_vec(),
@@ -1659,7 +1623,7 @@ impl App {
         };
         let loaded = load_session(&path, active_scrollback_dir().as_deref());
         self.workers.scrollback_saver.set_aside(loaded.stuck_output);
-        let Some(state) = loaded.session else {
+        let Some(mut state) = loaded.session else {
             return false;
         };
         if state.sessions.is_empty() && state.panes.is_empty() {
@@ -1960,9 +1924,6 @@ impl App {
 
         self.workspace_panel_ratio = safe_ratio(state.workspace_panel_ratio, 0.35);
         self.workspace_panel_collapsed = state.workspace_panel_collapsed;
-        self.notes_panel_ratio = safe_ratio(state.notes_panel_ratio, 0.35);
-        self.notes_panel_collapsed = state.notes_panel_collapsed;
-        self.notes_panel_preview = state.notes_panel_preview;
         self.left_panel_width = if state.left_panel_width.is_finite() {
             state.left_panel_width.clamp(
                 *LEFT_PANEL_WIDTH_RANGE.start(),
@@ -1971,19 +1932,7 @@ impl App {
         } else {
             theme::LEFT_SIDEBAR_W
         };
-        self.right_panel_width = restored_right_panel_width(state.right_panel_width);
-
-        self.right_tab = match &state.right_tab {
-            SavedRightTab::Directory => RightTab::Directory,
-            SavedRightTab::GitDiff => RightTab::GitDiff,
-            SavedRightTab::Markdown(p) => RightTab::Markdown(p.clone()),
-        };
-        {
-            let tabs: HashSet<PathBuf> = state.shown_md_tabs.into_iter().collect();
-            if !tabs.is_empty() {
-                self.shown_md_tabs.insert(self.active_group, tabs);
-            }
-        }
+        self.right_panel.view.restore(&mut state, self.active_group);
 
         true
     }
@@ -2304,15 +2253,7 @@ impl App {
                 at_index,
             } => {
                 let ws_id = Some(workspace_id);
-                let existing = self
-                    .pane_state
-                    .panes
-                    .iter()
-                    .find(|p| {
-                        matches!(&p.content, PaneContent::NoteEditor(ne) if ne.workspace_id == ws_id)
-                    })
-                    .map(|p| p.id);
-                if let Some(pid) = existing {
+                if let Some(pid) = self.pane_state.find_note_pane(ws_id) {
                     self.activate_pane(pid);
                 } else {
                     let pane_id = self.pane_state.next_pane_id;
@@ -2321,7 +2262,7 @@ impl App {
                         id: pane_id,
                         content: PaneContent::NoteEditor(NoteEditorState {
                             workspace_id: ws_id,
-                            show_preview: self.notes_panel_preview,
+                            show_preview: self.right_panel.view.notes_preview,
                         }),
                         manual_width: None,
                         last_size: (0, 0),
@@ -2528,13 +2469,7 @@ impl App {
     /// place and `None` is returned so the caller does not move it.
     fn create_note_pane(&mut self, workspace_id: u64) -> Option<u32> {
         let ws_id = Some(workspace_id);
-        let existing = self
-            .pane_state
-            .panes
-            .iter()
-            .find(|p| matches!(&p.content, PaneContent::NoteEditor(ne) if ne.workspace_id == ws_id))
-            .map(|p| p.id);
-        if let Some(pid) = existing {
+        if let Some(pid) = self.pane_state.find_note_pane(ws_id) {
             self.activate_pane(pid);
             return None;
         }
@@ -2544,7 +2479,7 @@ impl App {
             id: pane_id,
             content: PaneContent::NoteEditor(NoteEditorState {
                 workspace_id: ws_id,
-                show_preview: self.notes_panel_preview,
+                show_preview: self.right_panel.view.notes_preview,
             }),
             manual_width: None,
             last_size: (0, 0),

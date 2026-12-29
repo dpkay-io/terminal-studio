@@ -91,7 +91,7 @@ impl App {
                 }
             }
             AppAction::ToggleNotes => {
-                self.notes_panel_collapsed = !self.notes_panel_collapsed;
+                self.right_panel.view.notes_collapsed = !self.right_panel.view.notes_collapsed;
             }
             AppAction::ToggleMarkdownPreview => self.toggle_markdown_preview(ctx),
             AppAction::SearchTerminal => self.toggle_find(),
@@ -154,8 +154,8 @@ impl App {
     }
 
     fn show_right_tab(&mut self, tab: RightTab) {
-        self.show_right_panel = true;
-        self.right_tab = tab;
+        self.right_panel.view.shown = true;
+        self.right_panel.view.tab = tab;
     }
 
     /// Switches the main window to the workspace beside the active one,

@@ -8,7 +8,7 @@ use egui::FontId;
 
 use crate::editor_group::NavigationDir;
 use crate::notes::NoteStore;
-use crate::pane_tree::{PaneNode, SplitDir};
+use crate::pane_tree::SplitDir;
 use crate::pty::{SessionManager, ShellKind};
 use crate::renderer::terminal_pass::TerminalGeometry;
 use crate::shortcuts::{AppAction, ShortcutRegistry};
@@ -41,6 +41,7 @@ mod drag;
 mod duplicate_tab;
 mod editor_texts;
 mod empty_preedits;
+mod features;
 mod feedback;
 mod file_browser;
 mod file_text;
@@ -87,6 +88,7 @@ mod markdown_texts;
 mod multi_window;
 mod nav_order_sync;
 mod new_pane_scope;
+mod new_tab;
 mod next_frame;
 mod not_started;
 mod notes_link;
@@ -110,6 +112,7 @@ mod scrollback_saver;
 mod session_state;
 pub(crate) mod settings;
 mod settling_frame;
+mod shortcut_tips;
 mod spawn_guard;
 mod split_terminal;
 mod state;
@@ -145,30 +148,17 @@ mod zoomed_split;
 // ── Re-imports from submodules ───────────────────────────────────────────────
 
 use crate::terminal::selection::{self, GridPoint};
-use crate::ui_kit::{
-    collapse_arrow, scroll_area, EmptyState, FillSize, PanelDivider, ScrollKind, SearchField, Tab,
-    TabStrip, TabTrailing,
-};
-use file_browser::{render_dir_tree, render_flat_file_list, RevealState};
+use crate::ui_kit::{EmptyState, FillSize};
+use features::right_panel::data::RightPanelData;
 use labels::LabelRegistry;
 use multi_window::{ExtraWindow, PendingWindowFocus};
-use pane::{NoteEditorState, PaneContent, PaneEntry, RightTab, TermSelection};
+use pane::{PaneContent, TermSelection};
 use pane_state::PaneState;
 use session_state::SessionState;
 use settings::AppSettings;
-use ui::note_preview::render_note_preview;
-use ui::note_text_box::note_text_box;
-
 use watcher::WatchState;
 use worker_manager::WorkerManager;
 use workspace_ui::{OpenFolderDialog, WorkspaceDialog, WorkspaceEditDialog};
-
-/// The side panel's notes header title.
-const NOTES_PANEL_TITLE: &str = "Notes";
-
-/// A search that takes longer than this says so; until then, what was found
-/// for the words before stays.
-const SEARCHING_SHOWN_AFTER: Duration = Duration::from_millis(200);
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 enum CloseAllTarget {
@@ -184,10 +174,9 @@ pub struct App {
     session_state: SessionState,
 
     pane_state: PaneState,
-    right_tab: RightTab,
-    shown_md_tabs: HashMap<Option<u64>, HashSet<PathBuf>>,
     md_prefer_preview: bool,
     watch_state: Option<WatchState>,
+    right_panel: features::right_panel::state::RightPanelState,
 
     workspace_store: WorkspaceStore,
     active_group: Option<u64>,
@@ -208,16 +197,10 @@ pub struct App {
 
     note_store: NoteStore,
     label_registry: LabelRegistry,
-    notes_panel_ratio: f32,
-    notes_panel_collapsed: bool,
-    /// The side panel's notes show their Markdown preview.
-    notes_panel_preview: bool,
 
     left_panel_width: f32,
-    right_panel_width: f32,
 
     show_left_panel: bool,
-    show_right_panel: bool,
     show_settings: bool,
     /// Whether the settings changed last were saved, and when.
     settings_saved: Option<Instant>,
@@ -317,17 +300,12 @@ pub struct App {
     /// Cached cell dimensions for the central panel font measurement.
     /// Invalidated when font_size changes.
     cached_cell_size: Option<(f32, f32, f32)>,
-    /// What the open folders of the file tree hold.
-    folder_listings: folder_listings::FolderListings,
     /// Last value sent to `ViewportCommand::Title` for this window. Sending
     /// the title every frame causes a syscall (SetWindowTextW on Windows).
     last_title_sent: Option<String>,
 
     // ── Search state ────────────────────────────────────────────────────
     session_search_query: String,
-    dir_search_query: String,
-    dir_search_debouncer: crate::app::ui::debounce::Debouncer,
-    dir_search_changed_at: Instant,
 
     // Terminal content search (Ctrl+F)
     term_search: crate::search::SearchState,
@@ -386,8 +364,6 @@ pub struct App {
     terminal_links: term_links::TerminalLinks,
     // Tracks which md paths were already auto-opened in the right panel to avoid re-triggering
     auto_opened_md: HashSet<PathBuf>,
-    /// The text of the right panel's Markdown tabs, of every window.
-    markdown_texts: markdown_texts::MarkdownTexts,
 
     // Drag-and-drop state (tab reorder, session/file/diff/note/workspace drag)
     drag_state: drag::DragState,
@@ -407,8 +383,6 @@ pub struct App {
     /// left-panel render either way — a target that is filtered out or in a
     /// window that is not rendering must not latch here for later activations.
     pub(super) scroll_to_pane: Option<u32>,
-    /// Persisted highlight after reveal: (path, timestamp). Fades over ~1.5s.
-    reveal_highlight: Option<(PathBuf, Instant)>,
 
     show_close_all_confirm: bool,
     /// A single tab with unsaved edits waiting on "Save changes?", and the
@@ -434,9 +408,6 @@ pub struct App {
 
     /// What background reads of file tabs found, applied at the start of a frame.
     file_reads: file_text::FileReads,
-    // Async md content load results from background threads.
-    #[allow(clippy::type_complexity)]
-    markdown_loads: markdown_loads::MarkdownLoads,
     save_as_answers: save_as::SaveAsAnswers,
 
     // Flash feedback manager for subtle UI feedback
@@ -470,9 +441,6 @@ pub struct App {
     // Position where the terminal context menu was opened (captured on right-click)
     context_menu_pos: Option<egui::Pos2>,
 
-    // Last CWD used by the right panel — triggers immediate watcher sync on change
-    last_right_panel_cwd: Option<PathBuf>,
-
     // Runaway-spawn protection (rate limit plus circuit breaker).
     spawn_guard: spawn_guard::SpawnGuard,
 
@@ -480,15 +448,6 @@ pub struct App {
     restart_attempted: bool,
     /// The Restart pill was clicked; the main window's frame restarts.
     restart_requested: bool,
-}
-
-/// What the Directory tab says without a folder to list.
-fn no_folder_text(has_tab: bool) -> &'static str {
-    if has_tab {
-        "(this tab has no folder yet)"
-    } else {
-        "(no active session)"
-    }
 }
 
 /// Whether a menu, dropdown or popup is open (egui draws them, like the
@@ -740,7 +699,7 @@ impl eframe::App for App {
         self.follow_markdown_files(ctx);
 
         // Drain async directory listing results from background threads.
-        self.folder_listings.take_read();
+        self.right_panel.folder_listings.take_read();
 
         // ── Consolidated session poll ─────────────────────────────────────
         // Takes ONE write lock per session per frame instead of 5–6 separate
@@ -927,16 +886,7 @@ impl eframe::App for App {
 
         self.read_stale_files(ctx);
 
-        // The git state of the folder the right panel goes to.
-        {
-            let current_cwd = self.active_pane_cwd();
-            if current_cwd != self.last_right_panel_cwd {
-                self.last_right_panel_cwd = current_cwd.clone();
-                if let Some(ref new_cwd) = current_cwd {
-                    self.workers.git_worker.read(new_cwd);
-                }
-            }
-        }
+        self.read_git_of_followed_folder();
 
         // ── Git worker: enqueue pending refreshes, drain completed results ─
         {
@@ -1085,18 +1035,18 @@ impl eframe::App for App {
         }
     }
 }
-/// The places of the right panel's tabs in its tab strip.
-const DIRECTORY_TAB: usize = 0;
-const GIT_TAB: usize = 1;
-const MARKDOWN_TAB: usize = 2;
+/// The id of the widget `base` in the window `window` (`None` = the main one).
+pub(super) fn window_id(window: Option<&WindowId>, base: &str) -> egui::Id {
+    let id = egui::Id::unique(base);
+    match window {
+        Some(w) => id.with(w.0),
+        None => id,
+    }
+}
 
 impl App {
     pub(crate) fn vp_id(&self, base: &str) -> egui::Id {
-        let id = egui::Id::unique(base);
-        match &self.current_window_id {
-            Some(w) => id.with(w.0),
-            None => id,
-        }
+        window_id(self.current_window_id.as_ref(), base)
     }
 
     fn remove_session_and_cleanup(&mut self, sid: u32) {
@@ -1395,501 +1345,13 @@ impl App {
 
         self.render_left_panel(ui);
 
-        // ── Snapshot right-panel data before closures capture self ──────────
-        // Use pane-aware CWD so the right panel stays in sync with
-        // non-terminal panes (FileEditor, FileDiff, NoteEditor, etc.).
-        let active_cwd = self.active_pane_cwd();
-        let git_place = self.active_git_place();
-        let active_tab = self.drawn_right_tab();
-
-        let watched = active_cwd
-            .as_ref()
-            .zip(self.watch_state.as_ref())
-            .and_then(|(cwd, watched)| watched.dir_data.get(cwd));
-        let is_git = watched.is_some_and(|data| data.is_git());
-        let git_changes = match watched.and_then(|data| data.git.as_ref()) {
-            Some(Ok(state)) => state.files.len(),
-            _ => 0,
-        };
-        // None until the folder was read.
-        let listing = watched.map(|data| data.listing.clone());
-
-        let ws_tabs = self.shown_md_tabs.get(&self.active_group);
-        let mut md_tabs: Vec<PathBuf> = ws_tabs.into_iter().flatten().cloned().collect();
-        md_tabs.sort_by(|a, b| a.file_name().cmp(&b.file_name()));
-
-        let mut new_tab: Option<RightTab> = None;
-        let mut close_tab: Option<PathBuf> = None;
-        let mut close_all_md = false;
-        let mut open_editor: Option<PathBuf> = None;
-        let mut open_ws_dialog: Option<PathBuf> = None;
-        let mut open_terminal_at: Option<PathBuf> = None;
-        let mut git_actions = Vec::new();
-        let mut open_md_in_editor: Option<PathBuf> = None;
+        let data = RightPanelData::collect(self);
 
         // Note edits made in other apps, and edits here due to be saved.
         self.note_store.sync(&self.workspace_store.workspaces);
 
-        // A note typed into in the side panel this frame: (note, its text).
-        // The text is copied out of the store only while its text box is on
-        // screen, and only an edit sends it back.
-        let mut edited_panel_note: Option<(Option<u64>, String)> = None;
-        let mut note_link_actions: Vec<ui::notes_header::NoteLinkAction> = Vec::new();
-        let mut pending_open_note: Option<Option<u64>> = None;
-
-        // ── Right panel ──────────────────────────────────────────────────────
-        {
-            let panel = egui::Panel::right(self.vp_id("right_panel"))
-                // Beside the left panel, so `available_width` is the space
-                // the right panel shares with the middle panes.
-                .size_range(ui::right_panel_size::right_panel_width_range(
-                    ui.available_width(),
-                ))
-                .resizable(true)
-                .frame(egui::Frame::NONE.inner_margin(egui::Margin::ZERO));
-            let (mut open, mut width) = (self.show_right_panel, self.right_panel_width);
-            ui::side_panel::show_snap_to_hide(ui, panel, &mut open, &mut width, |ui| {
-                let panel_rect = ui.max_rect();
-                let panel_w = panel_rect.width();
-                let total_h = panel_rect.height();
-
-                const DIV_H: f32 = 8.0;
-                const COLLAPSED_H: f32 = theme::HEADER_H;
-
-                let (content_h, notes_h) = if self.notes_panel_collapsed {
-                    (total_h - COLLAPSED_H - DIV_H, COLLAPSED_H)
-                } else {
-                    let nh = (total_h * self.notes_panel_ratio).max(60.0);
-                    let ch = (total_h - nh - DIV_H).max(60.0);
-                    (ch, nh)
-                };
-
-                ui.allocate_rect(panel_rect, egui::Sense::hover());
-
-                // ── Top: directory / git / markdown tabs ─────────────────────
-                let content_rect =
-                    egui::Rect::from_min_size(panel_rect.min, egui::vec2(panel_w, content_h));
-                ui.scope_builder(egui::UiBuilder::new().max_rect(content_rect), |ui| {
-                    let md_popup_id = self.vp_id("md_tabs_popup");
-                    let md_menu_open =
-                        md_tabs.len() > 1 && egui::Popup::is_id_open(ui.ctx(), md_popup_id);
-                    let shown_md = match &active_tab {
-                        RightTab::Markdown(path) => Some(path),
-                        _ => None,
-                    };
-                    let md_label = ui::md_tab_label(shown_md, &md_tabs);
-                    let git_label = match git_changes {
-                        0 => std::borrow::Cow::Borrowed("Git Diff"),
-                        changes => format!("Git Diff ({changes})").into(),
-                    };
-                    let hover_id = self.vp_id("right_tab_hover");
-                    let tabs = [
-                        Some(
-                            Tab::new(hover_id.with(DIRECTORY_TAB), "Directory").tip(
-                                self.shortcut_tooltip("Directory", AppAction::RightTabDirectory),
-                            ),
-                        ),
-                        is_git.then(|| {
-                            Tab::new(hover_id.with(GIT_TAB), &git_label).tip(
-                                self.shortcut_tooltip("Git changes", AppAction::RightTabGitDiff),
-                            )
-                        }),
-                        md_label.as_deref().map(|label| {
-                            let trailing = if md_tabs.len() == 1 {
-                                TabTrailing::Close {
-                                    tip: self
-                                        .shortcut_tooltip("Close tab", AppAction::CloseCurrentPane),
-                                }
-                            } else {
-                                TabTrailing::Menu { open: md_menu_open }
-                            };
-                            Tab::new(hover_id.with(MARKDOWN_TAB), label).trailing(trailing)
-                        }),
-                    ];
-                    let strip = TabStrip::new(self.vp_id("right_tab_bar"), tabs)
-                        .active(Some(match active_tab {
-                            RightTab::Directory => DIRECTORY_TAB,
-                            RightTab::GitDiff => GIT_TAB,
-                            RightTab::Markdown(_) => MARKDOWN_TAB,
-                        }))
-                        .show(ui);
-                    match strip.selected() {
-                        Some(DIRECTORY_TAB) => new_tab = Some(RightTab::Directory),
-                        Some(GIT_TAB) => new_tab = Some(RightTab::GitDiff),
-                        Some(MARKDOWN_TAB) if md_tabs.len() == 1 => {
-                            new_tab = Some(RightTab::Markdown(md_tabs[0].clone()));
-                        }
-                        _ => {}
-                    }
-                    if strip.closed() == Some(MARKDOWN_TAB) {
-                        close_tab = Some(md_tabs[0].clone());
-                    }
-
-                    if let Some(resp) = strip.tabs[MARKDOWN_TAB]
-                        .as_ref()
-                        .filter(|_| md_tabs.len() > 1)
-                    {
-                        let choice = ui::md_files_menu(resp, md_popup_id, &md_tabs, shown_md);
-                        if let Some(path) = choice.show {
-                            new_tab = Some(RightTab::Markdown(path));
-                        }
-                        if choice.close.is_some() {
-                            close_tab = choice.close;
-                        }
-                        close_all_md |= choice.close_all;
-                    }
-
-                    ui.separator();
-
-                    let right_content_w = ui.available_width();
-                    egui::ScrollArea::both()
-                        .id_salt(self.vp_id("right_content"))
-                        .show(ui, |ui| {
-                            let margin = theme::margin_xy(theme::SP_3, 0.0);
-                            egui::Frame::NONE.inner_margin(margin).show(ui, |ui| {
-                                let w = (right_content_w - margin.sum().x).max(0.0);
-                                ui.set_min_width(0.0);
-                                ui.set_max_width(w);
-                                match &active_tab {
-                                    RightTab::Directory => {
-                                        if let Some(cwd) = active_cwd.as_ref() {
-                                            // ── Workspace name + path ────────────────
-                                            ui.horizontal(|ui| {
-                                                let already_saved = self
-                                                    .workspace_store
-                                                    .find_for_path(cwd)
-                                                    .is_some();
-                                                let save_btn_reserve =
-                                                    if already_saved { 0.0 } else { 24.0 };
-                                                if let Some(ws) =
-                                                    self.workspace_store.find_for_cwd(cwd)
-                                                {
-                                                    let c = ws.color;
-                                                    let panel_bg = theme::active().mantle_rgb;
-                                                    ui.add(
-                                                        egui::Label::new(
-                                                            egui::RichText::new(&ws.name)
-                                                                .strong()
-                                                                .size(theme::FONT_UI_SM)
-                                                                .color(theme::ensure_readable(
-                                                                    c, panel_bg,
-                                                                )),
-                                                        )
-                                                        .truncate(),
-                                                    )
-                                                    .on_hover_text(&ws.name);
-                                                    ui.label(
-                                                        egui::RichText::new("›")
-                                                            .size(theme::FONT_UI_SM)
-                                                            .color(theme::active().overlay0),
-                                                    );
-                                                }
-                                                let path_max = (ui.available_width()
-                                                    - save_btn_reserve)
-                                                    .max(20.0);
-                                                ui.allocate_ui(
-                                                    egui::vec2(
-                                                        path_max,
-                                                        ui.spacing().interact_size.y,
-                                                    ),
-                                                    |ui| {
-                                                        ui.add(
-                                                            egui::Label::new(
-                                                                egui::RichText::new(
-                                                                    theme::short_path(cwd),
-                                                                )
-                                                                .monospace()
-                                                                .size(theme::FONT_UI_SM)
-                                                                .color(theme::active().fg_path),
-                                                            )
-                                                            .truncate(),
-                                                        )
-                                                        .on_hover_text(cwd.display().to_string());
-                                                    },
-                                                );
-                                                if !already_saved {
-                                                    let save_btn = ui.add(
-                                                        egui::Button::new(
-                                                            egui::RichText::new("+")
-                                                                .size(theme::FONT_UI_SM)
-                                                                .color(
-                                                                    crate::ui_kit::on_plain_button(
-                                                                        ui,
-                                                                        theme::active()
-                                                                            .accent_strong,
-                                                                    ),
-                                                                ),
-                                                        )
-                                                        .corner_radius(theme::R_MD),
-                                                    );
-                                                    if save_btn
-                                                        .on_hover_text("Save as workspace")
-                                                        .clicked()
-                                                    {
-                                                        open_ws_dialog = Some(cwd.clone());
-                                                    }
-                                                }
-                                            });
-                                            // ── Directory search bar (always visible) ──
-                                            {
-                                                let focus =
-                                                    self.next_frame.search_box_takes_keyboard(
-                                                        next_frame::SearchBox::Files,
-                                                    );
-                                                let dir_search_id = self.vp_id("dir_search_input");
-                                                let sb = SearchField::new(
-                                                    dir_search_id,
-                                                    &mut self.dir_search_query,
-                                                )
-                                                .hint("Search files\u{2026}")
-                                                .take_keyboard(focus)
-                                                .show(ui);
-                                                if sb.escaped {
-                                                    self.dir_search_query.clear();
-                                                    self.dir_search_debouncer.reset();
-                                                    self.workers.file_search_worker.cancel();
-                                                }
-                                                self.dir_search_debouncer
-                                                    .update(&self.dir_search_query);
-                                            }
-
-                                            ui.add_space(theme::SP_2);
-
-                                            // ── Dispatch to file search worker ─────────
-                                            if !self.dir_search_query.is_empty() {
-                                                if self.dir_search_debouncer.ready()
-                                                    || !self.dir_search_debouncer.pending()
-                                                {
-                                                    self.workers
-                                                        .file_search_worker
-                                                        .search(&self.dir_search_query, cwd);
-                                                } else {
-                                                    self.dir_search_changed_at =
-                                                        crate::clock::now();
-                                                    ctx.request_repaint_after(
-                                                        std::time::Duration::from_millis(160),
-                                                    );
-                                                }
-                                                let found =
-                                                    self.workers.file_search_worker.found(cwd);
-                                                let shown_for = crate::clock::elapsed(
-                                                    self.dir_search_changed_at,
-                                                );
-                                                if found.completed
-                                                    || shown_for <= SEARCHING_SHOWN_AFTER
-                                                {
-                                                    if !found.completed {
-                                                        ctx.request_repaint_after(
-                                                            SEARCHING_SHOWN_AFTER,
-                                                        );
-                                                    }
-                                                    render_flat_file_list(
-                                                        ui,
-                                                        &found,
-                                                        cwd,
-                                                        &mut open_editor,
-                                                        &mut self.drag_state,
-                                                    );
-                                                } else {
-                                                    EmptyState::new("Searching…").show(ui);
-                                                }
-                                            } else {
-                                                let mut reveal = RevealState {
-                                                    path: self.next_frame.reveal_file.take(),
-                                                    highlight: self.reveal_highlight.take(),
-                                                };
-                                                render_dir_tree(
-                                                    ui,
-                                                    listing.as_ref(),
-                                                    &mut open_editor,
-                                                    &mut open_terminal_at,
-                                                    &mut self.folder_listings,
-                                                    &mut self.drag_state,
-                                                    &mut reveal,
-                                                );
-                                                self.next_frame.reveal_file = reveal.path;
-                                                self.reveal_highlight = reveal.highlight;
-                                            }
-                                        } else {
-                                            EmptyState::new(no_folder_text(
-                                                self.pane_state.active_pane_id.is_some(),
-                                            ))
-                                            .show(ui);
-                                        }
-                                    }
-                                    RightTab::GitDiff => {
-                                        if let Some(place) = &git_place {
-                                            git_actions = self.show_git_panel(ui, place);
-                                        }
-                                    }
-                                    RightTab::Markdown(md_path) => {
-                                        let text = self.markdown_texts.get(md_path, ctx);
-                                        if ui::md_file_view(ui, md_path, text.as_ref()) {
-                                            open_md_in_editor = Some(md_path.clone());
-                                        }
-                                    }
-                                }
-                            });
-                        });
-                });
-
-                // ── Draggable divider ────────────────────────────────────────
-                let div_top = panel_rect.min.y + content_h;
-                let div_rect = egui::Rect::from_min_size(
-                    egui::pos2(panel_rect.left(), div_top),
-                    egui::vec2(panel_w, DIV_H),
-                );
-                let div_resp =
-                    PanelDivider::new(self.vp_id("notes_panel_divider")).show(ui, div_rect);
-                if !self.notes_panel_collapsed && div_resp.dragged() {
-                    let delta = div_resp.drag_delta().y;
-                    // drag down → notes shrinks; drag up → notes grows
-                    let new_notes_h = notes_h - delta;
-                    if new_notes_h < 40.0 {
-                        self.notes_panel_collapsed = true;
-                    } else {
-                        self.notes_panel_ratio = new_notes_h.min(total_h - 60.0 - DIV_H) / total_h;
-                    }
-                } else if self.notes_panel_collapsed && div_resp.dragged() {
-                    let delta = div_resp.drag_delta().y;
-                    // drag up from collapsed → expand
-                    let new_notes_h = COLLAPSED_H - delta;
-                    if new_notes_h >= 40.0 {
-                        self.notes_panel_collapsed = false;
-                        self.notes_panel_ratio = new_notes_h.min(total_h - 60.0 - DIV_H) / total_h;
-                    }
-                }
-
-                // ── Notes section ────────────────────────────────────────────
-                let notes_top = div_top + DIV_H;
-                let notes_rect = egui::Rect::from_min_size(
-                    egui::pos2(panel_rect.left(), notes_top),
-                    egui::vec2(panel_w, notes_h),
-                );
-                ui.scope_builder(egui::UiBuilder::new().max_rect(notes_rect), |ui| {
-                    let header_rect = egui::Rect::from_min_size(
-                        notes_rect.min,
-                        egui::vec2(notes_rect.width(), theme::HEADER_H),
-                    );
-                    ui.painter()
-                        .rect_filled(header_rect, 0.0, theme::active().bg_workspace_fill);
-                    {
-                        let border_rect = egui::Rect::from_min_size(
-                            egui::pos2(notes_rect.min.x, header_rect.max.y - 1.0),
-                            egui::vec2(notes_rect.width(), 1.0),
-                        );
-                        ui.painter()
-                            .rect_filled(border_rect, 0.0, theme::active().border_subtle);
-                    }
-
-                    if !self.notes_panel_collapsed {
-                        let content_rect = egui::Rect::from_min_max(
-                            egui::pos2(notes_rect.left(), notes_rect.min.y + theme::HEADER_H),
-                            notes_rect.max,
-                        );
-                        ui.painter()
-                            .rect_filled(content_rect, 0.0, theme::active().bg_term);
-                    }
-
-                    let note_key = self.active_group;
-                    let notes_info = self.notes_header_info(note_key);
-                    let previewing = notes_info.is_markdown() && self.notes_panel_preview;
-                    let preview_tips = self.preview_tips();
-                    let toggle_tip = self.shortcut_tooltip("Toggle notes", AppAction::ToggleNotes);
-                    let collapsed = self.notes_panel_collapsed;
-                    let mut collapse_clicked = false;
-                    let header = ui::notes_header::NotesHeader {
-                        info: &notes_info,
-                        title: NOTES_PANEL_TITLE,
-                        title_size: theme::FONT_UI_MD,
-                        previewing: (!collapsed && notes_info.is_markdown()).then_some(previewing),
-                        preview_tips: &preview_tips,
-                    }
-                    .show(ui, &mut note_link_actions, |ui| {
-                        collapse_clicked = collapse_arrow(ui, collapsed, toggle_tip).clicked();
-                        if ui::preview_header::open_in_pane_button(ui).clicked() {
-                            pending_open_note = Some(self.active_group);
-                        }
-                    });
-                    if collapse_clicked {
-                        self.notes_panel_collapsed = !self.notes_panel_collapsed;
-                    }
-                    if header.preview_toggled() {
-                        self.notes_panel_preview = !self.notes_panel_preview;
-                    }
-
-                    if !self.notes_panel_collapsed {
-                        if previewing {
-                            self.notes_preview_takes_keyboard(ui);
-                            scroll_area(ui, self.vp_id("notes_preview_scroll"), ScrollKind::Page)
-                                .show(ui, |ui| {
-                                    render_note_preview(
-                                        ui,
-                                        self.note_store.get(note_key),
-                                        content_zoom::ZOOM_DEFAULT,
-                                    )
-                                });
-                        } else {
-                            let mut note_text = self.note_store.get(note_key).to_string();
-                            let typed =
-                                scroll_area(ui, self.vp_id("notes_scroll"), ScrollKind::Document)
-                                    .show(ui, |ui| {
-                                        let id = self.notes_text_id();
-                                        let text_box =
-                                            note_text_box(ui, id, note_key, &mut note_text, |b| b);
-                                        text_box.response.response.changed()
-                                    })
-                                    .inner;
-                            if typed {
-                                edited_panel_note = Some((note_key, note_text));
-                            }
-                        }
-                    }
-                });
-            });
-            (self.show_right_panel, self.right_panel_width) = (open, width);
-        } // end right panel
-
-        if let Some((key, text)) = edited_panel_note {
-            self.note_store.set(key, text);
-        }
-        self.run_note_link_actions(note_link_actions, ctx);
-        self.link_picked_note_files();
-
-        if let Some(tab) = new_tab {
-            self.right_tab = tab;
-        }
-        if let Some(path) = close_tab {
-            if let Some(ws_tabs) = self.shown_md_tabs.get_mut(&self.active_group) {
-                ws_tabs.remove(&path);
-            }
-            if self.right_tab == RightTab::Markdown(path) {
-                // Switch to next remaining MD tab, or fall back to Directory
-                let next_md = self
-                    .shown_md_tabs
-                    .get(&self.active_group)
-                    .and_then(|tabs| tabs.iter().next().cloned());
-                self.right_tab = next_md
-                    .map(RightTab::Markdown)
-                    .unwrap_or(RightTab::Directory);
-            }
-        }
-        if close_all_md {
-            self.shown_md_tabs.remove(&self.active_group);
-            if matches!(self.right_tab, RightTab::Markdown(_)) {
-                self.right_tab = RightTab::Directory;
-            }
-        }
-
-        // Open workspace dialog
-        if let Some(path) = open_ws_dialog {
-            if self.workspace_dialog.is_none() {
-                self.workspace_dialog = Some(WorkspaceDialog::new(path, &self.workspace_store));
-            }
-        }
-
-        // File to open in editor (content loaded async after pane creation)
-        let pending_open_editor: Option<PathBuf> = open_editor;
+        let actions = self.show_right_panel(ui, &data);
+        let mut open_later = self.apply_right_panel(actions, ctx);
 
         // ── Editor text boxes' text: copied out as each one is drawn ─────
         let mut editor_texts = editor_texts::EditorTexts::default();
@@ -1978,7 +1440,7 @@ impl App {
             // ── Links and search overlay ───────────────────────────────
             let clicked_file = self.show_terminal_links(ui);
             if clicked_file.is_some() {
-                open_md_in_editor = clicked_file;
+                open_later.markdown = clicked_file;
             }
             let active_terminal = self.session_state.active_id;
             if let Some((sid, geo)) = active_terminal.and_then(|sid| Some((sid, self.drawn_terminal(sid)?.clone()))) {
@@ -2581,105 +2043,24 @@ impl App {
             ctx.request_repaint_after(pty_resize::REPAINT_AFTER);
         }
 
-        // 9. File opened from right panel → add FileEditor pane (or focus existing)
-        if let Some(path) = pending_open_editor {
-            crate::app::persistence::push_recent_file(&mut self.recent_files, &path);
-            crate::app::persistence::save_recent_files(&self.recent_files);
-            let preview = self.default_editor_preview(&path);
-            self.open_file_in_editor(path, preview, ctx);
-        }
+        // 9. Files opened from the right panel, or Ctrl+Click in a terminal
+        self.open_files_from_right_panel(&mut open_later, ctx);
 
-        // 9a. Markdown "Open in Editor" or Ctrl+Click from terminal
-        if let Some(path) = open_md_in_editor {
-            crate::app::persistence::push_recent_file(&mut self.recent_files, &path);
-            crate::app::persistence::save_recent_files(&self.recent_files);
-            self.open_file_in_editor(path, true, ctx);
-        }
-
-        // 9b. File opened from palette
+        // 9a. File opened from palette
         if let Some(path) = self.next_frame.open_file.take() {
             let preview = self.default_editor_preview(&path);
             self.open_file_in_editor(path, preview, ctx);
         }
 
-        // 9a2. Open notes in a pane
-        if let Some(ws_id) = pending_open_note {
-            let existing_id = self
-                .pane_state
-                .panes
-                .iter()
-                .find(|p| matches!(&p.content, PaneContent::NoteEditor(ne) if ne.workspace_id == ws_id))
-                .map(|p| p.id);
-            if let Some(pid) = existing_id {
-                self.activate_and_scroll_to_pane(pid);
-            } else {
-                let pane_id = self.pane_state.next_pane_id;
-                self.pane_state.next_pane_id += 1;
-                self.pane_state.panes.push(PaneEntry {
-                    id: pane_id,
-                    content: PaneContent::NoteEditor(NoteEditorState {
-                        workspace_id: ws_id,
-                        show_preview: self.notes_panel_preview,
-                    }),
-                    manual_width: None,
-                    last_size: (0, 0),
-                    labels: vec![],
-                    last_active_at: crate::util::now_millis(),
-                    workspace_id: self.active_group,
-                });
-                self.pane_state.pane_trees.insert(
-                    pane_id,
-                    PaneNode::Leaf {
-                        pane_id,
-                        last_size: (0, 0),
-                    },
-                );
-                self.pane_state
-                    .add_pane_to_group(self.pane_state.focused_group_id, pane_id, None);
-                self.activate_and_scroll_to_pane(pane_id);
-            }
-        }
-
-        // 9b. What was asked for in the git panel, and the diff of a file
-        // clicked there a moment ago.
-        if let Some(place) = &git_place {
-            for action in git_actions {
-                self.run_git_action(action, place, ctx);
-            }
-        }
+        // 9b. Notes in a pane and the git panel's buttons, and the diff of a
+        // file clicked there a moment ago.
+        let place = data.git_place.as_ref();
+        self.open_notes_and_run_git_from_right_panel(&mut open_later, place, ctx);
         self.open_clicked_diff(ctx);
         self.read_shown_diffs();
 
-        // 9c. Folder double-clicked in directory → open new terminal pane at that path
-        if let Some(dir_path) = open_terminal_at {
-            let pane_id = self.pane_state.next_pane_id;
-            self.pane_state.next_pane_id += 1;
-            self.pane_state.panes.push(PaneEntry {
-                id: pane_id,
-                content: PaneContent::DeferredTerminal {
-                    cwd: Some(dir_path),
-                    pending_command: None,
-                    saved_title: None,
-                    title_pinned: false,
-                    scrollback_file: None,
-                },
-                manual_width: None,
-                last_size: (0, 0),
-                labels: vec![],
-                last_active_at: crate::util::now_millis(),
-                workspace_id: self.active_group,
-            });
-            self.pane_state.pane_trees.insert(
-                pane_id,
-                PaneNode::Leaf {
-                    pane_id,
-                    last_size: (0, 0),
-                },
-            );
-            self.pane_state
-                .add_pane_to_group(self.pane_state.focused_group_id, pane_id, None);
-            self.activate_and_scroll_to_pane(pane_id);
-        }
+        // 9c. Folder double-clicked in directory → new terminal there
+        self.open_terminal_from_right_panel(open_later);
 
         // Drag-and-drop is *not* resolved here — this body runs once per
         // window and only the window under the pointer hit-tests a target, so

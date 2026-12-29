@@ -3,12 +3,15 @@
 //! in use, and works while typing in it.
 
 use super::pane::PaneContent;
+use super::shortcut_tips::shortcut_tooltip;
 use super::ui::find_bar::find_box_id;
 use super::ui::notes_header::note_is_markdown;
 use super::ui::preview_header::PreviewTips;
+use super::window_id;
 use super::App;
 use crate::search::TextSearchState;
-use crate::shortcuts::AppAction;
+use crate::shortcuts::{AppAction, ShortcutRegistry};
+use crate::workspace::WindowId;
 
 /// What the shortcut toggles.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -53,35 +56,26 @@ fn in_text_find_box(ctx: &egui::Context, focus: Option<egui::Id>, find: &TextSea
     find.active && focus == Some(find_box_id(ctx))
 }
 
+/// The hover text of the preview toggles, with the chord.
+pub(super) fn preview_tips(shortcuts: &ShortcutRegistry) -> PreviewTips {
+    PreviewTips::new(|tip| shortcut_tooltip(shortcuts, tip, AppAction::ToggleMarkdownPreview))
+}
+
+/// The right panel's notes preview in `window`, which takes the keyboard when
+/// clicked (as their text box does), so the shortcut finds them there.
+pub(super) fn notes_preview_id(window: Option<&WindowId>) -> egui::Id {
+    window_id(window, "notes_preview")
+}
+
 impl App {
     /// The preview toggles' hover text, with the shortcut.
     pub(super) fn preview_tips(&self) -> PreviewTips {
-        PreviewTips::new(|tip| self.shortcut_tooltip(tip, AppAction::ToggleMarkdownPreview))
+        preview_tips(&self.shortcut_registry)
     }
 
-    /// The right panel's notes preview, which takes the keyboard when
-    /// clicked (as their text box does), so the shortcut finds them there.
+    /// The right panel's notes preview (`notes_preview_id`).
     pub(super) fn notes_preview_id(&self) -> egui::Id {
-        self.vp_id("notes_preview")
-    }
-
-    /// Lets the right panel's preview hold the keyboard, as its text box
-    /// would, so the shortcut finds these notes after a click in them. Call
-    /// before drawing the preview: the area lies under it and senses no
-    /// clicks, so the preview's links still take theirs.
-    pub(super) fn notes_preview_takes_keyboard(&self, ui: &mut egui::Ui) {
-        let area = ui.interact(
-            ui.available_rect_before_wrap(),
-            self.notes_preview_id(),
-            egui::Sense::focusable_noninteractive(),
-        );
-        // egui gives a widget's focus up on a click over any other widget
-        // (a link here) as it draws it, so this comes after.
-        let clicked_inside =
-            ui.input(|i| i.pointer.any_click()) && ui.rect_contains_pointer(area.rect);
-        if clicked_inside {
-            area.request_focus();
-        }
+        notes_preview_id(self.current_window_id.as_ref())
     }
 
     /// Runs the shortcut, unless a dialog, a menu or another text field
@@ -139,12 +133,12 @@ impl App {
         );
         match target {
             Some(PreviewTarget::NotesPanel) => {
-                self.notes_panel_preview = !self.notes_panel_preview;
+                self.right_panel.view.notes_preview = !self.right_panel.view.notes_preview;
                 if panel_has_keyboard {
                     // The keyboard goes to what shows now: back in the text
                     // the user goes on typing, and the next press finds
                     // these notes again either way.
-                    let shown = if self.notes_panel_preview {
+                    let shown = if self.right_panel.view.notes_preview {
                         self.notes_preview_id()
                     } else {
                         self.notes_text_id()
@@ -162,8 +156,8 @@ impl App {
 
     /// The right panel's notes show and are Markdown.
     fn notes_panel_can_preview(&self) -> bool {
-        self.show_right_panel
-            && !self.notes_panel_collapsed
+        self.right_panel.view.shown
+            && !self.right_panel.view.notes_collapsed
             && note_is_markdown(self.note_store.link(self.active_group))
     }
 

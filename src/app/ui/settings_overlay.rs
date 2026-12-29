@@ -722,7 +722,7 @@ fn shortcut_row(ui: &mut egui::Ui, description: &str, keys: &str, os_reserved: b
             if os_reserved {
                 let warning_fg = theme::ensure_readable(t.yellow_rgb, t.surface0_rgb);
                 ui.label(
-                    egui::RichText::new(super::titlebar::OS_RESERVED_NOTE)
+                    egui::RichText::new(crate::app::shortcut_tips::OS_RESERVED_NOTE)
                         .size(theme::FONT_UI_SM)
                         .color(warning_fg),
                 )

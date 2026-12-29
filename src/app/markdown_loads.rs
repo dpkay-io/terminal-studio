@@ -59,7 +59,7 @@ impl super::App {
     pub(super) fn load_named_markdown(&self, path: PathBuf, ctx: &egui::Context) {
         let window = self.current_window_id.clone();
         let workspace = self.active_group;
-        let loads = self.markdown_loads.clone();
+        let loads = self.right_panel.markdown_loads.clone();
         let ctx = ctx.clone();
         crate::util::spawn_tracked(move || {
             let text = std::fs::read_to_string(&path).unwrap_or_default();
@@ -76,24 +76,27 @@ impl super::App {
     /// Each window's frame: shows the files read for it.
     pub(super) fn show_named_markdown(&mut self) {
         let window = self.current_window_id.clone();
-        for loaded in self.markdown_loads.take_for(window.as_ref()) {
+        for loaded in self.right_panel.markdown_loads.take_for(window.as_ref()) {
             let Loaded {
                 path,
                 text,
                 workspace,
                 ..
             } = loaded;
-            self.markdown_texts.set(path.clone(), text);
-            self.shown_md_tabs
+            self.right_panel.markdown_texts.set(path.clone(), text);
+            self.right_panel
+                .view
+                .md_tabs
                 .entry(workspace)
                 .or_default()
                 .insert(path.clone());
-            self.show_right_panel = true;
-            self.right_tab = super::pane::RightTab::Markdown(path);
+            self.right_panel.view.shown = true;
+            self.right_panel.view.tab = super::pane::RightTab::Markdown(path);
         }
         if window.is_none() {
             let windows = &self.extra_windows;
-            self.markdown_loads
+            self.right_panel
+                .markdown_loads
                 .keep_only(|id| windows.iter().any(|w| w.id == *id));
         }
     }

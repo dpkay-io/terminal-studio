@@ -8,7 +8,7 @@ use super::git_change::{Change, Outcome};
 use super::git_dialogs::{FileQuestion, RevertQuestion};
 use super::git_worker::{Changed, GitPlace};
 use super::pane::{FileDiffState, PaneContent, PaneEntry, RightTab};
-use super::ui::git_panel::{GitPanel, GitProblem, PanelAction};
+use super::ui::git_panel::{GitProblem, PanelAction};
 use super::App;
 use crate::pane_tree::PaneNode;
 use crate::theme;
@@ -38,29 +38,10 @@ impl App {
     /// The right panel's tab to draw: the files for as long as it is not
     /// known whether there are git changes to show.
     pub(super) fn drawn_right_tab(&self) -> RightTab {
-        match &self.right_tab {
+        match &self.right_panel.view.tab {
             RightTab::GitDiff if self.is_in_repository().is_none() => RightTab::Directory,
             tab => tab.clone(),
         }
-    }
-
-    pub(super) fn show_git_panel(
-        &mut self,
-        ui: &mut egui::Ui,
-        place: &GitPlace,
-    ) -> Vec<PanelAction> {
-        let watched = self.watch_state.as_ref();
-        let data = watched.and_then(|watched| watched.dir_data.get(&place.cwd));
-        let panel = GitPanel {
-            state: data.and_then(|data| data.git.as_ref()),
-            unpushed: data.map_or(&[], |data| &data.git_unpushed),
-            under_way: &self.workers.git_worker.under_way(&place.root),
-            problem: self.git_problems.get(&place.root),
-            refreshing: self.workers.git_worker.is_refreshing(&place.cwd),
-            staging: self.files_being_staged.get(&place.root),
-            root: &place.root,
-        };
-        panel.show(ui, &mut self.drag_state)
     }
 
     /// Does what was asked for in the panel of `place`.

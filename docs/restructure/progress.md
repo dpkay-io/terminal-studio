@@ -153,3 +153,12 @@ Left for later tasks:
 `ui_kit` has `TabStrip` (the right panel's tabs), `ListRow` (the command palette's rows; `list_item` is gone), `SectionHeader` (the settings' captions, the git panel's list titles, the workspaces' header; `collapse_arrow` also in the notes), `EmptyState` (the panes', switcher's, file list's and git panel's notices) and `scroll_area` (the side panel's lists, the previews, editors, diffs, conflicts and the palette). `animated_hover` moved to `ui_kit`. controls.md says how the big rows fit.
 
 Left out of the plan's signatures: `TabStripResponse` has no context menu (the tabs have none), and `ListRow` takes `selected(bool)`, not `RowState`, which is the session list's three states with no second user yet (Task 24).
+
+## Task 15: the first feature folder
+
+`src/app/features/right_panel/` is the shape the later features copy (CLAUDE.md, "Features"). The view gets the parts of `App` it uses by name (`RightPanelParts`), never `App`, and returns actions. Where the frame applies them at two moments, `apply_<name>` hands back a type holding what waits.
+
+Left for later tasks:
+
+- Tabs that run no shell are still built by hand (`PaneEntry { .. }`) in `open_paths.rs`, `conflict_pane.rs`, `git_actions.rs` (`new_diff_pane`), `split_terminal.rs`, `new_pane_scope.rs`, `state.rs`, `ui/dialogs.rs` and `ui/left_panel/context_menu.rs`; `PaneState::add_tab` (`new_tab.rs`) is the one way they can move to.
+- `md_prefer_preview` and `auto_opened_md` are not the panel's alone: the editor and the terminal's links use them (Task 17).

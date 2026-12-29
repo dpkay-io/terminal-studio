@@ -45,7 +45,8 @@ pub(in crate::app::testkit) fn pending(app: &App, shells: &ShellLink) -> Vec<Str
     if let Some(watch) = &app.watch_state {
         // Asked for when the active pane's folder changed.
         let missing = app
-            .last_right_panel_cwd
+            .right_panel
+            .followed_cwd
             .as_ref()
             .filter(|cwd| cwd.is_dir() && !watch.dir_data.contains_key(*cwd));
         if let Some(cwd) = missing {
@@ -73,9 +74,15 @@ pub(in crate::app::testkit) fn pending(app: &App, shells: &ShellLink) -> Vec<Str
         }
     }
     for (what, busy) in [
-        ("folders in the file tree", app.folder_listings.is_reading()),
+        (
+            "folders in the file tree",
+            app.right_panel.folder_listings.is_reading(),
+        ),
         ("loaded files", !app.file_reads.lock().is_empty()),
-        ("loaded Markdown", !app.markdown_loads.is_empty()),
+        (
+            "loaded Markdown",
+            !app.right_panel.markdown_loads.is_empty(),
+        ),
         ("a push", app.workers.git_worker.is_at_a_long_change()),
         (
             "the search through sessions",
@@ -86,7 +93,10 @@ pub(in crate::app::testkit) fn pending(app: &App, shells: &ShellLink) -> Vec<Str
             app.workers.file_search_worker.is_searching()
                 || app.workers.palette_file_search.is_searching(),
         ),
-        ("texts of Markdown tabs", app.markdown_texts.is_reading()),
+        (
+            "texts of Markdown tabs",
+            app.right_panel.markdown_texts.is_reading(),
+        ),
     ] {
         if busy {
             waiting.push(what.into());

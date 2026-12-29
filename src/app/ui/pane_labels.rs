@@ -9,6 +9,7 @@ use super::super::pane::{PaneContent, SessionEntry};
 use super::super::title::{effective_title, session_title};
 use super::super::App;
 use crate::notes::NoteKey;
+use crate::workspace::WorkspaceStore;
 use std::path::{Path, PathBuf};
 
 /// The group of panes outside every workspace, as the left nav names it.
@@ -27,6 +28,14 @@ fn note_title(owner: Option<&str>) -> String {
     match owner {
         Some(name) => format!("{NOTES_TITLE}{NOTES_OWNER_SEPARATOR}{name}"),
         None => NOTES_TITLE.to_string(),
+    }
+}
+
+/// What the note of `key` is called.
+pub(in crate::app) fn title_of_note(workspaces: &WorkspaceStore, key: NoteKey) -> String {
+    match key {
+        None => note_title(Some(OTHER_GROUP_NAME)),
+        Some(id) => note_title(workspaces.find(id).map(|w| w.name.as_str())),
     }
 }
 
@@ -201,10 +210,7 @@ impl App {
     /// window title and dialogs: "Notes · <workspace>" ("Notes · Other" for
     /// the notes of panes outside every workspace).
     pub(in crate::app) fn note_title(&self, key: NoteKey) -> String {
-        match key {
-            None => note_title(Some(OTHER_GROUP_NAME)),
-            Some(id) => note_title(self.workspace_store.find(id).map(|w| w.name.as_str())),
-        }
+        title_of_note(&self.workspace_store, key)
     }
 
     /// Name for a new untitled buffer, after the ones already open.

@@ -235,7 +235,7 @@ impl App {
             return;
         }
 
-        let tabs = self.shown_md_tabs.get(&self.active_group);
+        let tabs = self.right_panel.view.md_tabs.get(&self.active_group);
         let just_written = self.terminal_links.markdown_files(sid).find(|path| {
             !self.auto_opened_md.contains(*path)
                 && !tabs.is_some_and(|tabs| tabs.contains(*path))
