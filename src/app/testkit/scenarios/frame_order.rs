@@ -3,7 +3,8 @@
 //! the next frame, that meets the key read there: the order in which what the
 //! panes ask for is done, once they are drawn.
 
-use egui::PointerButton;
+use egui::{Event, Key, Modifiers, PointerButton, Pos2};
+use serde_json::json;
 
 use super::splits::{on_bar, place_of};
 use super::tabs::in_bar;
@@ -31,6 +32,14 @@ pub(super) fn all() -> Vec<Scenario> {
                 "a_numbered_tab_asked_after_a_click_is_of_the_split_clicked",
                 numbered_after_a_click,
             ),
+            (
+                "a_split_by_the_bars_button_is_undone_by_the_next_key",
+                split_then_unsplit_all,
+            ),
+            (
+                "a_tab_clicked_right_after_the_split_button_is_gone_to_after_the_split",
+                tab_click_after_the_split_button,
+            ),
             ("split_by_key_after_the_bars_button", key_after_the_bar),
             (
                 "a_restored_tab_picked_by_key_starts_in_that_frame",
@@ -44,7 +53,7 @@ pub(super) fn all() -> Vec<Scenario> {
 /// Lets go of the button held at `at` and presses the keys of `actions`, both
 /// before one frame. A click is what the release makes of it, and the keys
 /// wait for the frame after it.
-fn click_as_keys_arrive(h: &mut Harness, at: egui::Pos2, actions: &[AppAction]) {
+fn click_as_keys_arrive(h: &mut Harness, at: Pos2, actions: &[AppAction]) {
     h.move_to(at);
     h.probe();
     h.button(PointerButton::Primary, true);
@@ -87,6 +96,74 @@ fn unsplit_then_closed(h: &mut Harness) {
     h.record("the tab kept in front closed");
 }
 
+/// The bar's split button and a chord for Unsplit All likewise: the split is
+/// made first, then every tab, the new one too, is in one.
+fn split_then_unsplit_all(h: &mut Harness) {
+    let bound = json!([
+        { "action": "unsplit_all", "ctrl": true, "shift": true, "alt": true, "key": "F1" }
+    ]);
+    h.data_file("keybindings.json", &bound.to_string());
+    h.start_in_alpha();
+    let pane = place_of(h, 1);
+    let to_the_right = on_bar(h, pane, "\u{229e}");
+    h.move_to(to_the_right);
+    h.probe();
+    h.button(PointerButton::Primary, true);
+    h.send_button(PointerButton::Primary, false);
+    let all = Modifiers::COMMAND | Modifiers::SHIFT | Modifiers::ALT;
+    h.keys_at_once(&[(all, Key::F1)]);
+    assert_eq!(sessions_in_splits(h), [vec![1, 2]]);
+    h.record("one split with both");
+}
+
+/// The bar's split button, and a tab clicked before the next frame: that
+/// frame makes the split first, beside the tab that was in front, so the new
+/// terminal starts in its folder, then goes to the tab clicked.
+fn tab_click_after_the_split_button(h: &mut Harness) {
+    h.setting("show_tab_bar", true);
+    h.start_in_alpha();
+    let first = h.name_of(1);
+    h.rename_tab(&first, "one");
+    h.open_terminal();
+    let elsewhere = h.work().join("alpha").join("elsewhere");
+    std::fs::create_dir(&elsewhere).expect("a folder");
+    h.shell_goes_to(1, &elsewhere);
+    let pane = place_of(h, 2);
+    let to_the_right = on_bar(h, pane, "\u{229e}");
+    let tab = in_bar(h, "one");
+    h.move_to(to_the_right);
+    h.probe();
+    h.button(PointerButton::Primary, true);
+    // The button is let go and the tab pressed before one frame.
+    h.send_button(PointerButton::Primary, false);
+    press_at(h, tab, true);
+    h.frame();
+    press_at(h, tab, false);
+    h.frame();
+    assert_eq!(sessions_in_splits(h), [vec![1, 2], vec![3]]);
+    let p = h.probe();
+    let front = p.focused_pane.and_then(|id| p.pane(id)?.session);
+    assert_eq!(front, Some(1), "the tab clicked has the keyboard");
+    let new = &p.sessions[2].cwd;
+    assert!(
+        !new.ends_with("elsewhere"),
+        "split beside the other tab: {new}"
+    );
+    h.record("split, then gone to the tab");
+}
+
+/// Presses or lets go of the pointer's button at `at`, moving it there,
+/// without drawing.
+fn press_at(h: &mut Harness, at: Pos2, pressed: bool) {
+    h.send(Event::PointerMoved(at));
+    h.send(Event::PointerButton {
+        pos: at,
+        button: PointerButton::Primary,
+        pressed,
+        modifiers: Modifiers::NONE,
+    });
+}
+
 /// A tab clicked in the tab bar, then a split asked by key: the new terminal
 /// is beside the tab clicked and starts in its folder.
 fn split_after_a_tab_click(h: &mut Harness) {
@@ -117,7 +194,7 @@ fn numbered_after_a_click(h: &mut Harness) {
     h.press_shortcut(AppAction::SplitHorizontal);
     h.settle("two splits", |p| p.sessions.len() == 3);
     let left = place_of(h, 2);
-    let bar = egui::Pos2::new(left.min.x + 20.0, left.max.y + 10.0);
+    let bar = Pos2::new(left.min.x + 20.0, left.max.y + 10.0);
     click_as_keys_arrive(h, bar, &[AppAction::SwitchToTab1]);
     let p = h.probe();
     let front = p.focused_pane.and_then(|id| p.pane(id)?.session);
