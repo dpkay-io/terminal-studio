@@ -17,12 +17,7 @@ impl App {
     /// that runs until the shell's next prompt.
     pub(in crate::app) fn type_into_terminal(&mut self, sid: u32, bytes: Vec<u8>) {
         self.terminal.wheel_left_over.remove(&sid);
-        let Some(entry) = self
-            .session_state
-            .sessions
-            .iter_mut()
-            .find(|entry| entry.id == sid)
-        else {
+        let Some(entry) = self.session_state.find_mut(sid) else {
             return;
         };
         entry.restore_scroll_ready = false;

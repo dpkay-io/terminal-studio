@@ -4,7 +4,7 @@
 
 use crate::app::App;
 use crate::renderer::terminal_pass::TerminalGeometry;
-use crate::theme;
+use crate::{theme, ui_kit};
 
 /// The text being composed, and in which terminal.
 #[derive(Debug, Default)]
@@ -109,7 +109,6 @@ fn below_the_output(geo: &TerminalGeometry) -> egui::Rect {
 
 /// Draws `text` over the terminal from its cursor on, underlined, moved left
 /// when it would run past the right edge.
-#[expect(clippy::disallowed_methods, reason = "restructure: Task 17")]
 fn paint_composing(
     ui: &egui::Ui,
     geo: &TerminalGeometry,
@@ -119,7 +118,7 @@ fn paint_composing(
 ) {
     let t = theme::active();
     let painter = ui.painter().with_clip_rect(geo.rect);
-    let font = egui::FontId::monospace(font_size);
+    let font = ui_kit::terminal_font(font_size);
     let galley = painter.layout_no_wrap(text.to_owned(), font, t.text);
     let left = caret
         .left()

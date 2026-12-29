@@ -8,16 +8,18 @@
 use std::time::{Duration, Instant};
 
 use alacritty_terminal::grid::Scroll;
+use alacritty_terminal::term::Term;
 
 use crate::app::pane::TermSelection;
 use crate::app::App;
-use crate::renderer::terminal_pass::TerminalGeometry;
-use crate::terminal::selection::{GridPoint, SelectionAutoscroll};
+use crate::terminal::selection::{line_at, word_at, GridPoint, SelectionAutoscroll};
 
 /// Presses further apart than this are each a single click.
 const MULTI_CLICK_WITHIN: Duration = Duration::from_millis(400);
-/// A third click selects a line; one more counts as the third again.
-const MOST_CLICKS: u8 = 3;
+/// The second click in a row selects a word, the third a line; one more counts
+/// as the third again.
+const WORD_CLICKS: u8 = 2;
+const LINE_CLICKS: u8 = 3;
 
 /// The terminal selection: there is one for all terminals.
 #[derive(Default)]
@@ -51,7 +53,7 @@ impl Clicks {
     pub(in crate::app) fn press(&mut self, cell: (u16, u16), now: Instant) -> u8 {
         let again = self.last_cell == cell && now.duration_since(self.last_at) < MULTI_CLICK_WITHIN;
         self.count = if again {
-            (self.count + 1).min(MOST_CLICKS)
+            (self.count + 1).min(LINE_CLICKS)
         } else {
             1
         };
@@ -66,7 +68,74 @@ impl Clicks {
     }
 }
 
+impl SelectionState {
+    /// Drops what is selected. A drag going on stays one.
+    pub(in crate::app) fn clear_range(&mut self) {
+        self.range = None;
+        self.session = None;
+    }
+}
+
+/// What the `clicks`th press in a row on `cell` selects, and whether a drag
+/// from it extends that. `None`, on a line the grid doesn't hold, leaves the
+/// selection as it is.
+fn selection_of_press<T>(
+    term: &Term<T>,
+    clicks: u8,
+    cell: (u16, u16),
+) -> Option<(TermSelection, bool)> {
+    let at = GridPoint::from_screen(cell.0, cell.1, term.grid().display_offset());
+    match clicks {
+        WORD_CLICKS => word_at(term, at).map(|word| (word, false)),
+        LINE_CLICKS => Some((line_at(term, at), false)),
+        _ => Some((TermSelection::at(at), true)),
+    }
+}
+
 impl App {
+    /// A primary press on `cell` of terminal `sid`.
+    pub(super) fn select_by_press(&mut self, sid: u32, cell: (u16, u16)) {
+        let clicks = self.terminal.clicks.press(cell, crate::clock::now());
+        let Some(entry) = self.session_state.find(sid) else {
+            return;
+        };
+        let selected = selection_of_press(&entry.session.read().term, clicks, cell);
+        if let Some((range, dragging)) = selected {
+            self.terminal.selection.range = Some(range);
+            self.terminal.selection.dragging = dragging;
+            self.terminal.selection.session = Some(sid);
+        }
+    }
+
+    /// The primary button let go: a single click that dragged nowhere selects
+    /// nothing.
+    pub(super) fn end_selection_press(&mut self) {
+        self.terminal.selection.dragging = false;
+        let clicked_only = self.terminal.clicks.count() <= 1
+            && self
+                .terminal
+                .selection
+                .range
+                .as_ref()
+                .is_some_and(TermSelection::is_single_cell);
+        if clicked_only {
+            self.terminal.selection.clear_range();
+        }
+    }
+
+    /// Whether `sid` has a terminal selection.
+    pub(in crate::app) fn has_selection_in(&self, sid: u32) -> bool {
+        self.selection_session() == Some(sid)
+    }
+
+    /// The terminal holding the selection, if there is one.
+    pub(in crate::app) fn selection_session(&self) -> Option<u32> {
+        self.terminal
+            .selection
+            .session
+            .filter(|_| self.terminal.selection.range.is_some())
+    }
+
     /// Follows the pointer with the selection being dragged, if any.
     /// Before the frame's pointer events, so a press this frame starts a
     /// new drag only from the next frame on.
@@ -139,14 +208,6 @@ impl App {
         }
     }
 
-    /// Where this window drew terminal `sid` this frame.
-    pub(in crate::app) fn drawn_terminal(&self, sid: u32) -> Option<&TerminalGeometry> {
-        self.terminal
-            .drawn
-            .iter()
-            .find(|geo| geo.session_id == Some(sid))
-    }
-
     /// Drops the terminal selection and any drag of it.
     pub(in crate::app) fn cancel_terminal_selection(&mut self) {
         self.terminal.selection.dragging = false;
@@ -159,6 +220,7 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use alacritty_terminal::vte::ansi::{Processor, StdSyncHandler};
 
     const CELL: (u16, u16) = (4, 2);
 
@@ -172,6 +234,28 @@ mod tests {
             .collect();
         assert_eq!(counts, [1, 2, 3, 3]);
         assert_eq!(clicks.count(), 3);
+    }
+
+    fn shown(text: &str) -> crate::terminal::Session {
+        let mut session = crate::terminal::Session::new_for_test(1, 20, 4);
+        let mut processor: Processor<StdSyncHandler> = Processor::new();
+        processor.advance(&mut session.term, text.as_bytes());
+        session
+    }
+
+    #[test]
+    fn the_second_press_selects_a_word_the_third_a_line_others_begin_a_drag() {
+        let session = shown("two words");
+        let picked = |clicks, col| {
+            selection_of_press(&session.term, clicks, (col, 0)).map(|(range, dragging)| {
+                let text = crate::terminal::selection::selected_text(&session.term, &range);
+                (text, dragging)
+            })
+        };
+        assert_eq!(picked(1, 5), Some(("o".to_owned(), true)));
+        assert_eq!(picked(2, 5), Some(("words".to_owned(), false)));
+        assert_eq!(picked(3, 5), Some(("two words".to_owned(), false)));
+        assert_eq!(picked(2, 25), None, "past the last column");
     }
 
     #[test]

@@ -88,6 +88,33 @@ impl App {
         }
     }
 
+    /// Tab and split chords from an editor, which otherwise keeps every key
+    /// for typing; the terminals' key handling runs the same ones. Not while
+    /// a rename field, a filter box or a menu has the keyboard: the keys are
+    /// theirs then.
+    pub(super) fn run_editor_layout_keys(
+        &mut self,
+        ctx: &egui::Context,
+        active_is_editor: bool,
+        modal_open: bool,
+        requests: &mut LayoutRequests,
+    ) {
+        let text_box_keys_apply = !modal_open && self.text_box_layout_keys_apply(ctx);
+        if active_is_editor && text_box_keys_apply {
+            while let Some(action) = ctx.input_mut(|i| {
+                self.shortcut_registry
+                    .consume_where(i, AppAction::arranges_layout)
+            }) {
+                self.apply_layout_shortcut(action, requests);
+            }
+        }
+        // Ctrl+Tab held back from a text box (`raw_input_hook`, or
+        // `hold_extra_window_keys` in an extra window).
+        if (active_is_editor || self.notes_has_focus(ctx)) && text_box_keys_apply {
+            self.run_held_layout_keys(requests);
+        }
+    }
+
     /// Layout chords `raw_input_hook` kept away from a focused text box
     /// (Ctrl+Tab), run like the editor's other layout shortcuts.
     pub(super) fn run_held_layout_keys(&mut self, requests: &mut LayoutRequests) {

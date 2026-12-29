@@ -1,5 +1,5 @@
-//! The terminal's right-click menu (Copy, Paste, Search, Select All), and the
-//! copy / paste actions it shares with ⌘C / ⌘V.
+//! The terminal's right-click menu (Copy, Paste, Search, Select All). Copy and
+//! Paste are those of ⌘C / ⌘V (`input/clipboard.rs`).
 //!
 //! The menu is drawn on every frame it is open, apart from the terminal's
 //! input handling. That handling stands down while any floating layer is
@@ -8,14 +8,11 @@
 //! stayed nearly see-through, under the terminal's text and selection.
 
 use crate::ui_kit::MenuItem;
-use alacritty_terminal::{
-    grid::{Dimensions, Scroll},
-    term::TermMode,
-};
+use alacritty_terminal::grid::Dimensions;
 
-use super::input::typing::submits_a_command;
+use super::input::read_clipboard_text;
 use crate::app::find_in_tab::open_terminal_find;
-use crate::app::{feedback, input, App, TermSelection};
+use crate::app::{App, TermSelection};
 use crate::shortcuts::AppAction;
 use crate::terminal::selection::GridPoint;
 
@@ -144,73 +141,6 @@ impl App {
         self.terminal.menu_pos = None;
     }
 
-    /// Whether `sid` has a terminal selection.
-    pub(in crate::app) fn has_selection_in(&self, sid: u32) -> bool {
-        self.selection_session() == Some(sid)
-    }
-
-    /// The terminal holding the selection, if there is one.
-    pub(in crate::app) fn selection_session(&self) -> Option<u32> {
-        self.terminal
-            .selection
-            .session
-            .filter(|_| self.terminal.selection.range.is_some())
-    }
-
-    /// Copies `sid`'s selection to the clipboard, flashes the pane and
-    /// clears the selection. Returns false (and does nothing) when `sid` has
-    /// no selection.
-    pub(in crate::app) fn copy_terminal_selection(
-        &mut self,
-        ctx: &egui::Context,
-        sid: u32,
-    ) -> bool {
-        if !self.has_selection_in(sid) {
-            return false;
-        }
-        if let Some(idx) = self.session_state.sessions.iter().position(|e| e.id == sid) {
-            let text = self.extract_selected_text(idx);
-            if !text.is_empty() {
-                ctx.copy_text(text);
-                self.flash_terminal_pane(sid);
-            }
-        }
-        self.terminal.selection.range = None;
-        self.terminal.selection.session = None;
-        true
-    }
-
-    /// Pastes `text` into `sid` (bracketed when the program asked for it),
-    /// scrolled to the bottom, and flashes the pane.
-    pub(in crate::app) fn paste_into_terminal(&mut self, sid: u32, text: &str) {
-        self.terminal.wheel_left_over.remove(&sid);
-        let Some(entry) = self.session_state.find(sid) else {
-            return;
-        };
-        let bracketed = {
-            let mut session = entry.session.write();
-            session.term.scroll_display(Scroll::Bottom);
-            let bracketed = session.term.mode().contains(TermMode::BRACKETED_PASTE);
-            if !bracketed && submits_a_command(text.as_bytes()) {
-                session.prompt_ready = false;
-            }
-            bracketed
-        };
-        let _ = entry.pty_tx.try_send(input::paste_bytes(text, bracketed));
-        self.flash_terminal_pane(sid);
-    }
-
-    /// Flashes the pane showing terminal `sid`: the one copied from or
-    /// pasted into, which need not be the focused one.
-    fn flash_terminal_pane(&mut self, sid: u32) {
-        if let Some(pid) = self.pane_state.terminal_pane_of(sid) {
-            self.flash.trigger(
-                feedback::FlashTarget::Pane(pid),
-                feedback::FlashKind::Neutral,
-            );
-        }
-    }
-
     /// Selects every visible line of `sid`.
     fn select_all_visible(&mut self, sid: u32) {
         let Some(geo) = &self.terminal.window.geo else {
@@ -239,62 +169,11 @@ impl App {
     }
 }
 
-/// The clipboard's text, if it holds any.
-fn read_clipboard_text() -> Option<String> {
-    crate::desktop::desktop()
-        .clipboard()
-        .map_err(|e| log::debug!("clipboard read failed: {e}"))
-        .ok()
-}
-
-/// Where ⌘C / Ctrl+C goes in the terminals.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(in crate::app) enum CopyKeyTarget {
-    /// Copy the selection, which is in this terminal.
-    Selection(u32),
-    /// No selection: the focused terminal gets the key.
-    Focused(u32),
-    Nothing,
-}
-
-/// The selection's own terminal first (it may not be the focused one),
-/// else the focused terminal.
-pub(in crate::app) fn copy_key_target(
-    selection: Option<u32>,
-    focused: Option<u32>,
-) -> CopyKeyTarget {
-    match (selection, focused) {
-        (Some(sid), _) => CopyKeyTarget::Selection(sid),
-        (None, Some(sid)) => CopyKeyTarget::Focused(sid),
-        (None, None) => CopyKeyTarget::Nothing,
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     const COPY_H: f32 = 22.0;
-
-    #[test]
-    fn copy_takes_the_selection_from_its_own_terminal() {
-        // A selection in terminal 2 while terminal 1 has the keyboard.
-        assert_eq!(
-            copy_key_target(Some(2), Some(1)),
-            CopyKeyTarget::Selection(2)
-        );
-        assert_eq!(copy_key_target(Some(2), None), CopyKeyTarget::Selection(2));
-        assert_eq!(
-            copy_key_target(Some(1), Some(1)),
-            CopyKeyTarget::Selection(1)
-        );
-    }
-
-    #[test]
-    fn copy_without_a_selection_goes_to_the_focused_terminal() {
-        assert_eq!(copy_key_target(None, Some(1)), CopyKeyTarget::Focused(1));
-        assert_eq!(copy_key_target(None, None), CopyKeyTarget::Nothing);
-    }
 
     const POS: egui::Pos2 = egui::pos2(40.0, 40.0);
 

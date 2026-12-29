@@ -63,6 +63,15 @@ pub fn one_line_wrap(max_width: f32) -> egui::text::TextWrapping {
     }
 }
 
+/// The terminal's font at `size`: what its cells are measured and typed in.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "ui_kit is where the controls are built from egui"
+)]
+pub fn terminal_font(size: f32) -> egui::FontId {
+    egui::FontId::monospace(size)
+}
+
 /// [`elided`] in the UI's own font at `size`, for a caller that names none.
 #[expect(
     clippy::disallowed_methods,

@@ -1938,18 +1938,6 @@ impl App {
         }
     }
 
-    pub(super) fn extract_selected_text(&self, session_idx: usize) -> String {
-        match (
-            &self.terminal.selection.range,
-            self.session_state.sessions.get(session_idx),
-        ) {
-            (Some(sel), Some(entry)) => {
-                crate::terminal::selection::selected_text(&entry.session.read().term, sel)
-            }
-            _ => String::new(),
-        }
-    }
-
     /// The title bar's system monitor: CPU and RAM, one 11 px row each
     /// (the bar is 28 px tall), with the network rate in its hover text.
     #[expect(clippy::disallowed_methods, reason = "restructure: Task 23")]

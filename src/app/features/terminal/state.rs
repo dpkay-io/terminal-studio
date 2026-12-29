@@ -7,6 +7,7 @@ use super::input::ime::TerminalIme;
 use super::input::mouse_reports::MouseReports;
 use super::input::selection::{Clicks, SelectionState};
 use super::links::TerminalLinks;
+use crate::app::App;
 use crate::renderer::terminal_pass::TerminalGeometry;
 use crate::search::SearchState;
 
@@ -66,5 +67,35 @@ impl TerminalState {
             menu_pos: None,
             held_keys: Vec::new(),
         }
+    }
+}
+
+impl TerminalState {
+    /// The terminal the pointer's events are for: the one under it, else the
+    /// focused one.
+    pub(in crate::app) fn pointed_at(&self, focused: Option<u32>) -> Option<u32> {
+        self.window
+            .geo
+            .as_ref()
+            .and_then(|geo| geo.session_id)
+            .or(focused)
+    }
+
+    /// Whether the pointer is at or dragging that terminal's scrollbar.
+    pub(in crate::app) fn scrollbar_in_use(&self) -> bool {
+        self.window
+            .geo
+            .as_ref()
+            .is_some_and(|geo| geo.scrollbar_hovered || geo.scrollbar_drag_offset.is_some())
+    }
+}
+
+impl App {
+    /// Where this window drew terminal `sid` this frame.
+    pub(in crate::app) fn drawn_terminal(&self, sid: u32) -> Option<&TerminalGeometry> {
+        self.terminal
+            .drawn
+            .iter()
+            .find(|geo| geo.session_id == Some(sid))
     }
 }
