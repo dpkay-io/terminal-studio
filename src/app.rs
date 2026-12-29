@@ -17,6 +17,7 @@ use saved_output::HeldOutput;
 
 mod actions;
 mod back_navigation;
+mod claude_ids;
 pub(crate) mod claude_session;
 mod close_guard;
 mod closed_session_saves;
@@ -1486,37 +1487,7 @@ impl App {
         // click, and its terminal is ready by the next frame.
         self.start_shown_restored_sessions(ctx);
 
-        // 5c. Sync Claude session IDs from foreground worker to session entries.
-        {
-            let mut new_claude_capture = false;
-            for entry in &mut self.session_state.sessions {
-                if let Some(id) = self
-                    .workers
-                    .foreground_worker
-                    .get_claude_session_id(entry.id)
-                {
-                    if entry.claude_session_id.as_ref() != Some(&id) {
-                        entry.claude_session_id = Some(id);
-                        new_claude_capture = true;
-                    }
-                } else if entry.claude_session_id.is_some()
-                    && self.workers.foreground_worker.has_polled(entry.id)
-                    && !entry
-                        .pending_command
-                        .as_ref()
-                        .is_some_and(|c| c.contains("claude"))
-                {
-                    // Worker has polled but doesn't report Claude, and no pending
-                    // Claude command waiting to fire. Clear the stale tag.
-                    // No save_session() here — the next natural save picks it up,
-                    // giving the worker time to re-detect if Claude is still booting.
-                    entry.claude_session_id = None;
-                }
-            }
-            if new_claude_capture {
-                self.save_session();
-            }
-        }
+        self.take_claude_ids();
 
         for toggle_id in editor_preview_toggles {
             self.toggle_pane_preview(toggle_id);

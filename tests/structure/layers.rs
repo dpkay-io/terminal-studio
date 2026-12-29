@@ -116,6 +116,7 @@ const APP: &[&str] = &[
     "src/app.rs",
     "src/app/actions.rs",
     "src/app/back_navigation.rs",
+    "src/app/claude_ids.rs",
     "src/app/close_guard.rs",
     "src/app/commit_dialog.rs",
     "src/app/conflict_pane.rs",
