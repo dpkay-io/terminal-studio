@@ -20,8 +20,7 @@ src/app/ui/pane_renderer.rs 1
 src/app/ui/settings_overlay.rs 7
 src/app/ui/titlebar.rs 8
 src/app/ui/titlebar_icons.rs 1
-src/renderer/term_mesh.rs 1
-src/renderer/terminal_pass.rs 4
+src/renderer/terminal_pass.rs 3
 src/syntax.rs 1
 src/theme.rs 8
 src/ui_kit/button.rs 1

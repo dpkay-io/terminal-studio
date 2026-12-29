@@ -47,12 +47,8 @@ pub(super) struct AtlasStamp {
 const ATLAS_PROBE: &str = "M";
 
 impl AtlasStamp {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "a probe in the terminal's own font"
-    )]
     pub(super) fn now(ui: &egui::Ui) -> Self {
-        let font = FontId::monospace(crate::theme::FONT_TERM);
+        let font = crate::ui_kit::terminal_font(crate::theme::FONT_TERM);
         ui.fonts_mut(|f| Self {
             probe: f.layout_no_wrap(ATLAS_PROBE.to_owned(), font, egui::Color32::WHITE),
             image_size: f.font_image_size(),

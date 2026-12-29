@@ -7,7 +7,7 @@ use crate::app::input::key_to_pty_bytes;
 use crate::app::App;
 
 /// Whether typing `bytes` hands the shell a command: Enter is among them.
-pub(in crate::app) fn submits_a_command(bytes: &[u8]) -> bool {
+pub(super) fn submits_a_command(bytes: &[u8]) -> bool {
     bytes.iter().any(|b| matches!(b, b'\r' | b'\n'))
 }
 
@@ -15,7 +15,7 @@ impl App {
     /// Types `bytes` into terminal `sid`: its view goes back to the live
     /// screen, and Enter starts the clock of a command (`command_start_times`)
     /// that runs until the shell's next prompt.
-    pub(in crate::app) fn type_into_terminal(&mut self, sid: u32, bytes: Vec<u8>) {
+    pub(super) fn type_into_terminal(&mut self, sid: u32, bytes: Vec<u8>) {
         self.terminal.wheel_left_over.remove(&sid);
         let Some(entry) = self.session_state.find_mut(sid) else {
             return;
@@ -34,7 +34,7 @@ impl App {
     }
 
     /// Sends terminal `sid` a key press, if it is one a terminal knows.
-    pub(in crate::app) fn press_terminal_key(
+    pub(super) fn press_terminal_key(
         &mut self,
         sid: Option<u32>,
         key: &egui::Key,

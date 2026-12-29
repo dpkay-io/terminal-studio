@@ -55,7 +55,7 @@ fn takes_composed_text(modifiers: &egui::Modifiers, composing: bool) -> bool {
 
 impl App {
     /// An input method's event for terminal `sid`.
-    pub(in crate::app) fn terminal_ime_event(&mut self, sid: u32, event: &egui::ImeEvent) {
+    pub(super) fn terminal_ime_event(&mut self, sid: u32, event: &egui::ImeEvent) {
         match event {
             egui::ImeEvent::Preedit { text, .. } => self.terminal.window.ime.compose(sid, text),
             egui::ImeEvent::Commit(text) => {
@@ -71,7 +71,7 @@ impl App {
 
     /// While terminal `sid` has the keyboard: tells the input method where
     /// its cursor is and draws the text being composed there.
-    pub(in crate::app) fn show_terminal_ime(&mut self, ui: &egui::Ui, sid: u32) {
+    pub(super) fn show_terminal_ime(&mut self, ui: &egui::Ui, sid: u32) {
         let Some(geo) = self.drawn_terminal(sid) else {
             return;
         };

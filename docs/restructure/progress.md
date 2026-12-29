@@ -167,7 +167,7 @@ Left for later tasks:
 
 `src/app/features/terminal/` (CLAUDE.md, "Features") has no `view`, `Data` or actions: the renderer draws a terminal and its input acts at once, in the events' order, so its parts are `App` methods over `TerminalState`. `input/mod.rs` holds the order of a frame.
 
-What is pinned of that order, by scenarios: the focus report before the text typed in the same frame, the terminal a frame's events go to read once per frame, and text in the frame whose right press opens the menu (`terminal/several_events_in_one_frame`). Not pinned: that the drag over a widget is read before the selection drag and the mouse reports change what it goes by, and that the selection drag runs before the mouse reports are settled; no input was found that tells the orders apart.
+What is pinned of that order, by scenarios: the focus report before the text typed in the same frame and text in the frame whose right press opens the menu (`terminal/several_events_in_one_frame`); the focused terminal read once per frame (`terminal/the_focus_moved_within_a_frame`: Alt and an arrow move the focus inside the event loop); whether a widget drags over a terminal asked before the selection drag (the last step of `terminal/presses_on_a_panel_edge`). Not pinned: that both are read before the mouse reports are settled, and that the selection drag runs before that; no input that tells those apart was looked for beyond the two above.
 
 Left for later tasks:
 

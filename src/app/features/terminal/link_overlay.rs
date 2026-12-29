@@ -3,10 +3,12 @@
 
 use std::path::PathBuf;
 
-use super::links::{was_just_written, Link, Target, View, UNDERLINE_WIDTH};
+use super::links::{was_just_written, Link, Target, View};
 use crate::app::{input, App};
 use crate::renderer::terminal_pass::TerminalGeometry;
 use crate::theme;
+
+const UNDERLINE_WIDTH: f32 = 1.5;
 
 impl App {
     /// Finds the links the terminals show, underlines the one under the

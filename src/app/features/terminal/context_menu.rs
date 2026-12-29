@@ -27,7 +27,7 @@ const MENU_MIN_WIDTH: f32 = 140.0;
 
 /// What a click in the menu asks for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(in crate::app) enum TermMenuAction {
+enum TermMenuAction {
     Copy,
     Paste,
     Search,
@@ -36,7 +36,7 @@ pub(in crate::app) enum TermMenuAction {
 
 /// Draws the menu's items and returns the one clicked. Copy is disabled
 /// when nothing is selected.
-pub(in crate::app) fn menu_items(
+fn menu_items(
     ui: &mut egui::Ui,
     has_selection: bool,
     search_label: &str,
@@ -62,7 +62,7 @@ pub(in crate::app) fn menu_items(
 
 /// Shows the open menu below `pos` (a popup on egui's foreground layer)
 /// and returns the item clicked. Call it on every frame the popup is open.
-pub(in crate::app) fn show_menu_popup(
+fn show_menu_popup(
     ui: &mut egui::Ui,
     popup_id: egui::Id,
     pos: egui::Pos2,
@@ -92,11 +92,7 @@ impl App {
     }
 
     /// Opens the menu at `pos` (a right-click on the terminal).
-    pub(in crate::app) fn open_terminal_context_menu(
-        &mut self,
-        ctx: &egui::Context,
-        pos: egui::Pos2,
-    ) {
+    pub(super) fn open_terminal_context_menu(&mut self, ctx: &egui::Context, pos: egui::Pos2) {
         self.terminal.menu_pos = Some(pos);
         let popup_id = self.term_menu_popup_id();
         egui::Popup::open_id(ctx, popup_id);
@@ -104,7 +100,7 @@ impl App {
 
     /// Draws the menu while it is open and runs what is clicked. Runs every
     /// frame, whatever has the keyboard (see the module notes).
-    pub(in crate::app) fn show_terminal_context_menu(
+    pub(super) fn show_terminal_context_menu(
         &mut self,
         ui: &mut egui::Ui,
         active_session_id: Option<u32>,
