@@ -5,6 +5,8 @@
 //! (and sent to the shell). Anything else holding the keyboard keeps them: a
 //! text box above all, whose cursor they move.
 
+use crate::editor_group::NavigationDir;
+
 /// What else may hold the keyboard this frame.
 #[derive(Debug, Default, Clone, Copy)]
 pub(super) struct KeyOwners {
@@ -65,6 +67,20 @@ fn is_navigation_key(key: egui::Key) -> bool {
             | egui::Key::ArrowRight
             | egui::Key::Escape
     )
+}
+
+/// Alt and an arrow move the focus to the split that way, if there is one.
+pub(super) fn split_direction(key: egui::Key, modifiers: egui::Modifiers) -> Option<NavigationDir> {
+    if !modifiers.alt || modifiers.ctrl || modifiers.shift {
+        return None;
+    }
+    match key {
+        egui::Key::ArrowLeft => Some(NavigationDir::Left),
+        egui::Key::ArrowRight => Some(NavigationDir::Right),
+        egui::Key::ArrowUp => Some(NavigationDir::Up),
+        egui::Key::ArrowDown => Some(NavigationDir::Down),
+        _ => None,
+    }
 }
 
 /// Whether `event` is the Escape key.

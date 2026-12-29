@@ -1,6 +1,7 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 pub(super) const MAX_SESSIONS: usize = 30;
@@ -160,8 +161,11 @@ impl App {
         limit_ui_passes(&cc.egui_ctx);
         app_files::show_in(&cc.egui_ctx);
         super::window_zoom::disable_builtin_shortcuts(&cc.egui_ctx);
+        let shortcut_registry = Arc::new(ShortcutRegistry::new());
         cc.egui_ctx
-            .add_plugin(super::typing_order::TypingOrder::default());
+            .add_plugin(super::typing_order::TypingOrder::new(Arc::clone(
+                &shortcut_registry,
+            )));
         cc.egui_ctx
             .add_plugin(super::empty_preedits::EmptyPreedits::default());
         cc.egui_ctx.set_fonts(super::fonts::definitions());
@@ -226,7 +230,7 @@ impl App {
             closed_sessions_query: String::new(),
             closed_sessions_selected: 0,
             closed_sessions_cache: None,
-            shortcut_registry: ShortcutRegistry::new(),
+            shortcut_registry,
             settings: loaded_settings,
             mouse_reports: Default::default(),
             terminal_ime: Default::default(),

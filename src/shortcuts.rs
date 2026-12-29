@@ -1047,16 +1047,30 @@ impl ShortcutRegistry {
         })
     }
 
+    /// The shortcut `event` belongs to: the press of its chord, or the
+    /// character some chords type too, right behind it. `typing` carries that
+    /// from one event to the next; it starts as `None`.
+    pub fn chord_of<'a>(
+        &'a self,
+        event: &egui::Event,
+        typing: &mut Option<&'a Shortcut>,
+    ) -> Option<&'a Shortcut> {
+        let typed_by = typing
+            .take()
+            .filter(|_| matches!(event, egui::Event::Text(_)));
+        let pressed = self.pressed_binding(event).map(|(shortcut, _)| shortcut);
+        *typing = pressed.filter(|shortcut| shortcut.types_text());
+        typed_by.or(pressed)
+    }
+
     /// Moves every pressed shortcut that would change a text box (delete text,
     /// or type its character) out of `events`, in order, with the text typed
     /// by it.
     pub fn take_text_changing(&self, events: &mut Vec<egui::Event>) -> Vec<egui::Event> {
-        let mut after_typing_chord = false;
+        let mut typing = None;
         let changes = |event: &mut egui::Event| {
-            let typed_by_chord = after_typing_chord && matches!(event, egui::Event::Text(_));
-            let shortcut = self.pressed_binding(event).map(|(shortcut, _)| shortcut);
-            after_typing_chord = shortcut.is_some_and(Shortcut::types_text);
-            typed_by_chord || after_typing_chord || shortcut.is_some_and(Shortcut::deletes_text)
+            self.chord_of(event, &mut typing)
+                .is_some_and(|shortcut| shortcut.types_text() || shortcut.deletes_text())
         };
         events.extract_if(.., changes).collect()
     }

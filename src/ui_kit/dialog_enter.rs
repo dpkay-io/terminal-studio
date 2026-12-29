@@ -1,16 +1,35 @@
 //! The Enter key as a dialog's answer.
 
 /// Whether Enter was pressed for the dialog `id`, which uses the key up.
-/// Not in the frame that opens it: that Enter was pressed before the dialog
-/// was there, for what had the keyboard then. Nor with another overlay on top
-/// of it, nor for a button reached by Tab: that one is pressed. Call it once
-/// in every frame the dialog is drawn.
+/// Not one that came before the dialog was on screen, in the frame that opens
+/// it or waiting since then: it was for what had the keyboard. Nor with
+/// another overlay on top of it, nor for a button reached by Tab: that one is
+/// pressed. Call it once in every frame the dialog is drawn.
 pub fn enter_answers(ctx: &egui::Context, id: egui::Id) -> bool {
-    let opened_now = super::just_shown(ctx, id.with("enter"));
-    !opened_now
+    shown_since(ctx, id) < super::input_came_in(ctx)
         && super::is_top_overlay(ctx, id)
         && !button_has_keyboard(ctx)
         && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter))
+}
+
+/// The passes a dialog was drawn in without a break.
+#[derive(Clone, Copy)]
+struct Shown {
+    since: u64,
+    last: u64,
+}
+
+/// The pass of this window the dialog `id`, drawn now, opened in.
+fn shown_since(ctx: &egui::Context, id: egui::Id) -> u64 {
+    let slot = id.with("enter").with(ctx.viewport_id());
+    let last = ctx.cumulative_pass_nr();
+    ctx.data_mut(|data| {
+        let before = data.get_temp::<Shown>(slot);
+        let still_open = before.filter(|before| before.last + 1 >= last);
+        let since = still_open.map_or(last, |before| before.since);
+        data.insert_temp(slot, Shown { since, last });
+        since
+    })
 }
 
 /// The box for a name in a dialog that Enter answers. Enter is left to the
@@ -70,6 +89,25 @@ mod tests {
         let ctx = egui::Context::default();
         assert_eq!(frame(&ctx, &["quit"], true, false), None);
         assert_eq!(frame(&ctx, &["quit"], false, false), None);
+        assert_eq!(frame(&ctx, &["quit"], true, false), Some("quit"));
+    }
+
+    /// It waited behind the shortcut that opened the dialog, so the dialog is
+    /// there in the frame that brings it.
+    #[test]
+    fn an_enter_that_waited_since_before_the_dialog_is_no_answer() {
+        let ctx = egui::Context::default();
+        let window = ctx.viewport_id();
+        frame(&ctx, &[], false, false);
+        let opened = ctx.cumulative_pass_nr();
+        frame(&ctx, &["quit"], false, false);
+        super::super::note_when_input_came(&ctx, window, opened);
+        assert_eq!(frame(&ctx, &["quit"], true, false), None);
+        // Closed and open again: it has to be on screen anew.
+        frame(&ctx, &[], false, false);
+        super::super::note_when_input_came(&ctx, window, ctx.cumulative_pass_nr());
+        assert_eq!(frame(&ctx, &["quit"], true, false), None);
+        super::super::note_when_input_came(&ctx, window, ctx.cumulative_pass_nr());
         assert_eq!(frame(&ctx, &["quit"], true, false), Some("quit"));
     }
 

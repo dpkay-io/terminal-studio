@@ -23,19 +23,6 @@ pub(super) struct LayoutRequests {
     pub(super) activate_pane: Option<u32>,
 }
 
-impl LayoutRequests {
-    /// Whether another tab may be in front once these are done.
-    pub(super) fn any(&self) -> bool {
-        let Self {
-            split,
-            unsplit,
-            close_pane,
-            activate_pane,
-        } = self;
-        split.is_some() || unsplit.is_some() || *close_pane || activate_pane.is_some()
-    }
-}
-
 impl App {
     /// Run one shortcut for which [`AppAction::arranges_layout`] holds.
     pub(super) fn apply_layout_shortcut(
@@ -222,7 +209,10 @@ impl App {
             let mut held = std::mem::take(&mut self.raw_intercepted_keys);
             ctx.input_mut(|i| held.take_from(&mut i.events, input::is_ctrl_tab));
             if !held.is_empty() {
-                self.parked_focus = Some(ctx.memory(|m| m.focused()));
+                // Nobody has it where the tab that did was left.
+                let left =
+                    super::ui::tab_keyboard::is_left_behind(ctx, self.pane_state.tab_in_front());
+                self.parked_focus = Some(ctx.memory(|m| m.focused()).filter(|_| !left));
                 ctx.memory_mut(|m| m.request_focus(parked_focus_id()));
             }
             self.raw_intercepted_keys = held;

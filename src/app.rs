@@ -6,7 +6,6 @@ use std::time::{Duration, Instant};
 
 use egui::FontId;
 
-use crate::editor_group::NavigationDir;
 use crate::notes::NoteStore;
 use crate::pane_tree::{PaneNode, SplitDir};
 use crate::pty::{SessionManager, ShellKind};
@@ -235,7 +234,7 @@ pub struct App {
     closed_sessions_query: String,
     closed_sessions_selected: usize,
     closed_sessions_cache: Option<closed_sessions::ClosedSessionManifest>,
-    shortcut_registry: ShortcutRegistry,
+    shortcut_registry: Arc<ShortcutRegistry>,
     settings: AppSettings,
 
     /// Per window: the buttons held in a terminal whose program follows the
@@ -2299,17 +2298,7 @@ impl App {
                     // Escape ends the drag; the shell never hears of it.
                     events.retain(|event| !key_capture::is_escape(event));
                 }
-                let typed_into = self.pane_state.active_pane_id;
-                let mut typed_later = Vec::new();
                 for (event_index, event) in events.iter().enumerate() {
-                    // An event before this one led to another tab: what is
-                    // typed after it is for that tab, in front next frame.
-                    let led_away = layout_requests.any()
-                        || self.pane_state.active_pane_id != typed_into;
-                    if led_away && key_capture::is_typed(event) {
-                        typed_later.push(event.clone());
-                        continue;
-                    }
                     match event {
                         egui::Event::Text(text) if !context_menu_open && !input::follows_translated_alt_key(&events, event_index) => {
                             if let Some(sid) = active_session_id {
@@ -2334,20 +2323,10 @@ impl App {
                                     other => self.run_action(other, ctx),
                                 }
                             }
-                            // Alt+Arrow → move focus between editor groups
-                            else if modifiers.alt && !modifiers.ctrl && !modifiers.shift {
-                                let nav = match key {
-                                    egui::Key::ArrowLeft  => Some(NavigationDir::Left),
-                                    egui::Key::ArrowRight => Some(NavigationDir::Right),
-                                    egui::Key::ArrowUp    => Some(NavigationDir::Up),
-                                    egui::Key::ArrowDown  => Some(NavigationDir::Down),
-                                    _ => None,
-                                };
-                                let handled = nav.is_some_and(|dir| self.focus_split_towards(dir, ctx));
-                                if !handled {
-                                    self.press_terminal_key(active_session_id, key, modifiers);
-                                }
-                            } else {
+                            // With no split that way the arrow is the terminal's.
+                            else if !key_capture::split_direction(*key, *modifiers)
+                                .is_some_and(|dir| self.focus_split_towards(dir, ctx))
+                            {
                                 self.press_terminal_key(active_session_id, key, modifiers);
                             }
                         }
@@ -2548,8 +2527,6 @@ impl App {
                         _ => {}
                     }
                 }
-
-                typing_order::keep_for_next_frame(ctx, typed_later);
 
                 if let Some(sid) = active_session_id {
                     self.show_terminal_ime(ui, sid);

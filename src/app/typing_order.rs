@@ -3,22 +3,41 @@
 //!
 //! egui takes the keyboard from a text box as soon as a frame's input holds
 //! a click elsewhere, before the box has read what was typed ahead of that
-//! click in the same frame. And a tab that was clicked, or that a shortcut
-//! led to, is in front in the next frame only. So a click that follows
-//! typing, typing that follows a click, and what the terminals keep back
-//! (`keep_for_next_frame`) wait for the next frame, as does all after them.
+//! click in the same frame. Shortcuts are read apart from typing, some before
+//! the panels are drawn and some after. And a tab that was clicked, or that a
+//! shortcut led to, has the keyboard in the next frame only. So a frame gets
+//! typing, shortcuts or clicks: where one follows another, it waits for the
+//! next frame, as does all after it.
 
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 
 use egui::{Event, ViewportId};
 
-/// Splits each window's input between typing and a click.
-#[derive(Default)]
+use super::key_capture;
+use crate::shortcuts::{Shortcut, ShortcutRegistry};
+
+/// Splits each window's input between typing, shortcuts and clicks.
 pub(super) struct TypingOrder {
-    /// The input held back for each window's next frame.
-    held: HashMap<ViewportId, Vec<Event>>,
+    shortcuts: Arc<ShortcutRegistry>,
+    held: HashMap<ViewportId, Held>,
     /// The windows whose coming frame's input is in order already.
     ordered: HashSet<ViewportId>,
+}
+
+/// The input held back for a window's next frame.
+struct Held {
+    events: Vec<Event>,
+    /// The frame (egui's pass) the first of them came in.
+    since: u64,
+}
+
+/// What a frame has one kind of.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Step {
+    Typing,
+    Shortcut,
+    Press,
 }
 
 /// Puts a window's input in order before anything is taken out of it.
@@ -29,61 +48,68 @@ pub(super) fn order_now(ctx: &egui::Context, input: &mut egui::RawInput) {
     });
 }
 
-/// Has `typed`, taken from the frame being drawn, come first in the next.
-pub(super) fn keep_for_next_frame(ctx: &egui::Context, typed: Vec<Event>) {
-    if typed.is_empty() {
-        return;
+/// Where in `events` another kind of step begins. Shortcuts pressed one after
+/// another stay together: one held down sends itself again and again, and a
+/// slow frame would fall ever further behind it.
+fn split_at(events: &[Event], shortcuts: &ShortcutRegistry) -> Option<usize> {
+    let mut first = None;
+    let mut typing = None;
+    events.iter().position(|event| {
+        let shortcut = shortcuts.chord_of(event, &mut typing);
+        step(event, shortcut).is_some_and(|step| *first.get_or_insert(step) != step)
+    })
+}
+
+/// The kind of step `event` is, `shortcut` being the one it belongs to.
+fn step(event: &Event, shortcut: Option<&Shortcut>) -> Option<Step> {
+    match event {
+        Event::PointerButton { pressed: true, .. } => Some(Step::Press),
+        _ if shortcut.is_some() || moves_between_splits(event) => Some(Step::Shortcut),
+        // Letting a key go changes nothing.
+        Event::Key { pressed: false, .. } => None,
+        _ if key_capture::is_typed(event) => Some(Step::Typing),
+        _ => None,
     }
-    let window = ctx.viewport_id();
-    ctx.with_plugin(|order: &mut TypingOrder| order.keep(window, typed));
-    ctx.request_repaint();
 }
 
-/// Where to split `events`: at the first button press with typing before it,
-/// or the first typing with a press before it.
-fn split_at(events: &[Event]) -> Option<usize> {
-    let is_press = |event: &Event| matches!(event, Event::PointerButton { pressed: true, .. });
-    let first = events.iter().position(|e| is_press(e) || is_typing(e))?;
-    let is_other = |event: &Event| {
-        if is_press(&events[first]) {
-            is_typing(event)
-        } else {
-            is_press(event)
-        }
-    };
-    let other = events[first..].iter().position(is_other)?;
-    Some(first + other)
-}
-
-fn is_typing(event: &Event) -> bool {
-    super::key_capture::is_typed(event) && !matches!(event, Event::Key { pressed: false, .. })
+fn moves_between_splits(event: &Event) -> bool {
+    matches!(event, Event::Key { key, modifiers, pressed: true, .. }
+        if key_capture::split_direction(*key, *modifiers).is_some())
 }
 
 impl TypingOrder {
-    /// Puts `typed` before what `window` has waiting already.
-    fn keep(&mut self, window: ViewportId, mut typed: Vec<Event>) {
-        let waiting = self.held.entry(window).or_default();
-        typed.append(waiting);
-        *waiting = typed;
+    pub(super) fn new(shortcuts: Arc<ShortcutRegistry>) -> Self {
+        Self {
+            shortcuts,
+            held: HashMap::new(),
+            ordered: HashSet::new(),
+        }
     }
 
-    /// The events `window` gets this frame out of `events`, after those held
-    /// back last time. Returns whether some wait for the next one.
-    fn order(&mut self, window: ViewportId, events: &mut Vec<Event>) -> bool {
-        if let Some(mut earlier) = self.held.remove(&window) {
-            earlier.append(events);
-            *events = earlier;
+    /// The events `window` gets in its frame `now` out of `events`, after
+    /// those held back before. Returns since when the first of them waited.
+    fn order(&mut self, window: ViewportId, events: &mut Vec<Event>, now: u64) -> Option<u64> {
+        let waited = self.held.remove(&window).map(|mut held| {
+            held.events.append(events);
+            *events = held.events;
+            held.since
+        });
+        if let Some(split) = split_at(events, &self.shortcuts) {
+            let held = Held {
+                events: events.split_off(split),
+                since: waited.unwrap_or(now),
+            };
+            self.held.insert(window, held);
         }
-        let Some(split) = split_at(events) else {
-            return false;
-        };
-        self.held.insert(window, events.split_off(split));
-        true
+        waited
     }
 
     fn prepare(&mut self, ctx: &egui::Context, input: &mut egui::RawInput) {
         let window = input.viewport_id;
-        if self.order(window, &mut input.events) {
+        let now = ctx.cumulative_pass_nr_for(window);
+        let waited = self.order(window, &mut input.events, now);
+        crate::ui_kit::note_when_input_came(ctx, window, waited.unwrap_or(now));
+        if self.held.contains_key(&window) {
             ctx.request_repaint_of(window);
         }
         self.held.retain(|id, _| input.viewports.contains_key(id));
@@ -92,7 +118,7 @@ impl TypingOrder {
 
 impl egui::Plugin for TypingOrder {
     fn debug_name(&self) -> &'static str {
-        "typing before clicks"
+        "typing, shortcuts and clicks one after the other"
     }
 
     fn input_hook(&mut self, ctx: &egui::Context, input: &mut egui::RawInput) {
@@ -104,7 +130,10 @@ impl egui::Plugin for TypingOrder {
 
 #[cfg(test)]
 mod tests {
+    use egui::{Key, Modifiers};
+
     use super::*;
+    use crate::shortcuts::AppAction;
 
     const WINDOW: ViewportId = ViewportId::ROOT;
 
@@ -121,102 +150,154 @@ mod tests {
         Event::Text(text.to_owned())
     }
 
-    #[test]
-    fn a_click_after_typing_waits_for_the_next_frame() {
-        let mut order = TypingOrder::default();
-        let mut events = vec![typed("a"), button(true), button(false), typed("b")];
-        assert!(order.order(WINDOW, &mut events));
-        assert_eq!(events, vec![typed("a")]);
-
-        // Those typed after the click wait for one more, in order.
-        let mut events = vec![typed("c")];
-        assert!(order.order(WINDOW, &mut events));
-        assert_eq!(events, vec![button(true), button(false)]);
-        let mut events = vec![];
-        assert!(!order.order(WINDOW, &mut events));
-        assert_eq!(events, vec![typed("b"), typed("c")]);
-        assert!(order.held.is_empty());
+    fn order() -> TypingOrder {
+        TypingOrder::new(Arc::new(ShortcutRegistry::for_tests(vec![
+            (Shortcut::primary(Key::K), AppAction::OpenQuickSwitcher),
+            (Shortcut::primary(Key::W), AppAction::CloseCurrentPane),
+            // Types its character too, as Option and a letter do.
+            (Shortcut::key(Key::T).with_alt(), AppAction::ToggleTabBar),
+        ])))
     }
 
-    /// The bug: typed right after a click on another tab, it went to the tab
-    /// that was in front before.
-    #[test]
-    fn typing_after_a_click_waits_for_the_next_frame() {
-        let mut order = TypingOrder::default();
-        let mut events = vec![button(true), button(false), typed("a"), typed("b")];
-        assert!(order.order(WINDOW, &mut events));
-        assert_eq!(events, vec![button(true), button(false)]);
-        let mut events = vec![];
-        assert!(!order.order(WINDOW, &mut events));
-        assert_eq!(events, vec![typed("a"), typed("b")]);
+    fn press(modifiers: Modifiers, key: Key) -> Event {
+        Event::Key {
+            key,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers,
+        }
     }
 
-    #[test]
-    fn typing_kept_back_comes_first_in_its_windows_next_frame() {
-        let ctx = egui::Context::default();
-        ctx.add_plugin(TypingOrder::default());
-        let mut seen = Vec::new();
-        let mut frame = |events: Vec<Event>, kept: Vec<Event>| {
-            let input = egui::RawInput {
-                events,
-                ..Default::default()
-            };
-            crate::egui_test_frames::run_ui(&ctx, input, |ui| {
-                seen.push(ui.input(|i| i.events.clone()));
-                keep_for_next_frame(ui.ctx(), kept.clone());
-            });
+    fn command(key: Key) -> Event {
+        let is_mac = cfg!(target_os = "macos");
+        let modifiers = Modifiers {
+            mac_cmd: is_mac,
+            ctrl: !is_mac,
+            ..Modifiers::COMMAND
         };
-        // A click waits behind the typing already.
-        frame(vec![typed("a"), typed("b"), button(true)], vec![typed("b")]);
-        frame(vec![typed("c")], vec![]);
-        frame(vec![], vec![]);
-        frame(vec![], vec![]);
+        press(modifiers, key)
+    }
+
+    /// The frames `events`, all come at once, are read in.
+    fn frames(events: Vec<Event>) -> Vec<Vec<Event>> {
+        let mut order = order();
+        let mut frames = Vec::new();
+        let mut events = events;
+        loop {
+            order.order(WINDOW, &mut events, 0);
+            frames.push(std::mem::take(&mut events));
+            if order.held.is_empty() {
+                return frames;
+            }
+        }
+    }
+
+    /// The bugs: typed right before a click elsewhere, it was lost; typed
+    /// right after one on another tab, it went to the tab in front before.
+    #[test]
+    fn typing_and_clicks_take_turns() {
+        let click = [button(true), button(false)];
+        let all = [&[typed("a")], &click[..], &[typed("b"), typed("c")]].concat();
         assert_eq!(
-            seen,
-            vec![
-                vec![typed("a"), typed("b")],
-                vec![typed("b")],
-                vec![button(true)],
-                vec![typed("c")],
+            frames(all),
+            [
+                vec![typed("a")],
+                click.to_vec(),
+                vec![typed("b"), typed("c")]
+            ]
+        );
+    }
+
+    /// The bugs: typed after the shortcut that closed a tab, it went to that
+    /// tab; typed before the one that started a terminal, to the new one.
+    #[test]
+    fn typing_and_shortcuts_take_turns() {
+        let (switcher, close) = (command(Key::K), command(Key::W));
+        let all = vec![
+            typed("a"),
+            switcher.clone(),
+            close.clone(),
+            typed("b"),
+            press(Modifiers::NONE, Key::Enter),
+        ];
+        assert_eq!(
+            frames(all),
+            [
+                vec![typed("a")],
+                vec![switcher, close],
+                vec![typed("b"), press(Modifiers::NONE, Key::Enter)],
             ]
         );
     }
 
     #[test]
-    fn typing_alone_and_clicks_alone_are_left_as_they_are() {
-        let mut order = TypingOrder::default();
+    fn the_character_a_shortcut_types_stays_with_it() {
+        let both = [press(Modifiers::ALT, Key::T), typed("\u{2020}")];
+        let all = [&[typed("a")], &both[..], &[typed("b")]].concat();
+        assert_eq!(
+            frames(all),
+            [vec![typed("a")], both.to_vec(), vec![typed("b")]]
+        );
+    }
+
+    /// Alt and an arrow move the focus to another split.
+    #[test]
+    fn moving_between_splits_is_no_typing() {
+        let all = [
+            typed("a"),
+            press(Modifiers::ALT, Key::ArrowLeft),
+            typed("b"),
+        ];
+        assert_eq!(frames(all.to_vec()), all.map(|event| vec![event]));
+    }
+
+    #[test]
+    fn what_comes_meanwhile_goes_behind_what_waits() {
+        let mut order = order();
+        let mut events = vec![typed("a"), button(true), typed("b")];
+        assert_eq!(order.order(WINDOW, &mut events, 7), None);
+        assert_eq!(events, [typed("a")]);
+        let mut events = vec![typed("c")];
+        assert_eq!(order.order(WINDOW, &mut events, 8), Some(7));
+        assert_eq!(events, [button(true)]);
+        let mut events = vec![];
+        assert_eq!(order.order(WINDOW, &mut events, 9), Some(7));
+        assert_eq!(events, [typed("b"), typed("c")]);
+        assert_eq!(order.order(WINDOW, &mut vec![], 10), None);
+    }
+
+    #[test]
+    fn one_kind_alone_is_left_as_it_is() {
         for events in [
             vec![typed("a"), typed("b")],
             vec![button(true), button(false)],
             vec![typed("a"), button(false)],
+            vec![command(Key::W), command(Key::W)],
             vec![],
         ] {
-            let mut given = events.clone();
-            assert!(!order.order(WINDOW, &mut given));
-            assert_eq!(given, events);
+            assert_eq!(frames(events.clone()), [events]);
         }
     }
 
     #[test]
     fn letting_a_key_go_is_not_typing() {
-        let released = Event::Key {
-            key: egui::Key::A,
-            physical_key: None,
-            pressed: false,
-            repeat: false,
-            modifiers: egui::Modifiers::NONE,
-        };
-        assert_eq!(split_at(&[released, button(true)]), None);
+        let mut released = press(Modifiers::NONE, Key::A);
+        if let Event::Key { pressed, .. } = &mut released {
+            *pressed = false;
+        }
+        let events = vec![released, button(true)];
+        assert_eq!(frames(events.clone()), [events]);
     }
 
     #[test]
     fn each_window_keeps_its_own() {
-        let mut order = TypingOrder::default();
+        let mut order = order();
         let other = ViewportId::from_hash_of("other");
-        order.order(WINDOW, &mut vec![typed("a"), button(true)]);
+        order.order(WINDOW, &mut vec![typed("a"), button(true)], 0);
         let mut events = vec![typed("b")];
-        assert!(!order.order(other, &mut events));
-        assert_eq!(events, vec![typed("b")]);
+        assert_eq!(order.order(other, &mut events, 0), None);
+        assert_eq!(events, [typed("b")]);
     }
 
     /// The bug: an arrow key is taken out before egui sees the input, so the
@@ -224,7 +305,7 @@ mod tests {
     #[test]
     fn input_put_in_order_early_is_not_put_in_order_twice() {
         let ctx = egui::Context::default();
-        ctx.add_plugin(TypingOrder::default());
+        ctx.add_plugin(order());
         let mut input = egui::RawInput {
             events: vec![typed("a"), button(true), button(false)],
             ..Default::default()
@@ -250,7 +331,7 @@ mod tests {
     #[test]
     fn a_text_box_reads_what_was_typed_before_a_click_elsewhere() {
         let ctx = egui::Context::default();
-        ctx.add_plugin(TypingOrder::default());
+        ctx.add_plugin(order());
         let mut text = String::new();
         let mut focused = true;
         let mut frame = |events: Vec<Event>, text: &mut String| {

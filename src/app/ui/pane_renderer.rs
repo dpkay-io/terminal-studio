@@ -78,6 +78,9 @@ pub(in crate::app) struct RenderCtx<'a> {
     /// A dialog or overlay owns the keyboard (`App::any_modal_open`): no
     /// pane takes focus or keys meanwhile.
     pub modal_open: bool,
+    /// What had the keyboard when the frame began, if not the terminal
+    /// (`App::remember_keyboard`).
+    pub keyboard_was_with: Option<egui::Id>,
     pub font_size: f32,
     pub cursor_style: CursorStyle,
     pub has_splits: bool,
@@ -165,15 +168,6 @@ fn remember_active_text_box(ctx: &egui::Context, id: egui::Id) {
     ctx.data_mut(|d| d.insert_temp(key, id));
 }
 
-/// Before the text box `id` of `pane_id`, the tab in front, is drawn: gives it
-/// the keyboard of the tab in front before it.
-fn ready_for_typing(ui: &egui::Ui, pane_id: u32, id: egui::Id, modal_open: bool) {
-    tab_keyboard::remember_front(ui.ctx(), pane_id, id);
-    if !modal_open {
-        tab_keyboard::take_handed_over(ui.ctx(), id);
-    }
-}
-
 /// Keyboard rule for a pane's text box. The active pane's box takes the
 /// keyboard whenever nothing else holds it, like a terminal, so a new or
 /// just-opened file is ready for typing. Any other pane's box gives it up:
@@ -254,9 +248,9 @@ fn render_terminal_leaf(
     if is_focused {
         let this_id = ui.scope_id();
         *rctx.active_term_ui_id = Some(this_id);
-        tab_keyboard::remember_front(ui.ctx(), pane_id, this_id);
+        let had = rctx.keyboard_was_with;
+        tab_keyboard::take_for_front(ui.ctx(), pane_id, this_id, had, rctx.modal_open);
         if !rctx.modal_open {
-            tab_keyboard::take_handed_over(ui.ctx(), this_id);
             hold_keyboard(ui, this_id);
         }
     }
@@ -446,7 +440,7 @@ fn render_file_editor_leaf(
         let is_focused = rctx.focused_pane_id == Some(pane_id);
         // While a dialog is up its keys are its own: an Enter that confirms
         // "Save changes?" must not also add a line to the file it saves.
-        let modal_open = rctx.modal_open;
+        let (modal_open, had) = (rctx.modal_open, rctx.keyboard_was_with);
         let search_active = is_focused && rctx.text_search.active;
 
         if previewing {
@@ -505,7 +499,13 @@ fn render_file_editor_leaf(
 
                         let text_id = ui.make_persistent_id((FILE_EDITOR_TEXT_ID, pane_id));
                         if is_focused {
-                            ready_for_typing(ui, pane_id, text_id, modal_open);
+                            tab_keyboard::take_for_front(
+                                ui.ctx(),
+                                pane_id,
+                                text_id,
+                                had,
+                                modal_open,
+                            );
                         }
                         let text_box = if let Some(syn) = maybe_syntax {
                             let cache_id = egui::Id::unique(("syn_galley_cache", pane_id));
@@ -647,6 +647,7 @@ fn render_note_editor_leaf(
     let is_focused = rctx.focused_pane_id == Some(pane_id);
     let search_active = is_focused && rctx.text_search.active;
 
+    let had = rctx.keyboard_was_with;
     let (panes, notes) = (rctx.panes, rctx.notes);
     if let Some(et) = rctx
         .editor_texts
@@ -674,7 +675,7 @@ fn render_note_editor_leaf(
                 scale_text_styles(ui.style_mut(), zoom);
                 let id = ui.make_persistent_id(NOTE_TEXT_ID);
                 if is_focused {
-                    ready_for_typing(ui, pane_id, id, rctx.modal_open);
+                    tab_keyboard::take_for_front(ui.ctx(), pane_id, id, had, rctx.modal_open);
                 }
                 let text_box = note_text_box(ui, id, note, text, |text_box| {
                     text_box.lock_focus(true).interactive(!rctx.modal_open)
@@ -1296,6 +1297,7 @@ fn render_group_node(
                         term_selection: &app.term_selection,
                         term_selection_sid: app.term_selection_sid,
                         modal_open,
+                        keyboard_was_with: app.widget_with_keyboard,
                         font_size: app.settings.font_size,
                         cursor_style: app.settings.cursor_style,
                         has_splits,
