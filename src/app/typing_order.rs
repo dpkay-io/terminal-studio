@@ -316,14 +316,15 @@ impl egui::Plugin for TypingOrder {
         if let Some(waiting) = waiting.filter(|waiting| !waiting.is_away) {
             waiting.keys = Keys::now(ctx);
             let focused = ctx.memory(|m| m.focused());
-            let drawn =
-                focused.filter(|id| ctx.viewport(|v| v.this_pass.used_ids.contains_key(id)));
+            let is_drawn = |id: &egui::Id| ctx.viewport(|v| v.this_pass.used_ids.contains_key(id));
             // Given back to a box that closed as the window went away: whoever
             // needs the keyboard next would stand down for it.
-            if let Some(gone) = focused.filter(|_| drawn.is_none() && focused == waiting.keyboard) {
+            let gone = focused.filter(|id| focused == waiting.keyboard && !is_drawn(id));
+            if let Some(gone) = gone {
                 ctx.memory_mut(|m| m.surrender_focus(gone));
             }
-            waiting.keyboard = drawn;
+            // Also one that asked for it and is drawn from the next pass on.
+            waiting.keyboard = focused.filter(|_| gone.is_none());
         }
     }
 
@@ -640,6 +641,22 @@ mod tests {
         assert_eq!((back, text.as_str()), (Some(box_id()), ""));
         box_frame(&ctx, text, vec![], Shown::WithBox);
         assert_eq!(text, "a");
+    }
+
+    /// The notes' chord for their preview gives the keyboard to the box that
+    /// is drawn from the next pass on.
+    #[test]
+    fn a_box_not_drawn_yet_has_the_keyboard_once_the_window_is_back() {
+        let text = &mut String::new();
+        let ctx = in_the_box(text);
+        ctx.memory_mut(|m| m.surrender_focus(box_id()));
+        box_frame(&ctx, text, vec![], Shown::WithoutBox);
+        ctx.memory_mut(|m| m.request_focus(box_id()));
+        box_frame(&ctx, text, vec![], Shown::WithoutBox);
+        box_frame(&ctx, text, vec![], Shown::Minimized);
+        assert_eq!(box_frame(&ctx, text, vec![], Shown::Minimized), None);
+        let back = box_frame(&ctx, text, vec![], Shown::WithBox);
+        assert_eq!(back, Some(box_id()));
     }
 
     #[test]

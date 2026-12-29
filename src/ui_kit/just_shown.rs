@@ -9,9 +9,7 @@
 /// them, not only in the one that drew it first.
 pub fn just_shown(ctx: &egui::Context, id: egui::Id) -> bool {
     let slot = id.with("last_shown").with(ctx.viewport_id());
-    let not_drawn = not_drawn_slot(ctx);
-    let not_drawn = ctx.data(|data| data.get_temp::<u64>(not_drawn));
-    let pass = ctx.cumulative_pass_nr() - not_drawn.unwrap_or_default();
+    let pass = drawn_pass_nr(ctx);
     let last = ctx.data_mut(|data| {
         let last = data.get_temp::<u64>(slot);
         data.insert_temp(slot, pass);
@@ -25,6 +23,14 @@ pub fn just_shown(ctx: &egui::Context, id: egui::Id) -> bool {
 pub fn nothing_drawn(ctx: &egui::Context) {
     let slot = not_drawn_slot(ctx);
     ctx.data_mut(|data| *data.get_temp_mut_or_default::<u64>(slot) += 1);
+}
+
+/// The number of this pass among those the window drew something in. While it
+/// draws nothing, that of the last one.
+pub(super) fn drawn_pass_nr(ctx: &egui::Context) -> u64 {
+    let slot = not_drawn_slot(ctx);
+    let not_drawn = ctx.data(|data| data.get_temp::<u64>(slot));
+    ctx.cumulative_pass_nr() - not_drawn.unwrap_or_default()
 }
 
 /// How many frames this window drew nothing in.
