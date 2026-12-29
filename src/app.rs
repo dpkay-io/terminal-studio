@@ -505,7 +505,12 @@ impl eframe::App for App {
     /// Shift+Tab, arrows and Escape from RawInput to move focus between
     /// widgets. A focused text box keeps them for its cursor.
     fn raw_input_hook(&mut self, _ctx: &egui::Context, raw_input: &mut egui::RawInput) {
-        self.raw_intercepted_keys.clear();
+        if typing_order::is_unread(_ctx, raw_input.viewport_id) {
+            let back = std::mem::take(&mut raw_input.events);
+            raw_input.events = self.raw_intercepted_keys.put_back(back);
+        } else {
+            self.raw_intercepted_keys.clear();
+        }
         // Before the navigation keys are taken out, or a click after an arrow
         // would look like a click with nothing typed ahead of it.
         typing_order::order_now(_ctx, raw_input);
