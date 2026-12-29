@@ -17,7 +17,7 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use egui::{Event, Key, ViewportId};
+use egui::{Event, Key, Modifiers, ViewportId};
 
 use super::held_keys::HeldKeys;
 use super::key_capture;
@@ -162,7 +162,8 @@ pub(super) fn order_now(ctx: &egui::Context, input: &mut egui::RawInput, taken: 
 /// The kind of step a frame begins with, and where in `events` the next step
 /// begins: another kind, or another shortcut. A frame has room for one, such
 /// as the tab to switch to. A key held down, which sends itself again and
-/// again, stays one shortcut: a slow frame would fall ever further behind it.
+/// again, stays one shortcut, until another modifier is held with it: a slow
+/// frame would fall ever further behind it.
 fn first_step(
     events: &[Event],
     shortcuts: &ShortcutRegistry,
@@ -177,14 +178,18 @@ fn first_step(
             // egui takes a click to be where the pointer is at the end.
             return matches!(begun.step, Step::Click(at) if at != *to);
         }
-        let key = match event {
-            Event::Key { key, .. } => Some(*key),
+        let chord = match event {
+            Event::Key { key, modifiers, .. } => Some((*key, *modifiers)),
             _ => None,
         };
+        let key = chord.map(|(key, _)| key);
         let shortcut = shortcuts.chord_of(event, &mut typing);
         if let Event::Key { pressed: false, .. } = event {
             acted = false;
-            if let Some(begun) = begun.as_mut().filter(|begun| begun.down == key) {
+            if let Some(begun) = begun
+                .as_mut()
+                .filter(|begun| begun.down.map(|(key, _)| key) == key)
+            {
                 begun.down = None;
             }
             return false;
@@ -200,11 +205,11 @@ fn first_step(
             begun = Some(Begun {
                 at,
                 step,
-                down: key,
+                down: chord,
             });
             return false;
         };
-        let pressed_anew = key.is_some() && key != begun.down;
+        let pressed_anew = chord.is_some() && chord != begun.down;
         begun.step != step || (step != Step::Typing && pressed_anew)
     });
     (begun, next)
@@ -215,8 +220,8 @@ struct Begun {
     /// Where among the frame's events.
     at: usize,
     step: Step,
-    /// The key that began it, while it is down.
-    down: Option<Key>,
+    /// The key that began it, while it is down, and what was held with it.
+    down: Option<(Key, Modifiers)>,
 }
 
 /// The kind of step `event`, no key let go, is, if it belongs to a shortcut or
@@ -356,7 +361,7 @@ impl egui::Plugin for TypingOrder {
 
 #[cfg(test)]
 mod tests {
-    use egui::{Key, Modifiers};
+    use egui::Key;
 
     use super::*;
     use crate::shortcuts::{AppAction, Shortcut};
@@ -872,6 +877,29 @@ mod tests {
     fn a_shortcut_held_down_stays_one() {
         let held = vec![command(Key::K); 3];
         assert_eq!(frames(held.clone()), [held]);
+    }
+
+    /// The bug: Split and Unsplit share their key, and one frame got both when
+    /// ⌥ was added to it.
+    #[test]
+    fn a_key_held_down_with_another_modifier_is_another_shortcut() {
+        let split = Shortcut::primary(Key::Backslash).with_shift();
+        let unsplit = Shortcut::primary(Key::Backslash).with_shift().with_alt();
+        let mut order = TypingOrder::new(Arc::new(ShortcutRegistry::for_tests(vec![
+            (split, AppAction::SplitHorizontal),
+            (unsplit, AppAction::Unsplit),
+        ])));
+        let Event::Key { modifiers, .. } = command(Key::Backslash) else {
+            unreachable!("a key press");
+        };
+        let split = press(modifiers.plus(Modifiers::SHIFT), Key::Backslash);
+        let unsplit = press(
+            modifiers.plus(Modifiers::SHIFT).plus(Modifiers::ALT),
+            Key::Backslash,
+        );
+        let mut events = vec![split.clone(), split.clone(), unsplit];
+        order.order(WINDOW, &mut events, 0, true);
+        assert_eq!(events, [split.clone(), split]);
     }
 
     #[test]

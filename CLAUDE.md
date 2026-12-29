@@ -8,7 +8,7 @@ GPU-accelerated terminal multiplexer in Rust using egui/eframe (wgpu renderer). 
 cargo build              # dev (opt-level 1)
 cargo run
 cargo build --release    # opt-level 3, LTO=true, codegen-units=1
-cargo test               # all unit tests (1988 on macOS)
+cargo test               # all unit tests (1989 on macOS)
 cargo test --release frame_cost -- --ignored --nocapture   # terminal frame cost
 RUST_LOG=debug cargo run # enable debug logging
 ```
@@ -480,7 +480,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/app/term_typing.rs` | 1 | what submits a command |
 | `src/app/empty_preedits.rs` | 1 | only the first empty composition after a real one is kept |
 | `src/app/term_ime.rs` | 3 | composed text belongs to the terminal it is typed in, given up once no terminal listens, Option stays the Meta key on a Mac |
-| `src/app/typing_order.rs` | 31 | a click is done before the pointer moves on (it would click what it moved to), one elsewhere has a frame of its own and a double click one; typing, shortcuts and clicks take turns in one frame's input, typing waits until what was opened is drawn, the character a shortcut types stays with it, Alt+arrow is no typing, a shortcut pressed twice is done twice and one held down stays one, what comes meanwhile goes behind what waits, one kind alone is left as it is, letting a key go is no typing and ends the shortcut's character, a hidden window keeps its input in order, with the keys taken out, and is at rest, a minimized one gets it once it is back and has the keyboard where it was (also a box drawn only from the next frame on, not one that closed), an answer (Enter, Escape, Tab) is no typing in a box elsewhere, every key waits until the keyboard is settled, a key that does something takes its character along, per window, put in order early only once, a text box reads what was typed before a click elsewhere, what follows a click, a shortcut or an answer waits a frame (a split's button, New File and a palette command do their work then), also once a minimized window is back, a click after a shortcut doesn't |
+| `src/app/typing_order.rs` | 32 | a key held down with another modifier is another shortcut, a click is done before the pointer moves on (it would click what it moved to), one elsewhere has a frame of its own and a double click one; typing, shortcuts and clicks take turns in one frame's input, typing waits until what was opened is drawn, the character a shortcut types stays with it, Alt+arrow is no typing, a shortcut pressed twice is done twice and one held down stays one, what comes meanwhile goes behind what waits, one kind alone is left as it is, letting a key go is no typing and ends the shortcut's character, a hidden window keeps its input in order, with the keys taken out, and is at rest, a minimized one gets it once it is back and has the keyboard where it was (also a box drawn only from the next frame on, not one that closed), an answer (Enter, Escape, Tab) is no typing in a box elsewhere, every key waits until the keyboard is settled, a key that does something takes its character along, per window, put in order early only once, a text box reads what was typed before a click elsewhere, what follows a click, a shortcut or an answer waits a frame (a split's button, New File and a palette command do their work then), also once a minimized window is back, a click after a shortcut doesn't |
 | `src/app/held_keys.rs` | 5 | held keys come back between the letters they were typed between, also after a key held down (egui marks it as repeating), what a shortcut took stays gone, input nobody held is kept, only the last frame's keys |
 | `src/app/ui/tab_keyboard.rs` | 7 | an editor and a terminal read what is typed in their first frame in front (from a terminal, from an editor drawn before or after, from a diff, after Escape), not while a dialog is open or when another box just gave the keyboard up, nobody has it when that tab takes none (a diff), Tab and arrows of that frame don't move the keyboard on, a panel's box keeps it |
 | `src/app/layout_shortcuts.rs` | 8 | layout keys from an editor apply only from its own text box, the notes box or its preview, or no focus — never a rename or filter field; parked focus is seen where it was and given back unless something took it |
@@ -675,7 +675,7 @@ Color32::from_rgb(30, 30, 46)
 | `src/macos_hotkeys.rs` | 5 | macOS's own shortcuts read (⇧⌘3, ⌃⌘Space), unknown key codes skipped, unique key codes, the live system list |
 | `src/macos_key_repeat.rs` | 1 | the accent menu is off once installed |
 | `src/app/macos_quit.rs` | 2 | a macOS quit request is cancelled and reported once, names NUL-terminated |
-| **Total** | **1988 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
+| **Total** | **1989 + 4 ignored (2 macOS, 1 benchmark, 1 a program a test runs)** on macOS | macOS-only updater tests are cfg-gated; Linux/Windows run fewer. DMG tests are serialized (`hdiutil_lock`) and cache images in `target/test-dmg-cache` |
 
 ## Release Workflow
 
