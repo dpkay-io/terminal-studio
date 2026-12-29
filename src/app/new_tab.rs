@@ -80,8 +80,8 @@ mod tests {
     fn a_notes_tab_is_found_by_whose_note_it_shows() {
         let mut state = PaneState::new();
         assert_eq!(state.find_note_pane(None), None);
-        let other = state.add_tab(note(None), None);
         let alpha = state.add_tab(note(Some(1)), None);
+        let other = state.add_tab(note(None), None);
         assert_eq!(state.find_note_pane(None), Some(other));
         assert_eq!(state.find_note_pane(Some(1)), Some(alpha));
         assert_eq!(state.find_note_pane(Some(2)), None);
