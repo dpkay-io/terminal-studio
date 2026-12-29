@@ -13,7 +13,7 @@ use crate::app::folder_listings::{FolderListings, Listing};
 use crate::app::next_frame::SearchBox;
 use crate::file_search_worker::Found;
 use crate::theme;
-use crate::ui_kit::{EmptyState, MenuItem, SearchField, SmallAccentButton};
+use crate::ui_kit::{self, EmptyState, MenuItem, SearchField, SmallAccentButton};
 use crate::workspace::WorkspaceStore;
 
 /// A search that takes longer than this says so; until then, what was found
@@ -221,16 +221,9 @@ fn folder_row(ui: &mut egui::Ui, entry: &FileEntry, tree: &mut Tree<'_>) {
         state.set_open(true);
     }
     let chevron = if state.is_open() { "▼" } else { "▶" };
-    let resp = ui
-        .add(
-            egui::Label::new(
-                egui::RichText::new(format!("{} {}", chevron, entry.name))
-                    .color(theme::active().fg_dir_entry)
-                    .size(theme::FONT_UI_MD),
-            )
-            .truncate()
-            .sense(egui::Sense::click()),
-        )
+    let name = egui::RichText::new(format!("{} {}", chevron, entry.name))
+        .color(theme::active().fg_dir_entry);
+    let resp = name_of_row(ui, &entry.path, name, egui::Sense::click())
         .on_hover_text("Double-click to open terminal here");
     if resp.hovered() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
@@ -270,19 +263,13 @@ fn file_row(ui: &mut egui::Ui, entry: &FileEntry, tree: &mut Tree<'_>) {
     } else {
         base_color
     };
-    let mut label = egui::RichText::new(format!("{} {}", file_icon(ext), entry.name))
-        .color(text_color)
-        .size(theme::FONT_UI_MD);
+    let mut label =
+        egui::RichText::new(format!("{} {}", file_icon(ext), entry.name)).color(text_color);
     if is_highlighted {
         label = label.strong();
     }
 
-    let resp = ui
-        .add(
-            egui::Label::new(label)
-                .truncate()
-                .sense(egui::Sense::click_and_drag()),
-        )
+    let resp = name_of_row(ui, &entry.path, label, egui::Sense::click_and_drag())
         .on_hover_text(&entry.name);
 
     if is_highlighted {
@@ -331,16 +318,8 @@ fn render_flat_file_list(
         let (ext, color) = file_look(&entry.path);
         let rel = entry.path.strip_prefix(root).unwrap_or(&entry.path);
         let display = rel.display().to_string();
-        let resp = ui
-            .add(
-                egui::Label::new(
-                    egui::RichText::new(format!("{} {}", file_icon(ext), display))
-                        .color(color)
-                        .size(theme::FONT_UI_MD),
-                )
-                .truncate()
-                .sense(egui::Sense::click_and_drag()),
-            )
+        let name = egui::RichText::new(format!("{} {}", file_icon(ext), display)).color(color);
+        let resp = name_of_row(ui, &entry.path, name, egui::Sense::click_and_drag())
             .on_hover_text(entry.path.display().to_string());
         file_gestures(ui, resp, &entry.path, &display, drag, actions);
     }
@@ -409,4 +388,18 @@ fn file_icon(ext: &str) -> &'static str {
         "js" | "ts" | "jsx" | "tsx" => "▸",
         _ => "·",
     }
+}
+
+/// The name of a file or folder, which stays the one pressed as others above
+/// it come and go.
+fn name_of_row(
+    ui: &mut egui::Ui,
+    path: &Path,
+    name: egui::RichText,
+    sense: egui::Sense,
+) -> egui::Response {
+    let name = egui::Label::new(name.size(theme::FONT_UI_MD))
+        .truncate()
+        .sense(sense);
+    ui_kit::known_row(ui, ("name", path), |ui| ui.add(name))
 }

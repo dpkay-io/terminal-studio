@@ -87,10 +87,9 @@ impl<'a> ListRow<'a> {
     pub fn show(self, ui: &mut egui::Ui) -> egui::Response {
         let width = self.width.unwrap_or_else(|| ui.available_width());
         let contents = self.lay_out(ui, width);
-        let (rect, resp) = ui.allocate_exact_size(
-            egui::vec2(width, theme::DIALOG_ITEM_H),
-            egui::Sense::click(),
-        );
+        let size = egui::vec2(width, theme::DIALOG_ITEM_H);
+        let (resp, _) = super::allocate_row(ui, self.id, size, egui::Sense::click());
+        let rect = resp.rect;
         hand_on_hover(&resp);
         self.paint_fill(ui, rect, resp.hovered());
         let cut = contents.cut;
@@ -352,14 +351,13 @@ mod tests {
             Row::File(width, _) => width,
             Row::Command(_) => ROW_W,
         };
-        let (rect, resp) = ui.allocate_exact_size(
-            egui::vec2(width, theme::DIALOG_ITEM_H),
-            egui::Sense::click(),
-        );
+        let id = row_id();
+        let size = egui::vec2(width, theme::DIALOG_ITEM_H);
+        let (resp, _) = crate::ui_kit::allocate_row(ui, id, size, egui::Sense::click());
+        let rect = resp.rect;
         if resp.hovered() {
             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
         }
-        let id = row_id();
         let sel_t = ui
             .ctx()
             .animate_bool_with_time(id.with("sel"), selected, theme::ANIM_FAST);

@@ -41,7 +41,7 @@ fn folder(open: bool, name: &str) -> String {
     format!("{chevron} {name}")
 }
 
-fn file(name: &str) -> String {
+pub(super) fn file(name: &str) -> String {
     format!("\u{2261} {name}")
 }
 

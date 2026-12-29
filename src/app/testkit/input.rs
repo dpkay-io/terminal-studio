@@ -30,12 +30,17 @@ impl Harness {
 
     /// Moves the pointer there and draws a frame.
     pub fn move_to(&mut self, to: Pos2) {
+        self.send_move(to);
+        self.frame();
+    }
+
+    /// The same without drawing.
+    pub fn send_move(&mut self, to: Pos2) {
         self.pointer = Some(to);
         let zoom = self.zoom();
         let window = self.windows().focused().rect.min;
         put_pointer_on_screen(Some(window + to.to_vec2() * zoom));
         self.send(Event::PointerMoved(to));
-        self.frame();
     }
 
     /// Takes the pointer out of the window, so nothing is hovered.

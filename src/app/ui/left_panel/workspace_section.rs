@@ -481,8 +481,13 @@ impl App {
             egui::Stroke::new(theme::STROKE_THIN, theme::active().overlay0)
         };
         let other_w = ui.available_width();
-        let (other_rect, other_resp) =
-            ui.allocate_exact_size(egui::vec2(other_w, 28.0), egui::Sense::click());
+        let (other_resp, _) = ui_kit::allocate_row(
+            ui,
+            self.vp_id("ws_other"),
+            egui::vec2(other_w, 28.0),
+            egui::Sense::click(),
+        );
+        let other_rect = other_resp.rect;
         if other_resp.hovered() {
             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
         }

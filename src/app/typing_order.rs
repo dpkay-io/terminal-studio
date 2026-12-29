@@ -108,13 +108,14 @@ struct Given {
 }
 
 /// What a frame has one kind of.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq)]
 enum Step {
     Typing,
     /// A key for the picker, the dialog or the box that has the keyboard.
     Answer,
     Shortcut,
-    Click,
+    /// A mouse button pressed or let go, and where.
+    Click(egui::Pos2),
 }
 
 impl Step {
@@ -123,11 +124,10 @@ impl Step {
     fn waits_after(self, before: Self) -> bool {
         match before {
             Self::Typing => false,
-            // egui looks for a click in what the frame before drew. After a
-            // shortcut that must be what was on screen: a tab it closed would
-            // let others move up under the pointer. After a click, one that
-            // waits would make double clicks and drags lag.
-            Self::Shortcut | Self::Click => self != Self::Click,
+            // egui looks for a click in what the frame before drew. That must
+            // be what was on screen: a tab that closed would let others move
+            // up under the pointer.
+            Self::Shortcut | Self::Click(_) => !matches!(self, Self::Click(_)),
             // What a command does comes a frame late, after the lists were
             // drawn as they were.
             Self::Answer => true,
@@ -159,6 +159,16 @@ pub(super) fn order_now(ctx: &egui::Context, input: &mut egui::RawInput, taken: 
     });
 }
 
+/// Whether a window that is drawn has input left for its next frame.
+#[cfg(feature = "testkit")]
+pub(super) fn holds_input(ctx: &egui::Context) -> bool {
+    ctx.with_plugin(|order: &mut TypingOrder| {
+        let mut windows = order.windows.values();
+        windows.any(|waiting| !waiting.is_away && !waiting.held.is_empty())
+    })
+    .unwrap_or_default()
+}
+
 /// The kind of step a frame begins with, and where in `events` the next step
 /// begins: another kind, or another shortcut. A frame has room for one, such
 /// as the tab to switch to. A key held down, which sends itself again and
@@ -173,6 +183,10 @@ fn first_step(
     let mut acted = false;
     let mut begun: Option<Begun> = None;
     let next = events.iter().enumerate().position(|(at, event)| {
+        if let (Some(begun), Event::PointerMoved(to)) = (&begun, event) {
+            // egui takes a click to be where the pointer is at the end.
+            return matches!(begun.step, Step::Click(at) if at != *to);
+        }
         let key = match event {
             Event::Key { key, .. } => Some(*key),
             _ => None,
@@ -220,7 +234,7 @@ struct Begun {
 fn step(event: &Event, is_shortcut: bool, answers: bool) -> Option<Step> {
     match event {
         // Also when it is let go: that is when it clicks.
-        Event::PointerButton { .. } => Some(Step::Click),
+        Event::PointerButton { pos, .. } => Some(Step::Click(*pos)),
         _ if is_shortcut || moves_between_splits(event) => Some(Step::Shortcut),
         _ if answers => Some(Step::Answer),
         _ if key_capture::is_typed(event) => Some(Step::Typing),
@@ -516,6 +530,70 @@ mod tests {
         }
         order.order(WINDOW, &mut next, 4, true);
         assert_eq!(next, [switcher]);
+    }
+
+    fn button_at(x: f32, pressed: bool) -> Event {
+        Event::PointerButton {
+            pos: egui::pos2(x, 5.0),
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        }
+    }
+
+    fn moved_to(x: f32) -> Event {
+        Event::PointerMoved(egui::pos2(x, 5.0))
+    }
+
+    /// The bug: egui takes a click to be where the pointer is as the frame
+    /// ends. Moved on in the same frame, it clicked what it had moved to.
+    #[test]
+    fn a_click_is_done_before_the_pointer_moves_on() {
+        let ctx = egui::Context::default();
+        ctx.add_plugin(order());
+        let mut frame = |events: Vec<Event>| {
+            let mut input = on_screen(events);
+            input.screen_rect = input.viewport().inner_rect;
+            let mut clicked = Vec::new();
+            crate::egui_test_frames::run_ui(&ctx, input, |ui| {
+                for (name, x) in [("left", 0.0), ("right", 100.0)] {
+                    let rect =
+                        egui::Rect::from_min_size(egui::pos2(x, 0.0), egui::vec2(50.0, 20.0));
+                    let id = egui::Id::unique(name);
+                    if ui.interact(rect, id, egui::Sense::click()).clicked() {
+                        clicked.push(name);
+                    }
+                }
+            });
+            clicked
+        };
+        frame(vec![]);
+        frame(vec![]);
+        let both = vec![
+            moved_to(25.0),
+            button_at(25.0, true),
+            button_at(25.0, false),
+            moved_to(125.0),
+            button_at(125.0, true),
+            button_at(125.0, false),
+        ];
+        let clicked = [both, vec![], vec![], vec![]].map(&mut frame).concat();
+        assert_eq!(clicked, ["left", "right"]);
+    }
+
+    #[test]
+    fn a_click_elsewhere_has_a_frame_of_its_own_and_a_double_click_one() {
+        let twice = vec![button(true), button(false), button(true), button(false)];
+        assert_eq!(frames(twice.clone()), [twice]);
+        let there = [button_at(90.0, true), button_at(90.0, false)];
+        let all = [&[button(true), button(false), moved_to(90.0)], &there[..]].concat();
+        assert_eq!(
+            frames(all),
+            [
+                vec![button(true), button(false)],
+                [&[moved_to(90.0)], &there[..]].concat()
+            ]
+        );
     }
 
     /// Waiting, a click on a tab would hit the one that moved into its place

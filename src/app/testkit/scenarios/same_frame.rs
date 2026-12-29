@@ -5,6 +5,8 @@
 use egui::{Event, Key, Modifiers, PointerButton};
 
 use super::drag::OUTSIDE;
+use super::files::file;
+use super::git::STAGE;
 use super::git_steps::{open_git, stopped_merge, DOUBLE_CLICK, PROBLEM_FILE};
 use super::saving_more::{click_into_note_pane, NEW_FILE, SAVED_AFTER};
 use super::tabs::{tab_cross, tabs, three_tabs};
@@ -45,6 +47,9 @@ pub(super) fn all() -> Vec<Scenario> {
             ("a_tab_closed_twice_at_once", closed_twice),
             ("a_tab_clicked_as_one_above_it_closes", clicked_below),
             ("a_middle_tab_closed_twice_at_once", middle_closed_twice),
+            ("two_tabs_clicked_in_one_frame", two_clicked),
+            ("a_file_pressed_as_one_above_it_goes", file_pressed),
+            ("a_change_pressed_as_one_above_it_goes", change_pressed),
             (
                 "a_split_closed_as_it_gets_the_keyboard",
                 closed_as_it_gets_the_keyboard,
@@ -355,6 +360,66 @@ fn middle_closed_twice(h: &mut Harness) {
     assert_eq!(left, ["one", AS_WIDE_AS_TWO]);
     assert_eq!(front, AS_WIDE_AS_TWO);
     h.record("one tab closed, not two");
+}
+
+/// The bug: egui takes a click to be where the pointer is as the frame ends,
+/// so the first click chose the tab of the second, and the first tab was
+/// never in front.
+fn two_clicked(h: &mut Harness) {
+    three_tabs(h);
+    let (one, two) = (h.in_list("one"), h.in_list("two"));
+    h.move_to(one);
+    send_click(h);
+    h.send_move(two);
+    send_click(h);
+    h.settle("both clicked", |p| p.focused_pane.is_some());
+    assert_eq!(tabs(h).1, "two");
+    h.press_shortcut(AppAction::GoBack);
+    assert_eq!(tabs(h).1, "one", "it was in front before");
+    h.record("the tab of the first click, gone back to");
+}
+
+/// Alpha with three new files.
+fn three_files(h: &mut Harness) {
+    for name in ["a.txt", "b.txt", "c.txt"] {
+        h.write_file(&format!("alpha/{name}"), name);
+    }
+}
+
+/// The bug: the click opened the file whose row had moved under the pointer,
+/// or none.
+fn file_pressed(h: &mut Harness) {
+    three_files(h);
+    h.start_in_alpha();
+    let pressed = h.in_panel(&file("b.txt"));
+    h.move_to(pressed);
+    h.button(PointerButton::Primary, true);
+    std::fs::remove_file(h.work().join("alpha/a.txt")).expect("removed");
+    h.wait_for("the row above to go", |p| !p.shows(&file("a.txt")));
+    h.button(PointerButton::Primary, false);
+    h.settle("a file", |p| p.panes.len() == 2);
+    assert_eq!(h.probe().panes[1].label, "b.txt");
+    h.record("the file pressed is open");
+}
+
+/// The same in the list of changes, pressed as the one above is staged.
+fn change_pressed(h: &mut Harness) {
+    h.repository("alpha", &[("kept.txt", "as committed\n")]);
+    three_files(h);
+    open_git(h);
+    let pressed = h.in_panel("b.txt");
+    let stage = h.on_line("a.txt", STAGE);
+    h.move_to(stage);
+    send_click(h);
+    h.send_move(pressed);
+    h.button(PointerButton::Primary, true);
+    h.wait_for("a.txt to be staged", |p| p.shows("Staged (1)"));
+    h.button(PointerButton::Primary, false);
+    h.advance(DOUBLE_CLICK);
+    h.settle("its changes", |p| p.panes.len() == 2);
+    let diff = &h.probe().panes[1];
+    assert_eq!((diff.kind, diff.label.contains("b.txt")), ("diff", true));
+    h.record("the changes of the file pressed");
 }
 
 /// A program that asks to be told of the focus and of the mouse.

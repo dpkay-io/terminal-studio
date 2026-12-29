@@ -88,7 +88,7 @@ pub(in crate::app) struct GitPanel<'a> {
     pub(in crate::app) root: &'a Path,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 enum List {
     Conflicts,
     Staged,
@@ -141,8 +141,8 @@ impl GitPanel<'_> {
             actions: &mut actions,
         };
         if !lists.conflicts.is_empty() {
-            let title = format!("Conflicts ({})", lists.conflicts.len());
-            SectionHeader::new(title)
+            SectionHeader::new("Conflicts")
+                .count(lists.conflicts.len())
                 .colour(theme::active().warning)
                 .show(ui, |_| {});
             rows.show(ui, List::Conflicts, &lists.conflicts);
@@ -150,8 +150,8 @@ impl GitPanel<'_> {
         }
         self.unpushed_section(ui, width, rows.actions);
         if !lists.staged.is_empty() {
-            let title = format!("Staged ({})", lists.staged.len());
-            SectionHeader::new(title)
+            SectionHeader::new("Staged")
+                .count(lists.staged.len())
                 .colour(theme::active().git_added)
                 .show(ui, |ui| {
                     let colour = theme::active().git_removed;
@@ -166,8 +166,8 @@ impl GitPanel<'_> {
             section_end(ui);
         }
         if !lists.changes.is_empty() {
-            let title = format!("Changes ({})", lists.changes.len());
-            SectionHeader::new(title).show(ui, |ui| {
+            let header = SectionHeader::new("Changes").count(lists.changes.len());
+            header.show(ui, |ui| {
                 let colour = theme::active().git_added;
                 if row_button(ui, STAGE_ICON, colour, "Stage All") {
                     rows.actions.push(PanelAction::Change(Change::StageAll));
@@ -288,11 +288,8 @@ impl GitPanel<'_> {
             return;
         }
         let t = theme::active();
-        let title = match self.unpushed.len() {
-            0 => "Committed".to_string(),
-            commits => format!("Committed ({commits})"),
-        };
-        SectionHeader::new(title).colour(t.fg_path).show(ui, |ui| {
+        let header = SectionHeader::new("Committed").count(self.unpushed.len());
+        header.colour(t.fg_path).show(ui, |ui| {
             if pushing {
                 busy(ui, "Pushing\u{2026}");
             } else if text_button(ui, "Push", "Push to remote") {
@@ -338,16 +335,20 @@ struct Rows<'a> {
 impl Rows<'_> {
     fn show(&mut self, ui: &mut egui::Ui, list: List, files: &[&GitFileStatus]) {
         for file in files {
-            ui.horizontal(|ui| {
-                ui.set_max_width(self.width);
-                badge(ui, file.kind);
-                self.name(ui, list, file);
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.add_space(theme::SP_4);
-                    self.buttons(ui, list, file);
-                });
+            crate::ui_kit::known_row(ui, (list, &file.path), |ui| {
+                ui.horizontal(|ui| self.row(ui, list, file));
             });
         }
+    }
+
+    fn row(&mut self, ui: &mut egui::Ui, list: List, file: &GitFileStatus) {
+        ui.set_max_width(self.width);
+        badge(ui, file.kind);
+        self.name(ui, list, file);
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            ui.add_space(theme::SP_4);
+            self.buttons(ui, list, file);
+        });
     }
 
     fn name(&mut self, ui: &mut egui::Ui, list: List, file: &GitFileStatus) {
