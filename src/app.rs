@@ -2427,11 +2427,7 @@ impl App {
                                                         _ => {
                                                             // Single-click: start selection
                                                             let sel_offset = self.session_state.sessions[idx].session.read().term.grid().display_offset();
-                                                            self.term_selection = Some(TermSelection::at(
-                                                                GridPoint::from_screen(col, row, sel_offset),
-                                                            ));
-                                                            self.term_selecting = true;
-                                                            self.term_selection_sid = Some(sid);
+                                                            self.begin_terminal_selection(ctx, sid, GridPoint::from_screen(col, row, sel_offset));
                                                         }
                                                     }
                                                 } else {

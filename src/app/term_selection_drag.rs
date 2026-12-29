@@ -9,21 +9,34 @@ use alacritty_terminal::grid::Scroll;
 
 use super::App;
 use crate::renderer::terminal_pass::TerminalGeometry;
-use crate::terminal::selection::GridPoint;
+use crate::terminal::selection::{GridPoint, TermSelection};
 
 impl App {
+    /// The button went down on `at` in terminal `sid`: a drag from there
+    /// selects. Not where the terminal meets a divider or the edge of a panel,
+    /// which can be grabbed a little beside them: that drag is theirs, also
+    /// one that is over before egui sees it begin.
+    pub(super) fn begin_terminal_selection(
+        &mut self,
+        ctx: &egui::Context,
+        sid: u32,
+        at: GridPoint,
+    ) {
+        if a_widget_would_be_dragged(ctx) {
+            self.cancel_terminal_selection();
+            return;
+        }
+        self.term_selection = Some(TermSelection::at(at));
+        self.term_selecting = true;
+        self.term_selection_sid = Some(sid);
+    }
+
     /// Follows the pointer with the selection being dragged, if any.
     /// Before the frame's pointer events, so a press this frame starts a
     /// new drag only from the next frame on.
     pub(super) fn drag_terminal_selection(&mut self, ctx: &egui::Context) {
         if !self.term_selecting {
             self.selection_autoscroll.stop();
-            return;
-        }
-        // A press where a terminal meets a resize handle or a divider starts
-        // a selection, but the drag is that widget's.
-        if ctx.dragged_id().is_some() {
-            self.cancel_terminal_selection();
             return;
         }
         let Some((geo, sid)) = self
@@ -111,4 +124,13 @@ impl App {
         self.term_selection_sid = None;
         self.selection_autoscroll.stop();
     }
+}
+
+/// Whether a drag from where the pointer is would drag a widget.
+fn a_widget_would_be_dragged(ctx: &egui::Context) -> bool {
+    let under_pointer = ctx.interaction_snapshot(|seen| seen.hovered.clone());
+    under_pointer.into_iter().any(|widget| {
+        let widget = ctx.read_response(widget);
+        widget.is_some_and(|widget| widget.sense.senses_drag())
+    })
 }
