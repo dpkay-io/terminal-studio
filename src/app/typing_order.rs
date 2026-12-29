@@ -315,7 +315,15 @@ impl egui::Plugin for TypingOrder {
         let waiting = self.windows.get_mut(&ctx.viewport_id());
         if let Some(waiting) = waiting.filter(|waiting| !waiting.is_away) {
             waiting.keys = Keys::now(ctx);
-            waiting.keyboard = ctx.memory(|m| m.focused());
+            let focused = ctx.memory(|m| m.focused());
+            let drawn =
+                focused.filter(|id| ctx.viewport(|v| v.this_pass.used_ids.contains_key(id)));
+            // Given back to a box that closed as the window went away: whoever
+            // needs the keyboard next would stand down for it.
+            if let Some(gone) = focused.filter(|_| drawn.is_none() && focused == waiting.keyboard) {
+                ctx.memory_mut(|m| m.surrender_focus(gone));
+            }
+            waiting.keyboard = drawn;
         }
     }
 
@@ -577,35 +585,70 @@ mod tests {
         );
     }
 
+    /// A window with one text box, or without it.
+    #[derive(Clone, Copy, PartialEq)]
+    enum Shown {
+        WithBox,
+        WithoutBox,
+        Minimized,
+    }
+
+    fn box_id() -> egui::Id {
+        egui::Id::unique("box")
+    }
+
+    /// Draws one frame and returns what has the keyboard after it.
+    fn box_frame(
+        ctx: &egui::Context,
+        text: &mut String,
+        events: Vec<Event>,
+        shown: Shown,
+    ) -> Option<egui::Id> {
+        let mut input = on_screen(events);
+        input.screen_rect = input.viewport().inner_rect;
+        if shown == Shown::Minimized {
+            let window = input.viewports.entry(WINDOW).or_default();
+            (window.inner_rect, window.minimized) = (None, Some(true));
+        }
+        crate::egui_test_frames::run_ui(ctx, input, |ui| {
+            if shown == Shown::WithBox {
+                ui.add(egui::TextEdit::singleline(text).id(box_id()));
+            }
+        });
+        ctx.memory(|m| m.focused())
+    }
+
+    /// The box has the keyboard.
+    fn in_the_box(text: &mut String) -> egui::Context {
+        let ctx = egui::Context::default();
+        ctx.add_plugin(order());
+        box_frame(&ctx, text, vec![], Shown::WithBox);
+        ctx.memory_mut(|m| m.request_focus(box_id()));
+        box_frame(&ctx, text, vec![], Shown::WithBox);
+        ctx
+    }
+
     /// egui takes the keyboard from a box that is not drawn: what waited for
     /// the box would run in the terminal in front.
     #[test]
     fn a_window_that_is_back_has_the_keyboard_where_it_was() {
-        let ctx = egui::Context::default();
-        ctx.add_plugin(order());
-        let id = egui::Id::unique("box");
-        let mut text = String::new();
-        let mut frame = |events: Vec<Event>, minimized: bool| {
-            let mut input = on_screen(events);
-            input.screen_rect = input.viewport().inner_rect;
-            if minimized {
-                let window = input.viewports.entry(WINDOW).or_default();
-                (window.inner_rect, window.minimized) = (None, Some(true));
-            }
-            crate::egui_test_frames::run_ui(&ctx, input, |ui| {
-                if !minimized {
-                    ui.add(egui::TextEdit::singleline(&mut text).id(id));
-                }
-            });
-            (text.clone(), ctx.memory(|m| m.focused()))
-        };
-        frame(vec![], false);
-        ctx.memory_mut(|m| m.request_focus(id));
-        frame(vec![], false);
-        frame(vec![typed("a")], true);
-        assert_eq!(frame(vec![], true), (String::new(), None));
-        assert_eq!(frame(vec![], false), (String::new(), Some(id)));
-        assert_eq!(frame(vec![], false).0, "a");
+        let text = &mut String::new();
+        let ctx = in_the_box(text);
+        box_frame(&ctx, text, vec![typed("a")], Shown::Minimized);
+        assert_eq!(box_frame(&ctx, text, vec![], Shown::Minimized), None);
+        let back = box_frame(&ctx, text, vec![], Shown::WithBox);
+        assert_eq!((back, text.as_str()), (Some(box_id()), ""));
+        box_frame(&ctx, text, vec![], Shown::WithBox);
+        assert_eq!(text, "a");
+    }
+
+    #[test]
+    fn a_box_that_closed_as_the_window_went_away_does_not_keep_the_keyboard() {
+        let text = &mut String::new();
+        let ctx = in_the_box(text);
+        box_frame(&ctx, text, vec![], Shown::Minimized);
+        box_frame(&ctx, text, vec![], Shown::Minimized);
+        assert_eq!(box_frame(&ctx, text, vec![], Shown::WithoutBox), None);
     }
 
     /// The bug: egui went on with a minimized window, which nothing was drawn
