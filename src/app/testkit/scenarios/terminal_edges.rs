@@ -77,11 +77,9 @@ fn menu_without_a_terminal(h: &mut Harness) {
     h.settle("a new file in front", |p| p.panes.len() == 2);
     h.copy("kept");
     h.record("the menu over the new file");
-    if h.probe().shows("Select All") {
-        h.click_text("Select All");
-    }
+    h.click_text("Paste");
     assert_eq!(h.typed(1), b"");
-    h.record("nothing was selected");
+    h.record("nothing was pasted");
 }
 
 /// Past column 95 a number of the old form takes two bytes (`?1005h`).
@@ -108,6 +106,8 @@ fn composition_left_behind(h: &mut Harness) {
     assert_eq!(h.typed(1), b"");
     assert_eq!(h.typed(2), b"");
     h.record("another tab has the keyboard");
+    h.press_shortcut(AppAction::SwitchToLastSession);
+    h.record("back, nothing left of it");
 }
 
 fn numbered(lines: u32) -> String {
@@ -154,13 +154,19 @@ fn drags_that_lose_their_terminal(h: &mut Harness) {
     h.record("the shell ended during a drag");
 }
 
+/// In the terminal's first column, and near enough to the panel to take hold
+/// of its edge.
+fn at_the_panel_edge(h: &mut Harness) -> egui::Pos2 {
+    let area = h.probe().panes[0].rect.expect("one window");
+    pos2(area.left() + 4.5, area.top() + 60.0)
+}
+
 /// A press where the terminal meets the side panel takes hold of the panel's
 /// edge too: the drag is the panel's, and neither selects nor is reported as
 /// movement.
 fn presses_on_an_edge(h: &mut Harness) {
     h.start_showing(&numbered(10));
-    let area = h.probe().panes[0].rect.expect("one window");
-    let edge = pos2(area.left() + 1.0, area.top() + 60.0);
+    let edge = at_the_panel_edge(h);
     let inward = edge + egui::vec2(60.0, 30.0);
     h.drag(edge, inward);
     h.record("the panel widened, nothing selected");
@@ -170,12 +176,30 @@ fn presses_on_an_edge(h: &mut Harness) {
     h.typed(1);
 
     h.shell_prints(1, b"\x1b[?1002h\x1b[?1006h");
-    let area = h.probe().panes[0].rect.expect("one window");
-    let edge = pos2(area.left() + 1.0, area.top() + 60.0);
+    let edge = at_the_panel_edge(h);
     h.drag(edge, edge + egui::vec2(60.0, 30.0));
     let sent = String::from_utf8(h.typed(1)).expect("text");
     assert!(!sent.contains("\x1b[<32;"), "no movement: {sent:?}");
     h.record("the panel widened under a program that asks for drags");
+
+    // Taken by the edge alone, outside the terminal's cells, and pulled far
+    // into them: the program hears nothing of where the pointer goes.
+    h.shell_prints(1, b"\x1b[?1003h");
+    let area = h.probe().panes[0].rect.expect("one window");
+    let edge = pos2(area.left() + 1.0, area.top() + 60.0);
+    h.drag(edge, pos2(area.right() - 100.0, edge.y));
+    assert_eq!(h.typed(1), b"");
+    h.record("the panel at its widest, nothing reported");
+
+    // Nor of the wheel while the edge is held.
+    let area = h.probe().panes[0].rect.expect("one window");
+    let edge = pos2(area.left() + 1.0, area.top() + 60.0);
+    let inside = pos2(area.right() - 40.0, edge.y);
+    h.drag_and_hold(edge, inside);
+    h.scroll(inside, egui::vec2(0.0, 3.0), MouseWheelUnit::Line);
+    assert_eq!(h.typed(1), b"");
+    h.button(PointerButton::Primary, false);
+    h.record("the wheel turned during a panel drag");
 }
 
 /// The underline of a link whose first row is scrolled out of view.
