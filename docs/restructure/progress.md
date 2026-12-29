@@ -173,3 +173,15 @@ Left for later tasks:
 
 - `app/input.rs` (key bytes, paste bytes) stays: the file drop and the layout keys use it too.
 - `render_window_body` still picks the active terminal and builds `TerminalGeometry` through the pane renderer (Task 20).
+
+## Task 18: after the panes are drawn
+
+`features/panes/` (`PanesDrawn` and `apply_panes_drawn()`), `features/editor/` and `features/git/open_files.rs` (CLAUDE.md, "Features"). `render_window_body` is 110 lines: what is left is before the panes and the dialogs (Task 20).
+
+Several keys in one frame reach the layout only from a file or note editor: a terminal's input keeps what follows a tab or split key for the next frame, and a press never shares a frame with typing (`typing_order.rs`). Scenarios that mean to give a frame two things start in an editor, or press first and release with the keys (`scenarios/frame_order.rs`).
+
+Left for later tasks:
+
+- `render_group_node` still takes its seven outputs one by one; `render_group_content` hands them over from `PanesDrawn` (Task 26).
+- The sequence after the panes for the right panel (files, palette, notes and git, diffs, terminal) stays in `render_window_body` (Task 20).
+- `apply_split_edits` keeps a fallback for split trees inside one tab, which nothing makes (hand-checks.md).
