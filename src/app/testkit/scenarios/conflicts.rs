@@ -22,6 +22,10 @@ pub(super) fn all() -> Vec<Scenario> {
                 a_file_changed_while_resolving,
             ),
             ("two_choices_before_a_frame_is_drawn", two_choices_at_once),
+            (
+                "a_choice_made_twice_as_its_conflict_is_gone",
+                chosen_twice_as_it_is_gone,
+            ),
             ("rebasing", rebasing),
             ("cherry_picking", cherry_picking),
             ("files_renamed_on_both_sides", files_renamed_on_both_sides),
@@ -303,6 +307,33 @@ fn two_choices_at_once(h: &mut Harness) {
         h.git("alpha", &["merge", "--abort"]);
         h.settle("aborted", |p| !p.shows("Merging"));
     }
+}
+
+/// Another program resolved the first conflict: the choice shows that, and
+/// the click after it, aimed at the pane as it was, is not made for the
+/// conflict that is the first one now.
+fn chosen_twice_as_it_is_gone(h: &mut Harness) {
+    two_stories(h);
+    h.git_stops("alpha", &["merge", "feature"]);
+    open_git(h);
+    resolve(h, STORY);
+    let ours = h.texts("Ours").first().expect("two of them").center();
+    let conflicts = read(h, STORY).expect("there");
+    let first = "<<<<<<< HEAD\none of main\n=======\none of feature\n>>>>>>> feature\n";
+    let edited = conflicts.replace(first, "one, elsewhere\n");
+    assert_ne!(edited, conflicts);
+    h.write_file("alpha/story.txt", &edited);
+    h.move_to(ours);
+    for _ in 0..2 {
+        send_click(h);
+        h.frame();
+    }
+    assert_eq!(read(h, STORY), Some(edited), "nothing is chosen");
+    h.record("the one conflict left, and the pane says why");
+
+    take(h, "Ours");
+    let chosen = story("one, elsewhere", "two of main");
+    assert_eq!(read(h, STORY), Some(chosen));
 }
 
 /// `topic` changed the same line twice and is rebased onto a `main` that

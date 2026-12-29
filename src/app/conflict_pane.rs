@@ -36,6 +36,9 @@ pub(super) struct ConflictResolverState {
     /// How long git's markers are in this file.
     pub(super) marker_len: usize,
     pub(super) content: ConflictFile,
+    /// Which reading of the file `content` is: another one numbers its
+    /// conflicts anew. Choices made here are no other reading.
+    pub(super) reading: u64,
     pub(super) resolved_count: usize,
     pub(super) side_by_side: bool,
     /// The last choice was not written: the file had been changed.
@@ -60,6 +63,7 @@ impl ConflictResolverState {
             content: parse_conflict_file(text, marker_len),
             path,
             marker_len,
+            reading: 0,
             resolved_count: 0,
             side_by_side: false,
             changed_outside: false,
@@ -73,6 +77,7 @@ impl ConflictResolverState {
         let changed = now != reconstruct_content(&self.content.blocks);
         if changed {
             self.content = parse_conflict_file(&now, self.marker_len);
+            self.reading += 1;
             self.resolved_count = 0;
         }
         Ok(changed)
@@ -330,10 +335,12 @@ two of theirs
         assert_eq!(chosen, Chosen::ShownAgain);
         assert_eq!(read(&state), edited);
         assert!(state.changed_outside, "and the pane says so");
+        assert_eq!(state.reading, 1);
 
         // Now that it is shown, the same choice counts.
         assert_eq!(state.choose(take(0, Resolution::Ours)), Chosen::Written);
         assert!(!state.changed_outside);
+        assert_eq!(state.reading, 1, "a choice made here is no other reading");
         assert!(read(&state).starts_with("top\none of ours\nmiddle, edited elsewhere\n"));
     }
 
