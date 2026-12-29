@@ -178,7 +178,7 @@ Left for later tasks:
 
 `features/panes/` (`PanesDrawn` and `apply_panes_drawn()`), `features/editor/` and `features/git/open_files.rs` (CLAUDE.md, "Features"). `render_window_body` is 110 lines: what is left is before the panes and the dialogs (Task 20).
 
-A frame takes one step of the waiting input (`typing_order.rs`): typing, one shortcut, an answer, or clicks. So what `apply_panes_drawn` gets from input in one frame is one of those. Two requests still meet where one was put off: the info bar's split and unsplit buttons ask for the next frame, which is the one that reads a key that came with the click. `scenarios/frame_order.rs` pins the order with those. No input was found that brings a tab-bar action, or a second kind of divider edit, together with a layout request; those orders rest on the code alone.
+A frame takes one step of the waiting input (`typing_order.rs`): typing, one shortcut, an answer, or clicks, and a shortcut waits a frame after a click or an answer. So the split, unsplit and close requests of `apply_layout_requests` come from one key or one button at a time: no input was found that gives it two, or that brings a key and a click into one `apply_panes_drawn`. Their order among themselves, keys winning over a put-off request, and a key's tab winning over a clicked split's rest on the code and the unit tests alone. So does the order of saving, typed text and closing against each other where no scenario fails without it: typed text now reaches a frame by itself. What still meets is a button's put-off split and a click in the next frame (`splits/a_tab_clicked_right_after_the_split_button_is_gone_to_after_the_split`). Divider edits against layout requests are not pinned either.
 
 Left for later tasks:
 
